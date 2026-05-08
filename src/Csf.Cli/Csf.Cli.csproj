@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Csf.Cli</RootNamespace>
+    <AssemblyName>csf</AssemblyName>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <StripSymbols>true</StripSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <ProjectReference Include="..\Csf.Domain\Csf.Domain.csproj" />
+    <ProjectReference Include="..\Csf.Render\Csf.Render.csproj" />
+    <ProjectReference Include="..\Csf.Io\Csf.Io.csproj" />
+    <ProjectReference Include="..\Csf.Layout\Csf.Layout.csproj" />
+  </ItemGroup>
+</Project>
