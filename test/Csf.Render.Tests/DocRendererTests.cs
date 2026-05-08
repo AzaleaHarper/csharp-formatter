@@ -116,4 +116,28 @@ public class DocRendererTests
             ShouldBreak: true);
         Assert.Equal("[\n1,\n]", _renderer.Render(doc));
     }
+
+    [Fact]
+    public void Nested_Group_Stays_Flat_Inside_Flat_Outer()
+    {
+        // outer fits flat → inner must stay flat regardless of its own measurement
+        var inner = new DocGroup(
+            new DocConcat(
+                [
+                    new DocText("("),
+                    new DocLine(LineMode.Soft),
+                    new DocText(")"),
+                ]));
+        var outer = new DocGroup(
+            new DocConcat(
+                [
+                    new DocText("a"),
+                    new DocText(" "),
+                    inner,
+                ]));
+
+        // The whole thing fits in 80 cols, so outer goes flat. Inner must also be flat.
+        // If the bug is present, inner could independently decide to break and we'd get a newline.
+        Assert.Equal("a ( )", _renderer.Render(outer));
+    }
 }

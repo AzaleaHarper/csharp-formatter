@@ -65,7 +65,7 @@ public sealed class DocRenderer
                 return;
 
             case DocGroup docGroup:
-                EmitGroup(docGroup, renderState);
+                EmitGroup(docGroup, renderState, isFlat);
                 return;
 
             default:
@@ -91,7 +91,7 @@ public sealed class DocRenderer
         renderState.CurrentColumn = indentString.Length;
     }
 
-    private void EmitGroup(DocGroup docGroup, RenderState renderState)
+    private void EmitGroup(DocGroup docGroup, RenderState renderState, bool parentIsFlat)
     {
         if (docGroup.ShouldBreak)
         {
@@ -99,7 +99,7 @@ public sealed class DocRenderer
             return;
         }
 
-        if (FitsFlat(docGroup.Inner, renderState.CurrentColumn))
+        if (parentIsFlat || FitsFlat(docGroup.Inner, renderState.CurrentColumn))
         {
             Walk(docGroup.Inner, renderState, isFlat: true);
         }
