@@ -98,4 +98,35 @@ public class SourceFileReaderTests
         Assert.Equal(SourceEncoding.Utf8NoBom, SourceEncodingPolicy.CanonicalForExtension(".json"));
         Assert.Equal(SourceEncoding.Utf8NoBom, SourceEncodingPolicy.CanonicalForExtension(".txt"));
     }
+
+    [Fact]
+    public void Encode_For_Cs_Utf16_Le_Includes_Bom_And_Body()
+    {
+        // We don't currently take a per-file encoding override, so this test
+        // exercises the policy + body shape via the public path. UTF-16 paths
+        // come into play when we write back a file we read as UTF-16 LE.
+        // Given Csf.Io's current shape, this asserts the *helper* that the
+        // refactor introduces, via a new test entry point.
+        byte[] result = SourceFileWriter.PrependBytes(
+            new byte[] { 0xFF, 0xFE },
+            new byte[] { 0x68, 0x00, 0x69, 0x00 });
+
+        Assert.Equal(new byte[] { 0xFF, 0xFE, 0x68, 0x00, 0x69, 0x00 }, result);
+    }
+
+    [Fact]
+    public void PrependBytes_Empty_Prefix_Returns_Body()
+    {
+        byte[] body = new byte[] { 1, 2, 3 };
+        byte[] result = SourceFileWriter.PrependBytes(Array.Empty<byte>(), body);
+        Assert.Equal(body, result);
+    }
+
+    [Fact]
+    public void PrependBytes_Empty_Body_Returns_Prefix()
+    {
+        byte[] prefix = new byte[] { 0xEF, 0xBB, 0xBF };
+        byte[] result = SourceFileWriter.PrependBytes(prefix, Array.Empty<byte>());
+        Assert.Equal(prefix, result);
+    }
 }

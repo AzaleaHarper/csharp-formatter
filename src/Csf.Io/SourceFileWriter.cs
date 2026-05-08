@@ -26,21 +26,29 @@ public static class SourceFileWriter
         var encoding = SourceEncodingPolicy.CanonicalForExtension(Path.GetExtension(path));
         return encoding switch
         {
-            SourceEncoding.Utf8Bom => PrependBom(Encoding.UTF8.GetBytes(normalized)),
+            SourceEncoding.Utf8Bom => PrependBytes(
+                new byte[] { 0xEF, 0xBB, 0xBF },
+                Encoding.UTF8.GetBytes(normalized)),
             SourceEncoding.Utf8NoBom => Encoding.UTF8.GetBytes(normalized),
-            SourceEncoding.Utf16Le => Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(normalized)).ToArray(),
-            SourceEncoding.Utf16Be => Encoding.BigEndianUnicode.GetPreamble().Concat(Encoding.BigEndianUnicode.GetBytes(normalized)).ToArray(),
+            SourceEncoding.Utf16Le => PrependBytes(
+                Encoding.Unicode.GetPreamble(),
+                Encoding.Unicode.GetBytes(normalized)),
+            SourceEncoding.Utf16Be => PrependBytes(
+                Encoding.BigEndianUnicode.GetPreamble(),
+                Encoding.BigEndianUnicode.GetBytes(normalized)),
             _ => throw new InvalidOperationException($"Unsupported encoding: {encoding}"),
         };
     }
 
-    private static byte[] PrependBom(byte[] body)
+    internal static byte[] PrependBytes(byte[] prefix, byte[] body)
     {
-        var result = new byte[body.Length + 3];
-        result[0] = 0xEF;
-        result[1] = 0xBB;
-        result[2] = 0xBF;
-        Buffer.BlockCopy(body, 0, result, 3, body.Length);
+        if (prefix.Length == 0)
+        {
+            return body;
+        }
+        byte[] result = new byte[prefix.Length + body.Length];
+        Buffer.BlockCopy(prefix, 0, result, 0, prefix.Length);
+        Buffer.BlockCopy(body, 0, result, prefix.Length, body.Length);
         return result;
     }
 
