@@ -1,0 +1,60 @@
+# csf — opinionated C# / Razor formatter
+
+`csf` is a high-performance, zero-config formatter for C# (and Razor) source code. It applies a single, opinionated style to every file. There is no configuration. There are no flags that change formatting behavior.
+
+> **Status: Plan 1 (Foundation) — pre-alpha.** Currently formats only files containing usings + a file-scoped namespace + empty class declarations. The full v1 spec lands progressively across Plans 2-6. See `docs/formatting-spec.md` for the full spec and `docs/plans/` for the implementation roadmap.
+
+## Quickstart
+
+```bash
+# Build
+dotnet build
+
+# Format a file in place (Plan 1 only handles trivially small files)
+dotnet run --project src/Csf.Cli -- path/to/file.cs
+
+# Check mode (CI-friendly): exits 1 if anything would change
+dotnet run --project src/Csf.Cli -- --check src/
+
+# Help
+dotnet run --project src/Csf.Cli -- --help
+```
+
+## Native binary
+
+After Plan 1, you can build a single-binary native version:
+
+```bash
+dotnet publish src/Csf.Cli -c Release -r linux-x64 -p:PublishAot=true -o publish/linux-x64
+./publish/linux-x64/csf --version
+```
+
+## Project layout
+
+```
+src/
+  Csf.Domain/   ← Doc IR types + spec constants
+  Csf.Render/   ← Wadler/Hughes pretty-printer
+  Csf.Io/       ← read/write with BOM-aware encoding
+  Csf.Layout/   ← SyntaxTree → Doc IR (per spec § 4)
+  Csf.Cli/      ← entry point, file discovery, parallelism, round-trip safety
+test/
+  Csf.*.Tests/  ← per-component unit tests
+  Csf.GoldenTests/Cases/<N>-<name>/{input.cs,expected.cs}
+                ← snapshot regression suite (the spec encoder)
+```
+
+## Adding a regression case
+
+1. Create `test/Csf.GoldenTests/Cases/NNN-name/input.cs` and `expected.cs` (input is what you have, expected is what you want).
+2. Run `dotnet test test/Csf.GoldenTests`.
+3. If it fails, the formatter has a bug — fix the code, not the expected.
+
+## Spec & plans
+
+- **Spec**: `docs/formatting-spec.md` — every formatting rule, numbered for citation.
+- **Plans**: `docs/plans/` — the path from "empty solution" to "v1 ship."
+
+## License
+
+(TBD — pick a license before public release.)
