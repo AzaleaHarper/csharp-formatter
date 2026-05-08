@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Csf.Render</RootNamespace>
+    <AssemblyName>Csf.Render</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Csf.Domain\Csf.Domain.csproj" />
+  </ItemGroup>
+</Project>
