@@ -1,0 +1,47 @@
+using Xunit;
+
+namespace Csf.Cli.Tests;
+
+public class RoundTripCheckTests
+{
+    [Fact]
+    public void Identical_Sources_Are_Safe()
+    {
+        var src = "namespace Foo;\n\npublic class Bar { }\n";
+        var safe = RoundTripCheck.IsSafe(src, src, out var reason);
+        Assert.True(safe);
+        Assert.Null(reason);
+    }
+
+    [Fact]
+    public void Same_Tree_Different_Whitespace_Is_Safe()
+    {
+        var src = "namespace Foo;\n\npublic class Bar { }\n";
+        var formatted = "namespace Foo;public class Bar{}";  // ugly but structurally equivalent
+        var safe = RoundTripCheck.IsSafe(src, formatted, out var reason);
+        Assert.True(safe);
+        Assert.Null(reason);
+    }
+
+    [Fact]
+    public void Output_With_Parse_Error_Is_Unsafe()
+    {
+        var src = "namespace Foo;\n\npublic class Bar { }\n";
+        var broken = "namespace Foo;\n\npublic class Bar { ;\n";  // unterminated brace
+        var safe = RoundTripCheck.IsSafe(src, broken, out var reason);
+        Assert.False(safe);
+        Assert.NotNull(reason);
+        Assert.Contains("parse error", reason!);
+    }
+
+    [Fact]
+    public void Structurally_Different_Output_Is_Unsafe()
+    {
+        var src = "namespace Foo;\n\npublic class Bar { }\n";
+        var different = "namespace Foo;\n\npublic class Quux { }\n";  // class renamed
+        var safe = RoundTripCheck.IsSafe(src, different, out var reason);
+        Assert.False(safe);
+        Assert.NotNull(reason);
+        Assert.Contains("structurally", reason!);
+    }
+}
