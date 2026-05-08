@@ -1,0 +1,45 @@
+# Build outputs
+bin/
+obj/
+out/
+publish/
+
+# Native AOT outputs
+*.dwp
+*.pdb
+artifacts/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test outputs
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+.coverage/
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+
+# BenchmarkDotNet
+BenchmarkDotNet.Artifacts/
+
+# Tool caches (formatter's own)
+.csf-cache/
+
+# Misc
+*.log
+*.tmp
+node_modules/
