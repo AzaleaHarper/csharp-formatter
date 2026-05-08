@@ -53,9 +53,7 @@ jobs:
           ./publish/linux-x64/csf --version
           ./publish/linux-x64/csf --help
 
-      - name: Upload binary artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: csf-linux-x64
-          path: publish/linux-x64/
-          retention-days: 14
+      # Binary artifact upload is deferred to Plan 6 (binary distribution +
+      # release pipeline). actions/upload-artifact@v4 + the v2 artifact API
+      # are not supported by gitea; we'd need either upload-artifact@v3 or
+      # gitea's own release-asset API.
