@@ -1,0 +1,77 @@
+using Csf.Io;
+using Csf.Layout;
+using Csf.Render;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Cli;
+
+public enum FormatStatus
+{
+    Changed,
+    Errored,
+    NoChange,
+}
+
+public sealed record FormatResult(string Path, FormatStatus Status, string? ErrorMessage = null);
+
+/// <summary>
+/// Orchestrates a single file through the pipeline:
+///   read → parse → CSharpDocBuilder → DocRenderer → round-trip-check → write/check.
+/// </summary>
+public sealed class FormatRunner
+{
+    private readonly DocRenderer _renderer = new();
+
+    public async Task<FormatResult> FormatAsync(
+        string path,
+        bool checkOnly,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var sourceFile = await SourceFileReader.ReadAsync(path, cancellationToken);
+
+            var tree = CSharpSyntaxTree.ParseText(sourceFile.Text, cancellationToken: cancellationToken);
+            var parseErrors = tree.GetDiagnostics(cancellationToken)
+                .Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
+                .ToList();
+            if (parseErrors.Count > 0)
+            {
+                return new FormatResult(path, FormatStatus.Errored,
+                    $"parse error: {parseErrors[0]}");
+            }
+
+            var root = (CompilationUnitSyntax)tree.GetRoot(cancellationToken);
+            var doc = CSharpDocBuilder.Build(root);
+            var formatted = _renderer.Render(doc);
+
+            if (!RoundTripCheck.IsSafe(sourceFile.Text, formatted, out var reason))
+            {
+                return new FormatResult(path, FormatStatus.Errored,
+                    $"round-trip check failed: {reason}");
+            }
+
+            if (formatted == sourceFile.Text)
+            {
+                return new FormatResult(path, FormatStatus.NoChange);
+            }
+
+            if (!checkOnly)
+            {
+                await SourceFileWriter.WriteAsync(path, formatted, cancellationToken);
+            }
+
+            return new FormatResult(path, FormatStatus.Changed);
+        }
+        catch (NotImplementedException ex)
+        {
+            return new FormatResult(path, FormatStatus.Errored,
+                $"unsupported in Plan 1: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            return new FormatResult(path, FormatStatus.Errored, ex.Message);
+        }
+    }
+}
