@@ -53,9 +53,8 @@ jobs:
           ./publish/linux-x64/csf --version
           ./publish/linux-x64/csf --help
 
-      - name: Upload binary artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: csf-linux-x64
-          path: publish/linux-x64/
-          retention-days: 14
+      # Artifact upload deferred to Plan 6 (release pipeline using Gitea's
+      # native release-asset API). Tested upload-artifact @v3, @v4, the
+      # forgejo fork, and the gitea.com fork on Gitea 1.25.5 — all fail with
+      # GHESNotSupportedError or ECONNREFUSED 127.0.0.1:80. Gitea's artifact
+      # API doesn't match the protocol any current upload-artifact targets.
