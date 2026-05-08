@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Csf.Domain</RootNamespace>
+    <AssemblyName>Csf.Domain</AssemblyName>
+  </PropertyGroup>
+</Project>
