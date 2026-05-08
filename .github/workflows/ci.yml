@@ -54,7 +54,11 @@ jobs:
           ./publish/linux-x64/csf --help
 
       - name: Upload binary artifact
-        uses: actions/upload-artifact@v3
+        # Forgejo's fork uses Gitea's native artifact API. actions/upload-artifact
+        # at any version (v3, v4) targets GitHub's runtime URL which Gitea's
+        # act_runner doesn't fully proxy. The forgejo fork is the de-facto
+        # Gitea-compatible drop-in.
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
           name: csf-linux-x64
           path: publish/linux-x64/
