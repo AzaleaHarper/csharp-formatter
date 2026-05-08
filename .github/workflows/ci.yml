@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: Build & Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Csf.sln
+
+      - name: Build
+        run: dotnet build Csf.sln --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test Csf.sln --no-build --configuration Release --verbosity normal
+
+  aot-publish:
+    name: NativeAOT Publish (${{ matrix.os }})
+    needs: build-and-test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: windows-latest
+            rid: win-x64
+          - os: macos-latest
+            rid: osx-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Publish AOT
+        run: |
+          dotnet publish src/Csf.Cli/Csf.Cli.csproj \
+            -c Release \
+            -r ${{ matrix.rid }} \
+            -p:PublishAot=true \
+            -p:StripSymbols=true \
+            -o publish/${{ matrix.rid }}
+        shell: bash
+
+      - name: Smoke-test the AOT binary
+        shell: bash
+        run: |
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            ./publish/${{ matrix.rid }}/csf.exe --version
+            ./publish/${{ matrix.rid }}/csf.exe --help
+          else
+            ./publish/${{ matrix.rid }}/csf --version
+            ./publish/${{ matrix.rid }}/csf --help
+          fi
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: csf-${{ matrix.rid }}
+          path: publish/${{ matrix.rid }}/
+          retention-days: 14
