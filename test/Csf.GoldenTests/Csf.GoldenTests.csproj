@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Csf.GoldenTests</RootNamespace>
+    <AssemblyName>Csf.GoldenTests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <IsAotCompatible>false</IsAotCompatible>
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Csf.Cli\Csf.Cli.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Cases\**\*.cs" />
+    <None Include="Cases\**\*.cs" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
