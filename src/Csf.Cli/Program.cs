@@ -56,15 +56,18 @@ internal static class Program
             async (file, ct) =>
             {
                 var result = await runner.FormatAsync(file, options.CheckOnly, ct);
+                // Each switch arm is 2 statements (Interlocked.Increment + console write).
+                // Extracting the Increment into the helper is blocked by ref-across-await
+                // restrictions, and a lambda-based workaround hurts readability without gain.
                 switch (result.Status)
                 {
                     case FormatStatus.Changed:
                         Interlocked.Increment(ref changedCount);
-                        Console.WriteLine($"{(options.CheckOnly ? "would format" : "formatted")}: {result.Path}");
+                        await ReportChangedAsync(result, options.CheckOnly);
                         break;
                     case FormatStatus.Errored:
                         Interlocked.Increment(ref erroredCount);
-                        await Console.Error.WriteLineAsync($"error: {result.Path}: {result.ErrorMessage}");
+                        await ReportErroredAsync(result);
                         break;
                     case FormatStatus.NoChange:
                         // Silent in non-verbose mode.
@@ -77,11 +80,29 @@ internal static class Program
             return 2;
         }
 
-        if (options.CheckOnly && changedCount > 0)
+        if (CheckModeFoundChanges(options.CheckOnly, changedCount))
         {
             return 1;
         }
 
         return 0;
     }
+
+    // 1a: extracted from inline ternary per rule 2.
+    private static string FormatActionVerb(bool checkOnly)
+        => checkOnly ? "would format" : "formatted";
+
+    // 1b: extracted console-write bodies per rule 3.
+    private static Task ReportChangedAsync(FormatResult result, bool checkOnly)
+    {
+        Console.WriteLine($"{FormatActionVerb(checkOnly)}: {result.Path}");
+        return Task.CompletedTask;
+    }
+
+    private static Task ReportErroredAsync(FormatResult result)
+        => Console.Error.WriteLineAsync($"error: {result.Path}: {result.ErrorMessage}");
+
+    // 1c: extracted exit-code condition per rule 2.
+    private static bool CheckModeFoundChanges(bool checkOnly, int changedCount)
+        => checkOnly && changedCount > 0;
 }
