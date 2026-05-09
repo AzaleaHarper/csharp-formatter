@@ -30,14 +30,14 @@ internal static class MethodVisitor
                 AttributeVisitor.Build(method.AttributeLists),
                 new DocText(HeaderText(method)),
                 ParameterListVisitor.Build(method.ParameterList),
-                BuildConstraintClauses(method.ConstraintClauses),
+                ConstraintClauseVisitor.Build(method.ConstraintClauses),
                 BuildBody(method),
             ]);
     }
 
     private static Doc BuildBody(MethodDeclarationSyntax method)
     {
-        if (method.Body is null && method.SemicolonToken.IsKind(SyntaxKind.SemicolonToken))
+        if (IsAbstractOrPartialDeclaration(method))
         {
             return new DocText(";");
         }
@@ -50,24 +50,6 @@ internal static class MethodVisitor
                 new DocLine(LineMode.Hard),
                 new DocText("}"),
             ]);
-    }
-
-    private static Doc BuildConstraintClauses(SyntaxList<TypeParameterConstraintClauseSyntax> clauses)
-    {
-        if (clauses.Count == 0)
-        {
-            return DocEmpty.Instance;
-        }
-
-        var docList = new List<Doc>(clauses.Count * 2);
-        foreach (var clause in clauses)
-        {
-            // TODO(Task 20): Plan 2 preserves constraint clauses as written via
-            // NormalizeWhitespace; Plan 3 may alphabetize or otherwise rewrite.
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(new DocText(clause.NormalizeWhitespace().ToFullString().Trim()));
-        }
-        return new DocIndent(1, new DocConcat(docList));
     }
 
     private static string HeaderText(MethodDeclarationSyntax method)
@@ -87,6 +69,9 @@ internal static class MethodVisitor
         var identifier = method.Identifier.ValueText;
         return $"{modifiers}{returnType} {identifier}{typeParameters}";
     }
+
+    private static bool IsAbstractOrPartialDeclaration(MethodDeclarationSyntax method)
+        => method.Body is null && method.SemicolonToken.IsKind(SyntaxKind.SemicolonToken);
 
     private static void RejectUnsupportedBody(MethodDeclarationSyntax method)
     {

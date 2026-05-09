@@ -32,18 +32,18 @@ internal static class ParameterListVisitor
         var docList = new List<Doc>(parameters.Count * 2);
         for (var index = 0; index < parameters.Count; index++)
         {
-            var isLast = index == parameters.Count - 1;
+            var isLastParameter = index == parameters.Count - 1;
             docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(new DocText(ParameterText(parameters[index], isLast)));
+            docList.Add(new DocText(ParameterText(parameters[index], isLastParameter)));
         }
         return new DocConcat(docList);
     }
 
-    private static string ParameterText(ParameterSyntax parameter, bool isLast)
+    private static string ParameterText(ParameterSyntax parameter, bool isLastParameter)
     {
         // NormalizeWhitespace gives canonical spacing inside attributes, modifiers,
         // type, identifier, and default-value clause for a single parameter.
         var raw = parameter.NormalizeWhitespace().ToFullString().Trim();
-        return isLast ? $"{raw})" : $"{raw},";
+        return isLastParameter ? $"{raw})" : $"{raw},";
     }
 }
