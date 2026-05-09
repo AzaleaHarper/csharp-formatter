@@ -40,6 +40,24 @@ internal static class TryStatementVisitor
         }
     }
 
+    private static void AppendDeclaration(List<string> pieces, CatchDeclarationSyntax? declaration)
+    {
+        if (declaration is null)
+        {
+            return;
+        }
+        pieces.Add(declaration.NormalizeWhitespace().ToFullString().Trim());
+    }
+
+    private static void AppendFilter(List<string> pieces, CatchFilterClauseSyntax? filter)
+    {
+        if (filter is null)
+        {
+            return;
+        }
+        pieces.Add(filter.NormalizeWhitespace().ToFullString().Trim());
+    }
+
     private static void AppendFinally(List<Doc> docList, FinallyClauseSyntax? @finally)
     {
         if (@finally is null)
@@ -70,24 +88,6 @@ internal static class TryStatementVisitor
         AppendDeclaration(pieces, @catch.Declaration);
         AppendFilter(pieces, @catch.Filter);
         return string.Join(" ", pieces);
-    }
-
-    private static void AppendDeclaration(List<string> pieces, CatchDeclarationSyntax? declaration)
-    {
-        if (declaration is null)
-        {
-            return;
-        }
-        pieces.Add(declaration.NormalizeWhitespace().ToFullString().Trim());
-    }
-
-    private static void AppendFilter(List<string> pieces, CatchFilterClauseSyntax? filter)
-    {
-        if (filter is null)
-        {
-            return;
-        }
-        pieces.Add(filter.NormalizeWhitespace().ToFullString().Trim());
     }
 
     private static DocConcat BuildFinally(FinallyClauseSyntax @finally)
