@@ -60,7 +60,7 @@ internal static class SwitchExpressionVisitor
         // Plan 2 preserves the author's trailing-comma choice; Plan 3's "Add
         // trailing comma" rewriter normalizes the input shape so this code
         // becomes correct without modification once that lands.
-        var hasTrailingComma = HasAuthoredTrailingComma(arms);
+        var hasTrailingComma = arms.HasTrailingComma();
         var docList = new List<Doc>(arms.Count * 3);
         for (var index = 0; index < arms.Count; index++)
         {
@@ -104,12 +104,6 @@ internal static class SwitchExpressionVisitor
                 new DocLine(LineMode.Hard),
                 new DocText("}"),
             ]);
-
-    private static bool HasAuthoredTrailingComma(SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
-        // Roslyn's SeparatedSyntaxList exposes one fewer separator than items
-        // when there's no trailing comma; equal counts mean the author wrote a
-        // trailing `,`. Same shape as InitializerVisitor.
-        => arms.GetSeparators().Count() == arms.Count;
 
     private static Doc BuildWhenClause(WhenClauseSyntax? whenClause)
     {

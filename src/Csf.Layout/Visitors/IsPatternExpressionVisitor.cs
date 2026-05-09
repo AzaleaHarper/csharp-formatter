@@ -22,10 +22,22 @@ namespace Csf.Layout.Visitors;
 internal static class IsPatternExpressionVisitor
 {
     public static Doc Build(IsPatternExpressionSyntax isPattern)
-        => new DocConcat(
+    {
+        // When the pattern chops (recursive pattern with sub-properties), it
+        // leads with a hard line — so a trailing space after `is` would dangle
+        // on the previous line. Drop the space in that case; let the pattern's
+        // hard line provide separation. For inline patterns (constant, type,
+        // unary `not null`, relational, etc.) the trailing space separates
+        // `is` from the pattern text on the same line.
+        var separator = HasChoppingPattern(isPattern.Pattern) ? " is" : " is ";
+        return new DocConcat(
             [
                 ExpressionVisitor.Build(isPattern.Expression),
-                new DocText(" is "),
+                new DocText(separator),
                 PatternVisitor.Build(isPattern.Pattern),
             ]);
+    }
+
+    private static bool HasChoppingPattern(PatternSyntax pattern)
+        => pattern is RecursivePatternSyntax { PropertyPatternClause.Subpatterns.Count: > 0 };
 }

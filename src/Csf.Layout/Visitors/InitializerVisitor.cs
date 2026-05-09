@@ -67,7 +67,7 @@ internal static class InitializerVisitor
         // Plan 3 rewrite (see remarks); Plan 2 preserves the author's choice
         // by emitting `,` between elements but not after the last one.
         var elementDocs = initializer.Expressions.Select(e => ExpressionVisitor.Build(e)).ToList();
-        var hasTrailingComma = HasAuthoredTrailingComma(initializer);
+        var hasTrailingComma = initializer.Expressions.HasTrailingComma();
         return new DocConcat(
             [
                 new DocIndent(
@@ -82,13 +82,6 @@ internal static class InitializerVisitor
                         ])),
             ]);
     }
-
-    private static bool HasAuthoredTrailingComma(InitializerExpressionSyntax initializer)
-        // Roslyn's SeparatedSyntaxList exposes one fewer separator than items
-        // when there's no trailing comma; equal counts mean the author wrote
-        // `{ a, b, }`. We preserve that distinction so the round-trip check
-        // sees the same syntax tree shape it parsed from.
-        => initializer.Expressions.GetSeparators().Count() == initializer.Expressions.Count;
 
     private static DocConcat BuildElementList(List<Doc> elementDocs, bool hasTrailingComma)
     {
