@@ -29,18 +29,19 @@ internal static class NamespaceVisitor
             items.Add(new DocLine(LineMode.Hard));
             foreach (var member in fileScoped.Members)
             {
-                if (member is TypeDeclarationSyntax type)
-                {
-                    items.Add(TypeVisitor.Build(type));
-                }
-                else
-                {
-                    throw new NotImplementedException(
-                        $"Member kind {member.GetType().Name} is Plan 2 scope.");
-                }
+                items.Add(BuildNamespaceMember(member));
             }
         }
 
         return new DocConcat(items);
     }
+
+    private static Doc BuildNamespaceMember(MemberDeclarationSyntax member) => member switch
+    {
+        DelegateDeclarationSyntax @delegate => DelegateVisitor.Build(@delegate),
+        EnumDeclarationSyntax @enum => EnumVisitor.Build(@enum),
+        TypeDeclarationSyntax type => TypeVisitor.Build(type),
+        _ => throw new NotImplementedException(
+            $"Member kind {member.GetType().Name} is Plan 3+ scope."),
+    };
 }
