@@ -23,7 +23,7 @@ internal static class LayoutConstants
     /// the maximum nesting depth a type can reach in real code suffices; the renderer
     /// clamps the rendered indent to zero.
     /// </summary>
-    public const int BlankLineOutdent = 1024;
+    private const int BlankLineOutdent = 1024;
 
     /// <summary>
     /// A "bare newline" blank line: a hard line emitted at clamped-zero indent.
