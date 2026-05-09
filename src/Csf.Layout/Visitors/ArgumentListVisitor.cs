@@ -47,6 +47,34 @@ internal static class ArgumentListVisitor
         return BuildChopped(argumentList.Arguments.Select(RenderAttributeArgument).ToList());
     }
 
+    private static string ArgumentPrefix(ArgumentSyntax argument)
+    {
+        // `name: ` for named args, `ref `/`out `/`in `/`scoped ref ` for ref-kinds.
+        // Either, both, or neither may appear.
+        var nameColon = argument.NameColon is null
+            ? ""
+            : $"{argument.NameColon.Name.Identifier.ValueText}: ";
+        var refKind = argument.RefKindKeyword.IsKind(SyntaxKind.None)
+            ? ""
+            : $"{argument.RefKindKeyword.ValueText} ";
+        return $"{refKind}{nameColon}";
+    }
+
+    private static string AttributeArgumentPrefix(AttributeArgumentSyntax argument)
+    {
+        // Attribute args have either `NameColon` (positional named: `name: value`)
+        // or `NameEquals` (property/field: `Name = value`), but never both.
+        if (argument.NameEquals is not null)
+        {
+            return $"{argument.NameEquals.Name.Identifier.ValueText} = ";
+        }
+        if (argument.NameColon is not null)
+        {
+            return $"{argument.NameColon.Name.Identifier.ValueText}: ";
+        }
+        return "";
+    }
+
     private static DocConcat BuildChopped(List<Doc> argumentDocs)
     {
         // Shape: `(\n    arg1,\n    arg2,\n    argN)` — open paren, then each
@@ -74,50 +102,18 @@ internal static class ArgumentListVisitor
     }
 
     private static Doc RenderArgument(ArgumentSyntax argument)
-    {
-        var prefix = ArgumentPrefix(argument);
-        if (prefix.Length == 0)
-        {
-            return ExpressionVisitor.Build(argument.Expression);
-        }
-        return new DocConcat([new DocText(prefix), ExpressionVisitor.Build(argument.Expression)]);
-    }
+        => RenderWithPrefix(ArgumentPrefix(argument), argument.Expression);
 
     private static Doc RenderAttributeArgument(AttributeArgumentSyntax argument)
+        => RenderWithPrefix(AttributeArgumentPrefix(argument), argument.Expression);
+
+    private static Doc RenderWithPrefix(string prefix, ExpressionSyntax expression)
     {
-        var prefix = AttributeArgumentPrefix(argument);
+        var expressionDoc = ExpressionVisitor.Build(expression);
         if (prefix.Length == 0)
         {
-            return ExpressionVisitor.Build(argument.Expression);
+            return expressionDoc;
         }
-        return new DocConcat([new DocText(prefix), ExpressionVisitor.Build(argument.Expression)]);
-    }
-
-    private static string ArgumentPrefix(ArgumentSyntax argument)
-    {
-        // `name: ` for named args, `ref `/`out `/`in `/`scoped ref ` for ref-kinds.
-        // Either, both, or neither may appear.
-        var nameColon = argument.NameColon is null
-            ? ""
-            : $"{argument.NameColon.Name.Identifier.ValueText}: ";
-        var refKind = argument.RefKindKeyword.IsKind(SyntaxKind.None)
-            ? ""
-            : $"{argument.RefKindKeyword.ValueText} ";
-        return $"{refKind}{nameColon}";
-    }
-
-    private static string AttributeArgumentPrefix(AttributeArgumentSyntax argument)
-    {
-        // Attribute args have either `NameColon` (positional named: `name: value`)
-        // or `NameEquals` (property/field: `Name = value`), but never both.
-        if (argument.NameEquals is not null)
-        {
-            return $"{argument.NameEquals.Name.Identifier.ValueText} = ";
-        }
-        if (argument.NameColon is not null)
-        {
-            return $"{argument.NameColon.Name.Identifier.ValueText}: ";
-        }
-        return "";
+        return new DocConcat([new DocText(prefix), expressionDoc]);
     }
 }

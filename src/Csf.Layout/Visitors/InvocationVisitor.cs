@@ -35,6 +35,14 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class InvocationVisitor
 {
+    // Per spec § 4.4 chained dots are outdented by 1 column from the standard
+    // 4-space indent (= 3 spaces past the receiver). At indent level X the
+    // receiver line sits at column X*4 and each chain segment's dot sits at
+    // column X*4+3 — visually hanging one space short of a full +1 indent.
+    private const int ChainDotIndent = 3;
+
+    private static readonly string ChainDotIndentText = new(' ', ChainDotIndent);
+
     public static Doc Build(InvocationExpressionSyntax invocation)
     {
         if (TryFlattenChain(invocation) is { } chainLayout)
@@ -47,10 +55,10 @@ internal static class InvocationVisitor
     private static DocConcat BuildChain(ChainLayout chainLayout)
     {
         // Receiver on its own line; every subsequent segment hard-breaks and
-        // emits 3 literal spaces before the dot — see BuildChainSegment for the
-        // outdented-dot positioning. Each segment is `<dot><name><arglist>`;
-        // the inner argument list still chops if ≥ 1 argument, with its own
-        // +1 indent stacked on top.
+        // emits ChainDotIndent literal spaces before the dot — see
+        // BuildChainSegment for the outdented-dot positioning. Each segment
+        // is `<dot><name><arglist>`; the inner argument list still chops if
+        // ≥ 1 argument, with its own +1 indent stacked on top.
         var docList = new List<Doc>(chainLayout.Segments.Count + 1)
         {
             chainLayout.Receiver,
@@ -63,15 +71,12 @@ internal static class InvocationVisitor
     }
 
     private static DocConcat BuildChainSegment(ChainSegment chainSegment)
-        // The 3 literal spaces are spec § 4.4's "outdented dot": at any indent
-        // level X, the receiver line sits at column X*4 and the chain segment
-        // sits at column X*4+3 — the dot visually hangs one space short of
-        // a full +1 indent. The renderer reapplies the surrounding indent on
-        // the hard line; the 3 spaces stack on top of that as literal text.
+        // The renderer reapplies the surrounding indent on the hard line; the
+        // ChainDotIndent spaces stack on top of that as literal text.
         => new DocConcat(
             [
                 new DocLine(LineMode.Hard),
-                new DocText($"   {chainSegment.OperatorText}{chainSegment.NameText}"),
+                new DocText($"{ChainDotIndentText}{chainSegment.OperatorText}{chainSegment.NameText}"),
                 ArgumentListVisitor.Build(chainSegment.ArgumentList),
             ]);
 
@@ -81,6 +86,30 @@ internal static class InvocationVisitor
                 ExpressionVisitor.Build(invocation.Expression),
                 ArgumentListVisitor.Build(invocation.ArgumentList),
             ]);
+
+    private static bool TryExtractSegment(
+        InvocationExpressionSyntax invocation,
+        out ChainSegment segment,
+        out ExpressionSyntax inner)
+    {
+        // `receiver.Name(args)` — the chain segment is `.Name(args)`. We do
+        // NOT match `?.` here: when an invocation participates in a `?.`-chain,
+        // the OUTER syntax node is a ConditionalAccessExpressionSyntax, so this
+        // detector (which dispatches from InvocationVisitor.Build) never sees
+        // the chain root for those cases. See the class remarks.
+        if (invocation.Expression is MemberAccessExpressionSyntax memberAccess)
+        {
+            segment = new ChainSegment(
+                ArgumentList: invocation.ArgumentList,
+                NameText: memberAccess.Name.NormalizeWhitespace().ToFullString().Trim(),
+                OperatorText: memberAccess.OperatorToken.Text);
+            inner = memberAccess.Expression;
+            return true;
+        }
+        segment = default!;
+        inner = null!;
+        return false;
+    }
 
     /// <summary>
     /// Walks the left-spine of <paramref name="invocation"/>, collecting chain
@@ -106,30 +135,6 @@ internal static class InvocationVisitor
         }
         segments.Reverse();
         return new ChainLayout(ExpressionVisitor.Build(current), segments);
-    }
-
-    private static bool TryExtractSegment(
-        InvocationExpressionSyntax invocation,
-        out ChainSegment segment,
-        out ExpressionSyntax inner)
-    {
-        // `receiver.Name(args)` — the chain segment is `.Name(args)`. We do
-        // NOT match `?.` here: when an invocation participates in a `?.`-chain,
-        // the OUTER syntax node is a ConditionalAccessExpressionSyntax, so this
-        // detector (which dispatches from InvocationVisitor.Build) never sees
-        // the chain root for those cases. See the class remarks.
-        if (invocation.Expression is MemberAccessExpressionSyntax memberAccess)
-        {
-            segment = new ChainSegment(
-                ArgumentList: invocation.ArgumentList,
-                NameText: memberAccess.Name.NormalizeWhitespace().ToFullString().Trim(),
-                OperatorText: memberAccess.OperatorToken.Text);
-            inner = memberAccess.Expression;
-            return true;
-        }
-        segment = default!;
-        inner = null!;
-        return false;
     }
 
     private readonly record struct ChainLayout(Doc Receiver, IReadOnlyList<ChainSegment> Segments);
