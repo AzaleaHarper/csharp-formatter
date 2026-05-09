@@ -4,7 +4,16 @@ namespace Csf.Domain;
 /// The Doc Intermediate Representation for layout. Walked by <c>DocRenderer</c> with a
 /// width budget; <see cref="DocGroup"/> nodes break or stay flat to fit.
 /// </summary>
-public abstract record Doc;
+/// <remarks>
+/// The hierarchy is sealed-by-private-constructor: external assemblies cannot subclass
+/// <see cref="Doc"/>. To extend with a new node kind, add the record here AND update
+/// every switch statement that pattern-matches on <see cref="Doc"/>
+/// (<see cref="Csf.Render.DocRenderer.Walk"/>, <see cref="Csf.Render.DocRenderer.MeasureFlat"/>).
+/// </remarks>
+public abstract record Doc
+{
+    private protected Doc() { }
+}
 
 /// <summary>Literal text. Never contains newlines (use <see cref="DocLine"/> for those).</summary>
 public sealed record DocText(string Value) : Doc;
