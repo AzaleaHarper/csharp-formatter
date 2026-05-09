@@ -1,13 +1,12 @@
 using Csf.Domain;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for an <see cref="IfStatementSyntax"/>. Spec § 4.3 (compound
-/// <c>&amp;&amp;</c>/<c>||</c> conditions chop_always with operator at line start),
+/// <c>&amp;&amp;</c>/<c>||</c> conditions chop_always with operator at line start —
+/// implemented in <see cref="ConditionDoc"/>, shared with <see cref="LoopStatementVisitor"/>),
 /// § 4.5 (Allman braces around if/else bodies), § 4.8 (blank line before block
 /// statements — implemented in <see cref="BlockVisitor"/>'s boundary predicate, not
 /// here, since the separator is emitted at the block level).
@@ -22,13 +21,6 @@ namespace Csf.Layout.Visitors;
 /// <c>Statement</c> is itself an <see cref="IfStatementSyntax"/>; that case is
 /// detected and rendered as a flowing <c>else if (cond)</c> chain rather than
 /// nested-and-braced.
-/// <para>
-/// Compound conditions are detected by walking the left-associative tree of
-/// <c>&amp;&amp;</c>/<c>||</c> binary expressions; with two or more operands the
-/// rule says chop_always — the first operand sits on the <c>if (</c> line, each
-/// subsequent operand starts a new line with the operator at line start, indented
-/// +1 from the <c>if</c>.
-/// </para>
 /// </remarks>
 internal static class IfStatementVisitor
 {
@@ -66,22 +58,6 @@ internal static class IfStatementVisitor
         return BlockVisitor.Build(block);
     }
 
-    private static DocIndent BuildChoppedCondition(ExpressionSyntax condition)
-    {
-        // Compound &&/|| condition: first operand on the `if (` line, each subsequent
-        // operand starts a new hard line indented +1, with the operator at line start
-        // (e.g. `&& b`, `|| c`). Spec § 4.3 chop_always — never flat, even for two
-        // operands.
-        var operands = FlattenCompound(condition);
-        var docList = new List<Doc>(operands.Count * 3) { new DocText(OperandText(operands[0].Operand)) };
-        for (var index = 1; index < operands.Count; index++)
-        {
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(new DocText($"{operands[index].Operator} {OperandText(operands[index].Operand)}"));
-        }
-        return new DocIndent(1, new DocConcat(docList));
-    }
-
     private static DocConcat BuildElseClause(ElseClauseSyntax @else)
     {
         // `else if (...)` — the inner IfStatementSyntax is emitted directly after the
@@ -104,54 +80,8 @@ internal static class IfStatementVisitor
             ]);
     }
 
-    private static Doc BuildHeader(IfStatementSyntax @if)
-    {
+    private static DocConcat BuildHeader(IfStatementSyntax @if)
         // `if (cond)` — the `(` clings to `if`; for compound conditions the first
         // operand sits on this same line and the chops happen inside the parens.
-        if (IsCompoundLogical(@if.Condition))
-        {
-            return new DocConcat(
-                [
-                    new DocText("if ("),
-                    BuildChoppedCondition(@if.Condition),
-                    new DocText(")"),
-                ]);
-        }
-        return new DocText($"if ({OperandText(@if.Condition)})");
-    }
-
-    private static List<(string Operator, ExpressionSyntax Operand)> FlattenCompound(ExpressionSyntax condition)
-    {
-        // Roslyn parses `a && b && c` left-associatively as `((a && b) && c)`, so we
-        // walk the left spine collecting (operator, right-operand) pairs, then push
-        // the deepest left-operand on top. We only descend through operators of the
-        // SAME kind as the top — so `a && b || c` (which Roslyn parses as
-        // `(a && b) || c`) chops at the OUTER `||` only, preserving the precedence
-        // grouping visually. The first entry has a sentinel empty operator string —
-        // the caller renders it without a leading operator.
-        var topKind = ((BinaryExpressionSyntax)condition).Kind();
-        var stack = new Stack<(string Operator, ExpressionSyntax Operand)>();
-        var current = condition;
-        while (current is BinaryExpressionSyntax binary && binary.IsKind(topKind))
-        {
-            stack.Push((binary.OperatorToken.ValueText, binary.Right));
-            current = binary.Left;
-        }
-        var operands = new List<(string Operator, ExpressionSyntax Operand)>(stack.Count + 1)
-        {
-            (string.Empty, current),
-        };
-        operands.AddRange(stack);
-        return operands;
-    }
-
-    private static bool IsCompoundLogical(ExpressionSyntax expression)
-        => expression is BinaryExpressionSyntax binary && IsLogicalOperator(binary);
-
-    private static bool IsLogicalOperator(BinaryExpressionSyntax binary)
-        => binary.IsKind(SyntaxKind.LogicalAndExpression)
-            || binary.IsKind(SyntaxKind.LogicalOrExpression);
-
-    private static string OperandText(ExpressionSyntax operand)
-        => operand.NormalizeWhitespace().ToFullString().Trim();
+        => new DocConcat([new DocText("if "), ConditionDoc.Build(@if.Condition)]);
 }
