@@ -71,7 +71,7 @@ public class FormatRunnerTests : IDisposable
     }
 
     [Fact]
-    public async Task Out_Of_Plan1_Scope_Is_Errored_Gracefully()
+    public async Task Out_Of_Plan2_Scope_Is_Errored_Gracefully()
     {
         // Nested type — Phase B / Task 10 owns dispatch for nested type declarations.
         // Any member kind not yet implemented causes the runner to surface the
@@ -79,6 +79,6 @@ public class FormatRunnerTests : IDisposable
         var path = Write("X.cs", "namespace Foo;\n\npublic class Bar\n{\n    public class Nested { }\n}\n");
         var result = await _runner.FormatAsync(path, checkOnly: false);
         Assert.Equal(FormatStatus.Errored, result.Status);
-        Assert.Contains("unsupported in Plan 1", result.ErrorMessage);
+        Assert.Contains("unsupported in Plan 2", result.ErrorMessage);
     }
 }
