@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Csf.Benchmarks</RootNamespace>
+    <AssemblyName>Csf.Benchmarks</AssemblyName>
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
+    <IsPackable>false</IsPackable>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+    <ProjectReference Include="..\..\src\Csf.Domain\Csf.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Csf.Render\Csf.Render.csproj" />
+  </ItemGroup>
+</Project>
