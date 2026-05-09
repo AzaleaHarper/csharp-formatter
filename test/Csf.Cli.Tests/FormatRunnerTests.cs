@@ -73,10 +73,10 @@ public class FormatRunnerTests : IDisposable
     [Fact]
     public async Task Out_Of_Plan1_Scope_Is_Errored_Gracefully()
     {
-        // Constructor — Plan 1/2 (Tasks 6-8) doesn't handle this yet (Task 9 owns it).
+        // Nested type — Phase B / Task 10 owns dispatch for nested type declarations.
         // Any member kind not yet implemented causes the runner to surface the
         // NotImplementedException as a graceful error rather than crashing.
-        var path = Write("X.cs", "namespace Foo;\n\npublic class Bar\n{\n    public Bar() { }\n}\n");
+        var path = Write("X.cs", "namespace Foo;\n\npublic class Bar\n{\n    public class Nested { }\n}\n");
         var result = await _runner.FormatAsync(path, checkOnly: false);
         Assert.Equal(FormatStatus.Errored, result.Status);
         Assert.Contains("unsupported in Plan 1", result.ErrorMessage);
