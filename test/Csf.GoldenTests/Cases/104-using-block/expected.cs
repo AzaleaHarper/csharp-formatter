@@ -4,7 +4,8 @@ public class C
     {
         using (var s = GetStream())
         {
-            Use(s);
+            Use(
+                s);
         }
     }
 }

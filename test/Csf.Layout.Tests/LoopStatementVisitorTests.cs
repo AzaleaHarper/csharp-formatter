@@ -53,7 +53,7 @@ public class LoopStatementVisitorTests
     {
         var source = "public class C { public void M() { foreach (var x in list) { A(x); } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        foreach (var x in list)\n        {\n            A(x);\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        foreach (var x in list)\n        {\n            A(\n                x);\n        }\n    }\n}\n",
             Render(source));
     }
 

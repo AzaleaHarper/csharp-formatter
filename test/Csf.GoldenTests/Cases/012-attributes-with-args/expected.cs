@@ -1,2 +1,5 @@
-[Test("input", Skip = "x", Reason = "y")]
+[Test(
+    "input",
+    Skip = "x",
+    Reason = "y")]
 public class Bar { }

@@ -1,5 +1,6 @@
 using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -10,20 +11,65 @@ namespace Csf.Layout.Visitors;
 /// the visitor preserves the author's <c>var</c>/explicit-type choice as written.
 /// </summary>
 /// <remarks>
-/// Plan 2 leaf rendering — the entire declaration text comes from
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>. The expression on the right
-/// of <c>=</c> is preserved as the parser saw it; Plan 3 / Plan 4 add expression-level
-/// layout (Task 17 onward) and the <c>var</c>↔explicit rewriter.
+/// Plan 2 / Task 17 migrates the single-initializer path to render the right-hand
+/// side via <see cref="ExpressionVisitor.Build"/>, so invocation arg-list chop,
+/// initializer brace blocks, ternary chops etc. fire end-to-end through the local
+/// declaration. Multi-declarator declarations (<c>int a, b;</c>, <c>int a = 1, b = 2;</c>)
+/// and the rare <c>int[] x[5]</c> argument-list form continue to use
+/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/> for now — kind-specific
+/// layout for those is a future refinement and they are uncommon in real code.
 /// </remarks>
 internal static class LocalDeclarationVisitor
 {
     public static Doc Build(LocalDeclarationStatementSyntax local)
     {
-        // NormalizeWhitespace canonicalizes spacing inside the declaration (e.g.
-        // `int x=1` → `int x = 1`); the SemicolonToken is part of the syntax and is
-        // included in the rendered text. Trim drops the leading/trailing whitespace
-        // NormalizeWhitespace adds.
+        if (TryBuildSingleInitializerDoc(local) is { } singleInitializerDoc)
+        {
+            return singleInitializerDoc;
+        }
+        // Multi-declarator or no-initializer fallback — preserve canonical
+        // spacing via NormalizeWhitespace; layout for these forms is uncommon
+        // and spec-quiet.
         var declarationText = local.NormalizeWhitespace().ToFullString().Trim();
         return new DocText(declarationText);
+    }
+
+    private static string HeaderText(LocalDeclarationStatementSyntax local, VariableDeclaratorSyntax declarator)
+    {
+        // We need everything to the LEFT of the initializer expression —
+        // `[await ][using ][modifiers ]<Type> <name>` — canonically spaced.
+        // Rebuilding the local with an initializer-less declarator and running
+        // NormalizeWhitespace handles every optional component (await, using,
+        // modifiers, generic types) without a one-off builder per component.
+        // We then drop the trailing semicolon NormalizeWhitespace appends and
+        // add ` = ` so the caller can glue the rendered initializer directly.
+        var declaratorWithoutInitializer = SyntaxFactory.VariableDeclarator(declarator.Identifier);
+        var declarationWithoutInitializer = local.Declaration.WithVariables(
+            SyntaxFactory.SingletonSeparatedList(declaratorWithoutInitializer));
+        var localWithoutInitializer = local.WithDeclaration(declarationWithoutInitializer);
+        var withoutInitializer = localWithoutInitializer.NormalizeWhitespace().ToFullString().Trim();
+        var withoutSemicolon = withoutInitializer.EndsWith(';')
+            ? withoutInitializer[..^1]
+            : withoutInitializer;
+        return $"{withoutSemicolon} = ";
+    }
+
+    private static DocConcat? TryBuildSingleInitializerDoc(LocalDeclarationStatementSyntax local)
+    {
+        if (local.Declaration.Variables.Count != 1)
+        {
+            return null;
+        }
+        var declarator = local.Declaration.Variables[0];
+        if (declarator.Initializer is null || declarator.ArgumentList is not null)
+        {
+            return null;
+        }
+        return new DocConcat(
+            [
+                new DocText(HeaderText(local, declarator)),
+                ExpressionVisitor.Build(declarator.Initializer.Value),
+                new DocText(";"),
+            ]);
     }
 }

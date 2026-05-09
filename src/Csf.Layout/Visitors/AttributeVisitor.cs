@@ -10,7 +10,9 @@ namespace Csf.Layout.Visitors;
 /// (spec § 4.6 + § 4.9), regardless of whether the author grouped them with commas
 /// inside one <see cref="AttributeListSyntax"/>. Targets (<c>assembly:</c>,
 /// <c>return:</c>, etc.) are preserved on every emitted line. Author order of named
-/// arguments is preserved here; Plan 3 alphabetizes.
+/// arguments is preserved here; Plan 3 alphabetizes. Plan 2 / Task 17 (May-9 spec
+/// lock-in) routes attribute argument lists through <see cref="ArgumentListVisitor"/>
+/// so the chop_always rule fires identically to ordinary invocations.
 /// </summary>
 internal static class AttributeVisitor
 {
@@ -34,16 +36,30 @@ internal static class AttributeVisitor
         var target = TargetPrefix(attributeList.Target);
         foreach (var attribute in attributeList.Attributes)
         {
-            docList.Add(new DocText($"[{target}{NormalizedText(attribute)}]"));
+            docList.Add(BuildAttribute(target, attribute));
             docList.Add(new DocLine(LineMode.Hard));
         }
     }
 
-    private static string NormalizedText(AttributeSyntax attribute)
-        // NormalizeWhitespace gives us canonical spacing inside the argument list
-        // (space after commas, space around `=` of named args). TrimEnd removes the
-        // trailing newline trivia NormalizeWhitespace appends.
-        => attribute.NormalizeWhitespace().ToFullString().TrimEnd();
+    private static DocConcat BuildAttribute(string target, AttributeSyntax attribute)
+    {
+        // The closing `]` glues to whatever the argument-list visitor emitted
+        // (which itself ends with `)` glued to the last argument's line).
+        var nameText = attribute.Name.NormalizeWhitespace().ToFullString().Trim();
+        var docList = new List<Doc>(3) { new DocText($"[{target}{nameText}") };
+        AppendAttributeArguments(docList, attribute.ArgumentList);
+        docList.Add(new DocText("]"));
+        return new DocConcat(docList);
+    }
+
+    private static void AppendAttributeArguments(List<Doc> docList, AttributeArgumentListSyntax? argumentList)
+    {
+        if (argumentList is null)
+        {
+            return;
+        }
+        docList.Add(ArgumentListVisitor.Build(argumentList));
+    }
 
     private static string TargetPrefix(AttributeTargetSpecifierSyntax? target)
         => target is null ? "" : $"{target.Identifier.ValueText}: ";

@@ -42,7 +42,7 @@ public class LockFixedUnsafeStatementVisitorTests
         // statement.
         var source = "public unsafe class C { public void M() { int[] a = new int[1]; fixed (int* p = &a[0]) { Use(p); } } }";
         Assert.Equal(
-            "public unsafe class C\n{\n    public void M()\n    {\n        int[] a = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(p);\n        }\n    }\n}\n",
+            "public unsafe class C\n{\n    public void M()\n    {\n        int[] a = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(\n                p);\n        }\n    }\n}\n",
             Render(source));
     }
 

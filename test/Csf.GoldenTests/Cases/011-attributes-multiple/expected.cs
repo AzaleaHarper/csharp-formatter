@@ -1,3 +1,5 @@
 [Fact]
-[Trait("a", "b")]
+[Trait(
+    "a",
+    "b")]
 public class FooTests { }
