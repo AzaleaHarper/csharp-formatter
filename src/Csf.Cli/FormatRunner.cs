@@ -43,10 +43,14 @@ public sealed class FormatRunner
             }
 
             var root = (CompilationUnitSyntax)tree.GetRoot(cancellationToken);
-            var doc = CSharpDocBuilder.Build(root);
+            var rewrittenRoot = CSharpDocBuilder.Rewrite(root);
+            var doc = CSharpDocBuilder.Build(rewrittenRoot);
             var formatted = _renderer.Render(doc);
 
-            if (!RoundTripCheck.IsSafe(tree, formatted, out string? reason))
+            // Round-trip compares the formatter's output to the REWRITTEN tree, not the
+            // original parse: the rewrite (e.g. attribute-list splitting) is part of the
+            // formatter's structural contract, so we expect the output to match it.
+            if (!RoundTripCheck.IsSafe(rewrittenRoot.SyntaxTree, formatted, out string? reason))
             {
                 return new FormatResult(path, FormatStatus.Errored,
                     $"round-trip check failed: {reason}");

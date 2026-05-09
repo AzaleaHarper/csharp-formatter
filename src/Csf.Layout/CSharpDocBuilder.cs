@@ -1,4 +1,5 @@
 using Csf.Domain;
+using Csf.Layout.Rewriters;
 using Csf.Layout.Visitors;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -12,6 +13,16 @@ namespace Csf.Layout;
 /// </summary>
 public static class CSharpDocBuilder
 {
+    /// <summary>
+    /// Pre-format syntactic rewrites. Currently runs <see cref="AttributeListSplitter"/>
+    /// so <c>[A, B]</c> becomes <c>[A][B]</c> in the tree before layout (spec § 4.6 +
+    /// § 4.9). Callers that also run <see cref="Csf.Cli.RoundTripCheck"/> must pass the
+    /// REWRITTEN tree to it, not the original — the formatter's output is structurally
+    /// equivalent to the rewritten tree, not the original parse.
+    /// </summary>
+    public static CompilationUnitSyntax Rewrite(CompilationUnitSyntax compilationUnit)
+        => AttributeListSplitter.Split(compilationUnit);
+
     public static Doc Build(CompilationUnitSyntax compilationUnit)
     {
         var sections = new List<Doc>();
@@ -51,6 +62,6 @@ public static class CSharpDocBuilder
     {
         var tree = CSharpSyntaxTree.ParseText(source);
         var root = (CompilationUnitSyntax)tree.GetRoot();
-        return Build(root);
+        return Build(Rewrite(root));
     }
 }
