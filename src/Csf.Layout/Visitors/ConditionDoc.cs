@@ -44,6 +44,19 @@ internal static class ConditionDoc
                     new DocText(")"),
                 ]);
         }
+        if (condition is IsPatternExpressionSyntax)
+        {
+            // Pattern-bearing `is` conditions can chop (recursive pattern with ≥ 1
+            // sub-property per spec § 4.3); route through ExpressionVisitor so the
+            // pattern's own chop machinery fires and place the parens at +1 indent
+            // so the chopped brace block sits at +2 from the surrounding statement.
+            return new DocConcat(
+                [
+                    new DocText("("),
+                    new DocIndent(1, ExpressionVisitor.Build(condition)),
+                    new DocText(")"),
+                ]);
+        }
         return new DocText($"({OperandText(condition)})");
     }
 

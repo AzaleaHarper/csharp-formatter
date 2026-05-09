@@ -14,9 +14,11 @@ namespace Csf.Layout.Visitors;
 /// Plan 2 / Task 15 introduces this dispatcher with eight initial arms (the atomic and
 /// access expressions). Task 16 adds five operator arms (binary, unary prefix/postfix,
 /// ternary, assignment, cast). Task 17 adds invocation, lambda, object-creation,
-/// initializer, and collection-expression arms (plus chain-chop on invocation). The
-/// fallback arm preserves behavior for any kind that still has no dedicated visitor —
-/// every expression still renders, just without kind-specific layout.
+/// initializer, and collection-expression arms (plus chain-chop on invocation). Task 18
+/// adds four pattern/switch/tuple arms (is-pattern, switch-expression, tuple-expression,
+/// declaration-expression for <c>var (a, b)</c> deconstruction LHS). The fallback arm
+/// preserves behavior for any kind that still has no dedicated visitor — every
+/// expression still renders, just without kind-specific layout.
 ///
 /// The dispatcher is opt-in: existing callers that read full-expression text via
 /// <c>NormalizeWhitespace</c> directly are unchanged. Migration to <c>ExpressionVisitor.Build</c>
@@ -39,17 +41,21 @@ internal static class ExpressionVisitor
         CollectionExpressionSyntax collection => CollectionExpressionVisitor.Build(collection),
         ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor.Build(conditionalAccess),
         ConditionalExpressionSyntax ternary => TernaryVisitor.Build(ternary),
+        DeclarationExpressionSyntax declaration => DeclarationExpressionVisitor.Build(declaration),
         ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor.Build(elementAccess),
         IdentifierNameSyntax identifier => IdentifierVisitor.Build(identifier),
         InitializerExpressionSyntax initializer => InitializerVisitor.Build(initializer),
         InvocationExpressionSyntax invocation => InvocationVisitor.Build(invocation),
+        IsPatternExpressionSyntax isPattern => IsPatternExpressionVisitor.Build(isPattern),
         LambdaExpressionSyntax lambda => LambdaVisitor.Build(lambda),
         LiteralExpressionSyntax literal => LiteralVisitor.Build(literal),
         MemberAccessExpressionSyntax memberAccess => MemberAccessVisitor.Build(memberAccess),
         ParenthesizedExpressionSyntax parenthesized => ParenthesizedExpressionVisitor.Build(parenthesized),
         PostfixUnaryExpressionSyntax postfix => UnaryExpressionVisitor.Build(postfix),
         PrefixUnaryExpressionSyntax prefix => UnaryExpressionVisitor.Build(prefix),
+        SwitchExpressionSyntax @switch => SwitchExpressionVisitor.Build(@switch),
         ThisExpressionSyntax @this => ThisExpressionVisitor.Build(@this),
+        TupleExpressionSyntax tuple => TupleExpressionVisitor.Build(tuple),
         _ => new DocText(expression.NormalizeWhitespace().ToFullString().Trim()),
     };
 }

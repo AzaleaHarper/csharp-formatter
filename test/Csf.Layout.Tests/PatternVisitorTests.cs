@@ -1,0 +1,172 @@
+using Csf.Layout.Visitors;
+using Csf.Render;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Xunit;
+
+namespace Csf.Layout.Tests;
+
+/// <summary>
+/// Tests for <see cref="PatternVisitor"/>. Spec § 4.3 — recursive patterns with
+/// ≥ 1 sub-property chop_always; everything else (constants, types, relational,
+/// <c>and</c>/<c>or</c>/<c>not</c>, list, var, declaration, discard) renders inline.
+/// Plan 2 / Task 18.
+/// </summary>
+public class PatternVisitorTests
+{
+    private readonly DocRenderer _renderer = new();
+
+    [Fact]
+    public void Binary_And_Pattern_Renders_Inline_With_Spaces()
+    {
+        var pattern = ParsePattern("> 0 and < 10");
+        Assert.Equal("> 0 and < 10", _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Binary_Or_Pattern_Renders_Inline_With_Spaces()
+    {
+        var pattern = ParsePattern("1 or 2");
+        Assert.Equal("1 or 2", _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Constant_Pattern_Renders_Inline()
+    {
+        var pattern = ParsePattern("42");
+        Assert.Equal("42", _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Declaration_Pattern_Renders_Inline()
+    {
+        var pattern = ParsePattern("string s");
+        Assert.Equal("string s", _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Discard_Pattern_Renders_Inline()
+    {
+        // `_` parses as a pattern only inside a switch arm, not bare in `x is _`
+        // (Roslyn rejects `is _` at the syntax level). We pull it out of a switch
+        // expression to get a real DiscardPatternSyntax.
+        var pattern = ParseSwitchArmPattern("_");
+        Assert.Equal("_", _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void List_Pattern_Renders_Inline()
+    {
+        // NormalizeWhitespace inserts a trailing space before `]` after a discard
+        // designator inside a list pattern; the inline form preserves canonical
+        // Roslyn whitespace as documented in PatternVisitor.BuildInline.
+        var pattern = ParsePattern("[1, 2, _]");
+        Assert.Equal("[1, 2, _ ]", _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Parenthesized_Pattern_Renders_Inline()
+    {
+        var pattern = ParsePattern("(> 0)");
+        Assert.Equal("(> 0)", _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Recursive_Pattern_Empty_Properties_Renders_Inline()
+    {
+        // `Type { }` with no properties: inline form via NormalizeWhitespace.
+        var pattern = ParsePattern("Foo { }");
+        Assert.Equal("Foo { }", _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Recursive_Pattern_Authored_Trailing_Comma_Is_Preserved()
+    {
+        // When the author writes `{ X: 1, }` we keep the trailing comma — this
+        // is the shape Plan 3's "Add trailing comma" rewriter will produce.
+        var pattern = ParsePattern("{ X: 1, }");
+        Assert.Equal(
+            "\n    {\n        X: 1,\n    }",
+            _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Recursive_Pattern_Single_Property_Chops_Without_Trailing_Comma()
+    {
+        // Spec § 4.3: ≥ 1 sub-property → chop_always. Author wrote no trailing
+        // comma → Plan 2 preserves that choice.
+        var pattern = ParsePattern("{ X: 1 }");
+        Assert.Equal(
+            "\n    {\n        X: 1\n    }",
+            _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Recursive_Pattern_With_Multiple_Properties_Chops_Without_Trailing_Comma()
+    {
+        var pattern = ParsePattern("{ X: 1, Y: 2 }");
+        Assert.Equal(
+            "\n    {\n        X: 1,\n        Y: 2\n    }",
+            _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Recursive_Pattern_With_Type_And_Properties_Chops()
+    {
+        var pattern = ParsePattern("Foo { X: 1 }");
+        Assert.Equal(
+            "Foo\n    {\n        X: 1\n    }",
+            _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Relational_Pattern_Renders_Inline()
+    {
+        var pattern = ParsePattern("> 0");
+        Assert.Equal("> 0", _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Type_Pattern_Renders_Inline()
+    {
+        // Bare `string` in `x is string` parses as DeclarationPattern; the standalone
+        // type-pattern form (no designator) only surfaces inside switch arms.
+        var pattern = ParseSwitchArmPattern("string");
+        Assert.Equal("string", _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Unary_Not_Pattern_Renders_Inline_With_Space()
+    {
+        var pattern = ParsePattern("not null");
+        Assert.Equal("not null", _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Var_Pattern_Renders_Inline()
+    {
+        var pattern = ParsePattern("var x");
+        Assert.Equal("var x", _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    private static PatternSyntax ParsePattern(string source)
+    {
+        // `x is <pattern>` is the simplest way to coerce Roslyn into parsing a
+        // pattern in isolation; we extract the pattern from the resulting
+        // IsPatternExpressionSyntax. Some patterns (bare type, discard) only
+        // parse in switch-arm position — see ParseSwitchArmPattern.
+        var expression = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression($"x is {source}");
+        return expression.Pattern;
+    }
+
+    private static PatternSyntax ParseSwitchArmPattern(string source)
+    {
+        // Bare type patterns (`string`) and the discard pattern (`_`) only parse
+        // in switch-arm position; in `x is <p>` Roslyn coerces them into
+        // DeclarationPattern / VarPattern. The first arm of a synthetic switch
+        // expression gives us the canonical pattern node.
+        var expression = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+            $"x switch {{ {source} => 0 }}");
+        return expression.Arms[0].Pattern;
+    }
+}
