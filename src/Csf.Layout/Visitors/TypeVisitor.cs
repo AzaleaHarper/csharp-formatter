@@ -30,23 +30,6 @@ internal static class TypeVisitor
         return BuildTypeWithMembers(type);
     }
 
-    private static Doc BuildConstraintClauses(SyntaxList<TypeParameterConstraintClauseSyntax> clauses)
-    {
-        if (clauses.Count == 0)
-        {
-            return DocEmpty.Instance;
-        }
-
-        var docList = new List<Doc>(clauses.Count * 2);
-        foreach (var clause in clauses)
-        {
-            // TODO(Task 20): preserved-as-written placeholder; Plan 3 may rewrite.
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(new DocText(clause.NormalizeWhitespace().ToFullString().Trim()));
-        }
-        return new DocIndent(1, new DocConcat(docList));
-    }
-
     private static DocConcat BuildEmptyType(TypeDeclarationSyntax type)
         => new DocConcat(
             [
@@ -84,7 +67,7 @@ internal static class TypeVisitor
             [
                 AttributeVisitor.Build(type.AttributeLists),
                 new DocText(HeaderText(type)),
-                BuildConstraintClauses(type.ConstraintClauses),
+                ConstraintClauseVisitor.Build(type.ConstraintClauses),
                 new DocLine(LineMode.Hard),
                 new DocText("{"),
                 new DocIndent(1, BuildMemberList(type.Members)),
