@@ -26,6 +26,7 @@ internal static class TypeVisitor
 
         return new DocConcat(
             [
+                AttributeVisitor.Build(type.AttributeLists),
                 new DocText($"{modifiers}{keyword} {name} {{ }}"),
                 new DocLine(LineMode.Hard),
             ]);

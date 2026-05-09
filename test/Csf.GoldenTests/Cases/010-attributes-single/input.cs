@@ -1,0 +1,1 @@
+[Serializable]public class Foo{}
