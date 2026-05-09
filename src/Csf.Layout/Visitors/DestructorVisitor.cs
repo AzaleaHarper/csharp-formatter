@@ -17,7 +17,7 @@ internal static class DestructorVisitor
 {
     public static Doc Build(DestructorDeclarationSyntax destructor)
     {
-        MethodBodyDoc.RejectExpressionAndStatementBodies(destructor, "destructors");
+        MethodBodyDoc.RejectExpressionBody(destructor, "destructors");
 
         return new DocConcat(
             [

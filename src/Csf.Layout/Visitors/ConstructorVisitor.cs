@@ -20,7 +20,7 @@ internal static class ConstructorVisitor
 {
     public static Doc Build(ConstructorDeclarationSyntax constructor)
     {
-        MethodBodyDoc.RejectExpressionAndStatementBodies(constructor, "constructors");
+        MethodBodyDoc.RejectExpressionBody(constructor, "constructors");
 
         return new DocConcat(
             [

@@ -51,10 +51,14 @@ public class OperatorVisitorTests
     }
 
     [Fact]
-    public void Operator_With_Statements_In_Body_Throws_Until_Task_11()
+    public void Operator_With_Statements_In_Body_Renders_Through_BlockVisitor()
     {
+        // Phase C / Task 11: binary operator with a return body renders through
+        // BlockVisitor at +1 indent.
         var source = "public class V { public static V operator +(V a, V b) { return a; } }";
-        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n    {\n        return a;\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]

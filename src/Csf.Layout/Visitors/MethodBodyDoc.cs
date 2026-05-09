@@ -12,14 +12,15 @@ namespace Csf.Layout.Visitors;
 /// <list type="bullet">
 ///   <item>Body-less with a trailing semicolon (abstract / partial / extern / interface
 ///     declaration) — emits <c>;</c>.</item>
-///   <item>Empty Allman block <c>{ }</c> on its own lines.</item>
+///   <item>Empty Allman block <c>{ }</c> on its own lines, or a populated block
+///     rendered through <see cref="BlockVisitor"/>.</item>
 /// </list>
 /// </summary>
 /// <remarks>
-/// Non-empty bodies and expression bodies are explicitly out of scope until later phases
-/// (Task 11 / <c>BlockVisitor</c>); each calling visitor rejects them up-front via
-/// <see cref="RejectExpressionAndStatementBodies"/> so the failure surfaces at the
-/// dispatch site rather than inside this helper.
+/// Expression bodies (<c>=&gt; expr;</c>) remain explicitly out of scope per spec § 4.6
+/// — Plan 3's rewriter converts them to <c>{ return expr; }</c> syntactically. Each
+/// calling visitor still rejects them up-front via <see cref="RejectExpressionBody"/>
+/// so the failure surfaces at the dispatch site.
 /// </remarks>
 internal static class MethodBodyDoc
 {
@@ -29,30 +30,17 @@ internal static class MethodBodyDoc
         {
             return new DocText(";");
         }
-
-        // Empty Allman block: `\n{\n}` at the member's current indent level.
-        return new DocConcat(
-            [
-                new DocLine(LineMode.Hard),
-                new DocText("{"),
-                new DocLine(LineMode.Hard),
-                new DocText("}"),
-            ]);
+        return BlockVisitor.Build(member.Body!);
     }
 
-    public static void RejectExpressionAndStatementBodies(BaseMethodDeclarationSyntax member, string memberKind)
+    public static void RejectExpressionBody(BaseMethodDeclarationSyntax member, string memberKind)
     {
         if (member.ExpressionBody is not null)
         {
             // Spec § 4.6: methods/ctors/operators/indexers are block-bodied only. The
-            // Plan 3 rewriter will convert `=> expr;` to `{ return expr; }` syntactically.
+            // Plan 3 rewriter will convert `=> expr;` to `{ return expr; }`.
             throw new NotImplementedException(
                 $"{memberKind} may not have expression body per spec § 4.6 (rewriter is Plan 3)");
-        }
-
-        if (member.Body is { Statements.Count: > 0 })
-        {
-            throw new NotImplementedException("body content is Phase C scope");
         }
     }
 

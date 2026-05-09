@@ -1,0 +1,66 @@
+using Csf.Render;
+using Xunit;
+
+namespace Csf.Layout.Tests;
+
+/// <summary>
+/// Tests for <see cref="Visitors.LocalDeclarationVisitor"/>, exercised end-to-end via
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.9 (canonical spacing).
+/// Plan 2 preserves the author's <c>var</c>/explicit-type choice; Plan 3/4 add the
+/// rewriter.
+/// </summary>
+public class LocalDeclarationVisitorTests
+{
+    private readonly DocRenderer _renderer = new();
+
+    [Fact]
+    public void Var_Is_Preserved()
+    {
+        var source = "public class C { public void M() { var x = 1; } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Explicit_Type_Is_Preserved()
+    {
+        // The author wrote `int`, not `var` — the formatter must not rewrite it.
+        var source = "public class C { public void M() { int x = 0; } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        int x = 0;\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Const_Local_Modifier_Is_Preserved()
+    {
+        var source = "public class C { public void M() { const int X = 1; } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        const int X = 1;\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Multiple_Declarators_Stay_On_One_Line()
+    {
+        // `int a, b;` is a single LocalDeclarationStatementSyntax with two
+        // VariableDeclaratorSyntax entries; NormalizeWhitespace preserves the comma.
+        var source = "public class C { public void M() { int a, b; } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        int a, b;\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Declaration_Without_Initializer_Is_Preserved()
+    {
+        var source = "public class C { public void M() { int x; } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        int x;\n    }\n}\n",
+            Render(source));
+    }
+
+    private string Render(string source)
+        => _renderer.Render(CSharpDocBuilder.BuildFromSource(source));
+}

@@ -70,11 +70,22 @@ public class MethodVisitorTests
     }
 
     [Fact]
-    public void Method_With_Statements_In_Body_Throws_Until_Task_11()
+    public void Method_With_Statements_In_Body_Renders_Through_BlockVisitor()
     {
-        // Phase C (Task 11) introduces BlockVisitor; until then, non-empty bodies are
-        // explicitly out of scope.
+        // Phase C / Task 11 lands BlockVisitor. A method with a single local
+        // declaration body renders as Allman with the statement at +1 indent.
         var source = "public class C { public void M() { var x = 1; } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Method_With_Unsupported_Statement_Kind_Still_Throws()
+    {
+        // Tasks 12–14 introduce visitors for if/loops/switch/try. Until then,
+        // BlockVisitor throws NotImplementedException for unsupported kinds.
+        var source = "public class C { public void M() { if (true) { } } }";
         Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
     }
 

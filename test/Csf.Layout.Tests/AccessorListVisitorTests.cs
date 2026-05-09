@@ -71,10 +71,14 @@ public class AccessorListVisitorTests
     }
 
     [Fact]
-    public void Non_Empty_Accessor_Block_Throws_Until_Task_11()
+    public void Non_Empty_Accessor_Block_Renders_Through_BlockVisitor()
     {
+        // Phase C / Task 11: setter with one expression statement renders the body
+        // through BlockVisitor at +1 from the accessor's brace level.
         var source = "public class C { public int X { set { _ = value; } } }";
-        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "public class C\n{\n    public int X\n    {\n        set\n        {\n            _ = value;\n        }\n    }\n}\n",
+            Render(source));
     }
 
     private string Render(string source)

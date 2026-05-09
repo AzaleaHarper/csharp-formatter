@@ -12,11 +12,12 @@ namespace Csf.Layout.Visitors;
 /// (at least one accessor has an expression or block body).
 /// </summary>
 /// <remarks>
-/// Non-empty accessor block bodies and accessor-level attributes throw
-/// <see cref="NotImplementedException"/> — same staging as <see cref="MethodVisitor"/>.
-/// Statement support arrives with <c>BlockVisitor</c> in Plan 2 / Task 11; accessor
-/// attributes are Phase B scope. The visitor does NOT emit a leading or trailing
-/// newline; <see cref="PropertyVisitor"/> arranges separation.
+/// Accessor-level attributes throw <see cref="NotImplementedException"/> until Phase B
+/// scope. Block-bodied accessors (with or without statements) delegate to
+/// <see cref="BlockVisitor"/> for the body shape — including the spec § 4.8 blank-line-
+/// around-control-transfer rule when the body contains return/throw/etc. The visitor
+/// does NOT emit a leading or trailing newline; <see cref="PropertyVisitor"/> arranges
+/// separation.
 /// </remarks>
 internal static class AccessorListVisitor
 {
@@ -51,7 +52,7 @@ internal static class AccessorListVisitor
         {
             return BuildAutoAccessor(prefix);
         }
-        return BuildEmptyBlockAccessor(prefix);
+        return BuildBlockBodiedAccessor(accessor, prefix);
     }
 
     private static DocConcat BuildAccessorList(SyntaxList<AccessorDeclarationSyntax> accessors)
@@ -80,16 +81,15 @@ internal static class AccessorListVisitor
         return new DocText($" {{ {string.Join(" ", fragments)} }}");
     }
 
-    private static DocConcat BuildEmptyBlockAccessor(string prefix)
-        // `prefix\n{\n}` — Allman empty body. Indent comes from the enclosing
+    private static DocConcat BuildBlockBodiedAccessor(AccessorDeclarationSyntax accessor, string prefix)
+        // `prefix\n{\n[stmts]\n}` — Allman block body via BlockVisitor. Empty body
+        // collapses to `\n{\n}`; populated bodies render their statements at +1
+        // relative to the accessor's brace level. Indent comes from the enclosing
         // DocIndent in BuildMultiLine.
         => new DocConcat(
             [
                 new DocText(prefix),
-                new DocLine(LineMode.Hard),
-                new DocText("{"),
-                new DocLine(LineMode.Hard),
-                new DocText("}"),
+                BlockVisitor.Build(accessor.Body!),
             ]);
 
     private static DocConcat BuildExpressionBodiedAccessor(AccessorDeclarationSyntax accessor, string prefix)
@@ -119,9 +119,6 @@ internal static class AccessorListVisitor
     private static bool HasExpressionBody(AccessorDeclarationSyntax accessor)
         => accessor.ExpressionBody is not null;
 
-    private static bool HasNonEmptyBody(AccessorDeclarationSyntax accessor)
-        => accessor.Body is { Statements.Count: > 0 };
-
     private static bool IsAutoAccessor(AccessorDeclarationSyntax accessor)
         => accessor.Body is null && accessor.ExpressionBody is null;
 
@@ -142,10 +139,6 @@ internal static class AccessorListVisitor
         {
             // Silently dropping accessor-level attributes would corrupt the round-trip.
             throw new NotImplementedException("accessor attributes are Phase B scope");
-        }
-        if (HasNonEmptyBody(accessor))
-        {
-            throw new NotImplementedException("body content is Phase C scope");
         }
     }
 }

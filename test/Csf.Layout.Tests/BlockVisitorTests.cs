@@ -1,0 +1,107 @@
+using Csf.Render;
+using Xunit;
+
+namespace Csf.Layout.Tests;
+
+/// <summary>
+/// Tests for <see cref="Visitors.BlockVisitor"/>, exercised end-to-end via
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman braces),
+/// § 4.8 (blank around control-transfer), § 4.9 (canonical spacing).
+/// </summary>
+public class BlockVisitorTests
+{
+    private readonly DocRenderer _renderer = new();
+
+    [Fact]
+    public void Empty_Block_Renders_Allman()
+    {
+        // Sanity check: empty body still works after the BlockVisitor refactor.
+        var source = "public class C { public void M() { } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Single_Expression_Statement_Renders_Indented()
+    {
+        var source = "public class C { public void M() { DoIt(); } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        DoIt();\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Two_Statements_Stack_Without_Blank_Line()
+    {
+        // No control-transfer between A() and B() — they sit back-to-back.
+        var source = "public class C { public void M() { A(); B(); } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        A();\n        B();\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Blank_Line_Inserted_Before_Return()
+    {
+        // Spec § 4.8: blank line BEFORE a control-transfer statement.
+        var source = "public class C { public int M() { var x = 1; return x; } }";
+        Assert.Equal(
+            "public class C\n{\n    public int M()\n    {\n        var x = 1;\n\n        return x;\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Blank_Line_Inserted_After_Return_When_Statement_Follows()
+    {
+        // Spec § 4.8: blank line AFTER a control-transfer when something else follows
+        // (in this case unreachable code, but the rule is mechanical).
+        var source = "public class C { public int M() { return 0; var x = 1; } }";
+        Assert.Equal(
+            "public class C\n{\n    public int M()\n    {\n        return 0;\n\n        var x = 1;\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Trailing_Return_Has_No_Trailing_Blank_Line()
+    {
+        // The `}` follows immediately — no spurious blank between return and the brace.
+        var source = "public class C { public int M() { return 0; } }";
+        Assert.Equal(
+            "public class C\n{\n    public int M()\n    {\n        return 0;\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Three_Statements_With_Middle_Throw_Have_Blanks_On_Both_Sides()
+    {
+        // Throw is control-transfer too. The inserted blanks bracket it cleanly.
+        var source = "public class C { public void M() { A(); throw new System.Exception(); B(); } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        A();\n\n        throw new System.Exception();\n\n        B();\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Nested_Block_Renders_With_Increased_Indent()
+    {
+        // A bare `{ }` inside a method body is itself a BlockSyntax — the visitor
+        // recurses, doubling the indent.
+        var source = "public class C { public void M() { { var x = 1; } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        {\n            var x = 1;\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Unsupported_Statement_Kind_Throws_Until_Tasks_12_To_14()
+    {
+        // `if`, `for`, `while`, `switch`, `try`, etc. are Tasks 12-14 scope.
+        var source = "public class C { public void M() { if (true) { } } }";
+        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Contains("Phase C scope", ex.Message);
+    }
+
+    private string Render(string source)
+        => _renderer.Render(CSharpDocBuilder.BuildFromSource(source));
+}

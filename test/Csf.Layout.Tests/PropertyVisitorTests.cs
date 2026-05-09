@@ -70,11 +70,15 @@ public class PropertyVisitorTests
     }
 
     [Fact]
-    public void Property_With_Non_Empty_Accessor_Body_Throws_Until_Task_11()
+    public void Property_With_Non_Empty_Accessor_Body_Renders_Return()
     {
-        // Phase C / Task 11 introduces BlockVisitor; until then non-empty bodies throw.
+        // Phase C / Task 11: getter with a return statement renders through
+        // BlockVisitor; the return is not surrounded by blank lines because it is the
+        // sole statement in the block.
         var source = "public class C { public int Foo { get { return 0; } } }";
-        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "public class C\n{\n    public int Foo\n    {\n        get\n        {\n            return 0;\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]

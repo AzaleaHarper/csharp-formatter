@@ -53,10 +53,14 @@ public class ConstructorVisitorTests
     }
 
     [Fact]
-    public void Ctor_With_Statements_In_Body_Throws_Until_Task_11()
+    public void Ctor_With_Statements_In_Body_Renders_Through_BlockVisitor()
     {
+        // Phase C / Task 11: ctor body with a single local declaration renders through
+        // BlockVisitor at +1 indent.
         var source = "public class Foo { public Foo() { var x = 1; } }";
-        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "public class Foo\n{\n    public Foo()\n    {\n        var x = 1;\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]

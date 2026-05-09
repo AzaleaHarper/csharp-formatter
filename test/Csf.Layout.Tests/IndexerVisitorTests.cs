@@ -54,10 +54,14 @@ public class IndexerVisitorTests
     }
 
     [Fact]
-    public void Indexer_With_Statements_In_Accessor_Throws_Until_Task_11()
+    public void Indexer_With_Statements_In_Accessor_Renders_Through_BlockVisitor()
     {
+        // Phase C / Task 11: indexer getter with a return statement renders through
+        // BlockVisitor at +1 from the accessor's brace level.
         var source = "public class C { public int this[int i] { get { return 0; } } }";
-        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "public class C\n{\n    public int this[\n        int i]\n    {\n        get\n        {\n            return 0;\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
