@@ -1,0 +1,103 @@
+using Csf.Render;
+using Xunit;
+
+namespace Csf.Layout.Tests;
+
+/// <summary>
+/// Tests for <see cref="Visitors.MethodVisitor"/>, exercised end-to-end via
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman braces) and
+/// § 4.6 (block-bodied methods only — no expression-bodied <c>=&gt;</c> in Plan 2).
+/// Bodies with statements are rejected until Phase C lands <c>BlockVisitor</c>
+/// (Task 11); this visitor throws for that case.
+/// </summary>
+public class MethodVisitorTests
+{
+    private readonly DocRenderer _renderer = new();
+
+    [Fact]
+    public void Empty_Method_In_Top_Level_Class_Renders_Allman()
+    {
+        var source = "public class C { public void M() { } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Method_With_Single_Parameter_Chops()
+    {
+        var source = "public class C { public void M(int x) { } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M(\n        int x)\n    {\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Static_Async_Modifiers_Are_Preserved_In_Author_Order()
+    {
+        // Plan 3 will normalize modifier order; Plan 2 preserves what the author wrote.
+        var source = "public class C { public static async Task M() { } }";
+        Assert.Equal(
+            "public class C\n{\n    public static async Task M()\n    {\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Generic_Method_Type_Parameters_Are_Preserved()
+    {
+        var source = "public class C { public T Identity<T>(T value) { } }";
+        Assert.Equal(
+            "public class C\n{\n    public T Identity<T>(\n        T value)\n    {\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Generic_Method_With_Constraint_Renders_Constraint_On_Indented_Line()
+    {
+        var source = "public class C { public T Identity<T>(T value) where T : class { } }";
+        Assert.Equal(
+            "public class C\n{\n    public T Identity<T>(\n        T value)\n        where T : class\n    {\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Method_With_Attribute_Renders_Attribute_On_Line_Above()
+    {
+        var source = "public class C { [Test] public void M() { } }";
+        Assert.Equal(
+            "public class C\n{\n    [Test]\n    public void M()\n    {\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Method_With_Statements_In_Body_Throws_Until_Task_11()
+    {
+        // Phase C (Task 11) introduces BlockVisitor; until then, non-empty bodies are
+        // explicitly out of scope.
+        var source = "public class C { public void M() { var x = 1; } }";
+        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+    }
+
+    [Fact]
+    public void Expression_Bodied_Method_Throws_Per_Spec()
+    {
+        // Spec § 4.6: methods are block-bodied only. Plan 3 will rewrite
+        // `=> expr;` to `{ return expr; }`.
+        var source = "public class C { public int M() => 0; }";
+        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+    }
+
+    [Fact]
+    public void Two_Methods_Stack_Without_Blank_Line()
+    {
+        // Inter-member blank lines are Phase G / Task 23 (normalization). Plan 2 / Task 6
+        // emits members back-to-back; the next phase inserts the blank.
+        var source = "public class C { public void A() { } public void B() { } }";
+        Assert.Equal(
+            "public class C\n{\n    public void A()\n    {\n    }\n    public void B()\n    {\n    }\n}\n",
+            Render(source));
+    }
+
+    private string Render(string source)
+        => _renderer.Render(CSharpDocBuilder.BuildFromSource(source));
+}
