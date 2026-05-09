@@ -8,8 +8,10 @@ namespace Csf.Layout;
 
 /// <summary>
 /// Top-level entry: takes a Roslyn <see cref="CompilationUnitSyntax"/> and produces a
-/// <see cref="Doc"/> ready for the renderer. Plan 1 scope: usings + file-scoped namespace
-/// + empty types. Throws <see cref="NotImplementedException"/> for unsupported constructs.
+/// <see cref="Doc"/> ready for the renderer. Plan 2 scope: usings + file-scoped namespace
+/// + every type-level construct (classes / structs / records / interfaces / enums /
+/// delegates / nested types) modulo body content (Phase C/D). Throws
+/// <see cref="NotImplementedException"/> for unsupported constructs.
 /// </summary>
 public static class CSharpDocBuilder
 {
@@ -39,19 +41,7 @@ public static class CSharpDocBuilder
 
         foreach (var member in compilationUnit.Members)
         {
-            if (member is BaseNamespaceDeclarationSyntax ns)
-            {
-                sections.Add(NamespaceVisitor.Build(ns));
-            }
-            else if (member is TypeDeclarationSyntax type)
-            {
-                sections.Add(TypeVisitor.Build(type));
-            }
-            else
-            {
-                throw new NotImplementedException(
-                    $"Top-level member kind {member.GetType().Name} is Plan 2 scope.");
-            }
+            sections.Add(BuildTopLevelMember(member));
         }
 
         return new DocConcat(sections);
@@ -64,4 +54,14 @@ public static class CSharpDocBuilder
         var root = (CompilationUnitSyntax)tree.GetRoot();
         return Build(Rewrite(root));
     }
+
+    private static Doc BuildTopLevelMember(MemberDeclarationSyntax member) => member switch
+    {
+        BaseNamespaceDeclarationSyntax ns => NamespaceVisitor.Build(ns),
+        DelegateDeclarationSyntax @delegate => DelegateVisitor.Build(@delegate),
+        EnumDeclarationSyntax @enum => EnumVisitor.Build(@enum),
+        TypeDeclarationSyntax type => TypeVisitor.Build(type),
+        _ => throw new NotImplementedException(
+            $"Top-level member kind {member.GetType().Name} is Plan 3+ scope."),
+    };
 }

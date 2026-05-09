@@ -1,0 +1,96 @@
+using Csf.Domain;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Layout.Visitors;
+
+/// <summary>
+/// Builds Doc IR for an enum declaration. Spec § 4.5 (Allman braces around the
+/// member block), § 4.6 (one enum member per line; trailing comma required even
+/// on the final member). Empty enums collapse to <c>[modifiers] enum Name { }</c>
+/// inline; non-empty enums chop with each member on its own line.
+/// </summary>
+/// <remarks>
+/// Modifier order is preserved as authored (Plan 3 normalizes via Task 20). The
+/// optional <c>: int</c> base type appears immediately after the identifier with
+/// canonical spacing. Each member's optional <c>= value</c> initializer is
+/// preserved via <c>NormalizeWhitespace</c>; member-level attributes render on
+/// their own lines via <see cref="AttributeVisitor"/> per spec § 4.9.
+/// <see cref="Build"/> emits a trailing hard line for top-level use;
+/// <see cref="BuildAsMember"/> omits it for use as a nested-type member.
+/// </remarks>
+internal static class EnumVisitor
+{
+    public static Doc Build(EnumDeclarationSyntax @enum)
+        => new DocConcat([BuildAsMember(@enum), new DocLine(LineMode.Hard)]);
+
+    public static Doc BuildAsMember(EnumDeclarationSyntax @enum)
+    {
+        if (@enum.Members.Count == 0)
+        {
+            return BuildEmptyEnum(@enum);
+        }
+        return BuildEnumWithMembers(@enum);
+    }
+
+    private static DocConcat BuildEmptyEnum(EnumDeclarationSyntax @enum)
+        => new DocConcat(
+            [
+                AttributeVisitor.Build(@enum.AttributeLists),
+                new DocText($"{HeaderText(@enum)} {{ }}"),
+            ]);
+
+    private static DocConcat BuildEnumWithMembers(EnumDeclarationSyntax @enum)
+        => new DocConcat(
+            [
+                AttributeVisitor.Build(@enum.AttributeLists),
+                new DocText(HeaderText(@enum)),
+                new DocLine(LineMode.Hard),
+                new DocText("{"),
+                new DocIndent(1, BuildMemberList(@enum.Members)),
+                new DocLine(LineMode.Hard),
+                new DocText("}"),
+            ]);
+
+    private static DocConcat BuildMember(EnumMemberDeclarationSyntax member)
+        => new DocConcat(
+            [
+                AttributeVisitor.Build(member.AttributeLists),
+                new DocText($"{MemberBodyText(member)},"),
+            ]);
+
+    private static DocConcat BuildMemberList(SeparatedSyntaxList<EnumMemberDeclarationSyntax> members)
+    {
+        var docList = new List<Doc>(members.Count * 2);
+        foreach (var member in members)
+        {
+            docList.Add(new DocLine(LineMode.Hard));
+            docList.Add(BuildMember(member));
+        }
+        return new DocConcat(docList);
+    }
+
+    private static string HeaderText(EnumDeclarationSyntax @enum)
+    {
+        // Modifiers preserved in author order; Plan 3 normalizes.
+        var modifiers = @enum.Modifiers.Count == 0
+            ? ""
+            : string.Join(" ", @enum.Modifiers.Select(m => m.ValueText)) + " ";
+
+        var identifier = @enum.Identifier.ValueText;
+        var baseList = @enum.BaseList is null
+            ? ""
+            : " " + @enum.BaseList.NormalizeWhitespace().ToFullString().Trim();
+
+        return $"{modifiers}enum {identifier}{baseList}";
+    }
+
+    private static string MemberBodyText(EnumMemberDeclarationSyntax member)
+    {
+        // Strip attribute lists from the rendered text — AttributeVisitor already
+        // emitted them on their own lines. Identifier optionally followed by
+        // `= value`; NormalizeWhitespace canonicalizes spacing around `=`.
+        var withoutAttributes = member.WithAttributeLists(default).WithoutTrivia();
+        return withoutAttributes.NormalizeWhitespace().ToFullString().Trim();
+    }
+}

@@ -55,4 +55,36 @@ public class CSharpDocBuilderTests
         var source = "namespace Foo { public class Bar { } }";
         Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
     }
+
+    [Fact]
+    public void Top_Level_Enum_Dispatches_Through_Builder()
+    {
+        var source = "public enum Color { Red, }";
+        Assert.Equal("public enum Color\n{\n    Red,\n}\n", _renderer.Render(CSharpDocBuilder.BuildFromSource(source)));
+    }
+
+    [Fact]
+    public void Top_Level_Delegate_Dispatches_Through_Builder()
+    {
+        var source = "public delegate void D();";
+        Assert.Equal("public delegate void D();\n", _renderer.Render(CSharpDocBuilder.BuildFromSource(source)));
+    }
+
+    [Fact]
+    public void Enum_Inside_File_Scoped_Namespace()
+    {
+        var source = "namespace Foo;\n\npublic enum Color { Red, }\n";
+        Assert.Equal(
+            "namespace Foo;\n\npublic enum Color\n{\n    Red,\n}\n",
+            _renderer.Render(CSharpDocBuilder.BuildFromSource(source)));
+    }
+
+    [Fact]
+    public void Delegate_Inside_File_Scoped_Namespace()
+    {
+        var source = "namespace Foo;\n\npublic delegate void D();\n";
+        Assert.Equal(
+            "namespace Foo;\n\npublic delegate void D();\n",
+            _renderer.Render(CSharpDocBuilder.BuildFromSource(source)));
+    }
 }
