@@ -151,13 +151,14 @@ public class BlockVisitorTests
     }
 
     [Fact]
-    public void Unsupported_Statement_Kind_Throws_Until_Task_14()
+    public void Uncommon_Statement_Kind_Still_Throws()
     {
-        // `try`, `using`, `lock`, `fixed`, `unsafe` are Task 14 scope. `if`/`while`/
-        // `for`/`foreach`/`do`/`switch` are now handled (Tasks 12 and 13).
-        var source = "public class C { public void M() { try { } catch { } } }";
+        // After Task 14, Phase C is complete. Uncommon statement kinds (goto, labeled,
+        // checked/unchecked, empty) remain Plan 3+ scope and hit the default-arm
+        // throw. `checked { ... }` is the simplest representative.
+        var source = "public class C { public void M() { checked { var x = 1; } } }";
         var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("Phase C scope", ex.Message);
+        Assert.Contains("Plan 3+ scope", ex.Message);
     }
 
     private string Render(string source)

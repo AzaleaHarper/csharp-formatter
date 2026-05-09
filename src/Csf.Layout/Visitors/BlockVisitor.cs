@@ -8,8 +8,9 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for a <see cref="BlockSyntax"/> (a brace-delimited list of statements).
 /// Spec § 4.5 (Allman: <c>{</c> and <c>}</c> on their own lines), § 4.8 (one blank line
 /// AROUND control-transfer statements — return, break, continue, throw, yield, AND a
-/// blank line BEFORE block statements — if/while/for/foreach/switch/try), § 4.9
-/// (canonical spacing inside individual statements via <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>).
+/// blank line BEFORE block statements — if/while/for/foreach/do/switch/try/using/
+/// lock/fixed/unsafe), § 4.9 (canonical spacing inside individual statements via
+/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>).
 /// </summary>
 /// <remarks>
 /// The visitor emits a leading hard line so callers can compose the block adjacent to a
@@ -18,8 +19,10 @@ namespace Csf.Layout.Visitors;
 /// caller's current indent level. Statements inside the braces are rendered at +1
 /// indent.
 /// <para>
-/// Loop / switch / try / fixed / using statement kinds beyond Phase C / Task 12
-/// throw <see cref="NotImplementedException"/>; Tasks 13–14 lift those.
+/// Phase C is complete: every common statement kind (locals, expressions, jumps, if,
+/// loops, switch, try/catch/finally, using, lock, fixed, unsafe) has a dispatch arm.
+/// Uncommon kinds (<c>goto</c>, labeled, <c>checked</c>/<c>unchecked</c>, empty
+/// statements) remain Plan 3+ scope and hit the default-arm throw.
 /// </para>
 /// </remarks>
 internal static class BlockVisitor
@@ -63,10 +66,11 @@ internal static class BlockVisitor
     /// braced body. Per spec § 4.8, a blank line precedes any block statement that
     /// follows another statement. Task 12 covers <see cref="IfStatementSyntax"/>; Task
     /// 13 extends to <c>for</c>/<c>foreach</c>/<c>while</c>/<c>do</c>/<c>switch</c>;
-    /// Task 14 adds <c>try</c>/<c>using</c>/<c>fixed</c>/<c>lock</c>.
+    /// Task 14 adds <c>try</c>/<c>using</c>/<c>fixed</c>/<c>lock</c>/<c>unsafe</c>.
     /// </summary>
     private static bool IsBlockStatement(StatementSyntax statement)
-        => statement is IfStatementSyntax or SwitchStatementSyntax
+        => statement is IfStatementSyntax or SwitchStatementSyntax or TryStatementSyntax or UsingStatementSyntax
+            || LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(statement)
             || LoopStatementVisitor.IsLoop(statement);
 
     /// <summary>
@@ -118,10 +122,14 @@ internal static class BlockVisitor
         IfStatementSyntax @if => IfStatementVisitor.Build(@if),
         LocalDeclarationStatementSyntax local => LocalDeclarationVisitor.Build(local),
         SwitchStatementSyntax @switch => SwitchStatementVisitor.Build(@switch),
+        TryStatementSyntax @try => TryStatementVisitor.Build(@try),
+        UsingStatementSyntax @using => UsingStatementVisitor.Build(@using),
         _ when JumpStatementVisitor.IsJumpStatement(statement) => JumpStatementVisitor.Build(statement),
+        _ when LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(statement) => LockFixedUnsafeStatementVisitor.Build(statement),
         _ when LoopStatementVisitor.IsLoop(statement) => LoopStatementVisitor.Build(statement),
         _ => throw new NotImplementedException(
-            $"statement kind {statement.GetType().Name} is Phase C scope (Task 14)"),
+            $"statement kind {statement.GetType().Name} is uncommon "
+            + "(goto/labeled/checked/unchecked/empty) and is Plan 3+ scope"),
     };
 
     private static DocConcat BuildStatementList(SyntaxList<StatementSyntax> statements)

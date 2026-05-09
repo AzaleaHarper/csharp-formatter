@@ -81,13 +81,13 @@ public class MethodVisitorTests
     }
 
     [Fact]
-    public void Method_With_Unsupported_Statement_Kind_Still_Throws()
+    public void Method_With_Uncommon_Statement_Kind_Still_Throws()
     {
-        // Task 14 introduces visitors for try/catch/finally and using/lock/fixed/
-        // unsafe. Until then, BlockVisitor throws NotImplementedException for those
-        // kinds. (As of Tasks 12-13, `if`/`while`/`for`/`foreach`/`do`/`switch` are
-        // supported; we use `try` here to keep the test green.)
-        var source = "public class C { public void M() { try { } catch { } } }";
+        // After Task 14, Phase C is complete. Uncommon statement kinds (goto,
+        // labeled, checked/unchecked, empty) remain Plan 3+ scope; BlockVisitor's
+        // default arm throws NotImplementedException for them. `checked { ... }` is
+        // the simplest representative.
+        var source = "public class C { public void M() { checked { var x = 1; } } }";
         Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
     }
 

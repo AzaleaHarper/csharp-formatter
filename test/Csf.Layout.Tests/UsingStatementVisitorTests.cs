@@ -1,0 +1,79 @@
+using Csf.Render;
+using Xunit;
+
+namespace Csf.Layout.Tests;
+
+/// <summary>
+/// Tests for <see cref="Visitors.UsingStatementVisitor"/>, exercised end-to-end via
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman braces around
+/// the body; bare-body <c>using (x) DoIt();</c> throws — Plan 3 rewriter scope).
+/// </summary>
+/// <remarks>
+/// The using-DECLARATION form (<c>using var x = GetIt();</c>) is a
+/// <c>LocalDeclarationStatementSyntax</c>, NOT a <c>UsingStatementSyntax</c>; it is
+/// already handled by <c>LocalDeclarationVisitor</c> via NormalizeWhitespace. This
+/// suite covers only the using-block form.
+/// </remarks>
+public class UsingStatementVisitorTests
+{
+    private readonly DocRenderer _renderer = new();
+
+    [Fact]
+    public void Await_Using_Block_Renders()
+    {
+        // `await using (resource) { ... }` — async-disposable variant.
+        var source = "public class C { public async System.Threading.Tasks.Task M() { await using (var s = GetStream()) { Use(s); } } }";
+        Assert.Equal(
+            "public class C\n{\n    public async System.Threading.Tasks.Task M()\n    {\n        await using (var s = GetStream())\n        {\n            Use(s);\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Bare_Body_Using_Throws_Pending_Plan_3_Rewriter()
+    {
+        // Spec § 4.5 mandates Allman braces, but adding braces is a SYNTAX rewrite
+        // (round-trip check rejects it). Same precedent as bare-body if/loop.
+        var source = "public class C { public void M() { using (var s = GetStream()) Use(s); } }";
+        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Contains("Plan 3 rewriter scope", ex.Message);
+    }
+
+    [Fact]
+    public void Using_Block_With_Declaration_Renders_Allman()
+    {
+        // The common case: using-block declaring its own resource variable.
+        var source = "public class C { public void M() { using (var s = GetStream()) { Use(s); } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        using (var s = GetStream())\n        {\n            Use(s);\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Using_Block_With_Expression_Renders_Allman()
+    {
+        // Expression-form using: `using (existingDisposable) { ... }` — the resource
+        // is supplied via UsingStatementSyntax.Expression rather than .Declaration.
+        // Local variable so the parameter-list chop_always rule doesn't clutter the
+        // expected string. Spec § 4.8 inserts a blank line before the using.
+        var source = "public class C { public void M() { System.IDisposable d = GetDisposable(); using (d) { Use(d); } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        System.IDisposable d = GetDisposable();\n\n        using (d)\n        {\n            Use(d);\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Using_Declaration_Form_Already_Works_Via_LocalDeclarationVisitor()
+    {
+        // `using var x = ...;` is a LocalDeclarationStatementSyntax with a UsingKeyword
+        // on the declaration — handled by LocalDeclarationVisitor, not this visitor.
+        // Smoke-test that the declaration form still renders cleanly so we know the
+        // existing arm covers it (no duplicate visitor needed).
+        var source = "public class C { public void M() { using var s = GetStream(); Use(s); } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        using var s = GetStream();\n        Use(s);\n    }\n}\n",
+            Render(source));
+    }
+
+    private string Render(string source)
+        => _renderer.Render(CSharpDocBuilder.BuildFromSource(source));
+}
