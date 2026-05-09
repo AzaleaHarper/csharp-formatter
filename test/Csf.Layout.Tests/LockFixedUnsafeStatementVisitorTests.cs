@@ -1,0 +1,75 @@
+using Csf.Render;
+using Xunit;
+
+namespace Csf.Layout.Tests;
+
+/// <summary>
+/// Tests for <see cref="Visitors.LockFixedUnsafeStatementVisitor"/>, exercised
+/// end-to-end via <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman
+/// braces around the body; bare-body <c>lock</c>/<c>fixed</c> throws — Plan 3
+/// rewriter scope; <c>unsafe</c> always has a Block per language rules and never
+/// throws).
+/// </summary>
+public class LockFixedUnsafeStatementVisitorTests
+{
+    private readonly DocRenderer _renderer = new();
+
+    [Fact]
+    public void Bare_Body_Fixed_Throws_Pending_Plan_3_Rewriter()
+    {
+        // Bare-body fixed (no braces) — same precedent as bare-body if/loop.
+        var source = "public unsafe class C { public void M() { int[] a = new int[1]; fixed (int* p = &a[0]) Use(p); } }";
+        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Contains("Plan 3 rewriter scope", ex.Message);
+    }
+
+    [Fact]
+    public void Bare_Body_Lock_Throws_Pending_Plan_3_Rewriter()
+    {
+        // Bare-body lock (no braces) — same precedent as bare-body if/loop. Local
+        // variable instead of method parameter so the test doesn't get tangled in
+        // parameter-list chopping.
+        var source = "public class C { public void M() { object o = new(); lock (o) DoIt(); } }";
+        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Contains("Plan 3 rewriter scope", ex.Message);
+    }
+
+    [Fact]
+    public void Fixed_Statement_Renders_Allman()
+    {
+        // `fixed (T* p = ...)` — requires `unsafe` context on the containing class.
+        // Spec § 4.8 inserts a blank line before the fixed since it is a block
+        // statement.
+        var source = "public unsafe class C { public void M() { int[] a = new int[1]; fixed (int* p = &a[0]) { Use(p); } } }";
+        Assert.Equal(
+            "public unsafe class C\n{\n    public void M()\n    {\n        int[] a = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(p);\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Lock_Statement_Renders_Allman()
+    {
+        // `lock (expr) { body }` — Allman, expression rendered inline. Local variable
+        // for the gate object so the parameter-list chop_always rule doesn't clutter
+        // the expected string. Spec § 4.8 inserts a blank line before the lock since
+        // it is a block statement.
+        var source = "public class C { public void M() { object o = new(); lock (o) { DoIt(); } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        object o = new();\n\n        lock (o)\n        {\n            DoIt();\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Unsafe_Block_Renders_Allman()
+    {
+        // `unsafe { body }` — no parenthesized header. UnsafeStatementSyntax.Block is
+        // not optional per the language, so there is no bare-body case to throw on.
+        var source = "public unsafe class C { public void M() { unsafe { Raw(); } } }";
+        Assert.Equal(
+            "public unsafe class C\n{\n    public void M()\n    {\n        unsafe\n        {\n            Raw();\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    private string Render(string source)
+        => _renderer.Render(CSharpDocBuilder.BuildFromSource(source));
+}
