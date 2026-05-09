@@ -17,9 +17,11 @@ namespace Csf.Layout.Visitors;
 /// </list>
 /// </summary>
 /// <remarks>
-/// Plan 2 leaf rendering via <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>;
-/// expression contents are preserved as written. Argument-level layout for
-/// <c>throw new Exception(...)</c> is Task 17 (<c>ArgumentListVisitor</c>). Surrounding
+/// Plan 2 leaf rendering: keyword tokens come from <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>
+/// of the surrounding statement and the trailing semicolon, with the embedded expression
+/// (if any) rendered by <see cref="ExpressionVisitor"/> so kind-specific layout fires
+/// — chiefly the ternary chop (spec § 4.3) on <c>return cond ? a : b;</c>. The other
+/// four jump kinds keep the simple full-text path until they need it. Surrounding
 /// blank lines are NOT added by this visitor — that is <see cref="BlockVisitor"/>'s
 /// responsibility (it sees the boundary between adjacent statements).
 /// </remarks>
@@ -28,8 +30,11 @@ internal static class JumpStatementVisitor
     public static Doc Build(StatementSyntax statement)
     {
         RejectUnsupported(statement);
-        var statementText = statement.NormalizeWhitespace().ToFullString().Trim();
-        return new DocText(statementText);
+        if (IsReturnWithExpression(statement))
+        {
+            return BuildReturnWithExpression((ReturnStatementSyntax)statement);
+        }
+        return new DocText(statement.NormalizeWhitespace().ToFullString().Trim());
     }
 
     /// <summary>
@@ -42,6 +47,18 @@ internal static class JumpStatementVisitor
             or ReturnStatementSyntax
             or ThrowStatementSyntax
             or YieldStatementSyntax;
+
+    private static DocConcat BuildReturnWithExpression(ReturnStatementSyntax @return)
+        => new(
+            Items:
+            [
+                new DocText("return "),
+                ExpressionVisitor.Build(@return.Expression!),
+                new DocText(";"),
+            ]);
+
+    private static bool IsReturnWithExpression(StatementSyntax statement)
+        => statement is ReturnStatementSyntax @return && @return.Expression is not null;
 
     private static void RejectUnsupported(StatementSyntax statement)
     {

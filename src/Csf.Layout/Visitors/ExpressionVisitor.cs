@@ -12,26 +12,36 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 /// <remarks>
 /// Plan 2 / Task 15 introduces this dispatcher with eight initial arms (the atomic and
-/// access expressions). Tasks 16/17/18/19 add arms for binary, invocation, lambda, and
-/// initializer expressions respectively. Until then the fallback arm preserves
-/// behavior — every expression still renders, just without any kind-specific layout.
+/// access expressions). Task 16 adds five operator arms (binary, unary prefix/postfix,
+/// ternary, assignment, cast). Tasks 17/18/19 add invocation, lambda, and initializer
+/// arms respectively. The fallback arm preserves behavior for any kind that still has
+/// no dedicated visitor — every expression still renders, just without kind-specific
+/// layout.
 ///
 /// The dispatcher is opt-in: existing callers that read full-expression text via
 /// <c>NormalizeWhitespace</c> directly are unchanged. Migration to <c>ExpressionVisitor.Build</c>
-/// happens piecemeal as later tasks need the kind-specific layout (e.g. Task 17 will
-/// switch invocation-bearing call sites so chain-chop fires).
+/// happens piecemeal as later tasks need the kind-specific layout. Task 16 migrates
+/// <see cref="JumpStatementVisitor"/>'s return-with-expression path so the spec § 4.3
+/// ternary-chop shape (<c>return cond\n    ? a\n    : b;</c>) flows through the
+/// dispatcher end-to-end.
 /// </remarks>
 internal static class ExpressionVisitor
 {
     public static Doc Build(ExpressionSyntax expression) => expression switch
     {
+        AssignmentExpressionSyntax assignment => AssignmentVisitor.Build(assignment),
         BaseExpressionSyntax @base => BaseExpressionVisitor.Build(@base),
+        BinaryExpressionSyntax binary => BinaryExpressionVisitor.Build(binary),
+        CastExpressionSyntax cast => CastVisitor.Build(cast),
         ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor.Build(conditionalAccess),
+        ConditionalExpressionSyntax ternary => TernaryVisitor.Build(ternary),
         ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor.Build(elementAccess),
         IdentifierNameSyntax identifier => IdentifierVisitor.Build(identifier),
         LiteralExpressionSyntax literal => LiteralVisitor.Build(literal),
         MemberAccessExpressionSyntax memberAccess => MemberAccessVisitor.Build(memberAccess),
         ParenthesizedExpressionSyntax parenthesized => ParenthesizedExpressionVisitor.Build(parenthesized),
+        PostfixUnaryExpressionSyntax postfix => UnaryExpressionVisitor.Build(postfix),
+        PrefixUnaryExpressionSyntax prefix => UnaryExpressionVisitor.Build(prefix),
         ThisExpressionSyntax @this => ThisExpressionVisitor.Build(@this),
         _ => new DocText(expression.NormalizeWhitespace().ToFullString().Trim()),
     };
