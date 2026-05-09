@@ -109,7 +109,7 @@ internal static class PatternVisitor
         // rewriter responsibility — adding a separator here would change the
         // parsed tree and fail the round-trip check.
         var subpatternDocs = propertyClause.Subpatterns.Select(BuildSubpattern).ToList();
-        var hasTrailingComma = HasAuthoredTrailingComma(propertyClause);
+        var hasTrailingComma = propertyClause.Subpatterns.HasTrailingComma();
         var designationText = designation is null
             ? ""
             : $" {designation.NormalizeWhitespace().ToFullString().Trim()}";
@@ -161,12 +161,6 @@ internal static class PatternVisitor
         }
         return new DocConcat(docList);
     }
-
-    private static bool HasAuthoredTrailingComma(PropertyPatternClauseSyntax propertyClause)
-        // Roslyn's SeparatedSyntaxList exposes one fewer separator than items
-        // when there's no trailing comma; equal counts mean the author wrote a
-        // trailing `,`. Same shape as InitializerVisitor / SwitchExpressionVisitor.
-        => propertyClause.Subpatterns.GetSeparators().Count() == propertyClause.Subpatterns.Count;
 
     private static DocConcat BuildUnary(UnaryPatternSyntax unary)
         // `not Y` — single space between operator and operand, recurse so a
