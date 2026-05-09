@@ -1,0 +1,83 @@
+using Csf.Domain;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Layout.Visitors;
+
+/// <summary>
+/// Builds Doc IR for a binary expression: <c>left op right</c> for any of the binary
+/// operators (<c>+</c>, <c>-</c>, <c>*</c>, <c>/</c>, <c>%</c>, <c>==</c>, <c>!=</c>,
+/// <c>&lt;</c>, <c>&gt;</c>, <c>&lt;=</c>, <c>&gt;=</c>, <c>&amp;&amp;</c>, <c>||</c>,
+/// <c>&amp;</c>, <c>|</c>, <c>^</c>, <c>&lt;&lt;</c>, <c>&gt;&gt;</c>, <c>??</c>). Spec
+/// § 4.9 — single space around the operator; when the expression overflows, wrap with
+/// the operator at line start and the continuation indented +1 (i.e. fits-or-chop).
+/// </summary>
+/// <remarks>
+/// Plan 2 / Task 16. Sequences of the SAME operator (<c>a + b + c</c>) flatten to a
+/// single operand list so the chopped form aligns every operator at the +1 indent.
+/// Mixed operators (<c>a + b - c</c>) are NOT flattened across the operator boundary
+/// because the spec leaves precedence-spaced layout to Plan 3; conservatively we only
+/// merge identical-kind same-precedence chains. Recursion into operands uses
+/// <see cref="ExpressionVisitor"/>.
+/// </remarks>
+internal static class BinaryExpressionVisitor
+{
+    public static Doc Build(BinaryExpressionSyntax binary)
+    {
+        var operands = FlattenSameOperator(binary);
+        return new DocGroup(BuildFlattened(operands));
+    }
+
+    private static DocConcat BuildFlattened(List<Operand> operands)
+    {
+        // First operand has no leading separator; subsequent operands are preceded by
+        // a soft line + "<op> " sequence at +1 indent, so flat renders as " op b" and
+        // broken renders as "\n    op b".
+        var docList = new List<Doc>(operands.Count * 4) { operands[0].Doc };
+        for (var index = 1; index < operands.Count; index++)
+        {
+            docList.Add(BuildOperatorBreak(operands[index]));
+        }
+        return new DocConcat(docList);
+    }
+
+    private static DocIndent BuildOperatorBreak(Operand operand)
+        => new(
+            Levels: 1,
+            Inner: new DocConcat(
+                [
+                    new DocLine(LineMode.Soft),
+                    new DocText($"{operand.OperatorText} "),
+                    operand.Doc,
+                ]));
+
+    /// <summary>
+    /// Walks the left-spine of <paramref name="binary"/> collecting operands joined by
+    /// the SAME operator kind. <c>a + b + c</c> (parsed as <c>(a + b) + c</c>) flattens
+    /// to <c>[a, +b, +c]</c>; <c>a + b - c</c> stops at the differing operator and
+    /// returns <c>[(a + b), -c]</c>.
+    /// </summary>
+    private static List<Operand> FlattenSameOperator(BinaryExpressionSyntax binary)
+    {
+        var topKind = binary.Kind();
+        var operatorText = binary.OperatorToken.Text;
+        var operands = new List<Operand>
+        {
+            new(ExpressionVisitor.Build(binary.Right), operatorText),
+        };
+
+        var current = binary.Left;
+        while (current is BinaryExpressionSyntax inner && inner.IsKind(topKind))
+        {
+            operands.Add(new Operand(ExpressionVisitor.Build(inner.Right), operatorText));
+            current = inner.Left;
+        }
+
+        operands.Add(new Operand(ExpressionVisitor.Build(current), OperatorText: ""));
+        operands.Reverse();
+        return operands;
+    }
+
+    private readonly record struct Operand(Doc Doc, string OperatorText);
+}
