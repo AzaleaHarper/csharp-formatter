@@ -13,15 +13,14 @@ public static class RoundTripCheck
 {
     /// <summary>
     /// Returns <c>true</c> if <paramref name="formattedSource"/> parses without errors and
-    /// produces a tree structurally equivalent to <paramref name="originalSource"/>'s tree
+    /// produces a tree structurally equivalent to <paramref name="originalTree"/>
     /// (ignoring whitespace / trivia).
     /// </summary>
-    public static bool IsSafe(string originalSource, string formattedSource, out string? failureReason)
+    public static bool IsSafe(SyntaxTree originalTree, string formattedSource, out string? failureReason)
     {
-        var originalTree = CSharpSyntaxTree.ParseText(originalSource);
-        var formattedTree = CSharpSyntaxTree.ParseText(formattedSource);
+        SyntaxTree formattedTree = CSharpSyntaxTree.ParseText(formattedSource);
 
-        var formattedDiagnostics = formattedTree.GetDiagnostics()
+        List<Diagnostic> formattedDiagnostics = formattedTree.GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error)
             .ToList();
         if (formattedDiagnostics.Count != 0)
@@ -30,8 +29,8 @@ public static class RoundTripCheck
             return false;
         }
 
-        var originalNormalized = originalTree.GetRoot().NormalizeWhitespace().ToFullString();
-        var formattedNormalized = formattedTree.GetRoot().NormalizeWhitespace().ToFullString();
+        string originalNormalized = originalTree.GetRoot().NormalizeWhitespace().ToFullString();
+        string formattedNormalized = formattedTree.GetRoot().NormalizeWhitespace().ToFullString();
 
         if (originalNormalized != formattedNormalized)
         {
@@ -42,4 +41,11 @@ public static class RoundTripCheck
         failureReason = null;
         return true;
     }
+
+    /// <summary>
+    /// Convenience overload for callers that only have source text. Parses
+    /// <paramref name="originalSource"/> and delegates to the tree-based overload.
+    /// </summary>
+    public static bool IsSafe(string originalSource, string formattedSource, out string? failureReason)
+        => IsSafe(CSharpSyntaxTree.ParseText(originalSource), formattedSource, out failureReason);
 }

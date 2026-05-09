@@ -1,3 +1,5 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -43,5 +45,15 @@ public class RoundTripCheckTests
         Assert.False(safe);
         Assert.NotNull(reason);
         Assert.Contains("structurally", reason!);
+    }
+
+    [Fact]
+    public void IsSafe_With_Tree_Avoids_Reparsing()
+    {
+        string source = "namespace Foo;\n\npublic class Bar { }\n";
+        SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+        bool safe = RoundTripCheck.IsSafe(tree, source, out string? reason);
+        Assert.True(safe);
+        Assert.Null(reason);
     }
 }

@@ -46,7 +46,7 @@ public sealed class FormatRunner
             var doc = CSharpDocBuilder.Build(root);
             var formatted = _renderer.Render(doc);
 
-            if (!RoundTripCheck.IsSafe(sourceFile.Text, formatted, out var reason))
+            if (!RoundTripCheck.IsSafe(tree, formatted, out string? reason))
             {
                 return new FormatResult(path, FormatStatus.Errored,
                     $"round-trip check failed: {reason}");
