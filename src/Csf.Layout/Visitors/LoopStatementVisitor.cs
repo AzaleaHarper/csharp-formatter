@@ -100,15 +100,15 @@ internal static class LoopStatementVisitor
         // NormalizeWhitespace the whole loop and slice — that risks getting the body's
         // canonicalization mixed in. Replacing the body with an empty block is the
         // cleanest way to isolate the header text.
-        var emptyBody = SyntaxFactory.Block();
-        var headerOnly = loop switch
+        var blockSyntax = SyntaxFactory.Block();
+        var statementSyntax = loop switch
         {
-            ForEachStatementSyntax @foreach => (StatementSyntax)@foreach.WithStatement(emptyBody),
-            ForStatementSyntax @for => @for.WithStatement(emptyBody),
+            ForEachStatementSyntax @foreach => (StatementSyntax)@foreach.WithStatement(blockSyntax),
+            ForStatementSyntax @for => @for.WithStatement(blockSyntax),
             _ => throw new ArgumentException(
                 $"HeaderText does not handle {loop.GetType().Name}", nameof(loop)),
         };
-        var fullText = headerOnly.NormalizeWhitespace().ToFullString().Trim();
+        var fullText = statementSyntax.NormalizeWhitespace().ToFullString().Trim();
         // The result is "for (...) {\n}" or "foreach (...) {\n}"; trim everything from
         // the first `{` onward to leave just the header.
         var braceIndex = fullText.IndexOf('{');
