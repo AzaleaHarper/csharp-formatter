@@ -94,17 +94,10 @@ internal static class AccessorListVisitor
 
     private static DocConcat BuildExpressionBodiedAccessor(AccessorDeclarationSyntax accessor, string prefix)
     {
-        var expressionBody = accessor.ExpressionBody!;
-        var expressionText = expressionBody.Expression.NormalizeWhitespace().ToFullString().Trim();
-        var arrowLine = new DocConcat(
-            [
-                new DocLine(LineMode.Hard),
-                new DocText($"=> {expressionText};"),
-            ]);
         return new DocConcat(
             [
                 new DocText(prefix),
-                new DocIndent(1, arrowLine),
+                ExpressionBodyDoc.IndentedArrowLine(accessor.ExpressionBody!),
             ]);
     }
 

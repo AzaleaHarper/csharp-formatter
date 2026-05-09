@@ -38,19 +38,13 @@ internal static class TypeVisitor
                 new DocLine(LineMode.Hard),
             ]);
 
-    private static Doc BuildMember(MemberDeclarationSyntax member)
+    private static Doc BuildMember(MemberDeclarationSyntax member) => member switch
     {
-        if (member is MethodDeclarationSyntax method)
-        {
-            return MethodVisitor.Build(method);
-        }
-        if (member is PropertyDeclarationSyntax property)
-        {
-            return PropertyVisitor.Build(property);
-        }
-        throw new NotImplementedException(
-            $"non-method members ({member.GetType().Name}) are Phase A Tasks 7/8/9 scope");
-    }
+        MethodDeclarationSyntax method => MethodVisitor.Build(method),
+        PropertyDeclarationSyntax property => PropertyVisitor.Build(property),
+        _ => throw new NotImplementedException(
+            $"member kind {member.GetType().Name} is Phase A Tasks 8/9 scope"),
+    };
 
     private static DocConcat BuildMemberList(SyntaxList<MemberDeclarationSyntax> members)
     {
