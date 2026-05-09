@@ -71,7 +71,7 @@ public sealed class FormatRunner
         catch (NotImplementedException ex)
         {
             return new FormatResult(path, FormatStatus.Errored,
-                $"unsupported in Plan 1: {ex.Message}");
+                $"unsupported in Plan 2: {ex.Message}");
         }
         catch (Exception ex)
         {
