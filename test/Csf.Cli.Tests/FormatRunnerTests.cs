@@ -73,11 +73,11 @@ public class FormatRunnerTests : IDisposable
     [Fact]
     public async Task Out_Of_Plan2_Scope_Is_Errored_Gracefully()
     {
-        // Conditional / loop / switch / try statements are Tasks 12–14 — until those
-        // visitors land, BlockVisitor throws NotImplementedException for unsupported
-        // statement kinds, which the runner surfaces as a graceful error rather than
-        // crashing.
-        var path = Write("X.cs", "namespace Foo;\n\npublic class Bar\n{\n    public void M() { if (true) { } }\n}\n");
+        // Loop / switch / try statements are Tasks 13–14 — until those visitors land,
+        // BlockVisitor throws NotImplementedException for unsupported statement kinds,
+        // which the runner surfaces as a graceful error rather than crashing. (As of
+        // Task 12, `if` is supported; we use `while` here to keep the test green.)
+        var path = Write("X.cs", "namespace Foo;\n\npublic class Bar\n{\n    public void M() { while (true) { } }\n}\n");
         var result = await _runner.FormatAsync(path, checkOnly: false);
         Assert.Equal(FormatStatus.Errored, result.Status);
         Assert.Contains("unsupported in Plan 2", result.ErrorMessage);

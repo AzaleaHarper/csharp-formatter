@@ -94,10 +94,46 @@ public class BlockVisitorTests
     }
 
     [Fact]
-    public void Unsupported_Statement_Kind_Throws_Until_Tasks_12_To_14()
+    public void Blank_Line_Inserted_Before_If_Following_Local_Declaration()
     {
-        // `if`, `for`, `while`, `switch`, `try`, etc. are Tasks 12-14 scope.
-        var source = "public class C { public void M() { if (true) { } } }";
+        // Spec § 4.8: blank line BEFORE block statements (if/while/for/...). The if
+        // is the second statement of the body; the local declaration above it must
+        // be separated by a single blank line.
+        var source = "public class C { public void M() { var x = 1; if (x > 0) { } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n\n        if (x > 0)\n        {\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Blank_Line_Inserted_Between_Two_Consecutive_If_Statements()
+    {
+        // Two block statements back-to-back: spec § 4.8 puts a blank before the
+        // SECOND one (and any subsequent ones), regardless of what kind of statement
+        // preceded it.
+        var source = "public class C { public void M() { if (a) { } if (b) { } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        if (a)\n        {\n        }\n\n        if (b)\n        {\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void First_Statement_If_Has_No_Leading_Blank_Line()
+    {
+        // The blank-before rule applies BETWEEN statements; the first statement of
+        // a block sits flush with the open brace.
+        var source = "public class C { public void M() { if (x) { } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        if (x)\n        {\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Unsupported_Statement_Kind_Throws_Until_Tasks_13_To_14()
+    {
+        // `for`, `while`, `switch`, `try`, etc. are Tasks 13-14 scope. `if` is now
+        // handled by Task 12 (IfStatementVisitor).
+        var source = "public class C { public void M() { while (true) { } } }";
         var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
         Assert.Contains("Phase C scope", ex.Message);
     }

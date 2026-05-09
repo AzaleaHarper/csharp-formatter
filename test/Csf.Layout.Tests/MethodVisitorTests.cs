@@ -83,9 +83,10 @@ public class MethodVisitorTests
     [Fact]
     public void Method_With_Unsupported_Statement_Kind_Still_Throws()
     {
-        // Tasks 12–14 introduce visitors for if/loops/switch/try. Until then,
-        // BlockVisitor throws NotImplementedException for unsupported kinds.
-        var source = "public class C { public void M() { if (true) { } } }";
+        // Tasks 13–14 introduce visitors for loops / switch / try. Until then,
+        // BlockVisitor throws NotImplementedException for unsupported kinds. (As of
+        // Task 12, `if` is supported; we use `while` here to keep the test green.)
+        var source = "public class C { public void M() { while (true) { } } }";
         Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
     }
 

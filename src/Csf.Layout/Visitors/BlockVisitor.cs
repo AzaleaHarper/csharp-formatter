@@ -7,7 +7,8 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for a <see cref="BlockSyntax"/> (a brace-delimited list of statements).
 /// Spec § 4.5 (Allman: <c>{</c> and <c>}</c> on their own lines), § 4.8 (one blank line
-/// AROUND control-transfer statements — return, break, continue, throw, yield), § 4.9
+/// AROUND control-transfer statements — return, break, continue, throw, yield, AND a
+/// blank line BEFORE block statements — if/while/for/foreach/switch/try), § 4.9
 /// (canonical spacing inside individual statements via <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>).
 /// </summary>
 /// <remarks>
@@ -17,8 +18,8 @@ namespace Csf.Layout.Visitors;
 /// caller's current indent level. Statements inside the braces are rendered at +1
 /// indent.
 /// <para>
-/// Statement kinds beyond Phase C / Task 11 (if/else, loops, switch, try, fixed,
-/// using, etc.) throw <see cref="NotImplementedException"/>; Tasks 12–14 lift those.
+/// Loop / switch / try / fixed / using statement kinds beyond Phase C / Task 12
+/// throw <see cref="NotImplementedException"/>; Tasks 13–14 lift those.
 /// </para>
 /// </remarks>
 internal static class BlockVisitor
@@ -52,9 +53,20 @@ internal static class BlockVisitor
         {
             return false;
         }
-        return JumpStatementVisitor.IsJumpStatement(previous)
+        return IsBlockStatement(current)
+            || JumpStatementVisitor.IsJumpStatement(previous)
             || JumpStatementVisitor.IsJumpStatement(current);
     }
+
+    /// <summary>
+    /// True for "block statements" — control-flow statements that introduce their own
+    /// braced body. Per spec § 4.8, a blank line precedes any block statement that
+    /// follows another statement. Task 12 covers <see cref="IfStatementSyntax"/>; Task
+    /// 13 extends to <c>for</c>/<c>foreach</c>/<c>while</c>/<c>do</c>/<c>switch</c>;
+    /// Task 14 adds <c>try</c>/<c>using</c>/<c>fixed</c>/<c>lock</c>.
+    /// </summary>
+    private static bool IsBlockStatement(StatementSyntax statement)
+        => statement is IfStatementSyntax;
 
     /// <summary>
     /// Renders a block as just <c>"{\n…\n}"</c> with no leading newline — used when the
@@ -102,10 +114,11 @@ internal static class BlockVisitor
     {
         BlockSyntax block => BuildBraced(block),
         ExpressionStatementSyntax expressionStatement => BuildExpressionStatement(expressionStatement),
+        IfStatementSyntax @if => IfStatementVisitor.Build(@if),
         LocalDeclarationStatementSyntax local => LocalDeclarationVisitor.Build(local),
         _ when JumpStatementVisitor.IsJumpStatement(statement) => JumpStatementVisitor.Build(statement),
         _ => throw new NotImplementedException(
-            $"statement kind {statement.GetType().Name} is Phase C scope (Task 12+)"),
+            $"statement kind {statement.GetType().Name} is Phase C scope (Task 13+)"),
     };
 
     private static DocConcat BuildStatementList(SyntaxList<StatementSyntax> statements)
