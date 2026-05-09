@@ -15,24 +15,32 @@ namespace Csf.Layout.Rewriters;
 internal sealed class AttributeListSplitter : CSharpSyntaxRewriter
 {
     public static T Split<T>(T node) where T : SyntaxNode
-        => (T)new AttributeListSplitter().Visit(node);
+        => (T)new AttributeListSplitter().Visit(node)!;
 
-    // We override every host of an `AttributeLists` collection because Roslyn's
-    // VisitAttributeList hook returns one node, not many — so a per-list "split into
-    // N" rewrite has to happen at the parent. Hosts covered here: every
-    // TypeDeclarationSyntax subtype. Members (methods, properties, …) gain hosts as
-    // their visitors land in later Phase A tasks.
-    public override SyntaxNode? VisitClassDeclaration(ClassDeclarationSyntax node)
-        => base.VisitClassDeclaration(node.WithAttributeLists(SplitLists(node.AttributeLists)));
-
-    public override SyntaxNode? VisitInterfaceDeclaration(InterfaceDeclarationSyntax node)
-        => base.VisitInterfaceDeclaration(node.WithAttributeLists(SplitLists(node.AttributeLists)));
-
-    public override SyntaxNode? VisitRecordDeclaration(RecordDeclarationSyntax node)
-        => base.VisitRecordDeclaration(node.WithAttributeLists(SplitLists(node.AttributeLists)));
-
-    public override SyntaxNode? VisitStructDeclaration(StructDeclarationSyntax node)
-        => base.VisitStructDeclaration(node.WithAttributeLists(SplitLists(node.AttributeLists)));
+    // Single dispatch point for every attribute host. We pattern-match on
+    // MemberDeclarationSyntax (the abstract base shared by all member kinds —
+    // TypeDecl, MethodDecl, PropertyDecl, FieldDecl, CtorDecl, EventDecl,
+    // IndexerDecl, OperatorDecl, ConversionOperatorDecl, DestructorDecl,
+    // EnumDecl, EnumMemberDecl, DelegateDecl, GlobalStatement) which exposes
+    // both `AttributeLists` and a virtual `WithAttributeLists`. One branch
+    // here covers ~15 syntax kinds, so future Phase A tasks (Methods,
+    // Properties, Fields, Ctors, …) inherit splitter support without
+    // touching this file.
+    //
+    // TODO: Hosts NOT covered by MemberDeclarationSyntax need their own
+    // arms when their visitors land:
+    //   * CompilationUnitSyntax (assembly attributes) — Task 22.
+    //   * ParameterSyntax (parameter attributes) — Task 6.
+    //   * TypeParameterSyntax (type-parameter attributes) — Task 20.
+    //   * AccessorDeclarationSyntax (accessor attributes) — Task 7.
+    public override SyntaxNode? Visit(SyntaxNode? node)
+    {
+        if (node is MemberDeclarationSyntax member && HasMultiAttributeList(member.AttributeLists))
+        {
+            node = member.WithAttributeLists(SplitLists(member.AttributeLists));
+        }
+        return base.Visit(node);
+    }
 
     private static void AppendSplitList(List<AttributeListSyntax> splitLists, AttributeListSyntax attributeList)
     {
