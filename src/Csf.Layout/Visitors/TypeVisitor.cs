@@ -8,14 +8,14 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for a type declaration. Empty types render inline as
 /// <c>[modifiers] class Name { }</c> (spec § 4.5). Plan 2 / Task 6 adds the
 /// minimal expansion for types with method-only members; Tasks 7/8 add
-/// properties and fields. Task 10 generalizes the dispatch and Task 9 adds
-/// constructors / destructors / operators.
+/// properties and fields; Task 9 adds constructors / destructors / events /
+/// indexers / operators. Task 10 generalizes the dispatch.
 /// </summary>
 /// <remarks>
 /// Inter-member blank lines follow spec § 4.8: a blank line is inserted AFTER any
 /// member that "has content" (initializer, body statements, or expression body);
 /// bare members stack with no blank between them. Task 23 owns the full
-/// normalizer; the partial implementation here covers what Tasks 6/7/8 emit.
+/// normalizer; the partial implementation here covers what Tasks 6/7/8/9 emit.
 /// Generic type parameters, base lists, and constraint clauses are rendered via
 /// <c>NormalizeWhitespace</c> as preserved-as-written placeholders — Task 20 takes
 /// ownership of that header machinery.
@@ -42,6 +42,9 @@ internal static class TypeVisitor
     private static bool AccessorHasContent(AccessorDeclarationSyntax accessor)
         => accessor.Body is not null || accessor.ExpressionBody is not null;
 
+    private static bool AccessorListHasAnyAccessorWithContent(AccessorListSyntax? accessorList)
+        => accessorList is not null && accessorList.Accessors.Any(AccessorHasContent);
+
     private static void AppendMemberSeparator(List<Doc> docList, MemberDeclarationSyntax? previous)
     {
         // Hard line BEFORE each member places it on its own line at the indent level
@@ -56,6 +59,9 @@ internal static class TypeVisitor
         docList.Add(new DocLine(LineMode.Hard));
     }
 
+    private static bool BaseMethodHasContent(BaseMethodDeclarationSyntax member)
+        => member.Body is { Statements.Count: > 0 } || member.ExpressionBody is not null;
+
     private static DocConcat BuildEmptyType(TypeDeclarationSyntax type)
         => new DocConcat(
             [
@@ -67,10 +73,16 @@ internal static class TypeVisitor
     private static Doc BuildMember(MemberDeclarationSyntax member) => member switch
     {
         BaseFieldDeclarationSyntax field => FieldVisitor.Build(field),
+        ConstructorDeclarationSyntax constructor => ConstructorVisitor.Build(constructor),
+        ConversionOperatorDeclarationSyntax conversionOperator => OperatorVisitor.Build(conversionOperator),
+        DestructorDeclarationSyntax destructor => DestructorVisitor.Build(destructor),
+        EventDeclarationSyntax @event => EventVisitor.Build(@event),
+        IndexerDeclarationSyntax indexer => IndexerVisitor.Build(indexer),
         MethodDeclarationSyntax method => MethodVisitor.Build(method),
+        OperatorDeclarationSyntax @operator => OperatorVisitor.Build(@operator),
         PropertyDeclarationSyntax property => PropertyVisitor.Build(property),
         _ => throw new NotImplementedException(
-            $"member kind {member.GetType().Name} is Phase A Tasks 9/10 scope"),
+            $"member kind {member.GetType().Name} is Phase B (Task 10) scope"),
     };
 
     private static DocConcat BuildMemberList(SyntaxList<MemberDeclarationSyntax> members)
@@ -100,10 +112,15 @@ internal static class TypeVisitor
                 new DocLine(LineMode.Hard),
             ]);
 
+    private static bool EventHasContent(EventDeclarationSyntax @event)
+        => AccessorListHasAnyAccessorWithContent(@event.AccessorList);
+
     private static bool HasContent(MemberDeclarationSyntax member) => member switch
     {
         BaseFieldDeclarationSyntax field => HasInitializedVariable(field),
-        MethodDeclarationSyntax method => MethodHasContent(method),
+        BaseMethodDeclarationSyntax baseMethod => BaseMethodHasContent(baseMethod),
+        EventDeclarationSyntax @event => EventHasContent(@event),
+        IndexerDeclarationSyntax indexer => IndexerHasContent(indexer),
         PropertyDeclarationSyntax property => PropertyHasContent(property),
         _ => false,
     };
@@ -133,23 +150,15 @@ internal static class TypeVisitor
         return $"{modifiers}{keyword} {name}{typeParameters}{baseList}";
     }
 
-    private static bool MethodHasContent(MethodDeclarationSyntax method)
-        => MethodHasStatements(method) || MethodHasExpressionBody(method);
-
-    private static bool MethodHasExpressionBody(MethodDeclarationSyntax method)
-        => method.ExpressionBody is not null;
-
-    private static bool MethodHasStatements(MethodDeclarationSyntax method)
-        => method.Body is { Statements.Count: > 0 };
+    private static bool IndexerHasContent(IndexerDeclarationSyntax indexer)
+        => indexer.ExpressionBody is not null
+            || AccessorListHasAnyAccessorWithContent(indexer.AccessorList);
 
     private static bool PrecedingMemberRequiresBlankLine(MemberDeclarationSyntax? previous)
         => previous is not null && HasContent(previous);
 
-    private static bool PropertyAccessorListHasContent(AccessorListSyntax? accessorList)
-        => accessorList is not null && accessorList.Accessors.Any(AccessorHasContent);
-
     private static bool PropertyHasContent(PropertyDeclarationSyntax property)
         => property.Initializer is not null
             || property.ExpressionBody is not null
-            || PropertyAccessorListHasContent(property.AccessorList);
+            || AccessorListHasAnyAccessorWithContent(property.AccessorList);
 }

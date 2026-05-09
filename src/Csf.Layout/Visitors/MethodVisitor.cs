@@ -1,6 +1,5 @@
 using Csf.Domain;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -23,7 +22,7 @@ internal static class MethodVisitor
 {
     public static Doc Build(MethodDeclarationSyntax method)
     {
-        RejectUnsupportedBody(method);
+        MethodBodyDoc.RejectExpressionAndStatementBodies(method, "methods");
 
         return new DocConcat(
             [
@@ -31,24 +30,7 @@ internal static class MethodVisitor
                 new DocText(HeaderText(method)),
                 ParameterListVisitor.Build(method.ParameterList),
                 ConstraintClauseVisitor.Build(method.ConstraintClauses),
-                BuildBody(method),
-            ]);
-    }
-
-    private static Doc BuildBody(MethodDeclarationSyntax method)
-    {
-        if (IsAbstractOrPartialDeclaration(method))
-        {
-            return new DocText(";");
-        }
-
-        // Empty Allman block: `\n{\n}` at the method's current indent level.
-        return new DocConcat(
-            [
-                new DocLine(LineMode.Hard),
-                new DocText("{"),
-                new DocLine(LineMode.Hard),
-                new DocText("}"),
+                MethodBodyDoc.Build(method),
             ]);
     }
 
@@ -68,24 +50,5 @@ internal static class MethodVisitor
 
         var identifier = method.Identifier.ValueText;
         return $"{modifiers}{returnType} {identifier}{typeParameters}";
-    }
-
-    private static bool IsAbstractOrPartialDeclaration(MethodDeclarationSyntax method)
-        => method.Body is null && method.SemicolonToken.IsKind(SyntaxKind.SemicolonToken);
-
-    private static void RejectUnsupportedBody(MethodDeclarationSyntax method)
-    {
-        if (method.ExpressionBody is not null)
-        {
-            // Spec § 4.6: methods are block-bodied only. The Plan 3 rewriter will
-            // convert `=> expr;` to `{ return expr; }` syntactically before layout.
-            throw new NotImplementedException(
-                "methods may not have expression body per spec § 4.6 (rewriter is Plan 3)");
-        }
-
-        if (method.Body is { Statements.Count: > 0 })
-        {
-            throw new NotImplementedException("body content is Phase C scope");
-        }
     }
 }
