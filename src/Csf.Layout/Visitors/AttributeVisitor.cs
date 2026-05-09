@@ -21,21 +21,21 @@ internal static class AttributeVisitor
             return DocEmpty.Instance;
         }
 
-        var items = new List<Doc>();
+        var docList = new List<Doc>();
         foreach (var attributeList in attributeLists)
         {
-            AppendAttributeList(items, attributeList);
+            AppendAttributeList(docList, attributeList);
         }
-        return new DocConcat(items);
+        return new DocConcat(docList);
     }
 
-    private static void AppendAttributeList(List<Doc> items, AttributeListSyntax attributeList)
+    private static void AppendAttributeList(List<Doc> docList, AttributeListSyntax attributeList)
     {
         var target = TargetPrefix(attributeList.Target);
         foreach (var attribute in attributeList.Attributes)
         {
-            items.Add(new DocText($"[{target}{NormalizedText(attribute)}]"));
-            items.Add(new DocLine(LineMode.Hard));
+            docList.Add(new DocText($"[{target}{NormalizedText(attribute)}]"));
+            docList.Add(new DocLine(LineMode.Hard));
         }
     }
 
