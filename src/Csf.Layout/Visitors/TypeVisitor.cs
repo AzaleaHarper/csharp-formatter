@@ -7,19 +7,28 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for a type declaration. Empty types render inline as
 /// <c>[modifiers] class Name { }</c> (spec § 4.5). Plan 2 / Task 6 adds the
-/// minimal expansion for types with method-only members: Allman braces with
-/// each member indented one level. Other member kinds (properties, fields, etc.)
-/// are still out of scope and throw — Tasks 7/8/9 add them, Task 10 generalizes
-/// the dispatch.
+/// minimal expansion for types with method-only members; Tasks 7/8 add
+/// properties and fields. Task 10 generalizes the dispatch and Task 9 adds
+/// constructors / destructors / operators.
 /// </summary>
 /// <remarks>
-/// Inter-member blank lines are NOT emitted here; Phase G / Task 23 normalizes
-/// blank-line policy. Generic type parameters, base lists, and constraint clauses
-/// are rendered via <c>NormalizeWhitespace</c> as preserved-as-written placeholders
-/// — Task 20 takes ownership of that header machinery.
+/// Inter-member blank lines follow spec § 4.8: a blank line is inserted AFTER any
+/// member that "has content" (initializer, body statements, or expression body);
+/// bare members stack with no blank between them. Task 23 owns the full
+/// normalizer; the partial implementation here covers what Tasks 6/7/8 emit.
+/// Generic type parameters, base lists, and constraint clauses are rendered via
+/// <c>NormalizeWhitespace</c> as preserved-as-written placeholders — Task 20 takes
+/// ownership of that header machinery.
 /// </remarks>
 internal static class TypeVisitor
 {
+    /// <summary>
+    /// Outdent depth used to render a "bare newline" blank line. Any value larger than
+    /// the maximum nesting depth a type can reach in real code suffices; the renderer
+    /// clamps the rendered indent to zero.
+    /// </summary>
+    private const int BlankLineOutdent = 1024;
+
     public static Doc Build(TypeDeclarationSyntax type)
     {
         if (type.Members.Count == 0)
@@ -28,6 +37,20 @@ internal static class TypeVisitor
         }
 
         return BuildTypeWithMembers(type);
+    }
+
+    private static void AppendMemberSeparator(List<Doc> docList, MemberDeclarationSyntax? previous)
+    {
+        // Hard line BEFORE each member places it on its own line at the indent level
+        // set by the enclosing DocIndent. When the preceding member "has content" (per
+        // spec § 4.8), prepend a bare-newline blank line. The DocOutdent forces zero
+        // indent on the blank line so it does not carry trailing whitespace; Task 23
+        // owns the full normalizer that subsumes this partial implementation.
+        if (PrecedingMemberRequiresBlankLine(previous))
+        {
+            docList.Add(new DocOutdent(BlankLineOutdent, new DocLine(LineMode.Hard)));
+        }
+        docList.Add(new DocLine(LineMode.Hard));
     }
 
     private static DocConcat BuildEmptyType(TypeDeclarationSyntax type)
@@ -40,22 +63,22 @@ internal static class TypeVisitor
 
     private static Doc BuildMember(MemberDeclarationSyntax member) => member switch
     {
+        BaseFieldDeclarationSyntax field => FieldVisitor.Build(field),
         MethodDeclarationSyntax method => MethodVisitor.Build(method),
         PropertyDeclarationSyntax property => PropertyVisitor.Build(property),
         _ => throw new NotImplementedException(
-            $"member kind {member.GetType().Name} is Phase A Tasks 8/9 scope"),
+            $"member kind {member.GetType().Name} is Phase A Tasks 9/10 scope"),
     };
 
     private static DocConcat BuildMemberList(SyntaxList<MemberDeclarationSyntax> members)
     {
-        var docList = new List<Doc>(members.Count * 2);
-        for (var index = 0; index < members.Count; index++)
+        var docList = new List<Doc>(members.Count * 3);
+        MemberDeclarationSyntax? previous = null;
+        foreach (var member in members)
         {
-            // Hard line BEFORE each member places it on its own line at the indent
-            // level set by the enclosing DocIndent. Inter-member blank lines are
-            // Phase G / Task 23.
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(BuildMember(members[index]));
+            AppendMemberSeparator(docList, previous);
+            docList.Add(BuildMember(member));
+            previous = member;
         }
         return new DocConcat(docList);
     }
@@ -73,6 +96,17 @@ internal static class TypeVisitor
                 new DocText("}"),
                 new DocLine(LineMode.Hard),
             ]);
+
+    private static bool HasContent(MemberDeclarationSyntax member) => member switch
+    {
+        BaseFieldDeclarationSyntax field => HasInitializedVariable(field),
+        MethodDeclarationSyntax method => MethodHasContent(method),
+        PropertyDeclarationSyntax property => PropertyHasContent(property),
+        _ => false,
+    };
+
+    private static bool HasInitializedVariable(BaseFieldDeclarationSyntax field)
+        => field.Declaration.Variables.Any(v => v.Initializer is not null);
 
     private static string HeaderText(TypeDeclarationSyntax type)
     {
@@ -95,4 +129,19 @@ internal static class TypeVisitor
 
         return $"{modifiers}{keyword} {name}{typeParameters}{baseList}";
     }
+
+    private static bool MethodHasContent(MethodDeclarationSyntax method)
+        => method.Body is { Statements.Count: > 0 } || method.ExpressionBody is not null;
+
+    private static bool PrecedingMemberRequiresBlankLine(MemberDeclarationSyntax? previous)
+        => previous is not null && HasContent(previous);
+
+    private static bool PropertyAccessorListHasContent(AccessorListSyntax? accessorList)
+        => accessorList is not null
+            && accessorList.Accessors.Any(a => a.Body is not null || a.ExpressionBody is not null);
+
+    private static bool PropertyHasContent(PropertyDeclarationSyntax property)
+        => property.Initializer is not null
+            || property.ExpressionBody is not null
+            || PropertyAccessorListHasContent(property.AccessorList);
 }
