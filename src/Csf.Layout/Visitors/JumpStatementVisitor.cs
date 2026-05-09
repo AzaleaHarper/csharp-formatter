@@ -30,9 +30,9 @@ internal static class JumpStatementVisitor
     public static Doc Build(StatementSyntax statement)
     {
         RejectUnsupported(statement);
-        if (IsReturnWithExpression(statement))
+        if (statement is ReturnStatementSyntax { Expression: not null } @return)
         {
-            return BuildReturnWithExpression((ReturnStatementSyntax)statement);
+            return BuildReturnWithExpression(@return);
         }
         return new DocText(statement.NormalizeWhitespace().ToFullString().Trim());
     }
@@ -56,9 +56,6 @@ internal static class JumpStatementVisitor
                 ExpressionVisitor.Build(@return.Expression!),
                 new DocText(";"),
             ]);
-
-    private static bool IsReturnWithExpression(StatementSyntax statement)
-        => statement is ReturnStatementSyntax @return && @return.Expression is not null;
 
     private static void RejectUnsupported(StatementSyntax statement)
     {

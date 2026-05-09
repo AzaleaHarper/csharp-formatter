@@ -23,6 +23,11 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class BinaryExpressionVisitor
 {
+    // Each operand after the first contributes 4 Doc nodes to the flattened list
+    // (DocIndent wrapping a DocConcat of: DocLine soft + DocText " op " + operand Doc).
+    // The first operand contributes 1. Used as the List<Doc> capacity hint.
+    private const int DocsPerOperand = 4;
+
     public static Doc Build(BinaryExpressionSyntax binary)
     {
         var operands = FlattenSameOperator(binary);
@@ -34,7 +39,7 @@ internal static class BinaryExpressionVisitor
         // First operand has no leading separator; subsequent operands are preceded by
         // a soft line + "<op> " sequence at +1 indent, so flat renders as " op b" and
         // broken renders as "\n    op b".
-        var docList = new List<Doc>(operands.Count * 4) { operands[0].Doc };
+        var docList = new List<Doc>(operands.Count * DocsPerOperand) { operands[0].Doc };
         for (var index = 1; index < operands.Count; index++)
         {
             docList.Add(BuildOperatorBreak(operands[index]));
@@ -60,7 +65,7 @@ internal static class BinaryExpressionVisitor
     /// </summary>
     private static List<Operand> FlattenSameOperator(BinaryExpressionSyntax binary)
     {
-        var topKind = binary.Kind();
+        var syntaxKind = binary.Kind();
         var operatorText = binary.OperatorToken.Text;
         var operands = new List<Operand>
         {
@@ -68,7 +73,7 @@ internal static class BinaryExpressionVisitor
         };
 
         var current = binary.Left;
-        while (current is BinaryExpressionSyntax inner && inner.IsKind(topKind))
+        while (current is BinaryExpressionSyntax inner && inner.IsKind(syntaxKind))
         {
             operands.Add(new Operand(ExpressionVisitor.Build(inner.Right), operatorText));
             current = inner.Left;
