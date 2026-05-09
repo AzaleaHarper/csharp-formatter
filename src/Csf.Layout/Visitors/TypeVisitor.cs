@@ -44,6 +44,10 @@ internal static class TypeVisitor
         {
             return MethodVisitor.Build(method);
         }
+        if (member is PropertyDeclarationSyntax property)
+        {
+            return PropertyVisitor.Build(property);
+        }
         throw new NotImplementedException(
             $"non-method members ({member.GetType().Name}) are Phase A Tasks 7/8/9 scope");
     }
