@@ -54,16 +54,9 @@ internal static class PropertyVisitor
 
     private static DocConcat BuildExpressionBody(PropertyDeclarationSyntax property)
     {
-        var expressionBody = property.ExpressionBody!;
-        var expressionText = expressionBody.Expression.NormalizeWhitespace().ToFullString().Trim();
-        var arrowLine = new DocConcat(
-            [
-                new DocLine(LineMode.Hard),
-                new DocText($"=> {expressionText};"),
-            ]);
         return new DocConcat(
             [
-                new DocIndent(1, arrowLine),
+                ExpressionBodyDoc.IndentedArrowLine(property.ExpressionBody!),
                 BuildInitializerSuffix(property),
             ]);
     }

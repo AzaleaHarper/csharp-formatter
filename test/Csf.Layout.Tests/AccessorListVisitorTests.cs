@@ -14,6 +14,23 @@ public class AccessorListVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
+    public void Accessor_With_Attribute_Throws_Until_Phase_B()
+    {
+        var source = """
+            public class C
+            {
+                public int X
+                {
+                    [Obsolete]
+                    get => 0;
+                }
+            }
+            """;
+        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Contains("accessor attributes", ex.Message);
+    }
+
+    [Fact]
     public void Get_Only_Auto_Property_Renders_Inline()
     {
         var source = "public class C { public int X { get; } }";
