@@ -1,0 +1,131 @@
+using Csf.Render;
+using Xunit;
+
+namespace Csf.Layout.Tests;
+
+/// <summary>
+/// Tests for <see cref="Visitors.LoopStatementVisitor"/>, exercised end-to-end via
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.3 (compound conditions in
+/// <c>while</c>/<c>do</c> chop_always — same machinery as <c>if</c>, shared via
+/// <c>ConditionDoc</c>), § 4.5 (Allman braces around all loop bodies; <c>do…while</c>
+/// puts the trailing <c>while (cond);</c> on its own line after the closing brace),
+/// § 4.8 (blank line before block statements — covered cross-cuttingly in
+/// <c>BlockVisitor</c> tests, not here).
+/// </summary>
+public class LoopStatementVisitorTests
+{
+    private readonly DocRenderer _renderer = new();
+
+    [Fact]
+    public void Bare_Body_While_Throws_Pending_Plan_3_Rewriter()
+    {
+        // Spec § 4.5 mandates Allman braces, but adding braces is a SYNTAX rewrite
+        // (round-trip check rejects it). Same precedent as bare-body if (Task 12).
+        var source = "public class C { public void M() { while (x) DoIt(); } }";
+        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Contains("rewriter is Plan 3", ex.Message);
+    }
+
+    [Fact]
+    public void Do_While_Compound_Condition_Chops()
+    {
+        // Spec § 4.3 chop_always applies to do…while compound conditions too — same
+        // machinery as if, shared via ConditionDoc.
+        var source = "public class C { public void M() { do { } while (a && b); } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        do\n        {\n        }\n        while (a\n            && b);\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Do_While_Renders_While_On_Own_Line_After_Closing_Brace()
+    {
+        // Spec § 4.5: the trailing `while (cond);` clause sits on its own line below
+        // the do-body's closing brace.
+        var source = "public class C { public void M() { do { Step(); } while (HasMore); } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        do\n        {\n            Step();\n        }\n        while (HasMore);\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void ForEach_Loop_Renders_Header_With_Allman_Body()
+    {
+        var source = "public class C { public void M() { foreach (var x in list) { A(x); } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        foreach (var x in list)\n        {\n            A(x);\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void For_Loop_Renders_Header_With_Allman_Body()
+    {
+        // Plan 2 leaves the for-clause as a single inline header (NormalizeWhitespace);
+        // tri-clause layout for very long fors is Phase D scope.
+        var source = "public class C { public void M() { for (int i = 0; i < 10; i++) { A(); } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        for (int i = 0; i < 10; i++)\n        {\n            A();\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void For_Loop_With_Empty_Body_Renders_Allman()
+    {
+        var source = "public class C { public void M() { for (int i = 0; i < 10; i++) { } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        for (int i = 0; i < 10; i++)\n        {\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Nested_While_Inside_While_Indents()
+    {
+        // Two levels of while; each adds +1 indent for its body.
+        var source = "public class C { public void M() { while (a) { while (b) { A(); } } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        while (a)\n        {\n            while (b)\n            {\n                A();\n            }\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void While_Compound_And_Two_Operands_Chops()
+    {
+        // Spec § 4.3 chop_always applies to while compound conditions too — same
+        // machinery as if.
+        var source = "public class C { public void M() { while (a && b) { } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        while (a\n            && b)\n        {\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void While_Compound_Or_Three_Operands_Chops()
+    {
+        var source = "public class C { public void M() { while (a || b || c) { } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        while (a\n            || b\n            || c)\n        {\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void While_Simple_Condition_Renders_Allman()
+    {
+        // Simplest case: while with a single-statement block body.
+        var source = "public class C { public void M() { while (x) { A(); } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n            A();\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void While_With_Empty_Body_Renders_Allman()
+    {
+        var source = "public class C { public void M() { while (x) { } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    private string Render(string source)
+        => _renderer.Render(CSharpDocBuilder.BuildFromSource(source));
+}

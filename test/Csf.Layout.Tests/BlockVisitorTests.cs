@@ -106,6 +106,28 @@ public class BlockVisitorTests
     }
 
     [Fact]
+    public void Blank_Line_Inserted_Before_While_Following_Local_Declaration()
+    {
+        // Spec § 4.8: blank line BEFORE block statements — `while` qualifies after
+        // the Task 13 IsBlockStatement extension.
+        var source = "public class C { public void M() { var x = 1; while (x > 0) { } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n\n        while (x > 0)\n        {\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Blank_Line_Inserted_Before_Switch_Following_Local_Declaration()
+    {
+        // Spec § 4.8: blank line BEFORE block statements — `switch` qualifies after
+        // the Task 13 IsBlockStatement extension.
+        var source = "public class C { public void M() { var x = 1; switch (x) { } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n\n        switch (x)\n        {\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
     public void Blank_Line_Inserted_Between_Two_Consecutive_If_Statements()
     {
         // Two block statements back-to-back: spec § 4.8 puts a blank before the
@@ -129,11 +151,11 @@ public class BlockVisitorTests
     }
 
     [Fact]
-    public void Unsupported_Statement_Kind_Throws_Until_Tasks_13_To_14()
+    public void Unsupported_Statement_Kind_Throws_Until_Task_14()
     {
-        // `for`, `while`, `switch`, `try`, etc. are Tasks 13-14 scope. `if` is now
-        // handled by Task 12 (IfStatementVisitor).
-        var source = "public class C { public void M() { while (true) { } } }";
+        // `try`, `using`, `lock`, `fixed`, `unsafe` are Task 14 scope. `if`/`while`/
+        // `for`/`foreach`/`do`/`switch` are now handled (Tasks 12 and 13).
+        var source = "public class C { public void M() { try { } catch { } } }";
         var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
         Assert.Contains("Phase C scope", ex.Message);
     }

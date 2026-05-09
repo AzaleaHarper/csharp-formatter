@@ -66,7 +66,8 @@ internal static class BlockVisitor
     /// Task 14 adds <c>try</c>/<c>using</c>/<c>fixed</c>/<c>lock</c>.
     /// </summary>
     private static bool IsBlockStatement(StatementSyntax statement)
-        => statement is IfStatementSyntax;
+        => statement is IfStatementSyntax or SwitchStatementSyntax
+            || LoopStatementVisitor.IsLoop(statement);
 
     /// <summary>
     /// Renders a block as just <c>"{\n…\n}"</c> with no leading newline — used when the
@@ -116,9 +117,11 @@ internal static class BlockVisitor
         ExpressionStatementSyntax expressionStatement => BuildExpressionStatement(expressionStatement),
         IfStatementSyntax @if => IfStatementVisitor.Build(@if),
         LocalDeclarationStatementSyntax local => LocalDeclarationVisitor.Build(local),
+        SwitchStatementSyntax @switch => SwitchStatementVisitor.Build(@switch),
         _ when JumpStatementVisitor.IsJumpStatement(statement) => JumpStatementVisitor.Build(statement),
+        _ when LoopStatementVisitor.IsLoop(statement) => LoopStatementVisitor.Build(statement),
         _ => throw new NotImplementedException(
-            $"statement kind {statement.GetType().Name} is Phase C scope (Task 13+)"),
+            $"statement kind {statement.GetType().Name} is Phase C scope (Task 14)"),
     };
 
     private static DocConcat BuildStatementList(SyntaxList<StatementSyntax> statements)
