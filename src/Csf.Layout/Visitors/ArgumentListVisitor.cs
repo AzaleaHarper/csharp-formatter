@@ -1,0 +1,123 @@
+using Csf.Domain;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Layout.Visitors;
+
+/// <summary>
+/// Builds Doc IR for an argument list — both <see cref="ArgumentListSyntax"/>
+/// (invocations, ctors, <c>this(...)</c>, <c>base(...)</c>) and
+/// <see cref="AttributeArgumentListSyntax"/> (attribute usages). Spec § 4.3
+/// (chop_always when ≥ 1 argument; empty <c>()</c> stays inline). May 9 spec
+/// lock-in: the AttributeArgumentList path applies the SAME chop_always rule,
+/// so attribute usages with arguments now chop instead of staying inline.
+/// </summary>
+/// <remarks>
+/// Plan 2 / Task 17. The two argument-list kinds share a single chopper that
+/// takes a pre-rendered list of argument <see cref="Doc"/>s and emits them
+/// chopped at +1 indent, comma-separated, with the closing <c>)</c> at the end
+/// of the last argument's line (not on its own line). C# disallows trailing
+/// commas in argument lists, so the spec's trailing-comma rule (§ line 146)
+/// does not apply here — same as <see cref="ParameterListVisitor"/>.
+///
+/// Argument expressions render via <see cref="ExpressionVisitor.Build"/> so
+/// nested invocations, lambdas, ternaries etc. all flow through the dispatcher
+/// and produce kind-specific layout. The <c>name:</c> / <c>name =</c> / ref-kind
+/// prefix is built as a literal text node — none of those tokens have spec
+/// layout of their own.
+/// </remarks>
+internal static class ArgumentListVisitor
+{
+    public static Doc Build(ArgumentListSyntax argumentList)
+    {
+        if (argumentList.Arguments.Count == 0)
+        {
+            return new DocText("()");
+        }
+        return BuildChopped(argumentList.Arguments.Select(RenderArgument).ToList());
+    }
+
+    public static Doc Build(AttributeArgumentListSyntax argumentList)
+    {
+        if (argumentList.Arguments.Count == 0)
+        {
+            return new DocText("()");
+        }
+        return BuildChopped(argumentList.Arguments.Select(RenderAttributeArgument).ToList());
+    }
+
+    private static DocConcat BuildChopped(List<Doc> argumentDocs)
+    {
+        // Shape: `(\n    arg1,\n    arg2,\n    argN)` — open paren, then each
+        // argument on its own hard line at +1 indent, with `,` after every arg
+        // except the last and `)` glued to the last arg's line.
+        var docList = new List<Doc>(argumentDocs.Count * 3 + 2)
+        {
+            new DocText("("),
+            new DocIndent(1, BuildChoppedItems(argumentDocs)),
+        };
+        return new DocConcat(docList);
+    }
+
+    private static DocConcat BuildChoppedItems(List<Doc> argumentDocs)
+    {
+        var docList = new List<Doc>(argumentDocs.Count * 3 + 1);
+        for (var index = 0; index < argumentDocs.Count; index++)
+        {
+            var isLast = index == argumentDocs.Count - 1;
+            docList.Add(new DocLine(LineMode.Hard));
+            docList.Add(argumentDocs[index]);
+            docList.Add(new DocText(isLast ? ")" : ","));
+        }
+        return new DocConcat(docList);
+    }
+
+    private static Doc RenderArgument(ArgumentSyntax argument)
+    {
+        var prefix = ArgumentPrefix(argument);
+        if (prefix.Length == 0)
+        {
+            return ExpressionVisitor.Build(argument.Expression);
+        }
+        return new DocConcat([new DocText(prefix), ExpressionVisitor.Build(argument.Expression)]);
+    }
+
+    private static Doc RenderAttributeArgument(AttributeArgumentSyntax argument)
+    {
+        var prefix = AttributeArgumentPrefix(argument);
+        if (prefix.Length == 0)
+        {
+            return ExpressionVisitor.Build(argument.Expression);
+        }
+        return new DocConcat([new DocText(prefix), ExpressionVisitor.Build(argument.Expression)]);
+    }
+
+    private static string ArgumentPrefix(ArgumentSyntax argument)
+    {
+        // `name: ` for named args, `ref `/`out `/`in `/`scoped ref ` for ref-kinds.
+        // Either, both, or neither may appear.
+        var nameColon = argument.NameColon is null
+            ? ""
+            : $"{argument.NameColon.Name.Identifier.ValueText}: ";
+        var refKind = argument.RefKindKeyword.IsKind(SyntaxKind.None)
+            ? ""
+            : $"{argument.RefKindKeyword.ValueText} ";
+        return $"{refKind}{nameColon}";
+    }
+
+    private static string AttributeArgumentPrefix(AttributeArgumentSyntax argument)
+    {
+        // Attribute args have either `NameColon` (positional named: `name: value`)
+        // or `NameEquals` (property/field: `Name = value`), but never both.
+        if (argument.NameEquals is not null)
+        {
+            return $"{argument.NameEquals.Name.Identifier.ValueText} = ";
+        }
+        if (argument.NameColon is not null)
+        {
+            return $"{argument.NameColon.Name.Identifier.ValueText}: ";
+        }
+        return "";
+    }
+}

@@ -8,7 +8,8 @@ public class C
         }
         catch (System.Exception ex)
         {
-            H(ex);
+            H(
+                ex);
         }
     }
 }

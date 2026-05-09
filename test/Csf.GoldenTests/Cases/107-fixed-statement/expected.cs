@@ -6,7 +6,8 @@ public unsafe class C
 
         fixed (int* p = &a[0])
         {
-            Use(p);
+            Use(
+                p);
         }
     }
 }

@@ -1,0 +1,49 @@
+using Csf.Layout.Visitors;
+using Csf.Render;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Xunit;
+
+namespace Csf.Layout.Tests;
+
+/// <summary>
+/// Tests for <see cref="CollectionExpressionVisitor"/>. Spec § 4.3 — chop_always
+/// when ≥ 1 element. Plan 2 / Task 17. C# 12 collection expressions:
+/// <c>[1, 2, 3]</c>, <c>[..source]</c>.
+/// </summary>
+public class CollectionExpressionVisitorTests
+{
+    private readonly DocRenderer _renderer = new();
+
+    [Fact]
+    public void Empty_Collection_Expression_Renders_Inline()
+    {
+        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression("[]");
+        Assert.Equal("[]", _renderer.Render(CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Single_Element_Collection_Expression_Chops()
+    {
+        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression("[1]");
+        Assert.Equal("[\n    1]", _renderer.Render(CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Multi_Element_Collection_Expression_Chops_No_Trailing_Comma()
+    {
+        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression("[1, 2, 3]");
+        Assert.Equal(
+            "[\n    1,\n    2,\n    3]",
+            _renderer.Render(CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Spread_Element_Renders_With_DotDot_Prefix()
+    {
+        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression("[..source]");
+        Assert.Equal(
+            "[\n    ..source]",
+            _renderer.Render(CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
+    }
+}

@@ -4,7 +4,8 @@ public class C
     {
         foreach (var x in list)
         {
-            A(x);
+            A(
+                x);
         }
     }
 }

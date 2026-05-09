@@ -13,17 +13,19 @@ namespace Csf.Layout.Visitors;
 /// <remarks>
 /// Plan 2 / Task 15 introduces this dispatcher with eight initial arms (the atomic and
 /// access expressions). Task 16 adds five operator arms (binary, unary prefix/postfix,
-/// ternary, assignment, cast). Tasks 17/18/19 add invocation, lambda, and initializer
-/// arms respectively. The fallback arm preserves behavior for any kind that still has
-/// no dedicated visitor — every expression still renders, just without kind-specific
-/// layout.
+/// ternary, assignment, cast). Task 17 adds invocation, lambda, object-creation,
+/// initializer, and collection-expression arms (plus chain-chop on invocation). The
+/// fallback arm preserves behavior for any kind that still has no dedicated visitor —
+/// every expression still renders, just without kind-specific layout.
 ///
 /// The dispatcher is opt-in: existing callers that read full-expression text via
 /// <c>NormalizeWhitespace</c> directly are unchanged. Migration to <c>ExpressionVisitor.Build</c>
 /// happens piecemeal as later tasks need the kind-specific layout. Task 16 migrates
 /// <see cref="JumpStatementVisitor"/>'s return-with-expression path so the spec § 4.3
 /// ternary-chop shape (<c>return cond\n    ? a\n    : b;</c>) flows through the
-/// dispatcher end-to-end.
+/// dispatcher end-to-end. Task 17 migrates <see cref="LocalDeclarationVisitor"/>,
+/// <see cref="BlockVisitor"/>'s expression-statement arm, and the attribute argument
+/// list path in <see cref="AttributeVisitor"/>.
 /// </remarks>
 internal static class ExpressionVisitor
 {
@@ -31,12 +33,17 @@ internal static class ExpressionVisitor
     {
         AssignmentExpressionSyntax assignment => AssignmentVisitor.Build(assignment),
         BaseExpressionSyntax @base => BaseExpressionVisitor.Build(@base),
+        BaseObjectCreationExpressionSyntax creation => ObjectCreationVisitor.Build(creation),
         BinaryExpressionSyntax binary => BinaryExpressionVisitor.Build(binary),
         CastExpressionSyntax cast => CastVisitor.Build(cast),
+        CollectionExpressionSyntax collection => CollectionExpressionVisitor.Build(collection),
         ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor.Build(conditionalAccess),
         ConditionalExpressionSyntax ternary => TernaryVisitor.Build(ternary),
         ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor.Build(elementAccess),
         IdentifierNameSyntax identifier => IdentifierVisitor.Build(identifier),
+        InitializerExpressionSyntax initializer => InitializerVisitor.Build(initializer),
+        InvocationExpressionSyntax invocation => InvocationVisitor.Build(invocation),
+        LambdaExpressionSyntax lambda => LambdaVisitor.Build(lambda),
         LiteralExpressionSyntax literal => LiteralVisitor.Build(literal),
         MemberAccessExpressionSyntax memberAccess => MemberAccessVisitor.Build(memberAccess),
         ParenthesizedExpressionSyntax parenthesized => ParenthesizedExpressionVisitor.Build(parenthesized),

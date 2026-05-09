@@ -8,11 +8,13 @@ public class C
         }
         catch (System.ArgumentException ex)
         {
-            HandleArg(ex);
+            HandleArg(
+                ex);
         }
         catch (System.Exception ex)
         {
-            HandleAny(ex);
+            HandleAny(
+                ex);
         }
         finally
         {

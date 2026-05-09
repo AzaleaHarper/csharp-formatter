@@ -17,9 +17,11 @@ public class AttributeVisitorTests
     public void Attribute_With_Positional_And_Named_Args_Preserves_Author_Order()
     {
         // Plan 2 preserves author order; Plan 3 will alphabetize named args.
+        // Task 17: AttributeArgumentList chops chop_always per the May 9 spec
+        // lock-in (parallel with ArgumentList).
         var source = "[Test(\"input\", Skip = \"x\", Reason = \"y\")] public class Foo { }";
         Assert.Equal(
-            "[Test(\"input\", Skip = \"x\", Reason = \"y\")]\npublic class Foo { }\n",
+            "[Test(\n    \"input\",\n    Skip = \"x\",\n    Reason = \"y\")]\npublic class Foo { }\n",
             Render(source));
     }
 
@@ -28,7 +30,7 @@ public class AttributeVisitorTests
     {
         var source = "[Fact, Trait(\"a\", \"b\")] public class FooTests { }";
         Assert.Equal(
-            "[Fact]\n[Trait(\"a\", \"b\")]\npublic class FooTests { }\n",
+            "[Fact]\n[Trait(\n    \"a\",\n    \"b\")]\npublic class FooTests { }\n",
             Render(source));
     }
 
@@ -37,7 +39,7 @@ public class AttributeVisitorTests
     {
         var source = "[Fact][Trait(\"a\", \"b\")] public class FooTests { }";
         Assert.Equal(
-            "[Fact]\n[Trait(\"a\", \"b\")]\npublic class FooTests { }\n",
+            "[Fact]\n[Trait(\n    \"a\",\n    \"b\")]\npublic class FooTests { }\n",
             Render(source));
     }
 

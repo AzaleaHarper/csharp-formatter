@@ -96,15 +96,15 @@ internal static class BlockVisitor
                 new DocText("}"),
             ]);
 
-    private static DocText BuildExpressionStatement(ExpressionStatementSyntax expressionStatement)
-    {
-        // Plan 2 leaf rendering — expression contents pass through NormalizeWhitespace.
-        // Task 17 (ArgumentListVisitor) introduces proper layout for invocation
-        // expressions; until then the SemicolonToken is included in the canonicalized
-        // text.
-        var statementText = expressionStatement.NormalizeWhitespace().ToFullString().Trim();
-        return new DocText(statementText);
-    }
+    private static DocConcat BuildExpressionStatement(ExpressionStatementSyntax expressionStatement)
+        // The expression visitor doesn't see (or render) the trailing
+        // semicolon — that's part of the statement node, not the expression
+        // — so we glue it on here.
+        => new DocConcat(
+            [
+                ExpressionVisitor.Build(expressionStatement.Expression),
+                new DocText(";"),
+            ]);
 
     private static DocConcat BuildPopulated(BlockSyntax block)
         => new DocConcat(
