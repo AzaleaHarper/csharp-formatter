@@ -22,7 +22,7 @@ internal static class MethodVisitor
 {
     public static Doc Build(MethodDeclarationSyntax method)
     {
-        MethodBodyDoc.RejectExpressionAndStatementBodies(method, "methods");
+        MethodBodyDoc.RejectExpressionBody(method, "methods");
 
         return new DocConcat(
             [

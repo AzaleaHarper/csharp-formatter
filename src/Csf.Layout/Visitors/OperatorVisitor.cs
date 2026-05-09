@@ -22,7 +22,7 @@ internal static class OperatorVisitor
 {
     public static Doc Build(BaseMethodDeclarationSyntax @operator)
     {
-        MethodBodyDoc.RejectExpressionAndStatementBodies(@operator, "operators");
+        MethodBodyDoc.RejectExpressionBody(@operator, "operators");
 
         return new DocConcat(
             [

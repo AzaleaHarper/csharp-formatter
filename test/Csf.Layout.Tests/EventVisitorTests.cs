@@ -24,10 +24,14 @@ public class EventVisitorTests
     }
 
     [Fact]
-    public void Event_With_Statements_In_Accessor_Throws_Until_Task_11()
+    public void Event_With_Statements_In_Accessor_Renders_Through_BlockVisitor()
     {
+        // Phase C / Task 11: event accessor with a body renders through BlockVisitor
+        // at +1 from the accessor's brace level.
         var source = "public class C { public event System.EventHandler Click { add { _ = value; } remove { } } }";
-        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "public class C\n{\n    public event System.EventHandler Click\n    {\n        add\n        {\n            _ = value;\n        }\n        remove\n        {\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]

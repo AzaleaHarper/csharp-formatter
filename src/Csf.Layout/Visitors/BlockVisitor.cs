@@ -1,0 +1,123 @@
+using Csf.Domain;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Layout.Visitors;
+
+/// <summary>
+/// Builds Doc IR for a <see cref="BlockSyntax"/> (a brace-delimited list of statements).
+/// Spec § 4.5 (Allman: <c>{</c> and <c>}</c> on their own lines), § 4.8 (one blank line
+/// AROUND control-transfer statements — return, break, continue, throw, yield), § 4.9
+/// (canonical spacing inside individual statements via <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>).
+/// </summary>
+/// <remarks>
+/// The visitor emits a leading hard line so callers can compose the block adjacent to a
+/// header (method, accessor, nested block) without inserting extra whitespace
+/// themselves; the rendered shape is <c>"\n{\n    stmt1\n    stmt2\n}"</c> at the
+/// caller's current indent level. Statements inside the braces are rendered at +1
+/// indent.
+/// <para>
+/// Statement kinds beyond Phase C / Task 11 (if/else, loops, switch, try, fixed,
+/// using, etc.) throw <see cref="NotImplementedException"/>; Tasks 12–14 lift those.
+/// </para>
+/// </remarks>
+internal static class BlockVisitor
+{
+    /// <summary>
+    /// Renders a block with a leading hard line so callers can compose it adjacent to
+    /// a header (method/accessor/etc.). The shape is <c>"\n{\n…\n}"</c>.
+    /// </summary>
+    public static Doc Build(BlockSyntax block)
+        => new DocConcat([new DocLine(LineMode.Hard), BuildBraced(block)]);
+
+    private static void AppendStatementSeparator(
+        List<Doc> docList,
+        StatementSyntax? previous,
+        StatementSyntax current)
+    {
+        // Hard line BEFORE each statement places it on its own line at the +1 indent
+        // set by BuildPopulated's DocIndent. Per spec § 4.8, insert an extra blank line
+        // when EITHER the previous OR the current statement is control-transfer (or
+        // both) — same shape as TypeVisitor's inter-member blank rule.
+        if (BoundaryRequiresBlankLine(previous, current))
+        {
+            docList.Add(LayoutConstants.BlankLine());
+        }
+        docList.Add(new DocLine(LineMode.Hard));
+    }
+
+    private static bool BoundaryRequiresBlankLine(StatementSyntax? previous, StatementSyntax current)
+    {
+        if (previous is null)
+        {
+            return false;
+        }
+        return JumpStatementVisitor.IsJumpStatement(previous)
+            || JumpStatementVisitor.IsJumpStatement(current);
+    }
+
+    /// <summary>
+    /// Renders a block as just <c>"{\n…\n}"</c> with no leading newline — used when the
+    /// caller has already emitted a line break before the open brace (e.g. a nested
+    /// block statement, where <see cref="AppendStatementSeparator"/> places the line).
+    /// </summary>
+    private static DocConcat BuildBraced(BlockSyntax block)
+    {
+        if (block.Statements.Count == 0)
+        {
+            return BuildEmpty();
+        }
+        return BuildPopulated(block);
+    }
+
+    private static DocConcat BuildEmpty()
+        // `{\n}` — Allman empty body. The leading newline is the caller's job.
+        => new DocConcat(
+            [
+                new DocText("{"),
+                new DocLine(LineMode.Hard),
+                new DocText("}"),
+            ]);
+
+    private static DocText BuildExpressionStatement(ExpressionStatementSyntax expressionStatement)
+    {
+        // Plan 2 leaf rendering — expression contents pass through NormalizeWhitespace.
+        // Task 17 (ArgumentListVisitor) introduces proper layout for invocation
+        // expressions; until then the SemicolonToken is included in the canonicalized
+        // text.
+        var statementText = expressionStatement.NormalizeWhitespace().ToFullString().Trim();
+        return new DocText(statementText);
+    }
+
+    private static DocConcat BuildPopulated(BlockSyntax block)
+        => new DocConcat(
+            [
+                new DocText("{"),
+                new DocIndent(1, BuildStatementList(block.Statements)),
+                new DocLine(LineMode.Hard),
+                new DocText("}"),
+            ]);
+
+    private static Doc BuildStatement(StatementSyntax statement) => statement switch
+    {
+        BlockSyntax block => BuildBraced(block),
+        ExpressionStatementSyntax expressionStatement => BuildExpressionStatement(expressionStatement),
+        LocalDeclarationStatementSyntax local => LocalDeclarationVisitor.Build(local),
+        _ when JumpStatementVisitor.IsJumpStatement(statement) => JumpStatementVisitor.Build(statement),
+        _ => throw new NotImplementedException(
+            $"statement kind {statement.GetType().Name} is Phase C scope (Task 12+)"),
+    };
+
+    private static DocConcat BuildStatementList(SyntaxList<StatementSyntax> statements)
+    {
+        var docList = new List<Doc>(statements.Count * 3);
+        StatementSyntax? previous = null;
+        foreach (var statement in statements)
+        {
+            AppendStatementSeparator(docList, previous, statement);
+            docList.Add(BuildStatement(statement));
+            previous = statement;
+        }
+        return new DocConcat(docList);
+    }
+}

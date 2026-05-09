@@ -24,13 +24,6 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class TypeVisitor
 {
-    /// <summary>
-    /// Outdent depth used to render a "bare newline" blank line. Any value larger than
-    /// the maximum nesting depth a type can reach in real code suffices; the renderer
-    /// clamps the rendered indent to zero.
-    /// </summary>
-    private const int BlankLineOutdent = 1024;
-
     public static Doc Build(TypeDeclarationSyntax type)
         => new DocConcat([BuildAsMember(type), new DocLine(LineMode.Hard)]);
 
@@ -63,12 +56,11 @@ internal static class TypeVisitor
     {
         // Hard line BEFORE each member places it on its own line at the indent level
         // set by the enclosing DocIndent. When the preceding member "has content" (per
-        // spec § 4.8), prepend a bare-newline blank line. The DocOutdent forces zero
-        // indent on the blank line so it does not carry trailing whitespace; Task 23
+        // spec § 4.8), prepend a bare-newline blank line via LayoutConstants. Task 23
         // owns the full normalizer that subsumes this partial implementation.
         if (PrecedingMemberRequiresBlankLine(previous))
         {
-            docList.Add(new DocOutdent(BlankLineOutdent, new DocLine(LineMode.Hard)));
+            docList.Add(LayoutConstants.BlankLine());
         }
         docList.Add(new DocLine(LineMode.Hard));
     }
