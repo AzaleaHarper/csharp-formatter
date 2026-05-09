@@ -146,8 +146,11 @@ internal static class IfStatementVisitor
     }
 
     private static bool IsCompoundLogical(ExpressionSyntax expression)
-        => expression is BinaryExpressionSyntax binary
-            && (binary.IsKind(SyntaxKind.LogicalAndExpression) || binary.IsKind(SyntaxKind.LogicalOrExpression));
+        => expression is BinaryExpressionSyntax binary && IsLogicalOperator(binary);
+
+    private static bool IsLogicalOperator(BinaryExpressionSyntax binary)
+        => binary.IsKind(SyntaxKind.LogicalAndExpression)
+            || binary.IsKind(SyntaxKind.LogicalOrExpression);
 
     private static string OperandText(ExpressionSyntax operand)
         => operand.NormalizeWhitespace().ToFullString().Trim();

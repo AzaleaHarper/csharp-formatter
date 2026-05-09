@@ -7,7 +7,7 @@ namespace Csf.Layout.Tests;
 /// Tests for <see cref="Visitors.IfStatementVisitor"/>, exercised end-to-end via
 /// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.3 (compound
 /// <c>&amp;&amp;</c>/<c>||</c> conditions chop_always with operator at line start),
-/// § 4.5 (Allman braces, including synthesized braces around bare-body ifs),
+/// § 4.5 (Allman braces; bare-body <c>if (x) DoIt();</c> throws — Plan 3 rewriter scope),
 /// § 4.8 (blank line before block statements — covered cross-cuttingly in the
 /// <c>BlockVisitor</c> tests, but spot-checked here).
 /// </summary>
