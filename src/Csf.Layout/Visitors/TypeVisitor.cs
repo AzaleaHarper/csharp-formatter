@@ -39,6 +39,9 @@ internal static class TypeVisitor
         return BuildTypeWithMembers(type);
     }
 
+    private static bool AccessorHasContent(AccessorDeclarationSyntax accessor)
+        => accessor.Body is not null || accessor.ExpressionBody is not null;
+
     private static void AppendMemberSeparator(List<Doc> docList, MemberDeclarationSyntax? previous)
     {
         // Hard line BEFORE each member places it on its own line at the indent level
@@ -131,14 +134,19 @@ internal static class TypeVisitor
     }
 
     private static bool MethodHasContent(MethodDeclarationSyntax method)
-        => method.Body is { Statements.Count: > 0 } || method.ExpressionBody is not null;
+        => MethodHasStatements(method) || MethodHasExpressionBody(method);
+
+    private static bool MethodHasExpressionBody(MethodDeclarationSyntax method)
+        => method.ExpressionBody is not null;
+
+    private static bool MethodHasStatements(MethodDeclarationSyntax method)
+        => method.Body is { Statements.Count: > 0 };
 
     private static bool PrecedingMemberRequiresBlankLine(MemberDeclarationSyntax? previous)
         => previous is not null && HasContent(previous);
 
     private static bool PropertyAccessorListHasContent(AccessorListSyntax? accessorList)
-        => accessorList is not null
-            && accessorList.Accessors.Any(a => a.Body is not null || a.ExpressionBody is not null);
+        => accessorList is not null && accessorList.Accessors.Any(AccessorHasContent);
 
     private static bool PropertyHasContent(PropertyDeclarationSyntax property)
         => property.Initializer is not null
