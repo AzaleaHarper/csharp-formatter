@@ -73,11 +73,15 @@ internal static class CommentVisitor
 
     private static void AppendCommentLines(List<Doc> items, SyntaxTrivia trivia)
     {
-        // Single-line trivia (`//`, `///`) is one physical line — emit at the current
-        // indent. Multi-line trivia (`/* */`, `/** */`) carries internal newlines we
-        // must preserve, and each continuation line has its absolute column baked in.
-        // For continuations we emit at clamped-zero indent so the literal whitespace
-        // in the line text places the content at the author's original column.
+        // Roslyn groups consecutive `///` lines into a single trivia whose continuation
+        // lines come with their author-level indent baked in (e.g. `    /// Hi.`).
+        // Block comments (`/* */`, `/** */`) work the same way but their internal
+        // indentation often differs from the comment's opening column. The path is
+        // the same: trim only the first line (which appears at our current indent),
+        // and emit continuation lines at clamped-zero indent so the literal
+        // whitespace in the line text places content at the author's original column.
+        var isBlockComment = trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
+            || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
         var commentText = trivia.ToFullString();
         var lines = commentText.Split('\n');
         for (var lineIndex = 0; lineIndex < lines.Length; lineIndex++)
@@ -95,11 +99,23 @@ internal static class CommentVisitor
                 continue;
             }
 
-            items.Add(new DocOutdent(1024, new DocConcat(
-                [
-                    new DocText(line),
-                    new DocLine(LineMode.Hard),
-                ])));
+            // For block comments, continuation lines have absolute column baked in —
+            // emit at clamped-zero indent. For `///` doc comments, continuation lines
+            // start at the same column as line 0 and should reflow at the current
+            // indent — strip the author's leading whitespace and let the renderer
+            // re-apply.
+            if (isBlockComment)
+            {
+                items.Add(new DocOutdent(1024, new DocConcat(
+                    [
+                        new DocLine(LineMode.Hard),
+                        new DocText(line),
+                    ])));
+                continue;
+            }
+
+            items.Add(new DocText(line.TrimStart()));
+            items.Add(new DocLine(LineMode.Hard));
         }
     }
 
