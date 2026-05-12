@@ -44,7 +44,9 @@ public static class CSharpDocBuilder
             sections.Add(BuildTopLevelMember(member));
         }
 
-        return new DocConcat(sections);
+        // Plan 2 / Task 23: final pass collapses any adjacent DocBlankLines to one,
+        // implementing spec § 4.8's "max one consecutive blank line" rule.
+        return BlankLineNormalizer.Normalize(new DocConcat(sections));
     }
 
     /// <summary>Convenience: parse C# source text and build the Doc directly.</summary>

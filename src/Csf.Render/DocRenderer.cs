@@ -121,6 +121,10 @@ public sealed class DocRenderer
             case DocEmpty:
                 return;
 
+            case DocBlankLine:
+                EmitBlankLine(renderState);
+                return;
+
             case DocText docText:
                 renderState.Output.Append(docText.Value);
                 renderState.CurrentColumn += docText.Value.Length;
@@ -160,6 +164,16 @@ public sealed class DocRenderer
             default:
                 throw new InvalidOperationException($"Unknown Doc node: {doc.GetType().Name}");
         }
+    }
+
+    private static void EmitBlankLine(RenderState renderState)
+    {
+        // A blank line emits one newline at clamped-zero indent. Combined with the
+        // surrounding context's own hard line break, this produces one visually blank
+        // line in the output. The cursor lands at column 0; the next DocLine in
+        // sequence re-applies the appropriate indent.
+        renderState.Output.Append('\n');
+        renderState.CurrentColumn = 0;
     }
 
     private void EmitLine(LineMode lineMode, RenderState renderState, bool isFlat)
@@ -215,6 +229,10 @@ public sealed class DocRenderer
         {
             case DocEmpty:
                 return true;
+
+            case DocBlankLine:
+                // A blank line forces a break — never fits flat.
+                return false;
 
             case DocText docText:
                 budget -= docText.Value.Length;
