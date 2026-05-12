@@ -24,12 +24,11 @@ namespace Csf.CorpusTests;
 /// </remarks>
 public class CorpusTests
 {
-    // Plan 2 reality: ~88% of real-world files round-trip cleanly. The remaining
-    // gap is dominated by expression-bodied methods/operators/indexers (deferred to
-    // Plan 3's rewriter per spec § 4.6). The 95% goal in the plan's acceptance is
-    // the Plan 3 target; this threshold catches regressions in Plan 2's scope without
-    // failing on the documented Plan-3 deferrals.
-    private const double MinimumPassRate = 0.85;
+    // Plan 2 closeout iteration brought the corpus pass rate to 96.4% on
+    // ~/projects/id (4135/4289). The plan's original 95% acceptance bar is met.
+    // Threshold sits a hair below current pass rate to catch regressions while
+    // tolerating natural drift as the corpus and formatter evolve.
+    private const double MinimumPassRate = 0.95;
     private const int PerformanceBudgetSeconds = 30;
 
     private readonly ITestOutputHelper _output;
