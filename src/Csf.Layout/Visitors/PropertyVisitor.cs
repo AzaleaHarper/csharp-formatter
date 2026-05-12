@@ -84,7 +84,7 @@ internal static class PropertyVisitor
             ? ""
             : string.Join(" ", property.Modifiers.Select(m => m.ValueText)) + " ";
 
-        var type = property.Type.NormalizeWhitespace().ToFullString().Trim();
+        var type = TypeReferenceVisitor.Render(property.Type);
         var identifier = property.Identifier.ValueText;
 
         return $"{modifiers}{type} {identifier}";

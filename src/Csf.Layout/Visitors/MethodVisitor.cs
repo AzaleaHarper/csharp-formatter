@@ -41,12 +41,10 @@ internal static class MethodVisitor
             ? ""
             : string.Join(" ", method.Modifiers.Select(m => m.ValueText)) + " ";
 
-        // ReturnType / TypeParameterList: NormalizeWhitespace + Trim gives canonical
-        // spacing (e.g. `Task<int>` not `Task < int >`). Full handling is Task 20.
-        var returnType = method.ReturnType.NormalizeWhitespace().ToFullString().Trim();
-        var typeParameters = method.TypeParameterList is null
-            ? ""
-            : method.TypeParameterList.NormalizeWhitespace().ToFullString().Trim();
+        // Return type + type parameter list go through the central renderers (Task 20)
+        // so canonicalization (e.g. `int[,]` not `int[, ]`) stays consistent across visitors.
+        var returnType = TypeReferenceVisitor.Render(method.ReturnType);
+        var typeParameters = TypeParameterVisitor.Render(method.TypeParameterList);
 
         var identifier = method.Identifier.ValueText;
         return $"{modifiers}{returnType} {identifier}{typeParameters}";

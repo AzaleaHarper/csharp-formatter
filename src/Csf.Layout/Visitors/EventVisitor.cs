@@ -37,7 +37,7 @@ internal static class EventVisitor
         var modifiers = eventDecl.Modifiers.Count == 0
             ? ""
             : string.Join(" ", eventDecl.Modifiers.Select(m => m.ValueText)) + " ";
-        var type = eventDecl.Type.NormalizeWhitespace().ToFullString().Trim();
+        var type = TypeReferenceVisitor.Render(eventDecl.Type);
         var identifier = eventDecl.Identifier.ValueText;
         return $"{modifiers}event {type} {identifier}";
     }

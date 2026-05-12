@@ -38,7 +38,7 @@ internal static class OperatorVisitor
         // Header: `[modifiers] [implicit|explicit] operator [target-type]`.
         var modifiers = ModifierPrefix(@operator.Modifiers);
         var implicitOrExplicit = @operator.ImplicitOrExplicitKeyword.ValueText;
-        var targetType = @operator.Type.NormalizeWhitespace().ToFullString().Trim();
+        var targetType = TypeReferenceVisitor.Render(@operator.Type);
         return $"{modifiers}{implicitOrExplicit} operator {targetType}";
     }
 
@@ -59,7 +59,7 @@ internal static class OperatorVisitor
     {
         // Header: `[modifiers] [return-type] operator [op-token]`.
         var modifiers = ModifierPrefix(@operator.Modifiers);
-        var returnType = @operator.ReturnType.NormalizeWhitespace().ToFullString().Trim();
+        var returnType = TypeReferenceVisitor.Render(@operator.ReturnType);
         var operatorToken = @operator.OperatorToken.ValueText;
         return $"{modifiers}{returnType} operator {operatorToken}";
     }
