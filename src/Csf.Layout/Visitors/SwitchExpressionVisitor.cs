@@ -114,7 +114,7 @@ internal static class SwitchExpressionVisitor
         // ` when <condition>` — single space before `when`, condition rendered
         // canonically via NormalizeWhitespace. The `when` filter is on the same
         // line as the pattern; only the result expression wraps after `=>`.
-        var conditionText = whenClause.Condition.NormalizeWhitespace().ToFullString().Trim();
+        var conditionText = whenClause.Condition.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         return new DocText($" when {conditionText}");
     }
 }

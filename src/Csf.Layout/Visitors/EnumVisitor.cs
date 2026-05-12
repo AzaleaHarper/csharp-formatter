@@ -83,7 +83,7 @@ internal static class EnumVisitor
         var identifier = @enum.Identifier.ValueText;
         var baseList = @enum.BaseList is null
             ? ""
-            : " " + @enum.BaseList.NormalizeWhitespace().ToFullString().Trim();
+            : " " + @enum.BaseList.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
 
         return $"{modifiers}enum {identifier}{baseList}";
     }
@@ -94,6 +94,6 @@ internal static class EnumVisitor
         // emitted them on their own lines. Identifier optionally followed by
         // `= value`; NormalizeWhitespace canonicalizes spacing around `=`.
         var withoutAttributes = member.WithAttributeLists(default).WithoutTrivia();
-        return withoutAttributes.NormalizeWhitespace().ToFullString().Trim();
+        return withoutAttributes.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
     }
 }

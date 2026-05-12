@@ -32,6 +32,7 @@ internal static class DelegateVisitor
                 ParameterListVisitor.Build(@delegate.ParameterList),
                 ConstraintClauseVisitor.Build(@delegate.ConstraintClauses),
                 new DocText(";"),
+                CommentVisitor.BuildTrailing(@delegate),
             ]);
 
     private static string HeaderText(DelegateDeclarationSyntax @delegate)

@@ -27,6 +27,7 @@ internal static class IndexerVisitor
                 new DocText(HeaderText(indexer)),
                 ParameterListVisitor.Build(indexer.ParameterList),
                 BuildBody(indexer),
+                CommentVisitor.BuildTrailing(indexer),
             ]);
     }
 

@@ -34,7 +34,7 @@ internal static class JumpStatementVisitor
         {
             return BuildReturnWithExpression(@return);
         }
-        return new DocText(statement.NormalizeWhitespace().ToFullString().Trim());
+        return new DocText(statement.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
     }
 
     /// <summary>

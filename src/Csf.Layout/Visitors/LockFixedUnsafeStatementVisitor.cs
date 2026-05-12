@@ -81,7 +81,7 @@ internal static class LockFixedUnsafeStatementVisitor
             _ => throw new ArgumentException(
                 $"HeaderText does not handle {statement.GetType().Name}", nameof(statement)),
         };
-        var fullText = statementSyntax.NormalizeWhitespace().ToFullString().Trim();
+        var fullText = statementSyntax.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         var braceIndex = fullText.IndexOf('{');
         return fullText[..braceIndex].TrimEnd();
     }

@@ -21,6 +21,6 @@ internal static class ElementAccessVisitor
         => new DocConcat(
             [
                 ExpressionVisitor.Build(elementAccess.Expression),
-                new DocText(elementAccess.ArgumentList.NormalizeWhitespace().ToFullString().Trim()),
+                new DocText(elementAccess.ArgumentList.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()),
             ]);
 }

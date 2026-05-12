@@ -96,10 +96,10 @@ internal static class LoopStatementVisitor
 
     private static string HeaderText(StatementSyntax loop)
     {
-        // Strip the body, then NormalizeWhitespace the header. We cannot just
-        // NormalizeWhitespace the whole loop and slice — that risks getting the body's
-        // canonicalization mixed in. Replacing the body with an empty block is the
-        // cleanest way to isolate the header text.
+        // Strip the body AND any surrounding trivia, then NormalizeWhitespace the
+        // header. Trivia stripping is essential — otherwise the loop's leading-trivia
+        // comments leak through NormalizeWhitespace into the header text, and
+        // BlockVisitor's own leading-trivia emission renders them a second time.
         var blockSyntax = SyntaxFactory.Block();
         var statementSyntax = loop switch
         {
@@ -108,7 +108,7 @@ internal static class LoopStatementVisitor
             _ => throw new ArgumentException(
                 $"HeaderText does not handle {loop.GetType().Name}", nameof(loop)),
         };
-        var fullText = statementSyntax.NormalizeWhitespace().ToFullString().Trim();
+        var fullText = statementSyntax.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         // The result is "for (...) {\n}" or "foreach (...) {\n}"; trim everything from
         // the first `{` onward to leave just the header.
         var braceIndex = fullText.IndexOf('{');

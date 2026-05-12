@@ -46,7 +46,7 @@ internal static class TryStatementVisitor
         {
             return;
         }
-        pieces.Add(declaration.NormalizeWhitespace().ToFullString().Trim());
+        pieces.Add(declaration.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
     }
 
     private static void AppendFilter(List<string> pieces, CatchFilterClauseSyntax? filter)
@@ -55,7 +55,7 @@ internal static class TryStatementVisitor
         {
             return;
         }
-        pieces.Add(filter.NormalizeWhitespace().ToFullString().Trim());
+        pieces.Add(filter.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
     }
 
     private static void AppendFinally(List<Doc> docList, FinallyClauseSyntax? @finally)

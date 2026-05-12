@@ -65,11 +65,14 @@ public class ConstructorVisitorTests
     }
 
     [Fact]
-    public void Expression_Bodied_Ctor_Throws_Per_Spec()
+    public void Expression_Bodied_Ctor_Renders_Verbatim()
     {
-        // Spec § 4.6: ctors are block-bodied only.
+        // Spec § 4.6 eventually rewrites `=> expr;` to a block body (Plan 3 scope).
+        // Until then, Plan 2 preserves the author's expression-body form verbatim.
         var source = "public class Foo { private int _x; public Foo(int x) => _x = x; }";
-        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "public class Foo\n{\n    private int _x;\n    public Foo(\n        int x)\n        => _x = x;\n}\n",
+            Render(source));
     }
 
     [Fact]

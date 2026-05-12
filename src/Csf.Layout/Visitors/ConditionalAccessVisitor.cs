@@ -28,6 +28,6 @@ internal static class ConditionalAccessVisitor
             [
                 ExpressionVisitor.Build(conditionalAccess.Expression),
                 new DocText(conditionalAccess.OperatorToken.Text),
-                new DocText(conditionalAccess.WhenNotNull.NormalizeWhitespace().ToFullString().Trim()),
+                new DocText(conditionalAccess.WhenNotNull.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()),
             ]);
 }
