@@ -50,3 +50,19 @@ public sealed record DocEmpty : Doc
 {
     public static readonly DocEmpty Instance = new();
 }
+
+/// <summary>
+/// A canonical blank line in the output. Renders as a single newline at clamped-zero
+/// indent — when combined with the surrounding context's own hard line breaks, this
+/// produces one visually blank line. Spec § 4.8.
+/// </summary>
+/// <remarks>
+/// Introduced by Plan 2 / Task 23 to replace the <c>DocOutdent(1024, DocLine(Hard))</c>
+/// workaround that earlier tasks used (see <c>LayoutConstants.BlankLine</c>). Having a
+/// dedicated primitive lets <c>BlankLineNormalizer</c> identify and collapse adjacent
+/// blank lines at the IR level rather than scrubbing rendered text.
+/// </remarks>
+public sealed record DocBlankLine : Doc
+{
+    public static readonly DocBlankLine Instance = new();
+}
