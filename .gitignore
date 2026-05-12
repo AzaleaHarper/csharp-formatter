@@ -17,6 +17,8 @@ artifacts/
 *.suo
 *.userprefs
 
+# Editor and agent session state (local to each developer's environment)
+
 # OS
 .DS_Store
 Thumbs.db

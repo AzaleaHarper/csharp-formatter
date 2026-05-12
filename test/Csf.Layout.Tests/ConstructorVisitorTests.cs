@@ -35,10 +35,11 @@ public class ConstructorVisitorTests
     public void Ctor_With_Base_Initializer_Renders_On_Own_Indented_Line()
     {
         // Spec § 4.5: `: base(x)` on its own line at +1 indent below the constructor
-        // header. Param list also chops per § 4.3.
+        // header. Param list also chops per § 4.3. Spec § 4.6 (Task 20): the class
+        // inheritance list chops to its own line at +4 — even for a single base type.
         var source = "public class Foo : Bar { public Foo(int x) : base(x) { } }";
         Assert.Equal(
-            "public class Foo : Bar\n{\n    public Foo(\n        int x)\n        : base(x)\n    {\n    }\n}\n",
+            "public class Foo\n    : Bar\n{\n    public Foo(\n        int x)\n        : base(x)\n    {\n    }\n}\n",
             Render(source));
     }
 

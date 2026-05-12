@@ -1,4 +1,5 @@
-public class Foo : Bar
+public class Foo
+    : Bar
 {
     public Foo(
         int x)

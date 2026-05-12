@@ -18,9 +18,9 @@ namespace Csf.Layout.Visitors;
 /// member that "has content" (initializer, body statements, or expression body);
 /// bare members stack with no blank between them. Task 23 owns the full
 /// normalizer; the partial implementation here covers what Tasks 6/7/8/9 emit.
-/// Generic type parameters, base lists, and constraint clauses are rendered via
-/// <c>NormalizeWhitespace</c> as preserved-as-written placeholders — Task 20 takes
-/// ownership of that header machinery.
+/// Task 20 routes the inheritance list through <see cref="BaseListVisitor"/> so it
+/// chops onto its own line per spec § 4.6; type parameter lists still render inline
+/// via <c>NormalizeWhitespace</c> since multi-line generic param lists are rare.
 /// </remarks>
 internal static class TypeVisitor
 {
@@ -72,12 +72,13 @@ internal static class TypeVisitor
         // A type with no braces and a trailing semicolon — positional bodyless record
         // (`record Point(int X, int Y);`), bodyless record with no params
         // (`record Foo;`), or C# 12 bodyless class/struct (`class C;`). Header + optional
-        // params + semicolon, no Allman block.
+        // params + base list + constraints + semicolon, no Allman block.
         => new DocConcat(
             [
                 AttributeVisitor.Build(type.AttributeLists),
                 new DocText(HeaderText(type)),
                 BuildPositionalParameters(type),
+                BaseListVisitor.Build(type.BaseList),
                 ConstraintClauseVisitor.Build(type.ConstraintClauses),
                 new DocText(";"),
             ]);
@@ -88,6 +89,7 @@ internal static class TypeVisitor
                 AttributeVisitor.Build(type.AttributeLists),
                 new DocText(HeaderText(type)),
                 BuildPositionalParameters(type),
+                BaseListVisitor.Build(type.BaseList),
                 new DocText(" { }"),
             ]);
 
@@ -140,6 +142,7 @@ internal static class TypeVisitor
                 AttributeVisitor.Build(type.AttributeLists),
                 new DocText(HeaderText(type)),
                 BuildPositionalParameters(type),
+                BaseListVisitor.Build(type.BaseList),
                 ConstraintClauseVisitor.Build(type.ConstraintClauses),
                 new DocLine(LineMode.Hard),
                 new DocText("{"),
@@ -186,16 +189,14 @@ internal static class TypeVisitor
         var keyword = KeywordText(type);
         var name = type.Identifier.ValueText;
 
-        // TypeParameterList / BaseList: rendered via NormalizeWhitespace as a
-        // preserved-as-written placeholder. Task 20 owns generic header layout.
+        // TypeParameterList renders via NormalizeWhitespace as a preserved-as-written
+        // placeholder — typically fits inline. Base list is owned by BaseListVisitor
+        // (Task 20) so it can chop onto its own line(s).
         var typeParameters = type.TypeParameterList is null
             ? ""
             : type.TypeParameterList.NormalizeWhitespace().ToFullString().Trim();
-        var baseList = type.BaseList is null
-            ? ""
-            : " " + type.BaseList.NormalizeWhitespace().ToFullString().Trim();
 
-        return $"{modifiers}{keyword} {name}{typeParameters}{baseList}";
+        return $"{modifiers}{keyword} {name}{typeParameters}";
     }
 
     private static bool IndexerHasContent(IndexerDeclarationSyntax indexer)
