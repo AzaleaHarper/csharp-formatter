@@ -25,6 +25,7 @@ internal static class EventVisitor
         // would otherwise classify the declaration as an EventFieldDeclaration.
         return new DocConcat(
             [
+                CommentVisitor.BuildLeading(eventDecl),
                 AttributeVisitor.Build(eventDecl.AttributeLists),
                 new DocText(HeaderText(eventDecl)),
                 AccessorListVisitor.Build(eventDecl.AccessorList!),

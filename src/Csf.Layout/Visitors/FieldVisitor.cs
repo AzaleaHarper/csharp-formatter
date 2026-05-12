@@ -25,6 +25,7 @@ internal static class FieldVisitor
     {
         return new DocConcat(
             [
+                CommentVisitor.BuildLeading(field),
                 AttributeVisitor.Build(field.AttributeLists),
                 new DocText(BodyText(field)),
             ]);

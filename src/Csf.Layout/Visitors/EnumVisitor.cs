@@ -36,6 +36,7 @@ internal static class EnumVisitor
     private static DocConcat BuildEmptyEnum(EnumDeclarationSyntax @enum)
         => new DocConcat(
             [
+                CommentVisitor.BuildLeading(@enum),
                 AttributeVisitor.Build(@enum.AttributeLists),
                 new DocText($"{HeaderText(@enum)} {{ }}"),
             ]);
@@ -43,6 +44,7 @@ internal static class EnumVisitor
     private static DocConcat BuildEnumWithMembers(EnumDeclarationSyntax @enum)
         => new DocConcat(
             [
+                CommentVisitor.BuildLeading(@enum),
                 AttributeVisitor.Build(@enum.AttributeLists),
                 new DocText(HeaderText(@enum)),
                 new DocLine(LineMode.Hard),
@@ -55,6 +57,7 @@ internal static class EnumVisitor
     private static DocConcat BuildMember(EnumMemberDeclarationSyntax member)
         => new DocConcat(
             [
+                CommentVisitor.BuildLeading(member),
                 AttributeVisitor.Build(member.AttributeLists),
                 new DocText($"{MemberBodyText(member)},"),
             ]);

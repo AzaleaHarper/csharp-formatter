@@ -75,6 +75,7 @@ internal static class TypeVisitor
         // params + base list + constraints + semicolon, no Allman block.
         => new DocConcat(
             [
+                CommentVisitor.BuildLeading(type),
                 AttributeVisitor.Build(type.AttributeLists),
                 new DocText(HeaderText(type)),
                 BuildPositionalParameters(type),
@@ -86,6 +87,7 @@ internal static class TypeVisitor
     private static DocConcat BuildEmptyType(TypeDeclarationSyntax type)
         => new DocConcat(
             [
+                CommentVisitor.BuildLeading(type),
                 AttributeVisitor.Build(type.AttributeLists),
                 new DocText(HeaderText(type)),
                 BuildPositionalParameters(type),
@@ -139,6 +141,7 @@ internal static class TypeVisitor
     private static DocConcat BuildTypeWithMembers(TypeDeclarationSyntax type)
         => new DocConcat(
             [
+                CommentVisitor.BuildLeading(type),
                 AttributeVisitor.Build(type.AttributeLists),
                 new DocText(HeaderText(type)),
                 BuildPositionalParameters(type),

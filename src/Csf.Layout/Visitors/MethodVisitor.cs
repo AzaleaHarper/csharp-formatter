@@ -26,6 +26,7 @@ internal static class MethodVisitor
 
         return new DocConcat(
             [
+                CommentVisitor.BuildLeading(method),
                 AttributeVisitor.Build(method.AttributeLists),
                 new DocText(HeaderText(method)),
                 ParameterListVisitor.Build(method.ParameterList),

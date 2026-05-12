@@ -20,13 +20,17 @@ internal static class UsingsVisitor
             return DocEmpty.Instance;
         }
 
-        var items = new List<Doc>(usings.Count * 2);
+        var items = new List<Doc>(usings.Count * 3);
         foreach (var usingDirective in usings)
         {
-            // TODO(Plan 3): NormalizeWhitespace strips author trivia (comments, #pragmas
-            // attached to using directives). Plan 3's 4-block sort will build using text
-            // from scratch; replace this call then.
-            items.Add(new DocText(usingDirective.NormalizeWhitespace().ToFullString().TrimEnd()));
+            // Leading trivia (file-top comments, comments above a specific using) emit
+            // here so file-level commentary doesn't get dropped. Plan 3's 4-block sort
+            // rebuilds using text from scratch and will re-route trivia accordingly.
+            items.Add(CommentVisitor.BuildLeading(usingDirective));
+            // WithoutTrivia first: NormalizeWhitespace preserves the using directive's
+            // leading comments verbatim, but CommentVisitor already emitted them — so the
+            // raw call would render every file-top comment twice.
+            items.Add(new DocText(usingDirective.WithoutTrivia().NormalizeWhitespace().ToFullString().TrimEnd()));
             // TrimEnd: NormalizeWhitespace appends trailing newline trivia we don't want.
             items.Add(new DocLine(LineMode.Hard));
         }
