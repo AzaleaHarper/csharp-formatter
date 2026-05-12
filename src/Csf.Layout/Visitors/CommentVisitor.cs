@@ -73,11 +73,11 @@ internal static class CommentVisitor
 
     private static void AppendCommentLines(List<Doc> items, SyntaxTrivia trivia)
     {
-        // Multi-line trivia (`/* */` and `/** */`) carries internal newlines we must
-        // preserve verbatim; emit each physical line as its own DocText so the
-        // renderer's indent applies uniformly. Single-line comments (`//` and `///`)
-        // are always a single physical line — no Split needed but the shared path
-        // works for both.
+        // Single-line trivia (`//`, `///`) is one physical line — emit at the current
+        // indent. Multi-line trivia (`/* */`, `/** */`) carries internal newlines we
+        // must preserve, and each continuation line has its absolute column baked in.
+        // For continuations we emit at clamped-zero indent so the literal whitespace
+        // in the line text places the content at the author's original column.
         var commentText = trivia.ToFullString();
         var lines = commentText.Split('\n');
         for (var lineIndex = 0; lineIndex < lines.Length; lineIndex++)
@@ -88,8 +88,18 @@ internal static class CommentVisitor
                 continue;
             }
 
-            items.Add(new DocText(line.TrimStart()));
-            items.Add(new DocLine(LineMode.Hard));
+            if (lineIndex == 0)
+            {
+                items.Add(new DocText(line.TrimStart()));
+                items.Add(new DocLine(LineMode.Hard));
+                continue;
+            }
+
+            items.Add(new DocOutdent(1024, new DocConcat(
+                [
+                    new DocText(line),
+                    new DocLine(LineMode.Hard),
+                ])));
         }
     }
 

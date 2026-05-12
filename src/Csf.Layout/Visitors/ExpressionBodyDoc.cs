@@ -13,7 +13,7 @@ internal static class ExpressionBodyDoc
 {
     public static DocIndent IndentedArrowLine(ArrowExpressionClauseSyntax expressionBody)
     {
-        var expressionText = expressionBody.Expression.NormalizeWhitespace().ToFullString().Trim();
+        var expressionText = expressionBody.Expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         return new DocIndent(1, new DocConcat(
             [
                 new DocLine(LineMode.Hard),

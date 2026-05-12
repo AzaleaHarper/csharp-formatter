@@ -26,6 +26,7 @@ internal static class DestructorVisitor
                 new DocText(HeaderText(destructor)),
                 ParameterListVisitor.Build(destructor.ParameterList),
                 MethodBodyDoc.Build(destructor),
+                CommentVisitor.BuildTrailing(destructor),
             ]);
     }
 

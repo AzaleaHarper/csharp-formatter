@@ -29,6 +29,7 @@ internal static class EventVisitor
                 AttributeVisitor.Build(eventDecl.AttributeLists),
                 new DocText(HeaderText(eventDecl)),
                 AccessorListVisitor.Build(eventDecl.AccessorList!),
+                CommentVisitor.BuildTrailing(eventDecl),
             ]);
     }
 

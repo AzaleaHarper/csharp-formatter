@@ -30,7 +30,12 @@ internal static class TypeReferenceVisitor
         // output for multi-dim arrays. Render arrays manually so the rank specifiers
         // are canonical.
         ArrayTypeSyntax array => RenderArray(array),
-        _ => type.NormalizeWhitespace().ToFullString().Trim(),
+        // WithoutTrivia first: TypeSyntax is often the first significant child of a
+        // member declaration, so its leading trivia carries the declaration's leading
+        // comments. NormalizeWhitespace preserves those — leaking them into the
+        // rendered type text — and CommentVisitor.BuildLeading then renders them a
+        // second time at the enclosing declaration level.
+        _ => type.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
     };
 
     private static string RenderArray(ArrayTypeSyntax array)

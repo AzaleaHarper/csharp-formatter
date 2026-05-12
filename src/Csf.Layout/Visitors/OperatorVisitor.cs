@@ -31,6 +31,7 @@ internal static class OperatorVisitor
                 new DocText(HeaderText(@operator)),
                 ParameterListVisitor.Build(@operator.ParameterList),
                 MethodBodyDoc.Build(@operator),
+                CommentVisitor.BuildTrailing(@operator),
             ]);
     }
 

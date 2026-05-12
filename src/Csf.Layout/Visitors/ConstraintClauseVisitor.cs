@@ -25,7 +25,7 @@ internal static class ConstraintClauseVisitor
             // TODO(Task 20): Plan 2 preserves constraint clauses as written via
             // NormalizeWhitespace; Plan 3 may alphabetize or otherwise rewrite.
             docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(new DocText(clause.NormalizeWhitespace().ToFullString().Trim()));
+            docList.Add(new DocText(clause.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()));
         }
         return new DocIndent(1, new DocConcat(docList));
     }

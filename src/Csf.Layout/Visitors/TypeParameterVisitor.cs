@@ -18,5 +18,5 @@ namespace Csf.Layout.Visitors;
 internal static class TypeParameterVisitor
 {
     public static string Render(TypeParameterListSyntax? list)
-        => list is null ? "" : list.NormalizeWhitespace().ToFullString().Trim();
+        => list is null ? "" : list.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
 }

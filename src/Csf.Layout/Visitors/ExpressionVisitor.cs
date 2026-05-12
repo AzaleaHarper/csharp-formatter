@@ -65,6 +65,6 @@ internal static class ExpressionVisitor
         SwitchExpressionSyntax @switch => SwitchExpressionVisitor.Build(@switch),
         ThisExpressionSyntax @this => ThisExpressionVisitor.Build(@this),
         TupleExpressionSyntax tuple => TupleExpressionVisitor.Build(tuple),
-        _ => new DocText(expression.NormalizeWhitespace().ToFullString().Trim()),
+        _ => new DocText(expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()),
     };
 }

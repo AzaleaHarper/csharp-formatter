@@ -39,7 +39,7 @@ internal static class DeclarationExpressionVisitor
         // a space, then the chopped paren block. Designators are simple
         // identifiers (or nested parenthesized designations); we render each
         // via NormalizeWhitespace which produces the trimmed name.
-        var typeText = declaration.Type.NormalizeWhitespace().ToFullString().Trim();
+        var typeText = declaration.Type.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         var parenthesized = (ParenthesizedVariableDesignationSyntax)declaration.Designation;
         var designatorDocs = parenthesized.Variables.Select(BuildDesignator).ToList();
         return new DocConcat(
@@ -63,10 +63,10 @@ internal static class DeclarationExpressionVisitor
     }
 
     private static Doc BuildDesignator(VariableDesignationSyntax designator)
-        => new DocText(designator.NormalizeWhitespace().ToFullString().Trim());
+        => new DocText(designator.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
 
     private static DocText BuildInline(DeclarationExpressionSyntax declaration)
-        => new DocText(declaration.NormalizeWhitespace().ToFullString().Trim());
+        => new DocText(declaration.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
 
     private static bool IsChoppedParenthesizedDesignation(DeclarationExpressionSyntax declaration)
         => declaration.Designation is ParenthesizedVariableDesignationSyntax parenthesized

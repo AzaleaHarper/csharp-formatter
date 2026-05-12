@@ -48,7 +48,7 @@ internal static class LocalDeclarationVisitor
         var declarationWithoutInitializer = local.Declaration.WithVariables(
             SyntaxFactory.SingletonSeparatedList(declaratorWithoutInitializer));
         var localWithoutInitializer = local.WithDeclaration(declarationWithoutInitializer).WithoutTrivia();
-        var withoutInitializer = localWithoutInitializer.NormalizeWhitespace().ToFullString().Trim();
+        var withoutInitializer = localWithoutInitializer.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         var withoutSemicolon = withoutInitializer.EndsWith(';')
             ? withoutInitializer[..^1]
             : withoutInitializer;

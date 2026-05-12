@@ -45,7 +45,7 @@ internal static class AttributeVisitor
     {
         // The closing `]` glues to whatever the argument-list visitor emitted
         // (which itself ends with `)` glued to the last argument's line).
-        var nameText = attribute.Name.NormalizeWhitespace().ToFullString().Trim();
+        var nameText = attribute.Name.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         var docList = new List<Doc>(3) { new DocText($"[{target}{nameText}") };
         AppendAttributeArguments(docList, attribute.ArgumentList);
         docList.Add(new DocText("]"));

@@ -101,7 +101,7 @@ internal static class InvocationVisitor
         {
             segment = new ChainSegment(
                 ArgumentList: invocation.ArgumentList,
-                NameText: memberAccess.Name.NormalizeWhitespace().ToFullString().Trim(),
+                NameText: memberAccess.Name.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
                 OperatorText: memberAccess.OperatorToken.Text);
             inner = memberAccess.Expression;
             return true;

@@ -53,5 +53,5 @@ internal static class BaseListVisitor
         // inner type uniformly.
         => baseType is SimpleBaseTypeSyntax simple
             ? TypeReferenceVisitor.Render(simple.Type)
-            : baseType.NormalizeWhitespace().ToFullString().Trim();
+            : baseType.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
 }
