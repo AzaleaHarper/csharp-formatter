@@ -52,7 +52,7 @@ internal static class IndexerVisitor
         var modifiers = indexer.Modifiers.Count == 0
             ? ""
             : string.Join(" ", indexer.Modifiers.Select(m => m.ValueText)) + " ";
-        var type = indexer.Type.NormalizeWhitespace().ToFullString().Trim();
+        var type = TypeReferenceVisitor.Render(indexer.Type);
         return $"{modifiers}{type} this";
     }
 }

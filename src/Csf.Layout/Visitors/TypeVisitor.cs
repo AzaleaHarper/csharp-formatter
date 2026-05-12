@@ -189,12 +189,10 @@ internal static class TypeVisitor
         var keyword = KeywordText(type);
         var name = type.Identifier.ValueText;
 
-        // TypeParameterList renders via NormalizeWhitespace as a preserved-as-written
-        // placeholder — typically fits inline. Base list is owned by BaseListVisitor
-        // (Task 20) so it can chop onto its own line(s).
-        var typeParameters = type.TypeParameterList is null
-            ? ""
-            : type.TypeParameterList.NormalizeWhitespace().ToFullString().Trim();
+        // TypeParameterList renders inline via the central renderer — typically fits.
+        // Base list is owned by BaseListVisitor (Task 20) so it can chop onto its own
+        // line(s).
+        var typeParameters = TypeParameterVisitor.Render(type.TypeParameterList);
 
         return $"{modifiers}{keyword} {name}{typeParameters}";
     }

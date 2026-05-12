@@ -18,7 +18,7 @@ internal static class CastVisitor
     public static Doc Build(CastExpressionSyntax cast)
         => new DocConcat(
             [
-                new DocText($"({cast.Type.NormalizeWhitespace().ToFullString().Trim()})"),
+                new DocText($"({TypeReferenceVisitor.Render(cast.Type)})"),
                 ExpressionVisitor.Build(cast.Expression),
             ]);
 }

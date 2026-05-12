@@ -48,5 +48,10 @@ internal static class BaseListVisitor
     }
 
     private static string TypeText(BaseTypeSyntax baseType)
-        => baseType.NormalizeWhitespace().ToFullString().Trim();
+        // BaseTypeSyntax wraps a TypeSyntax (plus optional primary-ctor args for
+        // records); strip the wrapper so the central type renderer canonicalizes the
+        // inner type uniformly.
+        => baseType is SimpleBaseTypeSyntax simple
+            ? TypeReferenceVisitor.Render(simple.Type)
+            : baseType.NormalizeWhitespace().ToFullString().Trim();
 }
