@@ -28,4 +28,32 @@ public class LiteralVisitorTests
         var literalExpressionSyntax = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(source);
         Assert.Equal(source, _renderer.Render(LiteralVisitor.Build(literalExpressionSyntax)));
     }
+
+    // Raw string literals (""""...""""") flow through this visitor as a single
+    // LiteralExpressionSyntax whose Token.Text holds the entire delimited block —
+    // including internal newlines and indentation. Plan 2 / Task 19 preserves them
+    // verbatim; the spec § 4.12 re-indent rewrite lands in Plan 3.
+    [Fact]
+    public void Raw_String_Single_Line_Preserved_Verbatim()
+    {
+        var source = "\"\"\"hello world\"\"\"";
+        var literalExpressionSyntax = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(source);
+        Assert.Equal(source, _renderer.Render(LiteralVisitor.Build(literalExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Raw_String_Multi_Line_Preserves_Internal_Whitespace()
+    {
+        var source = "\"\"\"\n    line one\n        indented\n    line three\n    \"\"\"";
+        var literalExpressionSyntax = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(source);
+        Assert.Equal(source, _renderer.Render(LiteralVisitor.Build(literalExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Utf8_String_Suffix_Preserved()
+    {
+        var source = "\"hello\"u8";
+        var literalExpressionSyntax = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(source);
+        Assert.Equal(source, _renderer.Render(LiteralVisitor.Build(literalExpressionSyntax)));
+    }
 }
