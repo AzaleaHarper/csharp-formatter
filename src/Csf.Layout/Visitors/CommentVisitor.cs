@@ -76,10 +76,15 @@ internal static class CommentVisitor
         // Roslyn groups consecutive `///` lines into a single trivia whose continuation
         // lines come with their author-level indent baked in (e.g. `    /// Hi.`).
         // Block comments (`/* */`, `/** */`) work the same way but their internal
-        // indentation often differs from the comment's opening column. The path is
-        // the same: trim only the first line (which appears at our current indent),
-        // and emit continuation lines at clamped-zero indent so the literal
-        // whitespace in the line text places content at the author's original column.
+        // indentation often differs from the comment's opening column.
+        //
+        // Emission shape:
+        //   line 0:           DocText(line, trimmed) — emits at the caller's current indent
+        //   continuations:
+        //     block comments: DocOutdent(DocLine + DocText) — clamped-0 newline,
+        //                     then literal text with absolute column baked in
+        //     ///  comments:  DocLine + DocText(trimmed) — reflow at current indent
+        //   trailing:         DocLine(Hard) — transition back to caller's indent for next content
         var isBlockComment = trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
             || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
         var commentText = trivia.ToFullString();
@@ -95,15 +100,9 @@ internal static class CommentVisitor
             if (lineIndex == 0)
             {
                 items.Add(new DocText(line.TrimStart()));
-                items.Add(new DocLine(LineMode.Hard));
                 continue;
             }
 
-            // For block comments, continuation lines have absolute column baked in —
-            // emit at clamped-zero indent. For `///` doc comments, continuation lines
-            // start at the same column as line 0 and should reflow at the current
-            // indent — strip the author's leading whitespace and let the renderer
-            // re-apply.
             if (isBlockComment)
             {
                 items.Add(new DocOutdent(1024, new DocConcat(
@@ -114,9 +113,11 @@ internal static class CommentVisitor
                 continue;
             }
 
-            items.Add(new DocText(line.TrimStart()));
             items.Add(new DocLine(LineMode.Hard));
+            items.Add(new DocText(line.TrimStart()));
         }
+
+        items.Add(new DocLine(LineMode.Hard));
     }
 
     private static void AppendDisabledText(List<Doc> items, SyntaxTrivia trivia)

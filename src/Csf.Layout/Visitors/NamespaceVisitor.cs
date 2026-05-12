@@ -63,7 +63,12 @@ internal static class NamespaceVisitor
         // first hard line moves us off the open-brace line. The member visitors'
         // *AsMember entry points skip the trailing hard line that's reserved for
         // top-level members — otherwise we'd get a spurious blank line above `}`.
-        var items = new List<Doc>(ns.Members.Count * 2);
+        var items = new List<Doc>((ns.Usings.Count + ns.Members.Count) * 2);
+        if (ns.Usings.Count > 0)
+        {
+            items.Add(new DocLine(LineMode.Hard));
+            items.Add(UsingsVisitor.Build(ns.Usings));
+        }
         foreach (var member in ns.Members)
         {
             items.Add(new DocLine(LineMode.Hard));
