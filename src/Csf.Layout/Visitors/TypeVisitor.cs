@@ -127,16 +127,12 @@ internal static class TypeVisitor
     }
 
     private static Doc BuildPositionalParameters(TypeDeclarationSyntax type)
-    {
-        // Only RecordDeclarationSyntax may have a positional ParameterList; for other
-        // type kinds this returns DocEmpty.
-        if (!HasPositionalParameterList(type))
-        {
-            return DocEmpty.Instance;
-        }
-        var record = (RecordDeclarationSyntax)type;
-        return ParameterListVisitor.Build(record.ParameterList!);
-    }
+        // Records carry a positional parameter list; C# 12 added the same shape to
+        // class / struct for primary constructors. `TypeDeclarationSyntax.ParameterList`
+        // covers all of them — null when absent.
+        => type.ParameterList is null
+            ? DocEmpty.Instance
+            : ParameterListVisitor.Build(type.ParameterList);
 
     private static DocConcat BuildTypeWithMembers(TypeDeclarationSyntax type)
         // Leading trivia of CloseBraceToken catches directives like `#endregion` that
@@ -181,9 +177,6 @@ internal static class TypeVisitor
 
     private static bool HasInitializedVariable(BaseFieldDeclarationSyntax field)
         => field.Declaration.Variables.Any(v => v.Initializer is not null);
-
-    private static bool HasPositionalParameterList(TypeDeclarationSyntax type)
-        => type is RecordDeclarationSyntax record && record.ParameterList is not null;
 
     private static string HeaderText(TypeDeclarationSyntax type)
     {
