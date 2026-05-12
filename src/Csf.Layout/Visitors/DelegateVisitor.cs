@@ -40,11 +40,9 @@ internal static class DelegateVisitor
             ? ""
             : string.Join(" ", @delegate.Modifiers.Select(m => m.ValueText)) + " ";
 
-        var returnType = @delegate.ReturnType.NormalizeWhitespace().ToFullString().Trim();
+        var returnType = TypeReferenceVisitor.Render(@delegate.ReturnType);
         var identifier = @delegate.Identifier.ValueText;
-        var typeParameters = @delegate.TypeParameterList is null
-            ? ""
-            : @delegate.TypeParameterList.NormalizeWhitespace().ToFullString().Trim();
+        var typeParameters = TypeParameterVisitor.Render(@delegate.TypeParameterList);
 
         return $"{modifiers}delegate {returnType} {identifier}{typeParameters}";
     }
