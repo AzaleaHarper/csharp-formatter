@@ -139,6 +139,8 @@ internal static class TypeVisitor
     }
 
     private static DocConcat BuildTypeWithMembers(TypeDeclarationSyntax type)
+        // Leading trivia of CloseBraceToken catches directives like `#endregion` that
+        // sit between the last member and the class's closing `}`.
         => new DocConcat(
             [
                 CommentVisitor.BuildLeading(type),
@@ -151,6 +153,7 @@ internal static class TypeVisitor
                 new DocText("{"),
                 new DocIndent(1, BuildMemberList(type.Members)),
                 new DocLine(LineMode.Hard),
+                CommentVisitor.BuildLeading(type.CloseBraceToken),
                 new DocText("}"),
             ]);
 

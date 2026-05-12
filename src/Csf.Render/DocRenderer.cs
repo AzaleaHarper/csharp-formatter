@@ -22,8 +22,79 @@ public sealed class DocRenderer
     {
         var renderState = new RenderState();
         Walk(doc, renderState, isFlat: false);
-        return StripTrailingSpacesPerLine(renderState.Output.ToString());
+        return PostProcess(renderState.Output.ToString());
     }
+
+    private static string PostProcess(string source)
+        => CollapseBlanksAroundDirectives(
+            CollapseExcessBlankLines(
+                StripTrailingSpacesPerLine(source)));
+
+    private static string CollapseBlanksAroundDirectives(string source)
+    {
+        // The directive-emit path in CommentVisitor produces an extra `\n` on each side
+        // of a directive (because the leading DocLine at clamped-zero indent stacks on
+        // the previous DocLine at the current indent — once trailing whitespace is
+        // stripped that's a stray blank line). The structural round-trip check rejects
+        // any blank line that wasn't in the input, so collapse `\n\n#` → `\n#` and
+        // `#...\n\n` → `#...\n` directly. Task 23's full normalizer subsumes this.
+        if (!source.Contains("\n\n"))
+        {
+            return source;
+        }
+        var lines = source.Split('\n');
+        var output = new List<string>(lines.Length);
+        for (var lineIndex = 0; lineIndex < lines.Length; lineIndex++)
+        {
+            var line = lines[lineIndex];
+            if (line.Length == 0 && lineIndex > 0 && lineIndex < lines.Length - 1)
+            {
+                var previousLine = lines[lineIndex - 1];
+                var nextLine = lines[lineIndex + 1];
+                if (StartsDirective(previousLine) || StartsDirective(nextLine))
+                {
+                    continue;
+                }
+            }
+
+            output.Add(line);
+        }
+
+        return string.Join('\n', output);
+    }
+
+    private static string CollapseExcessBlankLines(string source)
+    {
+        // Spec § 4.8 (Plan 2 / Task 22): max 1 consecutive blank line anywhere — so any
+        // run of 3+ consecutive '\n' collapses to 2. The full blank-line normalizer
+        // (Task 23) tunes this per the spec's other blank-line rules.
+        if (!source.Contains("\n\n\n"))
+        {
+            return source;
+        }
+        var builder = new System.Text.StringBuilder(source.Length);
+        var consecutiveNewlines = 0;
+        foreach (var character in source)
+        {
+            if (character == '\n')
+            {
+                consecutiveNewlines++;
+                if (consecutiveNewlines <= 2)
+                {
+                    builder.Append(character);
+                }
+                continue;
+            }
+
+            consecutiveNewlines = 0;
+            builder.Append(character);
+        }
+
+        return builder.ToString();
+    }
+
+    private static bool StartsDirective(string line)
+        => line.TrimStart().StartsWith('#');
 
     private static string StripTrailingSpacesPerLine(string source)
     {

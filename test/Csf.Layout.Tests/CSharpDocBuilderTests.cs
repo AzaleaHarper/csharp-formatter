@@ -50,10 +50,14 @@ public class CSharpDocBuilderTests
     }
 
     [Fact]
-    public void Block_Namespace_Throws_NotImplemented_In_Plan_1()
+    public void Block_Namespace_Renders_With_Indented_Members()
     {
+        // Plan 2 / Task 22 added block-scoped namespace support. Plan 3 will rewrite
+        // the block-scoped form to file-scoped per spec § 4.6.
         var source = "namespace Foo { public class Bar { } }";
-        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "namespace Foo\n{\n    public class Bar { }\n}\n",
+            _renderer.Render(CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
