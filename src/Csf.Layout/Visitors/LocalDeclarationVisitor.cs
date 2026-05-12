@@ -29,8 +29,9 @@ internal static class LocalDeclarationVisitor
         }
         // Multi-declarator or no-initializer fallback — preserve canonical
         // spacing via NormalizeWhitespace; layout for these forms is uncommon
-        // and spec-quiet.
-        var declarationText = local.NormalizeWhitespace().ToFullString().Trim();
+        // and spec-quiet. Strip trivia first so leading-line comments (which
+        // BlockVisitor already emitted) don't leak into the rendered statement.
+        var declarationText = local.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         return new DocText(declarationText);
     }
 
@@ -46,7 +47,7 @@ internal static class LocalDeclarationVisitor
         var declaratorWithoutInitializer = SyntaxFactory.VariableDeclarator(declarator.Identifier);
         var declarationWithoutInitializer = local.Declaration.WithVariables(
             SyntaxFactory.SingletonSeparatedList(declaratorWithoutInitializer));
-        var localWithoutInitializer = local.WithDeclaration(declarationWithoutInitializer);
+        var localWithoutInitializer = local.WithDeclaration(declarationWithoutInitializer).WithoutTrivia();
         var withoutInitializer = localWithoutInitializer.NormalizeWhitespace().ToFullString().Trim();
         var withoutSemicolon = withoutInitializer.EndsWith(';')
             ? withoutInitializer[..^1]

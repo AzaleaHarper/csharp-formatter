@@ -26,6 +26,7 @@ internal static class OperatorVisitor
 
         return new DocConcat(
             [
+                CommentVisitor.BuildLeading(@operator),
                 AttributeVisitor.Build(@operator.AttributeLists),
                 new DocText(HeaderText(@operator)),
                 ParameterListVisitor.Build(@operator.ParameterList),
