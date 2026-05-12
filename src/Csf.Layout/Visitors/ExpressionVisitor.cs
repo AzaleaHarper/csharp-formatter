@@ -16,9 +16,14 @@ namespace Csf.Layout.Visitors;
 /// ternary, assignment, cast). Task 17 adds invocation, lambda, object-creation,
 /// initializer, and collection-expression arms (plus chain-chop on invocation). Task 18
 /// adds four pattern/switch/tuple arms (is-pattern, switch-expression, tuple-expression,
-/// declaration-expression for <c>var (a, b)</c> deconstruction LHS). The fallback arm
-/// preserves behavior for any kind that still has no dedicated visitor — every
-/// expression still renders, just without kind-specific layout.
+/// declaration-expression for <c>var (a, b)</c> deconstruction LHS). Task 19 adds four
+/// arms for strings/ranges/await/checked: interpolated strings (recursive into the
+/// <c>{expr}</c> holes), range expressions (tight <c>..</c>), <c>await</c>, and
+/// <c>checked</c>/<c>unchecked</c>. Raw string literals (<c>"""..."""</c>) continue to
+/// flow through the existing <see cref="LiteralVisitor"/> arm, which preserves
+/// <c>Token.Text</c> verbatim. The fallback arm preserves behavior for any kind that
+/// still has no dedicated visitor — every expression still renders, just without
+/// kind-specific layout.
 ///
 /// The dispatcher is opt-in: existing callers that read full-expression text via
 /// <c>NormalizeWhitespace</c> directly are unchanged. Migration to <c>ExpressionVisitor.Build</c>
@@ -34,10 +39,12 @@ internal static class ExpressionVisitor
     public static Doc Build(ExpressionSyntax expression) => expression switch
     {
         AssignmentExpressionSyntax assignment => AssignmentVisitor.Build(assignment),
+        AwaitExpressionSyntax @await => AwaitVisitor.Build(@await),
         BaseExpressionSyntax @base => BaseExpressionVisitor.Build(@base),
         BaseObjectCreationExpressionSyntax creation => ObjectCreationVisitor.Build(creation),
         BinaryExpressionSyntax binary => BinaryExpressionVisitor.Build(binary),
         CastExpressionSyntax cast => CastVisitor.Build(cast),
+        CheckedExpressionSyntax @checked => CheckedExpressionVisitor.Build(@checked),
         CollectionExpressionSyntax collection => CollectionExpressionVisitor.Build(collection),
         ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor.Build(conditionalAccess),
         ConditionalExpressionSyntax ternary => TernaryVisitor.Build(ternary),
@@ -45,6 +52,7 @@ internal static class ExpressionVisitor
         ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor.Build(elementAccess),
         IdentifierNameSyntax identifier => IdentifierVisitor.Build(identifier),
         InitializerExpressionSyntax initializer => InitializerVisitor.Build(initializer),
+        InterpolatedStringExpressionSyntax interpolatedString => InterpolatedStringVisitor.Build(interpolatedString),
         InvocationExpressionSyntax invocation => InvocationVisitor.Build(invocation),
         IsPatternExpressionSyntax isPattern => IsPatternExpressionVisitor.Build(isPattern),
         LambdaExpressionSyntax lambda => LambdaVisitor.Build(lambda),
@@ -53,6 +61,7 @@ internal static class ExpressionVisitor
         ParenthesizedExpressionSyntax parenthesized => ParenthesizedExpressionVisitor.Build(parenthesized),
         PostfixUnaryExpressionSyntax postfix => UnaryExpressionVisitor.Build(postfix),
         PrefixUnaryExpressionSyntax prefix => UnaryExpressionVisitor.Build(prefix),
+        RangeExpressionSyntax range => RangeExpressionVisitor.Build(range),
         SwitchExpressionSyntax @switch => SwitchExpressionVisitor.Build(@switch),
         ThisExpressionSyntax @this => ThisExpressionVisitor.Build(@this),
         TupleExpressionSyntax tuple => TupleExpressionVisitor.Build(tuple),
