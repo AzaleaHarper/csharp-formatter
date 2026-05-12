@@ -22,6 +22,7 @@ internal static class IndexerVisitor
     {
         return new DocConcat(
             [
+                CommentVisitor.BuildLeading(indexer),
                 AttributeVisitor.Build(indexer.AttributeLists),
                 new DocText(HeaderText(indexer)),
                 ParameterListVisitor.Build(indexer.ParameterList),

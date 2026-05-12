@@ -115,7 +115,15 @@ internal static class BlockVisitor
                 new DocText("}"),
             ]);
 
-    private static Doc BuildStatement(StatementSyntax statement) => statement switch
+    private static DocConcat BuildStatement(StatementSyntax statement)
+        => new(
+            [
+                CommentVisitor.BuildLeading(statement),
+                BuildStatementBody(statement),
+                CommentVisitor.BuildTrailing(statement),
+            ]);
+
+    private static Doc BuildStatementBody(StatementSyntax statement) => statement switch
     {
         BlockSyntax block => BuildBraced(block),
         ExpressionStatementSyntax expressionStatement => BuildExpressionStatement(expressionStatement),

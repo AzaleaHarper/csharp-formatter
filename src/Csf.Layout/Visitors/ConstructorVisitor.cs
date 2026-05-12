@@ -24,6 +24,7 @@ internal static class ConstructorVisitor
 
         return new DocConcat(
             [
+                CommentVisitor.BuildLeading(constructor),
                 AttributeVisitor.Build(constructor.AttributeLists),
                 new DocText(HeaderText(constructor)),
                 ParameterListVisitor.Build(constructor.ParameterList),

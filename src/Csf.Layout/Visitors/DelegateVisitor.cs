@@ -26,6 +26,7 @@ internal static class DelegateVisitor
     public static Doc BuildAsMember(DelegateDeclarationSyntax @delegate)
         => new DocConcat(
             [
+                CommentVisitor.BuildLeading(@delegate),
                 AttributeVisitor.Build(@delegate.AttributeLists),
                 new DocText(HeaderText(@delegate)),
                 ParameterListVisitor.Build(@delegate.ParameterList),
