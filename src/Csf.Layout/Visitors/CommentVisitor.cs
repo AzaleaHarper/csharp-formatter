@@ -58,6 +58,14 @@ internal static class CommentVisitor
             {
                 AppendCommentLines(items, trivia);
             }
+            else if (IsDirective(trivia))
+            {
+                AppendDirective(items, trivia);
+            }
+            else if (trivia.IsKind(SyntaxKind.DisabledTextTrivia))
+            {
+                AppendDisabledText(items, trivia);
+            }
         }
 
         return items.Count == 0 ? DocEmpty.Instance : new DocConcat(items);
@@ -85,9 +93,50 @@ internal static class CommentVisitor
         }
     }
 
+    private static void AppendDisabledText(List<Doc> items, SyntaxTrivia trivia)
+    {
+        // Roslyn moves code between `#if NOT_DEFINED` and `#endif` out of the syntax tree
+        // and into DisabledTextTrivia. Per the Plan 2 "active-branch-only" strategy
+        // (spec § 4.14), we preserve disabled text verbatim at the author's original
+        // indent. The literal leading whitespace is baked into the trivia text, so
+        // emitting each line at clamped-zero indent reproduces the source byte-for-byte.
+        var disabledText = trivia.ToFullString();
+        var lines = disabledText.Split('\n');
+        for (var lineIndex = 0; lineIndex < lines.Length; lineIndex++)
+        {
+            var line = lines[lineIndex].TrimEnd('\r');
+            if (line.Length == 0 && lineIndex == lines.Length - 1)
+            {
+                continue;
+            }
+
+            items.Add(new DocOutdent(1024, new DocLine(LineMode.Hard)));
+            items.Add(new DocText(line));
+        }
+
+        items.Add(new DocLine(LineMode.Hard));
+    }
+
+    private static void AppendDirective(List<Doc> items, SyntaxTrivia trivia)
+    {
+        // Preprocessor directives (`#if`, `#endif`, `#region`, `#endregion`, `#nullable`,
+        // `#pragma`, `#define`, `#undef`, `#warning`, `#error`, `#line`) render at column 0
+        // per spec § 4.14, regardless of the surrounding indent. The outdent-by-1024 trick
+        // (mirroring LayoutConstants.BlankLine) clamps the indent for the directive's
+        // leading hard line to zero; the trailing hard line then returns to the current
+        // indent for whatever follows.
+        var directiveText = trivia.ToFullString().TrimEnd();
+        items.Add(new DocOutdent(1024, new DocLine(LineMode.Hard)));
+        items.Add(new DocText(directiveText));
+        items.Add(new DocLine(LineMode.Hard));
+    }
+
     private static bool IsComment(SyntaxTrivia trivia)
         => trivia.IsKind(SyntaxKind.SingleLineCommentTrivia)
             || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
             || trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia)
             || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
+
+    private static bool IsDirective(SyntaxTrivia trivia)
+        => trivia.IsDirective;
 }
