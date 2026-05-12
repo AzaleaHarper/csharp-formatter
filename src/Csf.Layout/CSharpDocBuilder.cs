@@ -33,6 +33,18 @@ public static class CSharpDocBuilder
         if (usingsDoc is not DocEmpty)
         {
             sections.Add(usingsDoc);
+            if (compilationUnit.AttributeLists.Count > 0 || compilationUnit.Members.Count > 0)
+            {
+                sections.Add(new DocLine(LineMode.Hard));
+            }
+        }
+
+        // File-scoped attributes (`[assembly: ...]`, `[module: ...]`) live on the
+        // compilation unit's AttributeLists collection. They render on their own
+        // lines between the usings block and the first member.
+        if (compilationUnit.AttributeLists.Count > 0)
+        {
+            sections.Add(AttributeVisitor.Build(compilationUnit.AttributeLists));
             if (compilationUnit.Members.Count > 0)
             {
                 sections.Add(new DocLine(LineMode.Hard));
