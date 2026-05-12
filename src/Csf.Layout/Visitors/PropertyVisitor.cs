@@ -30,6 +30,7 @@ internal static class PropertyVisitor
     {
         return new DocConcat(
             [
+                CommentVisitor.BuildLeading(property),
                 AttributeVisitor.Build(property.AttributeLists),
                 new DocText(HeaderText(property)),
                 BuildBody(property),

@@ -21,6 +21,7 @@ internal static class DestructorVisitor
 
         return new DocConcat(
             [
+                CommentVisitor.BuildLeading(destructor),
                 AttributeVisitor.Build(destructor.AttributeLists),
                 new DocText(HeaderText(destructor)),
                 ParameterListVisitor.Build(destructor.ParameterList),

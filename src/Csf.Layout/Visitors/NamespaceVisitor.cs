@@ -20,6 +20,7 @@ internal static class NamespaceVisitor
 
         var items = new List<Doc>
         {
+            CommentVisitor.BuildLeading(fileScoped),
             new DocText($"namespace {fileScoped.Name.ToString()};"),
             new DocLine(LineMode.Hard),
         };

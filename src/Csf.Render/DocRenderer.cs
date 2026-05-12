@@ -22,7 +22,25 @@ public sealed class DocRenderer
     {
         var renderState = new RenderState();
         Walk(doc, renderState, isFlat: false);
-        return renderState.Output.ToString();
+        return StripTrailingSpacesPerLine(renderState.Output.ToString());
+    }
+
+    private static string StripTrailingSpacesPerLine(string source)
+    {
+        // Spec § 4.6 (Plan 2 / Task 21): every emitted line has no trailing spaces.
+        // The renderer's hard-line emit path indents the NEXT line, which can leave
+        // dangling spaces on a blank line; this pass trims them in a single sweep.
+        if (source.IndexOf(' ') < 0)
+        {
+            return source;
+        }
+        var lines = source.Split('\n');
+        for (var lineIndex = 0; lineIndex < lines.Length; lineIndex++)
+        {
+            lines[lineIndex] = lines[lineIndex].TrimEnd(' ');
+        }
+
+        return string.Join('\n', lines);
     }
 
     private void Walk(Doc doc, RenderState renderState, bool isFlat)
