@@ -6,14 +6,17 @@ on:
   pull_request:
     branches: [main]
 
+# Plan 02 acceptance called for cross-OS CI (linux / win / macos). The Gitea
+# Actions instance hosting this repo currently only has Linux runners, so
+# multi-OS jobs would queue forever. Cross-OS code-correctness is verified
+# locally via `dotnet test` (cross-platform stdlib APIs throughout — see
+# `docs/plans/` § Cross-platform).
+# Re-expand to a matrix once non-Linux runners are available.
+
 jobs:
   build-and-test:
-    name: Build & Test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    name: Build & Test
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -32,19 +35,9 @@ jobs:
         run: dotnet test Csf.sln --no-build --configuration Release --verbosity normal
 
   aot-publish:
-    name: NativeAOT Publish (${{ matrix.target }})
+    name: NativeAOT Publish
     needs: build-and-test
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            target: linux-x64
-          - os: windows-latest
-            target: win-x64
-          - os: macos-latest
-            target: osx-arm64
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -54,29 +47,18 @@ jobs:
           global-json-file: global.json
 
       - name: Publish AOT
-        # NativeAOT requires building on the target OS; cross-OS native compilation
-        # is not supported (`error: Cross-OS native compilation is not supported`).
-        # Each runner builds its own RID.
-        env:
-          TARGET: ${{ matrix.target }}
         run: |
-          dotnet publish src/Csf.Cli/Csf.Cli.csproj -c Release -r "$TARGET" -p:PublishAot=true -p:StripSymbols=true -o "publish/$TARGET"
+          dotnet publish src/Csf.Cli/Csf.Cli.csproj \
+            -c Release \
+            -r linux-x64 \
+            -p:PublishAot=true \
+            -p:StripSymbols=true \
+            -o publish/linux-x64
 
-      - name: Smoke-test the AOT binary (Unix)
-        if: runner.os != 'Windows'
-        env:
-          TARGET: ${{ matrix.target }}
+      - name: Smoke-test the AOT binary
         run: |
-          "./publish/$TARGET/csf" --version
-          "./publish/$TARGET/csf" --help
-
-      - name: Smoke-test the AOT binary (Windows)
-        if: runner.os == 'Windows'
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          & "./publish/$env:TARGET/csf.exe" --version
-          & "./publish/$env:TARGET/csf.exe" --help
+          ./publish/linux-x64/csf --version
+          ./publish/linux-x64/csf --help
 
       # Artifact upload deferred to Plan 6 (release pipeline using Gitea's
       # native release-asset API). Tested upload-artifact @v3, @v4, the
