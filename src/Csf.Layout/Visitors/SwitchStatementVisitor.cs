@@ -103,7 +103,7 @@ internal static class SwitchStatementVisitor
     }
 
     private static string HeaderExpressionText(ExpressionSyntax expression)
-        => expression.NormalizeWhitespace().ToFullString().Trim();
+        => expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
 
     private static bool IsBracedBody(SwitchSectionSyntax section)
         => section.Statements.Count == 1 && section.Statements[0] is BlockSyntax;
@@ -111,5 +111,5 @@ internal static class SwitchStatementVisitor
     private static string LabelText(SwitchLabelSyntax label)
         // `case 1:`, `default:`, `case int n when …:` — NormalizeWhitespace
         // canonicalizes spacing inside the label and includes the trailing `:`.
-        => label.NormalizeWhitespace().ToFullString().Trim();
+        => label.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
 }

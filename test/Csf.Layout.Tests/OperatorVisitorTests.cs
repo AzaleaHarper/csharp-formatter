@@ -62,10 +62,14 @@ public class OperatorVisitorTests
     }
 
     [Fact]
-    public void Expression_Bodied_Operator_Throws_Per_Spec()
+    public void Expression_Bodied_Operator_Renders_Verbatim()
     {
+        // Spec § 4.6 eventually rewrites `=> expr;` to a block body (Plan 3 scope).
+        // Until then, Plan 2 preserves the author's expression-body form verbatim.
         var source = "public class V { public static V operator +(V a, V b) => a; }";
-        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n        => a;\n}\n",
+            Render(source));
     }
 
     [Fact]

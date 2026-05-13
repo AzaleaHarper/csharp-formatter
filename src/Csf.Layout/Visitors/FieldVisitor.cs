@@ -28,6 +28,7 @@ internal static class FieldVisitor
                 CommentVisitor.BuildLeading(field),
                 AttributeVisitor.Build(field.AttributeLists),
                 new DocText(BodyText(field)),
+                CommentVisitor.BuildTrailing(field),
             ]);
     }
 
@@ -37,6 +38,6 @@ internal static class FieldVisitor
         // emitted them on their own lines. Stripping leading / trailing trivia keeps
         // the NormalizeWhitespace output as a single bare statement.
         var withoutAttributes = field.WithAttributeLists(default).WithoutTrivia();
-        return withoutAttributes.NormalizeWhitespace().ToFullString().Trim();
+        return withoutAttributes.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
     }
 }

@@ -32,26 +32,36 @@ internal static class CollectionExpressionVisitor
         {
             return new DocText("[]");
         }
-        return BuildChopped(collection.Elements.Select(BuildElement).ToList());
+        return BuildChopped(collection);
     }
 
-    private static DocConcat BuildChopped(List<Doc> elementDocs)
+    private static DocConcat BuildChopped(CollectionExpressionSyntax collection)
         => new DocConcat(
             [
                 new DocText("["),
-                new DocIndent(1, BuildChoppedItems(elementDocs)),
+                new DocIndent(1, BuildChoppedItems(collection)),
             ]);
 
-    private static DocConcat BuildChoppedItems(List<Doc> elementDocs)
+    private static DocConcat BuildChoppedItems(CollectionExpressionSyntax collection)
     {
-        var docList = new List<Doc>(elementDocs.Count * 3);
-        for (var index = 0; index < elementDocs.Count; index++)
+        var elements = collection.Elements;
+        var hasTrailingComma = elements.HasTrailingComma();
+        var docList = new List<Doc>(elements.Count * 3 + 1);
+        for (var index = 0; index < elements.Count; index++)
         {
-            var isLast = index == elementDocs.Count - 1;
+            var isLast = index == elements.Count - 1;
             docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(elementDocs[index]);
-            docList.Add(new DocText(isLast ? "]" : ","));
+            docList.Add(BuildElement(elements[index]));
+            // Trailing comma preserved when the author wrote one (spec § 4.6:
+            // "trailing comma required on every multi-element list"). Plan 3's
+            // rewriter will make this unconditional; until then we preserve.
+            if (!isLast || hasTrailingComma)
+            {
+                docList.Add(new DocText(","));
+            }
         }
+
+        docList.Add(new DocText("]"));
         return new DocConcat(docList);
     }
 

@@ -28,6 +28,6 @@ internal static class MemberAccessVisitor
             [
                 ExpressionVisitor.Build(memberAccess.Expression),
                 new DocText(memberAccess.OperatorToken.Text),
-                new DocText(memberAccess.Name.NormalizeWhitespace().ToFullString().Trim()),
+                new DocText(memberAccess.Name.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()),
             ]);
 }

@@ -33,6 +33,18 @@ public static class CSharpDocBuilder
         if (usingsDoc is not DocEmpty)
         {
             sections.Add(usingsDoc);
+            if (compilationUnit.AttributeLists.Count > 0 || compilationUnit.Members.Count > 0)
+            {
+                sections.Add(new DocLine(LineMode.Hard));
+            }
+        }
+
+        // File-scoped attributes (`[assembly: ...]`, `[module: ...]`) live on the
+        // compilation unit's AttributeLists collection. They render on their own
+        // lines between the usings block and the first member.
+        if (compilationUnit.AttributeLists.Count > 0)
+        {
+            sections.Add(AttributeVisitor.Build(compilationUnit.AttributeLists));
             if (compilationUnit.Members.Count > 0)
             {
                 sections.Add(new DocLine(LineMode.Hard));
@@ -44,7 +56,9 @@ public static class CSharpDocBuilder
             sections.Add(BuildTopLevelMember(member));
         }
 
-        return new DocConcat(sections);
+        // Plan 2 / Task 23: final pass collapses any adjacent DocBlankLines to one,
+        // implementing spec § 4.8's "max one consecutive blank line" rule.
+        return BlankLineNormalizer.Normalize(new DocConcat(sections));
     }
 
     /// <summary>Convenience: parse C# source text and build the Doc directly.</summary>

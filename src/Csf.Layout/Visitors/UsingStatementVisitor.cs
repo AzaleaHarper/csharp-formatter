@@ -42,7 +42,7 @@ internal static class UsingStatementVisitor
         // and naturally handles both Declaration and Expression forms without us
         // branching on which one is set.
         var blockSyntax = SyntaxFactory.Block();
-        var fullText = @using.WithStatement(blockSyntax).NormalizeWhitespace().ToFullString().Trim();
+        var fullText = @using.WithStatement(blockSyntax).WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         var braceIndex = fullText.IndexOf('{');
         return fullText[..braceIndex].TrimEnd();
     }

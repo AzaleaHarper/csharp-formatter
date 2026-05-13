@@ -82,19 +82,40 @@ internal static class BlockVisitor
     {
         if (block.Statements.Count == 0)
         {
-            return BuildEmpty();
+            return BuildEmpty(block);
         }
         return BuildPopulated(block);
     }
 
-    private static DocConcat BuildEmpty()
+    private static DocConcat BuildEmpty(BlockSyntax block)
+    {
         // `{\n}` — Allman empty body. The leading newline is the caller's job.
-        => new DocConcat(
+        // When the close-brace's leading trivia carries comments authored inside
+        // the empty braces (e.g. `{ // No rules }`), route them through
+        // CommentVisitor at +1 indent so they survive round-trip.
+        var closeBraceComments = CommentVisitor.BuildLeading(block.CloseBraceToken);
+        if (closeBraceComments is DocEmpty)
+        {
+            return new DocConcat(
+                [
+                    new DocText("{"),
+                    new DocLine(LineMode.Hard),
+                    new DocText("}"),
+                ]);
+        }
+
+        return new DocConcat(
             [
                 new DocText("{"),
+                new DocIndent(1, new DocConcat(
+                    [
+                        new DocLine(LineMode.Hard),
+                        closeBraceComments,
+                    ])),
                 new DocLine(LineMode.Hard),
                 new DocText("}"),
             ]);
+    }
 
     private static DocConcat BuildExpressionStatement(ExpressionStatementSyntax expressionStatement)
         // The expression visitor doesn't see (or render) the trailing

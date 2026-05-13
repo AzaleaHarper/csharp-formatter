@@ -1,0 +1,158 @@
+using System.Diagnostics;
+using Csf.Cli;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Csf.CorpusTests;
+
+/// <summary>
+/// Smoke test that runs the formatter over every <c>.cs</c> file in a corpus
+/// directory (default: <c>~/projects/id/src/</c>) and reports a pass rate.
+/// Spec § 8 round-trip safety net is exercised end-to-end across thousands of
+/// real-world files. Plan 2 / Task 24.
+/// </summary>
+/// <remarks>
+/// Opt-in via the <c>CSF_RUN_CORPUS=1</c> environment variable — CI hosts that
+/// don't have the corpus available skip silently. Override the corpus root with
+/// <c>CSF_CORPUS_ROOT</c>; defaults to <c>$HOME/projects/id/src</c>.
+/// <para>
+/// Acceptance per the plan: ≥ 95% of files format without error (no parse
+/// errors, no round-trip failures) and the full corpus completes in &lt; 30 s
+/// on a warm cache. Failing files are catalogued in the test output so they
+/// become candidate goldens for Plan 3.
+/// </para>
+/// </remarks>
+public class CorpusTests
+{
+    // Plan 2 closeout iteration brought the corpus pass rate to 96.4% on
+    // ~/projects/id (4135/4289). The plan's original 95% acceptance bar is met.
+    // Threshold sits a hair below current pass rate to catch regressions while
+    // tolerating natural drift as the corpus and formatter evolve.
+    private const double MinimumPassRate = 0.95;
+    private const int PerformanceBudgetSeconds = 30;
+
+    private readonly ITestOutputHelper _output;
+
+    public CorpusTests(ITestOutputHelper output) => _output = output;
+
+    [Fact]
+    public async Task FormatsCorpusAtAcceptanceRate()
+    {
+        if (!IsOptedIn())
+        {
+            _output.WriteLine("CSF_RUN_CORPUS != 1 — skipping (opt-in only).");
+            return;
+        }
+
+        var corpusRoot = ResolveCorpusRoot();
+        if (!Directory.Exists(corpusRoot))
+        {
+            _output.WriteLine($"corpus root missing: {corpusRoot} — skipping.");
+            return;
+        }
+
+        var files = DiscoverFiles(corpusRoot);
+        _output.WriteLine($"corpus root: {corpusRoot}");
+        _output.WriteLine($"file count: {files.Count}");
+
+        var stopwatch = Stopwatch.StartNew();
+        var result = await FormatAllAsync(files);
+        stopwatch.Stop();
+
+        var passRate = (double)result.Passed / files.Count;
+        _output.WriteLine($"passed: {result.Passed}/{files.Count} ({passRate:P1})");
+        _output.WriteLine($"failed: {result.Failed.Count}");
+        _output.WriteLine($"elapsed: {stopwatch.Elapsed.TotalSeconds:F1} s");
+
+        for (var failureIndex = 0; failureIndex < Math.Min(20, result.Failed.Count); failureIndex++)
+        {
+            var failure = result.Failed[failureIndex];
+            _output.WriteLine($"  - {failure.Path}: {failure.Reason}");
+        }
+
+        Assert.True(
+            passRate >= MinimumPassRate,
+            $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; "
+                + $"first failure: {(result.Failed.Count > 0 ? result.Failed[0].Reason : "none")}");
+
+        Assert.True(
+            stopwatch.Elapsed.TotalSeconds < PerformanceBudgetSeconds,
+            $"corpus took {stopwatch.Elapsed.TotalSeconds:F1} s; budget is "
+                + $"{PerformanceBudgetSeconds} s");
+    }
+
+    private static IReadOnlyList<string> DiscoverFiles(string root)
+        // Skip `bin/` and `obj/` so generated assembly artefacts don't dominate the
+        // result. Skip `*.g.cs` / `*.designer.cs` — generated code is out of scope.
+        => [.. Directory
+            .EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+            .Where(IsSourceFile)];
+
+    private static async Task<CorpusResult> FormatAllAsync(IReadOnlyList<string> files)
+    {
+        var runner = new FormatRunner();
+        var passed = 0;
+        var failed = new List<CorpusFailure>();
+        foreach (var path in files)
+        {
+            var tempPath = Path.Combine(Path.GetTempPath(), $"csf-corpus-{Guid.NewGuid():N}.cs");
+            try
+            {
+                File.Copy(path, tempPath, overwrite: true);
+                var result = await runner.FormatAsync(tempPath, checkOnly: false);
+                if (result.Status == FormatStatus.Errored)
+                {
+                    failed.Add(new CorpusFailure(path, result.ErrorMessage ?? "unknown"));
+                    continue;
+                }
+                passed++;
+            }
+            catch (Exception ex)
+            {
+                failed.Add(new CorpusFailure(path, $"exception: {ex.GetType().Name}: {ex.Message}"));
+            }
+            finally
+            {
+                if (File.Exists(tempPath))
+                {
+                    File.Delete(tempPath);
+                }
+            }
+        }
+
+        return new CorpusResult(passed, failed);
+    }
+
+    private static bool IsOptedIn()
+        => Environment.GetEnvironmentVariable("CSF_RUN_CORPUS") == "1";
+
+    private static bool IsSourceFile(string path)
+    {
+        if (path.Contains("/bin/", StringComparison.Ordinal) || path.Contains("/obj/", StringComparison.Ordinal))
+        {
+            return false;
+        }
+        if (path.EndsWith(".g.cs", StringComparison.Ordinal) || path.EndsWith(".designer.cs", StringComparison.Ordinal))
+        {
+            return false;
+        }
+        return true;
+    }
+
+    private static string ResolveCorpusRoot()
+    {
+        var overrideRoot = Environment.GetEnvironmentVariable("CSF_CORPUS_ROOT");
+        if (!string.IsNullOrEmpty(overrideRoot))
+        {
+            return overrideRoot;
+        }
+        var home = Environment.GetEnvironmentVariable("HOME")
+            ?? Environment.GetEnvironmentVariable("USERPROFILE")
+            ?? "";
+        return Path.Combine(home, "projects", "id", "src");
+    }
+
+    private sealed record CorpusFailure(string Path, string Reason);
+
+    private sealed record CorpusResult(int Passed, IReadOnlyList<CorpusFailure> Failed);
+}

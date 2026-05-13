@@ -30,6 +30,7 @@ internal static class ConstructorVisitor
                 ParameterListVisitor.Build(constructor.ParameterList),
                 BuildInitializer(constructor.Initializer),
                 MethodBodyDoc.Build(constructor),
+                CommentVisitor.BuildTrailing(constructor),
             ]);
     }
 
@@ -43,7 +44,7 @@ internal static class ConstructorVisitor
         // the constructor header. The argument list itself is preserved as written via
         // NormalizeWhitespace until Task 17 introduces ArgumentListVisitor.
         var keyword = initializer.ThisOrBaseKeyword.ValueText;
-        var argumentList = initializer.ArgumentList.NormalizeWhitespace().ToFullString().Trim();
+        var argumentList = initializer.ArgumentList.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         return new DocIndent(1, new DocConcat(
             [
                 new DocLine(LineMode.Hard),

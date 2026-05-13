@@ -73,11 +73,20 @@ internal static class CommentVisitor
 
     private static void AppendCommentLines(List<Doc> items, SyntaxTrivia trivia)
     {
-        // Multi-line trivia (`/* */` and `/** */`) carries internal newlines we must
-        // preserve verbatim; emit each physical line as its own DocText so the
-        // renderer's indent applies uniformly. Single-line comments (`//` and `///`)
-        // are always a single physical line — no Split needed but the shared path
-        // works for both.
+        // Roslyn groups consecutive `///` lines into a single trivia whose continuation
+        // lines come with their author-level indent baked in (e.g. `    /// Hi.`).
+        // Block comments (`/* */`, `/** */`) work the same way but their internal
+        // indentation often differs from the comment's opening column.
+        //
+        // Emission shape:
+        //   line 0:           DocText(line, trimmed) — emits at the caller's current indent
+        //   continuations:
+        //     block comments: DocOutdent(DocLine + DocText) — clamped-0 newline,
+        //                     then literal text with absolute column baked in
+        //     ///  comments:  DocLine + DocText(trimmed) — reflow at current indent
+        //   trailing:         DocLine(Hard) — transition back to caller's indent for next content
+        var isBlockComment = trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
+            || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
         var commentText = trivia.ToFullString();
         var lines = commentText.Split('\n');
         for (var lineIndex = 0; lineIndex < lines.Length; lineIndex++)
@@ -88,9 +97,27 @@ internal static class CommentVisitor
                 continue;
             }
 
-            items.Add(new DocText(line.TrimStart()));
+            if (lineIndex == 0)
+            {
+                items.Add(new DocText(line.TrimStart()));
+                continue;
+            }
+
+            if (isBlockComment)
+            {
+                items.Add(new DocOutdent(1024, new DocConcat(
+                    [
+                        new DocLine(LineMode.Hard),
+                        new DocText(line),
+                    ])));
+                continue;
+            }
+
             items.Add(new DocLine(LineMode.Hard));
+            items.Add(new DocText(line.TrimStart()));
         }
+
+        items.Add(new DocLine(LineMode.Hard));
     }
 
     private static void AppendDisabledText(List<Doc> items, SyntaxTrivia trivia)
