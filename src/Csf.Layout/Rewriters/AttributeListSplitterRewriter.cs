@@ -13,10 +13,10 @@ namespace Csf.Layout.Rewriters;
 /// renders one bracket pair per line, and <see cref="Csf.Cli.RoundTripCheck"/> sees
 /// the rewritten tree (not the original) so structural equivalence holds.
 /// </summary>
-internal sealed class AttributeListSplitter : CSharpSyntaxRewriter
+public sealed class AttributeListSplitterRewriter : CSharpSyntaxRewriter
 {
     public static T Split<T>(T node) where T : SyntaxNode
-        => (T)new AttributeListSplitter().Visit(node)!;
+        => (T)new AttributeListSplitterRewriter().Visit(node)!;
 
     // Single dispatch point for every attribute host. We pattern-match on
     // MemberDeclarationSyntax (the abstract base shared by all member kinds —
