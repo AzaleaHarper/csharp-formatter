@@ -32,6 +32,7 @@ internal static class MethodVisitor
                 ParameterListVisitor.Build(method.ParameterList),
                 ConstraintClauseVisitor.Build(method.ConstraintClauses),
                 MethodBodyDoc.Build(method),
+                CommentVisitor.BuildTrailing(method),
             ]);
     }
 

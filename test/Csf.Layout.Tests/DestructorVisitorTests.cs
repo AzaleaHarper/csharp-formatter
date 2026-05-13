@@ -33,10 +33,14 @@ public class DestructorVisitorTests
     }
 
     [Fact]
-    public void Expression_Bodied_Destructor_Throws_Per_Spec()
+    public void Expression_Bodied_Destructor_Renders_Verbatim()
     {
+        // Spec § 4.6 eventually rewrites `=> expr;` to a block body (Plan 3 scope).
+        // Until then, Plan 2 preserves the author's expression-body form verbatim.
         var source = "public class Foo { ~Foo() => System.Console.WriteLine(); }";
-        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "public class Foo\n{\n    ~Foo()\n        => System.Console.WriteLine();\n}\n",
+            Render(source));
     }
 
     private string Render(string source)

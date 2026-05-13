@@ -66,7 +66,6 @@ internal static class InitializerVisitor
         // +1 inside that. The trailing comma after the last element is a
         // Plan 3 rewrite (see remarks); Plan 2 preserves the author's choice
         // by emitting `,` between elements but not after the last one.
-        var elementDocs = initializer.Expressions.Select(e => ExpressionVisitor.Build(e)).ToList();
         var hasTrailingComma = initializer.Expressions.HasTrailingComma();
         return new DocConcat(
             [
@@ -76,25 +75,31 @@ internal static class InitializerVisitor
                         [
                             new DocLine(LineMode.Hard),
                             new DocText("{"),
-                            new DocIndent(1, BuildElementList(elementDocs, hasTrailingComma)),
+                            new DocIndent(1, BuildElementList(initializer.Expressions, hasTrailingComma)),
                             new DocLine(LineMode.Hard),
                             new DocText("}"),
                         ])),
             ]);
     }
 
-    private static DocConcat BuildElementList(List<Doc> elementDocs, bool hasTrailingComma)
+    private static DocConcat BuildElementList(
+        Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions,
+        bool hasTrailingComma)
     {
-        var docList = new List<Doc>(elementDocs.Count * 3);
-        for (var index = 0; index < elementDocs.Count; index++)
+        var docList = new List<Doc>(expressions.Count * 4);
+        for (var index = 0; index < expressions.Count; index++)
         {
-            var isLast = index == elementDocs.Count - 1;
+            var isLast = index == expressions.Count - 1;
             docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(elementDocs[index]);
+            docList.Add(ExpressionVisitor.Build(expressions[index]));
             if (!isLast || hasTrailingComma)
             {
                 docList.Add(new DocText(","));
             }
+            // Trailing same-line comments on each entry (e.g. `A = 1, // 4 days`)
+            // attach to the entry's last token; emit them here so they survive
+            // round-trip.
+            docList.Add(CommentVisitor.BuildTrailing(expressions[index]));
         }
         return new DocConcat(docList);
     }

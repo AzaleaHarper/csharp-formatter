@@ -58,7 +58,7 @@ internal static class ParameterListVisitor
     {
         // NormalizeWhitespace gives canonical spacing inside attributes, modifiers,
         // type, identifier, and default-value clause for a single parameter.
-        var raw = parameter.NormalizeWhitespace().ToFullString().Trim();
+        var raw = parameter.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         return isLastParameter ? $"{raw}{closingBracket}" : $"{raw},";
     }
 }

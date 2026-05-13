@@ -35,7 +35,7 @@ internal static class TupleExpressionVisitor
     }
 
     private static DocText BuildInline(TupleExpressionSyntax tuple)
-        => new DocText(tuple.NormalizeWhitespace().ToFullString().Trim());
+        => new DocText(tuple.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
 
     private static Doc BuildArgument(ArgumentSyntax argument)
     {

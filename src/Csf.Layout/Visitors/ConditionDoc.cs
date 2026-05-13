@@ -109,5 +109,5 @@ internal static class ConditionDoc
             || binary.IsKind(SyntaxKind.LogicalOrExpression);
 
     private static string OperandText(ExpressionSyntax operand)
-        => operand.NormalizeWhitespace().ToFullString().Trim();
+        => operand.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
 }

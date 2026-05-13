@@ -54,7 +54,7 @@ internal static class PatternVisitor
             ]);
 
     private static DocText BuildInline(SyntaxNode pattern)
-        => new DocText(pattern.NormalizeWhitespace().ToFullString().Trim());
+        => new DocText(pattern.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
 
     private static DocConcat BuildParenthesized(ParenthesizedPatternSyntax parenthesized)
         // `(inner-pattern)` — preserve the explicit grouping, but recurse so a
@@ -87,8 +87,8 @@ internal static class PatternVisitor
         // `Type` and/or `(positional)` rendered as plain text — both are inline
         // forms even when the recursive pattern has properties that chop. A
         // standalone `{ … }` (no Type, no positional) yields an empty header.
-        var typeText = recursive.Type?.NormalizeWhitespace().ToFullString().Trim() ?? "";
-        var positionalText = recursive.PositionalPatternClause?.NormalizeWhitespace().ToFullString().Trim() ?? "";
+        var typeText = recursive.Type?.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim() ?? "";
+        var positionalText = recursive.PositionalPatternClause?.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim() ?? "";
         return $"{typeText}{positionalText}";
     }
 
@@ -112,7 +112,7 @@ internal static class PatternVisitor
         var hasTrailingComma = propertyClause.Subpatterns.HasTrailingComma();
         var designationText = designation is null
             ? ""
-            : $" {designation.NormalizeWhitespace().ToFullString().Trim()}";
+            : $" {designation.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()}";
         var bracedBlock = new DocConcat(
             [
                 new DocLine(LineMode.Hard),
@@ -178,7 +178,7 @@ internal static class PatternVisitor
         // sub-pattern has no label (positional pattern element), return empty.
         if (subpattern.ExpressionColon is { } expressionColon)
         {
-            var expressionText = expressionColon.Expression.NormalizeWhitespace().ToFullString().Trim();
+            var expressionText = expressionColon.Expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
             return $"{expressionText}: ";
         }
         if (subpattern.NameColon is { } nameColon)

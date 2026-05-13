@@ -34,6 +34,7 @@ internal static class PropertyVisitor
                 AttributeVisitor.Build(property.AttributeLists),
                 new DocText(HeaderText(property)),
                 BuildBody(property),
+                CommentVisitor.BuildTrailing(property),
             ]);
     }
 
@@ -68,7 +69,7 @@ internal static class PropertyVisitor
         {
             return DocEmpty.Instance;
         }
-        var initializerText = property.Initializer!.NormalizeWhitespace().ToFullString().Trim();
+        var initializerText = property.Initializer!.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         return new DocText($" {initializerText};");
     }
 

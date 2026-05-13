@@ -92,12 +92,15 @@ public class MethodVisitorTests
     }
 
     [Fact]
-    public void Expression_Bodied_Method_Throws_Per_Spec()
+    public void Expression_Bodied_Method_Renders_Verbatim()
     {
-        // Spec § 4.6: methods are block-bodied only. Plan 3 will rewrite
-        // `=> expr;` to `{ return expr; }`.
+        // Spec § 4.6 eventually rewrites `=> expr;` to `{ return expr; }` (Plan 3
+        // scope). Until then, Plan 2 preserves the author's expression-body form
+        // verbatim with `=>` at +1 indent on the next line.
         var source = "public class C { public int M() => 0; }";
-        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "public class C\n{\n    public int M()\n        => 0;\n}\n",
+            _renderer.Render(CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]

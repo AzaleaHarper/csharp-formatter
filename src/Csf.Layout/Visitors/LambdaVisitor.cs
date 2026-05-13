@@ -75,7 +75,7 @@ internal static class LambdaVisitor
         // using/loop visitors use for their headers, and it sidesteps having
         // one ad-hoc builder per lambda kind (simple / parenthesized) and
         // every optional component (modifiers / return type / param list).
-        var fullText = lambda.NormalizeWhitespace().ToFullString().Trim();
+        var fullText = lambda.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         var arrowIndex = fullText.IndexOf("=>", StringComparison.Ordinal);
         return fullText[..arrowIndex].TrimEnd();
     }
