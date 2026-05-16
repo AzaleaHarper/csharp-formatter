@@ -1,6 +1,8 @@
 using Csf.Io;
 using Csf.Layout;
 using Csf.Render;
+using Csf.Workspace;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -26,6 +28,7 @@ public sealed class FormatRunner
     public async Task<FormatResult> FormatAsync(
         string path,
         bool checkOnly,
+        bool useWorkspace = true,
         CancellationToken cancellationToken = default)
     {
         try
@@ -43,7 +46,14 @@ public sealed class FormatRunner
             }
 
             var root = (CompilationUnitSyntax)tree.GetRoot(cancellationToken);
-            var rewrittenRoot = CSharpDocBuilder.Rewrite(root);
+
+            // Workspace mode supplies a SemanticModel so CSharpDocBuilder can run the
+            // semantic rewrite pipeline (spec § 6 mega-pass 1). With --no-workspace the
+            // model is null and the semantic rewrites degrade to warnings (spec § 4.12).
+            SemanticModel? model = useWorkspace
+                ? SemanticModelProvider.ForSingleTree(tree)
+                : null;
+            var rewrittenRoot = CSharpDocBuilder.Rewrite(root, model);
             var doc = CSharpDocBuilder.Build(rewrittenRoot);
             var formatted = _renderer.Render(doc);
 

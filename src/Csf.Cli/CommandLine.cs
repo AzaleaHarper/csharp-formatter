@@ -8,13 +8,15 @@ public sealed record CommandLineOptions(
     bool CheckOnly,
     bool ShowHelp,
     bool ShowVersion,
-    IReadOnlyList<string> Paths)
+    IReadOnlyList<string> Paths,
+    bool UseWorkspace)
 {
     public static CommandLineOptions Parse(string[] args)
     {
         var checkOnly = false;
         var showHelp = false;
         var showVersion = false;
+        var useWorkspace = true;
         var paths = new List<string>();
 
         foreach (var arg in args)
@@ -30,6 +32,12 @@ public sealed record CommandLineOptions(
                 case "-?":
                     showHelp = true;
                     break;
+                case "--no-workspace":
+                    useWorkspace = false;
+                    break;
+                case "--workspace":
+                    useWorkspace = true;
+                    break;
                 case "--version":
                 case "-V":
                     showVersion = true;
@@ -44,7 +52,7 @@ public sealed record CommandLineOptions(
             }
         }
 
-        return new CommandLineOptions(checkOnly, showHelp, showVersion, paths);
+        return new CommandLineOptions(checkOnly, showHelp, showVersion, paths, useWorkspace);
     }
 
     public const string HelpText = """
@@ -55,6 +63,8 @@ public sealed record CommandLineOptions(
 
         OPTIONS:
           -c, --check       Don't write changes; exit 1 if changes would be made
+              --workspace   Enable semantic rewrites via a per-file SemanticModel (default)
+              --no-workspace  Disable the semantic layer; semantic rewrites degrade to warnings
           -V, --version     Print version and exit
           -h, --help        Show this help
 
