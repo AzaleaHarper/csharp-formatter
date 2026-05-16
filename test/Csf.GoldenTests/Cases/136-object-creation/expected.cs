@@ -5,7 +5,7 @@ public class C
         var p = new Point
             {
                 X = 1,
-                Y = 2
+                Y = 2,
             };
     }
 }
