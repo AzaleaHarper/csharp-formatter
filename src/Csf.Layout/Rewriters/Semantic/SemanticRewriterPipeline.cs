@@ -40,6 +40,7 @@ public sealed class SemanticRewriterPipeline
         return new SemanticRewriterPipeline(
         [
             new NullCheckToPatternRewriter(model),
+            new StripRedundantParensRewriter(model),
         ]);
     }
 
