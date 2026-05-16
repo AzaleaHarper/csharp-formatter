@@ -27,6 +27,11 @@ public sealed class KitchenSink<TValue, TError>
     private readonly int _count;
     private readonly TValue _value;
     public KitchenSink(
+        TValue value)
+        : this(value, 0)
+    {
+    }
+    public KitchenSink(
         TValue value,
         int count)
     {
@@ -34,16 +39,8 @@ public sealed class KitchenSink<TValue, TError>
         _count = count;
     }
 
-    public KitchenSink(
-        TValue value)
-        : this(value, 0)
-    {
-    }
-    public Guid Id { get; init; }
     public event EventHandler? Updated;
-    public void Dispose()
-    {
-    }
+    public Guid Id { get; init; }
     public async Task<int> ComputeAsync(
         int x,
         int y,
@@ -122,6 +119,9 @@ public sealed class KitchenSink<TValue, TError>
         return sum;
     }
 
+    public void Dispose()
+    {
+    }
     public bool Equals(
         KitchenSink<TValue, TError>? other)
     {
@@ -141,21 +141,21 @@ public sealed class KitchenSink<TValue, TError>
         return _count.GetHashCode();
     }
 
+    public delegate Task<int> AsyncCallback(
+        int x,
+        CancellationToken cancellationToken);
+    private sealed class InnerHelper
+    {
+        public int Value { get; init; }
+    }
+
+    public sealed record Snapshot(
+        int Count,
+        Guid Id);
     public enum Status : byte
     {
         None,
         Pending,
         Done,
-    }
-
-    public delegate Task<int> AsyncCallback(
-        int x,
-        CancellationToken cancellationToken);
-    public sealed record Snapshot(
-        int Count,
-        Guid Id);
-    private sealed class InnerHelper
-    {
-        public int Value { get; init; }
     }
 }
