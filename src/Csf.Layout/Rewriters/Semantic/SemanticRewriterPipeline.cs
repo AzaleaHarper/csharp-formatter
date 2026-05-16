@@ -56,6 +56,7 @@ public sealed class SemanticRewriterPipeline
             model,
             [
                 semanticModel => new ConcatToInterpolationRewriter(semanticModel),
+                _ => new LongStringToRawRewriter(),
                 semanticModel => new NullCheckToPatternRewriter(semanticModel),
                 semanticModel => new StripRedundantParensRewriter(semanticModel),
             ]);
