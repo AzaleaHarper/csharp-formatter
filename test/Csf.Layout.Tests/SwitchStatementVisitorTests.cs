@@ -7,7 +7,8 @@ namespace Csf.Layout.Tests;
 /// Tests for <see cref="Visitors.SwitchStatementVisitor"/>, exercised end-to-end via
 /// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.3 (case body always
 /// braces — even when single statement; <c>case</c> indented +1 from <c>switch</c>,
-/// body +1 from <c>case</c>; bare-case bodies throw — Plan 3 rewriter scope).
+/// body +1 from <c>case</c>; bare-case bodies are wrapped by
+/// <see cref="Rewriters.CaseBodyBraceRewriter"/> — Plan 4 Task 3).
 /// </summary>
 /// <remarks>
 /// Tests deliberately use parameterless methods with a local variable instead of a
@@ -20,14 +21,15 @@ public class SwitchStatementVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Bare_Case_Body_Throws_Pending_Plan_3_Rewriter()
+    public void Bare_Case_Body_Is_Wrapped_In_Braces()
     {
-        // Spec § 4.3 mandates braces around every case body, but adding braces is a
-        // SYNTAX rewrite (round-trip check rejects it). Same precedent as bare-body
-        // if (Task 12).
+        // Spec § 4.3 mandates braces around every case body. CaseBodyBraceRewriter
+        // (Plan 4 Task 3) wraps the bare statement list in a BlockSyntax so it renders
+        // identically to a hand-braced case body.
         var source = "public class C { public void M() { var x = 1; switch (x) { case 1: A(); break; } } }";
-        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("Plan 3 rewriter scope", ex.Message);
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
