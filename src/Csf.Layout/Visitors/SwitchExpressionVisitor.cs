@@ -29,7 +29,7 @@ internal static class SwitchExpressionVisitor
             [
                 ExpressionVisitor.Build(@switch.GoverningExpression),
                 new DocText(" switch"),
-                BuildArmsBlock(@switch.Arms),
+                BuildArmsBlock(@switch),
             ]);
 
     private static DocConcat BuildArm(SwitchExpressionArmSyntax arm)
@@ -75,13 +75,13 @@ internal static class SwitchExpressionVisitor
         return new DocConcat(docList);
     }
 
-    private static DocConcat BuildArmsBlock(SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
+    private static DocConcat BuildArmsBlock(SwitchExpressionSyntax @switch)
     {
-        if (arms.Count == 0)
+        if (@switch.Arms.Count == 0)
         {
             return BuildEmptyArmsBlock();
         }
-        return BuildPopulatedArmsBlock(arms);
+        return BuildPopulatedArmsBlock(@switch);
     }
 
     private static DocConcat BuildEmptyArmsBlock()
@@ -95,15 +95,35 @@ internal static class SwitchExpressionVisitor
                 new DocText("}"),
             ]);
 
-    private static DocConcat BuildPopulatedArmsBlock(SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
+    private static DocConcat BuildPopulatedArmsBlock(SwitchExpressionSyntax @switch)
         => new DocConcat(
             [
                 new DocLine(LineMode.Hard),
                 new DocText("{"),
-                new DocIndent(1, BuildArmList(arms)),
+                new DocIndent(1, new DocConcat([BuildArmList(@switch.Arms), BuildLastArmComment(@switch)])),
                 new DocLine(LineMode.Hard),
                 new DocText("}"),
             ]);
+
+    private static DocConcat BuildLastArmComment(SwitchExpressionSyntax @switch)
+        // A trailing comment on the last arm (`_ => "b" /* last */ }`) is parked in
+        // the arm expression's trailing trivia — or, once TrailingCommaRewriter has
+        // inserted the trailing comma, in that comma separator's trailing trivia.
+        // Route both at the arms' +1 indent above the close brace's own line.
+        => new DocConcat(
+            [
+                CommentVisitor.BuildPreceding(@switch.Arms[^1].Expression.GetLastToken()),
+                BuildTrailingSeparatorComment(@switch.Arms),
+            ]);
+
+    private static Doc BuildTrailingSeparatorComment(SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
+    {
+        if (!arms.HasTrailingComma())
+        {
+            return DocEmpty.Instance;
+        }
+        return CommentVisitor.BuildPreceding(arms.GetSeparator(arms.SeparatorCount - 1));
+    }
 
     private static Doc BuildWhenClause(WhenClauseSyntax? whenClause)
     {

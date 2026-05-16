@@ -31,17 +31,21 @@ internal static class IfStatementVisitor
             BuildHeader(@if),
             BuildBody(@if.Statement),
         };
-        AppendElseClause(docList, @if.Else);
+        AppendElseClause(docList, @if);
         return new DocConcat(docList);
     }
 
-    private static void AppendElseClause(List<Doc> docList, ElseClauseSyntax? @else)
+    private static void AppendElseClause(List<Doc> docList, IfStatementSyntax @if)
     {
-        if (@else is null)
+        if (@if.Else is null)
         {
             return;
         }
-        docList.Add(BuildElseClause(@else));
+        // A comment leading `else` (`} /* fallback */ else { }`) is parked in the
+        // if-body's close-brace trailing trivia — route it onto its own line above
+        // the `else` keyword so it survives round-trip.
+        docList.Add(CommentVisitor.BuildPreceding(@if.Statement.GetLastToken()));
+        docList.Add(BuildElseClause(@if.Else));
     }
 
     private static Doc BuildBody(StatementSyntax body)
