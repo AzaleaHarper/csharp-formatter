@@ -1,0 +1,66 @@
+using Csf.Layout.Rewriters;
+using Microsoft.CodeAnalysis.CSharp;
+using Xunit;
+
+namespace Csf.Layout.Tests.Rewriters;
+
+public sealed class ExplicitAccessRewriterTests
+{
+    [Fact]
+    public void Adds_Internal_To_Bare_Class()
+    {
+        Assert.Contains("internal class C", Rewrite("class C { }"));
+    }
+
+    [Fact]
+    public void Adds_Private_To_Class_Field()
+    {
+        Assert.Contains("private int _x", Rewrite("class C { int _x; }"));
+    }
+
+    [Fact]
+    public void Adds_Private_To_Method()
+    {
+        Assert.Contains("private void F()", Rewrite("class C { void F() { } }"));
+    }
+
+    [Fact]
+    public void Adds_Private_Before_Existing_Non_Access_Modifier()
+    {
+        // A member with a non-access modifier must gain `private` without
+        // duplicating the leading trivia or doubling the inter-modifier space.
+        Assert.Contains("private static void F()", Rewrite("class C { static void F() { } }"));
+    }
+
+    [Fact]
+    public void Leaves_Existing_Access_Alone()
+    {
+        Assert.Contains("public class C", Rewrite("public class C { }"));
+        Assert.Contains("protected int _x", Rewrite("class C { protected int _x; }"));
+    }
+
+    [Fact]
+    public void Does_Not_Touch_Interface_Members()
+    {
+        string source = "interface I { void F(); int X { get; } }";
+        string output = Rewrite(source);
+        Assert.DoesNotContain("private void F", output);
+        Assert.DoesNotContain("private int X", output);
+    }
+
+    [Fact]
+    public void Does_Not_Touch_Enum_Members()
+    {
+        Assert.DoesNotContain("private A", Rewrite("enum E { A, B }"));
+    }
+
+    [Fact]
+    public void Does_Not_Touch_Static_Constructor()
+    {
+        Assert.DoesNotContain("private static C", Rewrite("class C { static C() { } }"));
+    }
+
+    private static string Rewrite(string source)
+        => new ExplicitAccessRewriter().Visit(
+            CSharpSyntaxTree.ParseText(source).GetRoot())!.ToFullString();
+}
