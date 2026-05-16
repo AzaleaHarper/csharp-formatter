@@ -24,6 +24,7 @@ public sealed class RewriterPipeline
     public static RewriterPipeline Default { get; } = new(
     [
         new AttributeListSplitterRewriter(),
+        new RegionStripRewriter(),
         // Plan 3 Tasks 2-13 register their rewriter here, in the order documented above.
     ]);
 
