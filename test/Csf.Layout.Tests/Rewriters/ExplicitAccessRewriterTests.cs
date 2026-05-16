@@ -33,6 +33,27 @@ public sealed class ExplicitAccessRewriterTests
     }
 
     [Fact]
+    public void Adds_Private_Without_Disturbing_Attribute_Or_Doc_Comment()
+    {
+        // The access keyword is inserted after the attribute list, so its
+        // leading trivia must come from the first non-attribute token — never
+        // from the attribute's `[`, which would drag the doc comment past it.
+        const string source = """
+            class C
+            {
+                /// <summary>doc</summary>
+                [System.Obsolete]
+                void F() { }
+            }
+            """;
+        string output = Rewrite(source);
+        int doc = output.IndexOf("<summary>", System.StringComparison.Ordinal);
+        int attr = output.IndexOf("[System.Obsolete]", System.StringComparison.Ordinal);
+        int priv = output.IndexOf("private void F", System.StringComparison.Ordinal);
+        Assert.True(doc < attr && attr < priv, $"expected doc < attr < private:\n{output}");
+    }
+
+    [Fact]
     public void Leaves_Existing_Access_Alone()
     {
         Assert.Contains("public class C", Rewrite("public class C { }"));
