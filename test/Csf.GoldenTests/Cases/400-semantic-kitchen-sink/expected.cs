@@ -10,6 +10,14 @@ public class SemanticKitchenSink
         return a + b;
     }
 
+    public int Count()
+    {
+        var items = new System.Collections.Generic.List<int>();
+        System.Collections.Generic.IEnumerable<int> view = items;
+
+        return 0;
+    }
+
     public int Echo(
         int x)
     {
