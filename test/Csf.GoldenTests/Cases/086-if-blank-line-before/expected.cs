@@ -4,9 +4,10 @@ public class C
     {
         var x = 1;
 
-        if (x > 0)
+        if (!(x > 0))
         {
-            A();
+            return;
         }
+        A();
     }
 }

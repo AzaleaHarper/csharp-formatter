@@ -2,9 +2,10 @@ public class C
 {
     public void M()
     {
-        if (x)
+        if (!x)
         {
-            A();
+            return;
         }
+        A();
     }
 }

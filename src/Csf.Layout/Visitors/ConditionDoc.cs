@@ -57,6 +57,19 @@ internal static class ConditionDoc
                     new DocText(")"),
                 ]);
         }
+        if (condition is PrefixUnaryExpressionSyntax)
+        {
+            // A negated condition (`!(...)`) can wrap an `is`-pattern whose internal
+            // spacing NormalizeWhitespace mis-renders (`is >` -> `is>`). Route it
+            // through ExpressionVisitor so the unary/parenthesized/pattern visitors
+            // build each token's layout correctly.
+            return new DocConcat(
+                [
+                    new DocText("("),
+                    ExpressionVisitor.Build(condition),
+                    new DocText(")"),
+                ]);
+        }
         return new DocText($"({OperandText(condition)})");
     }
 
