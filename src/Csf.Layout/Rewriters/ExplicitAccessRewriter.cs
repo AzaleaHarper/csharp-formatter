@@ -97,20 +97,29 @@ public sealed class ExplicitAccessRewriter : CSharpSyntaxRewriter
     private static bool HasStaticModifier(SyntaxTokenList modifiers)
         => modifiers.Any(t => t.IsKind(SyntaxKind.StaticKeyword));
 
+    // The access keyword is inserted into Modifiers, which follows AttributeLists.
+    // Anchor on the first non-attribute token (first modifier, else the keyword /
+    // return-type token) so an attributed declaration keeps its attribute and doc
+    // comment in place — anchoring on GetFirstToken() would relocate the `[`'s
+    // leading trivia past the attribute.
+    private static SyntaxToken FirstNonAttributeToken(MemberDeclarationSyntax node)
+        => node.AttributeLists.Count == 0
+            ? node.GetFirstToken()
+            : node.AttributeLists[^1].GetLastToken().GetNextToken();
+
     private static T WithExplicitAccess<T>(T node, SyntaxKind accessKind)
         where T : MemberDeclarationSyntax
     {
         if (HasAccessModifier(node.Modifiers)) return node;
 
-        // The leading trivia (indentation, blank lines, doc comments) currently
-        // lives on the node's first token — the first modifier if there is one,
-        // otherwise the keyword/type token. Move it onto the new access keyword
-        // and clear it from its old home so it is never duplicated.
-        SyntaxToken firstToken = node.GetFirstToken();
+        // Move the anchor token's leading trivia (indentation, blank lines, doc
+        // comments) onto the new access keyword and clear it from its old home
+        // so it is never duplicated.
+        SyntaxToken anchorToken = FirstNonAttributeToken(node);
         SyntaxToken accessToken = SyntaxFactory.Token(accessKind)
-            .WithLeadingTrivia(firstToken.LeadingTrivia)
+            .WithLeadingTrivia(anchorToken.LeadingTrivia)
             .WithTrailingTrivia(SyntaxFactory.Space);
-        node = node.ReplaceToken(firstToken, firstToken.WithLeadingTrivia());
+        node = node.ReplaceToken(anchorToken, anchorToken.WithLeadingTrivia());
         return (T)node.WithModifiers(node.Modifiers.Insert(0, accessToken));
     }
 }
