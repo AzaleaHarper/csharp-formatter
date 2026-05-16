@@ -149,7 +149,12 @@ public class CorpusTests
         var home = Environment.GetEnvironmentVariable("HOME")
             ?? Environment.GetEnvironmentVariable("USERPROFILE")
             ?? "";
-        return Path.Combine(home, "projects", "id", "src");
+        // The corpus sits beside this repo under ~/nas/projects; fall back to the
+        // plain ~/projects layout for hosts without the nas mount.
+        var nasRoot = Path.Combine(home, "nas", "projects", "id", "src");
+        return Directory.Exists(nasRoot)
+            ? nasRoot
+            : Path.Combine(home, "projects", "id", "src");
     }
 
     private sealed record CorpusFailure(string Path, string Reason);
