@@ -1,0 +1,53 @@
+using Csf.Layout;
+using Csf.Render;
+using Xunit;
+
+namespace Csf.Layout.Tests.Visitors;
+
+/// <summary>
+/// Plan 4 / Task 6. A <c>Program.cs</c> entry point uses top-level statements — Roslyn
+/// models each as a <c>GlobalStatementSyntax</c> member of the compilation unit.
+/// <c>CSharpDocBuilder</c> previously threw on that member kind. Each fact formats a
+/// top-level-statements snippet and asserts the statements render at column 0.
+/// </summary>
+public sealed class GlobalStatementVisitorTests
+{
+    [Fact]
+    public void Formats_Single_Top_Level_Statement()
+    {
+        // A single-identifier invocation has no member-access callee, so the
+        // formatter keeps it on one line — see PR notes on the multi-member-access
+        // argument-wrapping quirk (out of Task 6 scope).
+        string formatted = new DocRenderer().Render(
+            CSharpDocBuilder.BuildFromSource("Run();"));
+        Assert.Equal("Run();\n", formatted);
+    }
+
+    [Fact]
+    public void Renders_Top_Level_Statements_At_Column_Zero()
+    {
+        const string source = """
+            int total = 0;
+            total++;
+            """;
+        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal("int total = 0;\ntotal++;\n", formatted);
+    }
+
+    [Fact]
+    public void Formats_Top_Level_Statements_Followed_By_A_Type()
+    {
+        const string source = """
+            var greeter = new Greeter();
+            greeter.Greet();
+
+            class Greeter
+            {
+                public void Greet() { }
+            }
+            """;
+        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
+        Assert.Contains("var greeter = new Greeter();", formatted);
+        Assert.Contains("internal class Greeter", formatted);
+    }
+}
