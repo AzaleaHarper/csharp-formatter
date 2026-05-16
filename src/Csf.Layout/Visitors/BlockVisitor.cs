@@ -19,10 +19,10 @@ namespace Csf.Layout.Visitors;
 /// caller's current indent level. Statements inside the braces are rendered at +1
 /// indent.
 /// <para>
-/// Phase C is complete: every common statement kind (locals, expressions, jumps, if,
-/// loops, switch, try/catch/finally, using, lock, fixed, unsafe) has a dispatch arm.
-/// Uncommon kinds (<c>goto</c>, labeled, <c>checked</c>/<c>unchecked</c>, empty
-/// statements) remain Plan 3+ scope and hit the default-arm throw.
+/// Every statement kind has a dispatch arm: common kinds (locals, expressions, jumps,
+/// if, loops, switch, try/catch/finally, using, lock, fixed, unsafe) plus the uncommon
+/// kinds (<c>goto</c>, labeled, <c>checked</c>/<c>unchecked</c>, empty) routed through
+/// <see cref="UncommonStatementVisitor"/>.
 /// </para>
 /// </remarks>
 internal static class BlockVisitor
@@ -187,9 +187,9 @@ internal static class BlockVisitor
         _ when JumpStatementVisitor.IsJumpStatement(statement) => JumpStatementVisitor.Build(statement),
         _ when LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(statement) => LockFixedUnsafeStatementVisitor.Build(statement),
         _ when LoopStatementVisitor.IsLoop(statement) => LoopStatementVisitor.Build(statement),
+        _ when UncommonStatementVisitor.IsUncommon(statement) => UncommonStatementVisitor.Build(statement),
         _ => throw new NotImplementedException(
-            $"statement kind {statement.GetType().Name} is uncommon "
-            + "(goto/labeled/checked/unchecked/empty) and is Plan 3+ scope"),
+            $"statement kind {statement.GetType().Name} has no dispatch arm"),
     };
 
     private static DocConcat BuildStatementList(SyntaxList<StatementSyntax> statements)
