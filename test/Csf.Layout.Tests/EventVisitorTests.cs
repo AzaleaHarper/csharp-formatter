@@ -35,11 +35,14 @@ public class EventVisitorTests
     }
 
     [Fact]
-    public void Event_With_Modifier_Preserves_Modifier_Order()
+    public void Event_Modifiers_Are_Canonically_Ordered()
     {
+        // Plan 3 Task 6's ModifierOrderRewriter sorts modifiers into spec § 4.6
+        // order, which ranks `internal` before `protected` — so the idiomatic
+        // `protected internal` is canonicalised to `internal protected`.
         var source = "public class C { protected internal event System.EventHandler Click { add { } remove { } } }";
         Assert.Equal(
-            "public class C\n{\n    protected internal event System.EventHandler Click\n    {\n        add\n        {\n        }\n        remove\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    internal protected event System.EventHandler Click\n    {\n        add\n        {\n        }\n        remove\n        {\n        }\n    }\n}\n",
             Render(source));
     }
 
