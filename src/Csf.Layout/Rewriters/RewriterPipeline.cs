@@ -28,7 +28,8 @@ public sealed class RewriterPipeline
         new FileScopedNamespaceRewriter(),
         new ExplicitAccessRewriter(),
         new ModifierOrderRewriter(),
-        // Tasks 8-11 (ordinals 6-11) will insert their rewriters above this line.
+        new AlphabetizeUsingsRewriter(),
+        // Tasks 9-11 (ordinals 7-11) will insert their rewriters above this line.
         new CanonicalTodoRewriter(),
         new TrailingCommaRewriter(),
     ]);
