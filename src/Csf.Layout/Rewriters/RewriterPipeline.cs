@@ -26,7 +26,9 @@ public sealed class RewriterPipeline
         new AttributeListSplitterRewriter(),
         new RegionStripRewriter(),
         new FileScopedNamespaceRewriter(),
-        // Tasks 6-11 (ordinals 4-11) will insert their rewriters above this line.
+        // ExplicitAccessRewriter (ordinal 4) will be inserted above ModifierOrderRewriter.
+        new ModifierOrderRewriter(),
+        // Tasks 8-11 (ordinals 6-11) will insert their rewriters above this line.
         new CanonicalTodoRewriter(),
         new TrailingCommaRewriter(),
     ]);
