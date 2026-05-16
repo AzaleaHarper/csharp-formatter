@@ -25,7 +25,9 @@ public sealed class RewriterPipeline
     [
         new AttributeListSplitterRewriter(),
         new RegionStripRewriter(),
-        // Plan 3 Tasks 2-13 register their rewriter here, in the order documented above.
+        // Tasks 5-11 (ordinals 3-11) will insert their rewriters above this line.
+        new CanonicalTodoRewriter(),
+        // TrailingCommaRewriter (ordinal 13) appends below CanonicalTodoRewriter.
     ]);
 
     public CompilationUnitSyntax Run(CompilationUnitSyntax compilationUnit)
