@@ -51,9 +51,15 @@ public static class CSharpDocBuilder
             }
         }
 
+        MemberDeclarationSyntax? previousMember = null;
         foreach (var member in compilationUnit.Members)
         {
+            if (TopLevelStatementBoundaryRequiresBlankLine(previousMember, member))
+            {
+                sections.Add(LayoutConstants.BlankLine());
+            }
             sections.Add(BuildTopLevelMember(member));
+            previousMember = member;
         }
 
         // A trailing `#pragma` / comment with no newline after it (`#pragma warning
@@ -79,8 +85,33 @@ public static class CSharpDocBuilder
         BaseNamespaceDeclarationSyntax ns => NamespaceVisitor.Build(ns),
         DelegateDeclarationSyntax @delegate => DelegateVisitor.Build(@delegate),
         EnumDeclarationSyntax @enum => EnumVisitor.Build(@enum),
+        GlobalStatementSyntax globalStatement => GlobalStatementVisitor.Build(globalStatement),
         TypeDeclarationSyntax type => TypeVisitor.Build(type),
         _ => throw new NotImplementedException(
             $"Top-level member kind {member.GetType().Name} is Plan 3+ scope."),
     };
+
+    /// <summary>
+    /// True when a blank line must separate two consecutive compilation-unit members
+    /// that are both top-level statements — the spec § 4.8 statement-separation rule a
+    /// block applies, lifted to column 0. Also fires before the first type declaration
+    /// that follows a run of top-level statements, so the entry-point statements are
+    /// visually divided from the program's type definitions.
+    /// </summary>
+    private static bool TopLevelStatementBoundaryRequiresBlankLine(
+        MemberDeclarationSyntax? previousMember,
+        MemberDeclarationSyntax currentMember)
+    {
+        if (previousMember is not GlobalStatementSyntax previousGlobalStatement)
+        {
+            return false;
+        }
+        if (currentMember is GlobalStatementSyntax currentGlobalStatement)
+        {
+            return BlockVisitor.TopLevelBoundaryRequiresBlankLine(
+                previousGlobalStatement.Statement,
+                currentGlobalStatement.Statement);
+        }
+        return true;
+    }
 }
