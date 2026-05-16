@@ -16,5 +16,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Csf.Layout\Csf.Layout.csproj" />
     <ProjectReference Include="..\..\src\Csf.Render\Csf.Render.csproj" />
+    <ProjectReference Include="..\..\src\Csf.Workspace\Csf.Workspace.csproj" />
   </ItemGroup>
 </Project>

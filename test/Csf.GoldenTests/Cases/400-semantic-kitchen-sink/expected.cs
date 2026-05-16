@@ -7,4 +7,16 @@ public class SemanticKitchenSink
     {
         return a + b;
     }
+
+    public bool HasName(
+        string name)
+    {
+        return name is not null;
+    }
+
+    public bool IsEmpty(
+        string text)
+    {
+        return text is null;
+    }
 }
