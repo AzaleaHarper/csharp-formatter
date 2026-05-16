@@ -87,8 +87,14 @@ internal static class PropertyVisitor
             : string.Join(" ", property.Modifiers.Select(m => m.ValueText)) + " ";
 
         var type = TypeReferenceVisitor.Render(property.Type);
+
+        // An explicitly-implemented interface member qualifies the name with the
+        // interface: `string IPolicy.Name`. Dropping it silently changes the member
+        // from an interface implementation to an ordinary property.
+        var explicitInterface = ExplicitInterfaceVisitor.Render(property.ExplicitInterfaceSpecifier);
+
         var identifier = property.Identifier.ValueText;
 
-        return $"{modifiers}{type} {identifier}";
+        return $"{modifiers}{type} {explicitInterface}{identifier}";
     }
 }
