@@ -33,7 +33,7 @@ public sealed class RewriterPipeline
         new AlphabetizeNonPublicParamsRewriter(),
         new AlphabetizeSwitchCasesRewriter(),
         new MemberReorderRewriter(),
-        // Task 13 (ordinal 11) will insert its rewriter above this line.
+        new LocalFunctionPlacementRewriter(),
         new CanonicalTodoRewriter(),
         new TrailingCommaRewriter(),
     ]);
