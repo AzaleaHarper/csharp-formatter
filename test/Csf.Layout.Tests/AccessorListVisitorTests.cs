@@ -14,20 +14,22 @@ public class AccessorListVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Accessor_With_Attribute_Throws_Until_Phase_B()
+    public void Accessor_Attribute_Renders_Inline_Before_Keyword()
     {
+        // Accessor-level attributes (Plan 4 / Task 11) render inline before the
+        // accessor keyword: `[Obsolete] get`. Whether the attribute should chop to
+        // its own line is deferred to the Phase B human review.
         var source = """
             public class C
             {
                 public int X
                 {
-                    [Obsolete]
+                    [System.Obsolete]
                     get => 0;
                 }
             }
             """;
-        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("accessor attributes", ex.Message);
+        Assert.Contains("[System.Obsolete] get", Render(source));
     }
 
     [Fact]
