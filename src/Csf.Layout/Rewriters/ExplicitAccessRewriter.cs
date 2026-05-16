@@ -1,0 +1,125 @@
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Layout.Rewriters;
+
+/// <summary>
+/// Adds the implicit access modifier explicitly to types (<c>internal</c>) and members
+/// (<c>private</c>). Spec § 4.6 row "Explicit access modifier".
+/// Skip cases: interface members, enum members, static ctors / finalizers / operators
+/// (no access slot), explicit-interface implementations.
+/// </summary>
+public sealed class ExplicitAccessRewriter : CSharpSyntaxRewriter
+{
+    private static readonly SyntaxKind[] AccessKinds =
+    [
+        SyntaxKind.PublicKeyword, SyntaxKind.InternalKeyword,
+        SyntaxKind.ProtectedKeyword, SyntaxKind.PrivateKeyword,
+    ];
+
+    public override SyntaxNode? VisitClassDeclaration(ClassDeclarationSyntax node)
+        => base.VisitClassDeclaration(WithExplicitAccess(node, SyntaxKind.InternalKeyword));
+
+    public override SyntaxNode? VisitConstructorDeclaration(ConstructorDeclarationSyntax node)
+        => HasStaticModifier(node.Modifiers)
+            ? base.VisitConstructorDeclaration(node)
+            : base.VisitConstructorDeclaration(
+                WithExplicitAccess(node, SyntaxKind.PrivateKeyword));
+
+    public override SyntaxNode? VisitConversionOperatorDeclaration(
+        ConversionOperatorDeclarationSyntax node)
+        => base.VisitConversionOperatorDeclaration(node); // operators have no access slot
+
+    public override SyntaxNode? VisitDelegateDeclaration(DelegateDeclarationSyntax node)
+        => WithExplicitAccess(node, SyntaxKind.InternalKeyword);
+
+    public override SyntaxNode? VisitDestructorDeclaration(DestructorDeclarationSyntax node)
+        => base.VisitDestructorDeclaration(node); // finalizers have no access slot
+
+    public override SyntaxNode? VisitEnumDeclaration(EnumDeclarationSyntax node)
+        => WithExplicitAccess(node, SyntaxKind.InternalKeyword); // enum members keep no access
+
+    public override SyntaxNode? VisitEventDeclaration(EventDeclarationSyntax node)
+        => HasExplicitInterfaceSpec(node)
+            ? base.VisitEventDeclaration(node)
+            : base.VisitEventDeclaration(WithExplicitAccess(node, SyntaxKind.PrivateKeyword));
+
+    public override SyntaxNode? VisitEventFieldDeclaration(EventFieldDeclarationSyntax node)
+        => base.VisitEventFieldDeclaration(WithExplicitAccess(node, SyntaxKind.PrivateKeyword));
+
+    public override SyntaxNode? VisitFieldDeclaration(FieldDeclarationSyntax node)
+        => base.VisitFieldDeclaration(WithExplicitAccess(node, SyntaxKind.PrivateKeyword));
+
+    public override SyntaxNode? VisitIndexerDeclaration(IndexerDeclarationSyntax node)
+        => HasExplicitInterfaceSpec(node)
+            ? base.VisitIndexerDeclaration(node)
+            : base.VisitIndexerDeclaration(WithExplicitAccess(node, SyntaxKind.PrivateKeyword));
+
+    public override SyntaxNode? VisitInterfaceDeclaration(InterfaceDeclarationSyntax node)
+        // The interface itself gets internal; its members keep their implicit
+        // public, so we deliberately do not descend into them.
+        => WithExplicitAccess(node, SyntaxKind.InternalKeyword);
+
+    public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node)
+        => HasExplicitInterfaceSpec(node)
+            ? base.VisitMethodDeclaration(node)
+            : base.VisitMethodDeclaration(WithExplicitAccess(node, SyntaxKind.PrivateKeyword));
+
+    public override SyntaxNode? VisitOperatorDeclaration(OperatorDeclarationSyntax node)
+        => base.VisitOperatorDeclaration(node); // operators must be public static — no slot
+
+    public override SyntaxNode? VisitPropertyDeclaration(PropertyDeclarationSyntax node)
+        => HasExplicitInterfaceSpec(node)
+            ? base.VisitPropertyDeclaration(node)
+            : base.VisitPropertyDeclaration(WithExplicitAccess(node, SyntaxKind.PrivateKeyword));
+
+    public override SyntaxNode? VisitRecordDeclaration(RecordDeclarationSyntax node)
+        => base.VisitRecordDeclaration(WithExplicitAccess(node, SyntaxKind.InternalKeyword));
+
+    public override SyntaxNode? VisitStructDeclaration(StructDeclarationSyntax node)
+        => base.VisitStructDeclaration(WithExplicitAccess(node, SyntaxKind.InternalKeyword));
+
+    private static bool HasAccessModifier(SyntaxTokenList modifiers)
+        => modifiers.Any(t => AccessKinds.Contains(t.Kind()));
+
+    private static bool HasExplicitInterfaceSpec(MemberDeclarationSyntax member)
+        => member switch
+        {
+            EventDeclarationSyntax e    => e.ExplicitInterfaceSpecifier is not null,
+            IndexerDeclarationSyntax i  => i.ExplicitInterfaceSpecifier is not null,
+            MethodDeclarationSyntax m   => m.ExplicitInterfaceSpecifier is not null,
+            PropertyDeclarationSyntax p => p.ExplicitInterfaceSpecifier is not null,
+            _                           => false,
+        };
+
+    private static bool HasStaticModifier(SyntaxTokenList modifiers)
+        => modifiers.Any(t => t.IsKind(SyntaxKind.StaticKeyword));
+
+    // The access keyword is inserted into Modifiers, which follows AttributeLists.
+    // Anchor on the first non-attribute token (first modifier, else the keyword /
+    // return-type token) so an attributed declaration keeps its attribute and doc
+    // comment in place — anchoring on GetFirstToken() would relocate the `[`'s
+    // leading trivia past the attribute.
+    private static SyntaxToken FirstNonAttributeToken(MemberDeclarationSyntax node)
+        => node.AttributeLists.Count == 0
+            ? node.GetFirstToken()
+            : node.AttributeLists[^1].GetLastToken().GetNextToken();
+
+    private static T WithExplicitAccess<T>(T node, SyntaxKind accessKind)
+        where T : MemberDeclarationSyntax
+    {
+        if (HasAccessModifier(node.Modifiers)) return node;
+
+        // Move the anchor token's leading trivia (indentation, blank lines, doc
+        // comments) onto the new access keyword and clear it from its old home
+        // so it is never duplicated.
+        SyntaxToken anchorToken = FirstNonAttributeToken(node);
+        SyntaxToken accessToken = SyntaxFactory.Token(accessKind)
+            .WithLeadingTrivia(anchorToken.LeadingTrivia)
+            .WithTrailingTrivia(SyntaxFactory.Space);
+        node = node.ReplaceToken(anchorToken, anchorToken.WithLeadingTrivia());
+        return (T)node.WithModifiers(node.Modifiers.Insert(0, accessToken));
+    }
+}
