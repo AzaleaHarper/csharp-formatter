@@ -35,6 +35,21 @@ public sealed class GlobalStatementVisitorTests
     }
 
     [Fact]
+    public void Renders_A_Leading_Comment_On_A_Top_Level_Statement_Exactly_Once()
+    {
+        // Regression: a GlobalStatementSyntax and its inner StatementSyntax share the
+        // same first token, so emitting CommentVisitor.BuildLeading for both walked the
+        // leading trivia twice and duplicated the comment line.
+        const string source = """
+            // greet the world
+            Run();
+            """;
+        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
+        int commentCount = formatted.Split("// greet the world").Length - 1;
+        Assert.Equal(1, commentCount);
+    }
+
+    [Fact]
     public void Formats_Top_Level_Statements_Followed_By_A_Type()
     {
         const string source = """
