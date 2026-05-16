@@ -2,6 +2,6 @@ public class C
 {
     public void M()
     {
-        int x = 0;
+        var x = 0;
     }
 }
