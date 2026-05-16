@@ -36,6 +36,7 @@ internal static class LoopStatementVisitor
     {
         DoStatementSyntax @do => BuildDo(@do),
         ForEachStatementSyntax @foreach => BuildForEach(@foreach),
+        ForEachVariableStatementSyntax @foreach => ForEachVariableStatementVisitor.Build(@foreach),
         ForStatementSyntax @for => BuildFor(@for),
         WhileStatementSyntax @while => BuildWhile(@while),
         _ => throw new ArgumentException(
@@ -43,17 +44,23 @@ internal static class LoopStatementVisitor
     };
 
     /// <summary>
-    /// True for the four loop statement kinds this visitor handles. Used by
+    /// True for the five loop statement kinds this visitor handles. Used by
     /// <see cref="BlockVisitor"/>'s dispatch and <c>IsBlockStatement</c> predicate
     /// (spec § 4.8 blank-line-before-block).
     /// </summary>
     public static bool IsLoop(StatementSyntax statement)
         => statement is DoStatementSyntax
             or ForEachStatementSyntax
+            or ForEachVariableStatementSyntax
             or ForStatementSyntax
             or WhileStatementSyntax;
 
-    private static Doc BuildBracedBody(StatementSyntax body)
+    /// <summary>
+    /// Renders a loop body — a brace-wrapped block. Shared with
+    /// <see cref="ForEachVariableStatementVisitor"/>. Bare-body loops are a syntax
+    /// rewrite (see the remarks on this type) and throw here.
+    /// </summary>
+    internal static Doc BuildBracedBody(StatementSyntax body)
     {
         if (body is not BlockSyntax block)
         {
