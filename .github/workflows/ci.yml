@@ -36,7 +36,10 @@ jobs:
 
   aot-publish:
     name: NativeAOT Publish
-    needs: build-and-test
+    # Runs in parallel with build-and-test, not after it. Both jobs are
+    # required to pass for a merge anyway, so gating aot-publish on
+    # build-and-test only serialised the pipeline without adding a signal —
+    # and hid the AOT result whenever build-and-test failed.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
