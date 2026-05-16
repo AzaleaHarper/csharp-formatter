@@ -12,12 +12,25 @@ namespace Csf.Layout.Visitors;
 internal static class ExpressionBodyDoc
 {
     public static DocIndent IndentedArrowLine(ArrowExpressionClauseSyntax expressionBody)
-    {
-        var expressionText = expressionBody.Expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        return new DocIndent(1, new DocConcat(
+        => new DocIndent(1, new DocConcat(
             [
                 new DocLine(LineMode.Hard),
-                new DocText($"=> {expressionText};"),
+                new DocText("=> "),
+                BuildExpression(expressionBody.Expression),
+                new DocText(";"),
             ]));
+
+    private static Doc BuildExpression(ExpressionSyntax expression)
+    {
+        // A switch expression carries its own multi-line, comment-preserving layout
+        // (every arm on its own line). Routing it through ExpressionVisitor keeps
+        // those arms — and any comment trivia on them — instead of flattening to a
+        // trivia-stripped single line. Other expression kinds keep the flat
+        // NormalizeWhitespace rendering to avoid churning existing goldens.
+        if (expression is SwitchExpressionSyntax)
+        {
+            return ExpressionVisitor.Build(expression);
+        }
+        return new DocText(expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
     }
 }

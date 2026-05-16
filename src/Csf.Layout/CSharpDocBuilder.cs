@@ -56,6 +56,11 @@ public static class CSharpDocBuilder
             sections.Add(BuildTopLevelMember(member));
         }
 
+        // A trailing `#pragma` / comment with no newline after it (`#pragma warning
+        // restore CS0168` at EOF) lands as leading trivia on the EndOfFileToken — the
+        // member loop never sees it. Route it through CommentVisitor so it survives.
+        sections.Add(CommentVisitor.BuildLeading(compilationUnit.EndOfFileToken));
+
         // Plan 2 / Task 23: final pass collapses any adjacent DocBlankLines to one,
         // implementing spec § 4.8's "max one consecutive blank line" rule.
         return BlankLineNormalizer.Normalize(new DocConcat(sections));
