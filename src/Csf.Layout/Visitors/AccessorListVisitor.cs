@@ -12,8 +12,8 @@ namespace Csf.Layout.Visitors;
 /// (at least one accessor has an expression or block body).
 /// </summary>
 /// <remarks>
-/// Accessor-level attributes throw <see cref="NotImplementedException"/> until Phase B
-/// scope. Block-bodied accessors (with or without statements) delegate to
+/// Accessor-level attributes (<c>[Obsolete] get;</c>) render inline before the accessor
+/// keyword. Block-bodied accessors (with or without statements) delegate to
 /// <see cref="BlockVisitor"/> for the body shape — including the spec § 4.8 blank-line-
 /// around-control-transfer rule when the body contains return/throw/etc. The visitor
 /// does NOT emit a leading or trailing newline; <see cref="PropertyVisitor"/> arranges
@@ -23,8 +23,6 @@ internal static class AccessorListVisitor
 {
     public static Doc Build(AccessorListSyntax accessorList)
     {
-        RejectUnsupportedAccessors(accessorList);
-
         if (IsAutoPropertyList(accessorList))
         {
             return BuildAutoInline(accessorList);
@@ -32,13 +30,24 @@ internal static class AccessorListVisitor
         return BuildMultiLine(accessorList);
     }
 
+    private static string AccessorAttributePrefix(AccessorDeclarationSyntax accessor)
+        // Accessor-level attributes render inline before the keyword: `[Obsolete] get;`.
+        // Whether they should chop to their own line is deferred to the Phase B review.
+        => accessor.AttributeLists.Count == 0
+            ? ""
+            : string.Join(
+                  " ",
+                  accessor.AttributeLists.Select(a =>
+                      a.WithoutTrivia().NormalizeWhitespace().ToFullString()))
+              + " ";
+
     private static string AccessorPrefix(AccessorDeclarationSyntax accessor)
     {
         // Modifiers (e.g. `private`) preserved in author order; Plan 3 / Task 20 normalizes.
         var modifiers = accessor.Modifiers.Count == 0
             ? ""
             : string.Join(" ", accessor.Modifiers.Select(m => m.ValueText)) + " ";
-        return $"{modifiers}{accessor.Keyword.ValueText}";
+        return $"{AccessorAttributePrefix(accessor)}{modifiers}{accessor.Keyword.ValueText}";
     }
 
     private static DocConcat BuildAccessor(AccessorDeclarationSyntax accessor)
@@ -113,9 +122,6 @@ internal static class AccessorListVisitor
                 new DocText("}"),
             ]);
 
-    private static bool HasAttributes(AccessorDeclarationSyntax accessor)
-        => accessor.AttributeLists.Count > 0;
-
     private static bool HasExpressionBody(AccessorDeclarationSyntax accessor)
         => accessor.ExpressionBody is not null;
 
@@ -124,21 +130,4 @@ internal static class AccessorListVisitor
 
     private static bool IsAutoPropertyList(AccessorListSyntax accessorList)
         => accessorList.Accessors.All(IsAutoAccessor);
-
-    private static void RejectUnsupportedAccessors(AccessorListSyntax accessorList)
-    {
-        foreach (var accessor in accessorList.Accessors)
-        {
-            RejectUnsupportedSingleAccessor(accessor);
-        }
-    }
-
-    private static void RejectUnsupportedSingleAccessor(AccessorDeclarationSyntax accessor)
-    {
-        if (HasAttributes(accessor))
-        {
-            // Silently dropping accessor-level attributes would corrupt the round-trip.
-            throw new NotImplementedException("accessor attributes are Phase B scope");
-        }
-    }
 }
