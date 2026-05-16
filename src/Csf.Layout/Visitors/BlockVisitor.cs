@@ -34,6 +34,15 @@ internal static class BlockVisitor
     public static Doc Build(BlockSyntax block)
         => new DocConcat([new DocLine(LineMode.Hard), BuildBraced(block)]);
 
+    /// <summary>
+    /// Renders a bare statement list — no surrounding braces — at +1 indent, each
+    /// statement on its own line. Used by <see cref="SwitchStatementVisitor"/> for
+    /// the rare un-braceable case body (cross-section-scope switch); the caller
+    /// emits the <c>case X:</c> label, this lays the statements one level beneath.
+    /// </summary>
+    public static Doc BuildBareStatementList(SyntaxList<StatementSyntax> statements)
+        => new DocIndent(1, BuildStatementList(statements));
+
     private static void AppendStatementSeparator(
         List<Doc> docList,
         StatementSyntax? previous,

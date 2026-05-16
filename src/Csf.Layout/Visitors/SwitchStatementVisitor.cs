@@ -14,17 +14,24 @@ namespace Csf.Layout.Visitors;
 /// different syntax kind handled by the Phase D expression layout (Task 17), not this
 /// visitor.
 /// <para>
-/// Spec § 4.3 mandates braces around every case body, but adding braces to a bare
-/// <c>case 1: A(); break;</c> is a SYNTAX rewrite — round-trip equivalence rejects
-/// it. Plan 2 throws on bare-case bodies; the Plan 3 rewriter will wrap them in
-/// <c>{ … }</c> upstream of layout. Same precedent as
-/// <see cref="IfStatementVisitor"/>'s bare-body handling.
+/// Spec § 4.3 mandates braces around every case body. Adding braces to a bare
+/// <c>case 1: A(); break;</c> is a SYNTAX rewrite handled upstream by
+/// <see cref="Rewriters.CaseBodyBraceRewriter"/>, which wraps the section's
+/// statements in <c>{ … }</c>.
+/// </para>
+/// <para>
+/// DOCUMENTED EXCEPTION: when a switch's sections share locals across the section
+/// boundary (C# switch sections share one declaration space), brace-wrapping each
+/// section would make those locals section-private and break compilation
+/// (CS0103). For that rare shape <see cref="Rewriters.CaseBodyBraceRewriter"/>
+/// deliberately leaves the whole switch bare, and this visitor renders the bare
+/// case body directly — the section's statements indented +1 under the label,
+/// with no synthetic braces.
 /// </para>
 /// <para>
 /// A "braced" case body is a <see cref="SwitchSectionSyntax"/> whose
 /// <see cref="SwitchSectionSyntax.Statements"/> list contains EXACTLY one
-/// <see cref="BlockSyntax"/>. Bare-case lists (one or more non-block statements,
-/// e.g. <c>A(); break;</c>) trigger the throw.
+/// <see cref="BlockSyntax"/>; any other shape is rendered as a bare body.
 /// </para>
 /// </remarks>
 internal static class SwitchStatementVisitor
@@ -80,16 +87,17 @@ internal static class SwitchStatementVisitor
 
     private static Doc BuildSectionBody(SwitchSectionSyntax section)
     {
-        // Spec § 4.3 requires braces around the case body. The only round-trip-safe
-        // input shape is `case X: { stmt; break; }` — a single BlockSyntax statement.
-        // Bare-case lists (e.g. `case X: A(); break;`) are Plan 3 rewriter scope.
+        // Spec § 4.3 requires braces around the case body, and CaseBodyBraceRewriter
+        // wraps bare bodies into a single BlockSyntax upstream.
         if (IsBracedBody(section))
         {
             return BlockVisitor.Build((BlockSyntax)section.Statements[0]);
         }
-        throw new NotImplementedException(
-            "case body braces (per spec § 4.3) require a syntax rewrite to wrap the "
-            + "case statements in `{ … }`; the rewriter is Plan 3 rewriter scope");
+        // DOCUMENTED EXCEPTION to § 4.3: a switch whose sections share locals across
+        // the section boundary cannot be brace-wrapped without breaking name
+        // resolution (CS0103), so CaseBodyBraceRewriter deliberately leaves it bare.
+        // Render the bare statement list directly, indented +1 under the label.
+        return BlockVisitor.BuildBareStatementList(section.Statements);
     }
 
     private static DocConcat BuildSectionList(SyntaxList<SwitchSectionSyntax> sections)
