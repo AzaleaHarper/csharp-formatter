@@ -38,8 +38,13 @@ internal static class BinaryExpressionVisitor
     {
         // First operand has no leading separator; subsequent operands are preceded by
         // a soft line + "<op> " sequence at +1 indent, so flat renders as " op b" and
-        // broken renders as "\n    op b".
-        var docList = new List<Doc>(operands.Count * DocsPerOperand) { operands[0].Doc };
+        // broken renders as "\n    op b". A block comment in an operand's trailing
+        // trivia (`a /* x */ + b`) is spliced inline immediately after that operand.
+        var docList = new List<Doc>(operands.Count * DocsPerOperand)
+        {
+            operands[0].Doc,
+            operands[0].TrailingComment,
+        };
         for (var index = 1; index < operands.Count; index++)
         {
             docList.Add(BuildOperatorBreak(operands[index]));
@@ -55,6 +60,7 @@ internal static class BinaryExpressionVisitor
                     new DocLine(LineMode.Soft),
                     new DocText($"{operand.OperatorText} "),
                     operand.Doc,
+                    operand.TrailingComment,
                 ]));
 
     /// <summary>
@@ -69,20 +75,29 @@ internal static class BinaryExpressionVisitor
         var operatorText = binary.OperatorToken.Text;
         var operands = new List<Operand>
         {
-            new(ExpressionVisitor.Build(binary.Right), operatorText),
+            BuildOperand(binary.Right, operatorText),
         };
 
         var current = binary.Left;
         while (current is BinaryExpressionSyntax inner && inner.IsKind(syntaxKind))
         {
-            operands.Add(new Operand(ExpressionVisitor.Build(inner.Right), operatorText));
+            operands.Add(BuildOperand(inner.Right, operatorText));
             current = inner.Left;
         }
 
-        operands.Add(new Operand(ExpressionVisitor.Build(current), OperatorText: ""));
+        operands.Add(BuildOperand(current, operatorText: ""));
         operands.Reverse();
         return operands;
     }
 
-    private readonly record struct Operand(Doc Doc, string OperatorText);
+    private static Operand BuildOperand(ExpressionSyntax expression, string operatorText)
+        // A block comment in the operand's trailing trivia (`a /* x */ + b`) is spliced
+        // inline after the operand so it survives a round-trip; CommentVisitor.BuildInline
+        // returns DocEmpty when there is none.
+        => new(
+            Doc: ExpressionVisitor.Build(expression),
+            OperatorText: operatorText,
+            TrailingComment: CommentVisitor.BuildInline(expression.GetLastToken()));
+
+    private readonly record struct Operand(Doc Doc, string OperatorText, Doc TrailingComment);
 }
