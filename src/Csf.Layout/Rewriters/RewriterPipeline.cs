@@ -25,6 +25,7 @@ public sealed class RewriterPipeline
     [
         new AttributeListSplitterRewriter(),
         new RegionStripRewriter(),
+        new NamespaceUsingsPreserveRewriter(),
         new FileScopedNamespaceRewriter(),
         new ExplicitAccessRewriter(),
         new ModifierOrderRewriter(),
