@@ -43,6 +43,27 @@ internal static class BlockVisitor
     public static Doc BuildBareStatementList(SyntaxList<StatementSyntax> statements)
         => new DocIndent(1, BuildStatementList(statements));
 
+    /// <summary>
+    /// Renders a single statement (with its own leading/trailing comments) at the
+    /// caller's current indent — no braces, no surrounding lines. Used by
+    /// <see cref="GlobalStatementVisitor"/> for top-level statements, which sit at
+    /// column 0 of the compilation unit; every statement kind is already supported
+    /// by the shared dispatch.
+    /// </summary>
+    public static Doc BuildTopLevelStatement(StatementSyntax statement)
+        => BuildStatement(statement);
+
+    /// <summary>
+    /// True when a blank line must separate a top-level statement from the one before
+    /// it — the same spec § 4.8 rule a block uses, exposed for the compilation-unit
+    /// level where <see cref="GlobalStatementVisitor"/> emits statements one per
+    /// member rather than through <see cref="BuildStatementList"/>.
+    /// </summary>
+    public static bool TopLevelBoundaryRequiresBlankLine(
+        StatementSyntax? previous,
+        StatementSyntax current)
+        => BoundaryRequiresBlankLine(previous, current);
+
     private static void AppendStatementSeparator(
         List<Doc> docList,
         StatementSyntax? previous,
