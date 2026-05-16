@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+
 public class SemanticKitchenSink
 {
     public string Banner = """this is a deliberately very long banner string that comfortably exceeds eighty columns""";
@@ -59,6 +62,18 @@ public class SemanticKitchenSink
             2);
         Echo(
             3);
+    }
+
+    public IEnumerable<int> Positives(
+        IEnumerable<int> xs)
+    {
+        return xs
+           .Where(
+            x =>
+                x > 0)
+           .Select(
+            x =>
+                x * 2);
     }
 
     public int Rank(
