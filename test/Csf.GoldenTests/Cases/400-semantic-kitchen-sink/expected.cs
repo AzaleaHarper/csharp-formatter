@@ -33,4 +33,18 @@ public class SemanticKitchenSink
     {
         return text is null;
     }
+
+    public void Notify(
+        bool enabled)
+    {
+        if (!enabled)
+        {
+            return;
+        }
+        Add(
+            1,
+            2);
+        Echo(
+            3);
+    }
 }
