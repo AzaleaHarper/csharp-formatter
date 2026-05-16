@@ -28,6 +28,11 @@ internal static class AttributeVisitor
         {
             AppendAttributeList(docList, attributeList);
         }
+        // A comment stranded between the last attribute list's `]` and the decorated
+        // type/member (`[Obsolete] /* note */ class C`) is parked in the `]` token's
+        // trailing trivia, which AppendAttributeList does not route. Emit it here so it
+        // survives on its own line above the declaration.
+        docList.Add(CommentVisitor.BuildBetween(attributeLists[^1].CloseBracketToken));
         return new DocConcat(docList);
     }
 

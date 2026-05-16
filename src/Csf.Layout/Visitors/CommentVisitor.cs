@@ -31,6 +31,72 @@ internal static class CommentVisitor
         => BuildFromTriviaList(token.LeadingTrivia);
 
     /// <summary>
+    /// Builds Doc for comment trivia stranded in the gap between an attribute list's
+    /// closing <c>]</c> and the type/member it decorates: <c>[Obsolete] /* note */ class C</c>.
+    /// Roslyn parks the comment in the <c>]</c> token's trailing trivia, which neither
+    /// <see cref="AttributeVisitor"/> nor <see cref="BuildLeading(SyntaxNode)"/> route.
+    /// Emits each comment on its own line followed by a line break — call this when the
+    /// caller has already emitted the line break ABOVE the comment (e.g. the attribute
+    /// list ends with one). Returns <see cref="DocEmpty"/> when the gap is whitespace-only.
+    /// </summary>
+    public static Doc BuildBetween(SyntaxToken precedingCloseBracket)
+        => BuildFromTriviaList(precedingCloseBracket.TrailingTrivia);
+
+    /// <summary>
+    /// Builds Doc for comment trivia parked in <paramref name="precedingToken"/>'s
+    /// trailing trivia, emitted as a leading line break followed by each comment —
+    /// call this when the caller emits the line break BELOW the comment (e.g. a comment
+    /// leading an <c>else</c> keyword, or a trailing comment on a switch expression's
+    /// last arm, where the next construct supplies its own line). Returns
+    /// <see cref="DocEmpty"/> when there is no comment trivia.
+    /// </summary>
+    public static Doc BuildPreceding(SyntaxToken precedingToken)
+    {
+        var comments = BuildFromTriviaList(precedingToken.TrailingTrivia);
+        if (comments is DocEmpty)
+        {
+            return DocEmpty.Instance;
+        }
+        // BuildFromTriviaList already appends a trailing hard line per comment; the
+        // next construct emits its own leading line, so trim the redundant trailing
+        // one and prepend a leading line instead.
+        return new DocConcat([new DocLine(LineMode.Hard), TrimTrailingHardLine(comments)]);
+    }
+
+    private static Doc TrimTrailingHardLine(Doc comments)
+    {
+        if (comments is not DocConcat concat || concat.Items.Count == 0)
+        {
+            return comments;
+        }
+        if (concat.Items[^1] is not DocLine { Mode: LineMode.Hard })
+        {
+            return comments;
+        }
+        return new DocConcat(concat.Items.Take(concat.Items.Count - 1).ToList());
+    }
+
+    /// <summary>
+    /// Builds Doc for a block comment found in <paramref name="token"/>'s trailing
+    /// trivia, emitted INLINE (a leading space + the <c>/* … */</c> text, no line
+    /// break) so a caller can splice an operand-token comment between expression
+    /// operands: <c>a /* x */ + b</c>. Returns <see cref="DocEmpty"/> when there is
+    /// no block comment.
+    /// </summary>
+    public static Doc BuildInline(SyntaxToken token)
+    {
+        foreach (var trivia in token.TrailingTrivia)
+        {
+            if (trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+            {
+                return new DocConcat([new DocText(" "), new DocText(trivia.ToFullString().Trim())]);
+            }
+        }
+
+        return DocEmpty.Instance;
+    }
+
+    /// <summary>
     /// Builds Doc for any same-line trailing comments on <paramref name="node"/>'s
     /// last token: <c>var x = 1; // trailing</c>. Emits a leading space + the comment
     /// text, with no line break (callers are responsible for the surrounding newline).
