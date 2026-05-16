@@ -35,6 +35,7 @@ public sealed class RewriterPipeline
         new AlphabetizeSwitchCasesRewriter(),
         new MemberReorderRewriter(),
         new LocalFunctionPlacementRewriter(),
+        new CaseBodyBraceRewriter(),
         new CanonicalTodoRewriter(),
         new TrailingCommaRewriter(),
     ]);
