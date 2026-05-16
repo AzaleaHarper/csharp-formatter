@@ -1,0 +1,168 @@
+using Csf.Layout.Rewriters.Semantic;
+using Csf.Workspace;
+using Microsoft.CodeAnalysis.CSharp;
+using Xunit;
+
+namespace Csf.Layout.Tests.Rewriters;
+
+public sealed class LinqQueryToMethodRewriterTests
+{
+    [Fact]
+    public void Rewrites_Simple_Where_Select_Query()
+    {
+        const string source = """
+            using System.Linq;
+            using System.Collections.Generic;
+
+            class C
+            {
+                IEnumerable<int> F(IEnumerable<int> xs)
+                {
+                    return from x in xs where x > 0 select x * 2;
+                }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains(".Where(", output);
+        Assert.Contains(".Select(", output);
+        Assert.DoesNotContain("from x in xs", output);
+    }
+
+    [Fact]
+    public void Leaves_Query_With_Let_Clause_Alone()
+    {
+        const string source = """
+            using System.Linq;
+            using System.Collections.Generic;
+
+            class C
+            {
+                IEnumerable<int> F(IEnumerable<int> xs)
+                {
+                    return from x in xs let y = x + 1 select x + y;
+                }
+            }
+            """;
+        Assert.Contains("let y", Rewrite(source));
+    }
+
+    [Fact]
+    public void Leaves_Query_With_Second_From_Alone()
+    {
+        const string source = """
+            using System.Linq;
+            using System.Collections.Generic;
+
+            class C
+            {
+                IEnumerable<int> F(IEnumerable<int> xs, IEnumerable<int> ys)
+                {
+                    return from x in xs from y in ys select x + y;
+                }
+            }
+            """;
+        Assert.Contains("from y in ys", Rewrite(source));
+    }
+
+    [Fact]
+    public void Leaves_Query_With_Join_Alone()
+    {
+        const string source = """
+            using System.Linq;
+            using System.Collections.Generic;
+
+            class C
+            {
+                IEnumerable<int> F(IEnumerable<int> xs, IEnumerable<int> ys)
+                {
+                    return from x in xs join y in ys on x equals y select x;
+                }
+            }
+            """;
+        Assert.Contains("join y in ys", Rewrite(source));
+    }
+
+    [Fact]
+    public void Leaves_Group_By_Query_Alone()
+    {
+        const string source = """
+            using System.Linq;
+            using System.Collections.Generic;
+
+            class C
+            {
+                IEnumerable<IGrouping<int, int>> F(IEnumerable<int> xs)
+                {
+                    return from x in xs group x by x % 2;
+                }
+            }
+            """;
+        Assert.Contains("group x by", Rewrite(source));
+    }
+
+    [Fact]
+    public void Leaves_Query_With_Into_Continuation_Alone()
+    {
+        const string source = """
+            using System.Linq;
+            using System.Collections.Generic;
+
+            class C
+            {
+                IEnumerable<int> F(IEnumerable<int> xs)
+                {
+                    return from x in xs select x into y where y > 0 select y;
+                }
+            }
+            """;
+        Assert.Contains("into y", Rewrite(source));
+    }
+
+    [Fact]
+    public void Omits_Select_When_Projection_Is_Identity()
+    {
+        const string source = """
+            using System.Linq;
+            using System.Collections.Generic;
+
+            class C
+            {
+                IEnumerable<int> F(IEnumerable<int> xs)
+                {
+                    return from x in xs where x > 0 select x;
+                }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains(".Where(", output);
+        Assert.DoesNotContain(".Select(", output);
+    }
+
+    [Fact]
+    public void Rewrites_OrderBy_With_Multiple_Keys()
+    {
+        const string source = """
+            using System.Linq;
+            using System.Collections.Generic;
+
+            class C
+            {
+                IEnumerable<int> F(IEnumerable<int> xs)
+                {
+                    return from x in xs orderby x, -x descending select x;
+                }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains(".OrderBy(", output);
+        Assert.Contains(".ThenByDescending(", output);
+        Assert.DoesNotContain("orderby", output);
+    }
+
+    private static string Rewrite(string source)
+    {
+        var tree = CSharpSyntaxTree.ParseText(source);
+        var model = SemanticModelProvider.ForSingleTree(tree);
+        return new LinqQueryToMethodRewriter(model).Visit(tree.GetRoot())!.ToFullString();
+    }
+}
