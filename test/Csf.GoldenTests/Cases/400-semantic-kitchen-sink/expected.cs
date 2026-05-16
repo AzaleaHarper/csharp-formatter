@@ -8,6 +8,12 @@ public class SemanticKitchenSink
         return a + b;
     }
 
+    public int Echo(
+        int x)
+    {
+        return x;
+    }
+
     public bool HasName(
         string name)
     {
