@@ -45,3 +45,4 @@ BenchmarkDotNet.Artifacts/
 *.log
 *.tmp
 node_modules/
+.aider*
