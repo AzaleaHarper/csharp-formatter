@@ -140,7 +140,7 @@ public sealed class KitchenSink<TValue, TError>
     {
         return _count.GetHashCode();
     }
-#region Nested types
+
     public enum Status : byte
     {
         None,
@@ -158,5 +158,4 @@ public sealed class KitchenSink<TValue, TError>
     {
         public int Value { get; init; }
     }
-#endregion
 }
