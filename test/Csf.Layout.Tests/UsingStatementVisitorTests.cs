@@ -6,7 +6,8 @@ namespace Csf.Layout.Tests;
 /// <summary>
 /// Tests for <see cref="Visitors.UsingStatementVisitor"/>, exercised end-to-end via
 /// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman braces around
-/// the body; bare-body <c>using (x) DoIt();</c> throws — Plan 3 rewriter scope).
+/// the body; bare-body <c>using (x) DoIt();</c> is wrapped in a block by
+/// <c>BareUsingBraceRewriter</c>).
 /// </summary>
 /// <remarks>
 /// The using-DECLARATION form (<c>using var x = GetIt();</c>) is a
@@ -29,13 +30,15 @@ public class UsingStatementVisitorTests
     }
 
     [Fact]
-    public void Bare_Body_Using_Throws_Pending_Plan_3_Rewriter()
+    public void Bare_Body_Using_Is_Wrapped_In_Allman_Braces()
     {
-        // Spec § 4.5 mandates Allman braces, but adding braces is a SYNTAX rewrite
-        // (round-trip check rejects it). Same precedent as bare-body if/loop.
+        // Spec § 4.5 mandates Allman braces. BareUsingBraceRewriter wraps the
+        // single-statement body in a block; UsingStatementVisitor then renders it
+        // identically to the explicitly-braced form.
         var source = "public class C { public void M() { using (var s = GetStream()) Use(s); } }";
-        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("Plan 3 rewriter scope", ex.Message);
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        using (var s = GetStream())\n        {\n            Use(\n                s);\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
