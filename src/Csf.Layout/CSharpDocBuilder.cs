@@ -1,6 +1,8 @@
 using Csf.Domain;
 using Csf.Layout.Rewriters;
+using Csf.Layout.Rewriters.Semantic;
 using Csf.Layout.Visitors;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -16,14 +18,26 @@ namespace Csf.Layout;
 public static class CSharpDocBuilder
 {
     /// <summary>
-    /// Pre-format syntactic rewrites composed in deterministic order by
-    /// <see cref="RewriterPipeline"/>. Callers that also run
-    /// <see cref="Csf.Cli.RoundTripCheck"/> must pass the REWRITTEN tree to it, not the
-    /// original — the formatter's output is structurally equivalent to the rewritten
-    /// tree, not the original parse.
+    /// Pre-format rewrites. The optional <paramref name="model"/> selects workspace mode:
+    /// when non-null the semantic <see cref="SemanticRewriterPipeline"/> (spec § 6
+    /// mega-pass 1) runs first, then the syntactic <see cref="RewriterPipeline.Default"/>;
+    /// when null the semantic pipeline is skipped and the § 4.12 semantic rewrites degrade
+    /// to warnings (file-only mode).
     /// </summary>
-    public static CompilationUnitSyntax Rewrite(CompilationUnitSyntax compilationUnit)
-        => RewriterPipeline.Default.Run(compilationUnit);
+    /// <remarks>
+    /// Callers that also run <see cref="Csf.Cli.RoundTripCheck"/> must pass the REWRITTEN
+    /// tree to it, not the original — the formatter's output is structurally equivalent
+    /// to the rewritten tree, not the original parse.
+    /// </remarks>
+    public static CompilationUnitSyntax Rewrite(
+        CompilationUnitSyntax compilationUnit,
+        SemanticModel? model = null)
+    {
+        var semanticallyRewritten = model is null
+            ? compilationUnit
+            : SemanticRewriterPipeline.Build(model).Run(compilationUnit);
+        return RewriterPipeline.Default.Run(semanticallyRewritten);
+    }
 
     public static Doc Build(CompilationUnitSyntax compilationUnit)
     {
