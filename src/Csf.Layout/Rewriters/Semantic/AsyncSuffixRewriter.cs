@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Layout.Rewriters.Semantic;
+
+/// <summary>
+/// Enforces the <c>Async</c> suffix on non-public methods that return
+/// <see cref="System.Threading.Tasks.Task"/> /
+/// <see cref="System.Threading.Tasks.ValueTask"/> /
+/// <see cref="System.Collections.Generic.IAsyncEnumerable{T}"/> (spec § 4.12).
+/// The declaration and every in-file call site are renamed. Public methods are
+/// <em>not</em> rewritten — renaming a public method is an API break — they are
+/// recorded on <see cref="Warnings"/> instead.
+/// </summary>
+/// <remarks>
+/// CORRECTNESS GUARDS. A method is renamed only when the rename is provably safe
+/// within this file: it is non-public; it is not an <c>override</c>, not
+/// <c>virtual</c>/<c>abstract</c>, and does not implement an interface member
+/// (any of which would desynchronise the method from a contract its name is
+/// bound to); its name does not already end in <c>Async</c>; and no other method
+/// of the same name already carries the <c>Async</c> suffix in the same type
+/// (a collision). The semantic model confirms the return type really is awaitable.
+/// </remarks>
+public sealed class AsyncSuffixRewriter : CSharpSyntaxRewriter
+{
+    private const string AsyncSuffix = "Async";
+
+    private readonly SemanticModel _model;
+    private readonly Dictionary<IMethodSymbol, string> _renames =
+        new(SymbolEqualityComparer.Default);
+    private readonly List<string> _warnings = [];
+
+    public AsyncSuffixRewriter(SemanticModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        _model = model;
+    }
+
+    /// <summary>Public Task-returning methods that the spec says to warn about.</summary>
+    public IReadOnlyList<string> Warnings => _warnings;
+
+    public override SyntaxNode? Visit(SyntaxNode? node)
+    {
+        if (node is CompilationUnitSyntax compilationUnit)
+        {
+            PlanRenames(compilationUnit);
+
+            // Fast path: with nothing to rename, skip the whole traversal — the
+            // per-identifier GetSymbolInfo lookups would be pure overhead.
+            if (_renames.Count == 0)
+            {
+                return node;
+            }
+        }
+
+        return base.Visit(node);
+    }
+
+    public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node)
+    {
+        var method = (MethodDeclarationSyntax)base.VisitMethodDeclaration(node)!;
+        if (_model.GetDeclaredSymbol(node) is IMethodSymbol symbol
+            && _renames.TryGetValue(symbol, out string? newName))
+        {
+            return method.WithIdentifier(RenamedToken(method.Identifier, newName));
+        }
+
+        return method;
+    }
+
+    public override SyntaxNode? VisitIdentifierName(IdentifierNameSyntax node)
+    {
+        var identifierName = (IdentifierNameSyntax)base.VisitIdentifierName(node)!;
+        if (_model.GetSymbolInfo(node).Symbol is IMethodSymbol symbol
+            && _renames.TryGetValue(symbol, out string? newName))
+        {
+            return identifierName.WithIdentifier(RenamedToken(identifierName.Identifier, newName));
+        }
+
+        return identifierName;
+    }
+
+    private void PlanRenames(CompilationUnitSyntax compilationUnit)
+    {
+        foreach (MethodDeclarationSyntax method in compilationUnit.DescendantNodes()
+            .OfType<MethodDeclarationSyntax>())
+        {
+            ConsiderMethod(method);
+        }
+    }
+
+    private void ConsiderMethod(MethodDeclarationSyntax method)
+    {
+        if (_model.GetDeclaredSymbol(method) is not IMethodSymbol symbol)
+        {
+            return;
+        }
+
+        if (!ReturnsAwaitable(symbol))
+        {
+            return;
+        }
+
+        if (symbol.Name.EndsWith(AsyncSuffix, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (IsPublic(symbol))
+        {
+            _warnings.Add(
+                $"public Task-returning method '{symbol.Name}' should be suffixed 'Async' (not auto-rewritten — would break callers)");
+            return;
+        }
+
+        if (!IsSafeToRename(symbol))
+        {
+            return;
+        }
+
+        _renames.Add(symbol, symbol.Name + AsyncSuffix);
+    }
+
+    /// <summary>
+    /// Reports whether renaming the method cannot break a contract or collide.
+    /// </summary>
+    private static bool IsSafeToRename(IMethodSymbol symbol)
+    {
+        if (symbol.IsOverride || symbol.IsVirtual || symbol.IsAbstract)
+        {
+            return false;
+        }
+
+        if (ImplementsInterfaceMember(symbol))
+        {
+            return false;
+        }
+
+        return !NameIsTaken(symbol);
+    }
+
+    private static bool ImplementsInterfaceMember(IMethodSymbol symbol)
+        => symbol.ContainingType.AllInterfaces
+            .SelectMany(@interface => @interface.GetMembers().OfType<IMethodSymbol>())
+            .Any(interfaceMethod =>
+                SymbolEqualityComparer.Default.Equals(
+                    symbol.ContainingType.FindImplementationForInterfaceMember(interfaceMethod),
+                    symbol));
+
+    private static bool NameIsTaken(IMethodSymbol symbol)
+    {
+        string targetName = symbol.Name + AsyncSuffix;
+        return symbol.ContainingType.GetMembers(targetName).Length > 0;
+    }
+
+    private static bool ReturnsAwaitable(IMethodSymbol symbol)
+    {
+        ITypeSymbol returnType = symbol.ReturnType;
+        if (returnType.TypeKind == TypeKind.Error)
+        {
+            return false;
+        }
+
+        return IsAwaitableTypeName(returnType.OriginalDefinition.ToDisplayString());
+    }
+
+    private static bool IsAwaitableTypeName(string fullyQualifiedName) => fullyQualifiedName switch
+    {
+        "System.Threading.Tasks.Task" => true,
+        "System.Threading.Tasks.Task<TResult>" => true,
+        "System.Threading.Tasks.ValueTask" => true,
+        "System.Threading.Tasks.ValueTask<TResult>" => true,
+        "System.Collections.Generic.IAsyncEnumerable<T>" => true,
+        _ => false,
+    };
+
+    private static bool IsPublic(IMethodSymbol symbol)
+        => symbol.DeclaredAccessibility is Accessibility.Public or Accessibility.Protected
+            or Accessibility.ProtectedOrInternal;
+
+    private static SyntaxToken RenamedToken(SyntaxToken original, string newName)
+        => SyntaxFactory.Identifier(newName)
+            .WithLeadingTrivia(original.LeadingTrivia)
+            .WithTrailingTrivia(original.TrailingTrivia);
+}
