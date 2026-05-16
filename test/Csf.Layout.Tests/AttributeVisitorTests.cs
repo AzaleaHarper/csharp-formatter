@@ -14,14 +14,15 @@ public class AttributeVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Attribute_With_Positional_And_Named_Args_Preserves_Author_Order()
+    public void Attribute_Named_Args_Are_Alphabetized_After_Positional()
     {
-        // Plan 2 preserves author order; Plan 3 will alphabetize named args.
+        // Plan 3 Task 9's AlphabetizeCallSiteRewriter sorts the named-argument
+        // tail; the positional `"input"` head keeps its place.
         // Task 17: AttributeArgumentList chops chop_always per the May 9 spec
         // lock-in (parallel with ArgumentList).
         var source = "[Test(\"input\", Skip = \"x\", Reason = \"y\")] public class Foo { }";
         Assert.Equal(
-            "[Test(\n    \"input\",\n    Skip = \"x\",\n    Reason = \"y\")]\npublic class Foo { }\n",
+            "[Test(\n    \"input\",\n    Reason = \"y\",\n    Skip = \"x\")]\npublic class Foo { }\n",
             Render(source));
     }
 
