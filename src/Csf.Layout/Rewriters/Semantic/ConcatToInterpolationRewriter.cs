@@ -1,0 +1,239 @@
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
+
+namespace Csf.Layout.Rewriters.Semantic;
+
+/// <summary>
+/// Rewrites a string-concatenation chain — <c>"a" + x + "b"</c> — into the
+/// equivalent interpolated string — <c>$"a{x}b"</c> (spec § 4.12). Interpolation
+/// reads better than a run of <c>+</c> operators and is the canonical modern form.
+/// </summary>
+/// <remarks>
+/// <para>
+/// CORRECTNESS GUARD: <c>+</c> is overloaded. <c>1 + 2</c> is integer addition;
+/// <c>'a' + 'b'</c> is <em>also</em> arithmetic (char promotes to int). Only a
+/// <c>+</c> whose operands make the chain <em>string</em>-typed is concatenation.
+/// This rewriter consults the <see cref="SemanticModel"/> and proceeds only when:
+/// </para>
+/// <list type="number">
+///   <item>
+///     The whole <c>+</c> chain resolves to a <see cref="ITypeSymbol"/> of
+///     <c>System.String</c> — so the result is a string, not a number.
+///   </item>
+///   <item>
+///     <em>Every</em> <c>+</c> in the chain resolves to a built-in string-concat
+///     operator. A user-defined <c>operator +</c> would not be plain concatenation.
+///   </item>
+///   <item>
+///     No operand is itself an interpolated string — interpolating an interpolated
+///     string is pointless churn, so such a chain is left alone (idempotence).
+///   </item>
+///   <item>
+///     Every non-literal operand is a <em>simple</em> expression — an identifier or
+///     a member access. A method call or indexer could carry a side effect; folding
+///     it into an interpolation hole is still order-preserving here, but keeping the
+///     conservative bar matches the plan and avoids surprising rewrites.
+///   </item>
+/// </list>
+/// <para>
+/// A string literal operand contributes its <em>value</em> as interpolation text,
+/// re-escaped for the interpolated-string grammar: <c>{</c> and <c>}</c> are doubled
+/// and <c>"</c>, <c>\</c> and the control characters keep their escapes. Every other
+/// operand becomes an <see cref="InterpolationSyntax"/> hole. When any guard fails,
+/// the concatenation is KEPT verbatim.
+/// </para>
+/// </remarks>
+public sealed class ConcatToInterpolationRewriter : CSharpSyntaxRewriter
+{
+    private readonly SemanticModel _model;
+
+    public ConcatToInterpolationRewriter(SemanticModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        _model = model;
+    }
+
+    public override SyntaxNode? VisitBinaryExpression(BinaryExpressionSyntax node)
+    {
+        // A nested `+` is handled as part of its outermost chain, not on its own.
+        if (IsInsideAnotherConcatChain(node))
+        {
+            return base.VisitBinaryExpression(node);
+        }
+
+        if (!IsRewritableConcatChain(node))
+        {
+            return base.VisitBinaryExpression(node);
+        }
+
+        return BuildInterpolatedString(node);
+    }
+
+    private static bool IsInsideAnotherConcatChain(BinaryExpressionSyntax binaryExpression) =>
+        binaryExpression.IsKind(SyntaxKind.AddExpression) &&
+        binaryExpression.Parent is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression };
+
+    private bool IsRewritableConcatChain(BinaryExpressionSyntax chainRoot)
+    {
+        if (!chainRoot.IsKind(SyntaxKind.AddExpression))
+        {
+            return false;
+        }
+
+        if (!ChainIsStringTyped(chainRoot))
+        {
+            return false;
+        }
+
+        return AllOperatorsAndOperandsAreSafe(chainRoot);
+    }
+
+    private bool ChainIsStringTyped(BinaryExpressionSyntax chainRoot) =>
+        _model.GetTypeInfo(chainRoot).Type is { SpecialType: SpecialType.System_String };
+
+    private bool AllOperatorsAndOperandsAreSafe(ExpressionSyntax expression)
+    {
+        if (expression is not BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression } addExpression)
+        {
+            return OperandIsSafe(expression);
+        }
+
+        if (!ResolvesToBuiltinStringConcat(addExpression))
+        {
+            return false;
+        }
+
+        return AllOperatorsAndOperandsAreSafe(addExpression.Left)
+            && AllOperatorsAndOperandsAreSafe(addExpression.Right);
+    }
+
+    private bool ResolvesToBuiltinStringConcat(BinaryExpressionSyntax addExpression)
+    {
+        ISymbol? symbol = _model.GetSymbolInfo(addExpression).Symbol;
+
+        // No symbol: a string `+` with a non-string operand resolves to the implicit
+        // string-concat overload, which Roslyn does not surface as a method symbol.
+        if (symbol is null)
+        {
+            return true;
+        }
+
+        return symbol is IMethodSymbol { MethodKind: MethodKind.BuiltinOperator } &&
+            _model.GetTypeInfo(addExpression).Type is { SpecialType: SpecialType.System_String };
+    }
+
+    /// <summary>
+    /// An operand is safe to fold into an interpolation when it is a string literal
+    /// (becomes text) or a simple, side-effect-free reference (becomes a hole). An
+    /// already-interpolated string, a method call, or anything more complex KEEPS the
+    /// concatenation.
+    /// </summary>
+    private static bool OperandIsSafe(ExpressionSyntax operand) =>
+        IsStringLiteral(operand) || IsSimpleReference(operand);
+
+    private static bool IsStringLiteral(ExpressionSyntax operand) =>
+        operand is LiteralExpressionSyntax { RawKind: (int)SyntaxKind.StringLiteralExpression };
+
+    private static bool IsSimpleReference(ExpressionSyntax operand) => operand switch
+    {
+        IdentifierNameSyntax => true,
+        LiteralExpressionSyntax => true,
+        MemberAccessExpressionSyntax memberAccess => IsSimpleReference(memberAccess.Expression),
+        ThisExpressionSyntax => true,
+        BaseExpressionSyntax => true,
+        _ => false,
+    };
+
+    private static InterpolatedStringExpressionSyntax BuildInterpolatedString(BinaryExpressionSyntax chainRoot)
+    {
+        List<InterpolatedStringContentSyntax> contents = [];
+        AppendChain(chainRoot, contents);
+
+        return InterpolatedStringExpression(
+                Token(SyntaxKind.InterpolatedStringStartToken),
+                List(contents),
+                Token(SyntaxKind.InterpolatedStringEndToken))
+            .WithLeadingTrivia(chainRoot.GetLeadingTrivia())
+            .WithTrailingTrivia(chainRoot.GetTrailingTrivia());
+    }
+
+    /// <summary>
+    /// Flattens the left-associative <c>+</c> chain in source order, appending each
+    /// operand as interpolation text (string literals) or a hole (everything else).
+    /// </summary>
+    private static void AppendChain(ExpressionSyntax expression, List<InterpolatedStringContentSyntax> contents)
+    {
+        if (expression is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression } addExpression)
+        {
+            AppendChain(addExpression.Left, contents);
+            AppendChain(addExpression.Right, contents);
+            return;
+        }
+
+        AppendOperand(expression, contents);
+    }
+
+    private static void AppendOperand(ExpressionSyntax operand, List<InterpolatedStringContentSyntax> contents)
+    {
+        if (IsStringLiteral(operand))
+        {
+            AppendText((LiteralExpressionSyntax)operand, contents);
+            return;
+        }
+
+        contents.Add(Interpolation(operand.WithoutTrivia()));
+    }
+
+    /// <summary>
+    /// Appends a string literal's value as interpolation text. Consecutive literals
+    /// merge into one text token so <c>"a" + "b"</c> yields <c>$"ab"</c>.
+    /// </summary>
+    private static void AppendText(LiteralExpressionSyntax stringLiteral, List<InterpolatedStringContentSyntax> contents)
+    {
+        string text = EscapeForInterpolatedText(stringLiteral.Token.ValueText);
+
+        if (contents is [.., InterpolatedStringTextSyntax previousText])
+        {
+            string mergedText = previousText.TextToken.Text + text;
+            string mergedValue = previousText.TextToken.ValueText + stringLiteral.Token.ValueText;
+            contents[^1] = InterpolatedStringText(InterpolatedTextToken(mergedText, mergedValue));
+            return;
+        }
+
+        contents.Add(InterpolatedStringText(InterpolatedTextToken(text, stringLiteral.Token.ValueText)));
+    }
+
+    private static SyntaxToken InterpolatedTextToken(string text, string value) =>
+        Token(default, SyntaxKind.InterpolatedStringTextToken, text, value, default);
+
+    /// <summary>
+    /// Re-escapes a raw string value for the interpolated-string text grammar:
+    /// <c>{</c>/<c>}</c> are doubled, <c>"</c> and <c>\</c> keep their backslash
+    /// escapes, and the common control characters keep their escape sequences.
+    /// </summary>
+    private static string EscapeForInterpolatedText(string value)
+    {
+        StringBuilder stringBuilder = new(value.Length);
+        foreach (char character in value)
+        {
+            stringBuilder.Append(EscapeCharacter(character));
+        }
+        return stringBuilder.ToString();
+    }
+
+    private static string EscapeCharacter(char character) => character switch
+    {
+        '"' => "\\\"",
+        '\\' => "\\\\",
+        '\n' => "\\n",
+        '\r' => "\\r",
+        '\t' => "\\t",
+        '\0' => "\\0",
+        '{' => "{{",
+        '}' => "}}",
+        _ => character.ToString(),
+    };
+}

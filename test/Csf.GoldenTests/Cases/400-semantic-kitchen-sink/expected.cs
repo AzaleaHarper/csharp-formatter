@@ -14,6 +14,12 @@ public class SemanticKitchenSink
         return x;
     }
 
+    public string Greet(
+        string name)
+    {
+        return $"hi {name}";
+    }
+
     public bool HasName(
         string name)
     {
