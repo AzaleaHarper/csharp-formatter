@@ -60,4 +60,18 @@ public class SemanticKitchenSink
         Echo(
             3);
     }
+
+    public int Rank(
+        int n)
+    {
+        return n switch
+        {
+            1 =>
+                10,
+            2 =>
+                20,
+            _ =>
+                0,
+        };
+    }
 }
