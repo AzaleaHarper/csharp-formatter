@@ -29,7 +29,8 @@ public sealed class RewriterPipeline
         new ExplicitAccessRewriter(),
         new ModifierOrderRewriter(),
         new AlphabetizeUsingsRewriter(),
-        // Tasks 9-11 (ordinals 7-11) will insert their rewriters above this line.
+        new AlphabetizeCallSiteRewriter(),
+        // Tasks 10-11 (ordinals 8-11) will insert their rewriters above this line.
         new CanonicalTodoRewriter(),
         new TrailingCommaRewriter(),
     ]);
