@@ -10,7 +10,7 @@ public class C
             1 =>
                 20,
             _ =>
-                throw new System.InvalidOperationException()
+                throw new System.InvalidOperationException(),
         };
     }
 }

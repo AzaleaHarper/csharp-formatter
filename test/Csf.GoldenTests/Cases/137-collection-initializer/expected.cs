@@ -6,7 +6,7 @@ public class C
             {
                 1,
                 2,
-                3
+                3,
             };
     }
 }
