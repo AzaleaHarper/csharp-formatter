@@ -29,6 +29,16 @@ public sealed class TrailingCommaRewriter : CSharpSyntaxRewriter
     public override SyntaxNode? VisitInitializerExpression(InitializerExpressionSyntax node)
     {
         node = (InitializerExpressionSyntax)base.VisitInitializerExpression(node)!;
+
+        // A ComplexElementInitializerExpression is the `{ key, value }` pair form of a
+        // dictionary initializer. C# forbids a trailing comma between its expressions
+        // (CS1525) — skip it. All other initializer kinds (object / collection / array)
+        // permit and require the trailing comma per spec § 4.6.
+        if (node.IsKind(SyntaxKind.ComplexElementInitializerExpression))
+        {
+            return node;
+        }
+
         return node.WithExpressions(EnsureTrailingComma(node.Expressions));
     }
 
