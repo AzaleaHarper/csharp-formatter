@@ -6,6 +6,15 @@
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
     <StripSymbols>true</StripSymbols>
+    <!--
+      Microsoft.CodeAnalysis is not fully trim/AOT annotated: building a
+      CSharpCompilation + SemanticModel (Csf.Workspace) reaches code paths in
+      Roslyn's PooledDelegates / UICultureUtilities that emit IL2091/IL2026/IL2075
+      trim warnings, rolled up per-assembly as IL2104. These originate entirely in
+      the Roslyn package — none in our code — and the published binary is verified
+      to run. Suppress them so TreatWarningsAsErrors does not fail the AOT publish.
+    -->
+    <NoWarn>$(NoWarn);IL2026;IL2075;IL2091;IL2104</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
@@ -13,5 +22,6 @@
     <ProjectReference Include="..\Csf.Render\Csf.Render.csproj" />
     <ProjectReference Include="..\Csf.Io\Csf.Io.csproj" />
     <ProjectReference Include="..\Csf.Layout\Csf.Layout.csproj" />
+    <ProjectReference Include="..\Csf.Workspace\Csf.Workspace.csproj" />
   </ItemGroup>
 </Project>

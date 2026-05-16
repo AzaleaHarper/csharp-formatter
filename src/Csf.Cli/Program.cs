@@ -55,7 +55,8 @@ internal static class Program
             new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
             async (file, ct) =>
             {
-                var result = await runner.FormatAsync(file, options.CheckOnly, ct);
+                var result = await runner.FormatAsync(
+                    file, options.CheckOnly, options.UseWorkspace, ct);
                 // Each switch arm is 2 statements (Interlocked.Increment + console write).
                 // Extracting the Increment into the helper is blocked by ref-across-await
                 // restrictions, and a lambda-based workaround hurts readability without gain.
