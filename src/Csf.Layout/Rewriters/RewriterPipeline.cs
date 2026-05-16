@@ -31,7 +31,8 @@ public sealed class RewriterPipeline
         new AlphabetizeUsingsRewriter(),
         new AlphabetizeCallSiteRewriter(),
         new AlphabetizeNonPublicParamsRewriter(),
-        // Task 11 (ordinal 9) will insert its rewriter above this line.
+        new AlphabetizeSwitchCasesRewriter(),
+        // Tasks 12-13 (ordinals 10-11) will insert their rewriters above this line.
         new CanonicalTodoRewriter(),
         new TrailingCommaRewriter(),
     ]);
