@@ -163,14 +163,15 @@ public class BlockVisitorTests
     }
 
     [Fact]
-    public void Uncommon_Statement_Kind_Still_Throws()
+    public void Uncommon_Statement_Kind_Renders_With_Allman_Body()
     {
-        // Uncommon statement kinds (goto, labeled, checked/unchecked, empty) remain
-        // Plan 3+ scope and hit the default-arm throw. `checked { ... }` is the
-        // simplest representative.
+        // Plan 4 / Task 9: uncommon statement kinds (goto, labeled, checked/unchecked,
+        // empty) are routed through UncommonStatementVisitor. `checked { ... }` renders
+        // the keyword then an Allman-braced body.
         var source = "public class C { public void M() { checked { var x = 1; } } }";
-        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("Plan 3+ scope", ex.Message);
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        checked\n        {\n            var x = 1;\n        }\n    }\n}\n",
+            Render(source));
     }
 
     private string Render(string source)

@@ -71,14 +71,38 @@ public class FormatRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task Standalone_Empty_Statement_Survives_Round_Trip()
+    {
+        // Regression (PR #56): a bare `;` is an EmptyStatementSyntax node that
+        // NormalizeWhitespace does NOT collapse. If the formatter drops it, the
+        // output is structurally different from the input and the round-trip check
+        // fails, leaving the file unformatted. The `;` must survive verbatim.
+        var path = Write("X.cs",
+            "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        ;\n        System.Console.WriteLine();\n    }\n}\n");
+        var result = await _runner.FormatAsync(path, checkOnly: false);
+
+        Assert.NotEqual(FormatStatus.Errored, result.Status);
+        Assert.Null(result.ErrorMessage);
+
+        var afterFormat = (await File.ReadAllTextAsync(path)).TrimStart('﻿');
+        Assert.Contains(";", afterFormat);
+        Assert.True(
+            RoundTripCheck.IsSafe(
+                "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        ;\n        System.Console.WriteLine();\n    }\n}\n",
+                afterFormat,
+                out string? reason),
+            reason);
+    }
+
+    [Fact]
     public async Task Out_Of_Plan2_Scope_Is_Errored_Gracefully()
     {
-        // After Task 14, Phase C is complete; uncommon statement kinds (goto,
-        // labeled, checked/unchecked, empty) remain Plan 3+ scope and trigger the
-        // BlockVisitor default-arm throw, which the runner surfaces as a graceful
-        // error rather than crashing. `checked { ... }` is the simplest
-        // representative.
-        var path = Write("X.cs", "namespace Foo;\n\npublic class Bar\n{\n    public void M() { checked { var x = 1; } }\n}\n");
+        // A construct still outside formatter scope triggers a visitor
+        // NotImplementedException, which the runner surfaces as a graceful error
+        // rather than crashing. Accessor attributes (Plan 4 / Task 11 scope) are the
+        // representative here — Task 9 brought the uncommon statement kinds
+        // (goto/labeled/checked/unchecked/empty) into scope.
+        var path = Write("X.cs", "namespace Foo;\n\npublic class Bar\n{\n    public int P { [System.Obsolete] get; set; }\n}\n");
         var result = await _runner.FormatAsync(path, checkOnly: false);
         Assert.Equal(FormatStatus.Errored, result.Status);
         Assert.Contains("unsupported in Plan 2", result.ErrorMessage);
