@@ -57,6 +57,7 @@ public sealed class SemanticRewriterPipeline
             [
                 semanticModel => new ConcatToInterpolationRewriter(semanticModel),
                 semanticModel => new InvertIfRewriter(semanticModel),
+                semanticModel => new LinqQueryToMethodRewriter(semanticModel),
                 _ => new LongStringToRawRewriter(),
                 semanticModel => new NullCheckToPatternRewriter(semanticModel),
                 semanticModel => new StripRedundantParensRewriter(semanticModel),
