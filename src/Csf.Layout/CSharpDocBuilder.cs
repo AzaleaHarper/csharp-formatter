@@ -16,14 +16,14 @@ namespace Csf.Layout;
 public static class CSharpDocBuilder
 {
     /// <summary>
-    /// Pre-format syntactic rewrites. Currently runs <see cref="AttributeListSplitter"/>
-    /// so <c>[A, B]</c> becomes <c>[A][B]</c> in the tree before layout (spec § 4.6 +
-    /// § 4.9). Callers that also run <see cref="Csf.Cli.RoundTripCheck"/> must pass the
-    /// REWRITTEN tree to it, not the original — the formatter's output is structurally
-    /// equivalent to the rewritten tree, not the original parse.
+    /// Pre-format syntactic rewrites composed in deterministic order by
+    /// <see cref="RewriterPipeline"/>. Callers that also run
+    /// <see cref="Csf.Cli.RoundTripCheck"/> must pass the REWRITTEN tree to it, not the
+    /// original — the formatter's output is structurally equivalent to the rewritten
+    /// tree, not the original parse.
     /// </summary>
     public static CompilationUnitSyntax Rewrite(CompilationUnitSyntax compilationUnit)
-        => AttributeListSplitter.Split(compilationUnit);
+        => RewriterPipeline.Default.Run(compilationUnit);
 
     public static Doc Build(CompilationUnitSyntax compilationUnit)
     {
