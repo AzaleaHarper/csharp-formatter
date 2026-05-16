@@ -34,10 +34,11 @@ internal class UncommonStatements
         Retry:
         attempts++;
 
-        if (attempts < 3)
+        if (!(attempts < 3))
         {
-            goto Retry;
+            return;
         }
+        goto Retry;
     }
 
     public int Sum(
