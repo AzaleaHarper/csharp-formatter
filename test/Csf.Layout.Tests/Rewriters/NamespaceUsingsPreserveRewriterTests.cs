@@ -58,6 +58,33 @@ public sealed class NamespaceUsingsPreserveRewriterTests
         Assert.Empty(result.Usings);
     }
 
+    [Fact]
+    public void Leaves_Nested_Namespace_Body_Usings_Alone()
+    {
+        // A body-level using inside a namespace that nests another namespace
+        // resolves relative to the enclosing namespace. Hoisting it onto the
+        // compilation unit would change its scope to global and break
+        // compilation (CS0246). FileScopedNamespaceRewriter also declines this
+        // shape, so the usings must stay put.
+        const string input = """
+            namespace Outer.A
+            {
+                using B;
+
+                class Consumer { Thing t = new Thing(); }
+
+                namespace B { public class Thing { } }
+            }
+            """;
+        CompilationUnitSyntax result = Rewrite(input);
+
+        // No usings hoisted onto the compilation unit...
+        Assert.Empty(result.Usings);
+        // ...and the namespace keeps its body-level using.
+        var ns = (NamespaceDeclarationSyntax)result.Members[0];
+        Assert.Single(ns.Usings);
+    }
+
     private static CompilationUnitSyntax Rewrite(string source)
         => (CompilationUnitSyntax)new NamespaceUsingsPreserveRewriter()
             .Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;

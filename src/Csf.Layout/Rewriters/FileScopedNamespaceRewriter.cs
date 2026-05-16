@@ -1,4 +1,3 @@
-using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -17,7 +16,7 @@ public sealed class FileScopedNamespaceRewriter : CSharpSyntaxRewriter
 {
     public override SyntaxNode? VisitCompilationUnit(CompilationUnitSyntax node)
     {
-        if (!IsSoleTopLevelNamespace(node, out NamespaceDeclarationSyntax? namespaceDecl))
+        if (!NamespaceShape.IsSoleTopLevelNamespace(node, out NamespaceDeclarationSyntax? namespaceDecl))
         {
             return base.VisitCompilationUnit(node);
         }
@@ -43,22 +42,4 @@ public sealed class FileScopedNamespaceRewriter : CSharpSyntaxRewriter
                 SyntaxFactory.Token(SyntaxKind.SemicolonToken).WithTrailingTrivia(SyntaxFactory.LineFeed))
             .WithUsings(source.Usings)
             .WithLeadingTrivia(source.GetLeadingTrivia());
-
-    private static bool IsSoleTopLevelNamespace(
-        CompilationUnitSyntax compilationUnit,
-        out NamespaceDeclarationSyntax? sole)
-    {
-        sole = null;
-        if (compilationUnit.Members.Count != 1) return false;
-        if (compilationUnit.Members[0] is not NamespaceDeclarationSyntax namespaceDecl) return false;
-        // A nested namespace would become a block namespace sharing the file with
-        // the rewritten file-scoped one — that combination is a compile error.
-        if (NestsAnotherNamespace(namespaceDecl)) return false;
-
-        sole = namespaceDecl;
-        return true;
-    }
-
-    private static bool NestsAnotherNamespace(NamespaceDeclarationSyntax namespaceDecl)
-        => namespaceDecl.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().Any();
 }

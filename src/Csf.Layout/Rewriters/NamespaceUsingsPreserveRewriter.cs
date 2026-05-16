@@ -11,14 +11,19 @@ namespace Csf.Layout.Rewriters;
 /// without this pass the file-scoped conversion keeps the usings on a node the
 /// renderer never emits, so they are silently dropped and the round-trip check
 /// fails. <see cref="AlphabetizeUsingsRewriter"/> later sorts the merged list.
-/// Only the SOLE-top-level-namespace shape is hoisted — multi-namespace files keep
-/// per-namespace usings (each namespace stays block-scoped).
+/// Only the exact namespace shape that <see cref="FileScopedNamespaceRewriter"/>
+/// converts is hoisted — a sole top-level namespace that does NOT nest another
+/// namespace (see <see cref="NamespaceShape.IsSoleTopLevelNamespace"/>).
+/// Multi-namespace files keep per-namespace usings (each namespace stays
+/// block-scoped); a nested namespace is left alone because hoisting a body-level
+/// using out of it would change the using's resolution scope from
+/// namespace-relative to global and break compilation (CS0246).
 /// </summary>
 public sealed class NamespaceUsingsPreserveRewriter : CSharpSyntaxRewriter
 {
     public override SyntaxNode? VisitCompilationUnit(CompilationUnitSyntax node)
     {
-        if (!IsSoleNamespace(node, out NamespaceDeclarationSyntax? namespaceDecl))
+        if (!NamespaceShape.IsSoleTopLevelNamespace(node, out NamespaceDeclarationSyntax? namespaceDecl))
         {
             return base.VisitCompilationUnit(node);
         }
@@ -32,17 +37,6 @@ public sealed class NamespaceUsingsPreserveRewriter : CSharpSyntaxRewriter
         return node
             .WithUsings(node.Usings.AddRange(NormalizeLeadingTrivia(namespaceDecl.Usings)))
             .WithMembers(SyntaxFactory.SingletonList<MemberDeclarationSyntax>(strippedNamespace));
-    }
-
-    private static bool IsSoleNamespace(
-        CompilationUnitSyntax compilationUnit,
-        out NamespaceDeclarationSyntax? sole)
-    {
-        sole = null;
-        if (compilationUnit.Members.Count != 1) return false;
-        if (compilationUnit.Members[0] is not NamespaceDeclarationSyntax namespaceDecl) return false;
-        sole = namespaceDecl;
-        return true;
     }
 
     // A hoisted using carried the namespace body's +1 indentation as leading
