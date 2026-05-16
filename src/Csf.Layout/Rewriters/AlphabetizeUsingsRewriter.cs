@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Layout.Rewriters;
+
+/// <summary>
+/// Alphabetises using directives within each using block (global / regular /
+/// static / alias), System.* first within a block. Spec § 4.6. Directives are
+/// never moved between blocks — block separation is the renderer's job.
+/// </summary>
+public sealed class AlphabetizeUsingsRewriter : CSharpSyntaxRewriter
+{
+    public override SyntaxNode? VisitCompilationUnit(CompilationUnitSyntax node)
+        => base.VisitCompilationUnit(node.WithUsings(SortUsings(node.Usings)));
+
+    public override SyntaxNode? VisitFileScopedNamespaceDeclaration(
+        FileScopedNamespaceDeclarationSyntax node)
+        => base.VisitFileScopedNamespaceDeclaration(node.WithUsings(SortUsings(node.Usings)));
+
+    public override SyntaxNode? VisitNamespaceDeclaration(NamespaceDeclarationSyntax node)
+        => base.VisitNamespaceDeclaration(node.WithUsings(SortUsings(node.Usings)));
+
+    private static int BlockKindOf(UsingDirectiveSyntax usingDirective)
+    {
+        if (usingDirective.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword)) return 0;
+        if (usingDirective.StaticKeyword.IsKind(SyntaxKind.StaticKeyword)) return 2;
+        if (usingDirective.Alias is not null) return 3;
+        return 1;
+    }
+
+    private static bool IsSystemNamespace(UsingDirectiveSyntax usingDirective)
+    {
+        string name = usingDirective.Name?.ToString() ?? string.Empty;
+        return name == "System" || name.StartsWith("System.", StringComparison.Ordinal);
+    }
+
+    private static IEnumerable<UsingDirectiveSyntax> SortBlock(
+        IGrouping<int, UsingDirectiveSyntax> block)
+    {
+        // System.* sorts first only in the global-using and plain-using blocks;
+        // the static and alias blocks are pure alphabetical (spec § 4.6).
+        bool systemFirst = block.Key is 0 or 1;
+        return block
+            .OrderByDescending(usingDirective => systemFirst && IsSystemNamespace(usingDirective))
+            .ThenBy(SortKeyOf, StringComparer.Ordinal);
+    }
+
+    // Aliases sort by the alias identifier; every other directive by its namespace/type.
+    private static string SortKeyOf(UsingDirectiveSyntax usingDirective)
+        => usingDirective.Alias?.Name.ToString()
+           ?? usingDirective.Name?.ToString()
+           ?? string.Empty;
+
+    private static SyntaxList<UsingDirectiveSyntax> SortUsings(
+        SyntaxList<UsingDirectiveSyntax> usings)
+    {
+        if (usings.Count < 2) return usings;
+
+        UsingDirectiveSyntax[] sorted = usings
+            .GroupBy(BlockKindOf)
+            .OrderBy(group => group.Key)
+            .SelectMany(SortBlock)
+            .ToArray();
+
+        // The first directive owns the block's leading trivia (file-header
+        // comment, blank lines). Swap that trivia onto whatever now sorts first
+        // so it is neither lost nor duplicated onto two directives.
+        if (!ReferenceEquals(sorted[0], usings[0]))
+        {
+            int oldFirstIndex = Array.IndexOf(sorted, usings[0]);
+            SyntaxTriviaList topTrivia = usings[0].GetLeadingTrivia();
+            sorted[oldFirstIndex] = usings[0].WithLeadingTrivia(sorted[0].GetLeadingTrivia());
+            sorted[0] = sorted[0].WithLeadingTrivia(topTrivia);
+        }
+        return SyntaxFactory.List(sorted);
+    }
+}
