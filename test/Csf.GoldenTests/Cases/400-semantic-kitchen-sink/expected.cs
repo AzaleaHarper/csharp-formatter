@@ -42,6 +42,11 @@ public class SemanticKitchenSink
         return text is null;
     }
 
+    public int Mirror()
+    {
+        return Value;
+    }
+
     public void Notify(
         bool enabled)
     {

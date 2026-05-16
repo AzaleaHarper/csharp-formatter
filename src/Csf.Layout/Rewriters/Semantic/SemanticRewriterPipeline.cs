@@ -60,6 +60,7 @@ public sealed class SemanticRewriterPipeline
                 _ => new LongStringToRawRewriter(),
                 semanticModel => new NullCheckToPatternRewriter(semanticModel),
                 semanticModel => new StripRedundantParensRewriter(semanticModel),
+                semanticModel => new ThisQualifierStripRewriter(semanticModel),
                 semanticModel => new VarVsExplicitRewriter(semanticModel),
             ]);
     }
