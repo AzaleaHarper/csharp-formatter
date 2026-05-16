@@ -71,6 +71,30 @@ public class FormatRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task Standalone_Empty_Statement_Survives_Round_Trip()
+    {
+        // Regression (PR #56): a bare `;` is an EmptyStatementSyntax node that
+        // NormalizeWhitespace does NOT collapse. If the formatter drops it, the
+        // output is structurally different from the input and the round-trip check
+        // fails, leaving the file unformatted. The `;` must survive verbatim.
+        var path = Write("X.cs",
+            "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        ;\n        System.Console.WriteLine();\n    }\n}\n");
+        var result = await _runner.FormatAsync(path, checkOnly: false);
+
+        Assert.NotEqual(FormatStatus.Errored, result.Status);
+        Assert.Null(result.ErrorMessage);
+
+        var afterFormat = (await File.ReadAllTextAsync(path)).TrimStart('﻿');
+        Assert.Contains(";", afterFormat);
+        Assert.True(
+            RoundTripCheck.IsSafe(
+                "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        ;\n        System.Console.WriteLine();\n    }\n}\n",
+                afterFormat,
+                out string? reason),
+            reason);
+    }
+
+    [Fact]
     public async Task Out_Of_Plan2_Scope_Is_Errored_Gracefully()
     {
         // A construct still outside formatter scope triggers a visitor

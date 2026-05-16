@@ -94,9 +94,10 @@ public sealed class UncommonStatementTests
     }
 
     [Fact]
-    public void Drops_Empty_Statement()
+    public void Renders_Empty_Statement_As_Literal_Semicolon()
     {
-        // A bare `;` is dead code; the visitor emits nothing for it.
+        // A bare `;` is an EmptyStatementSyntax node; NormalizeWhitespace does not
+        // collapse it, so the visitor must emit a literal `;` to preserve the tree.
         const string source = """
             class C
             {
@@ -108,7 +109,7 @@ public sealed class UncommonStatementTests
             }
             """;
         string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.DoesNotContain(";\n", formatted.Replace("WriteLine();", ""));
+        Assert.Contains(";\n", formatted.Replace("WriteLine();", "WriteLine()"));
         Assert.Contains("System.Console.WriteLine();", formatted);
     }
 }

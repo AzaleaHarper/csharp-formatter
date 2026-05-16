@@ -11,12 +11,13 @@ namespace Csf.Layout.Visitors;
 /// statement. Spec § 4.5 (Allman braces). Surfaced by the Plan 3 self-corpus run.
 /// </summary>
 /// <remarks>
-/// The empty statement (a bare <c>;</c>) is dead code; the spec says single-statement
-/// bodies always get braces and a stray <c>;</c> carries no meaning, so it renders as
-/// <see cref="DocEmpty"/> — nothing. The round-trip check tolerates this because
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/> collapses empty statements
-/// the same way. A <see cref="LabeledStatementSyntax"/> whose labeled statement is
-/// itself empty (<c>Label:;</c>) keeps the label — only the trailing <c>;</c> drops.
+/// The empty statement (a bare <c>;</c>) carries no behaviour, but it is still a node
+/// in the syntax tree: <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/> does NOT
+/// collapse an <see cref="EmptyStatementSyntax"/>. Dropping it would make the formatted
+/// output structurally differ from the input and fail the round-trip safety check, so
+/// it renders as a literal <c>;</c>. A <see cref="LabeledStatementSyntax"/> whose
+/// labeled statement is itself empty (<c>Label:;</c>) keeps both the label and the
+/// trailing <c>;</c>.
 /// </remarks>
 internal static class UncommonStatementVisitor
 {
@@ -33,7 +34,7 @@ internal static class UncommonStatementVisitor
     public static Doc Build(StatementSyntax statement) => statement switch
     {
         CheckedStatementSyntax @checked => BuildChecked(@checked),
-        EmptyStatementSyntax => DocEmpty.Instance,
+        EmptyStatementSyntax => new DocText(";"),
         GotoStatementSyntax @goto => BuildGoto(@goto),
         LabeledStatementSyntax labeled => BuildLabeled(labeled),
         _ => throw new ArgumentException(
