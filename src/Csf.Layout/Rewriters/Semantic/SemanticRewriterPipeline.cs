@@ -32,12 +32,15 @@ public sealed class SemanticRewriterPipeline
 
     /// <summary>
     /// Builds the default ordered set of semantic rewriters for the given model.
-    /// Empty in Plan 4 Task 12; Tasks 13–22 grow it.
+    /// Plan 4 Tasks 13–22 each append one rewriter.
     /// </summary>
     public static SemanticRewriterPipeline Build(SemanticModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return new SemanticRewriterPipeline([]);
+        return new SemanticRewriterPipeline(
+        [
+            new NullCheckToPatternRewriter(model),
+        ]);
     }
 
     public CompilationUnitSyntax Run(CompilationUnitSyntax compilationUnit)
