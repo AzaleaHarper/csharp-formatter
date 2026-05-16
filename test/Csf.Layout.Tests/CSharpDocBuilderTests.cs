@@ -50,13 +50,14 @@ public class CSharpDocBuilderTests
     }
 
     [Fact]
-    public void Block_Namespace_Renders_With_Indented_Members()
+    public void Block_Namespace_Is_Rewritten_To_File_Scoped()
     {
-        // Plan 2 / Task 22 added block-scoped namespace support. Plan 3 will rewrite
-        // the block-scoped form to file-scoped per spec § 4.6.
+        // Plan 2 / Task 22 added block-scoped namespace support; Plan 3 Task 5's
+        // FileScopedNamespaceRewriter rewrites a sole block-scoped namespace to
+        // file-scoped form per spec § 4.6.
         var source = "namespace Foo { public class Bar { } }";
         Assert.Equal(
-            "namespace Foo\n{\n    public class Bar { }\n}\n",
+            "namespace Foo;\n\npublic class Bar { }\n",
             _renderer.Render(CSharpDocBuilder.BuildFromSource(source)));
     }
 
