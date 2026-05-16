@@ -36,7 +36,15 @@ public static class CSharpDocBuilder
         var semanticallyRewritten = model is null
             ? compilationUnit
             : SemanticRewriterPipeline.Build(model).Run(compilationUnit);
-        return RewriterPipeline.Default.Run(semanticallyRewritten);
+        var syntacticallyRewritten = RewriterPipeline.Default.Run(semanticallyRewritten);
+
+        // The § 4.7-step-3 newspaper member ordering runs LAST: it refines the
+        // methods section after the syntactic MemberReorderRewriter has done the
+        // kind-grouping pass, so it is not part of SemanticRewriterPipeline.Build
+        // (that pipeline runs ahead of RewriterPipeline.Default).
+        return model is null
+            ? syntacticallyRewritten
+            : SemanticRewriterPipeline.RunNewspaperOrder(model, syntacticallyRewritten);
     }
 
     public static Doc Build(CompilationUnitSyntax compilationUnit)

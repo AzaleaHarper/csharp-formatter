@@ -49,23 +49,70 @@ public sealed class SemanticRewriterPipeline
     /// Builds the default ordered set of semantic rewriters for the given model.
     /// Plan 4 Tasks 13–22 each append one rewriter factory.
     /// </summary>
+    /// <remarks>
+    /// The Task-22 naming rewriters — <see cref="AsyncSuffixRewriter"/>,
+    /// <see cref="BoolPrefixRewriter"/>, <see cref="RenameLocalsRewriter"/> — run
+    /// here in mega-pass 1. The fourth Task-22 rewriter,
+    /// <see cref="NewspaperOrderRewriter"/>, is <em>not</em> in this list: it must
+    /// run <em>after</em> the syntactic <c>MemberReorderRewriter</c> (which would
+    /// otherwise re-alphabetise the methods section and undo the newspaper order),
+    /// so <see cref="Csf.Layout.CSharpDocBuilder"/> runs it as a final semantic
+    /// pass after <see cref="RewriterPipeline.Default"/> — see
+    /// <see cref="RunNewspaperOrder"/>.
+    /// </remarks>
     public static SemanticRewriterPipeline Build(SemanticModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         return new SemanticRewriterPipeline(
             model,
             [
+                semanticModel => new AsyncSuffixRewriter(semanticModel),
+                semanticModel => new BoolPrefixRewriter(semanticModel),
                 semanticModel => new ConcatToInterpolationRewriter(semanticModel),
                 semanticModel => new InvertIfRewriter(semanticModel),
                 semanticModel => new LinqQueryToMethodRewriter(semanticModel),
                 _ => new LongStringToRawRewriter(),
                 semanticModel => new NullCheckToPatternRewriter(semanticModel),
+                semanticModel => new RenameLocalsRewriter(semanticModel),
                 semanticModel => new StripRedundantParensRewriter(semanticModel),
                 semanticModel => new SwitchToExpressionRewriter(semanticModel),
                 semanticModel => new ThisQualifierStripRewriter(semanticModel),
                 semanticModel => new VarVsExplicitRewriter(semanticModel),
             ]);
     }
+
+    /// <summary>
+    /// Runs the § 4.7-step-3 newspaper member ordering against a tree that has
+    /// already been through <see cref="RewriterPipeline.Default"/>. This is a
+    /// separate entry point because <see cref="NewspaperOrderRewriter"/> refines
+    /// the methods section <em>after</em> the syntactic kind-grouping reorder; it
+    /// re-binds a fresh model against the post-syntactic tree before visiting.
+    /// </summary>
+    public static CompilationUnitSyntax RunNewspaperOrder(
+        SemanticModel modelForOriginalTree,
+        CompilationUnitSyntax syntacticallyRewritten)
+    {
+        ArgumentNullException.ThrowIfNull(modelForOriginalTree);
+        ArgumentNullException.ThrowIfNull(syntacticallyRewritten);
+
+        // Fast path: the newspaper rule only ever reorders a type with ≥ 2
+        // methods. When no type qualifies, skip the pass — and, more importantly,
+        // its costly SemanticModel rebind — entirely. This is a pure syntactic
+        // check, sound because NewspaperOrderRewriter would itself no-op here.
+        if (!HasReorderableMethodSection(syntacticallyRewritten))
+        {
+            return syntacticallyRewritten;
+        }
+
+        SemanticModel reboundModel = Rebind(modelForOriginalTree, syntacticallyRewritten);
+        return (CompilationUnitSyntax)new NewspaperOrderRewriter(reboundModel)
+            .Visit(syntacticallyRewritten)!;
+    }
+
+    private static bool HasReorderableMethodSection(CompilationUnitSyntax compilationUnit)
+        => compilationUnit.DescendantNodes()
+            .OfType<TypeDeclarationSyntax>()
+            .Any(type => type.Members.OfType<MethodDeclarationSyntax>().Count() >= 2);
 
     public CompilationUnitSyntax Run(CompilationUnitSyntax compilationUnit)
     {

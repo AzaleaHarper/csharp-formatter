@@ -1,0 +1,121 @@
+using Csf.Layout.Rewriters.Semantic;
+using Csf.Workspace;
+using Microsoft.CodeAnalysis.CSharp;
+using Xunit;
+
+namespace Csf.Layout.Tests.Rewriters;
+
+public sealed class BoolPrefixRewriterTests
+{
+    [Fact]
+    public void Adds_Is_Prefix_To_NonPublic_Bool_Property()
+    {
+        const string source = """
+            class C
+            {
+                private bool Valid { get; set; }
+                bool F() { return Valid; }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("bool IsValid", output);
+        Assert.Contains("return IsValid;", output);
+    }
+
+    [Fact]
+    public void Adds_Is_Prefix_To_NonPublic_Bool_Method()
+    {
+        const string source = """
+            class C
+            {
+                private bool Ready() => true;
+                bool F() { return Ready(); }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("bool IsReady()", output);
+        Assert.Contains("return IsReady();", output);
+    }
+
+    [Fact]
+    public void Leaves_Public_Bool_Member_Unchanged()
+    {
+        const string source = """
+            class C
+            {
+                public bool Valid { get; set; }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("bool Valid", output);
+        Assert.DoesNotContain("IsValid", output);
+    }
+
+    [Fact]
+    public void Leaves_Member_Already_Prefixed_Alone()
+    {
+        const string source = """
+            class C
+            {
+                private bool HasName { get; set; }
+                private bool CanRun() => true;
+                private bool ShouldStop { get; set; }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("bool HasName", output);
+        Assert.Contains("bool CanRun()", output);
+        Assert.Contains("bool ShouldStop", output);
+        Assert.DoesNotContain("IsHasName", output);
+    }
+
+    [Fact]
+    public void Leaves_NonBool_Member_Alone()
+    {
+        const string source = """
+            class C
+            {
+                private int Count { get; set; }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("int Count", output);
+        Assert.DoesNotContain("IsCount", output);
+    }
+
+    [Fact]
+    public void Adds_Is_Prefix_To_NonPublic_Bool_Field()
+    {
+        const string source = """
+            class C
+            {
+                private bool _ready;
+                bool F() { return _ready; }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("_isReady", output);
+        Assert.Contains("return _isReady;", output);
+    }
+
+    [Fact]
+    public void Skips_Override_Bool_Property()
+    {
+        const string source = """
+            class B { protected virtual bool Valid => true; }
+            class C : B
+            {
+                protected override bool Valid => true;
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.DoesNotContain("IsValid", output);
+    }
+
+    private static string Rewrite(string source)
+    {
+        var tree = CSharpSyntaxTree.ParseText(source);
+        var model = SemanticModelProvider.ForSingleTree(tree);
+        return new BoolPrefixRewriter(model).Visit(tree.GetRoot())!.ToFullString();
+    }
+}

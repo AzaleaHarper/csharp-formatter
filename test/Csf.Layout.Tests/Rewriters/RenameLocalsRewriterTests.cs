@@ -1,0 +1,113 @@
+using Csf.Layout.Rewriters.Semantic;
+using Csf.Workspace;
+using Microsoft.CodeAnalysis.CSharp;
+using Xunit;
+
+namespace Csf.Layout.Tests.Rewriters;
+
+public sealed class RenameLocalsRewriterTests
+{
+    [Fact]
+    public void Renames_Local_To_CamelCase_Of_Type()
+    {
+        const string source = """
+            class C
+            {
+                int F()
+                {
+                    var x = new System.Text.StringBuilder();
+                    x.Append("a");
+                    return x.Length;
+                }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("var stringBuilder = new System.Text.StringBuilder();", output);
+        Assert.Contains("stringBuilder.Append", output);
+        Assert.Contains("stringBuilder.Length", output);
+        Assert.DoesNotContain(" x ", output);
+    }
+
+    [Fact]
+    public void Skips_When_A_Same_Type_Local_Already_Exists_In_Scope()
+    {
+        // Two StringBuilders in one method — renaming both to `stringBuilder`
+        // would collide, so the author's role-qualified names are kept.
+        const string source = """
+            class C
+            {
+                void F()
+                {
+                    var source = new System.Text.StringBuilder();
+                    var target = new System.Text.StringBuilder();
+                    target.Append(source.ToString());
+                }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("var source = ", output);
+        Assert.Contains("var target = ", output);
+    }
+
+    [Fact]
+    public void Leaves_Method_Parameter_Untouched()
+    {
+        // Parameters are not locals — RenameLocalsRewriter only touches
+        // local-declaration statements.
+        const string source = """
+            class C
+            {
+                int F(System.Text.StringBuilder b)
+                {
+                    return b.Length;
+                }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("System.Text.StringBuilder b", output);
+        Assert.DoesNotContain("stringBuilder", output);
+    }
+
+    [Fact]
+    public void Leaves_Local_Already_Correctly_Named_Alone()
+    {
+        const string source = """
+            class C
+            {
+                int F()
+                {
+                    var stringBuilder = new System.Text.StringBuilder();
+                    return stringBuilder.Length;
+                }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("var stringBuilder = ", output);
+    }
+
+    [Fact]
+    public void Does_Not_Collide_With_An_In_Scope_Parameter()
+    {
+        // A parameter named `stringBuilder` already occupies the target name —
+        // skip the rename rather than shadow it.
+        const string source = """
+            class C
+            {
+                void F(System.Text.StringBuilder stringBuilder)
+                {
+                    var sb = new System.Text.StringBuilder();
+                    sb.Append("a");
+                }
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("var sb = ", output);
+    }
+
+    private static string Rewrite(string source)
+    {
+        var tree = CSharpSyntaxTree.ParseText(source);
+        var model = SemanticModelProvider.ForSingleTree(tree);
+        return new RenameLocalsRewriter(model).Visit(tree.GetRoot())!.ToFullString();
+    }
+}
