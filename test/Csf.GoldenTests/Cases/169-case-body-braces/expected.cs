@@ -1,22 +1,42 @@
 internal class Router
 {
-    public string Route(
+    private void Log(
+        string message)
+    {
+    }
+    public void Route(
         int code)
     {
         switch (code)
         {
             case 200:
             {
-                return "ok";
+                Log(
+                    "ok");
+                Send(
+                    code);
+
+                break;
             }
             case 404:
             {
-                return "missing";
+                Log(
+                    "missing");
+
+                break;
             }
             default:
             {
-                return "error";
+                Log(
+                    "error");
+
+                break;
             }
         }
+    }
+
+    private void Send(
+        int code)
+    {
     }
 }
