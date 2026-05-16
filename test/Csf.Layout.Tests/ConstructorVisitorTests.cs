@@ -47,9 +47,11 @@ public class ConstructorVisitorTests
     public void Ctor_With_This_Initializer_Renders_On_Own_Indented_Line()
     {
         // `: this(...)` follows the same § 4.5 rule as `: base(...)`.
+        // MemberReorderRewriter (Plan 3 Task 12) orders constructors by ascending
+        // arity, so the parameterless constructor renders first.
         var source = "public class Foo { public Foo(int x) : this() { } public Foo() { } }";
         Assert.Equal(
-            "public class Foo\n{\n    public Foo(\n        int x)\n        : this()\n    {\n    }\n    public Foo()\n    {\n    }\n}\n",
+            "public class Foo\n{\n    public Foo()\n    {\n    }\n    public Foo(\n        int x)\n        : this()\n    {\n    }\n}\n",
             Render(source));
     }
 

@@ -109,9 +109,11 @@ public class TypeVisitorTests
     public void Nested_Class_With_Members_Triggers_Blank_Line_After()
     {
         // A nested type with members "has content" per spec § 4.8 — blank line after.
-        var source = "public class Outer { public class Inner { private int _x; } private int _y; }";
+        // Both members are nested types so canonical member order keeps a nested
+        // type as the follower (a field would sort ahead of them).
+        var source = "public class Outer { public class A { private int _x; } public class B { } }";
         Assert.Equal(
-            "public class Outer\n{\n    public class Inner\n    {\n        private int _x;\n    }\n\n    private int _y;\n}\n",
+            "public class Outer\n{\n    public class A\n    {\n        private int _x;\n    }\n\n    public class B { }\n}\n",
             Render(source));
     }
 

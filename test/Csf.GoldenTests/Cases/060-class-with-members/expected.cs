@@ -5,8 +5,8 @@ public class C
         int x)
     {
     }
+    public int P { get; }
     public void M()
     {
     }
-    public int P { get; }
 }
