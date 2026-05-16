@@ -39,5 +39,13 @@ internal static class IsPatternExpressionVisitor
     }
 
     private static bool HasChoppingPattern(PatternSyntax pattern)
-        => pattern is RecursivePatternSyntax { PropertyPatternClause.Subpatterns.Count: > 0 };
+        // Only an UNTYPED recursive pattern (`{ … }` with no leading type) chops with a
+        // leading hard line — there the trailing space after `is` would dangle. A typed
+        // recursive pattern (`is Foo { … }`) renders the type name first, so `is` keeps
+        // its trailing space or the output collapses to `isFoo`.
+        => pattern is RecursivePatternSyntax
+        {
+            Type: null,
+            PropertyPatternClause.Subpatterns.Count: > 0,
+        };
 }
