@@ -73,12 +73,12 @@ public class FormatRunnerTests : IDisposable
     [Fact]
     public async Task Out_Of_Plan2_Scope_Is_Errored_Gracefully()
     {
-        // After Task 14, Phase C is complete; uncommon statement kinds (goto,
-        // labeled, checked/unchecked, empty) remain Plan 3+ scope and trigger the
-        // BlockVisitor default-arm throw, which the runner surfaces as a graceful
-        // error rather than crashing. `checked { ... }` is the simplest
-        // representative.
-        var path = Write("X.cs", "namespace Foo;\n\npublic class Bar\n{\n    public void M() { checked { var x = 1; } }\n}\n");
+        // A construct still outside formatter scope triggers a visitor
+        // NotImplementedException, which the runner surfaces as a graceful error
+        // rather than crashing. Accessor attributes (Plan 4 / Task 11 scope) are the
+        // representative here — Task 9 brought the uncommon statement kinds
+        // (goto/labeled/checked/unchecked/empty) into scope.
+        var path = Write("X.cs", "namespace Foo;\n\npublic class Bar\n{\n    public int P { [System.Obsolete] get; set; }\n}\n");
         var result = await _runner.FormatAsync(path, checkOnly: false);
         Assert.Equal(FormatStatus.Errored, result.Status);
         Assert.Contains("unsupported in Plan 2", result.ErrorMessage);

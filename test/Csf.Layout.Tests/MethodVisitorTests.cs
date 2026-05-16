@@ -81,14 +81,15 @@ public class MethodVisitorTests
     }
 
     [Fact]
-    public void Method_With_Uncommon_Statement_Kind_Still_Throws()
+    public void Method_With_Uncommon_Statement_Kind_Renders()
     {
-        // After Task 14, Phase C is complete. Uncommon statement kinds (goto,
-        // labeled, checked/unchecked, empty) remain Plan 3+ scope; BlockVisitor's
-        // default arm throws NotImplementedException for them. `checked { ... }` is
-        // the simplest representative.
+        // Plan 4 / Task 9: uncommon statement kinds (goto, labeled, checked/unchecked,
+        // empty) are routed through UncommonStatementVisitor instead of throwing.
+        // `checked { ... }` is the simplest representative.
         var source = "public class C { public void M() { checked { var x = 1; } } }";
-        Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        checked\n        {\n            var x = 1;\n        }\n    }\n}\n",
+            _renderer.Render(CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
