@@ -55,6 +55,12 @@ internal static class IndexerVisitor
             ? ""
             : string.Join(" ", indexer.Modifiers.Select(m => m.ValueText)) + " ";
         var type = TypeReferenceVisitor.Render(indexer.Type);
-        return $"{modifiers}{type} this";
+
+        // An explicitly-implemented interface indexer qualifies the `this` keyword
+        // with the interface: `int IBag.this[int i]`. Dropping it silently changes
+        // the member from an interface implementation to an ordinary indexer.
+        var explicitInterface = ExplicitInterfaceVisitor.Render(indexer.ExplicitInterfaceSpecifier);
+
+        return $"{modifiers}{type} {explicitInterface}this";
     }
 }

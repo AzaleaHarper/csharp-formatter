@@ -48,7 +48,12 @@ internal static class MethodVisitor
         var returnType = TypeReferenceVisitor.Render(method.ReturnType);
         var typeParameters = TypeParameterVisitor.Render(method.TypeParameterList);
 
+        // An explicitly-implemented interface member qualifies the name with the
+        // interface: `void IDisposable.Dispose()`. Dropping it silently changes the
+        // member from an interface implementation to an ordinary method.
+        var explicitInterface = ExplicitInterfaceVisitor.Render(method.ExplicitInterfaceSpecifier);
+
         var identifier = method.Identifier.ValueText;
-        return $"{modifiers}{returnType} {identifier}{typeParameters}";
+        return $"{modifiers}{returnType} {explicitInterface}{identifier}{typeParameters}";
     }
 }
