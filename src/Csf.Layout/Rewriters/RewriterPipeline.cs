@@ -27,7 +27,7 @@ public sealed class RewriterPipeline
         new RegionStripRewriter(),
         // Tasks 5-11 (ordinals 3-11) will insert their rewriters above this line.
         new CanonicalTodoRewriter(),
-        // TrailingCommaRewriter (ordinal 13) appends below CanonicalTodoRewriter.
+        new TrailingCommaRewriter(),
     ]);
 
     public CompilationUnitSyntax Run(CompilationUnitSyntax compilationUnit)
