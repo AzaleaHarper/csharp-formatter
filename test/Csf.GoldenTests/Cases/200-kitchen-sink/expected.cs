@@ -64,7 +64,7 @@ public sealed class KitchenSink<TValue, TError>
 {
     "a",
     "b",
-    "c"
+    "c",
 };
         var span = labels[1..^1];
         var range = 0..sum;

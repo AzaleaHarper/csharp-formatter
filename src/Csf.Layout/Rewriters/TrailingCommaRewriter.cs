@@ -1,0 +1,59 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Layout.Rewriters;
+
+/// <summary>
+/// Adds a trailing comma to every multi-element separated list that allows one.
+/// Spec § 4.6 (Trailing comma) + § 4.12 (Add trailing comma). The grammar permits
+/// trailing comma only in initializers, enums, anonymous objects, and switch
+/// expression arms; argument/parameter/tuple/type-arg lists are left alone.
+/// </summary>
+public sealed class TrailingCommaRewriter : CSharpSyntaxRewriter
+{
+    public override SyntaxNode? VisitAnonymousObjectCreationExpression(
+        AnonymousObjectCreationExpressionSyntax node)
+    {
+        node = (AnonymousObjectCreationExpressionSyntax)
+            base.VisitAnonymousObjectCreationExpression(node)!;
+        return node.WithInitializers(EnsureTrailingComma(node.Initializers));
+    }
+
+    public override SyntaxNode? VisitEnumDeclaration(EnumDeclarationSyntax node)
+    {
+        node = (EnumDeclarationSyntax)base.VisitEnumDeclaration(node)!;
+        return node.WithMembers(EnsureTrailingComma(node.Members));
+    }
+
+    public override SyntaxNode? VisitInitializerExpression(InitializerExpressionSyntax node)
+    {
+        node = (InitializerExpressionSyntax)base.VisitInitializerExpression(node)!;
+        return node.WithExpressions(EnsureTrailingComma(node.Expressions));
+    }
+
+    public override SyntaxNode? VisitSwitchExpression(SwitchExpressionSyntax node)
+    {
+        node = (SwitchExpressionSyntax)base.VisitSwitchExpression(node)!;
+        return node.WithArms(EnsureTrailingComma(node.Arms));
+    }
+
+    private static SeparatedSyntaxList<T> EnsureTrailingComma<T>(SeparatedSyntaxList<T> list)
+        where T : SyntaxNode
+    {
+        if (list.Count < 2) return list;
+        if (list.SeparatorCount >= list.Count) return list; // already has trailing comma
+
+        // The comma must sit directly against the last element, before that
+        // element's trailing trivia — otherwise "C }" becomes "C ,}". Move the
+        // element's trailing trivia onto the new comma instead.
+        T lastElement = list[^1];
+        SyntaxToken comma = SyntaxFactory.Token(SyntaxKind.CommaToken)
+            .WithTrailingTrivia(lastElement.GetTrailingTrivia());
+        SyntaxNodeOrTokenList nodesAndTokens = list
+            .Replace(lastElement, lastElement.WithTrailingTrivia())
+            .GetWithSeparators()
+            .Add(comma);
+        return SyntaxFactory.SeparatedList<T>(nodesAndTokens);
+    }
+}
