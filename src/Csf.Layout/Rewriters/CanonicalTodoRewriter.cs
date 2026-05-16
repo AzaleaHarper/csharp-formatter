@@ -11,8 +11,10 @@ namespace Csf.Layout.Rewriters;
 /// </summary>
 public sealed class CanonicalTodoRewriter : CSharpSyntaxRewriter
 {
+    // The trailing \b stops a marker matching as a word prefix — "todos" and
+    // "hacky" are ordinary comments, not markers, and must be left untouched.
     private static readonly Regex MarkerRegex = new(
-        @"^(?<slashes>//+\s*)(?<marker>todo|fixme|hack|xxx)(?<rest>.*)$",
+        @"^(?<slashes>//+\s*)(?<marker>todo|fixme|hack|xxx)\b(?<rest>.*)$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public CanonicalTodoRewriter() : base(visitIntoStructuredTrivia: false) { }

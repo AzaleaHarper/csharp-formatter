@@ -14,6 +14,8 @@ public sealed class CanonicalTodoRewriterTests
     [InlineData("// xxx remove later",    "// XXX remove later")]
     [InlineData("// TODO already canon",  "// TODO already canon")]
     [InlineData("// note: ignored",       "// note: ignored")] // non-marker comments untouched
+    [InlineData("// todos: a list",       "// todos: a list")]  // marker must not match a word prefix
+    [InlineData("// hacky but works",     "// hacky but works")]
     public void Normalises_Marker(string input, string expected)
     {
         string source = $$"""
