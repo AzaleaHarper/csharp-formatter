@@ -26,16 +26,25 @@ namespace Csf.Layout.Visitors;
 internal static class MethodBodyDoc
 {
     public static Doc Build(BaseMethodDeclarationSyntax member)
+        => BuildBody(member.Body, member.ExpressionBody, member.SemicolonToken);
+
+    /// <summary>
+    /// Renders a function body from its raw parts, so non-<see cref="BaseMethodDeclarationSyntax"/>
+    /// function-shaped nodes (notably <c>LocalFunctionStatementSyntax</c>) can share
+    /// the same § 4.5 / § 4.6 body rules.
+    /// </summary>
+    public static Doc BuildBody(
+        BlockSyntax? body, ArrowExpressionClauseSyntax? expressionBody, SyntaxToken semicolonToken)
     {
-        if (member.ExpressionBody is { } expressionBody)
+        if (expressionBody is { } arrow)
         {
-            return BuildExpressionBody(expressionBody);
+            return BuildExpressionBody(arrow);
         }
-        if (IsSemicolonTerminated(member))
+        if (body is null && semicolonToken.IsKind(SyntaxKind.SemicolonToken))
         {
             return new DocText(";");
         }
-        return BlockVisitor.Build(member.Body!);
+        return BlockVisitor.Build(body!);
     }
 
     public static void RejectExpressionBody(BaseMethodDeclarationSyntax member, string memberKind)
@@ -63,7 +72,4 @@ internal static class MethodBodyDoc
                         new DocText(";"),
                     ])),
             ]);
-
-    private static bool IsSemicolonTerminated(BaseMethodDeclarationSyntax member)
-        => member.Body is null && member.SemicolonToken.IsKind(SyntaxKind.SemicolonToken);
 }

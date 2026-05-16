@@ -151,11 +151,23 @@ public class BlockVisitorTests
     }
 
     [Fact]
+    public void Local_Function_Renders_With_Allman_Body()
+    {
+        // A local function is a function-shaped statement; LocalFunctionVisitor
+        // renders it with Allman braces. LocalFunctionPlacementRewriter has also
+        // moved the declaration ahead of its first use.
+        var source = "public class C { public void M() { Helper(); void Helper() { } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        void Helper()\n        {\n        }\n        Helper();\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
     public void Uncommon_Statement_Kind_Still_Throws()
     {
-        // After Task 14, Phase C is complete. Uncommon statement kinds (goto, labeled,
-        // checked/unchecked, empty) remain Plan 3+ scope and hit the default-arm
-        // throw. `checked { ... }` is the simplest representative.
+        // Uncommon statement kinds (goto, labeled, checked/unchecked, empty) remain
+        // Plan 3+ scope and hit the default-arm throw. `checked { ... }` is the
+        // simplest representative.
         var source = "public class C { public void M() { checked { var x = 1; } } }";
         var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
         Assert.Contains("Plan 3+ scope", ex.Message);

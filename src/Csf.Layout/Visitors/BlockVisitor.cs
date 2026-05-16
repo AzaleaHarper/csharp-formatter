@@ -150,6 +150,7 @@ internal static class BlockVisitor
         ExpressionStatementSyntax expressionStatement => BuildExpressionStatement(expressionStatement),
         IfStatementSyntax @if => IfStatementVisitor.Build(@if),
         LocalDeclarationStatementSyntax local => LocalDeclarationVisitor.Build(local),
+        LocalFunctionStatementSyntax localFunction => LocalFunctionVisitor.Build(localFunction),
         SwitchStatementSyntax @switch => SwitchStatementVisitor.Build(@switch),
         TryStatementSyntax @try => TryStatementVisitor.Build(@try),
         UsingStatementSyntax @using => UsingStatementVisitor.Build(@using),
