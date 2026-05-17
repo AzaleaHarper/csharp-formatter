@@ -4,81 +4,45 @@ namespace Csf.Benchmarks;
 
 /// <summary>
 /// Representative C# source samples used as benchmark inputs across the pipeline
-/// benchmarks. Three sizes — small (~20 lines), medium (~200 lines) and large (the
-/// full-language kitchen-sink golden case, ~345 lines) — so a regression can be
-/// attributed to a particular input scale.
+/// benchmarks. Three sizes — Small (~35 lines), Medium (~210 lines) and Large
+/// (~670 lines) — so a regression can be attributed to a particular input scale.
+/// <para>
+/// The samples are <b>original synthetic code</b> authored for this suite (see
+/// <c>Inputs/*.cs.txt</c>, embedded as resources). They are deliberately ordinary
+/// production-shaped C# — DTOs, application services, repositories, validators and
+/// handlers with realistic method bodies, normal comment density and normal use of
+/// LINQ / async / generics — so the measurements reflect the code the formatter
+/// meets in the wild, not an artificially dense every-construct stress file.
+/// </para>
 /// </summary>
 internal static class BenchmarkInputs
 {
     /// <summary>
-    /// Small input: a single tiny class. Deliberately unformatted so the rewriters
-    /// and renderer all have real work to do.
+    /// Small input (~35 lines): a single typical billing DTO — a guard-clause
+    /// constructor, a few properties, a computed property and a <c>ToString</c>.
     /// </summary>
-    public const string Small = """
-        using System;
-        namespace Demo {
-        public class Greeter {
-        private readonly string _name;
-        public Greeter(string name){_name=name;}
-        public string Greet()=>"hello, "+_name;
-        public int Count(int x,int y){return x+y;}
-        }
-        }
-        """;
+    public static string Small { get; } = LoadEmbedded("Csf.Benchmarks.Inputs.Small.cs");
 
     /// <summary>
-    /// Medium input: a handful of types with members, loops, branches and LINQ —
-    /// roughly 200 lines of unformatted code, the size of a typical project file.
-    /// Built once at static-init time by repeating a representative unit.
+    /// Medium input (~210 lines): a realistic application service — a DI
+    /// constructor, ~8 methods, async/await, LINQ, error handling and a couple of
+    /// nested helper types. The size of a typical project file.
     /// </summary>
-    public static string Medium { get; } = BuildMedium();
+    public static string Medium { get; } = LoadEmbedded("Csf.Benchmarks.Inputs.Medium.cs");
 
     /// <summary>
-    /// Large input: the full-language kitchen-sink golden case, embedded as a
-    /// resource at build time (see <c>Csf.Benchmarks.csproj</c>). It exercises every
-    /// construct group the formatter supports, so it is the most realistic stress
-    /// input available.
+    /// Large input (~670 lines): a realistic larger file holding a few related
+    /// types — a repository, a validator, a command handler, a pricing calculator
+    /// and a caching decorator — at normal real-world density and structure.
     /// </summary>
-    public static string Large { get; } = LoadEmbeddedKitchenSink();
+    public static string Large { get; } = LoadEmbedded("Csf.Benchmarks.Inputs.Large.cs");
 
-    private static string BuildMedium()
-    {
-        var lines = new List<string>
-        {
-            "using System;",
-            "using System.Linq;",
-            "using System.Collections.Generic;",
-            "namespace Demo.Medium {",
-        };
-        for (int typeIndex = 0; typeIndex < 8; typeIndex++)
-        {
-            AppendType(lines, typeIndex);
-        }
-        lines.Add("}");
-        return string.Join('\n', lines);
-    }
-
-    private static void AppendType(List<string> lines, int typeIndex)
-    {
-        lines.Add($"public class Widget{typeIndex} {{");
-        lines.Add($"private int _state;");
-        lines.Add($"public int Value {{ get; set; }}");
-        lines.Add($"public Widget{typeIndex}(int seed){{_state=seed;}}");
-        lines.Add("public int Sum(int a,int b,int c){return a+b+c;}");
-        lines.Add("public IEnumerable<int> Positives(IEnumerable<int> source){");
-        lines.Add("return from item in source where item>0 select item*2;}");
-        lines.Add("public void Loop(){");
-        lines.Add("for(int i=0;i<_state;i++){if(i%2==0){Value+=i;}else{Value-=i;}}}");
-        lines.Add("public string Describe(int n){return n switch{0=>\"zero\",_=>\"other\"};}");
-        lines.Add("}");
-    }
-
-    private static string LoadEmbeddedKitchenSink()
+    private static string LoadEmbedded(string resourceName)
     {
         var assembly = Assembly.GetExecutingAssembly();
-        using var stream = assembly.GetManifestResourceStream("Csf.Benchmarks.KitchenSink.cs")
+        using var stream = assembly.GetManifestResourceStream(resourceName)
             ?? throw new InvalidOperationException(
-                "Embedded resource 'Csf.Benchmarks.KitchenSink.cs' not found.");
+                $"Embedded benchmark input '{resourceName}' not found.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }

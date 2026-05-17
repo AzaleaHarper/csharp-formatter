@@ -102,15 +102,23 @@ jobs:
         run: dotnet run -c Release --project benchmarks/Csf.Benchmarks --no-build -- --ci
 
       # Surface the BenchmarkDotNet GitHub-markdown reports in the CI job
-      # summary so every run shows time + allocated bytes for regression
-      # awareness. Artifact upload is intentionally NOT used — Gitea's artifact
-      # API is incompatible with every upload-artifact target (see the
-      # aot-publish job comment above) — the job summary is the delivery channel.
+      # summary so every run shows time + the full statistical columns (Mean,
+      # StdDev, StdErr, Median, Min/Max, P80/P95) + allocated bytes for
+      # regression awareness. Artifact upload is intentionally NOT used —
+      # Gitea's artifact API is incompatible with every upload-artifact target
+      # (see the aot-publish job comment above) — the job summary is the
+      # delivery channel. The raw per-iteration measurement CSVs and (when R is
+      # installed) the box/density plot PNGs land alongside the markdown under
+      # BenchmarkDotNet.Artifacts/results/ on the runner — see
+      # benchmarks/Csf.Benchmarks/README.md for how to turn the CSV into a
+      # violin plot.
       - name: Publish benchmark results to job summary
         if: always()
         run: |
           set -euo pipefail
           echo "## Benchmark results (ShortRun — informational)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Columns: Mean / StdDev / StdErr / Median / Min / Max / P80 / P95 / Allocated." >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           reports=$(find BenchmarkDotNet.Artifacts/results -name '*-report-github.md' 2>/dev/null || true)
           if [ -z "$reports" ]; then
@@ -123,3 +131,10 @@ jobs:
             cat "$report" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
           done
+          measurements=$(find BenchmarkDotNet.Artifacts/results -name '*-measurements.csv' 2>/dev/null || true)
+          if [ -n "$measurements" ]; then
+            echo "### Distribution data" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "Raw per-iteration measurement CSVs (violin/density plot source) are at \`BenchmarkDotNet.Artifacts/results/*-measurements.csv\` on the runner. Box/density PNGs are auto-rendered there too when R is installed." >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+          fi
