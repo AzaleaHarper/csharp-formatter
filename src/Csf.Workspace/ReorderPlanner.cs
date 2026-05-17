@@ -14,9 +14,12 @@ namespace Csf.Workspace;
 /// Two phases. First, every declaration in the file set that has a non-identity
 /// permutation (per <see cref="ParameterReorder"/>) becomes a <em>candidate</em>.
 /// Second, the SAFETY GATE walks every reference in the set: a candidate is dropped
-/// the moment any reference to it is something this pass cannot rewrite as a positional
-/// permutation — a method group, a <c>nameof</c>, an unresolved or dynamic call. Only
-/// candidates that survive the gate remain in the returned plan.
+/// the moment any reference to it is something this pass cannot rewrite — a method
+/// group used as a delegate value, a <c>nameof</c>, an unresolved or dynamic call.
+/// A resolved call site is always rewritable: a contiguous all-positional call is a
+/// positional permutation, and any other shape (mixed named+positional, omitted
+/// optionals) is rewritten by converting arguments to named form. Only candidates
+/// that survive the gate remain in the returned plan.
 /// </remarks>
 internal sealed class ReorderPlanner
 {
@@ -166,7 +169,10 @@ internal sealed class ReorderPlanner
 
     /// <summary>
     /// Inspects a node that could reference a candidate. A node that names a candidate
-    /// but is NOT a call site this pass rewrites blocks that candidate.
+    /// but is NOT a call site this pass rewrites blocks that candidate. A <em>resolved</em>
+    /// call site of any argument shape is rewritable (the rewriter converts arguments to
+    /// named form where a positional permutation would not bind correctly), so only an
+    /// UNresolved call — overload-resolution failure or dynamic dispatch — blocks.
     /// </summary>
     private void InspectReference(SyntaxNode node, SemanticModel model)
     {
@@ -174,26 +180,6 @@ internal sealed class ReorderPlanner
         {
             case InvocationExpressionSyntax invocation:
                 InspectInvocation(invocation, model);
-                break;
-            case ObjectCreationExpressionSyntax { ArgumentList: { } objectArguments } objectCreation:
-                InspectCallSiteArguments(objectCreation, objectArguments.Arguments, model);
-                break;
-            case ImplicitObjectCreationExpressionSyntax implicitCreation:
-                InspectCallSiteArguments(
-                    implicitCreation, implicitCreation.ArgumentList.Arguments, model);
-                break;
-            case ConstructorInitializerSyntax constructorInitializer:
-                InspectCallSiteArguments(
-                    constructorInitializer,
-                    constructorInitializer.ArgumentList.Arguments,
-                    model);
-                break;
-            case ElementAccessExpressionSyntax elementAccess:
-                InspectCallSiteArguments(
-                    elementAccess, elementAccess.ArgumentList.Arguments, model);
-                break;
-            case AttributeSyntax attribute:
-                InspectAttribute(attribute, model);
                 break;
             case IdentifierNameSyntax identifier:
                 InspectBareName(identifier, model);
@@ -203,80 +189,14 @@ internal sealed class ReorderPlanner
 
     private void InspectInvocation(InvocationExpressionSyntax invocation, SemanticModel model)
     {
-        // A clean resolution to a method symbol is a rewritable call site — the
-        // rewriter permutes its arguments. An unclean resolution (null symbol with
-        // candidates: overload-resolution failure, dynamic dispatch) blocks any
-        // candidate the invoked expression could name.
-        if (model.GetSymbolInfo(invocation).Symbol is not IMethodSymbol)
-        {
-            BlockIfNamesCandidate(invocation.Expression, model);
-            return;
-        }
-        InspectCallSiteArguments(invocation, invocation.ArgumentList.Arguments, model);
-    }
-
-    /// <summary>
-    /// Blocks the candidate a resolved call site targets when its argument list mixes
-    /// named and positional arguments. A mixed list is not a pure positional
-    /// permutation: a positional argument's slot still depends on the declaration's
-    /// parameter order, so reordering the declaration would break it. A fully-named
-    /// or fully-positional list is safe and left for the rewriter.
-    /// </summary>
-    private void InspectCallSiteArguments(
-        SyntaxNode callNode,
-        IEnumerable<SyntaxNode>? arguments,
-        SemanticModel model)
-    {
-        if (arguments is null || !HasMixedNamedAndPositionalArguments(arguments))
+        // A clean resolution to a method symbol is a rewritable call site. An unclean
+        // resolution (null symbol with candidates: overload-resolution failure, dynamic
+        // dispatch) blocks any candidate the invoked expression could name.
+        if (model.GetSymbolInfo(invocation).Symbol is IMethodSymbol)
         {
             return;
         }
-        if (model.GetSymbolInfo(callNode).Symbol is IMethodSymbol method)
-        {
-            BlockIfCandidate(method);
-        }
-    }
-
-    private static bool HasMixedNamedAndPositionalArguments(IEnumerable<SyntaxNode> arguments)
-    {
-        bool sawNamed = false;
-        bool sawPositional = false;
-        foreach (SyntaxNode argument in arguments)
-        {
-            if (NameColonOf(argument) is not null)
-            {
-                sawNamed = true;
-            }
-            else
-            {
-                sawPositional = true;
-            }
-        }
-        return sawNamed && sawPositional;
-    }
-
-    private static NameColonSyntax? NameColonOf(SyntaxNode argument) => argument switch
-    {
-        ArgumentSyntax a => a.NameColon,
-        AttributeArgumentSyntax a => a.NameColon,
-        _ => null,
-    };
-
-    /// <summary>
-    /// Blocks an attribute's constructor when its constructor-argument run mixes named
-    /// and positional arguments. Property-initialiser arguments (<c>Name = value</c>,
-    /// carrying <see cref="AttributeArgumentSyntax.NameEquals"/>) are not constructor
-    /// arguments and are ignored.
-    /// </summary>
-    private void InspectAttribute(AttributeSyntax attribute, SemanticModel model)
-    {
-        if (attribute.ArgumentList is not { } argumentList)
-        {
-            return;
-        }
-        IEnumerable<SyntaxNode> constructorArguments = argumentList.Arguments
-            .Where(argument => argument.NameEquals is null);
-        InspectCallSiteArguments(attribute, constructorArguments, model);
+        BlockIfNamesCandidate(invocation.Expression, model);
     }
 
     /// <summary>

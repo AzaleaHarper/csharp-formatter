@@ -58,11 +58,24 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
-    public void Leaves_Optional_Parameters_In_Original_Order()
+    public void Alphabetizes_The_Optional_Group_As_Its_Own_Block()
     {
-        // Only the required block (z, a) is permuted; the optional tail is untouched.
+        // The required group (z, a) and the optional group (q, p) are each sorted
+        // alphabetically; the optional group stays after the required group.
         string output = RunSingle("class C { void F(int z, int a, int q = 9, int p = 8) { } }");
-        Assert.Matches(@"F\(int a,\s*int z,\s*int q = 9,\s*int p = 8\)", output);
+        Assert.Matches(@"F\(int a,\s*int z,\s*int p = 8,\s*int q = 9\)", output);
+    }
+
+    [Fact]
+    public void Pins_CancellationToken_After_The_Optional_Group()
+    {
+        const string source = """
+            using System.Threading;
+            class C { void F(int z, int a, CancellationToken ct, int q = 9, int p = 8) { } }
+            """;
+        string output = RunSingle(source);
+        Assert.Matches(
+            @"F\(int a,\s*int z,\s*int p = 8,\s*int q = 9,\s*CancellationToken ct\)", output);
     }
 
     [Fact]
@@ -312,10 +325,10 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
-    public void Skips_A_Method_With_A_Mixed_Positional_And_Named_Call()
+    public void Rewrites_A_Mixed_Positional_And_Named_Call_Via_Naming()
     {
-        // A mixed call is not a pure positional permutation: the positional `1` binds
-        // by declaration position, so reordering the declaration would break it.
+        // A mixed call is always safely rewritable: the positional `1` is converted
+        // to its named form so it still binds to `z` after the reorder.
         const string source = """
             class C
             {
@@ -324,8 +337,46 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
         string output = RunSingle(source);
-        Assert.Contains("void F(int z, int a)", output);
-        Assert.Contains("F(1, a: 2)", output);
+        Assert.Contains("void F(int a, int z)", output);
+        Assert.Contains("z: 1", output);
+        Assert.Contains("a: 2", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Rewrites_A_Call_That_Omits_Optionals_Via_Naming()
+    {
+        // The optional group (q, p) is alphabetised to (p, q). The call supplies `q`
+        // but omits `p`, so a positional re-emit of `q`'s argument would bind to `p`
+        // — the argument is converted to named form so it still binds `q`.
+        const string source = """
+            class C
+            {
+                void F(int a, int q = 9, int p = 8) { }
+                void Caller() { F(1, 5); }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("void F(int a, int p = 8, int q = 9)", output);
+        Assert.Contains("q: 5", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Rewrites_A_Public_Constructor_And_Its_This_Initializer()
+    {
+        // Public members are in scope: a public constructor is reordered and its
+        // chained `: this(...)` initializer is rewritten to bind identically.
+        const string source = """
+            public class C
+            {
+                public C(int value, int count) { }
+                public C(int value) : this(value, 0) { }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("public C(int count, int value)", output);
+        Assert.Contains("this(0, value)", output);
         AssertCompiles(output);
     }
 
