@@ -57,7 +57,55 @@ internal static class CommentVisitor
     /// list ends with one). Returns <see cref="DocEmpty"/> when the gap is whitespace-only.
     /// </summary>
     public static Doc BuildBetween(SyntaxToken precedingCloseBracket)
-        => BuildFromTriviaList(precedingCloseBracket.TrailingTrivia);
+        => BuildFromTriviaList(SkipSameLineTrailingComment(precedingCloseBracket.TrailingTrivia));
+
+    /// <summary>
+    /// Builds Doc for a comment in <paramref name="token"/>'s trailing trivia ONLY when
+    /// that comment sits on the same source line as the token — i.e. it precedes the
+    /// first end-of-line trivia (<c>[InlineData("42")] // note</c>). A comment that
+    /// appears after a newline is on its own line and is left for
+    /// <see cref="BuildBetween"/>. Emits a leading space + the comment text, no line
+    /// break. Returns <see cref="DocEmpty"/> when there is no same-line comment.
+    /// </summary>
+    public static Doc BuildSameLineTrailing(SyntaxToken token)
+    {
+        foreach (var trivia in token.TrailingTrivia)
+        {
+            if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+            {
+                return DocEmpty.Instance;
+            }
+            if (IsComment(trivia))
+            {
+                return new DocConcat([new DocText(" "), new DocText(trivia.ToFullString().TrimEnd())]);
+            }
+        }
+
+        return DocEmpty.Instance;
+    }
+
+    /// <summary>
+    /// Returns the trivia that follows the first end-of-line trivia, dropping any
+    /// same-line trailing comment already emitted by <see cref="BuildSameLineTrailing"/>.
+    /// When there is no newline the whole list is same-line content and nothing is
+    /// returned; this keeps a comment from being emitted twice.
+    /// </summary>
+    private static IEnumerable<SyntaxTrivia> SkipSameLineTrailingComment(SyntaxTriviaList triviaList)
+    {
+        var seenEndOfLine = false;
+        foreach (var trivia in triviaList)
+        {
+            if (seenEndOfLine)
+            {
+                yield return trivia;
+                continue;
+            }
+            if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+            {
+                seenEndOfLine = true;
+            }
+        }
+    }
 
     /// <summary>
     /// Builds Doc for comment trivia parked in <paramref name="precedingToken"/>'s
