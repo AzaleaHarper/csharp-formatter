@@ -18,13 +18,24 @@ public class LambdaVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Single_Access_Body_Stays_Inline()
+    public void Static_Access_Body_Stays_Inline()
     {
-        // `x => x.IsActive` — a single member access is not a chain, so the whole
-        // lambda renders on one line.
+        // `x => Status.Active` — the body is a static member access (receiver `Status`
+        // is a type), so no link chops and the whole lambda renders on one line.
+        var lambdaExpressionSyntax = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression("x => Status.Active");
+        Assert.Equal(
+            "x => Status.Active",
+            _renderer.Render(LambdaVisitor.Build(lambdaExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Instance_Access_Body_Wraps()
+    {
+        // `x => x.IsActive` — the body is an instance member access (the lambda param
+        // `x` is a value), so the `.IsActive` link chops and the lambda body wraps.
         var lambdaExpressionSyntax = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression("x => x.IsActive");
         Assert.Equal(
-            "x => x.IsActive",
+            "x =>\n    x\n        .IsActive",
             _renderer.Render(LambdaVisitor.Build(lambdaExpressionSyntax)));
     }
 

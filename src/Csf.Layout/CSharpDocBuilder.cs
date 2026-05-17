@@ -63,6 +63,19 @@ public static class CSharpDocBuilder
         return SemanticRewriterPipeline.RunNewspaperOrder(model, syntacticallyRewritten);
     }
 
+    /// <summary>
+    /// Builds the <see cref="Doc"/> for a (already-rewritten) compilation unit. The
+    /// optional <paramml name="model"/> — when supplied — is bound to <paramref name="compilationUnit"/>'s
+    /// tree and lets the chain-chop layer (spec § 4.4) classify each member-access
+    /// link's receiver as a type (link stays inline) or a value (link chops). When the
+    /// model is null the chain chopper falls back to the identifier-casing heuristic.
+    /// </summary>
+    public static Doc Build(CompilationUnitSyntax compilationUnit, SemanticModel? model)
+    {
+        using var semanticScope = SemanticContext.Enter(model);
+        return Build(compilationUnit);
+    }
+
     public static Doc Build(CompilationUnitSyntax compilationUnit)
     {
         var sections = new List<Doc>();

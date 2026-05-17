@@ -67,8 +67,23 @@ public sealed class ExpressionWrappingTests
     }
 
     [Fact]
-    public void Single_Member_Access_Stays_Inline()
+    public void Single_Static_Member_Access_Stays_Inline()
     {
+        // Per-link rule: `D` is a type receiver, so the `.Value` link stays inline.
+        const string source = """
+            class C
+            {
+                int M() => D.Value;
+            }
+            """;
+        string formatted = Format(source);
+        Assert.Contains("=> D.Value;", formatted);
+    }
+
+    [Fact]
+    public void Single_Instance_Member_Access_Chops()
+    {
+        // Per-link rule: `d` is an instance receiver, so the single `.Value` link chops.
         const string source = """
             class C
             {
@@ -76,7 +91,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("=> d.Value;", formatted);
+        Assert.DoesNotContain("=> d.Value;", formatted);
+        Assert.Contains("=> d\n", formatted);
+        Assert.Contains(".Value;", formatted);
     }
 
     [Fact]
@@ -205,19 +222,21 @@ public sealed class ExpressionWrappingTests
     }
 
     [Fact]
-    public void Non_Chain_Lambda_With_Single_Access_Body_Stays_Inline()
+    public void Non_Chain_Lambda_With_Static_Access_Body_Stays_Inline()
     {
+        // The lambda body `Status.Active` is a static member access (type receiver),
+        // so no link chops and the lambda stays inline.
         const string source = """
             class C
             {
                 void M()
                 {
-                    list.Where(x => x.IsActive);
+                    list.Where(x => Status.Active);
                 }
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("x => x.IsActive", formatted);
+        Assert.Contains("x => Status.Active", formatted);
     }
 
     [Fact]
@@ -256,10 +275,11 @@ public sealed class ExpressionWrappingTests
     }
 
     [Fact]
-    public void Qualified_Type_Object_Creation_Chain_Breaks_Every_Dot()
+    public void Qualified_Type_Object_Creation_Keeps_Type_Name_Dots_Inline()
     {
-        // Plan 4 Task 24f gap 4: `new Text.StringBuilder().ToString()` counts the
-        // qualified-type dot as a chain link, so the chain breaks every `.`.
+        // Per-link rule: the dots inside the qualified TYPE name `Text.StringBuilder`
+        // are type-name dots — they never chop. Only the `.ToString()` link, whose
+        // receiver is the `new Text.StringBuilder()` value, chops.
         const string source = """
             class C
             {
@@ -271,9 +291,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("new Text\n", formatted);
-        Assert.Contains(".StringBuilder()\n", formatted);
+        Assert.Contains("new Text.StringBuilder()\n", formatted);
         Assert.Contains(".ToString();", formatted);
+        Assert.DoesNotContain("new Text\n", formatted);
     }
 
     [Fact]

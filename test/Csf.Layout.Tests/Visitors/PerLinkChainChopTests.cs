@@ -1,0 +1,261 @@
+using Csf.Layout;
+using Csf.Render;
+using Csf.Workspace;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Xunit;
+
+namespace Csf.Layout.Tests.Visitors;
+
+/// <summary>
+/// The per-link chain-chop rule (spec § 4.4, refined). Each <c>.Member</c> link is
+/// decided independently by its receiver: a link whose receiver is a value / instance
+/// chops onto its own continuation line; a link whose receiver is a type reference
+/// (a static member access) stays inline, attached to the type name.
+/// <para>
+/// These cases run end-to-end through <see cref="CSharpDocBuilder"/> with a real
+/// <see cref="SemanticModel"/> so receiver classification uses the semantic model, not
+/// the casing fallback.
+/// </para>
+/// </summary>
+public sealed class PerLinkChainChopTests
+{
+    /// <summary>
+    /// Formats <paramref name="source"/> with a semantic model bound to its rewritten
+    /// tree — the same path the CLI takes in workspace mode.
+    /// </summary>
+    private static string FormatWithModel(string source)
+    {
+        var tree = CSharpSyntaxTree.ParseText(source);
+        var root = (CompilationUnitSyntax)tree.GetRoot();
+        var rewritten = CSharpDocBuilder.Rewrite(root);
+        var model = SemanticModelProvider.ForSingleTree(rewritten.SyntaxTree);
+        return new DocRenderer().Render(CSharpDocBuilder.Build(rewritten, model));
+    }
+
+    [Fact]
+    public void Instance_Method_Call_One_Link_Chops()
+    {
+        // `orderService.Process(order)` — receiver `orderService` is a local (a value),
+        // so the single `.Process` link chops onto its own +4 continuation line.
+        const string source = """
+            class C
+            {
+                void M(OrderService orderService, Order order)
+                {
+                    var result = orderService.Process(order);
+                }
+            }
+
+            class OrderService
+            {
+                public int Process(Order order) => 0;
+            }
+
+            class Order
+            {
+            }
+            """;
+        string formatted = FormatWithModel(source);
+        // The instance receiver makes the `.Process` link chop; the wrapping RHS in
+        // turn moves below the `=`. The chain dot sits a flat +4 past the receiver.
+        Assert.Contains("orderService\n", formatted);
+        Assert.Contains(".Process(", formatted);
+        Assert.DoesNotContain("orderService.Process", formatted);
+    }
+
+    [Fact]
+    public void Instance_Property_Access_One_Link_Chops()
+    {
+        // `order.Name` — receiver `order` is a parameter (a value), so the single
+        // `.Name` link chops.
+        const string source = """
+            class C
+            {
+                string M(Order order)
+                {
+                    var name = order.Name;
+                    return name;
+                }
+            }
+
+            class Order
+            {
+                public string Name { get; set; }
+            }
+            """;
+        string formatted = FormatWithModel(source);
+        // The instance receiver makes the `.Name` link chop.
+        Assert.Contains("order\n", formatted);
+        Assert.Contains(".Name;", formatted);
+        Assert.DoesNotContain("order.Name", formatted);
+    }
+
+    [Fact]
+    public void Static_Method_Call_One_Link_Stays_Inline()
+    {
+        // `Guid.NewGuid()` — receiver `Guid` is a type, so the `.NewGuid` link stays
+        // inline. The whole declaration stays on one line.
+        const string source = """
+            using System;
+
+            class C
+            {
+                void M()
+                {
+                    var id = Guid.NewGuid();
+                }
+            }
+            """;
+        string formatted = FormatWithModel(source);
+        Assert.Contains("var id = Guid.NewGuid();", formatted);
+    }
+
+    [Fact]
+    public void Static_Property_Access_Stays_Inline()
+    {
+        // `Task.CompletedTask` — receiver `Task` is a type, so the `.CompletedTask`
+        // link stays inline.
+        const string source = """
+            using System.Threading.Tasks;
+
+            class C
+            {
+                Task M()
+                {
+                    return Task.CompletedTask;
+                }
+            }
+            """;
+        string formatted = FormatWithModel(source);
+        Assert.Contains("return Task.CompletedTask;", formatted);
+    }
+
+    [Fact]
+    public void Static_Call_Then_Instance_Call_First_Link_Inline_Second_Chops()
+    {
+        // `Guid.NewGuid().ToString()` — `.NewGuid` receiver `Guid` is a type → inline;
+        // `.ToString` receiver `Guid.NewGuid()` is a value → chops.
+        const string source = """
+            using System;
+
+            class C
+            {
+                void M()
+                {
+                    var s = Guid.NewGuid().ToString();
+                }
+            }
+            """;
+        string formatted = FormatWithModel(source);
+        // `Guid.NewGuid()` stays glued together (static link); `.ToString()` chops.
+        Assert.Contains("Guid.NewGuid()\n", formatted);
+        Assert.Contains(".ToString();", formatted);
+        Assert.DoesNotContain("Guid.NewGuid().ToString", formatted);
+    }
+
+    [Fact]
+    public void All_Instance_Chain_Chops_Every_Link()
+    {
+        // `a.B.C` — every receiver is a value, so both `.B` and `.C` chop.
+        const string source = """
+            class C
+            {
+                int M(A a)
+                {
+                    return a.B.C;
+                }
+            }
+
+            class A
+            {
+                public B B { get; set; }
+            }
+
+            class B
+            {
+                public int C { get; set; }
+            }
+            """;
+        string formatted = FormatWithModel(source);
+        Assert.Contains("return a\n", formatted);
+        Assert.Contains("            .B\n", formatted);
+        Assert.Contains("            .C;", formatted);
+    }
+
+    [Fact]
+    public void Qualified_Type_Name_In_Type_Position_Does_Not_Chop()
+    {
+        // A dotted type name in type position is a QualifiedNameSyntax, not a
+        // member-access expression — it must never chop.
+        const string source = """
+            class C
+            {
+                System.Collections.Generic.List<int> M(System.Collections.Generic.List<int> items)
+                {
+                    return items;
+                }
+            }
+            """;
+        string formatted = FormatWithModel(source);
+        Assert.Contains("System.Collections.Generic.List<int> M(", formatted);
+        Assert.DoesNotContain(".Collections\n", formatted);
+        Assert.DoesNotContain(".Generic\n", formatted);
+    }
+
+    [Fact]
+    public void Heuristic_Fallback_Lowercase_Receiver_Chops()
+    {
+        // No semantic model: the casing heuristic treats lower-case identifier
+        // `order` as a value, so `.Name` chops.
+        var memberAccess = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression("order.Name");
+        Assert.Equal(
+            "order\n    .Name",
+            new DocRenderer().Render(Csf.Layout.Visitors.MemberAccessVisitor.Build(memberAccess)));
+    }
+
+    [Fact]
+    public void Heuristic_Fallback_Uppercase_Receiver_Stays_Inline()
+    {
+        // No semantic model: the casing heuristic treats upper-case identifier
+        // `Guid` as a type, so `.NewGuid()` stays inline.
+        var invocation = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("Guid.NewGuid()");
+        Assert.Equal(
+            "Guid.NewGuid()",
+            new DocRenderer().Render(Csf.Layout.Visitors.InvocationVisitor.Build(invocation)));
+    }
+
+    [Fact]
+    public void Heuristic_Fallback_Uppercase_Then_Value_First_Inline_Second_Chops()
+    {
+        // `Guid.NewGuid().ToString()` with no model: `.NewGuid` (receiver `Guid`,
+        // upper-case → type) stays inline; `.ToString` (receiver the invocation,
+        // a value) chops.
+        var invocation = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("Guid.NewGuid().ToString()");
+        Assert.Equal(
+            "Guid.NewGuid()\n    .ToString()",
+            new DocRenderer().Render(Csf.Layout.Visitors.InvocationVisitor.Build(invocation)));
+    }
+
+    [Fact]
+    public void Console_WriteLine_Static_Call_Stays_Inline()
+    {
+        // `Console.WriteLine(x)` — `Console` is a type, the link stays inline; the
+        // argument list still chops per spec § 4.3.
+        const string source = """
+            using System;
+
+            class C
+            {
+                void M(string x)
+                {
+                    Console.WriteLine(x);
+                }
+            }
+            """;
+        string formatted = FormatWithModel(source);
+        Assert.Contains("Console.WriteLine(\n", formatted);
+        Assert.Contains("        x);", formatted);
+    }
+}
