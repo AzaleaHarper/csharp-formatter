@@ -86,7 +86,7 @@ public class PatternVisitorTests
         // is the shape Plan 3's "Add trailing comma" rewriter will produce.
         var pattern = ParsePattern("{ X: 1, }");
         Assert.Equal(
-            "\n    {\n        X: 1,\n    }",
+            "\n{\n    X: 1,\n}",
             _renderer.Render(PatternVisitor.Build(pattern)));
     }
 
@@ -97,7 +97,7 @@ public class PatternVisitorTests
         // comma → Plan 2 preserves that choice.
         var pattern = ParsePattern("{ X: 1 }");
         Assert.Equal(
-            "\n    {\n        X: 1\n    }",
+            "\n{\n    X: 1\n}",
             _renderer.Render(PatternVisitor.Build(pattern)));
     }
 
@@ -106,7 +106,7 @@ public class PatternVisitorTests
     {
         var pattern = ParsePattern("{ X: 1, Y: 2 }");
         Assert.Equal(
-            "\n    {\n        X: 1,\n        Y: 2\n    }",
+            "\n{\n    X: 1,\n    Y: 2\n}",
             _renderer.Render(PatternVisitor.Build(pattern)));
     }
 
@@ -115,7 +115,7 @@ public class PatternVisitorTests
     {
         var pattern = ParsePattern("Foo { X: 1 }");
         Assert.Equal(
-            "Foo\n    {\n        X: 1\n    }",
+            "Foo\n{\n    X: 1\n}",
             _renderer.Render(PatternVisitor.Build(pattern)));
     }
 
