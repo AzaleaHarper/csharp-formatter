@@ -145,8 +145,28 @@ public sealed class UnifiedWrappingTests
     }
 
     [Fact]
-    public void Single_Member_Access_Initializer_Stays_Inline()
+    public void Single_Static_Member_Access_Initializer_Stays_Inline()
     {
+        // Per-link rule: `Sample` is a type receiver, so the `._count` link stays
+        // inline and the whole declaration is one line.
+        const string source = """
+            class C
+            {
+                int M()
+                {
+                    var count = Sample._count;
+                    return count;
+                }
+            }
+            """;
+        string formatted = Format(source);
+        Assert.Contains("        var count = Sample._count;", formatted);
+    }
+
+    [Fact]
+    public void Single_Instance_Member_Access_Initializer_Chops()
+    {
+        // Per-link rule: `sample` is an instance receiver, so the `._count` link chops.
         const string source = """
             class C
             {
@@ -158,12 +178,16 @@ public sealed class UnifiedWrappingTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("        var count = sample._count;", formatted);
+        Assert.Contains("sample\n", formatted);
+        Assert.Contains("._count;", formatted);
+        Assert.DoesNotContain("sample._count", formatted);
     }
 
     [Fact]
-    public void Single_Link_Object_Creation_Member_Access_Stays_Inline()
+    public void Single_Link_Object_Creation_Member_Access_Chops()
     {
+        // `new Inner().Value` — the `.Value` link's receiver is the `new Inner()`
+        // value, so the link chops.
         const string source = """
             class C
             {
@@ -171,7 +195,9 @@ public sealed class UnifiedWrappingTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("=> new Inner().Value;", formatted);
+        Assert.Contains("new Inner()\n", formatted);
+        Assert.Contains(".Value;", formatted);
+        Assert.DoesNotContain("new Inner().Value", formatted);
     }
 
     [Fact]
@@ -213,8 +239,28 @@ public sealed class UnifiedWrappingTests
     }
 
     [Fact]
-    public void Lambda_With_One_Call_Chain_Body_Stays_Inline()
+    public void Lambda_With_Static_Access_Body_Stays_Inline()
     {
+        // The lambda body `Status.Active` is a static member access (type receiver),
+        // so no link chops and the lambda stays inline.
+        const string source = """
+            class C
+            {
+                void M()
+                {
+                    list.Select(item => Status.Active);
+                }
+            }
+            """;
+        string formatted = Format(source);
+        Assert.Contains("item => Status.Active", formatted);
+    }
+
+    [Fact]
+    public void Lambda_With_Instance_Call_Body_Wraps()
+    {
+        // The lambda body `item.ToString()` has an instance receiver — the
+        // `.ToString` link chops, so the lambda body wraps below the `=>`.
         const string source = """
             class C
             {
@@ -225,7 +271,8 @@ public sealed class UnifiedWrappingTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("item => item.ToString()", formatted);
+        Assert.DoesNotContain("item => item.ToString()", formatted);
+        Assert.Contains(".ToString()", formatted);
     }
 
     [Fact]

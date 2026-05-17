@@ -24,8 +24,10 @@ public class CastVisitorTests
     [Fact]
     public void Cast_Of_Member_Access_Recurses_Through_Dispatcher()
     {
-        var castExpressionSyntax = (CastExpressionSyntax)SyntaxFactory.ParseExpression("(string)x.Value");
-        Assert.Equal("(string)x.Value", _renderer.Render(CastVisitor.Build(castExpressionSyntax)));
+        // `X` is an upper-case identifier — treated as a type by the casing heuristic,
+        // so `X.Value` stays inline and the test isolates the cast dispatcher wiring.
+        var castExpressionSyntax = (CastExpressionSyntax)SyntaxFactory.ParseExpression("(string)X.Value");
+        Assert.Equal("(string)X.Value", _renderer.Render(CastVisitor.Build(castExpressionSyntax)));
     }
 
     [Fact]

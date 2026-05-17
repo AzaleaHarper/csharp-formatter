@@ -66,7 +66,15 @@ public sealed class FormatRunner
                 ? SemanticModelProvider.ForSingleTree(tree)
                 : null;
             var rewrittenRoot = CSharpDocBuilder.Rewrite(root, model, out var warnings);
-            var doc = CSharpDocBuilder.Build(rewrittenRoot);
+
+            // The chain-chop layer (spec § 4.4) classifies each member-access link's
+            // receiver as a type vs a value via a SemanticModel. The pre-format rewrites
+            // produce a fresh tree, so the rewrite-time `model` no longer maps to the
+            // rewritten nodes — build a model bound to the REWRITTEN tree for the render.
+            SemanticModel? renderModel = useWorkspace
+                ? SemanticModelProvider.ForSingleTree(rewrittenRoot.SyntaxTree)
+                : null;
+            var doc = CSharpDocBuilder.Build(rewrittenRoot, renderModel);
             var formatted = _renderer.Render(doc);
 
             // Round-trip compares the formatter's output to the REWRITTEN tree, not the
