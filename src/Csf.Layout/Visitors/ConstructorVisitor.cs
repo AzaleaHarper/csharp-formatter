@@ -41,14 +41,15 @@ internal static class ConstructorVisitor
             return DocEmpty.Instance;
         }
         // Spec § 4.5: `: base(...)` / `: this(...)` on its own line indented +1 from
-        // the constructor header. The argument list itself is preserved as written via
-        // NormalizeWhitespace until Task 17 introduces ArgumentListVisitor.
+        // the constructor header. Plan 4 Task 24f gap 3: the initializer's argument
+        // list chops exactly like any other argument list (each argument on its own
+        // line at +1), via the shared ArgumentListVisitor.
         var keyword = initializer.ThisOrBaseKeyword.ValueText;
-        var argumentList = initializer.ArgumentList.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
         return new DocIndent(1, new DocConcat(
             [
                 new DocLine(LineMode.Hard),
-                new DocText($": {keyword}{argumentList}"),
+                new DocText($": {keyword}"),
+                ArgumentListVisitor.Build(initializer.ArgumentList),
             ]));
     }
 

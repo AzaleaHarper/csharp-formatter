@@ -1,4 +1,4 @@
-// Copyright 2026 Example.
+﻿// Copyright 2026 Example.
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -28,9 +28,13 @@ public sealed class KitchenSink<TValue, TError>
 
     private readonly int _count;
     private readonly TValue _value;
+
     public KitchenSink(
         TValue value)
-        : this(value, 0) { }
+        : this(
+            value,
+            0) { }
+
     public KitchenSink(
         TValue value,
         int count)
@@ -40,7 +44,9 @@ public sealed class KitchenSink<TValue, TError>
     }
 
     public event EventHandler? Updated;
+
     public Guid Id { get; init; }
+
     public async Task<int> ComputeAsync(
         int x,
         int y,
@@ -56,8 +62,11 @@ public sealed class KitchenSink<TValue, TError>
         {
             return 0;
         }
+
         var sum
-            = x + y;
+            = x
+            + y;
+
         var labels
             = new[]
             {
@@ -65,20 +74,25 @@ public sealed class KitchenSink<TValue, TError>
                 "b",
                 "c",
             };
+
         var span
             = labels[1..^1];
+
         var range
             = 0..sum;
+
         var checkedValue
             = checked(x + y);
+
         var greeting
             = $"hello {x}, {y:N2}";
-        var lambda
-            = (int a, int b) => a + b;
+
+        var lambda = (int a, int b) => a + b;
         var tuple
             = (
                 X: x,
                 Y: y);
+
         var category
             = sum switch
             {
@@ -89,8 +103,10 @@ public sealed class KitchenSink<TValue, TError>
                 _ =>
                     "large",
             };
+
         var matched
-            = sum is > 0 and < 100;
+            = sum is > 0
+            and < 100;
 
         foreach (var label in labels)
         {
@@ -132,20 +148,19 @@ public sealed class KitchenSink<TValue, TError>
     }
 
     public void Dispose() { }
+
     public bool Equals(
         KitchenSink<TValue, TError>? other)
     {
-        return
-            other is not null
-          && _count == other._count;
+        return other is not null
+             && _count == other._count;
     }
 
     public override bool Equals(
         object? obj)
     {
-        return
-            obj is KitchenSink<TValue, TError> other
-          && Equals(
+        return obj is KitchenSink<TValue, TError> other
+             && Equals(
             other);
     }
 
@@ -157,6 +172,7 @@ public sealed class KitchenSink<TValue, TError>
     public delegate Task<int> AsyncCallback(
         int x,
         CancellationToken cancellationToken);
+
     private sealed class InnerHelper
     {
         public int Value { get; init; }
@@ -165,6 +181,7 @@ public sealed class KitchenSink<TValue, TError>
     public sealed record Snapshot(
         int Count,
         Guid Id);
+
     public enum Status : byte
     {
         None,

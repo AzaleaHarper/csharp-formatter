@@ -17,17 +17,19 @@ public class PatternVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Binary_And_Pattern_Renders_Inline_With_Spaces()
+    public void Binary_And_Pattern_Wraps_Combinator_To_Continuation_Line()
     {
+        // Plan 4 Task 24f gap 7: an `and` / `or` combinator wraps like a binary
+        // operator — the combinator leads a continuation line.
         var pattern = ParsePattern("> 0 and < 10");
-        Assert.Equal("> 0 and < 10", _renderer.Render(PatternVisitor.Build(pattern)));
+        Assert.Equal("> 0\nand < 10", _renderer.Render(PatternVisitor.Build(pattern)));
     }
 
     [Fact]
-    public void Binary_Or_Pattern_Renders_Inline_With_Spaces()
+    public void Binary_Or_Pattern_Wraps_Combinator_To_Continuation_Line()
     {
         var pattern = ParsePattern("1 or 2");
-        Assert.Equal("1 or 2", _renderer.Render(PatternVisitor.Build(pattern)));
+        Assert.Equal("1\nor 2", _renderer.Render(PatternVisitor.Build(pattern)));
     }
 
     [Fact]

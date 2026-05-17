@@ -31,7 +31,8 @@ public sealed class GlobalStatementVisitorTests
             total++;
             """;
         string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Equal("int total\n    = 0;\ntotal++;\n", formatted);
+        // Plan 4 Task 24f gap 2: the multi-line declaration earns a trailing blank.
+        Assert.Equal("int total\n    = 0;\n\ntotal++;\n", formatted);
     }
 
     [Fact]

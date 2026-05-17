@@ -48,6 +48,19 @@ internal static class ExpressionVisitor
         _ => Build(expression),
     };
 
+    /// <summary>
+    /// Builds Doc IR for a body-level expression whose keyword (<c>=&gt; </c>,
+    /// <c>= </c>, <c>return </c>) is emitted INLINE before it. Plan 4 Task 24f gap 1:
+    /// a binary expression keeps its first operand on the keyword's line and wraps only
+    /// the 2nd-and-later operators below. Every other kind routes through
+    /// <see cref="Build"/> unchanged — it already renders inline-first.
+    /// </summary>
+    public static Doc BuildBodyLevelInline(ExpressionSyntax expression, int keywordTextLength) => expression switch
+    {
+        BinaryExpressionSyntax binary => BinaryExpressionVisitor.BuildBodyLevelInline(binary, keywordTextLength),
+        _ => Build(expression),
+    };
+
     public static Doc Build(ExpressionSyntax expression) => expression switch
     {
         ArrayCreationExpressionSyntax arrayCreation => ArrayCreationVisitor.Build(arrayCreation),

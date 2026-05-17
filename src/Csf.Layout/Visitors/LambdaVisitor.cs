@@ -54,6 +54,15 @@ internal static class LambdaVisitor
         return BuildExpressionBodied(headerText, expression);
     }
 
+    /// <summary>
+    /// True when <paramref name="lambda"/> renders fully on a single line — its body
+    /// holds no 2+-link chain and is not a switch expression. Plan 4 Task 24f gap 6:
+    /// an argument list whose only argument is such a lambda stays inline rather than
+    /// chopping.
+    /// </summary>
+    public static bool IsInlineLambda(LambdaExpressionSyntax lambda)
+        => lambda.Body is ExpressionSyntax expression && BodyStaysInline(expression);
+
     private static bool BodyStaysInline(ExpressionSyntax body) => body switch
     {
         InvocationExpressionSyntax invocation => !InvocationVisitor.IsBreakingChain(invocation),

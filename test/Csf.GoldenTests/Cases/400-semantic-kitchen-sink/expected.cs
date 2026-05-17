@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -8,19 +8,20 @@ public class SemanticKitchenSink
         = """this is a deliberately very long banner string that comfortably exceeds eighty columns""";
 
     public int Value { get; set; }
+
     public int Add(
         int a,
         int b)
     {
-        return
-            a
-          + b;
+        return a
+             + b;
     }
 
     public string Build()
     {
         var stringBuilder
             = new System.Text.StringBuilder();
+
         stringBuilder.Append(
             """a""");
 
@@ -31,6 +32,7 @@ public class SemanticKitchenSink
     {
         var items
             = new System.Collections.Generic.List<int>();
+
         System.Collections.Generic.IEnumerable<int> view
             = items;
 
@@ -73,6 +75,7 @@ public class SemanticKitchenSink
         {
             return;
         }
+
         Add(
             1,
             2);
@@ -84,10 +87,8 @@ public class SemanticKitchenSink
         IEnumerable<int> xs)
     {
         return xs
-           .Where(
-            x => x > 0)
-           .Select(
-            x => x * 2);
+           .Where(x => x > 0)
+           .Select(x => x * 2);
     }
 
     public int Rank(
@@ -113,6 +114,7 @@ public class SemanticKitchenSink
     {
         var stringBuilder
             = new System.Text.StringBuilder();
+
         stringBuilder.Append(
             """t""");
     }

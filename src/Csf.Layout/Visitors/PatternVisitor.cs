@@ -46,12 +46,15 @@ internal static class PatternVisitor
     };
 
     private static DocConcat BuildBinary(BinaryPatternSyntax binary)
-        // `Left or Right` / `Left and Right` — single space around the operator,
-        // recurse into each side so nested combinators chop independently.
+        // Plan 4 Task 24f gap 7: a pattern combinator (`and` / `or`) wraps like a
+        // binary operator — the left pattern stays on the line, the combinator leads
+        // a continuation line at the surrounding indent. Recurse into each side so
+        // nested combinators chop independently.
         => new DocConcat(
             [
                 Build(binary.Left),
-                new DocText($" {binary.OperatorToken.Text} "),
+                new DocLine(LineMode.Hard),
+                new DocText($"{binary.OperatorToken.Text} "),
                 Build(binary.Right),
             ]);
 
