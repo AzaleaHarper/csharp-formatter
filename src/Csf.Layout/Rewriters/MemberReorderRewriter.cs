@@ -8,13 +8,25 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Reorders type members into the spec § 4.7 kind groups (const fields,
-/// static-readonly fields, instance fields, constructors, finalizer, events,
-/// properties, indexers, methods, operators, conversion operators, nested
-/// types), alphabetical within each group; constructors by ascending arity.
-/// The newspaper rule (§ 4.7 step 3) needs a SemanticModel and is deferred to
-/// Plan 4. A type whose field/property initializer references a sibling member
-/// is left untouched — reordering could change initialiser evaluation order.
+/// Reorders type members into the spec § 4.7 "newspaper" kind groups, in order:
+/// <list type="number">
+///   <item>constants (<c>const</c> fields)</item>
+///   <item>static fields (every <c>static</c> field, readonly or not)</item>
+///   <item>instance fields</item>
+///   <item>constructors — including a static constructor — by ascending arity</item>
+///   <item>properties and indexers</item>
+///   <item>events</item>
+///   <item>methods — finalizers, operators and conversion operators sit here too</item>
+///   <item>nested types</item>
+/// </list>
+/// Members are alphabetical within each group; constructors sub-sort by ascending
+/// arity. The newspaper rule (§ 4.7 step 3) that interleaves private helpers
+/// behind their callers needs a <see cref="SemanticModel"/> and lives in
+/// <see cref="Semantic.NewspaperOrderRewriter"/>, which refines the methods group
+/// after this pass. A type whose field/property initializer references a sibling
+/// member is left untouched — reordering could change initialiser evaluation
+/// order (static and instance field-initializer order is semantically
+/// significant). Enum members are a positional contract and are never visited.
 /// </summary>
 public sealed class MemberReorderRewriter : CSharpSyntaxRewriter
 {
@@ -48,21 +60,22 @@ public sealed class MemberReorderRewriter : CSharpSyntaxRewriter
             ? constructor.ParameterList.Parameters.Count
             : 0;
 
+    // The eight § 4.7 newspaper kind groups: constants, static fields, instance
+    // fields, constructors, properties/indexers, events, methods, nested types.
     private static int GroupOf(MemberDeclarationSyntax member) => member switch
     {
         FieldDeclarationSyntax field when HasModifier(field, SyntaxKind.ConstKeyword) => 1,
-        FieldDeclarationSyntax field when IsStaticReadonly(field) => 2,
+        FieldDeclarationSyntax field when HasModifier(field, SyntaxKind.StaticKeyword) => 2,
         FieldDeclarationSyntax => 3,
         ConstructorDeclarationSyntax => 4,
-        DestructorDeclarationSyntax => 5,
+        PropertyDeclarationSyntax or IndexerDeclarationSyntax => 5,
         EventDeclarationSyntax or EventFieldDeclarationSyntax => 6,
-        PropertyDeclarationSyntax => 7,
-        IndexerDeclarationSyntax => 8,
-        MethodDeclarationSyntax => 9,
-        OperatorDeclarationSyntax => 10,
-        ConversionOperatorDeclarationSyntax => 11,
-        BaseTypeDeclarationSyntax or DelegateDeclarationSyntax => 12,
-        _ => 13,
+        MethodDeclarationSyntax
+            or DestructorDeclarationSyntax
+            or OperatorDeclarationSyntax
+            or ConversionOperatorDeclarationSyntax => 7,
+        BaseTypeDeclarationSyntax or DelegateDeclarationSyntax => 8,
+        _ => 9,
     };
 
     private static bool HasCrossReferencingInitializer(SyntaxList<MemberDeclarationSyntax> members)
@@ -85,9 +98,6 @@ public sealed class MemberReorderRewriter : CSharpSyntaxRewriter
         PropertyDeclarationSyntax { Initializer: not null } property => [property.Initializer.Value],
         _ => [],
     };
-
-    private static bool IsStaticReadonly(FieldDeclarationSyntax field)
-        => HasModifier(field, SyntaxKind.StaticKeyword) && HasModifier(field, SyntaxKind.ReadOnlyKeyword);
 
     private static IEnumerable<string> MemberNames(MemberDeclarationSyntax member) => member switch
     {

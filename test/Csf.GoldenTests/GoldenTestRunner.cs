@@ -11,9 +11,10 @@ namespace Csf.GoldenTests;
 /// who notices a formatter discrepancy and creates a folder.
 /// </summary>
 /// <remarks>
-/// The whole-set parameter-reorder pre-pass (<see cref="WholeSetParameterReorder"/>) runs
-/// over the single case file before the per-file pipeline — the same wiring the CLI uses
-/// in workspace mode — so a case can exercise parameter / argument reordering.
+/// The whole-set pre-passes — parameter reorder (<see cref="WholeSetParameterReorder"/>)
+/// then member reorder (<see cref="WholeSetMemberReorder"/>) — run over the single case
+/// file before the per-file pipeline — the same wiring the CLI uses in workspace mode —
+/// so a case can exercise parameter / argument reordering and § 4.7 member ordering.
 /// </remarks>
 public class GoldenTestRunner
 {
@@ -74,14 +75,23 @@ public class GoldenTestRunner
         }
     }
 
-    // Runs the whole-set parameter-reorder pre-pass over the single case file and
-    // returns its rewritten text, or null when the pre-pass left the file unchanged.
+    // Runs the whole-set pre-passes — parameter reorder then member reorder — over the
+    // single case file, returning the rewritten text, or null when neither changed it.
     private static string? RunReorderPrePass(string path)
     {
         string source = File.ReadAllText(path);
-        var input = new[] { new WholeSetParameterReorder.FileText(path, source) };
-        WholeSetParameterReorder.FileText rewritten = WholeSetParameterReorder.Run(input)[0];
-        return rewritten.Changed ? rewritten.Source : null;
+
+        var paramInput = new[] { new WholeSetParameterReorder.FileText(path, source) };
+        WholeSetParameterReorder.FileText afterParams =
+            WholeSetParameterReorder.Run(paramInput)[0];
+
+        var memberInput = new[]
+        {
+            new WholeSetMemberReorder.FileText(path, afterParams.Source),
+        };
+        WholeSetMemberReorder.FileText afterMembers = WholeSetMemberReorder.Run(memberInput)[0];
+
+        return afterMembers.Source != source ? afterMembers.Source : null;
     }
 
     private static string StripBom(string s)
