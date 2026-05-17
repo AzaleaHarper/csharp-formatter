@@ -248,6 +248,22 @@ public sealed class NewspaperOrderRewriter
         var calleesOf = new Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>(
             SymbolEqualityComparer.Default);
 
+        // The simple names of the private sibling helpers. An invocation can only
+        // resolve to one of them when its invoked name is in this set — pre-filtering
+        // on that cheap string check skips the costly per-invocation GetSymbolInfo
+        // (which binds the whole call, doing overload resolution) for every call to
+        // anything other than a private sibling.
+        var privateNames = new HashSet<string>(
+            StringComparer.Ordinal);
+
+        foreach (IMethodSymbol privateSymbol in privateBySymbol.Keys)
+        {
+            privateNames
+                .Add(
+                    privateSymbol
+                    .Name);
+        }
+
         foreach (MethodDeclarationSyntax method in methods)
         {
             if (SymbolOf(
@@ -258,7 +274,8 @@ public sealed class NewspaperOrderRewriter
 
             calleesOf[methodSymbol] = DirectPrivateCallees(
                 method,
-                privateBySymbol);
+                privateBySymbol,
+                privateNames);
         }
 
         return calleesOf;
@@ -270,7 +287,8 @@ public sealed class NewspaperOrderRewriter
     /// </summary>
     private List<IMethodSymbol> DirectPrivateCallees(
         MethodDeclarationSyntax method,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
+        HashSet<string> privateNames)
     {
         var callees = new List<IMethodSymbol>();
 
@@ -279,6 +297,13 @@ public sealed class NewspaperOrderRewriter
 
         foreach (InvocationExpressionSyntax invocation in method.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
+            if (!InvokedNameCouldBePrivate(
+                invocation,
+                privateNames))
+            {
+                continue;
+            }
+
             if (_model
                     .GetSymbolInfo(
                         invocation)
@@ -302,6 +327,50 @@ public sealed class NewspaperOrderRewriter
 
         return callees;
     }
+
+    /// <summary>
+    /// True when the invoked simple name <em>could</em> be one of the private
+    /// sibling helpers — the cheap syntactic pre-check that gates the semantic
+    /// <c>GetSymbolInfo</c>. A private sibling is invoked either bare (<c>Foo()</c>)
+    /// or <c>this</c>-qualified (<c>this.Foo()</c>); any other receiver shape cannot
+    /// name a private instance helper of this type.
+    /// </summary>
+    private static bool InvokedNameCouldBePrivate(
+        InvocationExpressionSyntax invocation,
+        HashSet<string> privateNames)
+    {
+        var simpleName = InvokedSimpleName(
+            invocation
+                .Expression);
+
+        return simpleName is not null && privateNames.Contains(simpleName);
+    }
+
+    /// <summary>
+    /// The simple (unqualified) method name an invocation expression names when it
+    /// could resolve to a private instance helper of the containing type — a bare
+    /// call (<c>Foo()</c> / <c>Foo&lt;T&gt;()</c>) or a <c>this</c>-qualified call
+    /// (<c>this.Foo()</c>). Returns <see langword="null"/> for any other receiver
+    /// shape, which cannot name a private sibling.
+    /// </summary>
+    private static string? InvokedSimpleName(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            SimpleNameSyntax simpleName =>
+                simpleName
+                    .Identifier
+                    .ValueText,
+            MemberAccessExpressionSyntax
+            {
+                Expression: ThisExpressionSyntax,
+                Name: SimpleNameSyntax memberName
+            } =>
+                memberName
+                    .Identifier
+                    .ValueText,
+            _ => null,
+        };
 
     /// <summary>
     /// Mirrors <c>MemberReorderRewriter.HasCrossReferencingInitializer</c>: true
@@ -335,24 +404,29 @@ public sealed class NewspaperOrderRewriter
 
     private static bool ImplementsAnInterfaceMember(
         IMethodSymbol method)
-        => method
-            .ContainingType
-            .AllInterfaces
-            .SelectMany(
-                interfaceType =>
-                interfaceType
-                    .GetMembers()
-                    .OfType<IMethodSymbol>())
-            .Any(
-                interfaceMethod =>
-                SymbolEqualityComparer
-                    .Default
-                    .Equals(
-                        method
-                        .ContainingType
-                        .FindImplementationForInterfaceMember(
-                            interfaceMethod),
-                        method));
+    {
+        var iNamedTypeSymbol
+            = method
+                .ContainingType;
+
+        foreach (INamedTypeSymbol interfaceType in iNamedTypeSymbol.AllInterfaces)
+        {
+            // Only an interface member of the SAME NAME can be implicitly
+            // implemented by this method — pre-filtering on the cheap name check
+            // avoids the costly FindImplementationForInterfaceMember call for the
+            // overwhelming majority of interface members.
+            foreach (ISymbol interfaceMember in interfaceType.GetMembers(method.Name))
+            {
+                if (interfaceMember is IMethodSymbol interfaceMethod
+                    && SymbolEqualityComparer.Default.Equals(iNamedTypeSymbol.FindImplementationForInterfaceMember(interfaceMethod), method))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     private Dictionary<IMethodSymbol, MethodDeclarationSyntax> IndexBySymbol(
         List<MethodDeclarationSyntax> methods)

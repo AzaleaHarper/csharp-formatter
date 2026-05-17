@@ -60,32 +60,51 @@ public sealed class RenameLocalsRewriter
         BlockSyntax body,
         IReadOnlyDictionary<ILocalSymbol, string> renames)
     {
-        var declaratorTokens
-            = body
-                .DescendantNodes(descendIntoChildren: node => node is not LocalFunctionStatementSyntax)
-                .OfType<VariableDeclaratorSyntax>()
-                .Select(
-                    declarator =>
-                    declarator
-                        .Identifier);
+        // A token can only bind to a renamed local if its TEXT equals that local's
+        // current name. Pre-filtering on this cheap string check avoids the costly
+        // per-token GetSymbolInfo / GetDeclaredSymbol query for the overwhelming
+        // majority of identifiers in a body (which name something else entirely).
+        var renameableNames = new HashSet<string>(
+            StringComparer.Ordinal);
 
-        var referenceTokens
-            = body
-                .DescendantNodes()
-                .OfType<IdentifierNameSyntax>()
-                .Select(
-                    identifier =>
-                    identifier
-                        .Identifier);
+        foreach (ILocalSymbol localSymbol in renames.Keys)
+        {
+            renameableNames
+                .Add(
+                    localSymbol
+                    .Name);
+        }
 
         var tokenToNewName = new Dictionary<SyntaxToken, string>();
 
-        foreach (SyntaxToken token in declaratorTokens.Concat(referenceTokens))
+        // Declarators: a nested local function's own declarators belong to its
+        // scope, so the walk does not descend into local functions for these.
+        foreach (SyntaxNode node in body.DescendantNodes(descendIntoChildren: node => node is not LocalFunctionStatementSyntax))
         {
-            CollectRename(
-                renames,
-                token,
-                tokenToNewName);
+            if (node is VariableDeclaratorSyntax declarator
+                && renameableNames.Contains(declarator.Identifier.ValueText))
+            {
+                CollectRename(
+                    renames,
+                    declarator
+                        .Identifier,
+                    tokenToNewName);
+            }
+        }
+
+        // References: a reference inside a nested local function CAN bind to an
+        // outer local that is being renamed, so this walk descends everywhere.
+        foreach (SyntaxNode node in body.DescendantNodes())
+        {
+            if (node is IdentifierNameSyntax identifierName
+                && renameableNames.Contains(identifierName.Identifier.ValueText))
+            {
+                CollectRename(
+                    renames,
+                    identifierName
+                        .Identifier,
+                    tokenToNewName);
+            }
         }
 
         return body
