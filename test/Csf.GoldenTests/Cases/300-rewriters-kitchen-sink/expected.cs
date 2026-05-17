@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using static System.Math;
 using Aliased = System.Object;
@@ -16,6 +16,7 @@ public class Service
 
     public int A { get; set; }
     public int Z { get; set; }
+
     private void Run()
     {
         void Helper() { }

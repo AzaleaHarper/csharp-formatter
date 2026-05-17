@@ -1,4 +1,4 @@
-public class C
+﻿public class C
 {
     public void M()
     {
@@ -9,6 +9,7 @@ public class C
         {
             return;
         }
+
         A();
     }
 }

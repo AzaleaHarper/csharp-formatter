@@ -89,12 +89,13 @@ internal static class FieldVisitor
         {
             return null;
         }
-        // Plan 4 / Task 24c: a field declaration with an initializer ALWAYS wraps the
-        // `=` onto its own indented continuation line.
-        var equalsClause = EqualsClauseDoc.BuildWrapped(
+        // Plan 4 / Task 24c: a field declaration with an initializer wraps the `=`
+        // onto its own indented continuation line — except a lambda initializer
+        // (Plan 4 Task 24f gap 5), which stays inline.
+        var equalsClause = EqualsClauseDoc.BuildClause(
             new DocText(HeaderText(field, declarator)),
             "=",
-            ExpressionVisitor.Build(declarator.Initializer.Value));
+            declarator.Initializer.Value);
         return new DocConcat(
             [
                 equalsClause,

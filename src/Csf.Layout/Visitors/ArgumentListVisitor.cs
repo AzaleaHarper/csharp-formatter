@@ -35,8 +35,29 @@ internal static class ArgumentListVisitor
         {
             return new DocText("()");
         }
+        if (IsSingleInlineLambdaArgument(argumentList))
+        {
+            return BuildInlineSingleArgument(argumentList.Arguments[0]);
+        }
         return BuildChopped(argumentList.Arguments.Select(RenderArgument).ToList());
     }
+
+    /// <summary>
+    /// True when the list holds exactly one argument and that argument is a simple
+    /// (non-chain-bodied) lambda. Plan 4 Task 24f gap 6: such a list renders inline —
+    /// <c>.Where(item =&gt; item &gt; 0)</c> on one line — rather than chopping.
+    /// </summary>
+    private static bool IsSingleInlineLambdaArgument(ArgumentListSyntax argumentList)
+        => argumentList.Arguments is [{ Expression: LambdaExpressionSyntax lambda }]
+            && LambdaVisitor.IsInlineLambda(lambda);
+
+    private static DocConcat BuildInlineSingleArgument(ArgumentSyntax argument)
+        => new DocConcat(
+            [
+                new DocText("("),
+                RenderArgument(argument),
+                new DocText(")"),
+            ]);
 
     public static Doc Build(AttributeArgumentListSyntax argumentList)
     {

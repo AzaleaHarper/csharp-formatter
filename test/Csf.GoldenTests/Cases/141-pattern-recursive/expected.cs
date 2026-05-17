@@ -1,4 +1,4 @@
-public class C
+﻿public class C
 {
     public void M(
         object request)
@@ -11,6 +11,7 @@ public class C
         {
             return;
         }
+
         Process();
     }
 

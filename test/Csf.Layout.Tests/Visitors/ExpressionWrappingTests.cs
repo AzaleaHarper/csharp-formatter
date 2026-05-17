@@ -17,8 +17,10 @@ public sealed class ExpressionWrappingTests
         => new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
 
     [Fact]
-    public void Binary_Expression_Always_Wraps_One_Operand_Per_Line()
+    public void Binary_Expression_Keeps_First_Operand_On_Return_Line()
     {
+        // Plan 4 Task 24f gap 1: the first operand stays on the `return` line; only
+        // the 2nd-and-later operators wrap below.
         const string source = """
             class C
             {
@@ -29,15 +31,15 @@ public sealed class ExpressionWrappingTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("return\n", formatted);
-        Assert.Contains("            x\n", formatted);
-        Assert.Contains("          + y\n", formatted);
-        Assert.Contains("          + z;", formatted);
+        Assert.Contains("        return x\n", formatted);
+        Assert.Contains("             + y\n", formatted);
+        Assert.Contains("             + z;", formatted);
     }
 
     [Fact]
-    public void Binary_Expression_In_Expression_Body_Wraps()
+    public void Binary_Expression_In_Expression_Body_Keeps_First_Operand_Inline()
     {
+        // Plan 4 Task 24f gap 1: the first operand stays on the `=>` line.
         const string source = """
             class C
             {
@@ -45,9 +47,8 @@ public sealed class ExpressionWrappingTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("=>\n", formatted);
-        Assert.Contains("            x\n", formatted);
-        Assert.Contains("          + y;", formatted);
+        Assert.Contains("=> x\n", formatted);
+        Assert.Contains("         + y;", formatted);
     }
 
     [Fact]
@@ -166,8 +167,9 @@ public sealed class ExpressionWrappingTests
     }
 
     [Fact]
-    public void Return_Of_Multiline_Expression_Puts_Return_Alone()
+    public void Return_Of_Binary_Expression_Keeps_First_Operand_Inline()
     {
+        // Plan 4 Task 24f gap 1: `return x` on one line, `+ y` wrapped below.
         const string source = """
             class C
             {
@@ -178,9 +180,65 @@ public sealed class ExpressionWrappingTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("        return\n", formatted);
-        Assert.Contains("            x\n", formatted);
-        Assert.Contains("          + y;", formatted);
+        Assert.Contains("        return x\n", formatted);
+        Assert.Contains("             + y;", formatted);
+    }
+
+    [Fact]
+    public void Qualified_Type_Object_Creation_Chain_Breaks_Every_Dot()
+    {
+        // Plan 4 Task 24f gap 4: `new Text.StringBuilder().ToString()` counts the
+        // qualified-type dot as a chain link, so the chain breaks every `.`.
+        const string source = """
+            class C
+            {
+                string M()
+                {
+                    var s = new Text.StringBuilder().ToString();
+                    return s;
+                }
+            }
+            """;
+        string formatted = Format(source);
+        Assert.Contains("new Text\n", formatted);
+        Assert.Contains(".StringBuilder()\n", formatted);
+        Assert.Contains(".ToString();", formatted);
+    }
+
+    [Fact]
+    public void Lambda_Initialized_Declaration_Does_Not_Wrap_Equals()
+    {
+        // Plan 4 Task 24f gap 5: a lambda initializer keeps the whole declaration on
+        // one line — the `=` does not wrap.
+        const string source = """
+            class C
+            {
+                void M()
+                {
+                    System.Func<int, int> f = x => x + 1;
+                }
+            }
+            """;
+        string formatted = Format(source);
+        Assert.Contains("System.Func<int, int> f = x => x + 1;", formatted);
+    }
+
+    [Fact]
+    public void Simple_Lambda_Argument_Keeps_Call_Inline()
+    {
+        // Plan 4 Task 24f gap 6: a call whose only argument is a simple (non-chain)
+        // lambda does not chop its argument list.
+        const string source = """
+            class C
+            {
+                void M(System.Collections.Generic.List<int> items)
+                {
+                    var r = items.Where(item => item > 0).ToList();
+                }
+            }
+            """;
+        string formatted = Format(source);
+        Assert.Contains(".Where(item => item > 0)", formatted);
     }
 
     [Fact]
