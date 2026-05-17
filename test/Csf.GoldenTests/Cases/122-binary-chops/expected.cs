@@ -5,8 +5,9 @@ public class C
         int secondReallyLongOperand,
         int thirdReallyLongOperand)
     {
-        return firstReallyLongOperand
-            + secondReallyLongOperand
-            + thirdReallyLongOperand;
+        return
+            firstReallyLongOperand
+          + secondReallyLongOperand
+          + thirdReallyLongOperand;
     }
 }

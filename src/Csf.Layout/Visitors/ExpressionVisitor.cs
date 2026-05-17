@@ -36,6 +36,18 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ExpressionVisitor
 {
+    /// <summary>
+    /// Builds Doc IR for an expression that is the WHOLE expression of a statement or
+    /// body — a <c>return</c> operand, an expression body, etc. Plan 4 Task 24b rule 1:
+    /// a binary expression in this position always wraps (operator at line start). Every
+    /// other kind routes through <see cref="Build"/> unchanged.
+    /// </summary>
+    public static Doc BuildBodyLevel(ExpressionSyntax expression) => expression switch
+    {
+        BinaryExpressionSyntax binary => BinaryExpressionVisitor.Build(binary),
+        _ => Build(expression),
+    };
+
     public static Doc Build(ExpressionSyntax expression) => expression switch
     {
         ArrayCreationExpressionSyntax arrayCreation => ArrayCreationVisitor.Build(arrayCreation),
@@ -43,7 +55,7 @@ internal static class ExpressionVisitor
         AwaitExpressionSyntax @await => AwaitVisitor.Build(@await),
         BaseExpressionSyntax @base => BaseExpressionVisitor.Build(@base),
         BaseObjectCreationExpressionSyntax creation => ObjectCreationVisitor.Build(creation),
-        BinaryExpressionSyntax binary => BinaryExpressionVisitor.Build(binary),
+        BinaryExpressionSyntax binary => BinaryExpressionVisitor.BuildInline(binary),
         CastExpressionSyntax cast => CastVisitor.Build(cast),
         CheckedExpressionSyntax @checked => CheckedExpressionVisitor.Build(@checked),
         CollectionExpressionSyntax collection => CollectionExpressionVisitor.Build(collection),

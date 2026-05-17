@@ -52,6 +52,15 @@ internal static class InvocationVisitor
         return BuildSimple(invocation);
     }
 
+    /// <summary>
+    /// True when <paramref name="invocation"/> is a member-access/call chain of 2 or
+    /// more linked calls — the shape that <see cref="Build"/> renders broken (one
+    /// <c>.Method()</c> segment per line). Plan 4 Task 24b rule 3 uses this to decide
+    /// whether a lambda body must wrap.
+    /// </summary>
+    public static bool IsBreakingChain(InvocationExpressionSyntax invocation)
+        => TryFlattenChain(invocation) is not null;
+
     private static DocConcat BuildChain(ChainLayout chainLayout)
     {
         // Receiver on its own line; every subsequent segment hard-breaks and

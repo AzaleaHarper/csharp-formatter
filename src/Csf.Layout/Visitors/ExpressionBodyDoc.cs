@@ -15,21 +15,28 @@ internal static class ExpressionBodyDoc
         => new DocIndent(1, new DocConcat(
             [
                 new DocLine(LineMode.Hard),
-                new DocText("=> "),
+                new DocText(ArrowText(expressionBody.Expression)),
                 BuildExpression(expressionBody.Expression),
                 new DocText(";"),
             ]));
+
+    private static string ArrowText(ExpressionSyntax expression)
+        // Plan 4 Task 24b rule 1: a binary body wraps below `=>` — the binary's
+        // wrapping form supplies its own leading line break, so `=>` has no trailing
+        // space.
+        => expression is BinaryExpressionSyntax ? "=>" : "=> ";
 
     private static Doc BuildExpression(ExpressionSyntax expression)
     {
         // A switch expression carries its own multi-line, comment-preserving layout
         // (every arm on its own line). Routing it through ExpressionVisitor keeps
         // those arms — and any comment trivia on them — instead of flattening to a
-        // trivia-stripped single line. Other expression kinds keep the flat
-        // NormalizeWhitespace rendering to avoid churning existing goldens.
-        if (expression is SwitchExpressionSyntax)
+        // trivia-stripped single line. A binary expression wraps per rule 1. Other
+        // expression kinds keep the flat NormalizeWhitespace rendering to avoid
+        // churning existing goldens.
+        if (expression is SwitchExpressionSyntax or BinaryExpressionSyntax)
         {
-            return ExpressionVisitor.Build(expression);
+            return ExpressionVisitor.BuildBodyLevel(expression);
         }
         return new DocText(expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
     }

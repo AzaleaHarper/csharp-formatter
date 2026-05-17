@@ -62,14 +62,20 @@ internal static class MethodBodyDoc
         // block-bodied method's statements would live). The DocLine has to live INSIDE
         // the DocIndent so the hard line picks up the +1 indent; otherwise it would
         // emit at the method-header's own level.
+        // Plan 4 Task 24b rule 1: when the body is a binary expression it wraps below
+        // `=>`; the binary's wrapping form supplies its own leading line break, so
+        // `=>` carries no trailing space.
         => new DocConcat(
             [
                 new DocIndent(1, new DocConcat(
                     [
                         new DocLine(LineMode.Hard),
-                        new DocText("=> "),
-                        ExpressionVisitor.Build(expressionBody.Expression),
+                        new DocText(ArrowText(expressionBody.Expression)),
+                        ExpressionVisitor.BuildBodyLevel(expressionBody.Expression),
                         new DocText(";"),
                     ])),
             ]);
+
+    private static string ArrowText(ExpressionSyntax expression)
+        => expression is BinaryExpressionSyntax ? "=>" : "=> ";
 }
