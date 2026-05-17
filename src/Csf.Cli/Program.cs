@@ -74,6 +74,10 @@ internal static class Program
                         // Silent in non-verbose mode.
                         break;
                 }
+
+                // Advisory naming warnings (spec § 4.12) surface for every
+                // non-errored file, regardless of whether it was reformatted.
+                await ReportWarningsAsync(result);
             });
 
         if (erroredCount > 0)
@@ -102,6 +106,16 @@ internal static class Program
 
     private static Task ReportErroredAsync(FormatResult result)
         => Console.Error.WriteLineAsync($"error: {result.Path}: {result.ErrorMessage}");
+
+    // 1d: non-fatal naming advisories (spec § 4.12) go to stderr, like errors,
+    // so they never pollute the formatter's stdout output.
+    private static async Task ReportWarningsAsync(FormatResult result)
+    {
+        foreach (string warning in result.Warnings)
+        {
+            await Console.Error.WriteLineAsync($"warning: {result.Path}: {warning}");
+        }
+    }
 
     // 1c: extracted exit-code condition per rule 2.
     private static bool CheckModeFoundChanges(bool checkOnly, int changedCount)
