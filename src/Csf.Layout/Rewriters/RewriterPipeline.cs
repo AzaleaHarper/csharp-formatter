@@ -24,6 +24,7 @@ public sealed class RewriterPipeline
     public static RewriterPipeline Default { get; } = new(
     [
         new AttributeListSplitterRewriter(),
+        new SplitVariableDeclarationRewriter(),
         new RegionStripRewriter(),
         new NamespaceUsingsPreserveRewriter(),
         new FileScopedNamespaceRewriter(),
