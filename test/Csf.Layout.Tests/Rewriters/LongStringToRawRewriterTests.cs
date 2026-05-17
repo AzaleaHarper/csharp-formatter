@@ -84,6 +84,27 @@ public sealed class LongStringToRawRewriterTests
     }
 
     [Fact]
+    public void Leaves_Short_String_On_A_Long_Input_Line_Alone()
+    {
+        // IDEMPOTENCY GUARD. The semantic pipeline runs on the unformatted parse tree,
+        // so a literal's input column says nothing about its column in canonical
+        // output (the layout engine reflows every line). Here a one-character literal
+        // sits far past column 80 on a minified input line, yet it is a SHORT string
+        // and must NOT be converted — converting it would make `format` non-idempotent,
+        // since a second pass over the reflowed (short) line would not convert it.
+        var padding = new string(
+            'x',
+            120);
+
+        var source = $"class C {{ void M() {{ var {padding} = string.Empty; var s = \"a\"; }} }}";
+
+        Assert.DoesNotContain(
+            "\"\"\"",
+            Rewrite(
+                source));
+    }
+
+    [Fact]
     public void Leaves_Verbatim_String_Alone()
     {
         var longText = new string(
