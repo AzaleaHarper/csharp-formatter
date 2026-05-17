@@ -43,7 +43,7 @@ public class IsPatternExpressionVisitorTests
         // rewriter is responsible for adding trailing commas).
         var isPatternExpressionSyntax = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression("x is { Y: 1 }");
         Assert.Equal(
-            "x is\n    {\n        Y: 1\n    }",
+            "x is\n{\n    Y: 1\n}",
             _renderer.Render(IsPatternExpressionVisitor.Build(isPatternExpressionSyntax)));
     }
 }

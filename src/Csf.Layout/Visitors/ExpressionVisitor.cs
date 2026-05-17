@@ -38,6 +38,7 @@ internal static class ExpressionVisitor
 {
     public static Doc Build(ExpressionSyntax expression) => expression switch
     {
+        ArrayCreationExpressionSyntax arrayCreation => ArrayCreationVisitor.Build(arrayCreation),
         AssignmentExpressionSyntax assignment => AssignmentVisitor.Build(assignment),
         AwaitExpressionSyntax @await => AwaitVisitor.Build(@await),
         BaseExpressionSyntax @base => BaseExpressionVisitor.Build(@base),
@@ -51,6 +52,7 @@ internal static class ExpressionVisitor
         DeclarationExpressionSyntax declaration => DeclarationExpressionVisitor.Build(declaration),
         ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor.Build(elementAccess),
         IdentifierNameSyntax identifier => IdentifierVisitor.Build(identifier),
+        ImplicitArrayCreationExpressionSyntax implicitArrayCreation => ArrayCreationVisitor.Build(implicitArrayCreation),
         InitializerExpressionSyntax initializer => InitializerVisitor.Build(initializer),
         InterpolatedStringExpressionSyntax interpolatedString => InterpolatedStringVisitor.Build(interpolatedString),
         InvocationExpressionSyntax invocation => InvocationVisitor.Build(invocation),
@@ -65,6 +67,7 @@ internal static class ExpressionVisitor
         SwitchExpressionSyntax @switch => SwitchExpressionVisitor.Build(@switch),
         ThisExpressionSyntax @this => ThisExpressionVisitor.Build(@this),
         TupleExpressionSyntax tuple => TupleExpressionVisitor.Build(tuple),
+        WithExpressionSyntax with => WithExpressionVisitor.Build(with),
         _ => new DocText(expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()),
     };
 }

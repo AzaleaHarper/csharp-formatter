@@ -28,7 +28,7 @@ public class InitializerVisitorTests
     {
         var initializerExpressionSyntax = ParseInitializer("new Point { X = 1, Y = 2 }");
         Assert.Equal(
-            "\n    {\n        X = 1,\n        Y = 2\n    }",
+            "\n{\n    X = 1,\n    Y = 2\n}",
             _renderer.Render(InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
@@ -37,7 +37,7 @@ public class InitializerVisitorTests
     {
         var initializerExpressionSyntax = ParseInitializer("new Point { X = 1, Y = 2, }");
         Assert.Equal(
-            "\n    {\n        X = 1,\n        Y = 2,\n    }",
+            "\n{\n    X = 1,\n    Y = 2,\n}",
             _renderer.Render(InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
@@ -46,7 +46,7 @@ public class InitializerVisitorTests
     {
         var initializerExpressionSyntax = ParseInitializer("new List<int> { 1, 2, 3 }");
         Assert.Equal(
-            "\n    {\n        1,\n        2,\n        3\n    }",
+            "\n{\n    1,\n    2,\n    3\n}",
             _renderer.Render(InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
@@ -55,18 +55,19 @@ public class InitializerVisitorTests
     {
         var initializerExpressionSyntax = ParseInitializer("new Point { X = 1 }");
         Assert.Equal(
-            "\n    {\n        X = 1\n    }",
+            "\n{\n    X = 1\n}",
             _renderer.Render(InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
     public void Nested_Initializer_Indents_Inside_Outer()
     {
-        // Outer initializer at +1, inner at +2 (one level deeper than the
-        // outer brace). Trailing-comma rule unchanged — preserved as authored.
+        // Outer brace at the caller's level, outer elements at +1; the inner
+        // brace aligns with the element line it sits on, inner sub-elements one
+        // level deeper still. Trailing-comma rule unchanged — preserved as authored.
         var initializerExpressionSyntax = ParseInitializer("new Outer { Inner = new Inner { X = 1 } }");
         Assert.Equal(
-            "\n    {\n        Inner = new Inner\n            {\n                X = 1\n            }\n    }",
+            "\n{\n    Inner = new Inner\n    {\n        X = 1\n    }\n}",
             _renderer.Render(InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
