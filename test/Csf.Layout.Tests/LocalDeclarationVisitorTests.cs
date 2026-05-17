@@ -46,13 +46,13 @@ public class LocalDeclarationVisitorTests
     }
 
     [Fact]
-    public void Multiple_Declarators_Stay_On_One_Line()
+    public void Multiple_Declarators_Are_Split_Into_One_Statement_Each()
     {
-        // `int a, b;` is a single LocalDeclarationStatementSyntax with two
-        // VariableDeclaratorSyntax entries; NormalizeWhitespace preserves the comma.
+        // Plan 4 / Task 24d: SplitVariableDeclarationRewriter splits a multi-variable
+        // local declaration into one statement per variable, preserving source order.
         var source = "public class C { public void M() { int a, b; } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        int a, b;\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        int a;\n        int b;\n    }\n}\n",
             Render(source));
     }
 
