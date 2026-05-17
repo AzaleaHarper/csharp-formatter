@@ -52,6 +52,17 @@ public class JumpStatementVisitorTests
     }
 
     [Fact]
+    public void Throw_New_Exception_With_Args_Chops_Argument_List()
+    {
+        // Plan 4 Task 24g gap 1: a thrown object creation chops its argument list
+        // one argument per line, just like a regular invocation.
+        var source = "public class C { public void M() { throw new System.ArgumentException(\"a\", \"b\"); } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        throw new System.ArgumentException(\n            \"a\",\n            \"b\");\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
     public void Yield_Return_Is_Preserved()
     {
         var source = "public class C { public System.Collections.Generic.IEnumerable<int> M() { yield return 1; } }";

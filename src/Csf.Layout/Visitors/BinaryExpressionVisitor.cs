@@ -83,10 +83,25 @@ internal static class BinaryExpressionVisitor
 
     /// <summary>
     /// Flat form: the whole binary expression on one line. Used inside an inline lambda
-    /// body where wrapping is suppressed (rule 3).
+    /// body where wrapping is suppressed (rule 3). A typed list pattern
+    /// (<c>value is int[] [1, 2, ..]</c>) is the one exception — Roslyn parses it as an
+    /// <c>is</c>-expression with an array-type right-hand side, and the list portion
+    /// chops one element per line (Plan 4 Task 24g gap 3).
     /// </summary>
     public static Doc BuildInline(BinaryExpressionSyntax binary)
-        => new DocText(binary.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
+    {
+        if (binary is { RawKind: (int)SyntaxKind.IsExpression, Right: ArrayTypeSyntax arrayType }
+            && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(arrayType))
+        {
+            return new DocConcat(
+                [
+                    ExpressionVisitor.Build(binary.Left),
+                    new DocText(" is "),
+                    ArrayTypeListPatternVisitor.Build(arrayType),
+                ]);
+        }
+        return new DocText(binary.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
+    }
 
     private static List<Doc> BuildWrappedDocs(List<Operand> operands)
     {

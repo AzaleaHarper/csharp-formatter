@@ -117,6 +117,28 @@ public class MethodVisitorTests
     }
 
     [Fact]
+    public void Expression_Bodied_Method_With_Object_Creation_Chops_Argument_List()
+    {
+        // Plan 4 Task 24g gap 1: `=> new X(args)` chops its argument list one
+        // argument per line, like a regular invocation.
+        var source = "public class C { public C M() => new C(1, 2); }";
+        Assert.Equal(
+            "public class C\n{\n    public C M()\n        => new C(\n            1,\n            2);\n}\n",
+            _renderer.Render(CSharpDocBuilder.BuildFromSource(source)));
+    }
+
+    [Fact]
+    public void Expression_Bodied_Method_With_Ternary_Chops()
+    {
+        // Plan 4 Task 24g gap 2: `=> cond ? a : b` chops to three lines — condition
+        // on the `=>` line, `?` and `:` each leading a continuation line.
+        var source = "public class C { public int M(int n) => n > 0 ? n : -n; }";
+        Assert.Equal(
+            "public class C\n{\n    public int M(\n        int n)\n        => n > 0\n            ? n\n            : -n;\n}\n",
+            _renderer.Render(CSharpDocBuilder.BuildFromSource(source)));
+    }
+
+    [Fact]
     public void Two_Methods_Are_Separated_By_A_Blank_Line()
     {
         // Plan 4 Task 24f gap 2: a function-shaped member with a body — even an
