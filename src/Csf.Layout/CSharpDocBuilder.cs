@@ -82,7 +82,9 @@ public static class CSharpDocBuilder
         // lines between the usings block and the first member.
         if (compilationUnit.AttributeLists.Count > 0)
         {
-            sections.Add(AttributeVisitor.Build(compilationUnit.AttributeLists));
+            sections.Add(AttributeVisitor.Build(
+                compilationUnit.AttributeLists,
+                includeFirstListLeadingComment: true));
             if (compilationUnit.Members.Count > 0)
             {
                 sections.Add(new DocLine(LineMode.Hard));

@@ -77,9 +77,13 @@ internal static class InvocationVisitor
         // Plan 4 Task 24f gap 4) renders just the dotted name. The argument list is
         // built with ChainDotIndentText as a per-line prefix so a wrapped argument
         // lands a full +1 indent past this segment's `.Method(` — Plan 4 Task 24i.
+        // A `//` comment stranded before this segment's dot (`.Foo() // note\n.Bar()`)
+        // is parked in the dot token's leading trivia — emit it on its own line(s)
+        // above the segment so it survives the round-trip.
         => new DocConcat(
             [
                 new DocLine(LineMode.Hard),
+                chainSegment.LeadingComment,
                 new DocText($"{ChainDotIndentText}{chainSegment.OperatorText}{chainSegment.NameText}"),
                 chainSegment.ArgumentList is null
                     ? DocEmpty.Instance
@@ -107,6 +111,7 @@ internal static class InvocationVisitor
         {
             segment = new ChainSegment(
                 ArgumentList: invocation.ArgumentList,
+                LeadingComment: CommentVisitor.BuildLeading(memberAccess.OperatorToken),
                 NameText: memberAccess.Name.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
                 OperatorText: memberAccess.OperatorToken.Text);
             inner = memberAccess.Expression;
@@ -172,6 +177,7 @@ internal static class InvocationVisitor
         // with the `new` keyword as the receiver.
         segments.Add(new ChainSegment(
             ArgumentList: creation.ArgumentList,
+            LeadingComment: CommentVisitor.BuildLeading(qualifiedName.DotToken),
             NameText: qualifiedName.Right.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
             OperatorText: qualifiedName.DotToken.Text));
         var leftName = qualifiedName.Left;
@@ -179,6 +185,7 @@ internal static class InvocationVisitor
         {
             segments.Add(new ChainSegment(
                 ArgumentList: null,
+                LeadingComment: CommentVisitor.BuildLeading(innerQualified.DotToken),
                 NameText: innerQualified.Right.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
                 OperatorText: innerQualified.DotToken.Text));
             leftName = innerQualified.Left;
@@ -191,6 +198,7 @@ internal static class InvocationVisitor
 
     private readonly record struct ChainSegment(
         ArgumentListSyntax? ArgumentList,
+        Doc LeadingComment,
         string NameText,
         string OperatorText);
 }

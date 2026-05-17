@@ -31,7 +31,23 @@ internal static class TupleExpressionVisitor
         {
             return BuildInline(tuple);
         }
-        return BuildChopped(tuple.Arguments.Select(BuildArgument).ToList());
+        return BuildChopped(
+            tuple.Arguments.Select(BuildArgument).ToList(),
+            SeparatorComments(tuple.Arguments));
+    }
+
+    private static Doc[] SeparatorComments(SeparatedSyntaxList<ArgumentSyntax> arguments)
+    {
+        // A `// note` stranded between a tuple element's `,` and the next element
+        // (`_, // StepLifetime`) is parked on the separator comma's trailing trivia.
+        var comments = new Doc[arguments.Count];
+        for (var index = 0; index < arguments.Count; index++)
+        {
+            comments[index] = index < arguments.SeparatorCount
+                ? CommentVisitor.BuildTrailing(arguments.GetSeparator(index))
+                : DocEmpty.Instance;
+        }
+        return comments;
     }
 
     private static DocText BuildInline(TupleExpressionSyntax tuple)
@@ -53,22 +69,23 @@ internal static class TupleExpressionVisitor
         return new DocConcat([new DocText(prefix), expressionDoc]);
     }
 
-    private static DocConcat BuildChopped(List<Doc> argumentDocs)
+    private static DocConcat BuildChopped(List<Doc> argumentDocs, IReadOnlyList<Doc> separatorComments)
         => new DocConcat(
             [
                 new DocText("("),
-                new DocIndent(1, BuildChoppedItems(argumentDocs)),
+                new DocIndent(1, BuildChoppedItems(argumentDocs, separatorComments)),
             ]);
 
-    private static DocConcat BuildChoppedItems(List<Doc> argumentDocs)
+    private static DocConcat BuildChoppedItems(List<Doc> argumentDocs, IReadOnlyList<Doc> separatorComments)
     {
-        var docList = new List<Doc>(argumentDocs.Count * 3 + 1);
+        var docList = new List<Doc>(argumentDocs.Count * 4 + 1);
         for (var index = 0; index < argumentDocs.Count; index++)
         {
             var isLast = index == argumentDocs.Count - 1;
             docList.Add(new DocLine(LineMode.Hard));
             docList.Add(argumentDocs[index]);
             docList.Add(new DocText(isLast ? ")" : ","));
+            docList.Add(separatorComments[index]);
         }
         return new DocConcat(docList);
     }
