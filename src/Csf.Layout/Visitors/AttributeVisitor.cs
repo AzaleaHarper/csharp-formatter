@@ -60,9 +60,18 @@ internal static class AttributeVisitor
     private static void AppendAttributeList(List<Doc> docList, AttributeListSyntax attributeList)
     {
         var target = TargetPrefix(attributeList.Target);
-        foreach (var attribute in attributeList.Attributes)
+        var attributes = attributeList.Attributes;
+        for (var index = 0; index < attributes.Count; index++)
         {
-            docList.Add(BuildAttribute(target, attribute));
+            docList.Add(BuildAttribute(target, attributes[index]));
+            // A same-line comment after the list's `]` (`[InlineData("42")] // note`)
+            // is parked in the CloseBracketToken's trailing trivia; route it through
+            // CommentVisitor so it survives on the same line as the last attribute of
+            // the list, before the hard break that ends the attribute line.
+            if (index == attributes.Count - 1)
+            {
+                docList.Add(CommentVisitor.BuildSameLineTrailing(attributeList.CloseBracketToken));
+            }
             docList.Add(new DocLine(LineMode.Hard));
         }
     }
