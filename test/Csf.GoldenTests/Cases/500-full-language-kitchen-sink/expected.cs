@@ -85,8 +85,8 @@ public record Coordinate(
 [Obsolete]
 public sealed class FullSample
     : IGreeter,
-        IMarker,
-        IDisposable
+    IMarker,
+    IDisposable
 {
     // TODO: review this banner constant
     public const string Banner = """this is a deliberately long banner string literal that comfortably exceeds the eighty column budget""";
