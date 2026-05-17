@@ -81,11 +81,15 @@ internal static class InitializerVisitor
         Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions,
         bool hasTrailingComma)
     {
-        var docList = new List<Doc>(expressions.Count * 4);
+        var docList = new List<Doc>(expressions.Count * 5);
         for (var index = 0; index < expressions.Count; index++)
         {
             var isLast = index == expressions.Count - 1;
             docList.Add(new DocLine(LineMode.Hard));
+            // An own-line comment above a member (`// note\nB = 1`) is parked in the
+            // member expression's leading trivia — emit it on its own line(s) above
+            // the member so it survives the round-trip.
+            docList.Add(CommentVisitor.BuildLeading(expressions[index]));
             docList.Add(ExpressionVisitor.Build(expressions[index]));
             if (!isLast || hasTrailingComma)
             {

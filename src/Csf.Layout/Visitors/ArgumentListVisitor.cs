@@ -174,18 +174,22 @@ internal static class ArgumentListVisitor
     }
 
     private static Doc RenderArgument(ArgumentSyntax argument)
-        => RenderWithPrefix(ArgumentPrefix(argument), argument.Expression);
+        => RenderWithPrefix(argument, ArgumentPrefix(argument), argument.Expression);
 
     private static Doc RenderAttributeArgument(AttributeArgumentSyntax argument)
-        => RenderWithPrefix(AttributeArgumentPrefix(argument), argument.Expression);
+        => RenderWithPrefix(argument, AttributeArgumentPrefix(argument), argument.Expression);
 
-    private static Doc RenderWithPrefix(string prefix, ExpressionSyntax expression)
+    private static DocConcat RenderWithPrefix(SyntaxNode argument, string prefix, ExpressionSyntax expression)
     {
+        // An own-line comment above an argument (`// note\n2`) is parked in the
+        // argument node's leading trivia — emit it on its own line(s) above the
+        // argument so it survives the round-trip.
+        var leadingComment = CommentVisitor.BuildLeading(argument);
         var expressionDoc = ExpressionVisitor.Build(expression);
         if (prefix.Length == 0)
         {
-            return expressionDoc;
+            return new DocConcat([leadingComment, expressionDoc]);
         }
-        return new DocConcat([new DocText(prefix), expressionDoc]);
+        return new DocConcat([leadingComment, new DocText(prefix), expressionDoc]);
     }
 }
