@@ -42,9 +42,15 @@ public static class FileSetCompilation
             references: PlatformReferences.Value,
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-    /// <summary>Builds a compilation containing a single syntax tree.</summary>
-    public static CSharpCompilation CreateForSingleTree(SyntaxTree syntaxTree)
-        => Create([syntaxTree]);
+    /// <summary>
+    /// Builds an empty compilation carrying the platform references but no syntax
+    /// trees. Callers that issue many single-tree semantic-model requests reuse one
+    /// such compilation and swap the tree in (see <see cref="SemanticModelProvider"/>),
+    /// so the BCL reference assemblies are decoded once per process rather than once
+    /// per request.
+    /// </summary>
+    public static CSharpCompilation CreateEmpty()
+        => Create([]);
 
     private static ImmutableArray<MetadataReference> LoadPlatformReferences()
     {
