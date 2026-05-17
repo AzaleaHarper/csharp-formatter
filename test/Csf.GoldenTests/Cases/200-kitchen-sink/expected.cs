@@ -25,6 +25,7 @@ public sealed class KitchenSink<TValue, TError>
     private static readonly Guid Marker = Guid.NewGuid();
 
     private readonly int _count;
+
     private readonly TValue _value;
 
     public KitchenSink(
