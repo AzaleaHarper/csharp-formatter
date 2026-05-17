@@ -30,8 +30,8 @@ public sealed class UncommonStatementTests
             """;
         string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
         Assert.Contains("checked\n", formatted);
-        Assert.Contains("int x\n", formatted);
-        Assert.Contains("= int.MaxValue;", formatted);
+        // Plan 4 Task 24h: a single member-access initializer does not wrap.
+        Assert.Contains("int x = int.MaxValue;", formatted);
     }
 
     [Fact]

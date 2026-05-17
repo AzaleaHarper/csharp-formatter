@@ -26,25 +26,21 @@ internal static class ExpressionBodyDoc
     private static Doc BuildExpression(ExpressionSyntax expression)
     {
         // A switch expression carries its own multi-line, comment-preserving layout
-        // (every arm on its own line). Routing it through ExpressionVisitor keeps
-        // those arms — and any comment trivia on them — instead of flattening to a
-        // trivia-stripped single line. A binary expression keeps its first operand on
-        // the `=>` line and wraps only the later operators below (Plan 4 Task 24f
-        // gap 1). An object creation (`=> new X(args)`) chops its argument list and a
-        // ternary (`=> cond ? a : b`) chops to three lines — both route through the
-        // dispatcher (Plan 4 Task 24g gaps 1 + 2). Other expression kinds keep the
-        // flat NormalizeWhitespace rendering.
+        // (every arm on its own line). A binary expression with 2+ operators keeps its
+        // first operand on the `=>` line and wraps only the later operators below; a
+        // single-operator binary renders fully inline (Plan 4 Task 24h). An invocation /
+        // member-access chain of 2+ links chops; a single link stays inline. An object
+        // creation (`=> new X(args)`) chops its argument list and a conditional chops to
+        // three lines. Anything that does not wrap under the unified rule keeps the flat
+        // NormalizeWhitespace rendering.
         if (expression is SwitchExpressionSyntax)
         {
             return ExpressionVisitor.BuildBodyLevel(expression);
         }
-        if (expression is BinaryExpressionSyntax)
+        if (ExpressionWrapping.Wraps(expression)
+            || expression is BaseObjectCreationExpressionSyntax)
         {
             return ExpressionVisitor.BuildBodyLevelInline(expression, ArrowText.Length);
-        }
-        if (expression is BaseObjectCreationExpressionSyntax or ConditionalExpressionSyntax)
-        {
-            return ExpressionVisitor.Build(expression);
         }
         return new DocText(expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
     }

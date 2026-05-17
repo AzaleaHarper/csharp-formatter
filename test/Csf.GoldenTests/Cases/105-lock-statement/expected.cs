@@ -2,8 +2,7 @@ public class C
 {
     public void M()
     {
-        object gate
-            = new();
+        object gate = new();
 
         lock (gate)
         {

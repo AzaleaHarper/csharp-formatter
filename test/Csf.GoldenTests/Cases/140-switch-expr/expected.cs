@@ -5,12 +5,9 @@ public class C
     {
         return state switch
         {
-            0 =>
-                10,
-            1 =>
-                20,
-            _ =>
-                throw new System.InvalidOperationException(),
+            0 => 10,
+            1 => 20,
+            _ => throw new System.InvalidOperationException(),
         };
     }
 }

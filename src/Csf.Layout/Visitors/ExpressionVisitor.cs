@@ -38,26 +38,30 @@ internal static class ExpressionVisitor
 {
     /// <summary>
     /// Builds Doc IR for an expression that is the WHOLE expression of a statement or
-    /// body — a <c>return</c> operand, an expression body, etc. Plan 4 Task 24b rule 1:
-    /// a binary expression in this position always wraps (operator at line start). Every
-    /// other kind routes through <see cref="Build"/> unchanged.
+    /// body — a <c>return</c> operand, a switch-arm result, etc. Plan 4 Task 24h: a
+    /// binary expression wraps (operator at line start) only when it has 2+ operators;
+    /// a single-operator binary renders inline. Every other kind routes through
+    /// <see cref="Build"/> unchanged.
     /// </summary>
     public static Doc BuildBodyLevel(ExpressionSyntax expression) => expression switch
     {
-        BinaryExpressionSyntax binary => BinaryExpressionVisitor.Build(binary),
+        BinaryExpressionSyntax binary when ExpressionWrapping.Wraps(binary)
+            => BinaryExpressionVisitor.Build(binary),
         _ => Build(expression),
     };
 
     /// <summary>
     /// Builds Doc IR for a body-level expression whose keyword (<c>=&gt; </c>,
-    /// <c>= </c>, <c>return </c>) is emitted INLINE before it. Plan 4 Task 24f gap 1:
-    /// a binary expression keeps its first operand on the keyword's line and wraps only
-    /// the 2nd-and-later operators below. Every other kind routes through
-    /// <see cref="Build"/> unchanged — it already renders inline-first.
+    /// <c>= </c>, <c>return </c>) is emitted INLINE before it. Plan 4 Task 24h: a
+    /// binary expression with 2+ operators keeps its first operand on the keyword's line
+    /// and wraps only the 2nd-and-later operators below; a single-operator binary renders
+    /// fully inline. Every other kind routes through <see cref="Build"/> unchanged — it
+    /// already renders inline-first.
     /// </summary>
     public static Doc BuildBodyLevelInline(ExpressionSyntax expression, int keywordTextLength) => expression switch
     {
-        BinaryExpressionSyntax binary => BinaryExpressionVisitor.BuildBodyLevelInline(binary, keywordTextLength),
+        BinaryExpressionSyntax binary when ExpressionWrapping.Wraps(binary)
+            => BinaryExpressionVisitor.BuildBodyLevelInline(binary, keywordTextLength),
         _ => Build(expression),
     };
 

@@ -42,33 +42,26 @@ internal static class LambdaVisitor
                 $"lambda body kind {body.GetType().Name} is not supported");
         }
 
-        // Plan 4 Task 24b rule 3: a lambda whose body contains no member-access /
-        // invocation chain renders fully inline — `x => x + 1`, `x => x.Value` — even
-        // though the body may hold a binary operator (rule 1's wrapping is suppressed
-        // inside an inline lambda body). Only a chain body (or a body that must be
-        // multi-line) makes the lambda wrap.
-        if (BodyStaysInline(expression))
+        // Plan 4 Task 24h: a lambda renders fully inline unless its body wraps under the
+        // unified rule — `x => x + 1`, `x => x.Value`, `item => item.ToString()`,
+        // `x => y => x + y` all stay inline. Only a 2+-call chain body, a 2+-operator
+        // binary body, a conditional / switch-expression body, or a block body makes the
+        // lambda wrap.
+        if (ExpressionWrapping.Wraps(expression))
         {
-            return BuildInline(lambda);
+            return BuildExpressionBodied(headerText, expression);
         }
-        return BuildExpressionBodied(headerText, expression);
+        return BuildInline(lambda);
     }
 
     /// <summary>
-    /// True when <paramref name="lambda"/> renders fully on a single line — its body
-    /// holds no 2+-link chain and is not a switch expression. Plan 4 Task 24f gap 6:
-    /// an argument list whose only argument is such a lambda stays inline rather than
-    /// chopping.
+    /// True when <paramref name="lambda"/> renders fully on a single line — its body does
+    /// not wrap under the unified rule (<see cref="ExpressionWrapping.Wraps"/>) and is not
+    /// a block. Plan 4 Task 24f gap 6: an argument list whose only argument is such a
+    /// lambda stays inline rather than chopping.
     /// </summary>
     public static bool IsInlineLambda(LambdaExpressionSyntax lambda)
-        => lambda.Body is ExpressionSyntax expression && BodyStaysInline(expression);
-
-    private static bool BodyStaysInline(ExpressionSyntax body) => body switch
-    {
-        InvocationExpressionSyntax invocation => !InvocationVisitor.IsBreakingChain(invocation),
-        SwitchExpressionSyntax => false,
-        _ => true,
-    };
+        => !ExpressionWrapping.Wraps(lambda);
 
     private static DocText BuildInline(LambdaExpressionSyntax lambda)
         // The whole lambda on a single line. NormalizeWhitespace gives the canonical

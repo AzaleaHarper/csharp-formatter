@@ -8,9 +8,10 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="SwitchExpressionVisitor"/>. Spec § 4.3 — every arm on its own
-/// line; the result expression ALWAYS wraps to a new line at +1 indent after
-/// <c>=&gt;</c>. Trailing comma after the last arm follows the author's choice
-/// (Plan 3's "Add trailing comma" rewriter normalizes the input shape). Plan 2 / Task 18.
+/// line. Plan 4 / Task 24h: the arm's <c>=&gt;</c> wraps the result onto a new line at
+/// +1 indent iff the result wraps under the unified rule; a non-chaining result renders
+/// inline (<c>0 =&gt; 100</c>). Trailing comma after the last arm follows the author's
+/// choice (Plan 3's "Add trailing comma" rewriter normalizes the input shape).
 /// </summary>
 public class SwitchExpressionVisitorTests
 {
@@ -24,7 +25,7 @@ public class SwitchExpressionVisitorTests
         var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
             "x switch { 1 => 10, _ => 0, }");
         Assert.Equal(
-            "x switch\n{\n    1 =>\n        10,\n    _ =>\n        0,\n}",
+            "x switch\n{\n    1 => 10,\n    _ => 0,\n}",
             _renderer.Render(SwitchExpressionVisitor.Build(switchExpressionSyntax)));
     }
 
@@ -36,11 +37,11 @@ public class SwitchExpressionVisitorTests
     }
 
     [Fact]
-    public void Single_Arm_Wraps_Result_After_Arrow()
+    public void Single_Arm_With_Simple_Result_Renders_Inline()
     {
         var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression("x switch { 1 => 2 }");
         Assert.Equal(
-            "x switch\n{\n    1 =>\n        2\n}",
+            "x switch\n{\n    1 => 2\n}",
             _renderer.Render(SwitchExpressionVisitor.Build(switchExpressionSyntax)));
     }
 
@@ -50,29 +51,29 @@ public class SwitchExpressionVisitorTests
         var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
             "x switch { 1 => 10, 2 => 20, _ => 0 }");
         Assert.Equal(
-            "x switch\n{\n    1 =>\n        10,\n    2 =>\n        20,\n    _ =>\n        0\n}",
+            "x switch\n{\n    1 => 10,\n    2 => 20,\n    _ => 0\n}",
             _renderer.Render(SwitchExpressionVisitor.Build(switchExpressionSyntax)));
     }
 
     [Fact]
-    public void Throw_Expression_In_Arm_Renders_After_Arrow()
+    public void Throw_Expression_In_Arm_Renders_Inline()
     {
         var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
             "x switch { _ => throw new InvalidOperationException() }");
         Assert.Equal(
-            "x switch\n{\n    _ =>\n        throw new InvalidOperationException()\n}",
+            "x switch\n{\n    _ => throw new InvalidOperationException()\n}",
             _renderer.Render(SwitchExpressionVisitor.Build(switchExpressionSyntax)));
     }
 
     [Fact]
-    public void When_Clause_Renders_On_Pattern_Line()
+    public void When_Clause_Renders_On_Pattern_Line_With_Inline_Result()
     {
         // The when filter sits on the pattern line before `=>`; only the result
         // expression wraps below.
         var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
             "x switch { > 0 when y > 0 => 1, _ => 0 }");
         Assert.Equal(
-            "x switch\n{\n    > 0 when y > 0 =>\n        1,\n    _ =>\n        0\n}",
+            "x switch\n{\n    > 0 when y > 0 => 1,\n    _ => 0\n}",
             _renderer.Render(SwitchExpressionVisitor.Build(switchExpressionSyntax)));
     }
 }
