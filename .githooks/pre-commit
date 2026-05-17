@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# csf pre-commit hook — formats staged C# files with the repo's own formatter.
+#
+# Activate once per clone:  git config core.hooksPath .githooks
+#
+# Behaviour: collects staged .cs files (added/copied/modified), drops the
+# paths that the repo never self-formats (test fixtures, benchmark inputs,
+# build output, generated code), formats the rest in place, and re-stages
+# them. Fast and silent on success; only speaks up on failure.
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+# Staged C# files, excluding the paths Part 1 of the self-format never touches.
+mapfile -t staged < <(
+  git diff --cached --name-only --diff-filter=ACM -- '*.cs' \
+    | grep -vE '(^|/)(bin|obj)/' \
+    | grep -vE '^test/Csf\.GoldenTests/Cases/' \
+    | grep -vE '^benchmarks/Csf\.Benchmarks/Inputs/' \
+    | grep -vE '\.(g|designer)\.cs$' \
+    | grep -vE '\.AssemblyInfo\.cs$' \
+    | grep -vE '(^|/)GlobalUsings\.g\.cs$' \
+    || true
+)
+
+if [[ ${#staged[@]} -eq 0 ]]; then
+  exit 0
+fi
+
+# Build the formatter once if its Release assembly is missing. Quiet unless
+# the build itself fails, in which case the hook aborts the commit.
+csf_dll="src/Csf.Cli/bin/Release/net9.0/csf.dll"
+if [[ ! -f "$csf_dll" ]]; then
+  if ! dotnet build src/Csf.Cli -c Release --nologo -v quiet >/dev/null; then
+    echo "pre-commit: failed to build the csf formatter" >&2
+    exit 1
+  fi
+fi
+
+# Format in whole-set (workspace) mode so cross-file parameter-reorder call
+# sites stay consistent across the staged set.
+if ! dotnet "$csf_dll" "${staged[@]}" >/dev/null; then
+  echo "pre-commit: csf formatter reported an error — commit aborted" >&2
+  exit 1
+fi
+
+# Re-stage whatever the formatter rewrote.
+git add -- "${staged[@]}"
+exit 0

@@ -20,6 +20,20 @@ dotnet run --project src/Csf.Cli -- --check src/
 dotnet run --project src/Csf.Cli -- --help
 ```
 
+## Pre-commit hook
+
+The repo is formatted by its own formatter and kept that way. A tracked
+`pre-commit` hook formats staged `.cs` files before each commit. Activate it
+once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+The hook skips test fixtures (`test/Csf.GoldenTests/Cases/`), benchmark inputs,
+build output, and generated code. CI runs the same check (`format-check` job)
+as a hard gate, so unformatted code fails the build.
+
 ## Native binary
 
 After Plan 1, you can build a single-binary native version:
