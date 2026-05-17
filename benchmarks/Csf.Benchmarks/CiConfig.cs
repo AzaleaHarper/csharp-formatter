@@ -61,8 +61,12 @@ internal abstract class BenchmarkConfigBase : ManualConfig
 
         AddLogger(ConsoleLogger.Default);
 
-        // Show the full ratio/distribution detail in the summary table.
-        WithSummaryStyle(SummaryStyle.Default.WithTimeUnit(TimeUnit.Microsecond));
+        // Pin the time columns to milliseconds. The formatter's end-to-end times span
+        // ~1.5 ms (small) to ~140 ms (large) and the per-stage breakdown ~0.3 ms (parse)
+        // to ~180 ms (semantic) — every measurement sits naturally in ms. Left to its
+        // default per-column auto-scaling BenchmarkDotNet picks microseconds, printing
+        // unreadable figures like `142,185.7 us`; a fixed ms unit yields `142.2 ms`.
+        WithSummaryStyle(SummaryStyle.Default.WithTimeUnit(TimeUnit.Millisecond));
     }
 }
 
