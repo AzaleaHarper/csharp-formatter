@@ -49,7 +49,30 @@ internal static class ArgumentListVisitor
         {
             return BuildInlineSingleArgument(argumentList.Arguments[0]);
         }
-        return BuildChopped(argumentList.Arguments.Select(RenderArgument).ToList(), linePrefix);
+        return BuildChopped(
+            argumentList.Arguments.Select(RenderArgument).ToList(),
+            SeparatorComments(argumentList.Arguments),
+            linePrefix);
+    }
+
+    /// <summary>
+    /// Builds the per-argument trailing comment Docs: a <c>// note</c> stranded
+    /// between an argument's <c>,</c> and the next argument is parked on the
+    /// separator comma's trailing trivia. Index <c>i</c> holds the comment that
+    /// follows argument <c>i</c>'s comma; missing/comment-less slots are
+    /// <see cref="DocEmpty"/>.
+    /// </summary>
+    private static Doc[] SeparatorComments<TNode>(SeparatedSyntaxList<TNode> nodes)
+        where TNode : SyntaxNode
+    {
+        var comments = new Doc[nodes.Count];
+        for (var index = 0; index < nodes.Count; index++)
+        {
+            comments[index] = index < nodes.SeparatorCount
+                ? CommentVisitor.BuildTrailing(nodes.GetSeparator(index))
+                : DocEmpty.Instance;
+        }
+        return comments;
     }
 
     /// <summary>
@@ -75,7 +98,10 @@ internal static class ArgumentListVisitor
         {
             return new DocText("()");
         }
-        return BuildChopped(argumentList.Arguments.Select(RenderAttributeArgument).ToList(), linePrefix: "");
+        return BuildChopped(
+            argumentList.Arguments.Select(RenderAttributeArgument).ToList(),
+            SeparatorComments(argumentList.Arguments),
+            linePrefix: "");
     }
 
     private static string ArgumentPrefix(ArgumentSyntax argument)
@@ -106,7 +132,10 @@ internal static class ArgumentListVisitor
         return "";
     }
 
-    private static DocConcat BuildChopped(List<Doc> argumentDocs, string linePrefix)
+    private static DocConcat BuildChopped(
+        List<Doc> argumentDocs,
+        IReadOnlyList<Doc> separatorComments,
+        string linePrefix)
     {
         // Shape: `(\n    arg1,\n    arg2,\n    argN)` — open paren, then each
         // argument on its own hard line at +1 indent, with `,` after every arg
@@ -116,14 +145,17 @@ internal static class ArgumentListVisitor
         var docList = new List<Doc>(argumentDocs.Count * 3 + 2)
         {
             new DocText("("),
-            new DocIndent(1, BuildChoppedItems(argumentDocs, linePrefix)),
+            new DocIndent(1, BuildChoppedItems(argumentDocs, separatorComments, linePrefix)),
         };
         return new DocConcat(docList);
     }
 
-    private static DocConcat BuildChoppedItems(List<Doc> argumentDocs, string linePrefix)
+    private static DocConcat BuildChoppedItems(
+        List<Doc> argumentDocs,
+        IReadOnlyList<Doc> separatorComments,
+        string linePrefix)
     {
-        var docList = new List<Doc>(argumentDocs.Count * 4 + 1);
+        var docList = new List<Doc>(argumentDocs.Count * 5 + 1);
         for (var index = 0; index < argumentDocs.Count; index++)
         {
             var isLast = index == argumentDocs.Count - 1;
@@ -134,6 +166,9 @@ internal static class ArgumentListVisitor
             }
             docList.Add(argumentDocs[index]);
             docList.Add(new DocText(isLast ? ")" : ","));
+            // A `// note` stranded after this argument's comma is parked on the
+            // separator's trailing trivia — emit it after the `,` on the same line.
+            docList.Add(separatorComments[index]);
         }
         return new DocConcat(docList);
     }

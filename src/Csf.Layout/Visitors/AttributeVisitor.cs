@@ -17,6 +17,19 @@ namespace Csf.Layout.Visitors;
 internal static class AttributeVisitor
 {
     public static Doc Build(SyntaxList<AttributeListSyntax> attributeLists)
+        => Build(attributeLists, includeFirstListLeadingComment: false);
+
+    /// <summary>
+    /// Builds the attribute lists. When <paramref name="includeFirstListLeadingComment"/>
+    /// is true the leading comment trivia of the FIRST list is emitted too — callers
+    /// decorating a member pass <c>false</c> because the member visitor already routed
+    /// that comment via <see cref="CommentVisitor.BuildLeading(SyntaxNode)"/>; the
+    /// compilation-unit (<c>[assembly:]</c> / <c>[module:]</c>) caller has no member
+    /// node and passes <c>true</c> so a file-header comment survives.
+    /// </summary>
+    public static Doc Build(
+        SyntaxList<AttributeListSyntax> attributeLists,
+        bool includeFirstListLeadingComment)
     {
         if (attributeLists.Count == 0)
         {
@@ -24,9 +37,17 @@ internal static class AttributeVisitor
         }
 
         var docList = new List<Doc>();
-        foreach (var attributeList in attributeLists)
+        for (var index = 0; index < attributeLists.Count; index++)
         {
-            AppendAttributeList(docList, attributeList);
+            // A comment leading a list is parked in the list's leading trivia. The
+            // first list's leading trivia is also the decorated member's leading
+            // trivia, so it is skipped here unless the caller asks for it (no member
+            // node); a comment leading a SUBSEQUENT list is only reachable here.
+            if (index > 0 || includeFirstListLeadingComment)
+            {
+                docList.Add(CommentVisitor.BuildLeading(attributeLists[index]));
+            }
+            AppendAttributeList(docList, attributeLists[index]);
         }
         // A comment stranded between the last attribute list's `]` and the decorated
         // type/member (`[Obsolete] /* note */ class C`) is parked in the `]` token's

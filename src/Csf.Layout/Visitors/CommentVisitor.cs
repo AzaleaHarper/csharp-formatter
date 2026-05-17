@@ -31,6 +31,23 @@ internal static class CommentVisitor
         => BuildFromTriviaList(token.LeadingTrivia);
 
     /// <summary>
+    /// Builds Doc for every comment stranded in the gap before <paramref name="token"/> —
+    /// both the same-line trailing trivia of the PRECEDING token (<c>) // note</c>) and
+    /// <paramref name="token"/>'s own leading trivia (a comment on its own line above the
+    /// token). Used for the gap between an expression-bodied member's header <c>)</c> and
+    /// its <c>=&gt;</c> arrow, where the author may write a comment on either side of the
+    /// line break. Each comment is emitted on its own line followed by a hard break;
+    /// returns <see cref="DocEmpty"/> when the gap is whitespace-only.
+    /// </summary>
+    public static Doc BuildGapBefore(SyntaxToken token)
+    {
+        var triviaList = new List<SyntaxTrivia>();
+        triviaList.AddRange(token.GetPreviousToken().TrailingTrivia);
+        triviaList.AddRange(token.LeadingTrivia);
+        return BuildFromTriviaList(triviaList);
+    }
+
+    /// <summary>
     /// Builds Doc for comment trivia stranded in the gap between an attribute list's
     /// closing <c>]</c> and the type/member it decorates: <c>[Obsolete] /* note */ class C</c>.
     /// Roslyn parks the comment in the <c>]</c> token's trailing trivia, which neither
@@ -103,8 +120,20 @@ internal static class CommentVisitor
     /// Returns <see cref="DocEmpty"/> if no trailing comment.
     /// </summary>
     public static Doc BuildTrailing(SyntaxNode node)
+        => BuildTrailingFromTriviaList(node.GetTrailingTrivia());
+
+    /// <summary>
+    /// Builds Doc for any same-line trailing comments parked in
+    /// <paramref name="token"/>'s trailing trivia: <c>Member, // note</c> where the
+    /// comment sits on the list-separator comma. Emits a leading space + the comment
+    /// text, with no line break. Returns <see cref="DocEmpty"/> if no trailing comment.
+    /// </summary>
+    public static Doc BuildTrailing(SyntaxToken token)
+        => BuildTrailingFromTriviaList(token.TrailingTrivia);
+
+    private static Doc BuildTrailingFromTriviaList(SyntaxTriviaList triviaList)
     {
-        foreach (var trivia in node.GetTrailingTrivia())
+        foreach (var trivia in triviaList)
         {
             if (IsComment(trivia))
             {
@@ -115,7 +144,7 @@ internal static class CommentVisitor
         return DocEmpty.Instance;
     }
 
-    private static Doc BuildFromTriviaList(SyntaxTriviaList triviaList)
+    private static Doc BuildFromTriviaList(IEnumerable<SyntaxTrivia> triviaList)
     {
         var items = new List<Doc>();
         foreach (var trivia in triviaList)

@@ -91,11 +91,28 @@ internal static class InitializerVisitor
             {
                 docList.Add(new DocText(","));
             }
-            // Trailing same-line comments on each entry (e.g. `A = 1, // 4 days`)
-            // attach to the entry's last token; emit them here so they survive
-            // round-trip.
-            docList.Add(CommentVisitor.BuildTrailing(expressions[index]));
+            // Trailing same-line comments on each entry (e.g. `A = 1, // note`).
+            // Roslyn parks such a comment on the SEPARATOR comma's trailing trivia,
+            // not on the entry node — check the separator first, then fall back to
+            // the entry's own last token (covers a comment on the final, comma-less
+            // entry). Emitted after the `,` so it lands on the same line.
+            docList.Add(TrailingComment(expressions, index));
         }
         return new DocConcat(docList);
+    }
+
+    private static Doc TrailingComment(
+        Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions,
+        int index)
+    {
+        if (index < expressions.SeparatorCount)
+        {
+            var separatorComment = CommentVisitor.BuildTrailing(expressions.GetSeparator(index));
+            if (separatorComment is not DocEmpty)
+            {
+                return separatorComment;
+            }
+        }
+        return CommentVisitor.BuildTrailing(expressions[index]);
     }
 }
