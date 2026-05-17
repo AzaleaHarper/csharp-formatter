@@ -47,9 +47,17 @@ internal static class NamespaceVisitor
         if (fileScoped.Members.Count > 0)
         {
             items.Add(new DocLine(LineMode.Hard));
-            foreach (var member in fileScoped.Members)
+            // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level
+            // type declaration. Each member visitor already emits its own trailing
+            // hard line, so a blank line BEFORE each member after the first produces
+            // exactly one visually blank line between them.
+            for (var index = 0; index < fileScoped.Members.Count; index++)
             {
-                items.Add(BuildNamespaceMember(member));
+                if (index > 0)
+                {
+                    items.Add(LayoutConstants.BlankLine());
+                }
+                items.Add(BuildNamespaceMember(fileScoped.Members[index]));
             }
         }
 
@@ -69,10 +77,15 @@ internal static class NamespaceVisitor
             items.Add(new DocLine(LineMode.Hard));
             items.Add(UsingsVisitor.Build(ns.Usings));
         }
-        foreach (var member in ns.Members)
+        // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level type.
+        for (var index = 0; index < ns.Members.Count; index++)
         {
+            if (index > 0)
+            {
+                items.Add(LayoutConstants.BlankLine());
+            }
             items.Add(new DocLine(LineMode.Hard));
-            items.Add(BuildNamespaceMemberAsBlock(member));
+            items.Add(BuildNamespaceMemberAsBlock(ns.Members[index]));
         }
 
         return new DocConcat(items);

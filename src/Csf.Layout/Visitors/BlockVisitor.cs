@@ -82,18 +82,24 @@ internal static class BlockVisitor
     public static bool TopLevelBoundaryRequiresBlankLine(
         StatementSyntax? previous,
         StatementSyntax current)
-        => BoundaryRequiresBlankLine(previous, current);
+        => BoundaryRequiresBlankLine(
+            previous,
+            previous is null ? null : BuildStatement(previous),
+            current,
+            BuildStatement(current));
 
     private static void AppendStatementSeparator(
         List<Doc> docList,
         StatementSyntax? previous,
-        StatementSyntax current)
+        Doc? previousDoc,
+        StatementSyntax current,
+        Doc currentDoc)
     {
         // Hard line BEFORE each statement places it on its own line at the +1 indent
         // set by BuildPopulated's DocIndent. Per spec § 4.8, insert an extra blank line
-        // when EITHER the previous OR the current statement is control-transfer (or
-        // both) — same shape as TypeVisitor's inter-member blank rule.
-        if (BoundaryRequiresBlankLine(previous, current))
+        // when EITHER the previous OR the current statement is "block-like" — same
+        // shape as TypeVisitor's inter-member blank rule.
+        if (BoundaryRequiresBlankLine(previous, previousDoc, current, currentDoc))
         {
             docList.Add(LayoutConstants.BlankLine());
         }
@@ -107,16 +113,32 @@ internal static class BlockVisitor
             : separatorLine);
     }
 
-    private static bool BoundaryRequiresBlankLine(StatementSyntax? previous, StatementSyntax current)
+    private static bool BoundaryRequiresBlankLine(
+        StatementSyntax? previous,
+        Doc? previousDoc,
+        StatementSyntax current,
+        Doc currentDoc)
     {
         if (previous is null)
         {
             return false;
         }
-        return IsBlockStatement(current)
-            || JumpStatementVisitor.IsJumpStatement(previous)
-            || JumpStatementVisitor.IsJumpStatement(current);
+        _ = currentDoc;
+        // A blank line falls before / after any block or jump statement (spec § 4.8),
+        // and after a multi-line local declaration or local function (Plan 4 Task 24f
+        // gap 2). A simple expression statement or a single-line declaration never
+        // triggers a blank.
+        return IsBlockOrJump(previous)
+            || IsBlockOrJump(current)
+            || IsMultiLineLocalDeclaration(previous, previousDoc!);
     }
+
+    private static bool IsBlockOrJump(StatementSyntax statement)
+        => IsBlockStatement(statement) || JumpStatementVisitor.IsJumpStatement(statement);
+
+    private static bool IsMultiLineLocalDeclaration(StatementSyntax statement, Doc statementDoc)
+        => statement is LocalDeclarationStatementSyntax or LocalFunctionStatementSyntax
+            && DocShape.IsMultiLine(statementDoc);
 
     /// <summary>
     /// True for "block statements" — control-flow statements that introduce their own
@@ -126,7 +148,8 @@ internal static class BlockVisitor
     /// Task 14 adds <c>try</c>/<c>using</c>/<c>fixed</c>/<c>lock</c>/<c>unsafe</c>.
     /// </summary>
     private static bool IsBlockStatement(StatementSyntax statement)
-        => statement is IfStatementSyntax or SwitchStatementSyntax or TryStatementSyntax or UsingStatementSyntax
+        => statement is IfStatementSyntax or SwitchStatementSyntax or TryStatementSyntax
+            or UsingStatementSyntax or CheckedStatementSyntax
             || LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(statement)
             || LoopStatementVisitor.IsLoop(statement);
 
@@ -231,11 +254,14 @@ internal static class BlockVisitor
     {
         var docList = new List<Doc>(statements.Count * 3);
         StatementSyntax? previous = null;
+        Doc? previousDoc = null;
         foreach (var statement in statements)
         {
-            AppendStatementSeparator(docList, previous, statement);
-            docList.Add(BuildStatement(statement));
+            var statementDoc = BuildStatement(statement);
+            AppendStatementSeparator(docList, previous, previousDoc, statement, statementDoc);
+            docList.Add(statementDoc);
             previous = statement;
+            previousDoc = statementDoc;
         }
         return new DocConcat(docList);
     }

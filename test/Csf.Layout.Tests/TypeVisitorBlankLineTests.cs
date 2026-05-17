@@ -26,13 +26,14 @@ public class TypeVisitorBlankLineTests
     }
 
     [Fact]
-    public void Bare_Field_And_Bare_Property_Stack_Without_Blank()
+    public void Bare_Field_And_Bare_Property_Are_Separated_By_A_Blank()
     {
-        // Auto-property without initializer = no content → no blank between bare
-        // members. MemberReorderRewriter (Plan 3 Task 12) sorts the field first.
+        // Plan 4 Task 24f gap 2: a field and a property are different member kinds,
+        // so a blank line separates them even when both are bare. MemberReorderRewriter
+        // (Plan 3 Task 12) sorts the field first.
         var source = "public class C { public int P { get; set; } private int _x; }";
         Assert.Equal(
-            "public class C\n{\n    private int _x;\n    public int P { get; set; }\n}\n",
+            "public class C\n{\n    private int _x;\n\n    public int P { get; set; }\n}\n",
             Render(source));
     }
 
@@ -85,6 +86,27 @@ public class TypeVisitorBlankLineTests
         var source = "public class C { private int _x; private int _y; private int _z; }";
         Assert.Equal(
             "public class C\n{\n    private int _x;\n    private int _y;\n    private int _z;\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Sibling_Top_Level_Types_Are_Separated_By_A_Blank_Line()
+    {
+        // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level type.
+        var source = "namespace N; public class A { } public class B { }";
+        Assert.Equal(
+            "namespace N;\n\npublic class A { }\n\npublic class B { }\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Bare_Field_Before_Method_Is_Separated_By_A_Blank_Line()
+    {
+        // Plan 4 Task 24f gap 2: a method is a different member kind than a field,
+        // so a blank line separates them even though the field is bare.
+        var source = "public class C { private int _x; public void M() { } }";
+        Assert.Equal(
+            "public class C\n{\n    private int _x;\n\n    public void M() { }\n}\n",
             Render(source));
     }
 

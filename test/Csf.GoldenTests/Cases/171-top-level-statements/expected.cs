@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 
 var greeter
     = new Greeter();
+
 greeter.Greet();
 
 foreach (var name in args)

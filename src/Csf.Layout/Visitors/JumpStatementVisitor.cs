@@ -48,26 +48,19 @@ internal static class JumpStatementVisitor
             or ThrowStatementSyntax
             or YieldStatementSyntax;
 
+    // The `return ` keyword always renders inline before the returned expression.
+    private const string ReturnKeyword = "return ";
+
     private static DocConcat BuildReturnWithExpression(ReturnStatementSyntax @return)
     {
-        // Plan 4 Task 24b rule 4: a `return` of a binary expression puts `return` alone
-        // on its line; the binary's wrapping form supplies its own leading line break,
-        // so the expression renders below `return`. Every other expression keeps the
-        // inline `return <expr>;` form.
+        // Plan 4 Task 24f gap 1: a `return` of a binary expression keeps the first
+        // operand on the `return` line; only the 2nd-and-later operators wrap below.
+        // Every other expression keeps the inline `return <expr>;` form.
         var expression = @return.Expression!;
-        if (expression is BinaryExpressionSyntax)
-        {
-            return new DocConcat(
-                [
-                    new DocText("return"),
-                    ExpressionVisitor.BuildBodyLevel(expression),
-                    new DocText(";"),
-                ]);
-        }
         return new DocConcat(
             [
-                new DocText("return "),
-                ExpressionVisitor.Build(expression),
+                new DocText(ReturnKeyword),
+                ExpressionVisitor.BuildBodyLevelInline(expression, ReturnKeyword.Length),
                 new DocText(";"),
             ]);
     }

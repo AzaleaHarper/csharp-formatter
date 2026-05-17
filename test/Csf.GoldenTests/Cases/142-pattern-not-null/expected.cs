@@ -1,4 +1,4 @@
-public class C
+﻿public class C
 {
     public void M(
         object x)
@@ -7,6 +7,7 @@ public class C
         {
             return;
         }
+
         Use(
             x);
     }

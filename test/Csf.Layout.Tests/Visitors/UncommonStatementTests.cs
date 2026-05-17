@@ -111,7 +111,8 @@ public sealed class UncommonStatementTests
             }
             """;
         string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("\n    Retry:\n        System.Console.WriteLine();", formatted);
+        // Plan 4 Task 24f gap 2: a blank line follows the label.
+        Assert.Contains("\n    Retry:\n\n        System.Console.WriteLine();", formatted);
     }
 
     [Fact]

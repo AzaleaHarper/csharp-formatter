@@ -117,13 +117,14 @@ public class MethodVisitorTests
     }
 
     [Fact]
-    public void Two_Methods_Stack_Without_Blank_Line()
+    public void Two_Methods_Are_Separated_By_A_Blank_Line()
     {
-        // Inter-member blank lines are Phase G / Task 23 (normalization). Plan 2 / Task 6
-        // emits members back-to-back; the next phase inserts the blank.
+        // Plan 4 Task 24f gap 2: a function-shaped member with a body — even an
+        // empty `{ }` — earns a blank line on each side, so two methods are always
+        // separated by a blank.
         var source = "public class C { public void A() { } public void B() { } }";
         Assert.Equal(
-            "public class C\n{\n    public void A() { }\n    public void B() { }\n}\n",
+            "public class C\n{\n    public void A() { }\n\n    public void B() { }\n}\n",
             Render(source));
     }
 

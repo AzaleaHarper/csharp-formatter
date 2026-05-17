@@ -1,7 +1,8 @@
-public class Foo
+﻿public class Foo
     : Bar
 {
     public Foo(
         int x)
-        : base(x) { }
+        : base(
+            x) { }
 }
