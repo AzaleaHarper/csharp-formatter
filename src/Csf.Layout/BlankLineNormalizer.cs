@@ -21,6 +21,13 @@ namespace Csf.Layout;
 /// The renderer also keeps a text-level <c>CollapseExcessBlankLines</c> safety net for
 /// any cases where the IR walk can't see across nested structures.
 /// </para>
+/// <para>
+/// The walk reuses — rather than rebuilds — every subtree it does not actually
+/// change: a node whose normalized children are reference-identical to its current
+/// children is returned unchanged. The Doc IR is immutable, so sharing an unchanged
+/// subtree renders byte-identically while avoiding a full structural copy of the
+/// tree (the common case, where nothing collapses).
+/// </para>
 /// </remarks>
 public static class BlankLineNormalizer
 {
@@ -30,58 +37,45 @@ public static class BlankLineNormalizer
         {
             DocConcat docConcat => NormalizeConcat(
                 docConcat),
-            DocGroup docGroup => docGroup with
-            {
-                Inner = Normalize(
-                    docGroup
-                        .Inner)
-            },
-            DocIfBreak docIfBreak => docIfBreak with
-            {
-                WhenBroken = Normalize(
-                    docIfBreak
-                        .WhenBroken),
-                WhenFlat = Normalize(
-                    docIfBreak
-                        .WhenFlat),
-            },
-            DocIndent docIndent => docIndent with
-            {
-                Inner = Normalize(
-                    docIndent
-                        .Inner)
-            },
-            DocOutdent docOutdent => docOutdent with
-            {
-                Inner = Normalize(
-                    docOutdent
-                        .Inner)
-            },
+            DocGroup docGroup => WithInner(
+                docGroup,
+                docGroup
+                    .Inner),
+            DocIfBreak docIfBreak => NormalizeIfBreak(
+                docIfBreak),
+            DocIndent docIndent => WithInner(
+                docIndent,
+                docIndent
+                    .Inner),
+            DocOutdent docOutdent => WithInner(
+                docOutdent,
+                docOutdent
+                    .Inner),
             _ => doc,
         };
 
     private static DocConcat NormalizeConcat(
         DocConcat concat)
     {
-        var items = new List<Doc>(
-            concat
-                .Items
-                .Count);
+        List<Doc>? items = null;
 
         var previousWasBlank = false;
 
-        foreach (var item in concat.Items)
+        for (
+            var index = 0;
+            index < concat.Items.Count;
+            index++)
         {
+            var original = concat
+                .Items[index];
+
             var doc = Normalize(
-                item);
+                original);
+
+            var dropped = IsBlank(doc) && previousWasBlank;
 
             if (IsBlank(doc))
             {
-                if (previousWasBlank)
-                {
-                    continue;
-                }
-
                 previousWasBlank = true;
             }
             else if (!IsNoOp(
@@ -90,13 +84,47 @@ public static class BlankLineNormalizer
                 previousWasBlank = false;
             }
 
+            // Lazily branch to a new list only once a child is actually rewritten
+            // or dropped — an untouched DocConcat is returned as-is.
+            if (items is null
+                && (dropped || !ReferenceEquals(doc, original)))
+            {
+                items = new List<Doc>(
+                    concat
+                        .Items
+                        .Count);
+
+                for (
+                    var copied = 0;
+                    copied < index;
+                    copied++)
+                {
+                    items
+                        .Add(
+                            concat
+                            .Items[copied]);
+                }
+            }
+
+            if (items is null)
+            {
+                continue;
+            }
+
+            if (dropped)
+            {
+                continue;
+            }
+
             items
                 .Add(
                     doc);
         }
 
-        return new DocConcat(
-            items);
+        return items is null
+            ? concat
+            : new DocConcat(
+                items);
     }
 
     private static bool IsBlank(
@@ -108,4 +136,79 @@ public static class BlankLineNormalizer
     private static bool IsNoOp(
         Doc doc)
         => doc is DocEmpty;
+
+    private static DocGroup WithInner(
+        DocGroup docGroup,
+        Doc inner)
+    {
+        var doc = Normalize(
+            inner);
+
+        return ReferenceEquals(
+            doc,
+            inner)
+            ? docGroup
+            : docGroup with
+            {
+                Inner = doc
+            };
+    }
+
+    private static DocIfBreak NormalizeIfBreak(
+        DocIfBreak docIfBreak)
+    {
+        var whenBroken = Normalize(
+            docIfBreak
+                .WhenBroken);
+
+        var whenFlat = Normalize(
+            docIfBreak
+                .WhenFlat);
+
+        if (ReferenceEquals(whenBroken, docIfBreak.WhenBroken)
+            && ReferenceEquals(whenFlat, docIfBreak.WhenFlat))
+        {
+            return docIfBreak;
+        }
+
+        return docIfBreak with
+        {
+            WhenBroken = whenBroken,
+            WhenFlat = whenFlat,
+        };
+    }
+
+    private static DocIndent WithInner(
+        DocIndent docIndent,
+        Doc inner)
+    {
+        var doc = Normalize(
+            inner);
+
+        return ReferenceEquals(
+            doc,
+            inner)
+            ? docIndent
+            : docIndent with
+            {
+                Inner = doc
+            };
+    }
+
+    private static DocOutdent WithInner(
+        DocOutdent docOutdent,
+        Doc inner)
+    {
+        var doc = Normalize(
+            inner);
+
+        return ReferenceEquals(
+            doc,
+            inner)
+            ? docOutdent
+            : docOutdent with
+            {
+                Inner = doc
+            };
+    }
 }
