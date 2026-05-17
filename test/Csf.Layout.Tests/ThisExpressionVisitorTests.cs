@@ -1,4 +1,4 @@
-using Csf.Layout.Visitors;
+﻿using Csf.Layout.Visitors;
 using Csf.Render;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -16,7 +16,14 @@ public class ThisExpressionVisitorTests
     [Fact]
     public void This_Renders_As_Keyword()
     {
-        var thisExpressionSyntax = (ThisExpressionSyntax)SyntaxFactory.ParseExpression("this");
-        Assert.Equal("this", _renderer.Render(ThisExpressionVisitor.Build(thisExpressionSyntax)));
+        var thisExpressionSyntax = (ThisExpressionSyntax)SyntaxFactory.ParseExpression(
+            """this""");
+
+        Assert.Equal(
+            "this",
+            _renderer
+                .Render(
+                    ThisExpressionVisitor.Build(
+                    thisExpressionSyntax)));
     }
 }

@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -12,12 +12,19 @@ namespace Csf.Layout.Visitors;
 /// <see cref="ExpressionVisitor"/>.</remarks>
 internal static class CheckedExpressionVisitor
 {
-    public static Doc Build(CheckedExpressionSyntax checkedExpression)
+    public static Doc Build(
+        CheckedExpressionSyntax checkedExpression)
         => new DocConcat(
             [
-                new DocText(checkedExpression.Keyword.Text),
-                new DocText("("),
-                ExpressionVisitor.Build(checkedExpression.Expression),
-                new DocText(")"),
-            ]);
+                new DocText(
+                    checkedExpression
+                        .Keyword
+                        .Text),
+                new DocText(
+                    "("),
+                ExpressionVisitor.Build(
+                    checkedExpression
+                        .Expression),
+                new DocText(
+                    ")"),]);
 }

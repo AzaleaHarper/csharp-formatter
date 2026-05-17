@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -13,10 +13,84 @@ namespace Csf.Layout.Rewriters;
 /// renders one bracket pair per line, and <see cref="Csf.Cli.RoundTripCheck"/> sees
 /// the rewritten tree (not the original) so structural equivalence holds.
 /// </summary>
-public sealed class AttributeListSplitterRewriter : CSharpSyntaxRewriter
+public sealed class AttributeListSplitterRewriter
+    : CSharpSyntaxRewriter
 {
-    public static T Split<T>(T node) where T : SyntaxNode
+    public static T Split<T>(
+        T node)
+        where T : SyntaxNode
         => (T)new AttributeListSplitterRewriter().Visit(node)!;
+
+    private static void AppendSplitList(
+        AttributeListSyntax attributeList,
+        List<AttributeListSyntax> attributeListSyntaxList)
+    {
+        if (attributeList.Attributes.Count <= 1)
+        {
+            attributeListSyntaxList
+                .Add(
+                    attributeList);
+
+            return;
+        }
+
+        foreach (var attribute in attributeList.Attributes)
+        {
+            attributeListSyntaxList
+                .Add(
+                    SyntaxFactory.AttributeList(
+                    attributeList
+                        .Target,
+                    SyntaxFactory.SingletonSeparatedList(
+                        attribute)));
+        }
+    }
+
+    private static bool HasMultiAttributeList(
+        SyntaxList<AttributeListSyntax> lists)
+        => lists
+            .Any(static l => l.Attributes.Count > 1);
+
+    private static bool IsMemberWithGroupedAttributes(
+        [NotNullWhen(true)] out MemberDeclarationSyntax? member,
+        SyntaxNode? node)
+    {
+        if (node is MemberDeclarationSyntax candidate
+            && HasMultiAttributeList(candidate.AttributeLists))
+        {
+            member = candidate;
+
+            return true;
+        }
+
+        member = null;
+
+        return false;
+    }
+
+    private static SyntaxList<AttributeListSyntax> SplitLists(
+        SyntaxList<AttributeListSyntax> lists)
+    {
+        var attributeListSyntaxList = new List<AttributeListSyntax>();
+
+        foreach (var attributeList in lists)
+        {
+            AppendSplitList(
+                attributeList,
+                attributeListSyntaxList);
+        }
+
+        return SyntaxFactory.List(
+            attributeListSyntaxList);
+    }
+
+    private static MemberDeclarationSyntax SplitMember(
+        MemberDeclarationSyntax member)
+        => member
+            .WithAttributeLists(
+                SplitLists(
+                member
+                    .AttributeLists));
 
     // Single dispatch point for every attribute host. We pattern-match on
     // MemberDeclarationSyntax (the abstract base shared by all member kinds —
@@ -34,57 +108,17 @@ public sealed class AttributeListSplitterRewriter : CSharpSyntaxRewriter
     //   * ParameterSyntax (parameter attributes) — Task 6.
     //   * TypeParameterSyntax (type-parameter attributes) — Task 20.
     //   * AccessorDeclarationSyntax (accessor attributes) — Task 7.
-    public override SyntaxNode? Visit(SyntaxNode? node)
+    public override SyntaxNode? Visit(
+        SyntaxNode? node)
     {
-        if (IsMemberWithGroupedAttributes(node, out var member))
+        if (IsMemberWithGroupedAttributes(out var member, node))
         {
-            node = SplitMember(member);
+            node = SplitMember(
+                member);
         }
-        return base.Visit(node);
+
+        return base
+            .Visit(
+                node);
     }
-
-    private static void AppendSplitList(List<AttributeListSyntax> attributeListSyntaxList, AttributeListSyntax attributeList)
-    {
-        if (attributeList.Attributes.Count <= 1)
-        {
-            attributeListSyntaxList.Add(attributeList);
-            return;
-        }
-
-        foreach (var attribute in attributeList.Attributes)
-        {
-            attributeListSyntaxList.Add(SyntaxFactory.AttributeList(
-                attributeList.Target,
-                SyntaxFactory.SingletonSeparatedList(attribute)));
-        }
-    }
-
-    private static bool HasMultiAttributeList(SyntaxList<AttributeListSyntax> lists)
-        => lists.Any(static l => l.Attributes.Count > 1);
-
-    private static bool IsMemberWithGroupedAttributes(
-        SyntaxNode? node,
-        [NotNullWhen(true)] out MemberDeclarationSyntax? member)
-    {
-        if (node is MemberDeclarationSyntax candidate && HasMultiAttributeList(candidate.AttributeLists))
-        {
-            member = candidate;
-            return true;
-        }
-        member = null;
-        return false;
-    }
-
-    private static SyntaxList<AttributeListSyntax> SplitLists(SyntaxList<AttributeListSyntax> lists)
-    {
-        var attributeListSyntaxList = new List<AttributeListSyntax>();
-        foreach (var attributeList in lists)
-        {
-            AppendSplitList(attributeListSyntaxList, attributeList);
-        }
-        return SyntaxFactory.List(attributeListSyntaxList);
-    }
-
-    private static MemberDeclarationSyntax SplitMember(MemberDeclarationSyntax member)
-        => member.WithAttributeLists(SplitLists(member.AttributeLists));
 }

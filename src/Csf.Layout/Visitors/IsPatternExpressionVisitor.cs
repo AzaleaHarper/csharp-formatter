@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -21,7 +21,8 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class IsPatternExpressionVisitor
 {
-    public static Doc Build(IsPatternExpressionSyntax isPattern)
+    public static Doc Build(
+        IsPatternExpressionSyntax isPattern)
     {
         // When the pattern chops (recursive pattern with sub-properties), it
         // leads with a hard line — so a trailing space after `is` would dangle
@@ -29,23 +30,30 @@ internal static class IsPatternExpressionVisitor
         // hard line provide separation. For inline patterns (constant, type,
         // unary `not null`, relational, etc.) the trailing space separates
         // `is` from the pattern text on the same line.
-        var separator = HasChoppingPattern(isPattern.Pattern) ? " is" : " is ";
+        var separator
+            = HasChoppingPattern(
+                isPattern
+                    .Pattern)
+                ? " is"
+                : " is ";
+
         return new DocConcat(
             [
-                ExpressionVisitor.Build(isPattern.Expression),
-                new DocText(separator),
-                PatternVisitor.Build(isPattern.Pattern),
-            ]);
+                ExpressionVisitor.Build(
+                    isPattern
+                        .Expression),
+                new DocText(
+                    separator),
+                PatternVisitor.Build(
+                    isPattern
+                        .Pattern),]);
     }
 
-    private static bool HasChoppingPattern(PatternSyntax pattern)
+    private static bool HasChoppingPattern(
+        PatternSyntax pattern)
         // Only an UNTYPED recursive pattern (`{ … }` with no leading type) chops with a
         // leading hard line — there the trailing space after `is` would dangle. A typed
         // recursive pattern (`is Foo { … }`) renders the type name first, so `is` keeps
         // its trailing space or the output collapses to `isFoo`.
-        => pattern is RecursivePatternSyntax
-        {
-            Type: null,
-            PropertyPatternClause.Subpatterns.Count: > 0,
-        };
+        => pattern is RecursivePatternSyntax { Type: null, PropertyPatternClause.Subpatterns.Count: > 0, };
 }

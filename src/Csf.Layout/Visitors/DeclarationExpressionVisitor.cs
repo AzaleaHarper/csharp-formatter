@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -24,51 +24,111 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class DeclarationExpressionVisitor
 {
-    public static Doc Build(DeclarationExpressionSyntax declaration)
+    public static Doc Build(
+        DeclarationExpressionSyntax declaration)
     {
         if (IsChoppedParenthesizedDesignation(declaration))
         {
-            return BuildChoppedDesignation(declaration);
+            return BuildChoppedDesignation(
+                declaration);
         }
-        return BuildInline(declaration);
+
+        return BuildInline(
+            declaration);
     }
 
-    private static DocConcat BuildChoppedDesignation(DeclarationExpressionSyntax declaration)
+    private static bool IsChoppedParenthesizedDesignation(
+        DeclarationExpressionSyntax declaration)
+        => declaration
+            .Designation is ParenthesizedVariableDesignationSyntax parenthesized
+            && parenthesized.Variables.Count >= 2;
+
+    private static DocConcat BuildChoppedDesignation(
+        DeclarationExpressionSyntax declaration)
     {
         // `<type> (\n    a,\n    b)` — type token (typically `var`) followed by
         // a space, then the chopped paren block. Designators are simple
         // identifiers (or nested parenthesized designations); we render each
         // via NormalizeWhitespace which produces the trimmed name.
-        var typeText = declaration.Type.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        var parenthesized = (ParenthesizedVariableDesignationSyntax)declaration.Designation;
-        var designatorDocs = parenthesized.Variables.Select(BuildDesignator).ToList();
+        var typeText
+            = declaration
+                .Type
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim();
+
+        var parenthesizedVariableDesignationSyntax = (ParenthesizedVariableDesignationSyntax)declaration
+            .Designation;
+
+        var designatorDocs
+            = parenthesizedVariableDesignationSyntax
+                .Variables
+                .Select(
+                    BuildDesignator)
+                .ToList();
+
         return new DocConcat(
             [
-                new DocText($"{typeText} ("),
-                new DocIndent(1, BuildChoppedItems(designatorDocs)),
-            ]);
+                new DocText(
+                    $"{typeText} ("),
+                new DocIndent(
+                    1,
+                    BuildChoppedItems(
+                        designatorDocs)),]);
     }
 
-    private static DocConcat BuildChoppedItems(List<Doc> designatorDocs)
+    private static DocText BuildInline(
+        DeclarationExpressionSyntax declaration)
+        => new DocText(
+            declaration
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim());
+
+    private static DocConcat BuildChoppedItems(
+        List<Doc> designatorDocs)
     {
-        var docList = new List<Doc>(designatorDocs.Count * 3 + 1);
-        for (var index = 0; index < designatorDocs.Count; index++)
+        var docList = new List<Doc>(
+            designatorDocs.Count * 3 + 1);
+
+        for (
+            var index = 0;
+            index < designatorDocs.Count;
+            index++)
         {
-            var isLast = index == designatorDocs.Count - 1;
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(designatorDocs[index]);
-            docList.Add(new DocText(isLast ? ")" : ","));
+            var isLast
+                = index
+                    == designatorDocs.Count - 1;
+
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            docList
+                .Add(
+                    designatorDocs[index]);
+
+            docList
+                .Add(
+                    new DocText(
+                    isLast
+                        ? ")"
+                        : ","));
         }
-        return new DocConcat(docList);
+
+        return new DocConcat(
+            docList);
     }
 
-    private static Doc BuildDesignator(VariableDesignationSyntax designator)
-        => new DocText(designator.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
-
-    private static DocText BuildInline(DeclarationExpressionSyntax declaration)
-        => new DocText(declaration.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
-
-    private static bool IsChoppedParenthesizedDesignation(DeclarationExpressionSyntax declaration)
-        => declaration.Designation is ParenthesizedVariableDesignationSyntax parenthesized
-            && parenthesized.Variables.Count >= 2;
+    private static Doc BuildDesignator(
+        VariableDesignationSyntax designator)
+        => new DocText(
+            designator
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim());
 }

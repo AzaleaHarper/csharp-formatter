@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Csf.Layout.Rewriters;
 using Csf.Layout.Rewriters.Semantic;
 using Csf.Layout.Visitors;
@@ -17,6 +17,165 @@ namespace Csf.Layout;
 /// </summary>
 public static class CSharpDocBuilder
 {
+    /// <summary>
+    /// Builds the <see cref="Doc"/> for a (already-rewritten) compilation unit. The
+    /// optional <paramml name="model"/> — when supplied — is bound to <paramref name="compilationUnit"/>'s
+    /// tree and lets the chain-chop layer (spec § 4.4) classify each member-access
+    /// link's receiver as a type (link stays inline) or a value (link chops). When the
+    /// model is null the chain chopper falls back to the identifier-casing heuristic.
+    /// </summary>
+    public static Doc Build(
+        CompilationUnitSyntax compilationUnit,
+        SemanticModel? model)
+    {
+        using var scope = SemanticContext.Enter(
+            model);
+
+        return Build(
+            compilationUnit);
+    }
+
+    public static Doc Build(
+        CompilationUnitSyntax compilationUnit)
+    {
+        var sections = new List<Doc>();
+
+        var doc = UsingsVisitor.Build(
+            compilationUnit
+                .Usings);
+
+        if (doc is not DocEmpty)
+        {
+            sections
+                .Add(
+                    doc);
+
+            if (compilationUnit.AttributeLists.Count > 0
+                || compilationUnit.Members.Count > 0)
+            {
+                sections
+                    .Add(
+                        new DocLine(
+                        LineMode.Hard));
+            }
+        }
+
+        // File-scoped attributes (`[assembly: ...]`, `[module: ...]`) live on the
+        // compilation unit's AttributeLists collection. They render on their own
+        // lines between the usings block and the first member.
+        if (compilationUnit.AttributeLists.Count > 0)
+        {
+            sections
+                .Add(
+                    AttributeVisitor.Build(
+                    compilationUnit
+                        .AttributeLists,
+                    includeFirstListLeadingComment: true));
+
+            if (compilationUnit.Members.Count > 0)
+            {
+                sections
+                    .Add(
+                        new DocLine(
+                        LineMode.Hard));
+            }
+        }
+
+        MemberDeclarationSyntax? memberDeclarationSyntax = null;
+
+        foreach (var member in compilationUnit.Members)
+        {
+            if (TopLevelStatementBoundaryRequiresBlankLine(member, memberDeclarationSyntax))
+            {
+                sections
+                    .Add(
+                        LayoutConstants.BlankLine());
+            }
+
+            sections
+                .Add(
+                    BuildTopLevelMember(
+                    member));
+
+            memberDeclarationSyntax = member;
+        }
+
+        // A trailing `#pragma` / comment with no newline after it (`#pragma warning
+        // restore CS0168` at EOF) lands as leading trivia on the EndOfFileToken — the
+        // member loop never sees it. Route it through CommentVisitor so it survives.
+        sections
+            .Add(
+                CommentVisitor.BuildLeading(
+                compilationUnit
+                    .EndOfFileToken));
+
+        // Plan 2 / Task 23: final pass collapses any adjacent DocBlankLines to one,
+        // implementing spec § 4.8's "max one consecutive blank line" rule.
+        return BlankLineNormalizer.Normalize(
+            new DocConcat(
+                sections));
+    }
+
+    /// <summary>
+    /// True when a blank line must separate two consecutive compilation-unit members
+    /// that are both top-level statements — the spec § 4.8 statement-separation rule a
+    /// block applies, lifted to column 0. Also fires before the first type declaration
+    /// that follows a run of top-level statements, so the entry-point statements are
+    /// visually divided from the program's type definitions.
+    /// </summary>
+    private static bool TopLevelStatementBoundaryRequiresBlankLine(
+        MemberDeclarationSyntax currentMember,
+        MemberDeclarationSyntax? previousMember)
+    {
+        if (previousMember is not GlobalStatementSyntax previousGlobalStatement)
+        {
+            return false;
+        }
+
+        if (currentMember is GlobalStatementSyntax currentGlobalStatement)
+        {
+            return BlockVisitor.TopLevelBoundaryRequiresBlankLine(
+                currentGlobalStatement
+                    .Statement,
+                previousGlobalStatement
+                    .Statement);
+        }
+
+        return true;
+    }
+
+    private static Doc BuildTopLevelMember(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            BaseNamespaceDeclarationSyntax ns => NamespaceVisitor.Build(
+                ns),
+            DelegateDeclarationSyntax @delegate => DelegateVisitor.Build(
+                @delegate),
+            EnumDeclarationSyntax @enum => EnumVisitor.Build(
+                @enum),
+            GlobalStatementSyntax globalStatement => GlobalStatementVisitor.Build(
+                globalStatement),
+            TypeDeclarationSyntax type => TypeVisitor.Build(
+                type),
+            _ => throw new NotImplementedException($"Top-level member kind {member.GetType().Name} is Plan 3+ scope."),
+        };
+
+    /// <summary>Convenience: parse C# source text and build the Doc directly.</summary>
+    public static Doc BuildFromSource(
+        string source)
+    {
+        var syntaxTree = CSharpSyntaxTree.ParseText(
+            source);
+
+        var compilationUnitSyntax = (CompilationUnitSyntax)syntaxTree
+            .GetRoot();
+
+        return Build(
+            Rewrite(
+                compilationUnitSyntax));
+    }
+
     /// <summary>
     /// Pre-format rewrites. The optional <paramref name="model"/> selects workspace mode:
     /// when non-null the semantic <see cref="SemanticRewriterPipeline"/> (spec § 6
@@ -48,123 +207,37 @@ public static class CSharpDocBuilder
         if (model is null)
         {
             warnings = [];
-            return RewriterPipeline.Default.Run(compilationUnit);
+
+            return RewriterPipeline
+                .Default
+                .Run(
+                    compilationUnit);
         }
 
-        var semanticPipeline = SemanticRewriterPipeline.Build(model);
-        var semanticallyRewritten = semanticPipeline.Run(compilationUnit);
-        warnings = semanticPipeline.Warnings;
-        var syntacticallyRewritten = RewriterPipeline.Default.Run(semanticallyRewritten);
+        var semanticRewriterPipeline = SemanticRewriterPipeline.Build(
+            model);
+
+        var semanticallyRewritten
+            = semanticRewriterPipeline
+                .Run(
+                    compilationUnit);
+
+        warnings
+            = semanticRewriterPipeline
+                .Warnings;
+
+        var syntacticallyRewritten
+            = RewriterPipeline
+                .Default
+                .Run(
+                    semanticallyRewritten);
 
         // The § 4.7-step-3 newspaper member ordering runs LAST: it refines the
         // methods section after the syntactic MemberReorderRewriter has done the
         // kind-grouping pass, so it is not part of SemanticRewriterPipeline.Build
         // (that pipeline runs ahead of RewriterPipeline.Default).
-        return SemanticRewriterPipeline.RunNewspaperOrder(model, syntacticallyRewritten);
-    }
-
-    /// <summary>
-    /// Builds the <see cref="Doc"/> for a (already-rewritten) compilation unit. The
-    /// optional <paramml name="model"/> — when supplied — is bound to <paramref name="compilationUnit"/>'s
-    /// tree and lets the chain-chop layer (spec § 4.4) classify each member-access
-    /// link's receiver as a type (link stays inline) or a value (link chops). When the
-    /// model is null the chain chopper falls back to the identifier-casing heuristic.
-    /// </summary>
-    public static Doc Build(CompilationUnitSyntax compilationUnit, SemanticModel? model)
-    {
-        using var semanticScope = SemanticContext.Enter(model);
-        return Build(compilationUnit);
-    }
-
-    public static Doc Build(CompilationUnitSyntax compilationUnit)
-    {
-        var sections = new List<Doc>();
-
-        var usingsDoc = UsingsVisitor.Build(compilationUnit.Usings);
-        if (usingsDoc is not DocEmpty)
-        {
-            sections.Add(usingsDoc);
-            if (compilationUnit.AttributeLists.Count > 0 || compilationUnit.Members.Count > 0)
-            {
-                sections.Add(new DocLine(LineMode.Hard));
-            }
-        }
-
-        // File-scoped attributes (`[assembly: ...]`, `[module: ...]`) live on the
-        // compilation unit's AttributeLists collection. They render on their own
-        // lines between the usings block and the first member.
-        if (compilationUnit.AttributeLists.Count > 0)
-        {
-            sections.Add(AttributeVisitor.Build(
-                compilationUnit.AttributeLists,
-                includeFirstListLeadingComment: true));
-            if (compilationUnit.Members.Count > 0)
-            {
-                sections.Add(new DocLine(LineMode.Hard));
-            }
-        }
-
-        MemberDeclarationSyntax? previousMember = null;
-        foreach (var member in compilationUnit.Members)
-        {
-            if (TopLevelStatementBoundaryRequiresBlankLine(previousMember, member))
-            {
-                sections.Add(LayoutConstants.BlankLine());
-            }
-            sections.Add(BuildTopLevelMember(member));
-            previousMember = member;
-        }
-
-        // A trailing `#pragma` / comment with no newline after it (`#pragma warning
-        // restore CS0168` at EOF) lands as leading trivia on the EndOfFileToken — the
-        // member loop never sees it. Route it through CommentVisitor so it survives.
-        sections.Add(CommentVisitor.BuildLeading(compilationUnit.EndOfFileToken));
-
-        // Plan 2 / Task 23: final pass collapses any adjacent DocBlankLines to one,
-        // implementing spec § 4.8's "max one consecutive blank line" rule.
-        return BlankLineNormalizer.Normalize(new DocConcat(sections));
-    }
-
-    /// <summary>Convenience: parse C# source text and build the Doc directly.</summary>
-    public static Doc BuildFromSource(string source)
-    {
-        var tree = CSharpSyntaxTree.ParseText(source);
-        var root = (CompilationUnitSyntax)tree.GetRoot();
-        return Build(Rewrite(root));
-    }
-
-    private static Doc BuildTopLevelMember(MemberDeclarationSyntax member) => member switch
-    {
-        BaseNamespaceDeclarationSyntax ns => NamespaceVisitor.Build(ns),
-        DelegateDeclarationSyntax @delegate => DelegateVisitor.Build(@delegate),
-        EnumDeclarationSyntax @enum => EnumVisitor.Build(@enum),
-        GlobalStatementSyntax globalStatement => GlobalStatementVisitor.Build(globalStatement),
-        TypeDeclarationSyntax type => TypeVisitor.Build(type),
-        _ => throw new NotImplementedException(
-            $"Top-level member kind {member.GetType().Name} is Plan 3+ scope."),
-    };
-
-    /// <summary>
-    /// True when a blank line must separate two consecutive compilation-unit members
-    /// that are both top-level statements — the spec § 4.8 statement-separation rule a
-    /// block applies, lifted to column 0. Also fires before the first type declaration
-    /// that follows a run of top-level statements, so the entry-point statements are
-    /// visually divided from the program's type definitions.
-    /// </summary>
-    private static bool TopLevelStatementBoundaryRequiresBlankLine(
-        MemberDeclarationSyntax? previousMember,
-        MemberDeclarationSyntax currentMember)
-    {
-        if (previousMember is not GlobalStatementSyntax previousGlobalStatement)
-        {
-            return false;
-        }
-        if (currentMember is GlobalStatementSyntax currentGlobalStatement)
-        {
-            return BlockVisitor.TopLevelBoundaryRequiresBlankLine(
-                previousGlobalStatement.Statement,
-                currentGlobalStatement.Statement);
-        }
-        return true;
+        return SemanticRewriterPipeline.RunNewspaperOrder(
+            model,
+            syntacticallyRewritten);
     }
 }

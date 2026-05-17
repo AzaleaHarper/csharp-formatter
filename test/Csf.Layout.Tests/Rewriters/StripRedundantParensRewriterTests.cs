@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters.Semantic;
+﻿using Csf.Layout.Rewriters.Semantic;
 using Csf.Workspace;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -8,76 +8,103 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class StripRedundantParensRewriterTests
 {
     [Fact]
-    public void Strips_Redundant_Parens_Around_Whole_Return_Value()
+    public void Keeps_Parens_Around_An_Assignment_Used_As_A_Value()
     {
-        Assert.Contains("return a + b;", Rewrite(
-            "class C { int F(int a, int b) { return (a + b); } }"));
+        // `x + (y = 1)` — the assignment must stay parenthesised.
+        Assert.Contains(
+            "(y = 1)",
+            Rewrite(
+                "class C { int F(int x, int y) { return x + (y = 1); } }"));
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree = CSharpSyntaxTree.ParseText(
+            source);
+
+        var semanticModel = SemanticModelProvider.ForSingleTree(
+            syntaxTree);
+
+        return new StripRedundantParensRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree
+                .GetRoot())!
+            .ToFullString();
     }
 
     [Fact]
     public void Keeps_Parens_That_Change_Precedence()
     {
-        Assert.Contains("(a + b) * c", Rewrite(
-            "class C { int F(int a, int b, int c) { return (a + b) * c; } }"));
-    }
-
-    [Fact]
-    public void Strips_Double_Parens()
-    {
-        Assert.Contains("return a + b;", Rewrite(
-            "class C { int F(int a, int b) { return ((a + b)); } }"));
-    }
-
-    [Fact]
-    public void Strips_Parens_Around_A_Single_Identifier()
-    {
-        Assert.Contains("return x;", Rewrite(
-            "class C { int F(int x) { return (x); } }"));
-    }
-
-    [Fact]
-    public void Strips_Parens_Around_A_Single_Identifier_In_Expression_Statement()
-    {
-        Assert.Contains("M();", Rewrite(
-            "class C { void M() { (M()); } }"));
-    }
-
-    [Fact]
-    public void Strips_Redundant_Parens_Around_Argument()
-    {
-        Assert.Contains("G(a + b)", Rewrite(
-            "class C { void G(int v) {} void F(int a, int b) { G((a + b)); } }"));
+        Assert.Contains(
+            "(a + b) * c",
+            Rewrite(
+                "class C { int F(int a, int b, int c) { return (a + b) * c; } }"));
     }
 
     [Fact]
     public void Keeps_Parens_When_Inner_Precedence_Is_Lower_Than_Parent()
     {
         // The conditional binds looser than `+`; the parens are load-bearing.
-        Assert.Contains("(b ? 1 : 2)", Rewrite(
-            "class C { int F(bool b, int a) { return a + (b ? 1 : 2); } }"));
+        Assert.Contains(
+            "(b ? 1 : 2)",
+            Rewrite(
+                "class C { int F(bool b, int a) { return a + (b ? 1 : 2); } }"));
     }
 
     [Fact]
-    public void Keeps_Parens_Around_An_Assignment_Used_As_A_Value()
+    public void Strips_Double_Parens()
     {
-        // `x + (y = 1)` — the assignment must stay parenthesised.
-        Assert.Contains("(y = 1)", Rewrite(
-            "class C { int F(int x, int y) { return x + (y = 1); } }"));
+        Assert.Contains(
+            "return a + b;",
+            Rewrite(
+                "class C { int F(int a, int b) { return ((a + b)); } }"));
+    }
+
+    [Fact]
+    public void Strips_Parens_Around_A_Single_Identifier()
+    {
+        Assert.Contains(
+            "return x;",
+            Rewrite(
+                "class C { int F(int x) { return (x); } }"));
+    }
+
+    [Fact]
+    public void Strips_Parens_Around_A_Single_Identifier_In_Expression_Statement()
+    {
+        Assert.Contains(
+            "M();",
+            Rewrite(
+                "class C { void M() { (M()); } }"));
     }
 
     [Fact]
     public void Strips_Parens_Around_Higher_Precedence_Inner_Operand()
     {
         // `*` binds tighter than `+`; the parens add nothing.
-        Assert.Contains("a + b * c", Rewrite(
-            "class C { int F(int a, int b, int c) { return a + (b * c); } }"));
+        Assert.Contains(
+            "a + b * c",
+            Rewrite(
+                "class C { int F(int a, int b, int c) { return a + (b * c); } }"));
     }
 
-    private static string Rewrite(string source)
+    [Fact]
+    public void Strips_Redundant_Parens_Around_Argument()
     {
-        var tree = CSharpSyntaxTree.ParseText(source);
-        var model = SemanticModelProvider.ForSingleTree(tree);
-        return new StripRedundantParensRewriter(model)
-            .Visit(tree.GetRoot())!.ToFullString();
+        Assert.Contains(
+            "G(a + b)",
+            Rewrite(
+                """class C { void G(int v) {} void F(int a, int b) { G((a + b)); } }"""));
+    }
+
+    [Fact]
+    public void Strips_Redundant_Parens_Around_Whole_Return_Value()
+    {
+        Assert.Contains(
+            "return a + b;",
+            Rewrite(
+                "class C { int F(int a, int b) { return (a + b); } }"));
     }
 }

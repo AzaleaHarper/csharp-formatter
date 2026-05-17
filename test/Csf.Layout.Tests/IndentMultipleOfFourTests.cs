@@ -1,4 +1,4 @@
-using Csf.Layout;
+﻿using Csf.Layout;
 using Csf.Render;
 using Xunit;
 
@@ -15,7 +15,8 @@ public class IndentMultipleOfFourTests
     private readonly DocRenderer _renderer = new();
 
     [Theory]
-    [InlineData("""
+    [InlineData(
+        """
         public class C
         {
             public int M(int firstReallyLongOperand, int secondReallyLongOperand, int thirdReallyLongOperand)
@@ -24,7 +25,8 @@ public class IndentMultipleOfFourTests
             }
         }
         """)]
-    [InlineData("""
+    [InlineData(
+        """
         public class C
         {
             public void M()
@@ -33,34 +35,48 @@ public class IndentMultipleOfFourTests
             }
         }
         """)]
-    [InlineData("""
+    [InlineData(
+        """
         public class Foo : IDisposable, IEquatable<Foo>, IComparable<Foo>
         {
             public void M() { }
         }
         """)]
-    [InlineData("""
+    [InlineData(
+        """
         public class C
         {
             public int Magnitude => xCoordinateValue + yCoordinateValue + zCoordinateValue;
         }
         """)]
-    public void Every_Line_Leading_Space_Count_Is_A_Multiple_Of_Four(string source)
+    public void Every_Line_Leading_Space_Count_Is_A_Multiple_Of_Four(
+        string source)
     {
-        var rendered = _renderer.Render(CSharpDocBuilder.BuildFromSource(source));
+        var rendered
+            = _renderer
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
         foreach (var line in rendered.Split('\n'))
         {
-            Assert.Equal(0, LeadingSpaces(line) % 4);
+            Assert.Equal(
+                0,
+                LeadingSpaces(line) % 4);
         }
     }
 
-    private static int LeadingSpaces(string line)
+    private static int LeadingSpaces(
+        string line)
     {
         var count = 0;
-        while (count < line.Length && line[count] == ' ')
+
+        while (count < line.Length
+            && line[count] == ' ')
         {
             count++;
         }
+
         return count;
     }
 }

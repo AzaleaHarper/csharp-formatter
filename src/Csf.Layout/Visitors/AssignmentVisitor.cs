@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -25,13 +25,20 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class AssignmentVisitor
 {
-    public static Doc Build(AssignmentExpressionSyntax assignment)
+    public static Doc Build(
+        AssignmentExpressionSyntax assignment)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(assignment.Left),
-                new DocText($" {assignment.OperatorToken.Text} "),
-                ExpressionVisitor.Build(assignment.Right),
-            ]);
+                ExpressionVisitor.Build(
+                    assignment
+                        .Left),
+                new DocText(
+                    $" {assignment
+                        .OperatorToken
+                        .Text} "),
+                ExpressionVisitor.Build(
+                    assignment
+                        .Right),]);
 
     /// <summary>
     /// Builds Doc IR for an assignment used as a statement. Plan 4 / Task 24h: the
@@ -39,20 +46,44 @@ internal static class AssignmentVisitor
     /// wraps under the unified rule (<see cref="ExpressionWrapping.Wraps"/>); a simple
     /// right-hand side keeps the assignment inline.
     /// </summary>
-    public static Doc BuildStatement(AssignmentExpressionSyntax assignment)
+    public static Doc BuildStatement(
+        AssignmentExpressionSyntax assignment)
     {
-        var target = ExpressionVisitor.Build(assignment.Left);
-        var operatorText = OperatorText(assignment);
+        var target = ExpressionVisitor.Build(
+            assignment
+                .Left);
+
+        var operatorText = OperatorText(
+            assignment);
+
         if (WrapsEquals(assignment))
         {
             // BuildBodyLevelInline so a binary right-hand side keeps its first operand
             // on the `=` line; the wrapped binary is still the "wrapping RHS" that makes
             // the `=` itself wrap.
-            var wrappedValue = ExpressionVisitor.BuildBodyLevelInline(assignment.Right);
-            return EqualsClauseDoc.BuildWrapped(target, operatorText, wrappedValue);
+            var wrappedValue = ExpressionVisitor.BuildBodyLevelInline(
+                assignment
+                    .Right);
+
+            return EqualsClauseDoc.BuildWrapped(
+                operatorText,
+                target,
+                wrappedValue);
         }
-        return EqualsClauseDoc.BuildInline(target, operatorText, ExpressionVisitor.Build(assignment.Right));
+
+        return EqualsClauseDoc.BuildInline(
+            operatorText,
+            target,
+            ExpressionVisitor.Build(
+                assignment
+                    .Right));
     }
+
+    private static string OperatorText(
+        AssignmentExpressionSyntax assignment)
+        => assignment
+            .OperatorToken
+            .Text;
 
     /// <summary>
     /// True when the assignment's <c>=</c> moves onto its own continuation line: either
@@ -60,7 +91,8 @@ internal static class AssignmentVisitor
     /// assignment is a deconstruction DECLARATION (Plan 4 Task 24g gap 4) — its left-hand
     /// side introduces variables, so it wraps like any declaration-with-initializer.
     /// </summary>
-    private static bool WrapsEquals(AssignmentExpressionSyntax assignment)
+    private static bool WrapsEquals(
+        AssignmentExpressionSyntax assignment)
         => ExpressionWrapping.Wraps(assignment.Right) || IsDeconstructionDeclaration(assignment);
 
     /// <summary>
@@ -69,9 +101,11 @@ internal static class AssignmentVisitor
     /// detecting one anywhere on the left-hand side distinguishes a declaration from a
     /// plain re-assignment.
     /// </summary>
-    private static bool IsDeconstructionDeclaration(AssignmentExpressionSyntax assignment)
-        => assignment.Left.DescendantNodesAndSelf().OfType<DeclarationExpressionSyntax>().Any();
-
-    private static string OperatorText(AssignmentExpressionSyntax assignment)
-        => assignment.OperatorToken.Text;
+    private static bool IsDeconstructionDeclaration(
+        AssignmentExpressionSyntax assignment)
+        => assignment
+            .Left
+            .DescendantNodesAndSelf()
+            .OfType<DeclarationExpressionSyntax>()
+            .Any();
 }

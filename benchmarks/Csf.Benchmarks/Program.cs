@@ -1,4 +1,4 @@
-using BenchmarkDotNet.Running;
+﻿using BenchmarkDotNet.Running;
 
 namespace Csf.Benchmarks;
 
@@ -14,16 +14,27 @@ internal static class Program
     /// report the same statistical columns and the same exporters (see
     /// <see cref="BenchmarkConfigBase"/>).
     /// </summary>
-    public static void Main(string[] args)
+    public static void Main(
+        string[] args)
     {
-        var assembly = typeof(Program).Assembly;
+        var assembly
+            = typeof(Program)
+                .Assembly;
 
-        if (args.Length > 0 && args[0] == "--ci")
+        if (args.Length > 0
+            && args[0] == "--ci")
         {
-            BenchmarkRunner.Run(assembly, new CiConfig(), args[1..]);
+            BenchmarkRunner.Run(
+                assembly,
+                new CiConfig(),
+                args[1..]);
+
             return;
         }
 
-        BenchmarkRunner.Run(assembly, new LocalConfig(), args);
+        BenchmarkRunner.Run(
+            assembly,
+            new LocalConfig(),
+            args);
     }
 }

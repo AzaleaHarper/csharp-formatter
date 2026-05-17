@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -26,6 +26,8 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </remarks>
 public sealed class SemanticRewriterPipeline
 {
+    private readonly SemanticModel _initialModel;
+
     /// <summary>
     /// Factories rather than constructed rewriters: each rewriter is built fresh per
     /// pass against the re-bound model, so its symbol queries always hit the tree it
@@ -33,17 +35,20 @@ public sealed class SemanticRewriterPipeline
     /// </summary>
     private readonly IReadOnlyList<Func<SemanticModel, CSharpSyntaxRewriter>> _rewriterFactories;
 
-    private readonly SemanticModel _initialModel;
-
     private readonly List<string> _warnings = [];
 
     public SemanticRewriterPipeline(
         SemanticModel initialModel,
         IReadOnlyList<Func<SemanticModel, CSharpSyntaxRewriter>> rewriterFactories)
     {
-        ArgumentNullException.ThrowIfNull(initialModel);
-        ArgumentNullException.ThrowIfNull(rewriterFactories);
+        ArgumentNullException.ThrowIfNull(
+            initialModel);
+
+        ArgumentNullException.ThrowIfNull(
+            rewriterFactories);
+
         _initialModel = initialModel;
+
         _rewriterFactories = rewriterFactories;
     }
 
@@ -52,7 +57,8 @@ public sealed class SemanticRewriterPipeline
     /// <see cref="IWarningSource"/> pass — e.g. a public member a naming rewriter
     /// declined to rename because the rename would break callers (spec § 4.12).
     /// </summary>
-    public IReadOnlyList<string> Warnings => _warnings;
+    public IReadOnlyList<string> Warnings
+        => _warnings;
 
     /// <summary>
     /// Builds the default ordered set of semantic rewriters for the given model.
@@ -69,9 +75,12 @@ public sealed class SemanticRewriterPipeline
     /// pass after <see cref="RewriterPipeline.Default"/> — see
     /// <see cref="RunNewspaperOrder"/>.
     /// </remarks>
-    public static SemanticRewriterPipeline Build(SemanticModel model)
+    public static SemanticRewriterPipeline Build(
+        SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(
+            model);
+
         return new SemanticRewriterPipeline(
             model,
             [
@@ -86,8 +95,83 @@ public sealed class SemanticRewriterPipeline
                 semanticModel => new StripRedundantParensRewriter(semanticModel),
                 semanticModel => new SwitchToExpressionRewriter(semanticModel),
                 semanticModel => new ThisQualifierStripRewriter(semanticModel),
-                semanticModel => new VarVsExplicitRewriter(semanticModel),
-            ]);
+                semanticModel => new VarVsExplicitRewriter(semanticModel),]);
+    }
+
+    public CompilationUnitSyntax Run(
+        CompilationUnitSyntax compilationUnit)
+    {
+        SyntaxNode syntaxNode = compilationUnit;
+
+        var semanticModel = _initialModel;
+
+        foreach (Func<SemanticModel, CSharpSyntaxRewriter> rewriterFactory in _rewriterFactories)
+        {
+            semanticModel = Rebind(
+                syntaxNode,
+                semanticModel);
+
+            CSharpSyntaxRewriter cSharpSyntaxRewriter = rewriterFactory(
+                semanticModel);
+
+            syntaxNode = cSharpSyntaxRewriter
+                .Visit(
+                    syntaxNode)!;
+
+            CollectWarnings(
+                cSharpSyntaxRewriter);
+        }
+
+        return (CompilationUnitSyntax)syntaxNode;
+    }
+
+    /// <summary>
+    /// Returns a <see cref="SemanticModel"/> bound to <paramref name="currentRoot"/>.
+    /// When the previous pass rewrote the tree, the model is rebuilt by swapping the
+    /// stale tree for the rewritten one inside the same <see cref="Compilation"/>; an
+    /// unchanged tree reuses the existing model untouched.
+    /// </summary>
+    private static SemanticModel Rebind(
+        SyntaxNode currentRoot,
+        SemanticModel model)
+    {
+        var previousTree
+            = model
+                .SyntaxTree;
+
+        if (currentRoot.SyntaxTree == previousTree)
+        {
+            return model;
+        }
+
+        var rewrittenTree
+            = currentRoot
+                .SyntaxTree;
+
+        var compilation
+            = model
+                .Compilation
+                .ReplaceSyntaxTree(
+                    previousTree,
+                    rewrittenTree);
+
+        return compilation
+            .GetSemanticModel(
+                rewrittenTree);
+    }
+
+    private void CollectWarnings(
+        CSharpSyntaxRewriter rewriter)
+    {
+        if (!(rewriter is IWarningSource warningSource))
+        {
+            return;
+        }
+
+        _warnings
+            .AddRange(
+                warningSource
+                .Warnings);
     }
 
     /// <summary>
@@ -101,68 +185,36 @@ public sealed class SemanticRewriterPipeline
         SemanticModel modelForOriginalTree,
         CompilationUnitSyntax syntacticallyRewritten)
     {
-        ArgumentNullException.ThrowIfNull(modelForOriginalTree);
-        ArgumentNullException.ThrowIfNull(syntacticallyRewritten);
+        ArgumentNullException.ThrowIfNull(
+            modelForOriginalTree);
+
+        ArgumentNullException.ThrowIfNull(
+            syntacticallyRewritten);
 
         // Fast path: the newspaper rule only ever reorders a type with ≥ 2
         // methods. When no type qualifies, skip the pass — and, more importantly,
         // its costly SemanticModel rebind — entirely. This is a pure syntactic
         // check, sound because NewspaperOrderRewriter would itself no-op here.
-        if (!HasReorderableMethodSection(syntacticallyRewritten))
+        if (!HasReorderableMethodSection(
+            syntacticallyRewritten))
         {
             return syntacticallyRewritten;
         }
 
-        SemanticModel reboundModel = Rebind(modelForOriginalTree, syntacticallyRewritten);
-        return (CompilationUnitSyntax)new NewspaperOrderRewriter(reboundModel)
-            .Visit(syntacticallyRewritten)!;
+        var semanticModel = Rebind(
+            syntacticallyRewritten,
+            modelForOriginalTree);
+
+        return (CompilationUnitSyntax)new NewspaperOrderRewriter(
+            semanticModel)
+            .Visit(
+                syntacticallyRewritten)!;
     }
 
-    private void CollectWarnings(CSharpSyntaxRewriter rewriter)
-    {
-        if (rewriter is IWarningSource warningSource)
-        {
-            _warnings.AddRange(warningSource.Warnings);
-        }
-    }
-
-    private static bool HasReorderableMethodSection(CompilationUnitSyntax compilationUnit)
-        => compilationUnit.DescendantNodes()
+    private static bool HasReorderableMethodSection(
+        CompilationUnitSyntax compilationUnit)
+        => compilationUnit
+            .DescendantNodes()
             .OfType<TypeDeclarationSyntax>()
             .Any(type => type.Members.OfType<MethodDeclarationSyntax>().Count() >= 2);
-
-    public CompilationUnitSyntax Run(CompilationUnitSyntax compilationUnit)
-    {
-        SyntaxNode current = compilationUnit;
-        SemanticModel model = _initialModel;
-
-        foreach (Func<SemanticModel, CSharpSyntaxRewriter> rewriterFactory in _rewriterFactories)
-        {
-            model = Rebind(model, current);
-            CSharpSyntaxRewriter rewriter = rewriterFactory(model);
-            current = rewriter.Visit(current)!;
-            CollectWarnings(rewriter);
-        }
-
-        return (CompilationUnitSyntax)current;
-    }
-
-    /// <summary>
-    /// Returns a <see cref="SemanticModel"/> bound to <paramref name="currentRoot"/>.
-    /// When the previous pass rewrote the tree, the model is rebuilt by swapping the
-    /// stale tree for the rewritten one inside the same <see cref="Compilation"/>; an
-    /// unchanged tree reuses the existing model untouched.
-    /// </summary>
-    private static SemanticModel Rebind(SemanticModel model, SyntaxNode currentRoot)
-    {
-        SyntaxTree previousTree = model.SyntaxTree;
-        if (currentRoot.SyntaxTree == previousTree)
-        {
-            return model;
-        }
-
-        SyntaxTree rewrittenTree = currentRoot.SyntaxTree;
-        Compilation rebuiltCompilation = model.Compilation.ReplaceSyntaxTree(previousTree, rewrittenTree);
-        return rebuiltCompilation.GetSemanticModel(rewrittenTree);
-    }
 }

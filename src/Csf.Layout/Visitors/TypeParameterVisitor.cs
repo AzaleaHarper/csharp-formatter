@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -17,6 +17,13 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class TypeParameterVisitor
 {
-    public static string Render(TypeParameterListSyntax? list)
-        => list is null ? "" : list.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
+    public static string Render(
+        TypeParameterListSyntax? list)
+        => list is null
+            ? ""
+            : list
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim();
 }

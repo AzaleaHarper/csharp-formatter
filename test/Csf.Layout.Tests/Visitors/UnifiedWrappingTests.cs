@@ -1,4 +1,4 @@
-using Csf.Layout;
+﻿using Csf.Layout;
 using Csf.Render;
 using Xunit;
 
@@ -14,72 +14,6 @@ namespace Csf.Layout.Tests.Visitors;
 /// </summary>
 public sealed class UnifiedWrappingTests
 {
-    private static string Format(string source)
-        => new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-
-    [Fact]
-    public void Single_Operator_Binary_In_Expression_Body_Stays_Inline()
-    {
-        const string source = """
-            class C
-            {
-                int M(int x, int y) => x + y;
-            }
-            """;
-        string formatted = Format(source);
-        Assert.Contains("=> x + y;", formatted);
-    }
-
-    [Fact]
-    public void Single_Operator_Binary_Return_Stays_Inline()
-    {
-        const string source = """
-            class C
-            {
-                int M(int x, int y)
-                {
-                    return x + y;
-                }
-            }
-            """;
-        string formatted = Format(source);
-        Assert.Contains("        return x + y;", formatted);
-    }
-
-    [Fact]
-    public void Two_Operator_Binary_Return_Wraps_With_Operator_At_Line_Start()
-    {
-        const string source = """
-            class C
-            {
-                int M(int x, int y, int z)
-                {
-                    return x + y + z;
-                }
-            }
-            """;
-        string formatted = Format(source);
-        Assert.Contains("        return x\n", formatted);
-        Assert.Contains("            + y\n", formatted);
-        Assert.Contains("            + z;", formatted);
-    }
-
-    [Fact]
-    public void Local_Declaration_With_Simple_Initializer_Stays_Inline()
-    {
-        const string source = """
-            class C
-            {
-                void M()
-                {
-                    var single = 9;
-                }
-            }
-            """;
-        string formatted = Format(source);
-        Assert.Contains("        var single = 9;", formatted);
-    }
-
     [Fact]
     public void Const_Field_Declaration_With_Simple_Initializer_Stays_Inline()
     {
@@ -89,8 +23,41 @@ public sealed class UnifiedWrappingTests
                 private const int Pi = 3;
             }
             """;
-        string formatted = Format(source);
-        Assert.Contains("    private const int Pi = 3;", formatted);
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "    private const int Pi = 3;",
+            formatted);
+    }
+
+    private static string Format(
+        string source)
+        => new DocRenderer()
+            .Render(
+                CSharpDocBuilder.BuildFromSource(
+                source));
+
+    [Fact]
+    public void Curried_Lambda_Stays_Inline()
+    {
+        const string source = """
+            class C
+            {
+                void M()
+                {
+                    list.Select(x => y => x + y);
+                }
+            }
+            """;
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "x => y => x + y",
+            formatted);
     }
 
     [Fact]
@@ -102,8 +69,92 @@ public sealed class UnifiedWrappingTests
                 private int _sum = X + Y;
             }
             """;
-        string formatted = Format(source);
-        Assert.Contains("    private int _sum = X + Y;", formatted);
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "    private int _sum = X + Y;",
+            formatted);
+    }
+
+    [Fact]
+    public void Lambda_With_Instance_Call_Body_Wraps()
+    {
+        // The lambda body `item.ToString()` has an instance receiver — the
+        // `.ToString` link chops, so the lambda body wraps below the `=>`.
+        const string source = """
+            class C
+            {
+                void M()
+                {
+                    list.Select(item => item.ToString());
+                }
+            }
+            """;
+
+        var formatted = Format(
+            source);
+
+        Assert.DoesNotContain(
+            "item => item.ToString()",
+            formatted);
+
+        Assert.Contains(
+            ".ToString()",
+            formatted);
+    }
+
+    [Fact]
+    public void Lambda_With_Static_Access_Body_Stays_Inline()
+    {
+        // The lambda body `Status.Active` is a static member access (type receiver),
+        // so no link chops and the lambda stays inline.
+        const string source = """
+            class C
+            {
+                void M()
+                {
+                    list.Select(item => Status.Active);
+                }
+            }
+            """;
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "item => Status.Active",
+            formatted);
+    }
+
+    [Fact]
+    public void Lambda_With_Two_Call_Chain_Body_Wraps_After_Arrow()
+    {
+        const string source = """
+            class C
+            {
+                void M()
+                {
+                    list.Select(item => item.First().Last());
+                }
+            }
+            """;
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "item =>",
+            formatted);
+
+        Assert.DoesNotContain(
+            "item => item.First()",
+            formatted);
+
+        Assert.Contains(
+            ".Last()",
+            formatted);
     }
 
     [Fact]
@@ -118,11 +169,46 @@ public sealed class UnifiedWrappingTests
                 }
             }
             """;
-        string formatted = Format(source);
-        Assert.Contains("        var result\n", formatted);
-        Assert.Contains("            = users\n", formatted);
-        Assert.Contains(".Where()\n", formatted);
-        Assert.Contains(".ToList();", formatted);
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "        var result\n",
+            formatted);
+
+        Assert.Contains(
+            "            = users\n",
+            formatted);
+
+        Assert.Contains(
+            ".Where()\n",
+            formatted);
+
+        Assert.Contains(
+            ".ToList();",
+            formatted);
+    }
+
+    [Fact]
+    public void Local_Declaration_With_Simple_Initializer_Stays_Inline()
+    {
+        const string source = """
+            class C
+            {
+                void M()
+                {
+                    var single = 9;
+                }
+            }
+            """;
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "        var single = 9;",
+            formatted);
     }
 
     [Fact]
@@ -137,11 +223,123 @@ public sealed class UnifiedWrappingTests
                 }
             }
             """;
-        string formatted = Format(source);
-        Assert.Contains("        var sum\n", formatted);
-        Assert.Contains("            = x\n", formatted);
-        Assert.Contains("                + y\n", formatted);
-        Assert.Contains("                + z;", formatted);
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "        var sum\n",
+            formatted);
+
+        Assert.Contains(
+            "            = x\n",
+            formatted);
+
+        Assert.Contains(
+            "                + y\n",
+            formatted);
+
+        Assert.Contains(
+            "                + z;",
+            formatted);
+    }
+
+    [Fact]
+    public void Single_Instance_Member_Access_Initializer_Chops()
+    {
+        // Per-link rule: `sample` is an instance receiver, so the `._count` link chops.
+        const string source = """
+            class C
+            {
+                int M(Sample sample)
+                {
+                    var count = sample._count;
+                    return count;
+                }
+            }
+            """;
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "sample\n",
+            formatted);
+
+        Assert.Contains(
+            "._count;",
+            formatted);
+
+        Assert.DoesNotContain(
+            "sample._count",
+            formatted);
+    }
+
+    [Fact]
+    public void Single_Link_Object_Creation_Member_Access_Chops()
+    {
+        // `new Inner().Value` — the `.Value` link's receiver is the `new Inner()`
+        // value, so the link chops.
+        const string source = """
+            class C
+            {
+                int M() => new Inner().Value;
+            }
+            """;
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "new Inner()\n",
+            formatted);
+
+        Assert.Contains(
+            ".Value;",
+            formatted);
+
+        Assert.DoesNotContain(
+            "new Inner().Value",
+            formatted);
+    }
+
+    [Fact]
+    public void Single_Operator_Binary_In_Expression_Body_Stays_Inline()
+    {
+        const string source = """
+            class C
+            {
+                int M(int x, int y) => x + y;
+            }
+            """;
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "=> x + y;",
+            formatted);
+    }
+
+    [Fact]
+    public void Single_Operator_Binary_Return_Stays_Inline()
+    {
+        const string source = """
+            class C
+            {
+                int M(int x, int y)
+                {
+                    return x + y;
+                }
+            }
+            """;
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "        return x + y;",
+            formatted);
     }
 
     [Fact]
@@ -159,63 +357,13 @@ public sealed class UnifiedWrappingTests
                 }
             }
             """;
-        string formatted = Format(source);
-        Assert.Contains("        var count = Sample._count;", formatted);
-    }
 
-    [Fact]
-    public void Single_Instance_Member_Access_Initializer_Chops()
-    {
-        // Per-link rule: `sample` is an instance receiver, so the `._count` link chops.
-        const string source = """
-            class C
-            {
-                int M(Sample sample)
-                {
-                    var count = sample._count;
-                    return count;
-                }
-            }
-            """;
-        string formatted = Format(source);
-        Assert.Contains("sample\n", formatted);
-        Assert.Contains("._count;", formatted);
-        Assert.DoesNotContain("sample._count", formatted);
-    }
+        var formatted = Format(
+            source);
 
-    [Fact]
-    public void Single_Link_Object_Creation_Member_Access_Chops()
-    {
-        // `new Inner().Value` — the `.Value` link's receiver is the `new Inner()`
-        // value, so the link chops.
-        const string source = """
-            class C
-            {
-                int M() => new Inner().Value;
-            }
-            """;
-        string formatted = Format(source);
-        Assert.Contains("new Inner()\n", formatted);
-        Assert.Contains(".Value;", formatted);
-        Assert.DoesNotContain("new Inner().Value", formatted);
-    }
-
-    [Fact]
-    public void Switch_Expression_Arm_With_Simple_Result_Renders_Inline()
-    {
-        const string source = """
-            class C
-            {
-                int M(int x) => x switch
-                {
-                    0 => 100,
-                    _ => 0,
-                };
-            }
-            """;
-        string formatted = Format(source);
-        Assert.Contains("    0 => 100,", formatted);
-        Assert.Contains("    _ => 0,", formatted);
+        Assert.Contains(
+            "        var count = Sample._count;",
+            formatted);
     }
 
     [Fact]
@@ -231,81 +379,79 @@ public sealed class UnifiedWrappingTests
                 };
             }
             """;
-        string formatted = Format(source);
-        Assert.Contains("    0 =>\n", formatted);
-        Assert.Contains(".First()\n", formatted);
-        Assert.Contains(".Last(),", formatted);
-        Assert.Contains("    _ => \"\",", formatted);
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "    0 =>\n",
+            formatted);
+
+        Assert.Contains(
+            ".First()\n",
+            formatted);
+
+        Assert.Contains(
+            ".Last(),",
+            formatted);
+
+        Assert.Contains(
+            "    _ => \"\",",
+            formatted);
     }
 
     [Fact]
-    public void Lambda_With_Static_Access_Body_Stays_Inline()
-    {
-        // The lambda body `Status.Active` is a static member access (type receiver),
-        // so no link chops and the lambda stays inline.
-        const string source = """
-            class C
-            {
-                void M()
-                {
-                    list.Select(item => Status.Active);
-                }
-            }
-            """;
-        string formatted = Format(source);
-        Assert.Contains("item => Status.Active", formatted);
-    }
-
-    [Fact]
-    public void Lambda_With_Instance_Call_Body_Wraps()
-    {
-        // The lambda body `item.ToString()` has an instance receiver — the
-        // `.ToString` link chops, so the lambda body wraps below the `=>`.
-        const string source = """
-            class C
-            {
-                void M()
-                {
-                    list.Select(item => item.ToString());
-                }
-            }
-            """;
-        string formatted = Format(source);
-        Assert.DoesNotContain("item => item.ToString()", formatted);
-        Assert.Contains(".ToString()", formatted);
-    }
-
-    [Fact]
-    public void Lambda_With_Two_Call_Chain_Body_Wraps_After_Arrow()
+    public void Switch_Expression_Arm_With_Simple_Result_Renders_Inline()
     {
         const string source = """
             class C
             {
-                void M()
+                int M(int x) => x switch
                 {
-                    list.Select(item => item.First().Last());
-                }
+                    0 => 100,
+                    _ => 0,
+                };
             }
             """;
-        string formatted = Format(source);
-        Assert.Contains("item =>", formatted);
-        Assert.DoesNotContain("item => item.First()", formatted);
-        Assert.Contains(".Last()", formatted);
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "    0 => 100,",
+            formatted);
+
+        Assert.Contains(
+            "    _ => 0,",
+            formatted);
     }
 
     [Fact]
-    public void Curried_Lambda_Stays_Inline()
+    public void Two_Operator_Binary_Return_Wraps_With_Operator_At_Line_Start()
     {
         const string source = """
             class C
             {
-                void M()
+                int M(int x, int y, int z)
                 {
-                    list.Select(x => y => x + y);
+                    return x + y + z;
                 }
             }
             """;
-        string formatted = Format(source);
-        Assert.Contains("x => y => x + y", formatted);
+
+        var formatted = Format(
+            source);
+
+        Assert.Contains(
+            "        return x\n",
+            formatted);
+
+        Assert.Contains(
+            "            + y\n",
+            formatted);
+
+        Assert.Contains(
+            "            + z;",
+            formatted);
     }
 }

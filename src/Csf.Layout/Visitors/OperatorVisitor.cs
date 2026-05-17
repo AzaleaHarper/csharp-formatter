@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -20,49 +20,86 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class OperatorVisitor
 {
-    public static Doc Build(BaseMethodDeclarationSyntax @operator)
+    public static Doc Build(
+        BaseMethodDeclarationSyntax @operator)
     {
-        MethodBodyDoc.RejectExpressionBody(@operator, "operators");
+        MethodBodyDoc.RejectExpressionBody(
+            @operator,
+            "operators");
 
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(@operator),
-                AttributeVisitor.Build(@operator.AttributeLists),
-                new DocText(HeaderText(@operator)),
-                ParameterListVisitor.Build(@operator.ParameterList),
-                MethodBodyDoc.Build(@operator),
-                CommentVisitor.BuildTrailing(@operator),
-            ]);
+                CommentVisitor.BuildLeading(
+                    @operator),
+                AttributeVisitor.Build(
+                    @operator
+                        .AttributeLists),
+                new DocText(
+                    HeaderText(
+                        @operator)),
+                ParameterListVisitor.Build(
+                    @operator
+                        .ParameterList),
+                MethodBodyDoc.Build(
+                    @operator),
+                CommentVisitor.BuildTrailing(
+                    @operator),]);
     }
 
-    private static string ConversionOperatorHeaderText(ConversionOperatorDeclarationSyntax @operator)
+    private static string HeaderText(
+        BaseMethodDeclarationSyntax @operator)
+        => @operator switch
+        {
+            ConversionOperatorDeclarationSyntax conversionOperator => ConversionOperatorHeaderText(
+                conversionOperator),
+            OperatorDeclarationSyntax operatorDecl => OperatorHeaderText(
+                operatorDecl),
+            _ => throw new NotImplementedException($"operator kind {@operator.GetType().Name} is not supported"),
+        };
+
+    private static string ConversionOperatorHeaderText(
+        ConversionOperatorDeclarationSyntax @operator)
     {
         // Header: `[modifiers] [implicit|explicit] operator [target-type]`.
-        var modifiers = ModifierPrefix(@operator.Modifiers);
-        var implicitOrExplicit = @operator.ImplicitOrExplicitKeyword.ValueText;
-        var targetType = TypeReferenceVisitor.Render(@operator.Type);
+        var modifiers = ModifierPrefix(
+            @operator
+                .Modifiers);
+
+        var implicitOrExplicit
+            = @operator
+                .ImplicitOrExplicitKeyword
+                .ValueText;
+
+        var targetType = TypeReferenceVisitor.Render(
+            @operator
+                .Type);
+
         return $"{modifiers}{implicitOrExplicit} operator {targetType}";
     }
 
-    private static string HeaderText(BaseMethodDeclarationSyntax @operator) => @operator switch
-    {
-        ConversionOperatorDeclarationSyntax conversionOperator
-            => ConversionOperatorHeaderText(conversionOperator),
-        OperatorDeclarationSyntax operatorDecl
-            => OperatorHeaderText(operatorDecl),
-        _ => throw new NotImplementedException(
-            $"operator kind {@operator.GetType().Name} is not supported"),
-    };
+    private static string ModifierPrefix(
+        SyntaxTokenList modifiers)
+        => modifiers.Count == 0
+            ? ""
+            : string.Join(" ", modifiers.Select(m => m.ValueText)) + """ """;
 
-    private static string ModifierPrefix(SyntaxTokenList modifiers)
-        => modifiers.Count == 0 ? "" : string.Join(" ", modifiers.Select(m => m.ValueText)) + " ";
-
-    private static string OperatorHeaderText(OperatorDeclarationSyntax @operator)
+    private static string OperatorHeaderText(
+        OperatorDeclarationSyntax @operator)
     {
         // Header: `[modifiers] [return-type] operator [op-token]`.
-        var modifiers = ModifierPrefix(@operator.Modifiers);
-        var returnType = TypeReferenceVisitor.Render(@operator.ReturnType);
-        var operatorToken = @operator.OperatorToken.ValueText;
+        var modifiers = ModifierPrefix(
+            @operator
+                .Modifiers);
+
+        var returnType = TypeReferenceVisitor.Render(
+            @operator
+                .ReturnType);
+
+        var operatorToken
+            = @operator
+                .OperatorToken
+                .ValueText;
+
         return $"{modifiers}{returnType} operator {operatorToken}";
     }
 }

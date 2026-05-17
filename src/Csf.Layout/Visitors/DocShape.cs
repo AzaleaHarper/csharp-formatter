@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 
 namespace Csf.Layout.Visitors;
 
@@ -21,15 +21,25 @@ internal static class DocShape
     /// True when <paramref name="doc"/> renders on more than one line — i.e. it
     /// contains a hard line break or a blank line anywhere in its tree.
     /// </summary>
-    public static bool IsMultiLine(Doc doc) => doc switch
-    {
-        DocBlankLine => true,
-        DocLine line => line.Mode == LineMode.Hard,
-        DocConcat concat => concat.Items.Any(IsMultiLine),
-        DocGroup group => group.ShouldBreak || IsMultiLine(group.Inner),
-        DocIfBreak ifBreak => IsMultiLine(ifBreak.WhenBroken) || IsMultiLine(ifBreak.WhenFlat),
-        DocIndent indent => IsMultiLine(indent.Inner),
-        DocOutdent outdent => IsMultiLine(outdent.Inner),
-        _ => false,
-    };
+    public static bool IsMultiLine(
+        Doc doc)
+        => doc switch
+        {
+            DocBlankLine => true,
+            DocLine line => line.Mode == LineMode.Hard,
+            DocConcat concat =>
+                concat
+                    .Items
+                    .Any(
+                        IsMultiLine),
+            DocGroup group => group.ShouldBreak || IsMultiLine(group.Inner),
+            DocIfBreak ifBreak => IsMultiLine(ifBreak.WhenBroken) || IsMultiLine(ifBreak.WhenFlat),
+            DocIndent indent => IsMultiLine(
+                indent
+                    .Inner),
+            DocOutdent outdent => IsMultiLine(
+                outdent
+                    .Inner),
+            _ => false,
+        };
 }

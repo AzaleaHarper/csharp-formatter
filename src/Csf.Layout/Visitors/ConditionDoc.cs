@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -33,17 +33,21 @@ internal static class ConditionDoc
     /// simple condition; for a compound <c>&amp;&amp;</c>/<c>||</c> condition returns
     /// <c>"(first\n    && second\n    || third)"</c> with chop_always applied.
     /// </summary>
-    public static Doc Build(ExpressionSyntax condition)
+    public static Doc Build(
+        ExpressionSyntax condition)
     {
         if (IsCompoundLogical(condition))
         {
             return new DocConcat(
                 [
-                    new DocText("("),
-                    BuildChoppedCondition(condition),
-                    new DocText(")"),
-                ]);
+                    new DocText(
+                        "("),
+                    BuildChoppedCondition(
+                        condition),
+                    new DocText(
+                        ")"),]);
         }
+
         if (condition is IsPatternExpressionSyntax)
         {
             // Pattern-bearing `is` conditions can chop (recursive pattern with ≥ 1
@@ -52,11 +56,16 @@ internal static class ConditionDoc
             // so the chopped brace block sits at +2 from the surrounding statement.
             return new DocConcat(
                 [
-                    new DocText("("),
-                    new DocIndent(1, ExpressionVisitor.Build(condition)),
-                    new DocText(")"),
-                ]);
+                    new DocText(
+                        "("),
+                    new DocIndent(
+                        1,
+                        ExpressionVisitor.Build(
+                            condition)),
+                    new DocText(
+                        ")"),]);
         }
+
         if (IsArrayTypeListPatternCondition(condition))
         {
             // A typed list pattern (`value is int[] [1, 2, ..]`) — Roslyn parses the
@@ -65,11 +74,16 @@ internal static class ConditionDoc
             // lands at +2 from the surrounding statement (Plan 4 Task 24g gap 3).
             return new DocConcat(
                 [
-                    new DocText("("),
-                    new DocIndent(1, ExpressionVisitor.Build(condition)),
-                    new DocText(")"),
-                ]);
+                    new DocText(
+                        "("),
+                    new DocIndent(
+                        1,
+                        ExpressionVisitor.Build(
+                            condition)),
+                    new DocText(
+                        ")"),]);
         }
+
         if (condition is PrefixUnaryExpressionSyntax)
         {
             // A negated condition (`!(...)`) can wrap an `is`-pattern whose internal
@@ -78,31 +92,73 @@ internal static class ConditionDoc
             // build each token's layout correctly.
             return new DocConcat(
                 [
-                    new DocText("("),
-                    ExpressionVisitor.Build(condition),
-                    new DocText(")"),
-                ]);
+                    new DocText(
+                        "("),
+                    ExpressionVisitor.Build(
+                        condition),
+                    new DocText(
+                        ")"),]);
         }
-        return new DocText($"({OperandText(condition)})");
+
+        return new DocText(
+            $"({OperandText(
+                condition)})");
     }
 
-    private static DocIndent BuildChoppedCondition(ExpressionSyntax condition)
+    private static bool IsCompoundLogical(
+        ExpressionSyntax expression)
+        => expression is BinaryExpressionSyntax binary && IsLogicalOperator(binary);
+
+    private static bool IsLogicalOperator(
+        BinaryExpressionSyntax binary)
+        => binary.IsKind(SyntaxKind.LogicalAndExpression) || binary.IsKind(SyntaxKind.LogicalOrExpression);
+
+    private static DocIndent BuildChoppedCondition(
+        ExpressionSyntax condition)
     {
         // Compound &&/|| condition: first operand on the keyword line, each subsequent
         // operand starts a new hard line indented +1, with the operator at line start
         // (e.g. `&& b`, `|| c`). Spec § 4.3 chop_always — never flat, even for two
         // operands.
-        var operands = FlattenCompound(condition);
-        var docList = new List<Doc>(operands.Count * 3) { new DocText(OperandText(operands[0].Operand)) };
-        for (var index = 1; index < operands.Count; index++)
+        var operands = FlattenCompound(
+            condition);
+
+        var docList = new List<Doc>(
+            operands.Count * 3)
         {
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(new DocText($"{operands[index].Operator} {OperandText(operands[index].Operand)}"));
+            new DocText(
+                OperandText(
+                    operands[0]
+                        .Operand))
+        };
+
+        for (
+            var index = 1;
+            index < operands.Count;
+            index++)
+        {
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            docList
+                .Add(
+                    new DocText(
+                    $"{operands[index]
+                        .Operator} {OperandText(
+                        operands[index]
+                            .Operand)}"));
         }
-        return new DocIndent(1, new DocConcat(docList));
+
+        return new DocIndent(
+            1,
+            new DocConcat(
+                docList));
     }
 
-    private static List<(string Operator, ExpressionSyntax Operand)> FlattenCompound(ExpressionSyntax condition)
+    private static List<(string Operator, ExpressionSyntax Operand)> FlattenCompound(
+        ExpressionSyntax condition)
     {
         // Roslyn parses `a && b && c` left-associatively as `((a && b) && c)`, so we
         // walk the left spine collecting (operator, right-operand) pairs, then push
@@ -111,33 +167,55 @@ internal static class ConditionDoc
         // `(a && b) || c`) chops at the OUTER `||` only, preserving the precedence
         // grouping visually. The first entry has a sentinel empty operator string —
         // the caller renders it without a leading operator.
-        var topKind = ((BinaryExpressionSyntax)condition).Kind();
+        var syntaxKind
+            = ((BinaryExpressionSyntax)condition)
+                .Kind();
+
         var stack = new Stack<(string Operator, ExpressionSyntax Operand)>();
-        var current = condition;
-        while (current is BinaryExpressionSyntax binary && binary.IsKind(topKind))
+
+        var expressionSyntax = condition;
+
+        while (expressionSyntax is BinaryExpressionSyntax binary
+            && binary.IsKind(syntaxKind))
         {
-            stack.Push((binary.OperatorToken.ValueText, binary.Right));
-            current = binary.Left;
+            stack
+                .Push(
+                    (
+                    binary
+                        .OperatorToken
+                        .ValueText,
+                    binary
+                        .Right));
+
+            expressionSyntax
+                = binary
+                    .Left;
         }
-        var operands = new List<(string Operator, ExpressionSyntax Operand)>(stack.Count + 1)
+
+        var operands = new List<(string Operator, ExpressionSyntax Operand)>(
+            stack.Count + 1)
         {
-            (string.Empty, current),
+            (
+                string.Empty,
+                expressionSyntax),
         };
-        operands.AddRange(stack);
+
+        operands
+            .AddRange(
+                stack);
+
         return operands;
     }
 
-    private static bool IsArrayTypeListPatternCondition(ExpressionSyntax condition)
-        => condition is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.IsExpression, Right: TypeSyntax type }
-            && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(type);
+    private static bool IsArrayTypeListPatternCondition(
+        ExpressionSyntax condition)
+        => condition is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.IsExpression, Right: TypeSyntax type } && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(type);
 
-    private static bool IsCompoundLogical(ExpressionSyntax expression)
-        => expression is BinaryExpressionSyntax binary && IsLogicalOperator(binary);
-
-    private static bool IsLogicalOperator(BinaryExpressionSyntax binary)
-        => binary.IsKind(SyntaxKind.LogicalAndExpression)
-            || binary.IsKind(SyntaxKind.LogicalOrExpression);
-
-    private static string OperandText(ExpressionSyntax operand)
-        => operand.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
+    private static string OperandText(
+        ExpressionSyntax operand)
+        => operand
+            .WithoutTrivia()
+            .NormalizeWhitespace()
+            .ToFullString()
+            .Trim();
 }

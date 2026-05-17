@@ -1,65 +1,127 @@
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Cli.Tests;
 
 public class CommandLineTests
 {
+    [Theory]
+    [InlineData(
+        "--check")]
+    [InlineData(
+        "-c")]
+    public void Check_Flag_Recognized(
+        string flag)
+    {
+        var commandLineOptions = CommandLineOptions.Parse(
+            [
+                flag]);
+
+        Assert.True(
+            commandLineOptions
+                .CheckOnly);
+    }
+
     [Fact]
     public void Empty_Args_Is_Default_Options()
     {
-        var opts = CommandLineOptions.Parse([]);
-        Assert.False(opts.CheckOnly);
-        Assert.False(opts.ShowHelp);
-        Assert.False(opts.ShowVersion);
-        Assert.Empty(opts.Paths);
+        var commandLineOptions = CommandLineOptions.Parse(
+            []);
+
+        Assert.False(
+            commandLineOptions
+                .CheckOnly);
+
+        Assert.False(
+            commandLineOptions
+                .ShowHelp);
+
+        Assert.False(
+            commandLineOptions
+                .ShowVersion);
+
+        Assert.Empty(
+            commandLineOptions
+                .Paths);
     }
 
     [Theory]
-    [InlineData("--check")]
-    [InlineData("-c")]
-    public void Check_Flag_Recognized(string flag)
+    [InlineData(
+        "--help")]
+    [InlineData(
+        "-h")]
+    [InlineData(
+        "-?")]
+    public void Help_Flag_Recognized(
+        string flag)
     {
-        var opts = CommandLineOptions.Parse([flag]);
-        Assert.True(opts.CheckOnly);
-    }
+        var commandLineOptions = CommandLineOptions.Parse(
+            [
+                flag]);
 
-    [Theory]
-    [InlineData("--help")]
-    [InlineData("-h")]
-    [InlineData("-?")]
-    public void Help_Flag_Recognized(string flag)
-    {
-        var opts = CommandLineOptions.Parse([flag]);
-        Assert.True(opts.ShowHelp);
-    }
-
-    [Theory]
-    [InlineData("--version")]
-    [InlineData("-V")]
-    public void Version_Flag_Recognized(string flag)
-    {
-        var opts = CommandLineOptions.Parse([flag]);
-        Assert.True(opts.ShowVersion);
-    }
-
-    [Fact]
-    public void Paths_Collected_In_Order()
-    {
-        var opts = CommandLineOptions.Parse(["a.cs", "b.cs", "src/"]);
-        Assert.Equal(["a.cs", "b.cs", "src/"], opts.Paths);
+        Assert.True(
+            commandLineOptions
+                .ShowHelp);
     }
 
     [Fact]
     public void Mixed_Args_And_Flags()
     {
-        var opts = CommandLineOptions.Parse(["a.cs", "--check", "b.cs"]);
-        Assert.True(opts.CheckOnly);
-        Assert.Equal(["a.cs", "b.cs"], opts.Paths);
+        var commandLineOptions = CommandLineOptions.Parse(
+            [
+                "a.cs",
+                "--check",
+                "b.cs"]);
+
+        Assert.True(
+            commandLineOptions
+                .CheckOnly);
+
+        Assert.Equal(
+            [
+                "a.cs",
+                "b.cs"],
+            commandLineOptions
+                .Paths);
+    }
+
+    [Fact]
+    public void Paths_Collected_In_Order()
+    {
+        var commandLineOptions = CommandLineOptions.Parse(
+            [
+                "a.cs",
+                "b.cs",
+                "src/"]);
+
+        Assert.Equal(
+            [
+                "a.cs",
+                "b.cs",
+                "src/"],
+            commandLineOptions
+                .Paths);
     }
 
     [Fact]
     public void Unknown_Flag_Throws()
     {
-        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["--bogus"]));
+        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["""--bogus"""]));
+    }
+
+    [Theory]
+    [InlineData(
+        "--version")]
+    [InlineData(
+        "-V")]
+    public void Version_Flag_Recognized(
+        string flag)
+    {
+        var commandLineOptions = CommandLineOptions.Parse(
+            [
+                flag]);
+
+        Assert.True(
+            commandLineOptions
+                .ShowVersion);
     }
 }

@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -20,31 +20,59 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class DelegateVisitor
 {
-    public static Doc Build(DelegateDeclarationSyntax @delegate)
-        => new DocConcat([BuildAsMember(@delegate), new DocLine(LineMode.Hard)]);
-
-    public static Doc BuildAsMember(DelegateDeclarationSyntax @delegate)
+    public static Doc Build(
+        DelegateDeclarationSyntax @delegate)
         => new DocConcat(
             [
-                CommentVisitor.BuildLeading(@delegate),
-                AttributeVisitor.Build(@delegate.AttributeLists),
-                new DocText(HeaderText(@delegate)),
-                ParameterListVisitor.Build(@delegate.ParameterList),
-                ConstraintClauseVisitor.Build(@delegate.ConstraintClauses),
-                new DocText(";"),
-                CommentVisitor.BuildTrailing(@delegate),
-            ]);
+                BuildAsMember(
+                    @delegate),
+                new DocLine(
+                    LineMode.Hard)]);
 
-    private static string HeaderText(DelegateDeclarationSyntax @delegate)
+    public static Doc BuildAsMember(
+        DelegateDeclarationSyntax @delegate)
+        => new DocConcat(
+            [
+                CommentVisitor.BuildLeading(
+                    @delegate),
+                AttributeVisitor.Build(
+                    @delegate
+                        .AttributeLists),
+                new DocText(
+                    HeaderText(
+                        @delegate)),
+                ParameterListVisitor.Build(
+                    @delegate
+                        .ParameterList),
+                ConstraintClauseVisitor.Build(
+                    @delegate
+                        .ConstraintClauses),
+                new DocText(
+                    ";"),
+                CommentVisitor.BuildTrailing(
+                    @delegate),]);
+
+    private static string HeaderText(
+        DelegateDeclarationSyntax @delegate)
     {
         // Modifiers preserved in author order; Plan 3 normalizes.
-        var modifiers = @delegate.Modifiers.Count == 0
-            ? ""
-            : string.Join(" ", @delegate.Modifiers.Select(m => m.ValueText)) + " ";
+        var modifiers
+            = @delegate.Modifiers.Count == 0
+                ? ""
+                : string.Join(" ", @delegate.Modifiers.Select(m => m.ValueText)) + """ """;
 
-        var returnType = TypeReferenceVisitor.Render(@delegate.ReturnType);
-        var identifier = @delegate.Identifier.ValueText;
-        var typeParameters = TypeParameterVisitor.Render(@delegate.TypeParameterList);
+        var returnType = TypeReferenceVisitor.Render(
+            @delegate
+                .ReturnType);
+
+        var identifier
+            = @delegate
+                .Identifier
+                .ValueText;
+
+        var typeParameters = TypeParameterVisitor.Render(
+            @delegate
+                .TypeParameterList);
 
         return $"{modifiers}delegate {returnType} {identifier}{typeParameters}";
     }

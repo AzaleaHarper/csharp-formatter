@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -12,27 +12,50 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 internal static class LocalFunctionVisitor
 {
-    public static Doc Build(LocalFunctionStatementSyntax localFunction)
+    public static Doc Build(
+        LocalFunctionStatementSyntax localFunction)
         => new DocConcat(
             [
-                AttributeVisitor.Build(localFunction.AttributeLists),
-                new DocText(HeaderText(localFunction)),
-                ParameterListVisitor.Build(localFunction.ParameterList),
-                ConstraintClauseVisitor.Build(localFunction.ConstraintClauses),
+                AttributeVisitor.Build(
+                    localFunction
+                        .AttributeLists),
+                new DocText(
+                    HeaderText(
+                        localFunction)),
+                ParameterListVisitor.Build(
+                    localFunction
+                        .ParameterList),
+                ConstraintClauseVisitor.Build(
+                    localFunction
+                        .ConstraintClauses),
                 MethodBodyDoc.BuildBody(
-                    localFunction.Body, localFunction.ExpressionBody, localFunction.SemicolonToken),
-            ]);
+                    localFunction
+                        .Body,
+                    localFunction
+                        .ExpressionBody,
+                    localFunction
+                        .SemicolonToken),]);
 
-    private static string HeaderText(LocalFunctionStatementSyntax localFunction)
+    private static string HeaderText(
+        LocalFunctionStatementSyntax localFunction)
     {
         // Modifiers (static / async / unsafe / extern) preserved in author order;
         // ModifierOrderRewriter does not touch local functions.
-        string modifiers = localFunction.Modifiers.Count == 0
-            ? ""
-            : string.Join(" ", localFunction.Modifiers.Select(m => m.ValueText)) + " ";
+        string modifiers
+            = localFunction.Modifiers.Count == 0
+                ? ""
+                : string.Join(" ", localFunction.Modifiers.Select(m => m.ValueText)) + """ """;
 
-        string returnType = TypeReferenceVisitor.Render(localFunction.ReturnType);
-        string typeParameters = TypeParameterVisitor.Render(localFunction.TypeParameterList);
-        return $"{modifiers}{returnType} {localFunction.Identifier.ValueText}{typeParameters}";
+        var returnType = TypeReferenceVisitor.Render(
+            localFunction
+                .ReturnType);
+
+        var typeParameters = TypeParameterVisitor.Render(
+            localFunction
+                .TypeParameterList);
+
+        return $"{modifiers}{returnType} {localFunction
+            .Identifier
+            .ValueText}{typeParameters}";
     }
 }

@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis.CSharp.Syntax;
+﻿using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
 
@@ -37,16 +37,43 @@ internal static class ExpressionWrapping
     /// True when <paramref name="expression"/> renders on more than one line under the
     /// unified wrapping rule.
     /// </summary>
-    public static bool Wraps(ExpressionSyntax expression) => expression switch
+    public static bool Wraps(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            BinaryExpressionSyntax binary => CountBinaryOperators(binary) >= 2,
+            ConditionalExpressionSyntax => true,
+            InvocationExpressionSyntax invocation => ChainWraps(
+                invocation),
+            LambdaExpressionSyntax lambda => LambdaBodyWraps(
+                lambda),
+            MemberAccessExpressionSyntax memberAccess => ChainWraps(
+                memberAccess),
+            SwitchExpressionSyntax => true,
+            _ => false,
+        };
+
+    /// <summary>
+    /// Counts the binary operators anywhere in <paramref name="expression"/>'s tree. A
+    /// single-operator binary (<c>a + b</c>) returns 1; <c>a + b + c</c> and
+    /// <c>a + b - c</c> both return 2.
+    /// </summary>
+    private static int CountBinaryOperators(
+        ExpressionSyntax expression)
     {
-        BinaryExpressionSyntax binary => CountBinaryOperators(binary) >= 2,
-        ConditionalExpressionSyntax => true,
-        InvocationExpressionSyntax invocation => ChainWraps(invocation),
-        LambdaExpressionSyntax lambda => LambdaBodyWraps(lambda),
-        MemberAccessExpressionSyntax memberAccess => ChainWraps(memberAccess),
-        SwitchExpressionSyntax => true,
-        _ => false,
-    };
+        if (expression is not BinaryExpressionSyntax binary)
+        {
+            return 0;
+        }
+
+        return 1
+            + CountBinaryOperators(
+                binary
+                    .Left)
+            + CountBinaryOperators(
+                binary
+                    .Right);
+    }
 
     /// <summary>
     /// True when the member-access / invocation chain rooted at <paramref name="expression"/>
@@ -54,33 +81,23 @@ internal static class ExpressionWrapping
     /// code that renders the chop — so the wrapping predicate can never disagree with
     /// the renderer about whether a chain breaks.
     /// </summary>
-    private static bool ChainWraps(ExpressionSyntax expression)
-        => ChainChop.TryBuild(expression) is not null;
+    private static bool ChainWraps(
+        ExpressionSyntax expression)
+        => ChainChop.TryBuild(expression)is not null;
 
     /// <summary>
     /// True when <paramref name="lambda"/>'s body forces the lambda onto multiple lines —
     /// a block body, or an expression body that itself wraps. A 1-call-chain /
     /// single-access / single-operator-binary / nested-lambda body keeps the lambda inline.
     /// </summary>
-    private static bool LambdaBodyWraps(LambdaExpressionSyntax lambda) => lambda.Body switch
-    {
-        BlockSyntax => true,
-        ExpressionSyntax expression => Wraps(expression),
-        _ => false,
-    };
-
-    /// <summary>
-    /// Counts the binary operators anywhere in <paramref name="expression"/>'s tree. A
-    /// single-operator binary (<c>a + b</c>) returns 1; <c>a + b + c</c> and
-    /// <c>a + b - c</c> both return 2.
-    /// </summary>
-    private static int CountBinaryOperators(ExpressionSyntax expression)
-    {
-        if (expression is not BinaryExpressionSyntax binary)
+    private static bool LambdaBodyWraps(
+        LambdaExpressionSyntax lambda)
+        => lambda
+            .Body switch
         {
-            return 0;
-        }
-        return 1 + CountBinaryOperators(binary.Left) + CountBinaryOperators(binary.Right);
-    }
-
+            BlockSyntax => true,
+            ExpressionSyntax expression => Wraps(
+                expression),
+            _ => false,
+        };
 }

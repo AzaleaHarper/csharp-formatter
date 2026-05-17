@@ -1,4 +1,4 @@
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -31,42 +31,19 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <see cref="ThisExpressionSyntax"/>. When in doubt the qualifier is kept.
 /// </para>
 /// </remarks>
-public sealed class ThisQualifierStripRewriter : CSharpSyntaxRewriter
+public sealed class ThisQualifierStripRewriter
+    : CSharpSyntaxRewriter
 {
     private readonly SemanticModel _model;
 
-    public ThisQualifierStripRewriter(SemanticModel model)
+    public ThisQualifierStripRewriter(
+        SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(
+            model);
+
         _model = model;
     }
-
-    public override SyntaxNode? VisitMemberAccessExpression(MemberAccessExpressionSyntax node)
-    {
-        MemberAccessExpressionSyntax memberAccessExpression =
-            (MemberAccessExpressionSyntax)base.VisitMemberAccessExpression(node)!;
-
-        if (!IsRedundantThisQualifier(node))
-        {
-            return memberAccessExpression;
-        }
-
-        return StripQualifier(memberAccessExpression);
-    }
-
-    private bool IsRedundantThisQualifier(MemberAccessExpressionSyntax memberAccessExpression)
-    {
-        if (!IsThisMemberAccess(memberAccessExpression))
-        {
-            return false;
-        }
-
-        return BareNameResolvesToSameMember(memberAccessExpression);
-    }
-
-    private static bool IsThisMemberAccess(MemberAccessExpressionSyntax memberAccessExpression) =>
-        memberAccessExpression.IsKind(SyntaxKind.SimpleMemberAccessExpression)
-        && memberAccessExpression.Expression.IsKind(SyntaxKind.ThisExpression);
 
     /// <summary>
     /// Reports whether the bare member name, looked up at the qualifier's source
@@ -75,27 +52,87 @@ public sealed class ThisQualifierStripRewriter : CSharpSyntaxRewriter
     /// qualifier is then required. The lookup is restricted to the member's name, so
     /// at most one symbol — the most-local binding — comes back.
     /// </summary>
-    private bool BareNameResolvesToSameMember(MemberAccessExpressionSyntax memberAccessExpression)
+    private bool BareNameResolvesToSameMember(
+        MemberAccessExpressionSyntax memberAccessExpression)
     {
-        ISymbol? qualifiedSymbol = _model.GetSymbolInfo(memberAccessExpression).Symbol;
-        if (qualifiedSymbol is null)
+        var iSymbol
+            = _model
+                .GetSymbolInfo(
+                    memberAccessExpression)
+                .Symbol;
+
+        if (iSymbol is null)
         {
             return false;
         }
 
-        string memberName = memberAccessExpression.Name.Identifier.ValueText;
-        ImmutableArray<ISymbol> bareNameSymbols =
-            _model.LookupSymbols(memberAccessExpression.SpanStart, name: memberName);
+        var memberName
+            = memberAccessExpression
+                .Name
+                .Identifier
+                .ValueText;
+
+        var bareNameSymbols
+            = _model
+                .LookupSymbols(
+                    memberAccessExpression
+                    .SpanStart,
+                    name: memberName);
+
         if (bareNameSymbols.Length != 1)
         {
             return false;
         }
 
-        return SymbolEqualityComparer.Default.Equals(qualifiedSymbol, bareNameSymbols[0]);
+        return SymbolEqualityComparer
+            .Default
+            .Equals(
+                iSymbol,
+                bareNameSymbols[0]);
     }
 
-    private static SimpleNameSyntax StripQualifier(MemberAccessExpressionSyntax memberAccessExpression) =>
-        memberAccessExpression.Name
-            .WithLeadingTrivia(memberAccessExpression.GetLeadingTrivia())
-            .WithTrailingTrivia(memberAccessExpression.GetTrailingTrivia());
+    private bool IsRedundantThisQualifier(
+        MemberAccessExpressionSyntax memberAccessExpression)
+    {
+        if (!IsThisMemberAccess(
+            memberAccessExpression))
+        {
+            return false;
+        }
+
+        return BareNameResolvesToSameMember(
+            memberAccessExpression);
+    }
+
+    private static bool IsThisMemberAccess(
+        MemberAccessExpressionSyntax memberAccessExpression)
+        => memberAccessExpression.IsKind(SyntaxKind.SimpleMemberAccessExpression) && memberAccessExpression.Expression.IsKind(SyntaxKind.ThisExpression);
+
+    private static SimpleNameSyntax StripQualifier(
+        MemberAccessExpressionSyntax memberAccessExpression)
+        => memberAccessExpression
+            .Name
+            .WithLeadingTrivia(
+                memberAccessExpression
+                .GetLeadingTrivia())
+            .WithTrailingTrivia(
+                memberAccessExpression
+                .GetTrailingTrivia());
+
+    public override SyntaxNode? VisitMemberAccessExpression(
+        MemberAccessExpressionSyntax node)
+    {
+        var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)base
+            .VisitMemberAccessExpression(
+                node)!;
+
+        if (!IsRedundantThisQualifier(
+            node))
+        {
+            return memberAccessExpressionSyntax;
+        }
+
+        return StripQualifier(
+            memberAccessExpressionSyntax);
+    }
 }

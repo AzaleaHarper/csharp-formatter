@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters;
+﻿using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -20,42 +20,41 @@ public sealed class NamespaceUsingsPreserveRewriterTests
                 class C { }
             }
             """;
-        CompilationUnitSyntax result = Rewrite(input);
+
+        var compilationUnitSyntax = Rewrite(
+            input);
 
         // The two usings now sit on the compilation unit...
-        Assert.Equal(2, result.Usings.Count);
+        Assert.Equal(
+            2,
+            compilationUnitSyntax
+                .Usings
+                .Count);
+
         // ...and the block namespace no longer carries them.
-        var ns = (NamespaceDeclarationSyntax)result.Members[0];
-        Assert.Empty(ns.Usings);
+        var namespaceDeclarationSyntax = (NamespaceDeclarationSyntax)compilationUnitSyntax
+            .Members[0];
+
+        Assert.Empty(
+            namespaceDeclarationSyntax
+                .Usings);
     }
 
-    [Fact]
-    public void Survives_Full_FileScoped_Conversion_Round_Trip()
-    {
-        // The Plan-3 bug: 75 .Designer.cs files dropped the namespace-body usings
-        // and failed the round-trip check. Run BOTH rewriters in pipeline order.
-        const string input = """
-            namespace X
-            {
-                using System.Text;
-
-                class C { }
-            }
-            """;
-        SyntaxNode hoisted = new NamespaceUsingsPreserveRewriter()
-            .Visit(CSharpSyntaxTree.ParseText(input).GetRoot())!;
-        SyntaxNode fileScoped = new FileScopedNamespaceRewriter().Visit(hoisted)!;
-
-        Assert.Contains("using System.Text;", fileScoped.ToFullString());
-        Assert.Contains("namespace X;", fileScoped.ToFullString());
-    }
+    private static CompilationUnitSyntax Rewrite(
+        string source)
+        => (CompilationUnitSyntax)new NamespaceUsingsPreserveRewriter().Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
 
     [Fact]
     public void Leaves_File_With_No_Namespace_Body_Usings_Alone()
     {
         const string input = "namespace X { class C { } }";
-        CompilationUnitSyntax result = Rewrite(input);
-        Assert.Empty(result.Usings);
+
+        var compilationUnitSyntax = Rewrite(
+            input);
+
+        Assert.Empty(
+            compilationUnitSyntax
+                .Usings);
     }
 
     [Fact]
@@ -76,16 +75,57 @@ public sealed class NamespaceUsingsPreserveRewriterTests
                 namespace B { public class Thing { } }
             }
             """;
-        CompilationUnitSyntax result = Rewrite(input);
+
+        var compilationUnitSyntax = Rewrite(
+            input);
 
         // No usings hoisted onto the compilation unit...
-        Assert.Empty(result.Usings);
+        Assert.Empty(
+            compilationUnitSyntax
+                .Usings);
+
         // ...and the namespace keeps its body-level using.
-        var ns = (NamespaceDeclarationSyntax)result.Members[0];
-        Assert.Single(ns.Usings);
+        var namespaceDeclarationSyntax = (NamespaceDeclarationSyntax)compilationUnitSyntax
+            .Members[0];
+
+        Assert.Single(
+            namespaceDeclarationSyntax
+                .Usings);
     }
 
-    private static CompilationUnitSyntax Rewrite(string source)
-        => (CompilationUnitSyntax)new NamespaceUsingsPreserveRewriter()
-            .Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
+    [Fact]
+    public void Survives_Full_FileScoped_Conversion_Round_Trip()
+    {
+        // The Plan-3 bug: 75 .Designer.cs files dropped the namespace-body usings
+        // and failed the round-trip check. Run BOTH rewriters in pipeline order.
+        const string input = """
+            namespace X
+            {
+                using System.Text;
+
+                class C { }
+            }
+            """;
+
+        var hoisted = new NamespaceUsingsPreserveRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                .ParseText(
+                    input)
+                .GetRoot())!;
+
+        var fileScoped = new FileScopedNamespaceRewriter()
+            .Visit(
+                hoisted)!;
+
+        Assert.Contains(
+            "using System.Text;",
+            fileScoped
+                .ToFullString());
+
+        Assert.Contains(
+            "namespace X;",
+            fileScoped
+                .ToFullString());
+    }
 }

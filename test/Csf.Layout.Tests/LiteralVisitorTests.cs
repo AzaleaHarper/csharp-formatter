@@ -1,4 +1,4 @@
-using Csf.Layout.Visitors;
+﻿using Csf.Layout.Visitors;
 using Csf.Render;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -15,18 +15,50 @@ public class LiteralVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Theory]
-    [InlineData("42")]
-    [InlineData("3.14")]
-    [InlineData("0xFF")]
-    [InlineData("\"hello\"")]
-    [InlineData("true")]
-    [InlineData("false")]
-    [InlineData("null")]
-    [InlineData("'a'")]
-    public void Literal_Renders_Token_Text_Verbatim(string source)
+    [InlineData(
+        "42")]
+    [InlineData(
+        "3.14")]
+    [InlineData(
+        "0xFF")]
+    [InlineData(
+        "\"hello\"")]
+    [InlineData(
+        "true")]
+    [InlineData(
+        "false")]
+    [InlineData(
+        "null")]
+    [InlineData(
+        "'a'")]
+    public void Literal_Renders_Token_Text_Verbatim(
+        string source)
     {
-        var literalExpressionSyntax = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(source);
-        Assert.Equal(source, _renderer.Render(LiteralVisitor.Build(literalExpressionSyntax)));
+        var literalExpressionSyntax = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(
+            source);
+
+        Assert.Equal(
+            source,
+            _renderer
+                .Render(
+                    LiteralVisitor.Build(
+                    literalExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Raw_String_Multi_Line_Preserves_Internal_Whitespace()
+    {
+        var source = "\"\"\"\n    line one\n        indented\n    line three\n    \"\"\"";
+
+        var literalExpressionSyntax = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(
+            source);
+
+        Assert.Equal(
+            source,
+            _renderer
+                .Render(
+                    LiteralVisitor.Build(
+                    literalExpressionSyntax)));
     }
 
     // Raw string literals (""""...""""") flow through this visitor as a single
@@ -37,23 +69,31 @@ public class LiteralVisitorTests
     public void Raw_String_Single_Line_Preserved_Verbatim()
     {
         var source = "\"\"\"hello world\"\"\"";
-        var literalExpressionSyntax = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(source);
-        Assert.Equal(source, _renderer.Render(LiteralVisitor.Build(literalExpressionSyntax)));
-    }
 
-    [Fact]
-    public void Raw_String_Multi_Line_Preserves_Internal_Whitespace()
-    {
-        var source = "\"\"\"\n    line one\n        indented\n    line three\n    \"\"\"";
-        var literalExpressionSyntax = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(source);
-        Assert.Equal(source, _renderer.Render(LiteralVisitor.Build(literalExpressionSyntax)));
+        var literalExpressionSyntax = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(
+            source);
+
+        Assert.Equal(
+            source,
+            _renderer
+                .Render(
+                    LiteralVisitor.Build(
+                    literalExpressionSyntax)));
     }
 
     [Fact]
     public void Utf8_String_Suffix_Preserved()
     {
         var source = "\"hello\"u8";
-        var literalExpressionSyntax = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(source);
-        Assert.Equal(source, _renderer.Render(LiteralVisitor.Build(literalExpressionSyntax)));
+
+        var literalExpressionSyntax = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(
+            source);
+
+        Assert.Equal(
+            source,
+            _renderer
+                .Render(
+                    LiteralVisitor.Build(
+                    literalExpressionSyntax)));
     }
 }

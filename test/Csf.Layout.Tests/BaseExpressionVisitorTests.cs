@@ -1,4 +1,4 @@
-using Csf.Layout.Visitors;
+﻿using Csf.Layout.Visitors;
 using Csf.Render;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -16,7 +16,14 @@ public class BaseExpressionVisitorTests
     [Fact]
     public void Base_Renders_As_Keyword()
     {
-        var baseExpressionSyntax = (BaseExpressionSyntax)SyntaxFactory.ParseExpression("base");
-        Assert.Equal("base", _renderer.Render(BaseExpressionVisitor.Build(baseExpressionSyntax)));
+        var baseExpressionSyntax = (BaseExpressionSyntax)SyntaxFactory.ParseExpression(
+            """base""");
+
+        Assert.Equal(
+            "base",
+            _renderer
+                .Render(
+                    BaseExpressionVisitor.Build(
+                    baseExpressionSyntax)));
     }
 }

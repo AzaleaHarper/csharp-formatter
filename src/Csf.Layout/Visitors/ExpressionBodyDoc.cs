@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -14,22 +14,32 @@ internal static class ExpressionBodyDoc
     // The `=> ` keyword always renders inline before the expression body.
     private const string ArrowText = "=> ";
 
-    public static DocIndent IndentedArrowLine(ArrowExpressionClauseSyntax expressionBody)
+    public static DocIndent IndentedArrowLine(
+        ArrowExpressionClauseSyntax expressionBody)
         // A `//` / `/* */` comment between the member header's `)` and the `=>`
         // arrow may sit on the `)`'s trailing trivia (`Build(...) // note`) or on
         // the arrow's own leading trivia (a comment on its own line) — BuildGapBefore
         // folds both. Emit them on their own line(s) at the arrow's +1 indent so
         // they survive the round-trip.
-        => new DocIndent(1, new DocConcat(
-            [
-                new DocLine(LineMode.Hard),
-                CommentVisitor.BuildGapBefore(expressionBody.ArrowToken),
-                new DocText(ArrowText),
-                BuildExpression(expressionBody.Expression),
-                new DocText(";"),
-            ]));
+        => new DocIndent(
+            1,
+            new DocConcat(
+                [
+                    new DocLine(
+                        LineMode.Hard),
+                    CommentVisitor.BuildGapBefore(
+                        expressionBody
+                            .ArrowToken),
+                    new DocText(
+                        ArrowText),
+                    BuildExpression(
+                        expressionBody
+                            .Expression),
+                    new DocText(
+                        ";"),]));
 
-    private static Doc BuildExpression(ExpressionSyntax expression)
+    private static Doc BuildExpression(
+        ExpressionSyntax expression)
     {
         // A switch expression carries its own multi-line, comment-preserving layout
         // (every arm on its own line). A binary expression with 2+ operators keeps its
@@ -41,13 +51,22 @@ internal static class ExpressionBodyDoc
         // NormalizeWhitespace rendering.
         if (expression is SwitchExpressionSyntax)
         {
-            return ExpressionVisitor.BuildBodyLevel(expression);
+            return ExpressionVisitor.BuildBodyLevel(
+                expression);
         }
+
         if (ExpressionWrapping.Wraps(expression)
             || expression is BaseObjectCreationExpressionSyntax)
         {
-            return ExpressionVisitor.BuildBodyLevelInline(expression);
+            return ExpressionVisitor.BuildBodyLevelInline(
+                expression);
         }
-        return new DocText(expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
+
+        return new DocText(
+            expression
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim());
     }
 }

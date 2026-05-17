@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 
 namespace Csf.Layout.Visitors;
 
@@ -11,6 +11,8 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 internal static class SeparatedListExtensions
 {
-    public static bool HasTrailingComma<T>(this SeparatedSyntaxList<T> list) where T : SyntaxNode
+    public static bool HasTrailingComma<T>(
+        this SeparatedSyntaxList<T> list)
+        where T : SyntaxNode
         => list.GetSeparators().Count() == list.Count;
 }

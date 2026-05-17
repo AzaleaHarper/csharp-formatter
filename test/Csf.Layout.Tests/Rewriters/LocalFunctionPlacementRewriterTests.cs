@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -10,7 +10,7 @@ public sealed class LocalFunctionPlacementRewriterTests
     [Fact]
     public void Multiple_Helpers_In_First_Use_Order()
     {
-        string source = """
+        var source = """
             class C
             {
                 void F()
@@ -22,17 +22,31 @@ public sealed class LocalFunctionPlacementRewriterTests
                 }
             }
             """;
-        string output = Rewrite(source);
-        Assert.True(output.IndexOf("void B()", StringComparison.Ordinal)
-                  < output.IndexOf("B();", StringComparison.Ordinal));
-        Assert.True(output.IndexOf("void A()", StringComparison.Ordinal)
-                  < output.IndexOf("A();", StringComparison.Ordinal));
+
+        var output = Rewrite(
+            source);
+
+        Assert.True(
+            output.IndexOf("void B()", StringComparison.Ordinal) < output.IndexOf("""B();""", StringComparison.Ordinal));
+
+        Assert.True(
+            output.IndexOf("void A()", StringComparison.Ordinal) < output.IndexOf("""A();""", StringComparison.Ordinal));
     }
+
+    private static string Rewrite(
+        string source)
+        => new LocalFunctionPlacementRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot())!
+            .ToFullString();
 
     [Fact]
     public void Places_Local_Function_Before_First_Use()
     {
-        string source = """
+        var source = """
             class C
             {
                 void F()
@@ -42,15 +56,18 @@ public sealed class LocalFunctionPlacementRewriterTests
                 }
             }
             """;
-        string output = Rewrite(source);
-        Assert.True(output.IndexOf("void Helper()", StringComparison.Ordinal)
-                  < output.IndexOf("Helper();", StringComparison.Ordinal));
+
+        var output = Rewrite(
+            source);
+
+        Assert.True(
+            output.IndexOf("void Helper()", StringComparison.Ordinal) < output.IndexOf("""Helper();""", StringComparison.Ordinal));
     }
 
     [Fact]
     public void Unreferenced_Local_Function_At_Tail()
     {
-        string source = """
+        var source = """
             class C
             {
                 void F()
@@ -60,12 +77,11 @@ public sealed class LocalFunctionPlacementRewriterTests
                 }
             }
             """;
-        string output = Rewrite(source);
-        Assert.True(output.IndexOf("int x = 1", StringComparison.Ordinal)
-                  < output.IndexOf("void Dead()", StringComparison.Ordinal));
-    }
 
-    private static string Rewrite(string source)
-        => new LocalFunctionPlacementRewriter().Visit(
-            CSharpSyntaxTree.ParseText(source).GetRoot())!.ToFullString();
+        var output = Rewrite(
+            source);
+
+        Assert.True(
+            output.IndexOf("int x = 1", StringComparison.Ordinal) < output.IndexOf("""void Dead()""", StringComparison.Ordinal));
+    }
 }

@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -21,41 +21,47 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class UncommonStatementVisitor
 {
-    /// <summary>
-    /// True for the four statement kinds this visitor handles. Used by
-    /// <see cref="BlockVisitor"/>'s dispatch.
-    /// </summary>
-    public static bool IsUncommon(StatementSyntax statement)
-        => statement is CheckedStatementSyntax
-            or EmptyStatementSyntax
-            or GotoStatementSyntax
-            or LabeledStatementSyntax;
+    public static Doc Build(
+        StatementSyntax statement)
+        => statement switch
+        {
+            CheckedStatementSyntax @checked => BuildChecked(
+                @checked),
+            EmptyStatementSyntax => new DocText(
+                ";"),
+            GotoStatementSyntax @goto => BuildGoto(
+                @goto),
+            LabeledStatementSyntax labeled => BuildLabeled(
+                labeled),
+            _ => throw new ArgumentException($"UncommonStatementVisitor does not handle {statement.GetType().Name}", nameof(statement)),
+        };
 
-    public static Doc Build(StatementSyntax statement) => statement switch
-    {
-        CheckedStatementSyntax @checked => BuildChecked(@checked),
-        EmptyStatementSyntax => new DocText(";"),
-        GotoStatementSyntax @goto => BuildGoto(@goto),
-        LabeledStatementSyntax labeled => BuildLabeled(labeled),
-        _ => throw new ArgumentException(
-            $"UncommonStatementVisitor does not handle {statement.GetType().Name}",
-            nameof(statement)),
-    };
-
-    private static DocConcat BuildChecked(CheckedStatementSyntax @checked)
+    private static DocConcat BuildChecked(
+        CheckedStatementSyntax @checked)
         // Keyword is `checked` or `unchecked`; the body is always a BlockSyntax for
         // the statement form. Allman-braced body, same shape as `unsafe { ... }`.
         => new DocConcat(
             [
-                new DocText(@checked.Keyword.ValueText),
-                BlockVisitor.Build(@checked.Block),
-            ]);
+                new DocText(
+                    @checked
+                        .Keyword
+                        .ValueText),
+                BlockVisitor.Build(
+                    @checked
+                        .Block),]);
 
-    private static DocText BuildGoto(GotoStatementSyntax @goto)
+    private static DocText BuildGoto(
+        GotoStatementSyntax @goto)
         // Covers `goto label;`, `goto case X;`, and `goto default;` — a single line.
-        => new DocText(@goto.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
+        => new DocText(
+            @goto
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim());
 
-    private static DocConcat BuildLabeled(LabeledStatementSyntax labeled)
+    private static DocConcat BuildLabeled(
+        LabeledStatementSyntax labeled)
         // `Label:` on its own line, then a blank line, then the labeled statement
         // (Plan 4 Task 24f gap 2). The label de-indents one level out from the
         // surrounding statements (Plan 4 Task 24e rule 6) — the outdent of the label's
@@ -63,9 +69,22 @@ internal static class UncommonStatementVisitor
         // hard line here returns the inner statement to the block indent.
         => new DocConcat(
             [
-                new DocText($"{labeled.Identifier.ValueText}:"),
+                new DocText(
+                    $"{labeled
+                        .Identifier
+                        .ValueText}:"),
                 LayoutConstants.BlankLine(),
-                new DocLine(LineMode.Hard),
-                BlockVisitor.BuildTopLevelStatement(labeled.Statement),
-            ]);
+                new DocLine(
+                    LineMode.Hard),
+                BlockVisitor.BuildTopLevelStatement(
+                    labeled
+                        .Statement),]);
+
+    /// <summary>
+    /// True for the four statement kinds this visitor handles. Used by
+    /// <see cref="BlockVisitor"/>'s dispatch.
+    /// </summary>
+    public static bool IsUncommon(
+        StatementSyntax statement)
+        => statement is CheckedStatementSyntax or EmptyStatementSyntax or GotoStatementSyntax or LabeledStatementSyntax;
 }

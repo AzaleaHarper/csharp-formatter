@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -10,50 +10,101 @@ public class RoundTripCheckTests
     public void Identical_Sources_Are_Safe()
     {
         var src = "namespace Foo;\n\npublic class Bar { }\n";
-        var safe = RoundTripCheck.IsSafe(src, src, out var reason);
-        Assert.True(safe);
-        Assert.Null(reason);
+
+        var safe = RoundTripCheck.IsSafe(
+            src,
+            src,
+            out var reason);
+
+        Assert.True(
+            safe);
+
+        Assert.Null(
+            reason);
     }
 
     [Fact]
-    public void Same_Tree_Different_Whitespace_Is_Safe()
+    public void IsSafe_With_Tree_Avoids_Reparsing()
     {
-        var src = "namespace Foo;\n\npublic class Bar { }\n";
-        var formatted = "namespace Foo;public class Bar{}";  // ugly but structurally equivalent
-        var safe = RoundTripCheck.IsSafe(src, formatted, out var reason);
-        Assert.True(safe);
-        Assert.Null(reason);
+        var source = "namespace Foo;\n\npublic class Bar { }\n";
+
+        var syntaxTree = CSharpSyntaxTree.ParseText(
+            source);
+
+        var safe = RoundTripCheck.IsSafe(
+            syntaxTree,
+            source,
+            out string? reason);
+
+        Assert.True(
+            safe);
+
+        Assert.Null(
+            reason);
     }
 
     [Fact]
     public void Output_With_Parse_Error_Is_Unsafe()
     {
         var src = "namespace Foo;\n\npublic class Bar { }\n";
-        var broken = "namespace Foo;\n\npublic class Bar { ;\n";  // unterminated brace
-        var safe = RoundTripCheck.IsSafe(src, broken, out var reason);
-        Assert.False(safe);
-        Assert.NotNull(reason);
-        Assert.Contains("parse error", reason!);
+
+        var broken = "namespace Foo;\n\npublic class Bar { ;\n"; // unterminated brace
+
+        var safe = RoundTripCheck.IsSafe(
+            src,
+            broken,
+            out var reason);
+
+        Assert.False(
+            safe);
+
+        Assert.NotNull(
+            reason);
+
+        Assert.Contains(
+            "parse error",
+            reason!);
+    }
+
+    [Fact]
+    public void Same_Tree_Different_Whitespace_Is_Safe()
+    {
+        var src = "namespace Foo;\n\npublic class Bar { }\n";
+
+        var formatted = "namespace Foo;public class Bar{}"; // ugly but structurally equivalent
+
+        var safe = RoundTripCheck.IsSafe(
+            src,
+            formatted,
+            out var reason);
+
+        Assert.True(
+            safe);
+
+        Assert.Null(
+            reason);
     }
 
     [Fact]
     public void Structurally_Different_Output_Is_Unsafe()
     {
         var src = "namespace Foo;\n\npublic class Bar { }\n";
-        var different = "namespace Foo;\n\npublic class Quux { }\n";  // class renamed
-        var safe = RoundTripCheck.IsSafe(src, different, out var reason);
-        Assert.False(safe);
-        Assert.NotNull(reason);
-        Assert.Contains("structurally", reason!);
-    }
 
-    [Fact]
-    public void IsSafe_With_Tree_Avoids_Reparsing()
-    {
-        string source = "namespace Foo;\n\npublic class Bar { }\n";
-        SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
-        bool safe = RoundTripCheck.IsSafe(tree, source, out string? reason);
-        Assert.True(safe);
-        Assert.Null(reason);
+        var different = "namespace Foo;\n\npublic class Quux { }\n"; // class renamed
+
+        var safe = RoundTripCheck.IsSafe(
+            src,
+            different,
+            out var reason);
+
+        Assert.False(
+            safe);
+
+        Assert.NotNull(
+            reason);
+
+        Assert.Contains(
+            "structurally",
+            reason!);
     }
 }

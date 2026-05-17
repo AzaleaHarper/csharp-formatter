@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -27,13 +27,18 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class InvocationVisitor
 {
-    public static Doc Build(InvocationExpressionSyntax invocation)
+    public static Doc Build(
+        InvocationExpressionSyntax invocation)
         => ChainChop.TryBuild(invocation) ?? BuildSimple(invocation);
 
-    private static DocConcat BuildSimple(InvocationExpressionSyntax invocation)
+    private static DocConcat BuildSimple(
+        InvocationExpressionSyntax invocation)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(invocation.Expression),
-                ArgumentListVisitor.Build(invocation.ArgumentList),
-            ]);
+                ExpressionVisitor.Build(
+                    invocation
+                        .Expression),
+                ArgumentListVisitor.Build(
+                    invocation
+                        .ArgumentList),]);
 }

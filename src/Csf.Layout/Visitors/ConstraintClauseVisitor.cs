@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -12,21 +12,39 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 internal static class ConstraintClauseVisitor
 {
-    public static Doc Build(SyntaxList<TypeParameterConstraintClauseSyntax> clauses)
+    public static Doc Build(
+        SyntaxList<TypeParameterConstraintClauseSyntax> clauses)
     {
         if (clauses.Count == 0)
         {
             return DocEmpty.Instance;
         }
 
-        var docList = new List<Doc>(clauses.Count * 2);
+        var docList = new List<Doc>(
+            clauses.Count * 2);
+
         foreach (var clause in clauses)
         {
             // TODO(Task 20): Plan 2 preserves constraint clauses as written via
             // NormalizeWhitespace; Plan 3 may alphabetize or otherwise rewrite.
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(new DocText(clause.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()));
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            docList
+                .Add(
+                    new DocText(
+                    clause
+                        .WithoutTrivia()
+                        .NormalizeWhitespace()
+                        .ToFullString()
+                        .Trim()));
         }
-        return new DocIndent(1, new DocConcat(docList));
+
+        return new DocIndent(
+            1,
+            new DocConcat(
+                docList));
     }
 }

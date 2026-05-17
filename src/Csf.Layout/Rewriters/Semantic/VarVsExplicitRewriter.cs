@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
@@ -61,32 +61,158 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// engine re-renders it afterwards.
 /// </para>
 /// </remarks>
-public sealed class VarVsExplicitRewriter : CSharpSyntaxRewriter
+public sealed class VarVsExplicitRewriter
+    : CSharpSyntaxRewriter
 {
     private readonly SemanticModel _model;
 
-    public VarVsExplicitRewriter(SemanticModel model)
+    public VarVsExplicitRewriter(
+        SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(
+            model);
+
         _model = model;
     }
 
-    public override SyntaxNode? VisitVariableDeclaration(VariableDeclarationSyntax node)
-    {
-        VariableDeclarationSyntax variableDeclaration =
-            (VariableDeclarationSyntax)base.VisitVariableDeclaration(node)!;
+    private static IdentifierNameSyntax BuildVarType(
+        TypeSyntax existingType)
+        => IdentifierName(Identifier("var").WithLeadingTrivia(existingType.GetLeadingTrivia()).WithTrailingTrivia(existingType.GetTrailingTrivia()));
 
-        if (!IsConvertibleLocalDeclaration(node))
+    private VariableDeclarationSyntax ConvertToVarIfTypeMatches(
+        VariableDeclarationSyntax originalDeclaration,
+        VariableDeclarationSyntax visitedDeclaration)
+    {
+        if (originalDeclaration.Type.IsVar)
         {
-            return variableDeclaration;
+            // Already `var`; the declaration compiled, so the inference is sound.
+            return visitedDeclaration;
         }
 
-        return ConvertToVarIfTypeMatches(node, variableDeclaration);
+        if (!InitializerTypeEqualsDeclaredType(
+            originalDeclaration))
+        {
+            // Either the initializer's type is not inferable, or the declared type
+            // intentionally widens to an interface / object / dynamic — keep explicit.
+            return visitedDeclaration;
+        }
+
+        return visitedDeclaration
+            .WithType(
+                BuildVarType(
+                visitedDeclaration
+                    .Type));
     }
 
-    private static bool IsConvertibleLocalDeclaration(VariableDeclarationSyntax variableDeclaration)
+    private bool InitializerTypeEqualsDeclaredType(
+        VariableDeclarationSyntax variableDeclaration)
     {
-        if (variableDeclaration.Parent is not LocalDeclarationStatementSyntax localDeclaration)
+        var declaredType
+            = _model
+                .GetTypeInfo(
+                    variableDeclaration
+                    .Type)
+                .Type;
+
+        if (!IsInferableType(
+            declaredType))
+        {
+            return false;
+        }
+
+        var expressionSyntax
+            = variableDeclaration
+                .Variables[0]
+                .Initializer!
+                .Value;
+
+        if (IsTargetTypedInitializer(expressionSyntax))
+        {
+            return false;
+        }
+
+        var initializerType
+            = _model
+                .GetTypeInfo(
+                    expressionSyntax)
+                .Type;
+
+        if (!IsInferableType(
+            initializerType))
+        {
+            return false;
+        }
+
+        return SymbolEqualityComparer
+            .Default
+            .Equals(
+                declaredType,
+                initializerType);
+    }
+
+    private static bool IsInferableType(
+        ITypeSymbol? type)
+    {
+        if (type is null)
+        {
+            return false;
+        }
+
+        if (type.TypeKind == TypeKind.Error)
+        {
+            return false;
+        }
+
+        // An anonymous type has no explicit spelling and cannot be a `var` target
+        // mismatch — but it also is not a problem here: `var` is mandatory for it.
+        // A pointer type's spelling round-trips, so it stays inferable.
+        return type.SpecialType != SpecialType.System_Void;
+    }
+
+    /// <summary>
+    /// Reports whether the initializer has no standalone type and only acquires one
+    /// from the assignment target — so <c>var</c> would not compile. These are the
+    /// <c>null</c> literal, <c>default</c> / target-typed <c>new()</c>, lambdas,
+    /// method groups and collection expressions.
+    /// </summary>
+    private static bool IsTargetTypedInitializer(
+        ExpressionSyntax initializer)
+        => initializer
+            .IsKind(
+                SyntaxKind.NullLiteralExpression)
+            || initializer
+                .IsKind(
+                    SyntaxKind.DefaultLiteralExpression)
+            || initializer
+                .IsKind(
+                    SyntaxKind.ImplicitObjectCreationExpression)
+            || initializer
+                .IsKind(
+                    SyntaxKind.SimpleLambdaExpression)
+            || initializer
+                .IsKind(
+                    SyntaxKind.ParenthesizedLambdaExpression)
+            || initializer
+                .IsKind(
+                    SyntaxKind.CollectionExpression);
+
+    /// <summary>
+    /// Reports whether the local declaration carries the <c>const</c> modifier.
+    /// A <c>const</c> local must keep its explicit type — <c>const var</c> is
+    /// invalid C# (CS0822: implicitly-typed variables cannot be constant).
+    /// </summary>
+    private static bool IsConstDeclaration(
+        LocalDeclarationStatementSyntax localDeclaration)
+        => localDeclaration
+            .Modifiers
+            .Any(
+                SyntaxKind.ConstKeyword);
+
+    private static bool IsConvertibleLocalDeclaration(
+        VariableDeclarationSyntax variableDeclaration)
+    {
+        if (variableDeclaration
+                .Parent is not LocalDeclarationStatementSyntax localDeclaration)
         {
             return false;
         }
@@ -111,95 +237,26 @@ public sealed class VarVsExplicitRewriter : CSharpSyntaxRewriter
             return false;
         }
 
-        return variableDeclaration.Variables[0].Initializer is not null;
+        return variableDeclaration
+            .Variables[0]
+            .Initializer is not null;
     }
 
-    /// <summary>
-    /// Reports whether the local declaration carries the <c>const</c> modifier.
-    /// A <c>const</c> local must keep its explicit type — <c>const var</c> is
-    /// invalid C# (CS0822: implicitly-typed variables cannot be constant).
-    /// </summary>
-    private static bool IsConstDeclaration(LocalDeclarationStatementSyntax localDeclaration) =>
-        localDeclaration.Modifiers.Any(SyntaxKind.ConstKeyword);
-
-    private VariableDeclarationSyntax ConvertToVarIfTypeMatches(
-        VariableDeclarationSyntax originalDeclaration,
-        VariableDeclarationSyntax visitedDeclaration)
+    public override SyntaxNode? VisitVariableDeclaration(
+        VariableDeclarationSyntax node)
     {
-        if (originalDeclaration.Type.IsVar)
+        var variableDeclarationSyntax = (VariableDeclarationSyntax)base
+            .VisitVariableDeclaration(
+                node)!;
+
+        if (!IsConvertibleLocalDeclaration(
+            node))
         {
-            // Already `var`; the declaration compiled, so the inference is sound.
-            return visitedDeclaration;
+            return variableDeclarationSyntax;
         }
 
-        if (!InitializerTypeEqualsDeclaredType(originalDeclaration))
-        {
-            // Either the initializer's type is not inferable, or the declared type
-            // intentionally widens to an interface / object / dynamic — keep explicit.
-            return visitedDeclaration;
-        }
-
-        return visitedDeclaration.WithType(BuildVarType(visitedDeclaration.Type));
+        return ConvertToVarIfTypeMatches(
+            node,
+            variableDeclarationSyntax);
     }
-
-    private bool InitializerTypeEqualsDeclaredType(VariableDeclarationSyntax variableDeclaration)
-    {
-        ITypeSymbol? declaredType = _model.GetTypeInfo(variableDeclaration.Type).Type;
-        if (!IsInferableType(declaredType))
-        {
-            return false;
-        }
-
-        ExpressionSyntax initializer = variableDeclaration.Variables[0].Initializer!.Value;
-        if (IsTargetTypedInitializer(initializer))
-        {
-            return false;
-        }
-
-        ITypeSymbol? initializerType = _model.GetTypeInfo(initializer).Type;
-        if (!IsInferableType(initializerType))
-        {
-            return false;
-        }
-
-        return SymbolEqualityComparer.Default.Equals(declaredType, initializerType);
-    }
-
-    /// <summary>
-    /// Reports whether the initializer has no standalone type and only acquires one
-    /// from the assignment target — so <c>var</c> would not compile. These are the
-    /// <c>null</c> literal, <c>default</c> / target-typed <c>new()</c>, lambdas,
-    /// method groups and collection expressions.
-    /// </summary>
-    private static bool IsTargetTypedInitializer(ExpressionSyntax initializer) =>
-        initializer.IsKind(SyntaxKind.NullLiteralExpression)
-        || initializer.IsKind(SyntaxKind.DefaultLiteralExpression)
-        || initializer.IsKind(SyntaxKind.ImplicitObjectCreationExpression)
-        || initializer.IsKind(SyntaxKind.SimpleLambdaExpression)
-        || initializer.IsKind(SyntaxKind.ParenthesizedLambdaExpression)
-        || initializer.IsKind(SyntaxKind.CollectionExpression);
-
-    private static bool IsInferableType(ITypeSymbol? type)
-    {
-        if (type is null)
-        {
-            return false;
-        }
-
-        if (type.TypeKind == TypeKind.Error)
-        {
-            return false;
-        }
-
-        // An anonymous type has no explicit spelling and cannot be a `var` target
-        // mismatch — but it also is not a problem here: `var` is mandatory for it.
-        // A pointer type's spelling round-trips, so it stays inferable.
-        return type.SpecialType != SpecialType.System_Void;
-    }
-
-    private static IdentifierNameSyntax BuildVarType(TypeSyntax existingType) =>
-        IdentifierName(
-            Identifier("var")
-                .WithLeadingTrivia(existingType.GetLeadingTrivia())
-                .WithTrailingTrivia(existingType.GetTrailingTrivia()));
 }

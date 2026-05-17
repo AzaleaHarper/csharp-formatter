@@ -1,4 +1,4 @@
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -31,16 +31,13 @@ public static class FileSetCompilation
     /// The trusted-platform-assemblies reference set. It never changes within a process
     /// run, so it is built once and reused.
     /// </summary>
-    private static readonly Lazy<ImmutableArray<MetadataReference>> PlatformReferences =
-        new(LoadPlatformReferences);
+    private static readonly Lazy<ImmutableArray<MetadataReference>> PlatformReferences = new(
+        LoadPlatformReferences);
 
     /// <summary>Builds a compilation containing exactly the given syntax trees.</summary>
-    public static CSharpCompilation Create(IEnumerable<SyntaxTree> syntaxTrees)
-        => CSharpCompilation.Create(
-            assemblyName: AssemblyName,
-            syntaxTrees: syntaxTrees,
-            references: PlatformReferences.Value,
-            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+    public static CSharpCompilation Create(
+        IEnumerable<SyntaxTree> syntaxTrees)
+        => CSharpCompilation.Create(assemblyName: AssemblyName, options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary), references: PlatformReferences.Value, syntaxTrees: syntaxTrees);
 
     /// <summary>
     /// Builds an empty compilation carrying the platform references but no syntax
@@ -54,28 +51,38 @@ public static class FileSetCompilation
 
     private static ImmutableArray<MetadataReference> LoadPlatformReferences()
     {
-        if (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") is not string trustedPlatformAssemblies)
+        if (AppContext.GetData(
+                "TRUSTED_PLATFORM_ASSEMBLIES") is not string trustedPlatformAssemblies)
         {
             return [];
         }
 
         var references = ImmutableArray.CreateBuilder<MetadataReference>();
-        foreach (var path in trustedPlatformAssemblies.Split(Path.PathSeparator,
-            StringSplitOptions.RemoveEmptyEntries))
+
+        foreach (var path in trustedPlatformAssemblies.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
-            AddReferenceIfReadable(references, path);
+            AddReferenceIfReadable(
+                path,
+                references);
         }
-        return references.ToImmutable();
+
+        return references
+            .ToImmutable();
     }
 
     private static void AddReferenceIfReadable(
-        ImmutableArray<MetadataReference>.Builder references,
-        string path)
+        string path,
+        ImmutableArray<MetadataReference>.Builder references)
     {
-        if (!File.Exists(path))
+        if (!File.Exists(
+            path))
         {
             return;
         }
-        references.Add(MetadataReference.CreateFromFile(path));
+
+        references
+            .Add(
+                MetadataReference.CreateFromFile(
+                path));
     }
 }

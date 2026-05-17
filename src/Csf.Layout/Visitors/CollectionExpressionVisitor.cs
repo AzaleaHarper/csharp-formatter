@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -26,51 +26,117 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class CollectionExpressionVisitor
 {
-    public static Doc Build(CollectionExpressionSyntax collection)
+    public static Doc Build(
+        CollectionExpressionSyntax collection)
     {
         if (collection.Elements.Count == 0)
         {
-            return new DocText("[]");
+            return new DocText(
+                "[]");
         }
-        return BuildChopped(collection);
+
+        return BuildChopped(
+            collection);
     }
 
-    private static DocConcat BuildChopped(CollectionExpressionSyntax collection)
+    private static DocConcat BuildChopped(
+        CollectionExpressionSyntax collection)
         => new DocConcat(
             [
-                new DocText("["),
-                new DocIndent(1, BuildChoppedItems(collection)),
-            ]);
+                new DocText(
+                    "["),
+                new DocIndent(
+                    1,
+                    BuildChoppedItems(
+                        collection)),]);
 
-    private static DocConcat BuildChoppedItems(CollectionExpressionSyntax collection)
+    private static DocConcat BuildChoppedItems(
+        CollectionExpressionSyntax collection)
     {
-        var elements = collection.Elements;
-        var hasTrailingComma = elements.HasTrailingComma();
-        var docList = new List<Doc>(elements.Count * 5 + 1);
-        for (var index = 0; index < elements.Count; index++)
+        var elements
+            = collection
+                .Elements;
+
+        var hasTrailingComma
+            = elements
+                .HasTrailingComma();
+
+        var docList = new List<Doc>(
+            elements.Count * 5 + 1);
+
+        for (
+            var index = 0;
+            index < elements.Count;
+            index++)
         {
-            var isLast = index == elements.Count - 1;
-            docList.Add(new DocLine(LineMode.Hard));
+            var isLast
+                = index
+                    == elements.Count - 1;
+
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
             // An own-line comment above an element (`// note\n2`) is parked in the
             // element's leading trivia — emit it on its own line(s) above so it
             // survives the round-trip.
-            docList.Add(CommentVisitor.BuildLeading(elements[index]));
-            docList.Add(BuildElement(elements[index]));
+            docList
+                .Add(
+                    CommentVisitor.BuildLeading(
+                    elements[index]));
+
+            docList
+                .Add(
+                    BuildElement(
+                    elements[index]));
+
             // Trailing comma preserved when the author wrote one (spec § 4.6:
             // "trailing comma required on every multi-element list"). Plan 3's
             // rewriter will make this unconditional; until then we preserve.
-            if (!isLast || hasTrailingComma)
+            if (!isLast
+                || hasTrailingComma)
             {
-                docList.Add(new DocText(","));
+                docList
+                    .Add(
+                        new DocText(
+                        ","));
             }
+
             // A `// note` stranded after this element's comma is parked on the
             // separator's trailing trivia — emit it after the `,` on the same line.
-            docList.Add(TrailingComment(elements, index));
+            docList
+                .Add(
+                    TrailingComment(
+                    elements,
+                    index));
         }
 
-        docList.Add(new DocText("]"));
-        return new DocConcat(docList);
+        docList
+            .Add(
+                new DocText(
+                "]"));
+
+        return new DocConcat(
+            docList);
     }
+
+    private static Doc BuildElement(
+        CollectionElementSyntax element)
+        => element switch
+        {
+            ExpressionElementSyntax expressionElement => ExpressionVisitor.Build(
+                expressionElement
+                    .Expression),
+            SpreadElementSyntax spread => new DocConcat(
+                [
+                    new DocText(
+                        ".."),
+                    ExpressionVisitor.Build(
+                        spread
+                            .Expression)]),
+            _ => throw new NotImplementedException($"collection element kind {element.GetType().Name} is not supported"),
+        };
 
     private static Doc TrailingComment(
         Microsoft.CodeAnalysis.SeparatedSyntaxList<CollectionElementSyntax> elements,
@@ -78,21 +144,18 @@ internal static class CollectionExpressionVisitor
     {
         if (index < elements.SeparatorCount)
         {
-            var separatorComment = CommentVisitor.BuildTrailing(elements.GetSeparator(index));
-            if (separatorComment is not DocEmpty)
+            var doc = CommentVisitor.BuildTrailing(
+                elements
+                    .GetSeparator(
+                        index));
+
+            if (doc is not DocEmpty)
             {
-                return separatorComment;
+                return doc;
             }
         }
-        return CommentVisitor.BuildTrailing(elements[index]);
-    }
 
-    private static Doc BuildElement(CollectionElementSyntax element) => element switch
-    {
-        ExpressionElementSyntax expressionElement => ExpressionVisitor.Build(expressionElement.Expression),
-        SpreadElementSyntax spread => new DocConcat(
-            [new DocText(".."), ExpressionVisitor.Build(spread.Expression)]),
-        _ => throw new NotImplementedException(
-            $"collection element kind {element.GetType().Name} is not supported"),
-    };
+        return CommentVisitor.BuildTrailing(
+            elements[index]);
+    }
 }

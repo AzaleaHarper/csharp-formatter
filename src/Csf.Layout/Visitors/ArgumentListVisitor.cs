@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -29,7 +29,8 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ArgumentListVisitor
 {
-    public static Doc Build(ArgumentListSyntax argumentList)
+    public static Doc Build(
+        ArgumentListSyntax argumentList)
         => Build(argumentList, linePrefix: "");
 
     /// <summary>
@@ -39,20 +40,115 @@ internal static class ArgumentListVisitor
     /// past the <c>.Method(</c> it belongs to — Plan 4 Task 24i. An empty prefix
     /// keeps the standard +1-indent chop used everywhere else.
     /// </summary>
-    public static Doc Build(ArgumentListSyntax argumentList, string linePrefix)
+    public static Doc Build(
+        ArgumentListSyntax argumentList,
+        string linePrefix)
     {
         if (argumentList.Arguments.Count == 0)
         {
-            return new DocText("()");
+            return new DocText(
+                "()");
         }
+
         if (IsSingleInlineLambdaArgument(argumentList))
         {
-            return BuildInlineSingleArgument(argumentList.Arguments[0]);
+            return BuildInlineSingleArgument(
+                argumentList
+                    .Arguments[0]);
         }
+
         return BuildChopped(
-            argumentList.Arguments.Select(RenderArgument).ToList(),
-            SeparatorComments(argumentList.Arguments),
+            argumentList
+                .Arguments
+                .Select(
+                    RenderArgument)
+                .ToList(),
+            SeparatorComments(
+                argumentList
+                    .Arguments),
             linePrefix);
+    }
+
+    /// <summary>
+    /// True when the list holds exactly one argument and that argument is a simple
+    /// (non-chain-bodied) lambda. Plan 4 Task 24f gap 6: such a list renders inline —
+    /// <c>.Where(item =&gt; item &gt; 0)</c> on one line — rather than chopping.
+    /// </summary>
+    private static bool IsSingleInlineLambdaArgument(
+        ArgumentListSyntax argumentList)
+        => argumentList.Arguments is [{ Expression: LambdaExpressionSyntax lambda }] && LambdaVisitor.IsInlineLambda(lambda);
+
+    private static DocConcat BuildInlineSingleArgument(
+        ArgumentSyntax argument)
+        => new DocConcat(
+            [
+                new DocText(
+                    "("),
+                RenderArgument(
+                    argument),
+                new DocText(
+                    ")"),]);
+
+    private static Doc RenderArgument(
+        ArgumentSyntax argument)
+        => RenderWithPrefix(argument, argument.Expression, ArgumentPrefix(argument));
+
+    private static DocConcat RenderWithPrefix(
+        SyntaxNode argument,
+        ExpressionSyntax expression,
+        string prefix)
+    {
+        // An own-line comment above an argument (`// note\n2`) is parked in the
+        // argument node's leading trivia — emit it on its own line(s) above the
+        // argument so it survives the round-trip.
+        var leadingComment = CommentVisitor.BuildLeading(
+            argument);
+
+        var expressionDoc = ExpressionVisitor.Build(
+            expression);
+
+        if (prefix.Length == 0)
+        {
+            return new DocConcat(
+                [
+                    leadingComment,
+                    expressionDoc]);
+        }
+
+        return new DocConcat(
+            [
+                leadingComment,
+                new DocText(
+                    prefix),
+                expressionDoc]);
+    }
+
+    private static string ArgumentPrefix(
+        ArgumentSyntax argument)
+    {
+        // `name: ` for named args, `ref `/`out `/`in `/`scoped ref ` for ref-kinds.
+        // Either, both, or neither may appear.
+        var nameColon
+            = argument
+                .NameColon is null
+                ? ""
+                : $"{argument
+                    .NameColon
+                    .Name
+                    .Identifier
+                    .ValueText}: ";
+
+        var refKind
+            = argument
+                .RefKindKeyword
+                .IsKind(
+                    SyntaxKind.None)
+                ? ""
+                : $"{argument
+                    .RefKindKeyword
+                    .ValueText} ";
+
+        return $"{refKind}{nameColon}";
     }
 
     /// <summary>
@@ -62,73 +158,75 @@ internal static class ArgumentListVisitor
     /// follows argument <c>i</c>'s comma; missing/comment-less slots are
     /// <see cref="DocEmpty"/>.
     /// </summary>
-    private static Doc[] SeparatorComments<TNode>(SeparatedSyntaxList<TNode> nodes)
+    private static Doc[] SeparatorComments<TNode>(
+        SeparatedSyntaxList<TNode> nodes)
         where TNode : SyntaxNode
     {
         var comments = new Doc[nodes.Count];
-        for (var index = 0; index < nodes.Count; index++)
+
+        for (
+            var index = 0;
+            index < nodes.Count;
+            index++)
         {
-            comments[index] = index < nodes.SeparatorCount
-                ? CommentVisitor.BuildTrailing(nodes.GetSeparator(index))
-                : DocEmpty.Instance;
+            comments[index]
+                = index < nodes.SeparatorCount
+                    ? CommentVisitor.BuildTrailing(
+                        nodes
+                            .GetSeparator(
+                                index))
+                    : DocEmpty.Instance;
         }
+
         return comments;
     }
 
-    /// <summary>
-    /// True when the list holds exactly one argument and that argument is a simple
-    /// (non-chain-bodied) lambda. Plan 4 Task 24f gap 6: such a list renders inline —
-    /// <c>.Where(item =&gt; item &gt; 0)</c> on one line — rather than chopping.
-    /// </summary>
-    private static bool IsSingleInlineLambdaArgument(ArgumentListSyntax argumentList)
-        => argumentList.Arguments is [{ Expression: LambdaExpressionSyntax lambda }]
-            && LambdaVisitor.IsInlineLambda(lambda);
-
-    private static DocConcat BuildInlineSingleArgument(ArgumentSyntax argument)
-        => new DocConcat(
-            [
-                new DocText("("),
-                RenderArgument(argument),
-                new DocText(")"),
-            ]);
-
-    public static Doc Build(AttributeArgumentListSyntax argumentList)
+    public static Doc Build(
+        AttributeArgumentListSyntax argumentList)
     {
         if (argumentList.Arguments.Count == 0)
         {
-            return new DocText("()");
+            return new DocText(
+                "()");
         }
+
         return BuildChopped(
-            argumentList.Arguments.Select(RenderAttributeArgument).ToList(),
-            SeparatorComments(argumentList.Arguments),
+            argumentList
+                .Arguments
+                .Select(
+                    RenderAttributeArgument)
+                .ToList(),
+            SeparatorComments(
+                argumentList
+                    .Arguments),
             linePrefix: "");
     }
 
-    private static string ArgumentPrefix(ArgumentSyntax argument)
-    {
-        // `name: ` for named args, `ref `/`out `/`in `/`scoped ref ` for ref-kinds.
-        // Either, both, or neither may appear.
-        var nameColon = argument.NameColon is null
-            ? ""
-            : $"{argument.NameColon.Name.Identifier.ValueText}: ";
-        var refKind = argument.RefKindKeyword.IsKind(SyntaxKind.None)
-            ? ""
-            : $"{argument.RefKindKeyword.ValueText} ";
-        return $"{refKind}{nameColon}";
-    }
-
-    private static string AttributeArgumentPrefix(AttributeArgumentSyntax argument)
+    private static string AttributeArgumentPrefix(
+        AttributeArgumentSyntax argument)
     {
         // Attribute args have either `NameColon` (positional named: `name: value`)
         // or `NameEquals` (property/field: `Name = value`), but never both.
-        if (argument.NameEquals is not null)
+        if (argument
+                .NameEquals is not null)
         {
-            return $"{argument.NameEquals.Name.Identifier.ValueText} = ";
+            return $"{argument
+                .NameEquals
+                .Name
+                .Identifier
+                .ValueText} = ";
         }
-        if (argument.NameColon is not null)
+
+        if (argument
+                .NameColon is not null)
         {
-            return $"{argument.NameColon.Name.Identifier.ValueText}: ";
+            return $"{argument
+                .NameColon
+                .Name
+                .Identifier
+                .ValueText}: ";
         }
+
         return "";
     }
 
@@ -142,54 +240,76 @@ internal static class ArgumentListVisitor
         // except the last and `)` glued to the last arg's line. Inside a chain
         // segment `linePrefix` carries the chain-dot outdent text so each wrapped
         // argument sits a full +1 indent past the segment's `.Method(`.
-        var docList = new List<Doc>(argumentDocs.Count * 3 + 2)
+        var docList = new List<Doc>(
+            argumentDocs.Count * 3 + 2)
         {
-            new DocText("("),
-            new DocIndent(1, BuildChoppedItems(argumentDocs, separatorComments, linePrefix)),
+            new DocText(
+                "("),
+            new DocIndent(
+                1,
+                BuildChoppedItems(
+                    argumentDocs,
+                    linePrefix,
+                    separatorComments)),
         };
-        return new DocConcat(docList);
+
+        return new DocConcat(
+            docList);
     }
 
     private static DocConcat BuildChoppedItems(
         List<Doc> argumentDocs,
-        IReadOnlyList<Doc> separatorComments,
-        string linePrefix)
+        string linePrefix,
+        IReadOnlyList<Doc> separatorComments)
     {
-        var docList = new List<Doc>(argumentDocs.Count * 5 + 1);
-        for (var index = 0; index < argumentDocs.Count; index++)
+        var docList = new List<Doc>(
+            argumentDocs.Count * 5 + 1);
+
+        for (
+            var index = 0;
+            index < argumentDocs.Count;
+            index++)
         {
-            var isLast = index == argumentDocs.Count - 1;
-            docList.Add(new DocLine(LineMode.Hard));
+            var isLast
+                = index
+                    == argumentDocs.Count - 1;
+
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
             if (linePrefix.Length > 0)
             {
-                docList.Add(new DocText(linePrefix));
+                docList
+                    .Add(
+                        new DocText(
+                        linePrefix));
             }
-            docList.Add(argumentDocs[index]);
-            docList.Add(new DocText(isLast ? ")" : ","));
+
+            docList
+                .Add(
+                    argumentDocs[index]);
+
+            docList
+                .Add(
+                    new DocText(
+                    isLast
+                        ? ")"
+                        : ","));
+
             // A `// note` stranded after this argument's comma is parked on the
             // separator's trailing trivia — emit it after the `,` on the same line.
-            docList.Add(separatorComments[index]);
+            docList
+                .Add(
+                    separatorComments[index]);
         }
-        return new DocConcat(docList);
+
+        return new DocConcat(
+            docList);
     }
 
-    private static Doc RenderArgument(ArgumentSyntax argument)
-        => RenderWithPrefix(argument, ArgumentPrefix(argument), argument.Expression);
-
-    private static Doc RenderAttributeArgument(AttributeArgumentSyntax argument)
-        => RenderWithPrefix(argument, AttributeArgumentPrefix(argument), argument.Expression);
-
-    private static DocConcat RenderWithPrefix(SyntaxNode argument, string prefix, ExpressionSyntax expression)
-    {
-        // An own-line comment above an argument (`// note\n2`) is parked in the
-        // argument node's leading trivia — emit it on its own line(s) above the
-        // argument so it survives the round-trip.
-        var leadingComment = CommentVisitor.BuildLeading(argument);
-        var expressionDoc = ExpressionVisitor.Build(expression);
-        if (prefix.Length == 0)
-        {
-            return new DocConcat([leadingComment, expressionDoc]);
-        }
-        return new DocConcat([leadingComment, new DocText(prefix), expressionDoc]);
-    }
+    private static Doc RenderAttributeArgument(
+        AttributeArgumentSyntax argument)
+        => RenderWithPrefix(argument, argument.Expression, AttributeArgumentPrefix(argument));
 }

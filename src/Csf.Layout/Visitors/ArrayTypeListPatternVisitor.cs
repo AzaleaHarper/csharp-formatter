@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -20,54 +20,103 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ArrayTypeListPatternVisitor
 {
+    public static Doc Build(
+        ArrayTypeSyntax array)
+    {
+        // The leading rank specifiers are the plain `[]` of the element type and stay
+        // inline; the final rank specifier carries the list-pattern elements and chops.
+        var headerText = TypeReferenceVisitor.Render(
+            array
+                .ElementType);
+
+        var inlineRankCount = array.RankSpecifiers.Count - 1;
+
+        for (
+            var index = 0;
+            index < inlineRankCount;
+            index++)
+        {
+            headerText += "[]";
+        }
+
+        var arrayRankSpecifierSyntax = array
+            .RankSpecifiers[^1];
+
+        return new DocConcat(
+            [
+                new DocText(
+                    headerText),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "["),
+                new DocIndent(
+                    1,
+                    BuildElements(
+                        arrayRankSpecifierSyntax)),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "]"),]);
+    }
+
+    private static DocConcat BuildElements(
+        ArrayRankSpecifierSyntax listRank)
+    {
+        var docList = new List<Doc>(
+            listRank.Sizes.Count * 3);
+
+        for (
+            var index = 0;
+            index < listRank.Sizes.Count;
+            index++)
+        {
+            var isLast
+                = index
+                    == listRank.Sizes.Count - 1;
+
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            docList
+                .Add(
+                    ExpressionVisitor.Build(
+                    listRank
+                        .Sizes[index]));
+
+            if (!isLast)
+            {
+                docList
+                    .Add(
+                        new DocText(
+                        ","));
+            }
+        }
+
+        return new DocConcat(
+            docList);
+    }
+
     /// <summary>
     /// True when <paramref name="type"/> is an array type whose final rank specifier
     /// carries real element expressions (a list pattern) rather than omitted sizes.
     /// </summary>
-    public static bool IsArrayTypeListPattern(TypeSyntax type)
+    public static bool IsArrayTypeListPattern(
+        TypeSyntax type)
         => type is ArrayTypeSyntax array && HasElementBearingRank(array);
 
-    public static Doc Build(ArrayTypeSyntax array)
-    {
-        // The leading rank specifiers are the plain `[]` of the element type and stay
-        // inline; the final rank specifier carries the list-pattern elements and chops.
-        var headerText = TypeReferenceVisitor.Render(array.ElementType);
-        var inlineRankCount = array.RankSpecifiers.Count - 1;
-        for (var index = 0; index < inlineRankCount; index++)
-        {
-            headerText += "[]";
-        }
-        var listRank = array.RankSpecifiers[^1];
-        return new DocConcat(
-            [
-                new DocText(headerText),
-                new DocLine(LineMode.Hard),
-                new DocText("["),
-                new DocIndent(1, BuildElements(listRank)),
-                new DocLine(LineMode.Hard),
-                new DocText("]"),
-            ]);
-    }
+    private static bool HasElementBearingRank(
+        ArrayTypeSyntax array)
+        => array.RankSpecifiers.Count > 0
+            && HasRealSize(
+                array
+                    .RankSpecifiers[^1]);
 
-    private static DocConcat BuildElements(ArrayRankSpecifierSyntax listRank)
-    {
-        var docList = new List<Doc>(listRank.Sizes.Count * 3);
-        for (var index = 0; index < listRank.Sizes.Count; index++)
-        {
-            var isLast = index == listRank.Sizes.Count - 1;
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(ExpressionVisitor.Build(listRank.Sizes[index]));
-            if (!isLast)
-            {
-                docList.Add(new DocText(","));
-            }
-        }
-        return new DocConcat(docList);
-    }
-
-    private static bool HasElementBearingRank(ArrayTypeSyntax array)
-        => array.RankSpecifiers.Count > 0 && HasRealSize(array.RankSpecifiers[^1]);
-
-    private static bool HasRealSize(ArrayRankSpecifierSyntax rankSpecifier)
-        => rankSpecifier.Sizes.Any(size => size is not OmittedArraySizeExpressionSyntax);
+    private static bool HasRealSize(
+        ArrayRankSpecifierSyntax rankSpecifier)
+        => rankSpecifier
+            .Sizes
+            .Any(size => size is not OmittedArraySizeExpressionSyntax);
 }
