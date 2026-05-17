@@ -83,7 +83,7 @@ internal static class SwitchExpressionVisitor
         // trailing comma" rewriter normalizes the input shape so this code
         // becomes correct without modification once that lands.
         var hasTrailingComma = arms.HasTrailingComma();
-        var docList = new List<Doc>(arms.Count * 3);
+        var docList = new List<Doc>(arms.Count * 4);
         for (var index = 0; index < arms.Count; index++)
         {
             var isLast = index == arms.Count - 1;
@@ -93,8 +93,30 @@ internal static class SwitchExpressionVisitor
             {
                 docList.Add(new DocText(","));
             }
+            docList.Add(BuildArmTrailingComment(arms, index));
         }
         return new DocConcat(docList);
+    }
+
+    private static Doc BuildArmTrailingComment(
+        SeparatedSyntaxList<SwitchExpressionArmSyntax> arms,
+        int index)
+    {
+        // A same-line trailing comment on an arm (`0 => 100, // note`) is parked by
+        // Roslyn on the SEPARATOR comma's trailing trivia when a comma follows the
+        // arm, otherwise on the arm's own last token (the result expression's last
+        // token). Check the separator first, then fall back to the arm — the same
+        // per-element shape InitializerVisitor.TrailingComment uses. Emitted after
+        // the `,` so the comment lands on the arm's line.
+        if (index < arms.SeparatorCount)
+        {
+            var separatorComment = CommentVisitor.BuildTrailing(arms.GetSeparator(index));
+            if (separatorComment is not DocEmpty)
+            {
+                return separatorComment;
+            }
+        }
+        return CommentVisitor.BuildTrailing(arms[index].Expression.GetLastToken());
     }
 
     private static DocConcat BuildArmsBlock(SwitchExpressionSyntax @switch)
@@ -122,34 +144,19 @@ internal static class SwitchExpressionVisitor
             [
                 new DocLine(LineMode.Hard),
                 new DocText("{"),
-                new DocIndent(1, new DocConcat([BuildArmList(@switch.Arms), BuildLastArmComment(@switch)])),
+                new DocIndent(1, new DocConcat([BuildArmList(@switch.Arms), BuildCloseBraceComment(@switch)])),
                 new DocLine(LineMode.Hard),
                 new DocText("}"),
             ]);
 
-    private static DocConcat BuildLastArmComment(SwitchExpressionSyntax @switch)
-        // A trailing comment on the last arm (`_ => "b" /* last */ }`) is parked in
-        // the arm expression's trailing trivia — or, once TrailingCommaRewriter has
-        // inserted the trailing comma, in that comma separator's trailing trivia.
+    private static Doc BuildCloseBraceComment(SwitchExpressionSyntax @switch)
         // An own-line comment between the last arm and the closing `}`
-        // (`SlSi => "sl-SI",\n// no default\n}`) is instead parked in the close
-        // brace's leading trivia. Route all three at the arms' +1 indent above the
+        // (`SlSi => "sl-SI",\n// no default\n}`) is parked in the close brace's
+        // leading trivia. Same-line trailing comments on any arm — including the
+        // last — are routed per-arm by BuildArmTrailingComment, so this handles
+        // only the close-brace own-line comment, at the arms' +1 indent above the
         // close brace's own line.
-        => new DocConcat(
-            [
-                CommentVisitor.BuildPreceding(@switch.Arms[^1].Expression.GetLastToken()),
-                BuildTrailingSeparatorComment(@switch.Arms),
-                CommentVisitor.BuildLeadingAsPreceding(@switch.CloseBraceToken),
-            ]);
-
-    private static Doc BuildTrailingSeparatorComment(SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
-    {
-        if (!arms.HasTrailingComma())
-        {
-            return DocEmpty.Instance;
-        }
-        return CommentVisitor.BuildPreceding(arms.GetSeparator(arms.SeparatorCount - 1));
-    }
+        => CommentVisitor.BuildLeadingAsPreceding(@switch.CloseBraceToken);
 
     private static Doc BuildWhenClause(WhenClauseSyntax? whenClause)
     {
