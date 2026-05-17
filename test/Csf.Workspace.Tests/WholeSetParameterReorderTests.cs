@@ -252,6 +252,61 @@ public sealed class WholeSetParameterReorderTests
         AssertCompiles(output);
     }
 
+    [Fact]
+    public void Rewrites_A_Single_Argument_Call_Whose_Parameter_Moved()
+    {
+        // The optional group (q, p) is alphabetised to (p, q). The lone call `G(5)`
+        // binds `q`; after the reorder `q`'s new index is 1, so a positional re-emit
+        // would silently rebind `5` to `p`. The argument must become named.
+        const string source = """
+            class C
+            {
+                void G(int q = 9, int p = 8) { }
+                void Caller() { G(5); }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("void G(int p = 8, int q = 9)", output);
+        Assert.Contains("G(q: 5)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Leaves_A_Single_Argument_Call_Whose_Parameter_Stays_First()
+    {
+        // The lone call `F(5)` binds `a`; after the reorder `a`'s new index is still 0,
+        // so the argument may stay positional unchanged.
+        const string source = """
+            class C
+            {
+                void F(int a, int z = 7) { }
+                void Caller() { F(5); }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("void F(int a, int z = 7)", output);
+        Assert.Contains("F(5)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Rewrites_A_Single_Argument_Attribute_Whose_Parameter_Moved()
+    {
+        // The optional constructor group (q, p) alphabetises to (p, q). The lone
+        // attribute argument `5` binds `q`; a positional re-emit would rebind it to
+        // `p`, so the argument must become named.
+        const string source = """
+            using System;
+            sealed class MarkAttribute : Attribute { public MarkAttribute(int q = 9, int p = 8) { } }
+            [Mark(5)]
+            class C { }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("public MarkAttribute(int p = 8, int q = 9)", output);
+        Assert.Contains("[Mark(q: 5)]", output);
+        AssertCompiles(output);
+    }
+
     // --- signature-family consistency --------------------------------------------------
 
     [Fact]

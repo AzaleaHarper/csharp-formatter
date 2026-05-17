@@ -220,7 +220,10 @@ internal sealed class CallSiteAndDeclarationRewriter : CSharpSyntaxRewriter
         IMethodSymbol callee,
         int indexShift)
     {
-        if (arguments.Count < 2)
+        // An empty list has nothing to rebind. A single argument is NOT a no-op: the
+        // parameter it binds to may have been moved, in which case it must be re-emitted
+        // as a named argument so it still binds correctly (see EmitNamed).
+        if (arguments.Count < 1)
         {
             return arguments;
         }
@@ -399,7 +402,10 @@ internal sealed class CallSiteAndDeclarationRewriter : CSharpSyntaxRewriter
         {
             constructorCount++;
         }
-        if (constructorCount < 2)
+        // A single constructor argument is NOT a no-op: if the parameter it binds to
+        // was moved, a positional re-emit would silently rebind it — IsContiguous-
+        // Permutation below rejects that single-slot case and forces named form.
+        if (constructorCount < 1)
         {
             return arguments;
         }
