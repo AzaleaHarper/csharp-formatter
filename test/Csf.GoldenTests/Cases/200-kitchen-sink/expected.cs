@@ -31,12 +31,12 @@ public sealed class KitchenSink<TValue, TError>
     public KitchenSink(
         TValue value)
         : this(
-            value,
-            0) { }
+            0,
+            value) { }
 
     public KitchenSink(
-        TValue value,
-        int count)
+        int count,
+        TValue value)
     {
         _value = value;
 

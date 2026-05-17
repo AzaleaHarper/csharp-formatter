@@ -160,8 +160,8 @@ public sealed class FullSample
         => index + _count;
 
     public int this[
-        int row,
-        int col]
+        int col,
+        int row]
     {
         get
         {
@@ -189,8 +189,8 @@ public sealed class FullSample
 
         ManyArgs(
             1,
-            z: 3,
-            y: 2);
+            y: 2,
+            z: 3);
     }
 
     // Member-access chains: single vs fluent.

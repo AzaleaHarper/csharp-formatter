@@ -8,11 +8,26 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class AlphabetizeCallSiteRewriterTests
 {
     [Fact]
-    public void Leaves_Mixed_Positional_Plus_Named_Alone()
+    public void Sorts_The_Named_Tail_Of_A_Mixed_Call()
     {
+        // A mixed call: the positional argument keeps its slot, and the named
+        // arguments are alphabetised among the remaining slots. Pinning each
+        // positional argument's slot index keeps binding by position intact, so
+        // the rewrite is sound without a semantic model.
         string source = "class C { void F() { G(1, z: 2, a: 3); } void G(int x, int a, int z) { } }";
         string output = Rewrite(source);
-        Assert.Contains("G(1, z: 2, a: 3)", output);
+        Assert.Contains("G(1, a: 3, z: 2)", output);
+    }
+
+    [Fact]
+    public void Keeps_A_Positional_Argument_Pinned_When_Sorting_Named_Around_It()
+    {
+        // The positional `y` sits at slot 1; named arguments fill slots 0 and 2 and
+        // are sorted into those slots without displacing `y` (which binds by index).
+        string source = "class C { void F(object x, object y, object z) { M(c: z, y, a: x); } "
+            + "void M(int p, int q, int r) { } }";
+        string output = Rewrite(source);
+        Assert.Contains("M(a: x, y, c: z)", output);
     }
 
     [Fact]

@@ -19,17 +19,19 @@ namespace Csf.Workspace;
 /// </para>
 /// <para>
 /// SAFETY GATE. A method's parameters are reordered ONLY IF every reference to it across
-/// the entire set can be resolved and is a call site this pass can rewrite. If any
-/// reference cannot be confidently rewritten — a method group used as a delegate, a
-/// <c>nameof</c>, dynamic dispatch, an unresolved symbol — the method is skipped
-/// entirely: its declaration and all its calls are left untouched. Correctness over
-/// coverage; the formatted set must always compile (callers outside the set are the
-/// accepted breaking change).
+/// the entire set can be resolved. If any reference cannot be confidently rewritten — a
+/// method group used as a delegate, a <c>nameof</c>, dynamic dispatch, an unresolved
+/// symbol — the method is skipped entirely: its declaration and all its calls are left
+/// untouched. Correctness over coverage; the formatted set must always compile (callers
+/// outside the set are the accepted breaking change).
 /// </para>
 /// <para>
-/// REQUIRED-BLOCK-ONLY. Only the block of required parameters is permuted (see
-/// <c>Csf.Layout.Rewriters.Semantic.ParameterReorder</c>), so every call site is a
-/// pure positional permutation — no named-argument conversion is ever needed.
+/// CANONICAL ORDER. Every reorderable parameter is sorted — the required group
+/// alphabetised, the optional group alphabetised, <c>CancellationToken</c> last (see
+/// <c>Csf.Layout.Rewriters.Semantic.ParameterReorder</c>). A contiguous all-positional
+/// call site is rewritten as a positional permutation; any other shape (mixed
+/// named+positional, omitted optionals) is rewritten by converting the affected
+/// arguments to named form so the call still binds identically.
 /// </para>
 /// </remarks>
 public static class WholeSetParameterReorder

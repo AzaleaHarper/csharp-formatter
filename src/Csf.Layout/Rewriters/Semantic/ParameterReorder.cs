@@ -15,15 +15,17 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </summary>
 /// <remarks>
 /// <para>
-/// REQUIRED-BLOCK-ONLY PERMUTATION. Only the contiguous block of <em>required</em>
-/// parameters — the parameters after any leading <c>this</c>-extension receiver and
-/// before the first optional / <c>params</c> parameter — is reordered. Every call
-/// site passes all required arguments positionally before any optional ones, so
-/// permuting only the required prefix is always a safe positional permutation at
-/// every call site: it never needs named arguments and never breaks on an omitted
-/// trailing optional. Optional and <c>params</c> parameters keep their original
-/// relative order. Within the required block, alphabetical order applies, but a
-/// <c>CancellationToken</c> sorts last (the universal exception).
+/// CANONICAL ORDER. Every reorderable parameter — every parameter except a leading
+/// <c>this</c>-extension receiver and a trailing <c>params</c> array — is sorted into
+/// the canonical order: the <em>required</em> parameters alphabetised, then the
+/// <em>optional</em> parameters (those with a default value) alphabetised as their own
+/// group, then any <c>CancellationToken</c> parameters last (the universal exception).
+/// The <c>this</c> receiver stays first and a <c>params</c> array stays syntactically
+/// last (both language requirements). Because optional parameters can be reordered
+/// among themselves, a call site that omits some optionals — or mixes named and
+/// positional arguments — is rewritten by converting the affected arguments to named
+/// form (see <c>Csf.Workspace.CallSiteAndDeclarationRewriter</c>); a call that passes
+/// every parameter positionally and contiguously is a pure positional permutation.
 /// </para>
 /// <para>
 /// CONSISTENT "SIGNATURE FAMILY" REORDERING. An interface member and all its
@@ -41,8 +43,10 @@ public static class ParameterReorder
 {
     /// <summary>
     /// Computes the old-index → new-index permutation for <paramref name="rootMethod"/>'s
-    /// parameter list, applying the required-block-only rule. <c>permutation[oldIndex]</c>
-    /// is the slot the parameter at <paramref name="oldIndex"/> moves to. The returned
+    /// parameter list, applying the canonical-order rule (required group alphabetised,
+    /// optional group alphabetised, <c>CancellationToken</c> last; the <c>this</c>
+    /// receiver and a <c>params</c> array are pinned). <c>permutation[oldIndex]</c> is
+    /// the slot the parameter at <paramref name="oldIndex"/> moves to. The returned
     /// permutation is the identity when nothing moves.
     /// </summary>
     public static int[] PermutationOf(IMethodSymbol rootMethod)
@@ -58,14 +62,14 @@ public static class ParameterReorder
             return permutation;
         }
 
-        (int start, int end) = RequiredBlock(rootMethod);
+        (int start, int end) = ReorderableBlock(rootMethod);
         if (end - start < 2)
         {
             return permutation;
         }
 
         int[] orderedOldIndices = Enumerable.Range(start, end - start)
-            .OrderBy(oldIndex => IsCancellationToken(rootMethod.Parameters[oldIndex]) ? 1 : 0)
+            .OrderBy(oldIndex => GroupRank(rootMethod.Parameters[oldIndex]))
             .ThenBy(oldIndex => rootMethod.Parameters[oldIndex].Name, StringComparer.Ordinal)
             .ToArray();
 
@@ -74,6 +78,18 @@ public static class ParameterReorder
             permutation[orderedOldIndices[offset]] = start + offset;
         }
         return permutation;
+    }
+
+    // The canonical-order group of a parameter: required (0), then optional (1), then
+    // CancellationToken (2) — CancellationToken always last in the header. A `params`
+    // array never reaches here (it is pinned outside the reorderable block).
+    private static int GroupRank(IParameterSymbol parameter)
+    {
+        if (IsCancellationToken(parameter))
+        {
+            return 2;
+        }
+        return parameter.IsOptional || parameter.HasExplicitDefaultValue ? 1 : 0;
     }
 
     /// <summary>True when <paramref name="permutation"/> moves no element.</summary>
@@ -148,21 +164,19 @@ public static class ParameterReorder
         return SyntaxFactory.SeparatedList<T>(rebuilt);
     }
 
-    // The required block is the contiguous run of parameters after any leading
-    // this-extension receiver and before the first optional / params parameter.
-    private static (int Start, int End) RequiredBlock(IMethodSymbol method)
+    // The reorderable block is every parameter after any leading this-extension
+    // receiver and before a trailing params array. Both endpoints are language
+    // requirements that pin those parameters in place; everything between is sorted.
+    private static (int Start, int End) ReorderableBlock(IMethodSymbol method)
     {
         int start = method.IsExtensionMethod ? 1 : 0;
-        int end = start;
-        while (end < method.Parameters.Length && IsRequired(method.Parameters[end]))
+        int end = method.Parameters.Length;
+        if (end > start && method.Parameters[end - 1].IsParams)
         {
-            end++;
+            end--;
         }
         return (start, end);
     }
-
-    private static bool IsRequired(IParameterSymbol parameter)
-        => !parameter.IsParams && !parameter.IsOptional && !parameter.HasExplicitDefaultValue;
 
     // The file-set compilation has no project references, so a type may fail to bind
     // and arrive as an IErrorTypeSymbol. Match on the simple name only so an
