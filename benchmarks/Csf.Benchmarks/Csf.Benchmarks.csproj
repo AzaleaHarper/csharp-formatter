@@ -11,7 +11,21 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
+    <ProjectReference Include="..\..\src\Csf.Cli\Csf.Cli.csproj" />
     <ProjectReference Include="..\..\src\Csf.Domain\Csf.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Csf.Layout\Csf.Layout.csproj" />
     <ProjectReference Include="..\..\src\Csf.Render\Csf.Render.csproj" />
+    <ProjectReference Include="..\..\src\Csf.Workspace\Csf.Workspace.csproj" />
+  </ItemGroup>
+
+  <!--
+    The kitchen-sink golden case is the realistic "large file" benchmark input.
+    Embedding it keeps the benchmark self-contained (no path-relative file IO at
+    measurement time) and means a change to the golden case is picked up here too.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\test\Csf.GoldenTests\Cases\500-full-language-kitchen-sink\input.cs">
+      <LogicalName>Csf.Benchmarks.KitchenSink.cs</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>
