@@ -67,8 +67,7 @@ public sealed class KitchenSink<TValue, TError>
         var range = 0..sum;
         var checkedValue = checked(x + y);
         var greeting = $"hello {x}, {y:N2}";
-        var lambda = (int a, int b) =>
-            a + b;
+        var lambda = (int a, int b) => a + b;
         var tuple = (
             X: x,
             Y: y);
@@ -125,15 +124,18 @@ public sealed class KitchenSink<TValue, TError>
     public bool Equals(
         KitchenSink<TValue, TError>? other)
     {
-        return other is not null && _count == other._count;
+        return
+            other is not null
+          && _count == other._count;
     }
 
     public override bool Equals(
         object? obj)
     {
-        return obj is KitchenSink<TValue, TError> other
-            && Equals(
-                other);
+        return
+            obj is KitchenSink<TValue, TError> other
+          && Equals(
+            other);
     }
 
     public override int GetHashCode()

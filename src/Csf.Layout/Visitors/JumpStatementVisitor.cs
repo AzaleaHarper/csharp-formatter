@@ -49,13 +49,28 @@ internal static class JumpStatementVisitor
             or YieldStatementSyntax;
 
     private static DocConcat BuildReturnWithExpression(ReturnStatementSyntax @return)
-        => new(
-            Items:
+    {
+        // Plan 4 Task 24b rule 4: a `return` of a binary expression puts `return` alone
+        // on its line; the binary's wrapping form supplies its own leading line break,
+        // so the expression renders below `return`. Every other expression keeps the
+        // inline `return <expr>;` form.
+        var expression = @return.Expression!;
+        if (expression is BinaryExpressionSyntax)
+        {
+            return new DocConcat(
+                [
+                    new DocText("return"),
+                    ExpressionVisitor.BuildBodyLevel(expression),
+                    new DocText(";"),
+                ]);
+        }
+        return new DocConcat(
             [
                 new DocText("return "),
-                ExpressionVisitor.Build(@return.Expression!),
+                ExpressionVisitor.Build(expression),
                 new DocText(";"),
             ]);
+    }
 
     private static void RejectUnsupported(StatementSyntax statement)
     {
