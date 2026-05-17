@@ -16,7 +16,7 @@ namespace Csf.Examples;
     "Y")]
 public sealed class KitchenSink<TValue, TError>
     : IDisposable,
-        IEquatable<KitchenSink<TValue, TError>>
+    IEquatable<KitchenSink<TValue, TError>>
     where TValue : notnull
     where TError : Exception
 {
