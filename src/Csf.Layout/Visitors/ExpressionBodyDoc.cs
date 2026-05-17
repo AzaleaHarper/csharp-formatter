@@ -15,9 +15,15 @@ internal static class ExpressionBodyDoc
     private const string ArrowText = "=> ";
 
     public static DocIndent IndentedArrowLine(ArrowExpressionClauseSyntax expressionBody)
+        // A `//` / `/* */` comment between the member header's `)` and the `=>`
+        // arrow may sit on the `)`'s trailing trivia (`Build(...) // note`) or on
+        // the arrow's own leading trivia (a comment on its own line) — BuildGapBefore
+        // folds both. Emit them on their own line(s) at the arrow's +1 indent so
+        // they survive the round-trip.
         => new DocIndent(1, new DocConcat(
             [
                 new DocLine(LineMode.Hard),
+                CommentVisitor.BuildGapBefore(expressionBody.ArrowToken),
                 new DocText(ArrowText),
                 BuildExpression(expressionBody.Expression),
                 new DocText(";"),

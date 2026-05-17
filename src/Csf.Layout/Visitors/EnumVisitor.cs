@@ -64,13 +64,28 @@ internal static class EnumVisitor
 
     private static DocConcat BuildMemberList(SeparatedSyntaxList<EnumMemberDeclarationSyntax> members)
     {
-        var docList = new List<Doc>(members.Count * 2);
-        foreach (var member in members)
+        var docList = new List<Doc>(members.Count * 3);
+        for (var index = 0; index < members.Count; index++)
         {
             docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(BuildMember(member));
+            docList.Add(BuildMember(members[index]));
+            // A `// note` trailing the member sits on the SEPARATOR comma's trailing
+            // trivia (`Missing, // note`), not on the member node itself — route it
+            // here so it survives on the same line as the emitted `,`.
+            docList.Add(TrailingSeparatorComment(members, index));
         }
         return new DocConcat(docList);
+    }
+
+    private static Doc TrailingSeparatorComment(
+        SeparatedSyntaxList<EnumMemberDeclarationSyntax> members,
+        int index)
+    {
+        if (index >= members.SeparatorCount)
+        {
+            return DocEmpty.Instance;
+        }
+        return CommentVisitor.BuildTrailing(members.GetSeparator(index));
     }
 
     private static string HeaderText(EnumDeclarationSyntax @enum)

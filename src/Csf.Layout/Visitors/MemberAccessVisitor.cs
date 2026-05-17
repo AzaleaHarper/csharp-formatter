@@ -27,7 +27,25 @@ internal static class MemberAccessVisitor
         => new DocConcat(
             [
                 ExpressionVisitor.Build(memberAccess.Expression),
+                DotComment(memberAccess.OperatorToken),
                 new DocText(memberAccess.OperatorToken.Text),
                 new DocText(memberAccess.Name.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()),
             ]);
+
+    /// <summary>
+    /// A <c>//</c> / <c>/* */</c> comment stranded between the receiver and the
+    /// <c>.</c> of a member access (a comment mid a short fluent call that is too
+    /// short — fewer than two segments — for the chain chopper to handle) is parked
+    /// in the dot token's leading trivia. Emit it on its own line(s) before the dot
+    /// so it survives the round-trip; whitespace-only trivia yields no break.
+    /// </summary>
+    private static Doc DotComment(SyntaxToken operatorToken)
+    {
+        var leadingComment = CommentVisitor.BuildLeading(operatorToken);
+        if (leadingComment is DocEmpty)
+        {
+            return DocEmpty.Instance;
+        }
+        return new DocConcat([new DocLine(LineMode.Hard), leadingComment]);
+    }
 }
