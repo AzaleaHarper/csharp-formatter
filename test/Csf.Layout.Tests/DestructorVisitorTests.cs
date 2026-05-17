@@ -37,9 +37,9 @@ public class DestructorVisitorTests
     {
         // Spec § 4.6 eventually rewrites `=> expr;` to a block body (Plan 3 scope).
         // Until then, Plan 2 preserves the author's expression-body form verbatim.
-        var source = "public class Foo { ~Foo() => System.Console.WriteLine(); }";
+        var source = "public class Foo { ~Foo() => Console.WriteLine(); }";
         Assert.Equal(
-            "public class Foo\n{\n    ~Foo()\n        => System.Console.WriteLine();\n}\n",
+            "public class Foo\n{\n    ~Foo()\n        => Console.WriteLine();\n}\n",
             Render(source));
     }
 
