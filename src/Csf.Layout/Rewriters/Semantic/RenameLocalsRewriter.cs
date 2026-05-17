@@ -267,12 +267,32 @@ public sealed class RenameLocalsRewriter
             targetWantCount[target] = targetWantCount.GetValueOrDefault(target) + 1;
         }
 
+        // IDEMPOTENCY GUARD: a target name held by a local that is ITSELF a rename
+        // candidate is not a real collision — that name is vacated once the renames
+        // apply. Checking against the raw `existingLocalNames` would skip a rewrite
+        // (`normalized` → `doc` blocked because `doc` is taken) that a SECOND format
+        // pass — run after `doc` has been renamed away — would then perform, breaking
+        // format(format(x)) == format(x). Only a local that STAYS put can block a
+        // target, so the collision set excludes every candidate's current name.
+        var stayingLocalNames = new HashSet<string>(
+            existingLocalNames,
+            StringComparer.Ordinal);
+
+        stayingLocalNames
+            .ExceptWith(
+                candidates
+                .Select(
+                    candidate =>
+                    candidate
+                        .Symbol
+                        .Name));
+
         var renames = new Dictionary<ILocalSymbol, string>(
             SymbolEqualityComparer.Default);
 
         foreach ((ILocalSymbol symbol, string target) in candidates)
         {
-            if (TargetIsFree(existingLocalNames, reservedNames, target, targetWantCount))
+            if (TargetIsFree(reservedNames, stayingLocalNames, target, targetWantCount))
             {
                 renames
                     .Add(
@@ -367,8 +387,8 @@ public sealed class RenameLocalsRewriter
     }
 
     private static bool TargetIsFree(
-        HashSet<string> existingLocalNames,
         HashSet<string> reservedNames,
+        HashSet<string> stayingLocalNames,
         string target,
         Dictionary<string, int> targetWantCount)
     {
@@ -377,9 +397,10 @@ public sealed class RenameLocalsRewriter
             return false;
         }
 
-        // Another local — whether or not it is itself being renamed — already
-        // carries this name in the method body.
-        if (existingLocalNames.Contains(target))
+        // A local that STAYS PUT (not itself a rename candidate) already carries
+        // this name — a genuine collision. A candidate's current name is excluded
+        // from this set because that name is vacated when the renames apply.
+        if (stayingLocalNames.Contains(target))
         {
             return false;
         }

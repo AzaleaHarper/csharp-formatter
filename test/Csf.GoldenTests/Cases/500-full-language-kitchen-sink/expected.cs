@@ -213,7 +213,7 @@ public sealed class FullSample
                 .Append(
                     "b")
                 .Append(
-                    """c""")
+                    "c")
                 .ToString();
 
         return $"{single}{fluent}";
@@ -446,11 +446,11 @@ public sealed class FullSample
     // Multi-variable local declarations.
     public void Locals()
     {
-        int a = 1;
+        var a = 1;
 
-        int b = 2;
+        var b = 2;
 
-        int c = 3;
+        var c = 3;
 
         var single = 9;
 

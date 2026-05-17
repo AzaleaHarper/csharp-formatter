@@ -217,4 +217,63 @@ public sealed class SemanticRewriterPipeline
             .DescendantNodes()
             .OfType<TypeDeclarationSyntax>()
             .Any(type => type.Members.OfType<MethodDeclarationSyntax>().Count() >= 2);
+
+    /// <summary>
+    /// IDEMPOTENCY GUARD. Re-runs <see cref="VarVsExplicitRewriter"/> against a tree
+    /// that has already been through <see cref="RewriterPipeline.Default"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <see cref="VarVsExplicitRewriter"/> deliberately leaves a local declared
+    /// <em>directly</em> in a <c>switch</c> section explicit — its sibling
+    /// <c>CaseBodyBraceRewriter</c> can only hoist a shared cross-section local when
+    /// the local has an explicit type. But <c>CaseBodyBraceRewriter</c> runs later, in
+    /// <see cref="RewriterPipeline.Default"/>, and braces every case body: once braced,
+    /// the local's parent is the new <see cref="BlockSyntax"/>, not the switch section,
+    /// so it is no longer protected. A SECOND format pass — fed the already-braced tree
+    /// — would then convert it, breaking <c>format(format(x)) == format(x)</c>.
+    /// </para>
+    /// <para>
+    /// Running <see cref="VarVsExplicitRewriter"/> once more here, after the case
+    /// bodies are braced, settles exactly those declarations in the FIRST pass, so the
+    /// output is a fixed point. The rewriter is idempotent — a <c>var</c> local is left
+    /// alone and a hoisted <c>Type name;</c> declaration has no initializer to infer
+    /// from — so this re-pass cannot disturb anything else.
+    /// </para>
+    /// </remarks>
+    public static CompilationUnitSyntax RunVarVsExplicitSettlePass(
+        SemanticModel modelForOriginalTree,
+        CompilationUnitSyntax syntacticallyRewritten)
+    {
+        ArgumentNullException.ThrowIfNull(
+            modelForOriginalTree);
+
+        ArgumentNullException.ThrowIfNull(
+            syntacticallyRewritten);
+
+        // Fast path: only a switch statement can have produced a section-protected
+        // local; with no switch the re-pass is a guaranteed no-op, so skip it and its
+        // costly SemanticModel rebind entirely.
+        if (!HasSwitchStatement(
+            syntacticallyRewritten))
+        {
+            return syntacticallyRewritten;
+        }
+
+        var semanticModel = Rebind(
+            syntacticallyRewritten,
+            modelForOriginalTree);
+
+        return (CompilationUnitSyntax)new VarVsExplicitRewriter(
+            semanticModel)
+            .Visit(
+                syntacticallyRewritten)!;
+    }
+
+    private static bool HasSwitchStatement(
+        CompilationUnitSyntax compilationUnit)
+        => compilationUnit
+            .DescendantNodes()
+            .OfType<SwitchStatementSyntax>()
+            .Any();
 }

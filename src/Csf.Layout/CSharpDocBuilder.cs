@@ -214,13 +214,27 @@ public static class CSharpDocBuilder
                     compilationUnit);
         }
 
+        // IDEMPOTENCY GUARD: split multi-variable declarations BEFORE the semantic
+        // pipeline. VarVsExplicitRewriter keys off the syntactic SHAPE of a
+        // declaration — how many variables it holds — but SplitVariableDeclarationRewriter,
+        // which reshapes it, lives in RewriterPipeline.Default and runs AFTER the
+        // semantic pipeline. On raw input the semantic pass sees an un-split
+        // `int a = 1, b = 2;` and skips it (one `var` cannot cover two variables); a
+        // SECOND format pass — fed the now-split `int a = 1;` / `int b = 2;` — DOES
+        // convert them, so format(format(x)) != format(x). Pre-splitting makes the
+        // semantic pipeline always observe one variable per declaration. The pass is
+        // idempotent, so RewriterPipeline.Default re-running it later is a no-op.
+        var normalizedForSemantics = (CompilationUnitSyntax)new SplitVariableDeclarationRewriter()
+            .Visit(
+                compilationUnit)!;
+
         var semanticRewriterPipeline = SemanticRewriterPipeline.Build(
             model);
 
         var semanticallyRewritten
             = semanticRewriterPipeline
                 .Run(
-                    compilationUnit);
+                    normalizedForSemantics);
 
         warnings
             = semanticRewriterPipeline
@@ -232,12 +246,20 @@ public static class CSharpDocBuilder
                 .Run(
                     semanticallyRewritten);
 
+        // IDEMPOTENCY GUARD: settle `var`↔explicit for locals that RewriterPipeline.Default
+        // just braced out of a switch section — see RunVarVsExplicitSettlePass. Without
+        // this re-pass a switch-section local stays explicit on the first format pass
+        // but converts to `var` on the second.
+        var settledVarVsExplicit = SemanticRewriterPipeline.RunVarVsExplicitSettlePass(
+            model,
+            syntacticallyRewritten);
+
         // The § 4.7-step-3 newspaper member ordering runs LAST: it refines the
         // methods section after the syntactic MemberReorderRewriter has done the
         // kind-grouping pass, so it is not part of SemanticRewriterPipeline.Build
         // (that pipeline runs ahead of RewriterPipeline.Default).
         return SemanticRewriterPipeline.RunNewspaperOrder(
             model,
-            syntacticallyRewritten);
+            settledVarVsExplicit);
     }
 }
