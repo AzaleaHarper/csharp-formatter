@@ -1,5 +1,6 @@
 using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -12,12 +13,19 @@ namespace Csf.Layout.Visitors;
 /// preserved as authored in Plan 2; Plan 3 normalizes.
 /// </summary>
 /// <remarks>
-/// Field declarations are leaves: the entire declaration body is rendered on a single
-/// line via <see cref="SyntaxNodeExtensions.NormalizeWhitespace{TNode}"/> for canonical
-/// spacing (e.g. spaces around <c>=</c>, spaces after commas in
-/// <c>private int _x, _y, _z;</c>). The visitor emits NO leading or trailing newline;
-/// <see cref="TypeVisitor"/> arranges separation between members and inserts the
-/// blank-line-after-content rule from spec § 4.8.
+/// A field declaration with no initializer (or with multiple declarators) is a leaf:
+/// the whole body renders on a single line via
+/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace{TNode}"/> for canonical spacing.
+/// <para>
+/// Plan 4 / Task 24c: a single-declarator field WITH an initializer always wraps the
+/// <c>=</c> onto its own indented continuation line — <c>private const int Pi</c> /
+/// <c>    = 3;</c>. The header (<c>[attrs] modifiers Type name</c>) renders via
+/// NormalizeWhitespace; the initializer value routes through
+/// <see cref="ExpressionVisitor"/> so a multi-line right-hand side keeps its layout.
+/// </para>
+/// The visitor emits NO leading or trailing newline; <see cref="TypeVisitor"/> arranges
+/// separation between members and inserts the blank-line-after-content rule from
+/// spec § 4.8.
 /// </remarks>
 internal static class FieldVisitor
 {
@@ -27,9 +35,18 @@ internal static class FieldVisitor
             [
                 CommentVisitor.BuildLeading(field),
                 AttributeVisitor.Build(field.AttributeLists),
-                new DocText(BodyText(field)),
+                BodyDoc(field),
                 CommentVisitor.BuildTrailing(field),
             ]);
+    }
+
+    private static Doc BodyDoc(BaseFieldDeclarationSyntax field)
+    {
+        if (TryBuildInitializedDoc(field) is { } initializedDoc)
+        {
+            return initializedDoc;
+        }
+        return new DocText(BodyText(field));
     }
 
     private static string BodyText(BaseFieldDeclarationSyntax field)
@@ -39,5 +56,49 @@ internal static class FieldVisitor
         // the NormalizeWhitespace output as a single bare statement.
         var withoutAttributes = field.WithAttributeLists(default).WithoutTrivia();
         return withoutAttributes.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
+    }
+
+    private static string HeaderText(BaseFieldDeclarationSyntax field, VariableDeclaratorSyntax declarator)
+    {
+        // Everything to the LEFT of the initializer — `modifiers <Type> <name>` —
+        // canonically spaced. Rebuilding the declaration with an initializer-less
+        // declarator and running NormalizeWhitespace handles every optional component
+        // (modifiers, generic types) without a one-off builder. The trailing semicolon
+        // NormalizeWhitespace appends is dropped; the caller glues the `=` clause on.
+        var declaratorWithoutInitializer = SyntaxFactory.VariableDeclarator(declarator.Identifier);
+        var declarationWithoutInitializer = field.Declaration.WithVariables(
+            SyntaxFactory.SingletonSeparatedList(declaratorWithoutInitializer));
+        var fieldWithoutInitializer = field
+            .WithAttributeLists(default)
+            .WithDeclaration(declarationWithoutInitializer)
+            .WithoutTrivia();
+        var withoutInitializer = fieldWithoutInitializer.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
+        return withoutInitializer.EndsWith(';')
+            ? withoutInitializer[..^1]
+            : withoutInitializer;
+    }
+
+    private static DocConcat? TryBuildInitializedDoc(BaseFieldDeclarationSyntax field)
+    {
+        if (field.Declaration.Variables.Count != 1)
+        {
+            return null;
+        }
+        var declarator = field.Declaration.Variables[0];
+        if (declarator.Initializer is null || declarator.ArgumentList is not null)
+        {
+            return null;
+        }
+        // Plan 4 / Task 24c: a field declaration with an initializer ALWAYS wraps the
+        // `=` onto its own indented continuation line.
+        var equalsClause = EqualsClauseDoc.BuildWrapped(
+            new DocText(HeaderText(field, declarator)),
+            "=",
+            ExpressionVisitor.Build(declarator.Initializer.Value));
+        return new DocConcat(
+            [
+                equalsClause,
+                new DocText(";"),
+            ]);
     }
 }
