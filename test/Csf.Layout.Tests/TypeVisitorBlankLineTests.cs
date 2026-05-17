@@ -100,6 +100,18 @@ public class TypeVisitorBlankLineTests
     }
 
     [Fact]
+    public void Consecutive_Bodyless_Interface_Members_Are_Separated_By_A_Blank_Line()
+    {
+        // Plan 4 Task 24j: two bodyless interface members "breathe" — every pair of
+        // consecutive interface members is separated by a blank line, the same way
+        // class members and block statements already are.
+        var source = "public interface IShape { void Draw(); void Erase(); }";
+        Assert.Equal(
+            "public interface IShape\n{\n    void Draw();\n\n    void Erase();\n}\n",
+            Render(source));
+    }
+
+    [Fact]
     public void Bare_Field_Before_Method_Is_Separated_By_A_Blank_Line()
     {
         // Plan 4 Task 24f gap 2: a method is a different member kind than a field,
