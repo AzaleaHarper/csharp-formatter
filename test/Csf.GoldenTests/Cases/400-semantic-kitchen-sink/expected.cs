@@ -21,7 +21,7 @@ public class SemanticKitchenSink
 
         stringBuilder
             .Append(
-                """a""");
+                "a");
 
         return stringBuilder
             .ToString();
@@ -111,7 +111,7 @@ public class SemanticKitchenSink
 
         stringBuilder
             .Append(
-                """t""");
+                "t");
     }
 
     private bool IsReady()

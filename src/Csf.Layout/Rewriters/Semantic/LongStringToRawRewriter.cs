@@ -6,8 +6,8 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Rewrites a "long" regular string literal — one whose rendered line would exceed
-/// the 80-column budget — into the equivalent single-line raw string literal
+/// Rewrites a "long" regular string literal — one whose own source text exceeds the
+/// 80-column budget — into the equivalent single-line raw string literal
 /// <c>"""…"""</c> (spec § 4.12). A raw literal carries no backslash escapes, so an
 /// escape-heavy value reads as its literal characters.
 /// </summary>
@@ -16,6 +16,20 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// This rewriter needs no <see cref="SemanticModel"/> — it is a pure literal
 /// transform. It lives in the semantic sub-pipeline only for cohesion with the
 /// other string rewrites (spec § 6 mega-pass 1).
+/// </para>
+/// <para>
+/// IDEMPOTENCY GUARD: the "long" test is the literal's <em>own</em> source-text
+/// length, NOT its start column on the input line. The semantic pipeline runs on the
+/// unformatted parse tree, so a literal's input column bears no relation to its
+/// column in canonical output — the layout engine reflows every line afterwards. A
+/// column-based test therefore decides differently on raw input than on
+/// already-formatted input, so <c>format</c> would not be a fixed point: a short
+/// literal that happened to sit far right on a minified input line would convert,
+/// then a second <c>format</c> pass — seeing it on a short canonical line — would not
+/// have. The literal's own length is invariant under reformatting, so the conversion
+/// decision is stable and <c>format(format(x)) == format(x)</c> holds. This also
+/// matches the spec's wording — a <em>long regular string</em> — better than a
+/// position heuristic that would convert a one-character <c>"a"</c>.
 /// </para>
 /// <para>
 /// CORRECTNESS GUARD: the conversion must preserve the <em>exact</em> string value.
@@ -29,8 +43,8 @@ namespace Csf.Layout.Rewriters.Semantic;
 ///     <see cref="SyntaxKind.StringLiteralExpression"/> qualifies.
 ///   </item>
 ///   <item>
-///     The rendered literal would exceed <see cref="ColumnBudget"/> columns — the
-///     source-text length of the token plus the column where it starts.
+///     The literal's own source text is longer than <see cref="ColumnBudget"/>
+///     columns — a string that cannot fit the budget even at column zero.
 ///   </item>
 ///   <item>
 ///     The value contains no line-ending or other control character. A value with a
@@ -53,7 +67,11 @@ namespace Csf.Layout.Rewriters.Semantic;
 public sealed class LongStringToRawRewriter
     : CSharpSyntaxRewriter
 {
-    /// <summary>The line-length budget; a literal wider than this is a candidate.</summary>
+    /// <summary>
+    /// The line-length budget; a literal whose own source text is wider than this is
+    /// a candidate. Measured against the literal alone — never its column position —
+    /// so the decision is stable under reformatting (see the idempotency note above).
+    /// </summary>
     private const int ColumnBudget = 80;
 
     /// <summary>The shortest legal raw-string fence.</summary>
@@ -113,19 +131,16 @@ public sealed class LongStringToRawRewriter
         return longest;
     }
 
+    /// <summary>
+    /// True when the literal's <em>own</em> source text is longer than the budget — a
+    /// string that cannot fit an 80-column line even at column zero. The token's
+    /// column on the input line is deliberately NOT consulted: it is meaningless on
+    /// the unformatted tree the semantic pipeline sees and would make the conversion
+    /// non-idempotent (see the type remarks).
+    /// </summary>
     private static bool ExceedsColumnBudget(
         SyntaxToken token)
-    {
-        var startColumn
-            = token
-                .GetLocation()
-                .GetLineSpan()
-                .StartLinePosition
-                .Character;
-
-        return startColumn + token.Text.Length
-            > ColumnBudget;
-    }
+        => token.Text.Length > ColumnBudget;
 
     private static bool IsConvertibleStringLiteral(
         LiteralExpressionSyntax literal)
