@@ -7,11 +7,13 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="BinaryExpressionVisitor"/>. Plan 4 / Task 24b — a binary
-/// expression with 2+ operands ALWAYS wraps: one operand per line, the operator at the
-/// START of every continuation line, operands aligned (operator outdented 2 columns).
-/// <see cref="BinaryExpressionVisitor.BuildInline"/> is the suppressed flat form used
-/// inside an inline lambda body.
+/// Tests for <see cref="BinaryExpressionVisitor"/>. Plan 4 / Task 24h — the unified rule
+/// wraps a binary only when it has 2+ operators; the caller (<see cref="ExpressionVisitor"/>)
+/// owns that decision and invokes <see cref="BinaryExpressionVisitor.Build"/> — the
+/// wrapping form exercised here — only then. <see cref="BinaryExpressionVisitor.Build"/>
+/// renders one operand per line with the operator at the START of every continuation line,
+/// operands aligned (operator outdented 2 columns); <see cref="BinaryExpressionVisitor.BuildInline"/>
+/// is the flat form used for a single-operator binary and inside an inline lambda body.
 /// </summary>
 public class BinaryExpressionVisitorTests
 {

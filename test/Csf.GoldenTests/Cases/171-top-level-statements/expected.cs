@@ -1,8 +1,6 @@
 ﻿using System;
 
-var greeter
-    = new Greeter();
-
+var greeter = new Greeter();
 greeter.Greet();
 
 foreach (var name in args)

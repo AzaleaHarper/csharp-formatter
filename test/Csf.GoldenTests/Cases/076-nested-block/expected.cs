@@ -3,8 +3,7 @@ public class C
     public void M()
     {
         {
-            var x
-                = 1;
+            var x = 1;
         }
     }
 }

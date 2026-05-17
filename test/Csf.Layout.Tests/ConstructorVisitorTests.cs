@@ -64,7 +64,7 @@ public class ConstructorVisitorTests
         // BlockVisitor at +1 indent.
         var source = "public class Foo { public Foo() { var x = 1; } }";
         Assert.Equal(
-            "public class Foo\n{\n    public Foo()\n    {\n        var x\n            = 1;\n    }\n}\n",
+            "public class Foo\n{\n    public Foo()\n    {\n        var x = 1;\n    }\n}\n",
             Render(source));
     }
 

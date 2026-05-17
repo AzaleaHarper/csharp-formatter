@@ -20,11 +20,9 @@ public sealed class KitchenSink<TValue, TError>
     where TValue : notnull
     where TError : Exception
 {
-    private const int MaxAttempts
-        = 3;
+    private const int MaxAttempts = 3;
 
-    private static readonly Guid Marker
-        = Guid.NewGuid();
+    private static readonly Guid Marker = Guid.NewGuid();
 
     private readonly int _count;
     private readonly TValue _value;
@@ -63,50 +61,33 @@ public sealed class KitchenSink<TValue, TError>
             return 0;
         }
 
-        var sum
-            = x
-            + y;
+        var sum = x + y;
+        var labels = new[]
+        {
+            "a",
+            "b",
+            "c",
+        };
 
-        var labels
-            = new[]
-            {
-                "a",
-                "b",
-                "c",
-            };
-
-        var span
-            = labels[1..^1];
-
-        var range
-            = 0..sum;
-
-        var checkedValue
-            = checked(x + y);
-
-        var greeting
-            = $"hello {x}, {y:N2}";
-
+        var span = labels[1..^1];
+        var range = 0..sum;
+        var checkedValue = checked(x + y);
+        var greeting = $"hello {x}, {y:N2}";
         var lambda = (int a, int b) => a + b;
-        var tuple
-            = (
-                X: x,
-                Y: y);
+        var tuple = (
+            X: x,
+            Y: y);
 
         var category
             = sum switch
             {
-                0 =>
-                    "zero",
-                < 10 =>
-                    "small",
-                _ =>
-                    "large",
+                0 => "zero",
+                < 10 => "small",
+                _ => "large",
             };
 
-        var matched
-            = sum is > 0
-            and < 100;
+        var matched = sum is > 0
+        and < 100;
 
         foreach (var label in labels)
         {
@@ -159,9 +140,7 @@ public sealed class KitchenSink<TValue, TError>
     public override bool Equals(
         object? obj)
     {
-        return obj is KitchenSink<TValue, TError> other
-             && Equals(
-            other);
+        return obj is KitchenSink<TValue, TError> other && Equals(other);
     }
 
     public override int GetHashCode()

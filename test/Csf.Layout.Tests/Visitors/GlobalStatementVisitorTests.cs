@@ -31,8 +31,9 @@ public sealed class GlobalStatementVisitorTests
             total++;
             """;
         string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        // Plan 4 Task 24f gap 2: the multi-line declaration earns a trailing blank.
-        Assert.Equal("int total\n    = 0;\n\ntotal++;\n", formatted);
+        // Plan 4 Task 24h: a single-line declaration (`= 0` does not wrap) earns no
+        // trailing blank — only a multi-line declaration does.
+        Assert.Equal("int total = 0;\ntotal++;\n", formatted);
     }
 
     [Fact]
@@ -63,7 +64,7 @@ public sealed class GlobalStatementVisitorTests
             }
             """;
         string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("var greeter\n    = new Greeter();", formatted);
+        Assert.Contains("var greeter = new Greeter();", formatted);
         Assert.Contains("internal class Greeter", formatted);
     }
 }
