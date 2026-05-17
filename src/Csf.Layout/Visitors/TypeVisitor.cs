@@ -53,12 +53,15 @@ internal static class TypeVisitor
         => accessorList is not null && accessorList.Accessors.Any(AccessorHasContent);
 
     private static void AppendMemberSeparator(
-        List<Doc> docList, MemberDeclarationSyntax? previous, MemberDeclarationSyntax current)
+        List<Doc> docList,
+        MemberDeclarationSyntax? previous,
+        MemberDeclarationSyntax current,
+        bool insideInterface)
     {
         // Hard line BEFORE each member places it on its own line at the indent level
         // set by the enclosing DocIndent. A blank line precedes the member per the
         // grouping rule below (spec § 4.8 / Plan 4 Task 24f gap 2).
-        if (MemberBoundaryRequiresBlankLine(previous, current))
+        if (MemberBoundaryRequiresBlankLine(previous, current, insideInterface))
         {
             docList.Add(LayoutConstants.BlankLine());
         }
@@ -71,15 +74,19 @@ internal static class TypeVisitor
     /// that has content, and before a function-shaped member (method / constructor /
     /// destructor / operator). Consecutive bare members of the same kind — uninitialized
     /// fields, bare events, bare auto-properties — stack with no blank between them.
+    /// Plan 4 Task 24j: inside an interface declaration every pair of consecutive
+    /// members is separated by a blank line, so bodyless interface members "breathe"
+    /// the same way class members and block statements do.
     /// </summary>
     private static bool MemberBoundaryRequiresBlankLine(
-        MemberDeclarationSyntax? previous, MemberDeclarationSyntax current)
+        MemberDeclarationSyntax? previous, MemberDeclarationSyntax current, bool insideInterface)
     {
         if (previous is null)
         {
             return false;
         }
-        return MemberKind(previous) != MemberKind(current)
+        return insideInterface
+            || MemberKind(previous) != MemberKind(current)
             || HasContent(previous)
             || IsFunctionMember(current);
     }
@@ -155,13 +162,14 @@ internal static class TypeVisitor
             $"member kind {member.GetType().Name} is Plan 3+ scope"),
     };
 
-    private static DocConcat BuildMemberList(SyntaxList<MemberDeclarationSyntax> members)
+    private static DocConcat BuildMemberList(
+        SyntaxList<MemberDeclarationSyntax> members, bool insideInterface)
     {
         var docList = new List<Doc>(members.Count * 3);
         MemberDeclarationSyntax? previous = null;
         foreach (var member in members)
         {
-            AppendMemberSeparator(docList, previous, member);
+            AppendMemberSeparator(docList, previous, member, insideInterface);
             docList.Add(BuildMember(member));
             previous = member;
         }
@@ -189,7 +197,7 @@ internal static class TypeVisitor
                 ConstraintClauseVisitor.Build(type.ConstraintClauses),
                 new DocLine(LineMode.Hard),
                 new DocText("{"),
-                new DocIndent(1, BuildMemberList(type.Members)),
+                new DocIndent(1, BuildMemberList(type.Members, type is InterfaceDeclarationSyntax)),
                 new DocLine(LineMode.Hard),
                 CommentVisitor.BuildLeading(type.CloseBraceToken),
                 new DocText("}"),
