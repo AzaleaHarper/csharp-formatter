@@ -133,10 +133,11 @@ public sealed class PerLinkChainChopTests
     }
 
     [Fact]
-    public void Static_Call_Then_Instance_Call_First_Link_Inline_Second_Chops()
+    public void Static_Rooted_Two_Link_Chain_Chops_Every_Link()
     {
-        // `Guid.NewGuid().ToString()` — `.NewGuid` receiver `Guid` is a type → inline;
-        // `.ToString` receiver `Guid.NewGuid()` is a value → chops.
+        // `Guid.NewGuid().ToString()` — 2 links, so EVERY link chops, including the
+        // leading static `.NewGuid` link. The 1-link static-stays-inline exception
+        // no longer applies once the chain reaches 2+ links.
         const string source = """
             using System;
 
@@ -149,10 +150,12 @@ public sealed class PerLinkChainChopTests
             }
             """;
         string formatted = FormatWithModel(source);
-        // `Guid.NewGuid()` stays glued together (static link); `.ToString()` chops.
-        Assert.Contains("Guid.NewGuid()\n", formatted);
+        // `Guid` is alone on the receiver line; both `.NewGuid()` and `.ToString()`
+        // chop onto their own continuation lines.
+        Assert.Contains("Guid\n", formatted);
+        Assert.Contains(".NewGuid()\n", formatted);
         Assert.Contains(".ToString();", formatted);
-        Assert.DoesNotContain("Guid.NewGuid().ToString", formatted);
+        Assert.DoesNotContain("Guid.NewGuid()", formatted);
     }
 
     [Fact]
@@ -227,14 +230,25 @@ public sealed class PerLinkChainChopTests
     }
 
     [Fact]
-    public void Heuristic_Fallback_Uppercase_Then_Value_First_Inline_Second_Chops()
+    public void Heuristic_Fallback_Static_Rooted_Two_Link_Chain_Chops_Every_Link()
     {
-        // `Guid.NewGuid().ToString()` with no model: `.NewGuid` (receiver `Guid`,
-        // upper-case → type) stays inline; `.ToString` (receiver the invocation,
-        // a value) chops.
+        // `Guid.NewGuid().ToString()` with no model: 2 links, so the chain-length
+        // gate chops every link — even the leading static `.NewGuid` link — without
+        // consulting the per-link static/instance test.
         var invocation = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("Guid.NewGuid().ToString()");
         Assert.Equal(
-            "Guid.NewGuid()\n    .ToString()",
+            "Guid\n    .NewGuid()\n    .ToString()",
+            new DocRenderer().Render(Csf.Layout.Visitors.InvocationVisitor.Build(invocation)));
+    }
+
+    [Fact]
+    public void Heuristic_Fallback_Static_Rooted_Three_Link_Chain_Chops_Every_Link()
+    {
+        // `Console.Out.WriteLine()` with no model: 2 links beyond the `Console`
+        // receiver — both chop, so all three names land on their own lines.
+        var invocation = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("Console.Out.WriteLine()");
+        Assert.Equal(
+            "Console\n    .Out\n    .WriteLine()",
             new DocRenderer().Render(Csf.Layout.Visitors.InvocationVisitor.Build(invocation)));
     }
 
