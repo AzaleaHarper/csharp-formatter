@@ -329,11 +329,20 @@ public sealed class NewspaperOrderRewriter
     }
 
     /// <summary>
-    /// True when the invoked simple name <em>could</em> be one of the private
+    /// True when the invoked call <em>could</em> resolve to one of the private
     /// sibling helpers — the cheap syntactic pre-check that gates the semantic
-    /// <c>GetSymbolInfo</c>. A private sibling is invoked either bare (<c>Foo()</c>)
-    /// or <c>this</c>-qualified (<c>this.Foo()</c>); any other receiver shape cannot
-    /// name a private instance helper of this type.
+    /// <c>GetSymbolInfo</c>. This is a deliberate strict <em>superset</em> of the
+    /// real condition: it may only ever let through a call the semantic check
+    /// would also process, never exclude one. So the only calls it filters out
+    /// are those whose invoked simple name is <em>definitely known</em> and
+    /// definitely not a private sibling. When the invoked simple name cannot be
+    /// determined from syntax (an unusual receiver shape), the call is kept and
+    /// <c>GetSymbolInfo</c> still runs — correctness over the prefilter speedup.
+    /// A private sibling helper may be invoked bare (<c>Foo()</c>), instance-
+    /// qualified (<c>this.Foo()</c>, <c>a.b.Foo()</c>) or — for a
+    /// <c>private static</c> helper — type-qualified (<c>C.Foo()</c>,
+    /// <c>X.Y.Foo()</c>); every one of those carries the simple name in a
+    /// determinable position.
     /// </summary>
     private static bool InvokedNameCouldBePrivate(
         InvocationExpressionSyntax invocation,
@@ -343,15 +352,21 @@ public sealed class NewspaperOrderRewriter
             invocation
                 .Expression);
 
-        return simpleName is not null && privateNames.Contains(simpleName);
+        // Undeterminable name → keep the call (conservative); a definite name
+        // not among the private siblings → safe to skip GetSymbolInfo.
+        return simpleName is null || privateNames.Contains(simpleName);
     }
 
     /// <summary>
-    /// The simple (unqualified) method name an invocation expression names when it
-    /// could resolve to a private instance helper of the containing type — a bare
-    /// call (<c>Foo()</c> / <c>Foo&lt;T&gt;()</c>) or a <c>this</c>-qualified call
-    /// (<c>this.Foo()</c>). Returns <see langword="null"/> for any other receiver
-    /// shape, which cannot name a private sibling.
+    /// The simple (unqualified) method name an invocation expression names, when
+    /// it can be determined from syntax alone — the identifier of a bare call
+    /// (<c>Foo()</c> / <c>Foo&lt;T&gt;()</c>), the trailing <c>.Name</c> segment
+    /// of any member access (<c>a.b.Foo</c>, <c>this.Foo</c>, <c>C.Foo</c>,
+    /// <c>X.Y.Foo</c>) regardless of receiver shape, or the <c>.Name</c> of a
+    /// conditional-access member binding (<c>?.Foo()</c>). Returns
+    /// <see langword="null"/> only when the invoked name cannot be determined —
+    /// e.g. a parenthesized or invocation-result receiver, or a delegate value —
+    /// in which case the caller must fall back to the semantic check.
     /// </summary>
     private static string? InvokedSimpleName(
         ExpressionSyntax expression)
@@ -363,10 +378,16 @@ public sealed class NewspaperOrderRewriter
                     .ValueText,
             MemberAccessExpressionSyntax
             {
-                Expression: ThisExpressionSyntax,
-                Name: SimpleNameSyntax memberName
+                Name: SimpleNameSyntax memberAccessName
             } =>
-                memberName
+                memberAccessName
+                    .Identifier
+                    .ValueText,
+            MemberBindingExpressionSyntax
+            {
+                Name: SimpleNameSyntax memberBindingName
+            } =>
+                memberBindingName
                     .Identifier
                     .ValueText,
             _ => null,
