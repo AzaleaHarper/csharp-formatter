@@ -37,4 +37,27 @@ public sealed class IsPatternSpacingTests
         // trailing space on the previous line.
         Assert.DoesNotContain("is \n", formatted);
     }
+
+    [Fact]
+    public void Typed_List_Pattern_Chops_One_Element_Per_Line()
+    {
+        // Plan 4 Task 24g gap 3: `value is int[] [1, 2, ..]` — a list pattern in a
+        // typed position — chops its element list one element per line.
+        const string source = """
+            class C
+            {
+                bool F(object value)
+                {
+                    if (value is int[] [1, 2, ..])
+                    {
+                        return true;
+                    }
+                    return false;
+                }
+            }
+            """;
+        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
+        Assert.Contains("is int[]\n", formatted);
+        Assert.Contains("            [\n                1,\n                2,\n                ..\n            ])", formatted);
+    }
 }

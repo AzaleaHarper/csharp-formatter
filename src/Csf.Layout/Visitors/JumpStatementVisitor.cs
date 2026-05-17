@@ -34,6 +34,10 @@ internal static class JumpStatementVisitor
         {
             return BuildReturnWithExpression(@return);
         }
+        if (statement is ThrowStatementSyntax { Expression: not null } @throw)
+        {
+            return BuildThrowWithExpression(@throw);
+        }
         return new DocText(statement.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
     }
 
@@ -51,6 +55,9 @@ internal static class JumpStatementVisitor
     // The `return ` keyword always renders inline before the returned expression.
     private const string ReturnKeyword = "return ";
 
+    // The `throw ` keyword always renders inline before the thrown expression.
+    private const string ThrowKeyword = "throw ";
+
     private static DocConcat BuildReturnWithExpression(ReturnStatementSyntax @return)
     {
         // Plan 4 Task 24f gap 1: a `return` of a binary expression keeps the first
@@ -61,6 +68,20 @@ internal static class JumpStatementVisitor
             [
                 new DocText(ReturnKeyword),
                 ExpressionVisitor.BuildBodyLevelInline(expression, ReturnKeyword.Length),
+                new DocText(";"),
+            ]);
+    }
+
+    private static DocConcat BuildThrowWithExpression(ThrowStatementSyntax @throw)
+    {
+        // Plan 4 Task 24g gap 1: the thrown expression routes through the dispatcher
+        // so an object creation (`throw new X(args)`) chops its argument list and a
+        // binary expression keeps its first operand on the `throw` line.
+        var expression = @throw.Expression!;
+        return new DocConcat(
+            [
+                new DocText(ThrowKeyword),
+                ExpressionVisitor.BuildBodyLevelInline(expression, ThrowKeyword.Length),
                 new DocText(";"),
             ]);
     }
