@@ -29,35 +29,54 @@ internal static class InterpolatedStringVisitor
     public static Doc Build(InterpolatedStringExpressionSyntax interpolatedString)
     {
         var contents = interpolatedString.Contents;
+        var startTokenText = interpolatedString.StringStartToken.Text;
         var items = new Doc[contents.Count + 2];
-        items[0] = new DocText(interpolatedString.StringStartToken.Text);
+        items[0] = new DocText(startTokenText);
         for (var contentIndex = 0; contentIndex < contents.Count; contentIndex++)
         {
-            items[contentIndex + 1] = Content(contents[contentIndex]);
+            items[contentIndex + 1] = Content(contents[contentIndex], InterpolationBraceCount(startTokenText));
         }
 
         items[^1] = new DocText(interpolatedString.StringEndToken.Text);
         return new DocConcat(items);
     }
 
+    /// <summary>
+    /// The interpolation hole delimiter is one brace per leading <c>$</c> in the start
+    /// token: a normal <c>$"..."</c> uses <c>{ }</c>, while an interpolated raw string
+    /// <c>$$"""..."""</c> uses <c>{{ }}</c> (and <c>$$$</c> uses <c>{{{ }}}</c>). Roslyn
+    /// stores the raw <c>{{expr}}</c> source on the interpolation node, so the emitted
+    /// brace run must match the author's <c>$</c> count to round-trip exactly.
+    /// </summary>
+    private static int InterpolationBraceCount(string startTokenText)
+    {
+        var dollarCount = 0;
+        while (dollarCount < startTokenText.Length && startTokenText[dollarCount] == '$')
+        {
+            dollarCount++;
+        }
+
+        return dollarCount == 0 ? 1 : dollarCount;
+    }
+
     private static Doc Clause(SyntaxNode? clause)
         => clause is null ? DocEmpty.Instance : new DocText(clause.ToString());
 
-    private static Doc Content(InterpolatedStringContentSyntax content)
+    private static Doc Content(InterpolatedStringContentSyntax content, int braceCount)
         => content switch
         {
             InterpolatedStringTextSyntax text => new DocText(text.TextToken.Text),
-            InterpolationSyntax interpolation => Hole(interpolation),
+            InterpolationSyntax interpolation => Hole(interpolation, braceCount),
             _ => throw new NotSupportedException($"Unknown interpolated content kind: {content.Kind()}"),
         };
 
-    private static DocConcat Hole(InterpolationSyntax interpolation)
+    private static DocConcat Hole(InterpolationSyntax interpolation, int braceCount)
         => new(
             [
-                new DocText("{"),
+                new DocText(new string('{', braceCount)),
                 ExpressionVisitor.Build(interpolation.Expression),
                 Clause(interpolation.AlignmentClause),
                 Clause(interpolation.FormatClause),
-                new DocText("}"),
+                new DocText(new string('}', braceCount)),
             ]);
 }
