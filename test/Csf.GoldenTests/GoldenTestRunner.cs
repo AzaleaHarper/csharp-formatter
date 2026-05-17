@@ -1,4 +1,5 @@
 using Csf.Cli;
+using Csf.Workspace;
 using Xunit;
 
 namespace Csf.GoldenTests;
@@ -9,6 +10,11 @@ namespace Csf.GoldenTests;
 /// <c>expected.cs</c>. The single primary spec encoder; new cases are added by anyone
 /// who notices a formatter discrepancy and creates a folder.
 /// </summary>
+/// <remarks>
+/// The whole-set parameter-reorder pre-pass (<see cref="WholeSetParameterReorder"/>) runs
+/// over the single case file before the per-file pipeline — the same wiring the CLI uses
+/// in workspace mode — so a case can exercise parameter / argument reordering.
+/// </remarks>
 public class GoldenTestRunner
 {
     public static IEnumerable<object[]> EnumerateCases()
@@ -45,7 +51,9 @@ public class GoldenTestRunner
         try
         {
             var runner = new FormatRunner();
-            var result = await runner.FormatAsync(tempPath, checkOnly: false);
+            string? reorderedSource = RunReorderPrePass(tempPath);
+            var result = await runner.FormatAsync(
+                tempPath, checkOnly: false, useWorkspace: true, presuppliedSource: reorderedSource);
 
             Assert.True(
                 result.Status != FormatStatus.Errored,
@@ -64,6 +72,16 @@ public class GoldenTestRunner
                 File.Delete(tempPath);
             }
         }
+    }
+
+    // Runs the whole-set parameter-reorder pre-pass over the single case file and
+    // returns its rewritten text, or null when the pre-pass left the file unchanged.
+    private static string? RunReorderPrePass(string path)
+    {
+        string source = File.ReadAllText(path);
+        var input = new[] { new WholeSetParameterReorder.FileText(path, source) };
+        WholeSetParameterReorder.FileText rewritten = WholeSetParameterReorder.Run(input)[0];
+        return rewritten.Changed ? rewritten.Source : null;
     }
 
     private static string StripBom(string s)

@@ -4,6 +4,9 @@ internal static class Program
 {
     private const string Version = "0.0.1";
 
+    private static readonly IReadOnlyDictionary<string, string> EmptyReorderedSources =
+        new Dictionary<string, string>();
+
     public static async Task<int> Main(string[] args)
     {
         CommandLineOptions options;
@@ -50,13 +53,22 @@ internal static class Program
         var changedCount = 0;
         var erroredCount = 0;
 
+        // Whole-set parameter-reorder pre-pass (workspace mode only): runs ONCE over
+        // every target file before the per-file pipeline so a reordered method's call
+        // sites in other files are rewritten in the same run. Its rewritten text is
+        // handed to FormatRunner per file; --check never writes it to disk.
+        IReadOnlyDictionary<string, string> reorderedSources = options.UseWorkspace
+            ? await ParameterReorderPrePass.RunAsync(files)
+            : EmptyReorderedSources;
+
         await Parallel.ForEachAsync(
             files,
             new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
             async (file, ct) =>
             {
+                reorderedSources.TryGetValue(file, out string? reorderedSource);
                 var result = await runner.FormatAsync(
-                    file, options.CheckOnly, options.UseWorkspace, ct);
+                    file, options.CheckOnly, options.UseWorkspace, reorderedSource, ct);
                 // Each switch arm is 2 statements (Interlocked.Increment + console write).
                 // Extracting the Increment into the helper is blocked by ref-across-await
                 // restrictions, and a lambda-based workaround hurts readability without gain.

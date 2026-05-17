@@ -15,6 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Csf.Cli\Csf.Cli.csproj" />
+    <ProjectReference Include="..\..\src\Csf.Workspace\Csf.Workspace.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="Cases\**\*.cs" />
