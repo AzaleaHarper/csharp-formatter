@@ -35,6 +35,8 @@ public sealed class SemanticRewriterPipeline
 
     private readonly SemanticModel _initialModel;
 
+    private readonly List<string> _warnings = [];
+
     public SemanticRewriterPipeline(
         SemanticModel initialModel,
         IReadOnlyList<Func<SemanticModel, CSharpSyntaxRewriter>> rewriterFactories)
@@ -44,6 +46,13 @@ public sealed class SemanticRewriterPipeline
         _initialModel = initialModel;
         _rewriterFactories = rewriterFactories;
     }
+
+    /// <summary>
+    /// Non-fatal advisory messages accumulated by <see cref="Run"/> from every
+    /// <see cref="IWarningSource"/> pass — e.g. a public member a naming rewriter
+    /// declined to rename because the rename would break callers (spec § 4.12).
+    /// </summary>
+    public IReadOnlyList<string> Warnings => _warnings;
 
     /// <summary>
     /// Builds the default ordered set of semantic rewriters for the given model.
@@ -109,6 +118,14 @@ public sealed class SemanticRewriterPipeline
             .Visit(syntacticallyRewritten)!;
     }
 
+    private void CollectWarnings(CSharpSyntaxRewriter rewriter)
+    {
+        if (rewriter is IWarningSource warningSource)
+        {
+            _warnings.AddRange(warningSource.Warnings);
+        }
+    }
+
     private static bool HasReorderableMethodSection(CompilationUnitSyntax compilationUnit)
         => compilationUnit.DescendantNodes()
             .OfType<TypeDeclarationSyntax>()
@@ -122,7 +139,9 @@ public sealed class SemanticRewriterPipeline
         foreach (Func<SemanticModel, CSharpSyntaxRewriter> rewriterFactory in _rewriterFactories)
         {
             model = Rebind(model, current);
-            current = rewriterFactory(model).Visit(current)!;
+            CSharpSyntaxRewriter rewriter = rewriterFactory(model);
+            current = rewriter.Visit(current)!;
+            CollectWarnings(rewriter);
         }
 
         return (CompilationUnitSyntax)current;

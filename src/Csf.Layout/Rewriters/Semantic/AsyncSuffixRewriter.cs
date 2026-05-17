@@ -25,7 +25,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// of the same name already carries the <c>Async</c> suffix in the same type
 /// (a collision). The semantic model confirms the return type really is awaitable.
 /// </remarks>
-public sealed class AsyncSuffixRewriter : CSharpSyntaxRewriter
+public sealed class AsyncSuffixRewriter : CSharpSyntaxRewriter, IWarningSource
 {
     private const string AsyncSuffix = "Async";
 

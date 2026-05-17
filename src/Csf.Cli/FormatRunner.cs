@@ -15,7 +15,19 @@ public enum FormatStatus
     NoChange,
 }
 
-public sealed record FormatResult(string Path, FormatStatus Status, string? ErrorMessage = null);
+/// <summary>
+/// Outcome of formatting one file. <see cref="Warnings"/> carries the non-fatal
+/// advisory messages the semantic pipeline collected (spec § 4.12) — e.g. a public
+/// member a naming rewriter declined to rename — for the CLI to surface to the user.
+/// </summary>
+public sealed record FormatResult(
+    string Path,
+    FormatStatus Status,
+    string? ErrorMessage = null,
+    IReadOnlyList<string>? Warnings = null)
+{
+    public IReadOnlyList<string> Warnings { get; init; } = Warnings ?? [];
+}
 
 /// <summary>
 /// Orchestrates a single file through the pipeline:
@@ -53,7 +65,7 @@ public sealed class FormatRunner
             SemanticModel? model = useWorkspace
                 ? SemanticModelProvider.ForSingleTree(tree)
                 : null;
-            var rewrittenRoot = CSharpDocBuilder.Rewrite(root, model);
+            var rewrittenRoot = CSharpDocBuilder.Rewrite(root, model, out var warnings);
             var doc = CSharpDocBuilder.Build(rewrittenRoot);
             var formatted = _renderer.Render(doc);
 
@@ -68,7 +80,7 @@ public sealed class FormatRunner
 
             if (formatted == sourceFile.Text)
             {
-                return new FormatResult(path, FormatStatus.NoChange);
+                return new FormatResult(path, FormatStatus.NoChange, Warnings: warnings);
             }
 
             if (!checkOnly)
@@ -76,7 +88,7 @@ public sealed class FormatRunner
                 await SourceFileWriter.WriteAsync(path, formatted, cancellationToken);
             }
 
-            return new FormatResult(path, FormatStatus.Changed);
+            return new FormatResult(path, FormatStatus.Changed, Warnings: warnings);
         }
         catch (NotImplementedException ex)
         {

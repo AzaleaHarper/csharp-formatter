@@ -22,7 +22,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// already taken in the same type. The new name preserves a private field's
 /// leading underscore (<c>_ready</c> → <c>_isReady</c>).
 /// </remarks>
-public sealed class BoolPrefixRewriter : CSharpSyntaxRewriter
+public sealed class BoolPrefixRewriter : CSharpSyntaxRewriter, IWarningSource
 {
     private static readonly string[] BoolPrefixes = ["Can", "Has", "Is", "Should"];
 
