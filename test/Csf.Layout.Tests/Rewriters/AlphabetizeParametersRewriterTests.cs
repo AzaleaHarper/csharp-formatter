@@ -1,5 +1,9 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Csf.Layout.Rewriters.Semantic;
 using Csf.Workspace;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -32,34 +36,61 @@ public sealed class AlphabetizeParametersRewriterTests
     }
 
     [Fact]
-    public void Leaves_Override_Method_Alone()
+    public void Standalone_Public_Method_Self_Reorders()
+    {
+        const string source = "class C { public void F(int z, int a) { } }";
+        string output = Rewrite(source);
+        Assert.Matches(@"F\(int a,\s*int z\)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Virtual_Method_And_Override_Get_Same_Permutation()
     {
         const string source = """
             class B { public virtual void F(int z, int a) { } }
             class C : B { public override void F(int z, int a) { } }
             """;
         string output = Rewrite(source);
-        Assert.Contains("override void F(int z, int a)", output);
+        // Both the virtual root and its override take the root's permutation,
+        // so the family stays signature-consistent and compiles.
+        Assert.Matches(@"virtual void F\(int a,\s*int z\)", output);
+        Assert.Matches(@"override void F\(int a,\s*int z\)", output);
+        AssertCompiles(output);
     }
 
     [Fact]
-    public void Leaves_Virtual_Method_Alone()
+    public void Virtual_Method_And_Override_Stay_Consistent_When_Override_Has_Different_Names()
     {
-        const string source = "class C { public virtual void F(int z, int a) { } }";
+        // The override's parameter names differ from the root's; an independent sort
+        // would land on a different order. The root permutation keeps them matching.
+        const string source = """
+            class B { public virtual void F(int z, int a) { } }
+            class C : B { public override void F(int beta, int alpha) { } }
+            """;
         string output = Rewrite(source);
-        Assert.Contains("virtual void F(int z, int a)", output);
+        // Root sorts a, z → permutation swaps the two slots → override becomes alpha, beta
+        // (its slot-0 'beta' and slot-1 'alpha' are swapped to slots 1 and 0).
+        Assert.Matches(@"virtual void F\(int a,\s*int z\)", output);
+        Assert.Matches(@"override void F\(int alpha,\s*int beta\)", output);
+        AssertCompiles(output);
     }
 
     [Fact]
-    public void Leaves_Abstract_Method_Alone()
+    public void Abstract_Method_And_Override_Get_Same_Permutation()
     {
-        const string source = "abstract class C { public abstract void F(int z, int a); }";
+        const string source = """
+            abstract class B { public abstract void F(int z, int a); }
+            class C : B { public override void F(int z, int a) { } }
+            """;
         string output = Rewrite(source);
-        Assert.Contains("abstract void F(int z, int a)", output);
+        Assert.Matches(@"abstract void F\(int a,\s*int z\)", output);
+        Assert.Matches(@"override void F\(int a,\s*int z\)", output);
+        AssertCompiles(output);
     }
 
     [Fact]
-    public void Leaves_Partial_Method_Alone()
+    public void Partial_Method_Parts_Get_Same_Permutation()
     {
         const string source = """
             partial class C
@@ -69,30 +100,94 @@ public sealed class AlphabetizeParametersRewriterTests
             }
             """;
         string output = Rewrite(source);
-        Assert.Contains("partial void F(int z, int a);", output);
-        Assert.Contains("partial void F(int z, int a) { }", output);
+        Assert.Contains("partial void F(int a, int z);", output);
+        Assert.Contains("partial void F(int a, int z) { }", output);
+        AssertCompiles(output);
     }
 
     [Fact]
-    public void Leaves_Explicit_Interface_Implementation_Alone()
+    public void Explicit_Interface_Implementation_Tracks_Interface_Member()
     {
         const string source = """
             interface IFoo { void Bar(int z, int a); }
             class C : IFoo { void IFoo.Bar(int z, int a) { } }
             """;
         string output = Rewrite(source);
-        Assert.Contains("void IFoo.Bar(int z, int a)", output);
+        Assert.Matches(@"void Bar\(int a,\s*int z\)", output);
+        Assert.Matches(@"void IFoo\.Bar\(int a,\s*int z\)", output);
+        AssertCompiles(output);
     }
 
     [Fact]
-    public void Leaves_Implicit_Interface_Implementation_Alone()
+    public void Implicit_Interface_Implementation_Tracks_Interface_Member()
     {
         const string source = """
             interface IFoo { void Bar(int z, int a); }
             class C : IFoo { public void Bar(int z, int a) { } }
             """;
         string output = Rewrite(source);
-        Assert.Contains("public void Bar(int z, int a)", output);
+        Assert.Matches(@"void Bar\(int a,\s*int z\)", output);
+        Assert.Matches(@"public void Bar\(int a,\s*int z\)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Implicit_Implementation_Inherited_Via_Base_Class_Tracks_Interface_Member()
+    {
+        // C satisfies IFoo.Bar through a method inherited from base class B.
+        const string source = """
+            interface IFoo { void Bar(int z, int a); }
+            class B { public void Bar(int z, int a) { } }
+            class C : B, IFoo { }
+            """;
+        string output = Rewrite(source);
+        Assert.Matches(@"void Bar\(int a,\s*int z\)", output);
+        Assert.Matches(@"public void Bar\(int a,\s*int z\)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Interface_Member_And_Implementation_Stay_Consistent_Across_Files()
+    {
+        // Interface in one file, implementer in another — the file-set compilation
+        // resolves the root to a source symbol so both get the same permutation.
+        const string interfaceSource = "public interface IFoo { void Bar(int z, int a); }";
+        const string implementerSource =
+            "public class C : IFoo { public void Bar(int beta, int alpha) { } }";
+
+        (string rewrittenInterface, string rewrittenImplementer) =
+            RewriteTwoTrees(interfaceSource, implementerSource);
+
+        Assert.Matches(@"void Bar\(int a,\s*int z\)", rewrittenInterface);
+        // Root permutation swaps slots → implementer's beta, alpha become alpha, beta.
+        Assert.Matches(@"void Bar\(int alpha,\s*int beta\)", rewrittenImplementer);
+        AssertCompiles(rewrittenInterface, rewrittenImplementer);
+    }
+
+    [Fact]
+    public void Method_Overriding_External_Base_Is_Skipped()
+    {
+        // object.Equals lives in metadata — its root is not in source, so the
+        // override must be left alone (reordering would not match the base).
+        const string source = """
+            class C { public override bool Equals(object obj) => false; }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("Equals(object obj)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Method_Implementing_External_Interface_Is_Skipped()
+    {
+        // IComparable<int>.CompareTo lives in metadata — skip the implementer.
+        const string source = """
+            using System;
+            class C : IComparable<int> { public int CompareTo(int other) => 0; }
+            """;
+        string output = Rewrite(source);
+        Assert.Contains("CompareTo(int other)", output);
+        AssertCompiles(output);
     }
 
     [Fact]
@@ -143,5 +238,59 @@ public sealed class AlphabetizeParametersRewriterTests
         var tree = CSharpSyntaxTree.ParseText(source);
         var model = SemanticModelProvider.ForSingleTree(tree);
         return new AlphabetizeParametersRewriter(model).Visit(tree.GetRoot())!.ToFullString();
+    }
+
+    /// <summary>
+    /// Rewrites two source files that share one file-set compilation, so a signature
+    /// family spanning both trees resolves its root to a source symbol.
+    /// </summary>
+    private static (string First, string Second) RewriteTwoTrees(
+        string firstSource,
+        string secondSource)
+    {
+        var firstTree = CSharpSyntaxTree.ParseText(firstSource);
+        var secondTree = CSharpSyntaxTree.ParseText(secondSource);
+        var compilation = FileSetCompilation.Create([firstTree, secondTree]);
+
+        string Rewritten(SyntaxTree tree)
+            => new AlphabetizeParametersRewriter(compilation.GetSemanticModel(tree))
+                .Visit(tree.GetRoot())!.ToFullString();
+
+        return (Rewritten(firstTree), Rewritten(secondTree));
+    }
+
+    /// <summary>
+    /// Asserts the rewritten source files compile together with no errors — in
+    /// particular no CS0535 / CS0539 (missing/mismatched interface or override member),
+    /// which is what an inconsistent family reorder would produce.
+    /// </summary>
+    private static void AssertCompiles(params string[] sources)
+    {
+        var compilation = CSharpCompilation.Create(
+            "AlphabetizeParametersTests",
+            sources.Select(source => CSharpSyntaxTree.ParseText(source)),
+            PlatformReferences,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        var errors = compilation.GetDiagnostics()
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .ToList();
+        Assert.True(
+            errors.Count == 0,
+            "rewritten code must compile; errors: "
+                + string.Join("; ", errors.Select(diagnostic => diagnostic.ToString())));
+    }
+
+    private static IReadOnlyList<MetadataReference> PlatformReferences
+    {
+        get
+        {
+            string trustedPlatformAssemblies =
+                (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
+            return trustedPlatformAssemblies
+                .Split(System.IO.Path.PathSeparator)
+                .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+                .ToList();
+        }
     }
 }
