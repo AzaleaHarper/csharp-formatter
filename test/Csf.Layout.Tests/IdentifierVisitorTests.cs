@@ -1,4 +1,4 @@
-using Csf.Layout.Visitors;
+﻿using Csf.Layout.Visitors;
 using Csf.Render;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -15,13 +15,25 @@ public class IdentifierVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Theory]
-    [InlineData("foo")]
-    [InlineData("UserName")]
-    [InlineData("_private")]
-    [InlineData("@class")]
-    public void Identifier_Renders_Verbatim(string source)
+    [InlineData(
+        "foo")]
+    [InlineData(
+        "UserName")]
+    [InlineData(
+        "_private")]
+    [InlineData(
+        "@class")]
+    public void Identifier_Renders_Verbatim(
+        string source)
     {
-        var identifierNameSyntax = (IdentifierNameSyntax)SyntaxFactory.ParseExpression(source);
-        Assert.Equal(source, _renderer.Render(IdentifierVisitor.Build(identifierNameSyntax)));
+        var identifierNameSyntax = (IdentifierNameSyntax)SyntaxFactory.ParseExpression(
+            source);
+
+        Assert.Equal(
+            source,
+            _renderer
+                .Render(
+                    IdentifierVisitor.Build(
+                    identifierNameSyntax)));
     }
 }

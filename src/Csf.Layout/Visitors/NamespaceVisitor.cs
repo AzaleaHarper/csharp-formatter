@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -11,101 +11,175 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 internal static class NamespaceVisitor
 {
-    public static Doc Build(BaseNamespaceDeclarationSyntax ns) => ns switch
-    {
-        FileScopedNamespaceDeclarationSyntax fileScoped => BuildFileScoped(fileScoped),
-        NamespaceDeclarationSyntax blockScoped => BuildBlockScoped(blockScoped),
-        _ => throw new NotImplementedException(
-            $"Namespace kind {ns.GetType().Name} is unrecognized."),
-    };
-
-    private static DocConcat BuildBlockScoped(NamespaceDeclarationSyntax ns)
-    {
-        var items = new List<Doc>
+    public static Doc Build(
+        BaseNamespaceDeclarationSyntax ns)
+        => ns switch
         {
-            CommentVisitor.BuildLeading(ns),
-            new DocText($"namespace {ns.Name.ToString()}"),
-            new DocLine(LineMode.Hard),
-            new DocText("{"),
-            new DocIndent(1, BuildIndentedMembers(ns)),
-            new DocLine(LineMode.Hard),
-            new DocText("}"),
-            new DocLine(LineMode.Hard),
+            FileScopedNamespaceDeclarationSyntax fileScoped => BuildFileScoped(
+                fileScoped),
+            NamespaceDeclarationSyntax blockScoped => BuildBlockScoped(
+                blockScoped),
+            _ => throw new NotImplementedException($"Namespace kind {ns.GetType().Name} is unrecognized."),
         };
-        return new DocConcat(items);
-    }
 
-    private static DocConcat BuildFileScoped(FileScopedNamespaceDeclarationSyntax fileScoped)
+    private static DocConcat BuildFileScoped(
+        FileScopedNamespaceDeclarationSyntax fileScoped)
     {
         var items = new List<Doc>
         {
-            CommentVisitor.BuildLeading(fileScoped),
-            new DocText($"namespace {fileScoped.Name.ToString()};"),
-            new DocLine(LineMode.Hard),
+            CommentVisitor.BuildLeading(
+                fileScoped),
+            new DocText(
+                $"namespace {fileScoped
+                    .Name
+                    .ToString()};"),
+            new DocLine(
+                LineMode.Hard),
         };
 
         if (fileScoped.Members.Count > 0)
         {
-            items.Add(new DocLine(LineMode.Hard));
+            items
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
             // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level
             // type declaration. Each member visitor already emits its own trailing
             // hard line, so a blank line BEFORE each member after the first produces
             // exactly one visually blank line between them.
-            for (var index = 0; index < fileScoped.Members.Count; index++)
+            for (
+                var index = 0;
+                index < fileScoped.Members.Count;
+                index++)
             {
                 if (index > 0)
                 {
-                    items.Add(LayoutConstants.BlankLine());
+                    items
+                        .Add(
+                            LayoutConstants.BlankLine());
                 }
-                items.Add(BuildNamespaceMember(fileScoped.Members[index]));
+
+                items
+                    .Add(
+                        BuildNamespaceMember(
+                        fileScoped
+                            .Members[index]));
             }
         }
 
-        return new DocConcat(items);
+        return new DocConcat(
+            items);
     }
 
-    private static DocConcat BuildIndentedMembers(NamespaceDeclarationSyntax ns)
+    private static Doc BuildNamespaceMember(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            DelegateDeclarationSyntax @delegate => DelegateVisitor.Build(
+                @delegate),
+            EnumDeclarationSyntax @enum => EnumVisitor.Build(
+                @enum),
+            TypeDeclarationSyntax type => TypeVisitor.Build(
+                type),
+            _ => throw new NotImplementedException($"Member kind {member.GetType().Name} is Plan 3+ scope."),
+        };
+
+    private static DocConcat BuildBlockScoped(
+        NamespaceDeclarationSyntax ns)
+    {
+        var items = new List<Doc>
+        {
+            CommentVisitor.BuildLeading(
+                ns),
+            new DocText(
+                $"namespace {ns
+                    .Name
+                    .ToString()}"),
+            new DocLine(
+                LineMode.Hard),
+            new DocText(
+                "{"),
+            new DocIndent(
+                1,
+                BuildIndentedMembers(
+                    ns)),
+            new DocLine(
+                LineMode.Hard),
+            new DocText(
+                "}"),
+            new DocLine(
+                LineMode.Hard),
+        };
+
+        return new DocConcat(
+            items);
+    }
+
+    private static DocConcat BuildIndentedMembers(
+        NamespaceDeclarationSyntax ns)
     {
         // Block-scoped namespace renders members one indent in; emit a hard line
         // before each so they land on their own line at the indented level. The
         // first hard line moves us off the open-brace line. The member visitors'
         // *AsMember entry points skip the trailing hard line that's reserved for
         // top-level members — otherwise we'd get a spurious blank line above `}`.
-        var items = new List<Doc>((ns.Usings.Count + ns.Members.Count) * 2);
+        var items = new List<Doc>(
+            (ns.Usings.Count + ns.Members.Count) * 2);
+
         if (ns.Usings.Count > 0)
         {
-            items.Add(new DocLine(LineMode.Hard));
-            items.Add(UsingsVisitor.Build(ns.Usings));
+            items
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            items
+                .Add(
+                    UsingsVisitor.Build(
+                    ns
+                        .Usings));
         }
+
         // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level type.
-        for (var index = 0; index < ns.Members.Count; index++)
+        for (
+            var index = 0;
+            index < ns.Members.Count;
+            index++)
         {
             if (index > 0)
             {
-                items.Add(LayoutConstants.BlankLine());
+                items
+                    .Add(
+                        LayoutConstants.BlankLine());
             }
-            items.Add(new DocLine(LineMode.Hard));
-            items.Add(BuildNamespaceMemberAsBlock(ns.Members[index]));
+
+            items
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            items
+                .Add(
+                    BuildNamespaceMemberAsBlock(
+                    ns
+                        .Members[index]));
         }
 
-        return new DocConcat(items);
+        return new DocConcat(
+            items);
     }
 
-    private static Doc BuildNamespaceMember(MemberDeclarationSyntax member) => member switch
-    {
-        DelegateDeclarationSyntax @delegate => DelegateVisitor.Build(@delegate),
-        EnumDeclarationSyntax @enum => EnumVisitor.Build(@enum),
-        TypeDeclarationSyntax type => TypeVisitor.Build(type),
-        _ => throw new NotImplementedException(
-            $"Member kind {member.GetType().Name} is Plan 3+ scope."),
-    };
-
-    private static Doc BuildNamespaceMemberAsBlock(MemberDeclarationSyntax member) => member switch
-    {
-        DelegateDeclarationSyntax @delegate => DelegateVisitor.BuildAsMember(@delegate),
-        EnumDeclarationSyntax @enum => EnumVisitor.BuildAsMember(@enum),
-        TypeDeclarationSyntax type => TypeVisitor.BuildAsMember(type),
-        _ => throw new NotImplementedException(
-            $"Member kind {member.GetType().Name} is Plan 3+ scope."),
-    };
+    private static Doc BuildNamespaceMemberAsBlock(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            DelegateDeclarationSyntax @delegate => DelegateVisitor.BuildAsMember(
+                @delegate),
+            EnumDeclarationSyntax @enum => EnumVisitor.BuildAsMember(
+                @enum),
+            TypeDeclarationSyntax type => TypeVisitor.BuildAsMember(
+                type),
+            _ => throw new NotImplementedException($"Member kind {member.GetType().Name} is Plan 3+ scope."),
+        };
 }

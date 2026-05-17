@@ -1,4 +1,4 @@
-using Csf.Io;
+﻿using Csf.Io;
 using Csf.Layout;
 using Csf.Render;
 using Csf.Workspace;
@@ -54,69 +54,124 @@ public sealed class FormatRunner
     {
         try
         {
-            var sourceFile = await SourceFileReader.ReadAsync(path, cancellationToken);
-            string originalText = sourceFile.Text;
-            string inputText = presuppliedSource ?? originalText;
+            var sourceFile = await SourceFileReader.ReadAsync(
+                path,
+                cancellationToken);
 
-            var tree = CSharpSyntaxTree.ParseText(inputText, cancellationToken: cancellationToken);
-            var parseErrors = tree.GetDiagnostics(cancellationToken)
-                .Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
-                .ToList();
+            string originalText
+                = sourceFile
+                    .Text;
+
+            var inputText = presuppliedSource ?? originalText;
+
+            var syntaxTree = CSharpSyntaxTree.ParseText(
+                inputText,
+                cancellationToken: cancellationToken);
+
+            var parseErrors
+                = syntaxTree
+                    .GetDiagnostics(
+                        cancellationToken)
+                    .Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
+                    .ToList();
+
             if (parseErrors.Count > 0)
             {
-                return new FormatResult(path, FormatStatus.Errored,
+                return new FormatResult(
+                    path,
+                    FormatStatus.Errored,
                     $"parse error: {parseErrors[0]}");
             }
 
-            var root = (CompilationUnitSyntax)tree.GetRoot(cancellationToken);
+            var root = (CompilationUnitSyntax)syntaxTree
+                .GetRoot(
+                    cancellationToken);
 
             // Workspace mode supplies a SemanticModel so CSharpDocBuilder can run the
             // semantic rewrite pipeline (spec § 6 mega-pass 1). With --no-workspace the
             // model is null and the semantic rewrites degrade to warnings (spec § 4.12).
-            SemanticModel? model = useWorkspace
-                ? SemanticModelProvider.ForSingleTree(tree)
-                : null;
-            var rewrittenRoot = CSharpDocBuilder.Rewrite(root, model, out var warnings);
+            var model
+                = useWorkspace
+                    ? SemanticModelProvider.ForSingleTree(
+                        syntaxTree)
+                    : null;
+
+            var rewrittenRoot = CSharpDocBuilder.Rewrite(
+                root,
+                model,
+                out var warnings);
 
             // The chain-chop layer (spec § 4.4) classifies each member-access link's
             // receiver as a type vs a value via a SemanticModel. The pre-format rewrites
             // produce a fresh tree, so the rewrite-time `model` no longer maps to the
             // rewritten nodes — build a model bound to the REWRITTEN tree for the render.
-            SemanticModel? renderModel = useWorkspace
-                ? SemanticModelProvider.ForSingleTree(rewrittenRoot.SyntaxTree)
-                : null;
-            var doc = CSharpDocBuilder.Build(rewrittenRoot, renderModel);
-            var formatted = _renderer.Render(doc);
+            var renderModel
+                = useWorkspace
+                    ? SemanticModelProvider.ForSingleTree(
+                        rewrittenRoot
+                            .SyntaxTree)
+                    : null;
+
+            var doc = CSharpDocBuilder.Build(
+                rewrittenRoot,
+                renderModel);
+
+            var formatted
+                = _renderer
+                    .Render(
+                        doc);
 
             // Round-trip compares the formatter's output to the REWRITTEN tree, not the
             // original parse: the rewrite (e.g. attribute-list splitting) is part of the
             // formatter's structural contract, so we expect the output to match it.
-            if (!RoundTripCheck.IsSafe(rewrittenRoot.SyntaxTree, formatted, out string? reason))
+            if (!RoundTripCheck.IsSafe(
+                rewrittenRoot
+                    .SyntaxTree,
+                formatted,
+                out string? reason))
             {
-                return new FormatResult(path, FormatStatus.Errored,
+                return new FormatResult(
+                    path,
+                    FormatStatus.Errored,
                     $"round-trip check failed: {reason}");
             }
 
             if (formatted == originalText)
             {
-                return new FormatResult(path, FormatStatus.NoChange, Warnings: warnings);
+                return new FormatResult(
+                    path,
+                    FormatStatus.NoChange,
+                    Warnings: warnings);
             }
 
             if (!checkOnly)
             {
-                await SourceFileWriter.WriteAsync(path, formatted, cancellationToken);
+                await SourceFileWriter.WriteAsync(
+                    path,
+                    formatted,
+                    cancellationToken);
             }
 
-            return new FormatResult(path, FormatStatus.Changed, Warnings: warnings);
+            return new FormatResult(
+                path,
+                FormatStatus.Changed,
+                Warnings: warnings);
         }
         catch (NotImplementedException ex)
         {
-            return new FormatResult(path, FormatStatus.Errored,
-                $"unsupported in Plan 2: {ex.Message}");
+            return new FormatResult(
+                path,
+                FormatStatus.Errored,
+                $"unsupported in Plan 2: {ex
+                    .Message}");
         }
         catch (Exception ex)
         {
-            return new FormatResult(path, FormatStatus.Errored, ex.Message);
+            return new FormatResult(
+                path,
+                FormatStatus.Errored,
+                ex
+                    .Message);
         }
     }
 }

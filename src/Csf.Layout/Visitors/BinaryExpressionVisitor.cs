@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -34,10 +34,121 @@ internal static class BinaryExpressionVisitor
     /// every continuation line at a flat one-level (+4) indent. A single-operand
     /// "binary" (never produced by Roslyn) would fall through to the flat form.
     /// </summary>
-    public static Doc Build(BinaryExpressionSyntax binary)
+    public static Doc Build(
+        BinaryExpressionSyntax binary)
     {
-        var operands = FlattenSameOperator(binary);
-        return new DocIndent(1, new DocConcat(BuildWrappedDocs(operands)));
+        var operands = FlattenSameOperator(
+            binary);
+
+        return new DocIndent(
+            1,
+            new DocConcat(
+                BuildWrappedDocs(
+                    operands)));
+    }
+
+    /// <summary>
+    /// Walks the left-spine of <paramref name="binary"/> collecting operands joined by
+    /// the SAME operator kind. <c>a + b + c</c> (parsed as <c>(a + b) + c</c>) flattens
+    /// to <c>[a, +b, +c]</c>; <c>a + b - c</c> stops at the differing operator and
+    /// returns <c>[(a + b), -c]</c>.
+    /// </summary>
+    private static List<Operand> FlattenSameOperator(
+        BinaryExpressionSyntax binary)
+    {
+        var syntaxKind
+            = binary
+                .Kind();
+
+        var operatorText
+            = binary
+                .OperatorToken
+                .Text;
+
+        var operands = new List<Operand>
+        {
+            BuildOperand(
+                binary
+                    .Right,
+                operatorText),
+        };
+
+        var expressionSyntax
+            = binary
+                .Left;
+
+        while (expressionSyntax is BinaryExpressionSyntax inner
+            && inner.IsKind(syntaxKind))
+        {
+            operands
+                .Add(
+                    BuildOperand(
+                    inner
+                        .Right,
+                    operatorText));
+
+            expressionSyntax
+                = inner
+                    .Left;
+        }
+
+        operands
+            .Add(
+                BuildOperand(
+                expressionSyntax,
+                operatorText: ""));
+
+        operands
+            .Reverse();
+
+        return operands;
+    }
+
+    private static Operand BuildOperand(
+        ExpressionSyntax expression,
+        string operatorText)
+        // A block comment in the operand's trailing trivia (`a /* x */ + b`) is spliced
+        // inline after the operand so it survives a round-trip; CommentVisitor.BuildInline
+        // returns DocEmpty when there is none.
+        => new(
+            Doc: ExpressionVisitor.Build(
+                expression),
+            OperatorText: operatorText,
+            TrailingComment: CommentVisitor.BuildInline(
+                expression
+                    .GetLastToken()));
+
+    private static List<Doc> BuildWrappedDocs(
+        List<Operand> operands)
+    {
+        // Wrapped inside a DocIndent(1) by the caller: every line lands at a flat
+        // one-level (+4) indent. First operand: hard break then the operand. Each
+        // subsequent operand: hard break, operator at line start, then the operand.
+        // A block comment in an operand's trailing trivia is spliced inline
+        // immediately after that operand.
+        var docList = new List<Doc>(
+            operands.Count * 4)
+        {
+            new DocLine(
+                LineMode.Hard),
+            operands[0]
+                .Doc,
+            operands[0]
+                .TrailingComment,
+        };
+
+        for (
+            var index = 1;
+            index < operands.Count;
+            index++)
+        {
+            docList
+                .Add(
+                    BuildOperatorLine(
+                    operands[index]));
+        }
+
+        return docList;
     }
 
     /// <summary>
@@ -49,30 +160,37 @@ internal static class BinaryExpressionVisitor
     /// one-level (+4) indent past the keyword line, with the operator at line start, so
     /// every continuation indent is a whole multiple of 4.
     /// </summary>
-    public static Doc BuildBodyLevelInline(BinaryExpressionSyntax binary)
+    public static Doc BuildBodyLevelInline(
+        BinaryExpressionSyntax binary)
     {
-        var operands = FlattenSameOperator(binary);
-        var continuationLines = new List<Doc>((operands.Count - 1) * 4);
-        for (var index = 1; index < operands.Count; index++)
+        var operands = FlattenSameOperator(
+            binary);
+
+        var continuationLines = new List<Doc>(
+            (operands.Count - 1) * 4);
+
+        for (
+            var index = 1;
+            index < operands.Count;
+            index++)
         {
-            continuationLines.Add(BuildBodyLevelOperatorLine(operands[index]));
+            continuationLines
+                .Add(
+                    BuildBodyLevelOperatorLine(
+                    operands[index]));
         }
+
         return new DocConcat(
             [
-                operands[0].Doc,
-                operands[0].TrailingComment,
-                new DocIndent(1, new DocConcat(continuationLines)),
-            ]);
+                operands[0]
+                    .Doc,
+                operands[0]
+                    .TrailingComment,
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        continuationLines)),]);
     }
-
-    private static DocConcat BuildBodyLevelOperatorLine(Operand operand)
-        => new DocConcat(
-            [
-                new DocLine(LineMode.Hard),
-                new DocText($"{operand.OperatorText} "),
-                operand.Doc,
-                operand.TrailingComment,
-            ]);
 
     /// <summary>
     /// Flat form: the whole binary expression on one line. Used inside an inline lambda
@@ -81,85 +199,61 @@ internal static class BinaryExpressionVisitor
     /// <c>is</c>-expression with an array-type right-hand side, and the list portion
     /// chops one element per line (Plan 4 Task 24g gap 3).
     /// </summary>
-    public static Doc BuildInline(BinaryExpressionSyntax binary)
+    public static Doc BuildInline(
+        BinaryExpressionSyntax binary)
     {
         if (binary is { RawKind: (int)SyntaxKind.IsExpression, Right: ArrayTypeSyntax arrayType }
             && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(arrayType))
         {
             return new DocConcat(
                 [
-                    ExpressionVisitor.Build(binary.Left),
-                    new DocText(" is "),
-                    ArrayTypeListPatternVisitor.Build(arrayType),
-                ]);
+                    ExpressionVisitor.Build(
+                        binary
+                            .Left),
+                    new DocText(
+                        " is "),
+                    ArrayTypeListPatternVisitor.Build(
+                        arrayType),]);
         }
-        return new DocText(binary.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
+
+        return new DocText(
+            binary
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim());
     }
 
-    private static List<Doc> BuildWrappedDocs(List<Operand> operands)
-    {
-        // Wrapped inside a DocIndent(1) by the caller: every line lands at a flat
-        // one-level (+4) indent. First operand: hard break then the operand. Each
-        // subsequent operand: hard break, operator at line start, then the operand.
-        // A block comment in an operand's trailing trivia is spliced inline
-        // immediately after that operand.
-        var docList = new List<Doc>(operands.Count * 4)
-        {
-            new DocLine(LineMode.Hard),
-            operands[0].Doc,
-            operands[0].TrailingComment,
-        };
-        for (var index = 1; index < operands.Count; index++)
-        {
-            docList.Add(BuildOperatorLine(operands[index]));
-        }
-        return docList;
-    }
-
-    private static DocConcat BuildOperatorLine(Operand operand)
+    private static DocConcat BuildBodyLevelOperatorLine(
+        Operand operand)
         => new DocConcat(
             [
-                new DocLine(LineMode.Hard),
-                new DocText($"{operand.OperatorText} "),
-                operand.Doc,
-                operand.TrailingComment,
-            ]);
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    $"{operand
+                        .OperatorText} "),
+                operand
+                    .Doc,
+                operand
+                    .TrailingComment,]);
 
-    /// <summary>
-    /// Walks the left-spine of <paramref name="binary"/> collecting operands joined by
-    /// the SAME operator kind. <c>a + b + c</c> (parsed as <c>(a + b) + c</c>) flattens
-    /// to <c>[a, +b, +c]</c>; <c>a + b - c</c> stops at the differing operator and
-    /// returns <c>[(a + b), -c]</c>.
-    /// </summary>
-    private static List<Operand> FlattenSameOperator(BinaryExpressionSyntax binary)
-    {
-        var syntaxKind = binary.Kind();
-        var operatorText = binary.OperatorToken.Text;
-        var operands = new List<Operand>
-        {
-            BuildOperand(binary.Right, operatorText),
-        };
+    private static DocConcat BuildOperatorLine(
+        Operand operand)
+        => new DocConcat(
+            [
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    $"{operand
+                        .OperatorText} "),
+                operand
+                    .Doc,
+                operand
+                    .TrailingComment,]);
 
-        var current = binary.Left;
-        while (current is BinaryExpressionSyntax inner && inner.IsKind(syntaxKind))
-        {
-            operands.Add(BuildOperand(inner.Right, operatorText));
-            current = inner.Left;
-        }
-
-        operands.Add(BuildOperand(current, operatorText: ""));
-        operands.Reverse();
-        return operands;
-    }
-
-    private static Operand BuildOperand(ExpressionSyntax expression, string operatorText)
-        // A block comment in the operand's trailing trivia (`a /* x */ + b`) is spliced
-        // inline after the operand so it survives a round-trip; CommentVisitor.BuildInline
-        // returns DocEmpty when there is none.
-        => new(
-            Doc: ExpressionVisitor.Build(expression),
-            OperatorText: operatorText,
-            TrailingComment: CommentVisitor.BuildInline(expression.GetLastToken()));
-
-    private readonly record struct Operand(Doc Doc, string OperatorText, Doc TrailingComment);
+    private readonly record struct Operand(
+        Doc Doc,
+        string OperatorText,
+        Doc TrailingComment);
 }

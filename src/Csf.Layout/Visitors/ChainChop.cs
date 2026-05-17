@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -66,7 +66,9 @@ internal static class ChainChop
     // segment's dot sits at column X*4+4.
     private const int ChainDotIndent = 4;
 
-    private static readonly string ChainDotIndentText = new(' ', ChainDotIndent);
+    private static readonly string ChainDotIndentText = new(
+        ' ',
+        ChainDotIndent);
 
     /// <summary>
     /// Builds the chopped chain layout for <paramref name="expression"/> when it is the
@@ -76,29 +78,50 @@ internal static class ChainChop
     /// <see cref="InvocationExpressionSyntax"/> or a
     /// <see cref="MemberAccessExpressionSyntax"/>.
     /// </summary>
-    public static Doc? TryBuild(ExpressionSyntax expression)
-        => TryFlattenChain(expression) is { } chainLayout ? BuildChain(chainLayout) : null;
+    public static Doc? TryBuild(
+        ExpressionSyntax expression)
+        => TryFlattenChain(
+            expression) is { } chainLayout
+            ? BuildChain(
+                chainLayout)
+            : null;
 
-    private static DocConcat BuildChain(ChainLayout chainLayout)
+    private static DocConcat BuildChain(
+        ChainLayout chainLayout)
     {
         // Receiver on the opening line. A chopping segment hard-breaks and emits
         // ChainDotIndent literal spaces before its dot; an inline (static-type) segment
         // is appended directly to the current line, attached to the type name.
-        var docList = new List<Doc>(chainLayout.Segments.Count + 1)
+        var docList = new List<Doc>(
+            chainLayout.Segments.Count + 1)
         {
-            chainLayout.Receiver,
+            chainLayout
+                .Receiver,
         };
+
         foreach (var segment in chainLayout.Segments)
         {
-            docList.Add(BuildChainSegment(segment));
+            docList
+                .Add(
+                    BuildChainSegment(
+                    segment));
         }
-        return new DocConcat(docList);
+
+        return new DocConcat(
+            docList);
     }
 
-    private static DocConcat BuildChainSegment(ChainSegment chainSegment)
-        => chainSegment.Chops ? BuildChoppingSegment(chainSegment) : BuildInlineSegment(chainSegment);
+    private static DocConcat BuildChainSegment(
+        ChainSegment chainSegment)
+        => chainSegment
+            .Chops
+            ? BuildChoppingSegment(
+                chainSegment)
+            : BuildInlineSegment(
+                chainSegment);
 
-    private static DocConcat BuildChoppingSegment(ChainSegment chainSegment)
+    private static DocConcat BuildChoppingSegment(
+        ChainSegment chainSegment)
         // The renderer reapplies the surrounding indent on the hard line; the
         // ChainDotIndent spaces stack on top of that as literal text. A segment with
         // no argument list (a bare `.Name`) renders just the dotted name. The argument
@@ -111,28 +134,45 @@ internal static class ChainChop
         // terminal token's trailing trivia — emit it glued to the segment's line.
         => new DocConcat(
             [
-                new DocLine(LineMode.Hard),
-                chainSegment.LeadingComment,
-                new DocText($"{ChainDotIndentText}{chainSegment.OperatorText}{chainSegment.NameText}"),
-                chainSegment.ArgumentList is null
+                new DocLine(
+                    LineMode.Hard),
+                chainSegment
+                    .LeadingComment,
+                new DocText(
+                    $"{ChainDotIndentText}{chainSegment
+                        .OperatorText}{chainSegment
+                        .NameText}"),
+                chainSegment
+                    .ArgumentList is null
                     ? DocEmpty.Instance
-                    : ArgumentListVisitor.Build(chainSegment.ArgumentList, ChainDotIndentText),
-                chainSegment.TrailingComment,
-            ]);
+                    : ArgumentListVisitor.Build(
+                        chainSegment
+                            .ArgumentList,
+                        ChainDotIndentText),
+                chainSegment
+                    .TrailingComment,]);
 
-    private static DocConcat BuildInlineSegment(ChainSegment chainSegment)
+    private static DocConcat BuildInlineSegment(
+        ChainSegment chainSegment)
         // A static-type link stays attached to the current line: `.Name` / `.Method(...)`
         // with no leading break. Its argument list still chops (spec § 4.3) with the
         // ordinary indent — no chain-dot prefix, because the segment did not break.
         => new DocConcat(
             [
-                chainSegment.LeadingComment,
-                new DocText($"{chainSegment.OperatorText}{chainSegment.NameText}"),
-                chainSegment.ArgumentList is null
+                chainSegment
+                    .LeadingComment,
+                new DocText(
+                    $"{chainSegment
+                        .OperatorText}{chainSegment
+                        .NameText}"),
+                chainSegment
+                    .ArgumentList is null
                     ? DocEmpty.Instance
-                    : ArgumentListVisitor.Build(chainSegment.ArgumentList),
-                chainSegment.TrailingComment,
-            ]);
+                    : ArgumentListVisitor.Build(
+                        chainSegment
+                            .ArgumentList),
+                chainSegment
+                    .TrailingComment,]);
 
     /// <summary>
     /// Walks the left-spine of <paramref name="root"/>, collecting chain segments. The
@@ -148,36 +188,52 @@ internal static class ChainChop
     /// type-name dot and yields an always-inline segment.
     /// </para>
     /// </summary>
-    private static ChainLayout? TryFlattenChain(ExpressionSyntax root)
+    private static ChainLayout? TryFlattenChain(
+        ExpressionSyntax root)
     {
         var segments = new List<ChainSegment>();
-        ExpressionSyntax current = root;
-        while (TryExtractSegment(current, out var segment, out var inner))
+
+        var expressionSyntax = root;
+
+        while (TryExtractSegment(expressionSyntax, out var inner, out var segment))
         {
-            segments.Add(segment);
-            current = inner;
+            segments
+                .Add(
+                    segment);
+
+            expressionSyntax = inner;
         }
 
         // The innermost receiver may itself be `new Qualified.Type(args)`, whose
         // qualified-name dots count as (always-inline) chain links too.
-        var receiver = SplitQualifiedObjectCreation(current, segments)
-            ?? new Lazy<Doc>(() => ExpressionVisitor.Build(current));
+        var receiver = SplitQualifiedObjectCreation(expressionSyntax, segments) ?? new Lazy<Doc>(() => ExpressionVisitor.Build(expressionSyntax));
+
         if (segments.Count == 0)
         {
             return null;
         }
+
         // A chain of 2+ links chops every link — the per-link static/instance test
         // (and the 1-link static-stays-inline exception) applies ONLY to a chain with
         // exactly one link. So `Guid.NewGuid().ToString()` (2 links) chops the static
         // leading link too. A 1-link chain keeps the per-link decision: a lone static
         // access stays inline, a lone instance access chops.
-        ApplyChainLengthGate(segments);
-        if (!AnySegmentChops(segments))
+        ApplyChainLengthGate(
+            segments);
+
+        if (!AnySegmentChops(
+            segments))
         {
             return null;
         }
-        segments.Reverse();
-        return new ChainLayout(receiver.Value, segments);
+
+        segments
+            .Reverse();
+
+        return new ChainLayout(
+            receiver
+                .Value,
+            segments);
     }
 
     /// <summary>
@@ -194,36 +250,50 @@ internal static class ChainChop
     /// keeps its type name glued together.
     /// </para>
     /// </summary>
-    private static void ApplyChainLengthGate(List<ChainSegment> segments)
+    private static void ApplyChainLengthGate(
+        List<ChainSegment> segments)
     {
         if (MemberAccessLinkCount(segments) < 2)
         {
             return;
         }
-        for (var index = 0; index < segments.Count; index++)
+
+        for (
+            var index = 0;
+            index < segments.Count;
+            index++)
         {
             if (segments[index].IsTypeNameDot)
             {
                 continue;
             }
-            segments[index] = segments[index] with { Chops = true };
+
+            segments[index] = segments[index] with
+            {
+                Chops = true
+            };
         }
     }
 
-    private static int MemberAccessLinkCount(List<ChainSegment> segments)
+    private static int MemberAccessLinkCount(
+        List<ChainSegment> segments)
     {
         var count = 0;
+
         foreach (var segment in segments)
         {
-            if (!segment.IsTypeNameDot)
+            if (!segment
+                .IsTypeNameDot)
             {
                 count++;
             }
         }
+
         return count;
     }
 
-    private static bool AnySegmentChops(List<ChainSegment> segments)
+    private static bool AnySegmentChops(
+        List<ChainSegment> segments)
     {
         foreach (var segment in segments)
         {
@@ -232,6 +302,7 @@ internal static class ChainChop
                 return true;
             }
         }
+
         return false;
     }
 
@@ -245,46 +316,81 @@ internal static class ChainChop
     /// </summary>
     private static bool TryExtractSegment(
         ExpressionSyntax expression,
-        out ChainSegment segment,
-        out ExpressionSyntax inner)
+        out ExpressionSyntax inner,
+        out ChainSegment segment)
     {
         // `receiver.Name(args)` — an invocation link; segment is `.Name(args)`.
-        if (expression is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax invokedMember } invocation)
+        if (expression is InvocationExpressionSyntax
+            {
+                Expression: MemberAccessExpressionSyntax invokedMember
+            } invocation)
         {
-            inner = invokedMember.Expression;
-            segment = SegmentFrom(invokedMember, invocation.ArgumentList, inner);
+            inner
+                = invokedMember
+                    .Expression;
+
+            segment = SegmentFrom(
+                invocation
+                    .ArgumentList,
+                invokedMember,
+                inner);
+
             return true;
         }
+
         // `receiver.Name` — a bare property/field link; segment is `.Name`.
         if (expression is MemberAccessExpressionSyntax memberAccess)
         {
-            inner = memberAccess.Expression;
-            segment = SegmentFrom(memberAccess, argumentList: null, inner);
+            inner
+                = memberAccess
+                    .Expression;
+
+            segment = SegmentFrom(
+                argumentList: null,
+                memberAccess: memberAccess,
+                receiver: inner);
+
             return true;
         }
+
         segment = default!;
+
         inner = null!;
+
         return false;
     }
 
     private static ChainSegment SegmentFrom(
-        MemberAccessExpressionSyntax memberAccess,
         ArgumentListSyntax? argumentList,
+        MemberAccessExpressionSyntax memberAccess,
         ExpressionSyntax receiver)
         => new(
             ArgumentList: argumentList,
-            Chops: ReceiverClassifier.ReceiverChops(receiver),
+            Chops: ReceiverClassifier.ReceiverChops(
+                receiver),
             IsTypeNameDot: false,
-            LeadingComment: CommentVisitor.BuildLeading(memberAccess.OperatorToken),
-            NameText: memberAccess.Name.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
-            OperatorText: memberAccess.OperatorToken.Text,
+            LeadingComment: CommentVisitor.BuildLeading(
+                memberAccess
+                    .OperatorToken),
+            NameText: memberAccess
+                .Name
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim(),
+            OperatorText: memberAccess
+                .OperatorToken
+                .Text,
             // A same-line comment after this segment (`.Select(...) // note`) is
             // parked on its terminal token's trailing trivia — the `)` of an
             // invocation segment, or the name token of a bare `.Name` segment.
             TrailingComment: CommentVisitor.BuildTrailing(
                 argumentList is null
-                    ? memberAccess.Name.GetLastToken()
-                    : argumentList.CloseParenToken));
+                    ? memberAccess
+                        .Name
+                        .GetLastToken()
+                    : argumentList
+                        .CloseParenToken));
 
     /// <summary>
     /// When <paramref name="current"/> is <c>new Qualified.Type(args)</c>, splits the
@@ -300,41 +406,85 @@ internal static class ChainChop
     /// resulting <c>new …()</c> value still chop, classified normally.)
     /// </para>
     /// </summary>
-    private static Lazy<Doc>? SplitQualifiedObjectCreation(ExpressionSyntax current, List<ChainSegment> segments)
+    private static Lazy<Doc>? SplitQualifiedObjectCreation(
+        ExpressionSyntax current,
+        List<ChainSegment> segments)
     {
-        if (current is not ObjectCreationExpressionSyntax { Type: QualifiedNameSyntax qualifiedName } creation)
+        if (current is not ObjectCreationExpressionSyntax
+            {
+                Type: QualifiedNameSyntax qualifiedName
+            } creation)
         {
             return null;
         }
+
         // The rightmost name component carries the object-creation's argument list;
         // each intermediate component is a bare `.Name` segment; the leftmost stays
         // with the `new` keyword as the receiver. Type-name dots never chop.
-        segments.Add(new ChainSegment(
-            ArgumentList: creation.ArgumentList,
-            Chops: false,
-            IsTypeNameDot: true,
-            LeadingComment: CommentVisitor.BuildLeading(qualifiedName.DotToken),
-            NameText: qualifiedName.Right.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
-            OperatorText: qualifiedName.DotToken.Text,
-            TrailingComment: DocEmpty.Instance));
-        var leftName = qualifiedName.Left;
-        while (leftName is QualifiedNameSyntax innerQualified)
-        {
-            segments.Add(new ChainSegment(
-                ArgumentList: null,
+        segments
+            .Add(
+                new ChainSegment(
+                ArgumentList: creation
+                    .ArgumentList,
                 Chops: false,
                 IsTypeNameDot: true,
-                LeadingComment: CommentVisitor.BuildLeading(innerQualified.DotToken),
-                NameText: innerQualified.Right.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
-                OperatorText: innerQualified.DotToken.Text,
+                LeadingComment: CommentVisitor.BuildLeading(
+                    qualifiedName
+                        .DotToken),
+                NameText: qualifiedName
+                    .Right
+                    .WithoutTrivia()
+                    .NormalizeWhitespace()
+                    .ToFullString()
+                    .Trim(),
+                OperatorText: qualifiedName
+                    .DotToken
+                    .Text,
                 TrailingComment: DocEmpty.Instance));
-            leftName = innerQualified.Left;
+
+        var nameSyntax
+            = qualifiedName
+                .Left;
+
+        while (nameSyntax is QualifiedNameSyntax innerQualified)
+        {
+            segments
+                .Add(
+                    new ChainSegment(
+                    ArgumentList: null,
+                    Chops: false,
+                    IsTypeNameDot: true,
+                    LeadingComment: CommentVisitor.BuildLeading(
+                        innerQualified
+                            .DotToken),
+                    NameText: innerQualified
+                        .Right
+                        .WithoutTrivia()
+                        .NormalizeWhitespace()
+                        .ToFullString()
+                        .Trim(),
+                    OperatorText: innerQualified
+                        .DotToken
+                        .Text,
+                    TrailingComment: DocEmpty.Instance));
+
+            nameSyntax
+                = innerQualified
+                    .Left;
         }
-        var receiverText = $"new {leftName.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()}";
+
+        var receiverText = $"new {nameSyntax
+            .WithoutTrivia()
+            .NormalizeWhitespace()
+            .ToFullString()
+            .Trim()}";
+
         return new Lazy<Doc>(() => new DocText(receiverText));
     }
 
-    private readonly record struct ChainLayout(Doc Receiver, IReadOnlyList<ChainSegment> Segments);
+    private readonly record struct ChainLayout(
+        Doc Receiver,
+        IReadOnlyList<ChainSegment> Segments);
 
     private readonly record struct ChainSegment(
         ArgumentListSyntax? ArgumentList,

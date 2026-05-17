@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -16,39 +16,26 @@ public sealed class RewriterPipeline
 {
     private readonly IReadOnlyList<CSharpSyntaxRewriter> _rewriters;
 
-    public RewriterPipeline(IReadOnlyList<CSharpSyntaxRewriter> rewriters)
+    public RewriterPipeline(
+        IReadOnlyList<CSharpSyntaxRewriter> rewriters)
     {
         _rewriters = rewriters;
     }
 
-    public static RewriterPipeline Default { get; } = new(
-    [
-        new AttributeListSplitterRewriter(),
-        new SplitVariableDeclarationRewriter(),
-        new RegionStripRewriter(),
-        new NamespaceUsingsPreserveRewriter(),
-        new FileScopedNamespaceRewriter(),
-        new ExplicitAccessRewriter(),
-        new ModifierOrderRewriter(),
-        new AlphabetizeUsingsRewriter(),
-        new AlphabetizeCallSiteRewriter(),
-        new AlphabetizeSwitchCasesRewriter(),
-        new MemberReorderRewriter(),
-        new LocalFunctionPlacementRewriter(),
-        new BareEmbeddedStatementBraceRewriter(),
-        new CaseBodyBraceRewriter(),
-        new CanonicalTodoRewriter(),
-        new EmptyObjectInitializerRewriter(),
-        new TrailingCommaRewriter(),
-    ]);
+    public static RewriterPipeline Default { get; } = new([new AttributeListSplitterRewriter(), new SplitVariableDeclarationRewriter(), new RegionStripRewriter(), new NamespaceUsingsPreserveRewriter(), new FileScopedNamespaceRewriter(), new ExplicitAccessRewriter(), new ModifierOrderRewriter(), new AlphabetizeUsingsRewriter(), new AlphabetizeCallSiteRewriter(), new AlphabetizeSwitchCasesRewriter(), new MemberReorderRewriter(), new LocalFunctionPlacementRewriter(), new BareEmbeddedStatementBraceRewriter(), new CaseBodyBraceRewriter(), new CanonicalTodoRewriter(), new EmptyObjectInitializerRewriter(), new TrailingCommaRewriter(), ]);
 
-    public CompilationUnitSyntax Run(CompilationUnitSyntax compilationUnit)
+    public CompilationUnitSyntax Run(
+        CompilationUnitSyntax compilationUnit)
     {
-        SyntaxNode current = compilationUnit;
+        SyntaxNode syntaxNode = compilationUnit;
+
         foreach (CSharpSyntaxRewriter rewriter in _rewriters)
         {
-            current = rewriter.Visit(current)!;
+            syntaxNode = rewriter
+                .Visit(
+                    syntaxNode)!;
         }
-        return (CompilationUnitSyntax)current;
+
+        return (CompilationUnitSyntax)syntaxNode;
     }
 }

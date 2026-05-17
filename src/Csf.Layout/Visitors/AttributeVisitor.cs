@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -16,7 +16,8 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 internal static class AttributeVisitor
 {
-    public static Doc Build(SyntaxList<AttributeListSyntax> attributeLists)
+    public static Doc Build(
+        SyntaxList<AttributeListSyntax> attributeLists)
         => Build(attributeLists, includeFirstListLeadingComment: false);
 
     /// <summary>
@@ -37,65 +38,142 @@ internal static class AttributeVisitor
         }
 
         var docList = new List<Doc>();
-        for (var index = 0; index < attributeLists.Count; index++)
+
+        for (
+            var index = 0;
+            index < attributeLists.Count;
+            index++)
         {
             // A comment leading a list is parked in the list's leading trivia. The
             // first list's leading trivia is also the decorated member's leading
             // trivia, so it is skipped here unless the caller asks for it (no member
             // node); a comment leading a SUBSEQUENT list is only reachable here.
-            if (index > 0 || includeFirstListLeadingComment)
+            if (index > 0
+                || includeFirstListLeadingComment)
             {
-                docList.Add(CommentVisitor.BuildLeading(attributeLists[index]));
+                docList
+                    .Add(
+                        CommentVisitor.BuildLeading(
+                        attributeLists[index]));
             }
-            AppendAttributeList(docList, attributeLists[index]);
+
+            AppendAttributeList(
+                attributeLists[index],
+                docList);
         }
+
         // A comment stranded between the last attribute list's `]` and the decorated
         // type/member (`[Obsolete] /* note */ class C`) is parked in the `]` token's
         // trailing trivia, which AppendAttributeList does not route. Emit it here so it
         // survives on its own line above the declaration.
-        docList.Add(CommentVisitor.BuildBetween(attributeLists[^1].CloseBracketToken));
-        return new DocConcat(docList);
+        docList
+            .Add(
+                CommentVisitor.BuildBetween(
+                attributeLists[^1]
+                    .CloseBracketToken));
+
+        return new DocConcat(
+            docList);
     }
 
-    private static void AppendAttributeList(List<Doc> docList, AttributeListSyntax attributeList)
+    private static void AppendAttributeList(
+        AttributeListSyntax attributeList,
+        List<Doc> docList)
     {
-        var target = TargetPrefix(attributeList.Target);
-        var attributes = attributeList.Attributes;
-        for (var index = 0; index < attributes.Count; index++)
+        var target = TargetPrefix(
+            attributeList
+                .Target);
+
+        var attributes
+            = attributeList
+                .Attributes;
+
+        for (
+            var index = 0;
+            index < attributes.Count;
+            index++)
         {
-            docList.Add(BuildAttribute(target, attributes[index]));
+            docList
+                .Add(
+                    BuildAttribute(
+                    attributes[index],
+                    target));
+
             // A same-line comment after the list's `]` (`[InlineData("42")] // note`)
             // is parked in the CloseBracketToken's trailing trivia; route it through
             // CommentVisitor so it survives on the same line as the last attribute of
             // the list, before the hard break that ends the attribute line.
             if (index == attributes.Count - 1)
             {
-                docList.Add(CommentVisitor.BuildSameLineTrailing(attributeList.CloseBracketToken));
+                docList
+                    .Add(
+                        CommentVisitor.BuildSameLineTrailing(
+                        attributeList
+                            .CloseBracketToken));
             }
-            docList.Add(new DocLine(LineMode.Hard));
+
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
         }
     }
 
-    private static DocConcat BuildAttribute(string target, AttributeSyntax attribute)
+    private static string TargetPrefix(
+        AttributeTargetSpecifierSyntax? target)
+        => target is null
+            ? ""
+            : $"{target
+                .Identifier
+                .ValueText}: ";
+
+    private static DocConcat BuildAttribute(
+        AttributeSyntax attribute,
+        string target)
     {
         // The closing `]` glues to whatever the argument-list visitor emitted
         // (which itself ends with `)` glued to the last argument's line).
-        var nameText = attribute.Name.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        var docList = new List<Doc>(3) { new DocText($"[{target}{nameText}") };
-        AppendAttributeArguments(docList, attribute.ArgumentList);
-        docList.Add(new DocText("]"));
-        return new DocConcat(docList);
+        var nameText
+            = attribute
+                .Name
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim();
+
+        var docList = new List<Doc>(
+            3)
+        {
+            new DocText(
+                $"[{target}{nameText}")
+        };
+
+        AppendAttributeArguments(
+            attribute
+                .ArgumentList,
+            docList);
+
+        docList
+            .Add(
+                new DocText(
+                "]"));
+
+        return new DocConcat(
+            docList);
     }
 
-    private static void AppendAttributeArguments(List<Doc> docList, AttributeArgumentListSyntax? argumentList)
+    private static void AppendAttributeArguments(
+        AttributeArgumentListSyntax? argumentList,
+        List<Doc> docList)
     {
         if (argumentList is null)
         {
             return;
         }
-        docList.Add(ArgumentListVisitor.Build(argumentList));
-    }
 
-    private static string TargetPrefix(AttributeTargetSpecifierSyntax? target)
-        => target is null ? "" : $"{target.Identifier.ValueText}: ";
+        docList
+            .Add(
+                ArgumentListVisitor.Build(
+                argumentList));
+    }
 }

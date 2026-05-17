@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -10,25 +10,84 @@ namespace Csf.Layout.Rewriters;
 /// trailing comma only in initializers, enums, anonymous objects, and switch
 /// expression arms; argument/parameter/tuple/type-arg lists are left alone.
 /// </summary>
-public sealed class TrailingCommaRewriter : CSharpSyntaxRewriter
+public sealed class TrailingCommaRewriter
+    : CSharpSyntaxRewriter
 {
+    private static SeparatedSyntaxList<T> EnsureTrailingComma<T>(
+        SeparatedSyntaxList<T> list)
+        where T : SyntaxNode
+    {
+        if (list.Count < 2)
+        {
+            return list;
+        }
+
+        if (list.SeparatorCount >= list.Count)
+        {
+            return list; // already has trailing comma
+        }
+
+        // The comma must sit directly against the last element, before that
+        // element's trailing trivia — otherwise "C }" becomes "C ,}". Move the
+        // element's trailing trivia onto the new comma instead.
+        var lastElement = list[^1];
+
+        var syntaxToken
+            = SyntaxFactory
+                .Token(
+                    SyntaxKind.CommaToken)
+                .WithTrailingTrivia(
+                    lastElement
+                    .GetTrailingTrivia());
+
+        var syntaxNodeOrTokenList
+            = list
+                .Replace(
+                    lastElement,
+                    lastElement
+                    .WithTrailingTrivia())
+                .GetWithSeparators()
+                .Add(
+                    syntaxToken);
+
+        return SyntaxFactory.SeparatedList<T>(
+            syntaxNodeOrTokenList);
+    }
+
     public override SyntaxNode? VisitAnonymousObjectCreationExpression(
         AnonymousObjectCreationExpressionSyntax node)
     {
-        node = (AnonymousObjectCreationExpressionSyntax)
-            base.VisitAnonymousObjectCreationExpression(node)!;
-        return node.WithInitializers(EnsureTrailingComma(node.Initializers));
+        node = (AnonymousObjectCreationExpressionSyntax)base
+            .VisitAnonymousObjectCreationExpression(
+                node)!;
+
+        return node
+            .WithInitializers(
+                EnsureTrailingComma(
+                node
+                    .Initializers));
     }
 
-    public override SyntaxNode? VisitEnumDeclaration(EnumDeclarationSyntax node)
+    public override SyntaxNode? VisitEnumDeclaration(
+        EnumDeclarationSyntax node)
     {
-        node = (EnumDeclarationSyntax)base.VisitEnumDeclaration(node)!;
-        return node.WithMembers(EnsureTrailingComma(node.Members));
+        node = (EnumDeclarationSyntax)base
+            .VisitEnumDeclaration(
+                node)!;
+
+        return node
+            .WithMembers(
+                EnsureTrailingComma(
+                node
+                    .Members));
     }
 
-    public override SyntaxNode? VisitInitializerExpression(InitializerExpressionSyntax node)
+    public override SyntaxNode? VisitInitializerExpression(
+        InitializerExpressionSyntax node)
     {
-        node = (InitializerExpressionSyntax)base.VisitInitializerExpression(node)!;
+        node = (InitializerExpressionSyntax)base
+            .VisitInitializerExpression(
+                node)!;
 
         // A ComplexElementInitializerExpression is the `{ key, value }` pair form of a
         // dictionary initializer. C# forbids a trailing comma between its expressions
@@ -39,31 +98,24 @@ public sealed class TrailingCommaRewriter : CSharpSyntaxRewriter
             return node;
         }
 
-        return node.WithExpressions(EnsureTrailingComma(node.Expressions));
+        return node
+            .WithExpressions(
+                EnsureTrailingComma(
+                node
+                    .Expressions));
     }
 
-    public override SyntaxNode? VisitSwitchExpression(SwitchExpressionSyntax node)
+    public override SyntaxNode? VisitSwitchExpression(
+        SwitchExpressionSyntax node)
     {
-        node = (SwitchExpressionSyntax)base.VisitSwitchExpression(node)!;
-        return node.WithArms(EnsureTrailingComma(node.Arms));
-    }
+        node = (SwitchExpressionSyntax)base
+            .VisitSwitchExpression(
+                node)!;
 
-    private static SeparatedSyntaxList<T> EnsureTrailingComma<T>(SeparatedSyntaxList<T> list)
-        where T : SyntaxNode
-    {
-        if (list.Count < 2) return list;
-        if (list.SeparatorCount >= list.Count) return list; // already has trailing comma
-
-        // The comma must sit directly against the last element, before that
-        // element's trailing trivia — otherwise "C }" becomes "C ,}". Move the
-        // element's trailing trivia onto the new comma instead.
-        T lastElement = list[^1];
-        SyntaxToken comma = SyntaxFactory.Token(SyntaxKind.CommaToken)
-            .WithTrailingTrivia(lastElement.GetTrailingTrivia());
-        SyntaxNodeOrTokenList nodesAndTokens = list
-            .Replace(lastElement, lastElement.WithTrailingTrivia())
-            .GetWithSeparators()
-            .Add(comma);
-        return SyntaxFactory.SeparatedList<T>(nodesAndTokens);
+        return node
+            .WithArms(
+                EnsureTrailingComma(
+                node
+                    .Arms));
     }
 }

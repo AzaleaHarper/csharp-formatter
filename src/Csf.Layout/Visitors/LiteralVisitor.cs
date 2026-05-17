@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -16,6 +16,10 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class LiteralVisitor
 {
-    public static Doc Build(LiteralExpressionSyntax literal)
-        => new DocText(literal.Token.Text);
+    public static Doc Build(
+        LiteralExpressionSyntax literal)
+        => new DocText(
+            literal
+                .Token
+                .Text);
 }

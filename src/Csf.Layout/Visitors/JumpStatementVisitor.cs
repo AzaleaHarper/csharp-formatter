@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -27,72 +27,102 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class JumpStatementVisitor
 {
-    public static Doc Build(StatementSyntax statement)
-    {
-        RejectUnsupported(statement);
-        if (statement is ReturnStatementSyntax { Expression: not null } @return)
-        {
-            return BuildReturnWithExpression(@return);
-        }
-        if (statement is ThrowStatementSyntax { Expression: not null } @throw)
-        {
-            return BuildThrowWithExpression(@throw);
-        }
-        return new DocText(statement.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
-    }
-
-    /// <summary>
-    /// True for the five jump statement kinds this visitor handles. Used by
-    /// <see cref="BlockVisitor"/> to decide where to insert spec § 4.8 blank lines.
-    /// </summary>
-    public static bool IsJumpStatement(StatementSyntax statement)
-        => statement is BreakStatementSyntax
-            or ContinueStatementSyntax
-            or ReturnStatementSyntax
-            or ThrowStatementSyntax
-            or YieldStatementSyntax;
-
     // The `return ` keyword always renders inline before the returned expression.
     private const string ReturnKeyword = "return ";
 
     // The `throw ` keyword always renders inline before the thrown expression.
     private const string ThrowKeyword = "throw ";
 
-    private static DocConcat BuildReturnWithExpression(ReturnStatementSyntax @return)
+    public static Doc Build(
+        StatementSyntax statement)
+    {
+        RejectUnsupported(
+            statement);
+
+        if (statement is ReturnStatementSyntax
+            {
+                Expression: not null
+            } @return)
+        {
+            return BuildReturnWithExpression(
+                @return);
+        }
+
+        if (statement is ThrowStatementSyntax
+            {
+                Expression: not null
+            } @throw)
+        {
+            return BuildThrowWithExpression(
+                @throw);
+        }
+
+        return new DocText(
+            statement
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim());
+    }
+
+    private static void RejectUnsupported(
+        StatementSyntax statement)
+    {
+        if (!IsJumpStatement(
+            statement))
+        {
+            throw new ArgumentException(
+                $"JumpStatementVisitor does not handle {statement
+                    .GetType()
+                    .Name}",
+                nameof(
+                    statement));
+        }
+    }
+
+    private static DocConcat BuildReturnWithExpression(
+        ReturnStatementSyntax @return)
     {
         // Plan 4 Task 24f gap 1: a `return` of a binary expression keeps the first
         // operand on the `return` line; only the 2nd-and-later operators wrap below.
         // Every other expression keeps the inline `return <expr>;` form.
-        var expression = @return.Expression!;
+        var expressionSyntax = @return
+            .Expression!;
+
         return new DocConcat(
             [
-                new DocText(ReturnKeyword),
-                ExpressionVisitor.BuildBodyLevelInline(expression),
-                new DocText(";"),
-            ]);
+                new DocText(
+                    ReturnKeyword),
+                ExpressionVisitor.BuildBodyLevelInline(
+                    expressionSyntax),
+                new DocText(
+                    ";"),]);
     }
 
-    private static DocConcat BuildThrowWithExpression(ThrowStatementSyntax @throw)
+    private static DocConcat BuildThrowWithExpression(
+        ThrowStatementSyntax @throw)
     {
         // Plan 4 Task 24g gap 1: the thrown expression routes through the dispatcher
         // so an object creation (`throw new X(args)`) chops its argument list and a
         // binary expression keeps its first operand on the `throw` line.
-        var expression = @throw.Expression!;
+        var expressionSyntax = @throw
+            .Expression!;
+
         return new DocConcat(
             [
-                new DocText(ThrowKeyword),
-                ExpressionVisitor.BuildBodyLevelInline(expression),
-                new DocText(";"),
-            ]);
+                new DocText(
+                    ThrowKeyword),
+                ExpressionVisitor.BuildBodyLevelInline(
+                    expressionSyntax),
+                new DocText(
+                    ";"),]);
     }
 
-    private static void RejectUnsupported(StatementSyntax statement)
-    {
-        if (!IsJumpStatement(statement))
-        {
-            throw new ArgumentException(
-                $"JumpStatementVisitor does not handle {statement.GetType().Name}",
-                nameof(statement));
-        }
-    }
+    /// <summary>
+    /// True for the five jump statement kinds this visitor handles. Used by
+    /// <see cref="BlockVisitor"/> to decide where to insert spec § 4.8 blank lines.
+    /// </summary>
+    public static bool IsJumpStatement(
+        StatementSyntax statement)
+        => statement is BreakStatementSyntax or ContinueStatementSyntax or ReturnStatementSyntax or ThrowStatementSyntax or YieldStatementSyntax;
 }

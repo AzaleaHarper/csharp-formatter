@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -13,14 +13,29 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 internal static class ForEachVariableStatementVisitor
 {
-    public static Doc Build(ForEachVariableStatementSyntax statement)
+    public static Doc Build(
+        ForEachVariableStatementSyntax statement)
     {
-        var variable = statement.Variable.WithoutTrivia().NormalizeWhitespace().ToFullString();
-        var collection = statement.Expression.WithoutTrivia().NormalizeWhitespace().ToFullString();
+        var variable
+            = statement
+                .Variable
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString();
+
+        var collection
+            = statement
+                .Expression
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString();
+
         return new DocConcat(
             [
-                new DocText($"foreach ({variable} in {collection})"),
-                LoopStatementVisitor.BuildBracedBody(statement.Statement),
-            ]);
+                new DocText(
+                    $"foreach ({variable} in {collection})"),
+                LoopStatementVisitor.BuildBracedBody(
+                    statement
+                        .Statement),]);
     }
 }

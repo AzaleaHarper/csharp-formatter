@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 
 namespace Csf.Layout.Visitors;
 
@@ -25,25 +25,37 @@ internal static class SemanticContext
     private static readonly AsyncLocal<SemanticModel?> Slot = new();
 
     /// <summary>The model for the tree currently being rendered, or null.</summary>
-    public static SemanticModel? Current => Slot.Value;
+    public static SemanticModel? Current
+        => Slot
+            .Value;
 
     /// <summary>
     /// Opens a render scope binding <paramref name="model"/> as the ambient model.
     /// Disposing the returned scope restores the previous value, so nested renders and
     /// the no-model case both behave.
     /// </summary>
-    public static Scope Enter(SemanticModel? model) => new(model);
+    public static Scope Enter(
+        SemanticModel? model)
+        => new(
+            model);
 
-    internal readonly struct Scope : IDisposable
+    internal readonly struct Scope
+        : IDisposable
     {
         private readonly SemanticModel? _previous;
 
-        public Scope(SemanticModel? model)
+        public Scope(
+            SemanticModel? model)
         {
-            _previous = Slot.Value;
-            Slot.Value = model;
+            _previous
+                = Slot
+                    .Value;
+
+            Slot
+                .Value = model;
         }
 
-        public void Dispose() => Slot.Value = _previous;
+        public void Dispose()
+            => Slot.Value = _previous;
     }
 }

@@ -1,4 +1,4 @@
-using Csf.Layout;
+﻿using Csf.Layout;
 using Csf.Render;
 using Xunit;
 
@@ -18,37 +18,15 @@ public sealed class GlobalStatementVisitorTests
         // A single-identifier invocation has no member-access callee, so the
         // formatter keeps it on one line — see PR notes on the multi-member-access
         // argument-wrapping quirk (out of Task 6 scope).
-        string formatted = new DocRenderer().Render(
-            CSharpDocBuilder.BuildFromSource("Run();"));
-        Assert.Equal("Run();\n", formatted);
-    }
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    "Run();"));
 
-    [Fact]
-    public void Renders_Top_Level_Statements_At_Column_Zero()
-    {
-        const string source = """
-            int total = 0;
-            total++;
-            """;
-        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        // Plan 4 Task 24h: a single-line declaration (`= 0` does not wrap) earns no
-        // trailing blank — only a multi-line declaration does.
-        Assert.Equal("int total = 0;\ntotal++;\n", formatted);
-    }
-
-    [Fact]
-    public void Renders_A_Leading_Comment_On_A_Top_Level_Statement_Exactly_Once()
-    {
-        // Regression: a GlobalStatementSyntax and its inner StatementSyntax share the
-        // same first token, so emitting CommentVisitor.BuildLeading for both walked the
-        // leading trivia twice and duplicated the comment line.
-        const string source = """
-            // greet the world
-            Run();
-            """;
-        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        int commentCount = formatted.Split("// greet the world").Length - 1;
-        Assert.Equal(1, commentCount);
+        Assert.Equal(
+            "Run();\n",
+            formatted);
     }
 
     [Fact]
@@ -63,8 +41,64 @@ public sealed class GlobalStatementVisitorTests
                 public void Greet() { }
             }
             """;
-        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("var greeter = new Greeter();", formatted);
-        Assert.Contains("internal class Greeter", formatted);
+
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
+        Assert.Contains(
+            "var greeter = new Greeter();",
+            formatted);
+
+        Assert.Contains(
+            "internal class Greeter",
+            formatted);
+    }
+
+    [Fact]
+    public void Renders_A_Leading_Comment_On_A_Top_Level_Statement_Exactly_Once()
+    {
+        // Regression: a GlobalStatementSyntax and its inner StatementSyntax share the
+        // same first token, so emitting CommentVisitor.BuildLeading for both walked the
+        // leading trivia twice and duplicated the comment line.
+        const string source = """
+            // greet the world
+            Run();
+            """;
+
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
+        var commentCount = formatted.Split("// greet the world").Length - 1;
+
+        Assert.Equal(
+            1,
+            commentCount);
+    }
+
+    [Fact]
+    public void Renders_Top_Level_Statements_At_Column_Zero()
+    {
+        const string source = """
+            int total = 0;
+            total++;
+            """;
+
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
+        // Plan 4 Task 24h: a single-line declaration (`= 0` does not wrap) earns no
+        // trailing blank — only a multi-line declaration does.
+        Assert.Equal(
+            "int total = 0;\ntotal++;\n",
+            formatted);
     }
 }

@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -9,13 +9,18 @@ namespace Csf.Layout.Rewriters;
 /// "<c>#region</c> / <c>#endregion</c>" — markers are stripped; member order and
 /// visibility are preserved (the <c>MemberReorderRewriter</c> handles ordering).
 /// </summary>
-public sealed class RegionStripRewriter : CSharpSyntaxRewriter
+public sealed class RegionStripRewriter
+    : CSharpSyntaxRewriter
 {
-    public RegionStripRewriter() : base(visitIntoStructuredTrivia: true) { }
+    public RegionStripRewriter()
+        : base(
+            visitIntoStructuredTrivia: true) { }
 
-    public override SyntaxNode? VisitEndRegionDirectiveTrivia(EndRegionDirectiveTriviaSyntax node)
+    public override SyntaxNode? VisitEndRegionDirectiveTrivia(
+        EndRegionDirectiveTriviaSyntax node)
         => null;
 
-    public override SyntaxNode? VisitRegionDirectiveTrivia(RegionDirectiveTriviaSyntax node)
+    public override SyntaxNode? VisitRegionDirectiveTrivia(
+        RegionDirectiveTriviaSyntax node)
         => null;
 }

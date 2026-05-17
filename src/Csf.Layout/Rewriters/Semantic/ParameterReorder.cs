@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -42,98 +42,6 @@ namespace Csf.Layout.Rewriters.Semantic;
 public static class ParameterReorder
 {
     /// <summary>
-    /// Computes the old-index → new-index permutation for <paramref name="rootMethod"/>'s
-    /// parameter list, applying the canonical-order rule (required group alphabetised,
-    /// optional group alphabetised, <c>CancellationToken</c> last; the <c>this</c>
-    /// receiver and a <c>params</c> array are pinned). <c>permutation[oldIndex]</c> is
-    /// the slot the parameter at <paramref name="oldIndex"/> moves to. The returned
-    /// permutation is the identity when nothing moves.
-    /// </summary>
-    public static int[] PermutationOf(IMethodSymbol rootMethod)
-    {
-        int count = rootMethod.Parameters.Length;
-        var permutation = new int[count];
-        for (int index = 0; index < count; index++)
-        {
-            permutation[index] = index;
-        }
-        if (count < 2)
-        {
-            return permutation;
-        }
-
-        (int start, int end) = ReorderableBlock(rootMethod);
-        if (end - start < 2)
-        {
-            return permutation;
-        }
-
-        int[] orderedOldIndices = Enumerable.Range(start, end - start)
-            .OrderBy(oldIndex => GroupRank(rootMethod.Parameters[oldIndex]))
-            .ThenBy(oldIndex => rootMethod.Parameters[oldIndex].Name, StringComparer.Ordinal)
-            .ToArray();
-
-        for (int offset = 0; offset < orderedOldIndices.Length; offset++)
-        {
-            permutation[orderedOldIndices[offset]] = start + offset;
-        }
-        return permutation;
-    }
-
-    // The canonical-order group of a parameter: required (0), then optional (1), then
-    // CancellationToken (2) — CancellationToken always last in the header. A `params`
-    // array never reaches here (it is pinned outside the reorderable block).
-    private static int GroupRank(IParameterSymbol parameter)
-    {
-        if (IsCancellationToken(parameter))
-        {
-            return 2;
-        }
-        return parameter.IsOptional || parameter.HasExplicitDefaultValue ? 1 : 0;
-    }
-
-    /// <summary>True when <paramref name="permutation"/> moves no element.</summary>
-    public static bool IsIdentity(int[] permutation)
-    {
-        for (int index = 0; index < permutation.Length; index++)
-        {
-            if (permutation[index] != index)
-            {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /// <summary>
-    /// Walks up to the <em>family root</em> of <paramref name="methodSymbol"/> — the
-    /// canonical member whose parameter order the whole signature family follows.
-    /// </summary>
-    public static IMethodSymbol FamilyRootOf(IMethodSymbol methodSymbol)
-    {
-        var visited = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
-        IMethodSymbol root = methodSymbol;
-        while (visited.Add(root))
-        {
-            IMethodSymbol lifted = InterfaceMemberOf(TopmostOverridden(root));
-            if (SymbolEqualityComparer.Default.Equals(lifted, root))
-            {
-                return root;
-            }
-            root = lifted;
-        }
-        return root;
-    }
-
-    /// <summary>
-    /// Reports whether <paramref name="symbol"/> is declared in the compilation's
-    /// file set — its symbol has a source <see cref="Location"/>. A metadata-only symbol
-    /// (e.g. <see cref="object.Equals(object)"/>) is not in source and cannot be reordered.
-    /// </summary>
-    public static bool IsInSource(ISymbol symbol)
-        => symbol.Locations.Any(location => location.IsInSource);
-
-    /// <summary>
     /// Applies <paramref name="permutation"/> to a separated list, keeping every
     /// separator token (and its trivia) in its original slot. <c>permutation[oldIndex]</c>
     /// is the slot the element at <paramref name="oldIndex"/> moves to.
@@ -143,62 +51,96 @@ public static class ParameterReorder
         int[] permutation)
         where T : SyntaxNode
     {
-        if (elements.Count != permutation.Length || IsIdentity(permutation))
+        if (elements.Count != permutation.Length
+            || IsIdentity(permutation))
         {
             return elements;
         }
 
         var reordered = new T[elements.Count];
-        for (int oldIndex = 0; oldIndex < elements.Count; oldIndex++)
+
+        for (
+            int oldIndex = 0;
+            oldIndex < elements.Count;
+            oldIndex++)
         {
             reordered[permutation[oldIndex]] = elements[oldIndex];
         }
 
-        SyntaxNodeOrTokenList withSeparators = elements.GetWithSeparators();
-        var rebuilt = new List<SyntaxNodeOrToken>(withSeparators.Count);
-        for (int slot = 0; slot < withSeparators.Count; slot++)
+        var syntaxNodeOrTokenList
+            = elements
+                .GetWithSeparators();
+
+        var rebuilt = new List<SyntaxNodeOrToken>(
+            syntaxNodeOrTokenList
+                .Count);
+
+        for (
+            int slot = 0;
+            slot < syntaxNodeOrTokenList.Count;
+            slot++)
         {
             // Even slots are element nodes, odd slots are separators.
-            rebuilt.Add(slot % 2 == 0 ? reordered[slot / 2] : withSeparators[slot]);
+            rebuilt
+                .Add(
+                    slot % 2 == 0
+                    ? reordered[slot / 2]
+                    : syntaxNodeOrTokenList[slot]);
         }
-        return SyntaxFactory.SeparatedList<T>(rebuilt);
+
+        return SyntaxFactory.SeparatedList<T>(
+            rebuilt);
     }
 
-    // The reorderable block is every parameter after any leading this-extension
-    // receiver and before a trailing params array. Both endpoints are language
-    // requirements that pin those parameters in place; everything between is sorted.
-    private static (int Start, int End) ReorderableBlock(IMethodSymbol method)
+    /// <summary>
+    /// Walks up to the <em>family root</em> of <paramref name="methodSymbol"/> — the
+    /// canonical member whose parameter order the whole signature family follows.
+    /// </summary>
+    public static IMethodSymbol FamilyRootOf(
+        IMethodSymbol methodSymbol)
     {
-        int start = method.IsExtensionMethod ? 1 : 0;
-        int end = method.Parameters.Length;
-        if (end > start && method.Parameters[end - 1].IsParams)
+        var visited = new HashSet<IMethodSymbol>(
+            SymbolEqualityComparer.Default);
+
+        var root = methodSymbol;
+
+        while (visited.Add(root))
         {
-            end--;
+            var lifted = InterfaceMemberOf(
+                TopmostOverridden(
+                    root));
+
+            if (SymbolEqualityComparer.Default.Equals(lifted, root))
+            {
+                return root;
+            }
+
+            root = lifted;
         }
-        return (start, end);
+
+        return root;
     }
 
-    // The file-set compilation has no project references, so a type may fail to bind
-    // and arrive as an IErrorTypeSymbol. Match on the simple name only so an
-    // unresolved CancellationToken still sorts last.
-    private static bool IsCancellationToken(IParameterSymbol parameter)
-        => parameter.Type.Name == "CancellationToken";
-
-    private static IMethodSymbol InterfaceMemberOf(IMethodSymbol methodSymbol)
+    private static IMethodSymbol InterfaceMemberOf(
+        IMethodSymbol methodSymbol)
     {
         if (methodSymbol.ContainingType.TypeKind == TypeKind.Interface)
         {
             return methodSymbol;
         }
 
-        for (INamedTypeSymbol? type = methodSymbol.ContainingType;
+        for (
+            INamedTypeSymbol? type = methodSymbol.ContainingType;
             type is not null;
             type = type.BaseType)
         {
-            IMethodSymbol? interfaceMember = InterfaceMemberImplementedBy(methodSymbol, type);
-            if (interfaceMember is not null)
+            var iMethodSymbol = InterfaceMemberImplementedBy(
+                type,
+                methodSymbol);
+
+            if (iMethodSymbol is not null)
             {
-                return interfaceMember;
+                return iMethodSymbol;
             }
         }
 
@@ -206,21 +148,186 @@ public static class ParameterReorder
     }
 
     private static IMethodSymbol? InterfaceMemberImplementedBy(
-        IMethodSymbol methodSymbol,
-        INamedTypeSymbol implementingType)
-        => implementingType.AllInterfaces
-            .SelectMany(interfaceType => interfaceType.GetMembers().OfType<IMethodSymbol>())
-            .FirstOrDefault(interfaceMethod => SymbolEqualityComparer.Default.Equals(
-                implementingType.FindImplementationForInterfaceMember(interfaceMethod),
-                methodSymbol));
+        INamedTypeSymbol implementingType,
+        IMethodSymbol methodSymbol)
+        => implementingType
+            .AllInterfaces
+            .SelectMany(
+                interfaceType =>
+                interfaceType
+                    .GetMembers()
+                    .OfType<IMethodSymbol>())
+            .FirstOrDefault(
+                interfaceMethod =>
+                SymbolEqualityComparer
+                    .Default
+                    .Equals(
+                        implementingType
+                        .FindImplementationForInterfaceMember(
+                            interfaceMethod),
+                        methodSymbol));
 
-    private static IMethodSymbol TopmostOverridden(IMethodSymbol methodSymbol)
+    private static IMethodSymbol TopmostOverridden(
+        IMethodSymbol methodSymbol)
     {
-        IMethodSymbol topmost = methodSymbol;
-        while (topmost.OverriddenMethod is { } overridden)
+        var iMethodSymbol = methodSymbol;
+
+        while (iMethodSymbol
+                .OverriddenMethod is { } overridden)
         {
-            topmost = overridden;
+            iMethodSymbol = overridden;
         }
-        return topmost;
+
+        return iMethodSymbol;
     }
+
+    /// <summary>True when <paramref name="permutation"/> moves no element.</summary>
+    public static bool IsIdentity(
+        int[] permutation)
+    {
+        for (
+            int index = 0;
+            index < permutation.Length;
+            index++)
+        {
+            if (permutation[index] != index)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Reports whether <paramref name="symbol"/> is declared in the compilation's
+    /// file set — its symbol has a source <see cref="Location"/>. A metadata-only symbol
+    /// (e.g. <see cref="object.Equals(object)"/>) is not in source and cannot be reordered.
+    /// </summary>
+    public static bool IsInSource(
+        ISymbol symbol)
+        => symbol
+            .Locations
+            .Any(
+                location =>
+                location
+                    .IsInSource);
+
+    /// <summary>
+    /// Computes the old-index → new-index permutation for <paramref name="rootMethod"/>'s
+    /// parameter list, applying the canonical-order rule (required group alphabetised,
+    /// optional group alphabetised, <c>CancellationToken</c> last; the <c>this</c>
+    /// receiver and a <c>params</c> array are pinned). <c>permutation[oldIndex]</c> is
+    /// the slot the parameter at <paramref name="oldIndex"/> moves to. The returned
+    /// permutation is the identity when nothing moves.
+    /// </summary>
+    public static int[] PermutationOf(
+        IMethodSymbol rootMethod)
+    {
+        var count
+            = rootMethod
+                .Parameters
+                .Length;
+
+        var permutation = new int[count];
+
+        for (
+            int index = 0;
+            index < count;
+            index++)
+        {
+            permutation[index] = index;
+        }
+
+        if (count < 2)
+        {
+            return permutation;
+        }
+
+        (
+            int start,
+            int end)
+            = ReorderableBlock(
+                rootMethod);
+
+        if (end - start < 2)
+        {
+            return permutation;
+        }
+
+        var orderedOldIndices
+            = Enumerable
+                .Range(
+                    start,
+                    end - start)
+                .OrderBy(oldIndex => GroupRank(rootMethod.Parameters[oldIndex]))
+                .ThenBy(
+                    oldIndex =>
+                    rootMethod
+                        .Parameters[oldIndex]
+                        .Name,
+                    StringComparer.Ordinal)
+                .ToArray();
+
+        for (
+            int offset = 0;
+            offset < orderedOldIndices.Length;
+            offset++)
+        {
+            permutation[orderedOldIndices[offset]] = start + offset;
+        }
+
+        return permutation;
+    }
+
+    // The reorderable block is every parameter after any leading this-extension
+    // receiver and before a trailing params array. Both endpoints are language
+    // requirements that pin those parameters in place; everything between is sorted.
+    private static (int Start, int End) ReorderableBlock(
+        IMethodSymbol method)
+    {
+        var start
+            = method
+                .IsExtensionMethod
+                ? 1
+                : 0;
+
+        var end
+            = method
+                .Parameters
+                .Length;
+
+        if (end > start
+            && method.Parameters[end - 1].IsParams)
+        {
+            end--;
+        }
+
+        return (
+            start,
+            end);
+    }
+
+    // The canonical-order group of a parameter: required (0), then optional (1), then
+    // CancellationToken (2) — CancellationToken always last in the header. A `params`
+    // array never reaches here (it is pinned outside the reorderable block).
+    private static int GroupRank(
+        IParameterSymbol parameter)
+    {
+        if (IsCancellationToken(parameter))
+        {
+            return 2;
+        }
+
+        return parameter.IsOptional || parameter.HasExplicitDefaultValue
+            ? 1
+            : 0;
+    }
+
+    // The file-set compilation has no project references, so a type may fail to bind
+    // and arrive as an IErrorTypeSymbol. Match on the simple name only so an
+    // unresolved CancellationToken still sorts last.
+    private static bool IsCancellationToken(
+        IParameterSymbol parameter)
+        => parameter.Type.Name == "CancellationToken";
 }

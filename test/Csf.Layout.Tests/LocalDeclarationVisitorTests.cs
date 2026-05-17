@@ -1,4 +1,4 @@
-using Csf.Render;
+﻿using Csf.Render;
 using Xunit;
 
 namespace Csf.Layout.Tests;
@@ -14,13 +14,33 @@ public class LocalDeclarationVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Var_Is_Preserved()
+    public void Const_Local_Modifier_Is_Preserved()
     {
         // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
-        var source = "public class C { public void M() { var x = 1; } }";
+        var source = "public class C { public void M() { const int X = 1; } }";
+
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n    }\n}\n",
-            Render(source));
+            "public class C\n{\n    public void M()\n    {\n        const int X = 1;\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder.BuildFromSource(
+                source));
+
+    [Fact]
+    public void Declaration_Without_Initializer_Is_Preserved()
+    {
+        var source = "public class C { public void M() { int x; } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        int x;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -29,19 +49,11 @@ public class LocalDeclarationVisitorTests
         // The author wrote `int`, not `var` — the formatter must not rewrite it.
         // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
         var source = "public class C { public void M() { int x = 0; } }";
+
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        int x = 0;\n    }\n}\n",
-            Render(source));
-    }
-
-    [Fact]
-    public void Const_Local_Modifier_Is_Preserved()
-    {
-        // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
-        var source = "public class C { public void M() { const int X = 1; } }";
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        const int X = 1;\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
@@ -51,20 +63,22 @@ public class LocalDeclarationVisitorTests
         // local declaration into one statement per variable, preserving source order.
         // Plan 4 Task 24i: the resulting statements breathe — a blank separates them.
         var source = "public class C { public void M() { int a, b; } }";
+
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        int a;\n\n        int b;\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
-    public void Declaration_Without_Initializer_Is_Preserved()
+    public void Var_Is_Preserved()
     {
-        var source = "public class C { public void M() { int x; } }";
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        int x;\n    }\n}\n",
-            Render(source));
-    }
+        // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
+        var source = "public class C { public void M() { var x = 1; } }";
 
-    private string Render(string source)
-        => _renderer.Render(CSharpDocBuilder.BuildFromSource(source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n    }\n}\n",
+            Render(
+                source));
+    }
 }

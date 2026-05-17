@@ -1,4 +1,4 @@
-using Csf.Layout.Visitors;
+﻿using Csf.Layout.Visitors;
 using Csf.Render;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -17,46 +17,41 @@ public class InitializerVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Empty_Initializer_Renders_Inline_Braces()
-    {
-        var initializerExpressionSyntax = ParseInitializer("new Point { }");
-        Assert.Equal(" { }", _renderer.Render(InitializerVisitor.Build(initializerExpressionSyntax)));
-    }
-
-    [Fact]
-    public void Object_Initializer_Without_Trailing_Comma_Preserved()
-    {
-        var initializerExpressionSyntax = ParseInitializer("new Point { X = 1, Y = 2 }");
-        Assert.Equal(
-            "\n{\n    X = 1,\n    Y = 2\n}",
-            _renderer.Render(InitializerVisitor.Build(initializerExpressionSyntax)));
-    }
-
-    [Fact]
-    public void Object_Initializer_With_Author_Trailing_Comma_Preserved()
-    {
-        var initializerExpressionSyntax = ParseInitializer("new Point { X = 1, Y = 2, }");
-        Assert.Equal(
-            "\n{\n    X = 1,\n    Y = 2,\n}",
-            _renderer.Render(InitializerVisitor.Build(initializerExpressionSyntax)));
-    }
-
-    [Fact]
     public void Collection_Initializer_Chops()
     {
-        var initializerExpressionSyntax = ParseInitializer("new List<int> { 1, 2, 3 }");
+        var initializerExpressionSyntax = ParseInitializer(
+            """new List<int> { 1, 2, 3 }""");
+
         Assert.Equal(
             "\n{\n    1,\n    2,\n    3\n}",
-            _renderer.Render(InitializerVisitor.Build(initializerExpressionSyntax)));
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                    initializerExpressionSyntax)));
+    }
+
+    private static InitializerExpressionSyntax ParseInitializer(
+        string source)
+    {
+        var objectCreationExpressionSyntax = (ObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression(
+            source);
+
+        return objectCreationExpressionSyntax
+            .Initializer!;
     }
 
     [Fact]
-    public void Single_Element_Initializer_Still_Chops()
+    public void Empty_Initializer_Renders_Inline_Braces()
     {
-        var initializerExpressionSyntax = ParseInitializer("new Point { X = 1 }");
+        var initializerExpressionSyntax = ParseInitializer(
+            "new Point { }");
+
         Assert.Equal(
-            "\n{\n    X = 1\n}",
-            _renderer.Render(InitializerVisitor.Build(initializerExpressionSyntax)));
+            " { }",
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                    initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -65,15 +60,56 @@ public class InitializerVisitorTests
         // Outer brace at the caller's level, outer elements at +1; the inner
         // brace aligns with the element line it sits on, inner sub-elements one
         // level deeper still. Trailing-comma rule unchanged — preserved as authored.
-        var initializerExpressionSyntax = ParseInitializer("new Outer { Inner = new Inner { X = 1 } }");
+        var initializerExpressionSyntax = ParseInitializer(
+            """new Outer { Inner = new Inner { X = 1 } }""");
+
         Assert.Equal(
             "\n{\n    Inner = new Inner\n    {\n        X = 1\n    }\n}",
-            _renderer.Render(InitializerVisitor.Build(initializerExpressionSyntax)));
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                    initializerExpressionSyntax)));
     }
 
-    private static InitializerExpressionSyntax ParseInitializer(string source)
+    [Fact]
+    public void Object_Initializer_With_Author_Trailing_Comma_Preserved()
     {
-        var creationExpressionSyntax = (ObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression(source);
-        return creationExpressionSyntax.Initializer!;
+        var initializerExpressionSyntax = ParseInitializer(
+            """new Point { X = 1, Y = 2, }""");
+
+        Assert.Equal(
+            "\n{\n    X = 1,\n    Y = 2,\n}",
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                    initializerExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Object_Initializer_Without_Trailing_Comma_Preserved()
+    {
+        var initializerExpressionSyntax = ParseInitializer(
+            """new Point { X = 1, Y = 2 }""");
+
+        Assert.Equal(
+            "\n{\n    X = 1,\n    Y = 2\n}",
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                    initializerExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Single_Element_Initializer_Still_Chops()
+    {
+        var initializerExpressionSyntax = ParseInitializer(
+            "new Point { X = 1 }");
+
+        Assert.Equal(
+            "\n{\n    X = 1\n}",
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                    initializerExpressionSyntax)));
     }
 }

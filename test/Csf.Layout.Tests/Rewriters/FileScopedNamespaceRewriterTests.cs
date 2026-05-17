@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters;
+﻿using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -11,9 +11,28 @@ public sealed class FileScopedNamespaceRewriterTests
     public void Leaves_Already_File_Scoped_Alone()
     {
         const string input = "namespace Foo; class Bar { }";
-        string output = Rewrite(input);
-        Assert.Equal(input, output.TrimEnd('\n', '\r', ' '));
+
+        var output = Rewrite(
+            input);
+
+        Assert.Equal(
+            input,
+            output
+                .TrimEnd(
+                    '\n',
+                    '\r',
+                    ' '));
     }
+
+    private static string Rewrite(
+        string source)
+        => new FileScopedNamespaceRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot())!
+            .ToFullString();
 
     [Fact]
     public void Leaves_Multi_Namespace_Files_Alone()
@@ -22,9 +41,17 @@ public sealed class FileScopedNamespaceRewriterTests
             namespace Foo { class A { } }
             namespace Bar { class B { } }
             """;
-        string output = Rewrite(input);
-        Assert.DoesNotContain("namespace Foo;", output);
-        Assert.DoesNotContain("namespace Bar;", output);
+
+        var output = Rewrite(
+            input);
+
+        Assert.DoesNotContain(
+            "namespace Foo;",
+            output);
+
+        Assert.DoesNotContain(
+            "namespace Bar;",
+            output);
     }
 
     [Fact]
@@ -39,8 +66,13 @@ public sealed class FileScopedNamespaceRewriterTests
                 namespace Bar { class C { } }
             }
             """;
-        string output = Rewrite(input);
-        Assert.DoesNotContain("namespace Foo;", output);
+
+        var output = Rewrite(
+            input);
+
+        Assert.DoesNotContain(
+            "namespace Foo;",
+            output);
     }
 
     [Fact]
@@ -54,10 +86,21 @@ public sealed class FileScopedNamespaceRewriterTests
                 class Bar { }
             }
             """;
-        string output = Rewrite(input);
-        Assert.Contains("namespace Foo;", output);
-        Assert.Contains("using System.Linq", output);
-        Assert.Contains("class Bar", output);
+
+        var output = Rewrite(
+            input);
+
+        Assert.Contains(
+            "namespace Foo;",
+            output);
+
+        Assert.Contains(
+            "using System.Linq",
+            output);
+
+        Assert.Contains(
+            "class Bar",
+            output);
     }
 
     [Fact]
@@ -69,14 +112,20 @@ public sealed class FileScopedNamespaceRewriterTests
                 class Bar { }
             }
             """;
-        string output = Rewrite(input);
-        Assert.Contains("namespace Foo;", output);
-        Assert.DoesNotContain("namespace Foo\n{", output);
-        Assert.DoesNotContain("namespace Foo {", output);
-    }
 
-    private static string Rewrite(string source)
-        => new FileScopedNamespaceRewriter()
-            .Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!
-            .ToFullString();
+        var output = Rewrite(
+            input);
+
+        Assert.Contains(
+            "namespace Foo;",
+            output);
+
+        Assert.DoesNotContain(
+            "namespace Foo\n{",
+            output);
+
+        Assert.DoesNotContain(
+            "namespace Foo {",
+            output);
+    }
 }

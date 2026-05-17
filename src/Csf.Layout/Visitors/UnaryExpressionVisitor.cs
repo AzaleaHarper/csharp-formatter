@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -11,17 +11,27 @@ namespace Csf.Layout.Visitors;
 /// <remarks>Plan 2 / Task 16. Recurses into the operand via <see cref="ExpressionVisitor"/>.</remarks>
 internal static class UnaryExpressionVisitor
 {
-    public static Doc Build(PostfixUnaryExpressionSyntax postfix)
+    public static Doc Build(
+        PostfixUnaryExpressionSyntax postfix)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(postfix.Operand),
-                new DocText(postfix.OperatorToken.Text),
-            ]);
+                ExpressionVisitor.Build(
+                    postfix
+                        .Operand),
+                new DocText(
+                    postfix
+                        .OperatorToken
+                        .Text),]);
 
-    public static Doc Build(PrefixUnaryExpressionSyntax prefix)
+    public static Doc Build(
+        PrefixUnaryExpressionSyntax prefix)
         => new DocConcat(
             [
-                new DocText(prefix.OperatorToken.Text),
-                ExpressionVisitor.Build(prefix.Operand),
-            ]);
+                new DocText(
+                    prefix
+                        .OperatorToken
+                        .Text),
+                ExpressionVisitor.Build(
+                    prefix
+                        .Operand),]);
 }

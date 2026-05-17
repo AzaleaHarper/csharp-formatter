@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -12,30 +12,41 @@ namespace Csf.Layout.Rewriters;
 /// static / alias), System.* first within a block. Spec § 4.6. Directives are
 /// never moved between blocks — block separation is the renderer's job.
 /// </summary>
-public sealed class AlphabetizeUsingsRewriter : CSharpSyntaxRewriter
+public sealed class AlphabetizeUsingsRewriter
+    : CSharpSyntaxRewriter
 {
-    public override SyntaxNode? VisitCompilationUnit(CompilationUnitSyntax node)
-        => base.VisitCompilationUnit(node.WithUsings(SortUsings(node.Usings)));
-
-    public override SyntaxNode? VisitFileScopedNamespaceDeclaration(
-        FileScopedNamespaceDeclarationSyntax node)
-        => base.VisitFileScopedNamespaceDeclaration(node.WithUsings(SortUsings(node.Usings)));
-
-    public override SyntaxNode? VisitNamespaceDeclaration(NamespaceDeclarationSyntax node)
-        => base.VisitNamespaceDeclaration(node.WithUsings(SortUsings(node.Usings)));
-
-    private static int BlockKindOf(UsingDirectiveSyntax usingDirective)
+    private static int BlockKindOf(
+        UsingDirectiveSyntax usingDirective)
     {
-        if (usingDirective.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword)) return 0;
-        if (usingDirective.StaticKeyword.IsKind(SyntaxKind.StaticKeyword)) return 2;
-        if (usingDirective.Alias is not null) return 3;
+        if (usingDirective.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword))
+        {
+            return 0;
+        }
+
+        if (usingDirective.StaticKeyword.IsKind(SyntaxKind.StaticKeyword))
+        {
+            return 2;
+        }
+
+        if (usingDirective
+                .Alias is not null)
+        {
+            return 3;
+        }
+
         return 1;
     }
 
-    private static bool IsSystemNamespace(UsingDirectiveSyntax usingDirective)
+    private static bool IsSystemNamespace(
+        UsingDirectiveSyntax usingDirective)
     {
-        string name = usingDirective.Name?.ToString() ?? string.Empty;
-        return name == "System" || name.StartsWith("System.", StringComparison.Ordinal);
+        var name = usingDirective.Name?.ToString() ?? string.Empty;
+
+        return name == "System"
+            || name
+                .StartsWith(
+                    "System.",
+                    StringComparison.Ordinal);
     }
 
     private static IEnumerable<UsingDirectiveSyntax> SortBlock(
@@ -43,39 +54,102 @@ public sealed class AlphabetizeUsingsRewriter : CSharpSyntaxRewriter
     {
         // System.* sorts first only in the global-using and plain-using blocks;
         // the static and alias blocks are pure alphabetical (spec § 4.6).
-        bool systemFirst = block.Key is 0 or 1;
+        var systemFirst = block
+            .Key is 0
+        or 1;
+
         return block
             .OrderByDescending(usingDirective => systemFirst && IsSystemNamespace(usingDirective))
-            .ThenBy(SortKeyOf, StringComparer.Ordinal);
+            .ThenBy(
+                SortKeyOf,
+                StringComparer.Ordinal);
     }
 
     // Aliases sort by the alias identifier; every other directive by its namespace/type.
-    private static string SortKeyOf(UsingDirectiveSyntax usingDirective)
-        => usingDirective.Alias?.Name.ToString()
-           ?? usingDirective.Name?.ToString()
-           ?? string.Empty;
+    private static string SortKeyOf(
+        UsingDirectiveSyntax usingDirective)
+        => usingDirective
+            .Alias?.Name.ToString()
+            ?? usingDirective.Name?.ToString() ?? string.Empty;
 
     private static SyntaxList<UsingDirectiveSyntax> SortUsings(
         SyntaxList<UsingDirectiveSyntax> usings)
     {
-        if (usings.Count < 2) return usings;
+        if (usings.Count < 2)
+        {
+            return usings;
+        }
 
-        UsingDirectiveSyntax[] sorted = usings
-            .GroupBy(BlockKindOf)
-            .OrderBy(group => group.Key)
-            .SelectMany(SortBlock)
-            .ToArray();
+        var sorted
+            = usings
+                .GroupBy(
+                    BlockKindOf)
+                .OrderBy(
+                    group =>
+                    group
+                        .Key)
+                .SelectMany(
+                    SortBlock)
+                .ToArray();
 
         // The first directive owns the block's leading trivia (file-header
         // comment, blank lines). Swap that trivia onto whatever now sorts first
         // so it is neither lost nor duplicated onto two directives.
-        if (!ReferenceEquals(sorted[0], usings[0]))
+        if (!ReferenceEquals(
+            sorted[0],
+            usings[0]))
         {
-            int oldFirstIndex = Array.IndexOf(sorted, usings[0]);
-            SyntaxTriviaList topTrivia = usings[0].GetLeadingTrivia();
-            sorted[oldFirstIndex] = usings[0].WithLeadingTrivia(sorted[0].GetLeadingTrivia());
-            sorted[0] = sorted[0].WithLeadingTrivia(topTrivia);
+            var oldFirstIndex = Array.IndexOf(
+                sorted,
+                usings[0]);
+
+            var syntaxTriviaList
+                = usings[0]
+                    .GetLeadingTrivia();
+
+            sorted[oldFirstIndex]
+                = usings[0]
+                    .WithLeadingTrivia(
+                        sorted[0]
+                        .GetLeadingTrivia());
+
+            sorted[0]
+                = sorted[0]
+                    .WithLeadingTrivia(
+                        syntaxTriviaList);
         }
-        return SyntaxFactory.List(sorted);
+
+        return SyntaxFactory.List(
+            sorted);
     }
+
+    public override SyntaxNode? VisitCompilationUnit(
+        CompilationUnitSyntax node)
+        => base
+            .VisitCompilationUnit(
+                node
+                .WithUsings(
+                    SortUsings(
+                    node
+                        .Usings)));
+
+    public override SyntaxNode? VisitFileScopedNamespaceDeclaration(
+        FileScopedNamespaceDeclarationSyntax node)
+        => base
+            .VisitFileScopedNamespaceDeclaration(
+                node
+                .WithUsings(
+                    SortUsings(
+                    node
+                        .Usings)));
+
+    public override SyntaxNode? VisitNamespaceDeclaration(
+        NamespaceDeclarationSyntax node)
+        => base
+            .VisitNamespaceDeclaration(
+                node
+                .WithUsings(
+                    SortUsings(
+                    node
+                        .Usings)));
 }

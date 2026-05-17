@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 
 namespace Csf.Layout;
 
@@ -24,48 +24,88 @@ namespace Csf.Layout;
 /// </remarks>
 public static class BlankLineNormalizer
 {
-    public static Doc Normalize(Doc doc) => doc switch
-    {
-        DocConcat docConcat => NormalizeConcat(docConcat),
-        DocGroup docGroup => docGroup with { Inner = Normalize(docGroup.Inner) },
-        DocIfBreak docIfBreak => docIfBreak with
+    public static Doc Normalize(
+        Doc doc)
+        => doc switch
         {
-            WhenBroken = Normalize(docIfBreak.WhenBroken),
-            WhenFlat = Normalize(docIfBreak.WhenFlat),
-        },
-        DocIndent docIndent => docIndent with { Inner = Normalize(docIndent.Inner) },
-        DocOutdent docOutdent => docOutdent with { Inner = Normalize(docOutdent.Inner) },
-        _ => doc,
-    };
+            DocConcat docConcat => NormalizeConcat(
+                docConcat),
+            DocGroup docGroup => docGroup with
+            {
+                Inner = Normalize(
+                    docGroup
+                        .Inner)
+            },
+            DocIfBreak docIfBreak => docIfBreak with
+            {
+                WhenBroken = Normalize(
+                    docIfBreak
+                        .WhenBroken),
+                WhenFlat = Normalize(
+                    docIfBreak
+                        .WhenFlat),
+            },
+            DocIndent docIndent => docIndent with
+            {
+                Inner = Normalize(
+                    docIndent
+                        .Inner)
+            },
+            DocOutdent docOutdent => docOutdent with
+            {
+                Inner = Normalize(
+                    docOutdent
+                        .Inner)
+            },
+            _ => doc,
+        };
 
-    private static DocConcat NormalizeConcat(DocConcat concat)
+    private static DocConcat NormalizeConcat(
+        DocConcat concat)
     {
-        var items = new List<Doc>(concat.Items.Count);
+        var items = new List<Doc>(
+            concat
+                .Items
+                .Count);
+
         var previousWasBlank = false;
+
         foreach (var item in concat.Items)
         {
-            var normalized = Normalize(item);
-            if (IsBlank(normalized))
+            var doc = Normalize(
+                item);
+
+            if (IsBlank(doc))
             {
                 if (previousWasBlank)
                 {
                     continue;
                 }
+
                 previousWasBlank = true;
             }
-            else if (!IsNoOp(normalized))
+            else if (!IsNoOp(
+                doc))
             {
                 previousWasBlank = false;
             }
-            items.Add(normalized);
+
+            items
+                .Add(
+                    doc);
         }
 
-        return new DocConcat(items);
+        return new DocConcat(
+            items);
     }
 
-    private static bool IsBlank(Doc doc) => doc is DocBlankLine;
+    private static bool IsBlank(
+        Doc doc)
+        => doc is DocBlankLine;
 
     // DocEmpty contributes nothing to output, so it doesn't reset the "previous was
     // blank" flag — `[DocBlankLine, DocEmpty, DocBlankLine]` should still collapse.
-    private static bool IsNoOp(Doc doc) => doc is DocEmpty;
+    private static bool IsNoOp(
+        Doc doc)
+        => doc is DocEmpty;
 }

@@ -34,6 +34,38 @@ jobs:
       - name: Test
         run: dotnet test Csf.sln --no-build --configuration Release --verbosity normal
 
+  format-check:
+    name: Format Check
+    # Hard merge gate: the repo is formatted by its own formatter (csf), and
+    # this job fails if any tracked C# source drifts out of that format. Runs
+    # `csf --check` over the same INCLUDE/EXCLUDE set as the pre-commit hook.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build the formatter CLI
+        run: dotnet build src/Csf.Cli -c Release --nologo
+
+      - name: Run csf --check over all tracked C# source
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(
+            find src test benchmarks -name '*.cs' \
+              -not -path '*/bin/*' -not -path '*/obj/*' \
+              -not -path 'test/Csf.GoldenTests/Cases/*' \
+              -not -path 'benchmarks/Csf.Benchmarks/Inputs/*' \
+              -not -name '*.g.cs' -not -name '*.designer.cs' \
+              -not -name '*.AssemblyInfo.cs' \
+            | sort
+          )
+          echo "checking ${#files[@]} files"
+          dotnet src/Csf.Cli/bin/Release/net9.0/csf.dll --check "${files[@]}"
+
   aot-publish:
     name: NativeAOT Publish
     # Runs in parallel with build-and-test, not after it. Both jobs are

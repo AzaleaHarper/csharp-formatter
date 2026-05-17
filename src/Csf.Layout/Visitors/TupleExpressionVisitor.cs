@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -25,69 +25,142 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class TupleExpressionVisitor
 {
-    public static Doc Build(TupleExpressionSyntax tuple)
+    public static Doc Build(
+        TupleExpressionSyntax tuple)
     {
         if (tuple.Arguments.Count < 2)
         {
-            return BuildInline(tuple);
+            return BuildInline(
+                tuple);
         }
+
         return BuildChopped(
-            tuple.Arguments.Select(BuildArgument).ToList(),
-            SeparatorComments(tuple.Arguments));
+            tuple
+                .Arguments
+                .Select(
+                    BuildArgument)
+                .ToList(),
+            SeparatorComments(
+                tuple
+                    .Arguments));
     }
 
-    private static Doc[] SeparatorComments(SeparatedSyntaxList<ArgumentSyntax> arguments)
+    private static DocText BuildInline(
+        TupleExpressionSyntax tuple)
+        => new DocText(
+            tuple
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim());
+
+    private static Doc[] SeparatorComments(
+        SeparatedSyntaxList<ArgumentSyntax> arguments)
     {
         // A `// note` stranded between a tuple element's `,` and the next element
         // (`_, // StepLifetime`) is parked on the separator comma's trailing trivia.
         var comments = new Doc[arguments.Count];
-        for (var index = 0; index < arguments.Count; index++)
+
+        for (
+            var index = 0;
+            index < arguments.Count;
+            index++)
         {
-            comments[index] = index < arguments.SeparatorCount
-                ? CommentVisitor.BuildTrailing(arguments.GetSeparator(index))
-                : DocEmpty.Instance;
+            comments[index]
+                = index < arguments.SeparatorCount
+                    ? CommentVisitor.BuildTrailing(
+                        arguments
+                            .GetSeparator(
+                                index))
+                    : DocEmpty.Instance;
         }
+
         return comments;
     }
 
-    private static DocText BuildInline(TupleExpressionSyntax tuple)
-        => new DocText(tuple.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
-
-    private static Doc BuildArgument(ArgumentSyntax argument)
+    private static Doc BuildArgument(
+        ArgumentSyntax argument)
     {
         // Tuple element prefix: only `name: ` (named tuple element) is supported —
         // ref-kinds are not legal on tuple elements. Positional elements have no
         // prefix.
-        var prefix = argument.NameColon is null
-            ? ""
-            : $"{argument.NameColon.Name.Identifier.ValueText}: ";
-        var expressionDoc = ExpressionVisitor.Build(argument.Expression);
+        var prefix
+            = argument
+                .NameColon is null
+                ? ""
+                : $"{argument
+                    .NameColon
+                    .Name
+                    .Identifier
+                    .ValueText}: ";
+
+        var doc = ExpressionVisitor.Build(
+            argument
+                .Expression);
+
         if (prefix.Length == 0)
         {
-            return expressionDoc;
+            return doc;
         }
-        return new DocConcat([new DocText(prefix), expressionDoc]);
+
+        return new DocConcat(
+            [
+                new DocText(
+                    prefix),
+                doc]);
     }
 
-    private static DocConcat BuildChopped(List<Doc> argumentDocs, IReadOnlyList<Doc> separatorComments)
+    private static DocConcat BuildChopped(
+        List<Doc> argumentDocs,
+        IReadOnlyList<Doc> separatorComments)
         => new DocConcat(
             [
-                new DocText("("),
-                new DocIndent(1, BuildChoppedItems(argumentDocs, separatorComments)),
-            ]);
+                new DocText(
+                    "("),
+                new DocIndent(
+                    1,
+                    BuildChoppedItems(
+                        argumentDocs,
+                        separatorComments)),]);
 
-    private static DocConcat BuildChoppedItems(List<Doc> argumentDocs, IReadOnlyList<Doc> separatorComments)
+    private static DocConcat BuildChoppedItems(
+        List<Doc> argumentDocs,
+        IReadOnlyList<Doc> separatorComments)
     {
-        var docList = new List<Doc>(argumentDocs.Count * 4 + 1);
-        for (var index = 0; index < argumentDocs.Count; index++)
-        {
-            var isLast = index == argumentDocs.Count - 1;
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(argumentDocs[index]);
-            docList.Add(new DocText(isLast ? ")" : ","));
-            docList.Add(separatorComments[index]);
-        }
-        return new DocConcat(docList);
-    }
+        var docList = new List<Doc>(
+            argumentDocs.Count * 4 + 1);
 
+        for (
+            var index = 0;
+            index < argumentDocs.Count;
+            index++)
+        {
+            var isLast
+                = index
+                    == argumentDocs.Count - 1;
+
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            docList
+                .Add(
+                    argumentDocs[index]);
+
+            docList
+                .Add(
+                    new DocText(
+                    isLast
+                        ? ")"
+                        : ","));
+
+            docList
+                .Add(
+                    separatorComments[index]);
+        }
+
+        return new DocConcat(
+            docList);
+    }
 }

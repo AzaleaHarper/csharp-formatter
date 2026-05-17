@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 
 namespace Csf.Render;
 
@@ -9,216 +9,270 @@ namespace Csf.Render;
 public sealed class DocRenderer
 {
     private readonly int _indentWidth;
+
     private readonly int _maxLineLength;
 
-    public DocRenderer(int indentWidth = SpecConstants.IndentWidthCSharp,
-                       int maxLineLength = SpecConstants.MaxLineLength)
+    public DocRenderer(
+        int indentWidth = SpecConstants.IndentWidthCSharp,
+        int maxLineLength = SpecConstants.MaxLineLength)
     {
         _indentWidth = indentWidth;
+
         _maxLineLength = maxLineLength;
     }
 
-    public string Render(Doc doc)
+    public string Render(
+        Doc doc)
     {
         var renderState = new RenderState();
-        Walk(doc, renderState, isFlat: false);
-        return PostProcess(renderState.Output.ToString());
+
+        Walk(
+            doc,
+            renderState,
+            isFlat: false);
+
+        return PostProcess(
+            renderState
+                .Output
+                .ToString());
     }
 
-    private static string PostProcess(string source)
-        => CollapseBlanksAroundDirectives(
-            CollapseExcessBlankLines(
-                StripTrailingSpacesPerLine(source)));
-
-    private static string CollapseBlanksAroundDirectives(string source)
-    {
-        // The directive-emit path in CommentVisitor produces an extra `\n` on each side
-        // of a directive (because the leading DocLine at clamped-zero indent stacks on
-        // the previous DocLine at the current indent — once trailing whitespace is
-        // stripped that's a stray blank line). The structural round-trip check rejects
-        // any blank line that wasn't in the input, so collapse `\n\n#` → `\n#` and
-        // `#...\n\n` → `#...\n` directly. Task 23's full normalizer subsumes this.
-        if (!source.Contains("\n\n"))
-        {
-            return source;
-        }
-        var lines = source.Split('\n');
-        var output = new List<string>(lines.Length);
-        for (var lineIndex = 0; lineIndex < lines.Length; lineIndex++)
-        {
-            var line = lines[lineIndex];
-            if (line.Length == 0 && lineIndex > 0 && lineIndex < lines.Length - 1)
-            {
-                var previousLine = lines[lineIndex - 1];
-                var nextLine = lines[lineIndex + 1];
-                if (StartsDirective(previousLine) || StartsDirective(nextLine))
-                {
-                    continue;
-                }
-            }
-
-            output.Add(line);
-        }
-
-        return string.Join('\n', output);
-    }
-
-    private static string CollapseExcessBlankLines(string source)
-    {
-        // Spec § 4.8 (Plan 2 / Task 22): max 1 consecutive blank line anywhere — so any
-        // run of 3+ consecutive '\n' collapses to 2. The full blank-line normalizer
-        // (Task 23) tunes this per the spec's other blank-line rules.
-        if (!source.Contains("\n\n\n"))
-        {
-            return source;
-        }
-        var builder = new System.Text.StringBuilder(source.Length);
-        var consecutiveNewlines = 0;
-        foreach (var character in source)
-        {
-            if (character == '\n')
-            {
-                consecutiveNewlines++;
-                if (consecutiveNewlines <= 2)
-                {
-                    builder.Append(character);
-                }
-                continue;
-            }
-
-            consecutiveNewlines = 0;
-            builder.Append(character);
-        }
-
-        return builder.ToString();
-    }
-
-    private static bool StartsDirective(string line)
-        => line.TrimStart().StartsWith('#');
-
-    private static string StripTrailingSpacesPerLine(string source)
-    {
-        // Spec § 4.6 (Plan 2 / Task 21): every emitted line has no trailing spaces.
-        // The renderer's hard-line emit path indents the NEXT line, which can leave
-        // dangling spaces on a blank line; this pass trims them in a single sweep.
-        if (source.IndexOf(' ') < 0)
-        {
-            return source;
-        }
-        var lines = source.Split('\n');
-        for (var lineIndex = 0; lineIndex < lines.Length; lineIndex++)
-        {
-            lines[lineIndex] = lines[lineIndex].TrimEnd(' ');
-        }
-
-        return string.Join('\n', lines);
-    }
-
-    private void Walk(Doc doc, RenderState renderState, bool isFlat)
+    private void Walk(
+        Doc doc,
+        RenderState renderState,
+        bool isFlat)
     {
         switch (doc)
         {
             case DocEmpty:
+            {
                 return;
-
+            }
             case DocBlankLine:
-                EmitBlankLine(renderState);
-                return;
+            {
+                EmitBlankLine(
+                    renderState);
 
+                return;
+            }
             case DocText docText:
-                renderState.Output.Append(docText.Value);
-                renderState.CurrentColumn += docText.Value.Length;
-                return;
+            {
+                renderState
+                    .Output
+                    .Append(
+                        docText
+                        .Value);
 
+                renderState
+                    .CurrentColumn
+                    += docText
+                        .Value
+                        .Length;
+
+                return;
+            }
             case DocLine docLine:
-                EmitLine(docLine.Mode, renderState, isFlat);
-                return;
+            {
+                EmitLine(
+                    isFlat,
+                    docLine
+                        .Mode,
+                    renderState);
 
+                return;
+            }
             case DocConcat docConcat:
+            {
                 foreach (var item in docConcat.Items)
                 {
-                    Walk(item, renderState, isFlat);
+                    Walk(
+                        item,
+                        renderState,
+                        isFlat);
                 }
-                return;
 
+                return;
+            }
             case DocIndent docIndent:
-                renderState.CurrentIndentLevel += docIndent.Levels;
-                Walk(docIndent.Inner, renderState, isFlat);
-                renderState.CurrentIndentLevel -= docIndent.Levels;
-                return;
+            {
+                renderState
+                    .CurrentIndentLevel
+                    += docIndent
+                        .Levels;
 
+                Walk(
+                    docIndent
+                        .Inner,
+                    renderState,
+                    isFlat);
+
+                renderState
+                    .CurrentIndentLevel
+                    -= docIndent
+                        .Levels;
+
+                return;
+            }
             case DocOutdent docOutdent:
-                renderState.CurrentIndentLevel -= docOutdent.Levels;
-                Walk(docOutdent.Inner, renderState, isFlat);
-                renderState.CurrentIndentLevel += docOutdent.Levels;
-                return;
+            {
+                renderState
+                    .CurrentIndentLevel
+                    -= docOutdent
+                        .Levels;
 
+                Walk(
+                    docOutdent
+                        .Inner,
+                    renderState,
+                    isFlat);
+
+                renderState
+                    .CurrentIndentLevel
+                    += docOutdent
+                        .Levels;
+
+                return;
+            }
             case DocIfBreak docIfBreak:
-                Walk(isFlat ? docIfBreak.WhenFlat : docIfBreak.WhenBroken, renderState, isFlat);
-                return;
+            {
+                Walk(
+                    isFlat
+                        ? docIfBreak
+                            .WhenFlat
+                        : docIfBreak
+                            .WhenBroken,
+                    renderState,
+                    isFlat);
 
+                return;
+            }
             case DocGroup docGroup:
-                EmitGroup(docGroup, renderState, isFlat);
-                return;
+            {
+                EmitGroup(
+                    docGroup,
+                    isFlat,
+                    renderState);
 
+                return;
+            }
             default:
-                throw new InvalidOperationException($"Unknown Doc node: {doc.GetType().Name}");
+            {
+                throw new InvalidOperationException(
+                    $"Unknown Doc node: {doc
+                        .GetType()
+                        .Name}");
+            }
         }
     }
 
-    private static void EmitBlankLine(RenderState renderState)
+    private static void EmitBlankLine(
+        RenderState renderState)
     {
         // A blank line emits one newline at clamped-zero indent. Combined with the
         // surrounding context's own hard line break, this produces one visually blank
         // line in the output. The cursor lands at column 0; the next DocLine in
         // sequence re-applies the appropriate indent.
-        renderState.Output.Append('\n');
-        renderState.CurrentColumn = 0;
+        renderState
+            .Output
+            .Append(
+                '\n');
+
+        renderState
+            .CurrentColumn = 0;
     }
 
-    private void EmitLine(LineMode lineMode, RenderState renderState, bool isFlat)
+    private void EmitLine(
+        bool isFlat,
+        LineMode lineMode,
+        RenderState renderState)
     {
-        if (isFlat && lineMode != LineMode.Hard)
+        if (isFlat
+            && lineMode != LineMode.Hard)
         {
             if (lineMode == LineMode.Soft)
             {
-                renderState.Output.Append(' ');
-                renderState.CurrentColumn++;
+                renderState
+                    .Output
+                    .Append(
+                        ' ');
+
+                renderState
+                    .CurrentColumn++;
             }
+
             return;
         }
 
-        renderState.Output.Append('\n');
-        var indentString = RenderState.IndentString(renderState.CurrentIndentLevel, _indentWidth);
-        renderState.Output.Append(indentString);
-        renderState.CurrentColumn = indentString.Length;
+        renderState
+            .Output
+            .Append(
+                '\n');
+
+        var indentString = RenderState.IndentString(
+            _indentWidth,
+            renderState
+                .CurrentIndentLevel);
+
+        renderState
+            .Output
+            .Append(
+                indentString);
+
+        renderState
+            .CurrentColumn
+            = indentString
+                .Length;
     }
 
-    private void EmitGroup(DocGroup docGroup, RenderState renderState, bool parentIsFlat)
+    private void EmitGroup(
+        DocGroup docGroup,
+        bool parentIsFlat,
+        RenderState renderState)
     {
         if (docGroup.ShouldBreak)
         {
-            Walk(docGroup.Inner, renderState, isFlat: false);
+            Walk(
+                docGroup
+                    .Inner,
+                renderState,
+                isFlat: false);
+
             return;
         }
 
-        if (parentIsFlat || FitsFlat(docGroup.Inner, renderState.CurrentColumn))
+        if (parentIsFlat
+            || FitsFlat(docGroup.Inner, renderState.CurrentColumn))
         {
-            Walk(docGroup.Inner, renderState, isFlat: true);
+            Walk(
+                docGroup
+                    .Inner,
+                renderState,
+                isFlat: true);
         }
         else
         {
-            Walk(docGroup.Inner, renderState, isFlat: false);
+            Walk(
+                docGroup
+                    .Inner,
+                renderState,
+                isFlat: false);
         }
     }
 
-    private bool FitsFlat(Doc doc, int startColumn)
+    private bool FitsFlat(
+        Doc doc,
+        int startColumn)
     {
         var budget = _maxLineLength - startColumn;
-        return MeasureFlat(doc, ref budget);
+
+        return MeasureFlat(
+            doc,
+            ref budget);
     }
 
-    private static bool MeasureFlat(Doc doc, ref int budget)
+    private static bool MeasureFlat(
+        Doc doc,
+        ref int budget)
     {
         if (budget < 0)
         {
@@ -228,51 +282,229 @@ public sealed class DocRenderer
         switch (doc)
         {
             case DocEmpty:
+            {
                 return true;
-
+            }
             case DocBlankLine:
+            {
                 // A blank line forces a break — never fits flat.
                 return false;
-
+            }
             case DocText docText:
-                budget -= docText.Value.Length;
-                return budget >= 0;
+            {
+                budget
+                    -= docText
+                        .Value
+                        .Length;
 
+                return budget >= 0;
+            }
             case DocLine docLine:
+            {
                 if (docLine.Mode == LineMode.Hard)
                 {
                     return false;
                 }
+
                 if (docLine.Mode == LineMode.Soft)
                 {
                     budget -= 1;
                 }
-                return budget >= 0;
 
+                return budget >= 0;
+            }
             case DocConcat docConcat:
+            {
                 foreach (var item in docConcat.Items)
                 {
-                    if (!MeasureFlat(item, ref budget))
+                    if (!MeasureFlat(
+                        item,
+                        ref budget))
                     {
                         return false;
                     }
                 }
+
                 return true;
-
+            }
             case DocIndent docIndent:
-                return MeasureFlat(docIndent.Inner, ref budget);
-
+            {
+                return MeasureFlat(
+                    docIndent
+                        .Inner,
+                    ref budget);
+            }
             case DocOutdent docOutdent:
-                return MeasureFlat(docOutdent.Inner, ref budget);
-
+            {
+                return MeasureFlat(
+                    docOutdent
+                        .Inner,
+                    ref budget);
+            }
             case DocIfBreak docIfBreak:
-                return MeasureFlat(docIfBreak.WhenFlat, ref budget);
-
+            {
+                return MeasureFlat(
+                    docIfBreak
+                        .WhenFlat,
+                    ref budget);
+            }
             case DocGroup docGroup:
+            {
                 return !docGroup.ShouldBreak && MeasureFlat(docGroup.Inner, ref budget);
-
+            }
             default:
-                throw new InvalidOperationException($"Unknown Doc node: {doc.GetType().Name}");
+            {
+                throw new InvalidOperationException(
+                    $"Unknown Doc node: {doc
+                        .GetType()
+                        .Name}");
+            }
         }
+    }
+
+    private static string CollapseBlanksAroundDirectives(
+        string source)
+    {
+        // The directive-emit path in CommentVisitor produces an extra `\n` on each side
+        // of a directive (because the leading DocLine at clamped-zero indent stacks on
+        // the previous DocLine at the current indent — once trailing whitespace is
+        // stripped that's a stray blank line). The structural round-trip check rejects
+        // any blank line that wasn't in the input, so collapse `\n\n#` → `\n#` and
+        // `#...\n\n` → `#...\n` directly. Task 23's full normalizer subsumes this.
+        if (!source
+            .Contains(
+                "\n\n"))
+        {
+            return source;
+        }
+
+        var lines
+            = source
+                .Split(
+                    '\n');
+
+        var output = new List<string>(
+            lines
+                .Length);
+
+        for (
+            var lineIndex = 0;
+            lineIndex < lines.Length;
+            lineIndex++)
+        {
+            var line = lines[lineIndex];
+
+            if (line.Length == 0
+                && lineIndex > 0
+                && lineIndex < lines.Length - 1)
+            {
+                var previousLine = lines[lineIndex - 1];
+
+                var nextLine = lines[lineIndex + 1];
+
+                if (StartsDirective(previousLine)
+                    || StartsDirective(nextLine))
+                {
+                    continue;
+                }
+            }
+
+            output
+                .Add(
+                    line);
+        }
+
+        return string.Join(
+            '\n',
+            output);
+    }
+
+    private static bool StartsDirective(
+        string line)
+        => line
+            .TrimStart()
+            .StartsWith(
+                '#');
+
+    private static string CollapseExcessBlankLines(
+        string source)
+    {
+        // Spec § 4.8 (Plan 2 / Task 22): max 1 consecutive blank line anywhere — so any
+        // run of 3+ consecutive '\n' collapses to 2. The full blank-line normalizer
+        // (Task 23) tunes this per the spec's other blank-line rules.
+        if (!source
+            .Contains(
+                "\n\n\n"))
+        {
+            return source;
+        }
+
+        var stringBuilder = new System.Text.StringBuilder(
+            source
+                .Length);
+
+        var consecutiveNewlines = 0;
+
+        foreach (var character in source)
+        {
+            if (character == '\n')
+            {
+                consecutiveNewlines++;
+
+                if (consecutiveNewlines <= 2)
+                {
+                    stringBuilder
+                        .Append(
+                            character);
+                }
+
+                continue;
+            }
+
+            consecutiveNewlines = 0;
+
+            stringBuilder
+                .Append(
+                    character);
+        }
+
+        return stringBuilder
+            .ToString();
+    }
+
+    private static string PostProcess(
+        string source)
+        => CollapseBlanksAroundDirectives(CollapseExcessBlankLines(StripTrailingSpacesPerLine(source)));
+
+    private static string StripTrailingSpacesPerLine(
+        string source)
+    {
+        // Spec § 4.6 (Plan 2 / Task 21): every emitted line has no trailing spaces.
+        // The renderer's hard-line emit path indents the NEXT line, which can leave
+        // dangling spaces on a blank line; this pass trims them in a single sweep.
+        if (source.IndexOf(' ') < 0)
+        {
+            return source;
+        }
+
+        var lines
+            = source
+                .Split(
+                    '\n');
+
+        for (
+            var lineIndex = 0;
+            lineIndex < lines.Length;
+            lineIndex++)
+        {
+            lines[lineIndex]
+                = lines[lineIndex]
+                    .TrimEnd(
+                        ' ');
+        }
+
+        return string.Join(
+            '\n',
+            lines);
     }
 }

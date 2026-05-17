@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
@@ -27,96 +27,147 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// input expression.
 /// </para>
 /// </remarks>
-public sealed class NullCheckToPatternRewriter : CSharpSyntaxRewriter
+public sealed class NullCheckToPatternRewriter
+    : CSharpSyntaxRewriter
 {
     private readonly SemanticModel _model;
 
-    public NullCheckToPatternRewriter(SemanticModel model)
+    public NullCheckToPatternRewriter(
+        SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(
+            model);
+
         _model = model;
     }
 
-    public override SyntaxNode? VisitBinaryExpression(BinaryExpressionSyntax node)
+    private static IsPatternExpressionSyntax BuildNullPattern(
+        BinaryExpressionSyntax binaryExpression)
     {
-        BinaryExpressionSyntax binaryExpression = (BinaryExpressionSyntax)base.VisitBinaryExpression(node)!;
+        var expressionSyntax
+            = IsNullLiteral(
+                binaryExpression
+                    .Left)
+                ? binaryExpression
+                    .Right
+                : binaryExpression
+                    .Left;
 
-        if (!IsRewritableNullComparison(node))
-        {
-            return binaryExpression;
-        }
+        var patternSyntax = BuildPattern(
+            negated: binaryExpression
+                .IsKind(
+                    SyntaxKind.NotEqualsExpression));
 
-        return BuildNullPattern(binaryExpression);
+        var syntaxToken
+            = Token(
+                SyntaxKind.IsKeyword)
+                .WithLeadingTrivia(
+                    Space)
+                .WithTrailingTrivia(
+                    Space);
+
+        return IsPatternExpression(
+            expressionSyntax
+                .WithoutTrivia(),
+            syntaxToken,
+            patternSyntax)
+            .WithLeadingTrivia(
+                binaryExpression
+                .GetLeadingTrivia())
+            .WithTrailingTrivia(
+                binaryExpression
+                .GetTrailingTrivia());
     }
 
-    private bool IsRewritableNullComparison(BinaryExpressionSyntax binaryExpression)
+    private static bool IsNullLiteral(
+        ExpressionSyntax expression)
+        => expression
+            .IsKind(
+                SyntaxKind.NullLiteralExpression);
+
+    private static PatternSyntax BuildPattern(
+        bool negated)
     {
-        if (!IsEqualityComparison(binaryExpression))
+        var constantPatternSyntax = ConstantPattern(
+            LiteralExpression(
+                SyntaxKind.NullLiteralExpression));
+
+        if (!negated)
+        {
+            return constantPatternSyntax;
+        }
+
+        return UnaryPattern(
+            Token(
+                SyntaxKind.NotKeyword)
+                .WithTrailingTrivia(
+                    Space),
+            constantPatternSyntax);
+    }
+
+    private static bool HasNullOperand(
+        BinaryExpressionSyntax binaryExpression)
+        => IsNullLiteral(binaryExpression.Left) || IsNullLiteral(binaryExpression.Right);
+
+    private static bool IsEqualityComparison(
+        BinaryExpressionSyntax binaryExpression)
+        => binaryExpression.IsKind(SyntaxKind.EqualsExpression) || binaryExpression.IsKind(SyntaxKind.NotEqualsExpression);
+
+    private bool IsRewritableNullComparison(
+        BinaryExpressionSyntax binaryExpression)
+    {
+        if (!IsEqualityComparison(
+            binaryExpression))
         {
             return false;
         }
 
-        if (!HasNullOperand(binaryExpression))
+        if (!HasNullOperand(
+            binaryExpression))
         {
             return false;
         }
 
-        return ResolvesToBuiltinOperator(binaryExpression);
+        return ResolvesToBuiltinOperator(
+            binaryExpression);
     }
 
-    private static bool IsEqualityComparison(BinaryExpressionSyntax binaryExpression) =>
-        binaryExpression.IsKind(SyntaxKind.EqualsExpression) ||
-        binaryExpression.IsKind(SyntaxKind.NotEqualsExpression);
-
-    private static bool HasNullOperand(BinaryExpressionSyntax binaryExpression) =>
-        IsNullLiteral(binaryExpression.Left) || IsNullLiteral(binaryExpression.Right);
-
-    private static bool IsNullLiteral(ExpressionSyntax expression) =>
-        expression.IsKind(SyntaxKind.NullLiteralExpression);
-
-    private bool ResolvesToBuiltinOperator(BinaryExpressionSyntax binaryExpression)
+    private bool ResolvesToBuiltinOperator(
+        BinaryExpressionSyntax binaryExpression)
     {
-        ISymbol? symbol = _model.GetSymbolInfo(binaryExpression).Symbol;
+        var iSymbol
+            = _model
+                .GetSymbolInfo(
+                    binaryExpression)
+                .Symbol;
 
         // No symbol: reference-equality on a type with no user-defined operator —
         // the built-in comparison, which `is null` matches exactly.
-        if (symbol is null)
+        if (iSymbol is null)
         {
             return true;
         }
 
-        return symbol is IMethodSymbol { MethodKind: MethodKind.BuiltinOperator };
-    }
-
-    private static IsPatternExpressionSyntax BuildNullPattern(BinaryExpressionSyntax binaryExpression)
-    {
-        ExpressionSyntax operand = IsNullLiteral(binaryExpression.Left)
-            ? binaryExpression.Right
-            : binaryExpression.Left;
-
-        PatternSyntax pattern = BuildPattern(negated: binaryExpression.IsKind(SyntaxKind.NotEqualsExpression));
-
-        SyntaxToken isKeyword = Token(SyntaxKind.IsKeyword)
-            .WithLeadingTrivia(Space)
-            .WithTrailingTrivia(Space);
-
-        return IsPatternExpression(operand.WithoutTrivia(), isKeyword, pattern)
-            .WithLeadingTrivia(binaryExpression.GetLeadingTrivia())
-            .WithTrailingTrivia(binaryExpression.GetTrailingTrivia());
-    }
-
-    private static PatternSyntax BuildPattern(bool negated)
-    {
-        ConstantPatternSyntax nullPattern = ConstantPattern(
-            LiteralExpression(SyntaxKind.NullLiteralExpression));
-
-        if (!negated)
+        return iSymbol is IMethodSymbol
         {
-            return nullPattern;
+            MethodKind: MethodKind.BuiltinOperator
+        };
+    }
+
+    public override SyntaxNode? VisitBinaryExpression(
+        BinaryExpressionSyntax node)
+    {
+        var binaryExpressionSyntax = (BinaryExpressionSyntax)base
+            .VisitBinaryExpression(
+                node)!;
+
+        if (!IsRewritableNullComparison(
+            node))
+        {
+            return binaryExpressionSyntax;
         }
 
-        return UnaryPattern(
-            Token(SyntaxKind.NotKeyword).WithTrailingTrivia(Space),
-            nullPattern);
+        return BuildNullPattern(
+            binaryExpressionSyntax);
     }
 }

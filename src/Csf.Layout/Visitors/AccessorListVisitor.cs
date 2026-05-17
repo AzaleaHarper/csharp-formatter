@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -22,110 +22,175 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class AccessorListVisitor
 {
-    public static Doc Build(AccessorListSyntax accessorList)
+    public static Doc Build(
+        AccessorListSyntax accessorList)
     {
         if (IsInlineableAutoPropertyList(accessorList))
         {
-            return BuildAutoInline(accessorList);
+            return BuildAutoInline(
+                accessorList);
         }
-        return BuildMultiLine(accessorList);
+
+        return BuildMultiLine(
+            accessorList);
     }
 
-    private static string AccessorPrefix(AccessorDeclarationSyntax accessor)
-    {
-        // Modifiers (e.g. `private`) preserved in author order; Plan 3 / Task 20 normalizes.
-        var modifiers = accessor.Modifiers.Count == 0
-            ? ""
-            : string.Join(" ", accessor.Modifiers.Select(m => m.ValueText)) + " ";
-        return $"{modifiers}{accessor.Keyword.ValueText}";
-    }
+    private static bool IsInlineableAutoPropertyList(
+        AccessorListSyntax accessorList)
+        // An auto-property `{ get; set; }` stays inline ONLY when no accessor carries
+        // an attribute — an accessor attribute renders on its own line above the
+        // keyword (rule 5), which the inline form cannot express.
+        => accessorList.Accessors.All(IsAutoAccessor) && accessorList.Accessors.All(a => a.AttributeLists.Count == 0);
 
-    private static DocConcat BuildAccessor(AccessorDeclarationSyntax accessor)
-    {
-        var prefix = AccessorPrefix(accessor);
-        if (HasExpressionBody(accessor))
-        {
-            return BuildExpressionBodiedAccessor(accessor, prefix);
-        }
-        if (IsAutoAccessor(accessor))
-        {
-            return BuildAutoAccessor(prefix);
-        }
-        return BuildBlockBodiedAccessor(accessor, prefix);
-    }
-
-    private static DocConcat BuildAccessorList(SyntaxList<AccessorDeclarationSyntax> accessors)
-    {
-        var docList = new List<Doc>(accessors.Count * 3);
-        foreach (var accessor in accessors)
-        {
-            docList.Add(new DocLine(LineMode.Hard));
-            // Plan 4 Task 24e rule 5: an accessor-level attribute renders on the
-            // line ABOVE the keyword. AttributeVisitor.Build emits each attribute
-            // followed by a hard line, so the keyword lands on the next line.
-            docList.Add(AttributeVisitor.Build(accessor.AttributeLists));
-            docList.Add(BuildAccessor(accessor));
-        }
-        return new DocConcat(docList);
-    }
-
-    private static DocConcat BuildAutoAccessor(string prefix)
-        // `prefix;` on its own line. Reachable only in the multi-line branch when one
-        // accessor has a body and another is bare (e.g. `{ get => 0; set; }`).
-        => new DocConcat([new DocText($"{prefix};")]);
-
-    private static DocText BuildAutoInline(AccessorListSyntax accessorList)
+    private static DocText BuildAutoInline(
+        AccessorListSyntax accessorList)
     {
         // Auto-property: each accessor is (modifiers +) keyword + semicolon. Render
         // inline as ` { get; private set; }` beside the header.
-        var fragments = accessorList.Accessors
-            .Select(a => $"{AccessorPrefix(a)};")
-            .ToList();
-        return new DocText($" {{ {string.Join(" ", fragments)} }}");
+        var fragments
+            = accessorList
+                .Accessors
+                .Select(a => $"{AccessorPrefix(a)};")
+                .ToList();
+
+        return new DocText(
+            $" {{ {string.Join(
+                " ",
+                fragments)} }}");
     }
 
-    private static DocConcat BuildBlockBodiedAccessor(AccessorDeclarationSyntax accessor, string prefix)
+    private static DocConcat BuildMultiLine(
+        AccessorListSyntax accessorList)
+        // Allman braces around the accessor list, each accessor indented +1 from the
+        // property header's indent.
+        => new DocConcat(
+            [
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "{"),
+                new DocIndent(
+                    1,
+                    BuildAccessorList(
+                        accessorList
+                            .Accessors)),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "}"),]);
+
+    private static DocConcat BuildAccessorList(
+        SyntaxList<AccessorDeclarationSyntax> accessors)
+    {
+        var docList = new List<Doc>(
+            accessors.Count * 3);
+
+        foreach (var accessor in accessors)
+        {
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            // Plan 4 Task 24e rule 5: an accessor-level attribute renders on the
+            // line ABOVE the keyword. AttributeVisitor.Build emits each attribute
+            // followed by a hard line, so the keyword lands on the next line.
+            docList
+                .Add(
+                    AttributeVisitor.Build(
+                    accessor
+                        .AttributeLists));
+
+            docList
+                .Add(
+                    BuildAccessor(
+                    accessor));
+        }
+
+        return new DocConcat(
+            docList);
+    }
+
+    private static DocConcat BuildAccessor(
+        AccessorDeclarationSyntax accessor)
+    {
+        var prefix = AccessorPrefix(
+            accessor);
+
+        if (HasExpressionBody(accessor))
+        {
+            return BuildExpressionBodiedAccessor(
+                accessor,
+                prefix);
+        }
+
+        if (IsAutoAccessor(accessor))
+        {
+            return BuildAutoAccessor(
+                prefix);
+        }
+
+        return BuildBlockBodiedAccessor(
+            accessor,
+            prefix);
+    }
+
+    private static string AccessorPrefix(
+        AccessorDeclarationSyntax accessor)
+    {
+        // Modifiers (e.g. `private`) preserved in author order; Plan 3 / Task 20 normalizes.
+        var modifiers
+            = accessor.Modifiers.Count == 0
+                ? ""
+                : string.Join(" ", accessor.Modifiers.Select(m => m.ValueText)) + """ """;
+
+        return $"{modifiers}{accessor
+            .Keyword
+            .ValueText}";
+    }
+
+    private static bool HasExpressionBody(
+        AccessorDeclarationSyntax accessor)
+        => accessor.ExpressionBody is not null;
+
+    private static DocConcat BuildExpressionBodiedAccessor(
+        AccessorDeclarationSyntax accessor,
+        string prefix)
+    {
+        return new DocConcat(
+            [
+                new DocText(
+                    prefix),
+                ExpressionBodyDoc.IndentedArrowLine(
+                    accessor
+                        .ExpressionBody!),]);
+    }
+
+    private static bool IsAutoAccessor(
+        AccessorDeclarationSyntax accessor)
+        => accessor.Body is null && accessor.ExpressionBody is null;
+
+    private static DocConcat BuildAutoAccessor(
+        string prefix)
+        // `prefix;` on its own line. Reachable only in the multi-line branch when one
+        // accessor has a body and another is bare (e.g. `{ get => 0; set; }`).
+        => new DocConcat(
+            [
+                new DocText(
+                    $"{prefix};")]);
+
+    private static DocConcat BuildBlockBodiedAccessor(
+        AccessorDeclarationSyntax accessor,
+        string prefix)
         // `prefix\n{\n[stmts]\n}` — Allman block body via BlockVisitor. Empty body
         // collapses to `\n{\n}`; populated bodies render their statements at +1
         // relative to the accessor's brace level. Indent comes from the enclosing
         // DocIndent in BuildMultiLine.
         => new DocConcat(
             [
-                new DocText(prefix),
-                BlockVisitor.Build(accessor.Body!),
-            ]);
-
-    private static DocConcat BuildExpressionBodiedAccessor(AccessorDeclarationSyntax accessor, string prefix)
-    {
-        return new DocConcat(
-            [
-                new DocText(prefix),
-                ExpressionBodyDoc.IndentedArrowLine(accessor.ExpressionBody!),
-            ]);
-    }
-
-    private static DocConcat BuildMultiLine(AccessorListSyntax accessorList)
-        // Allman braces around the accessor list, each accessor indented +1 from the
-        // property header's indent.
-        => new DocConcat(
-            [
-                new DocLine(LineMode.Hard),
-                new DocText("{"),
-                new DocIndent(1, BuildAccessorList(accessorList.Accessors)),
-                new DocLine(LineMode.Hard),
-                new DocText("}"),
-            ]);
-
-    private static bool HasExpressionBody(AccessorDeclarationSyntax accessor)
-        => accessor.ExpressionBody is not null;
-
-    private static bool IsAutoAccessor(AccessorDeclarationSyntax accessor)
-        => accessor.Body is null && accessor.ExpressionBody is null;
-
-    private static bool IsInlineableAutoPropertyList(AccessorListSyntax accessorList)
-        // An auto-property `{ get; set; }` stays inline ONLY when no accessor carries
-        // an attribute — an accessor attribute renders on its own line above the
-        // keyword (rule 5), which the inline form cannot express.
-        => accessorList.Accessors.All(IsAutoAccessor)
-            && accessorList.Accessors.All(a => a.AttributeLists.Count == 0);
+                new DocText(
+                    prefix),
+                BlockVisitor.Build(
+                    accessor
+                        .Body!),]);
 }

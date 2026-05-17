@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -21,21 +21,72 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class LocalDeclarationVisitor
 {
-    public static Doc Build(LocalDeclarationStatementSyntax local)
+    public static Doc Build(
+        LocalDeclarationStatementSyntax local)
     {
-        if (TryBuildSingleInitializerDoc(local) is { } singleInitializerDoc)
+        if (TryBuildSingleInitializerDoc(
+                local) is { } singleInitializerDoc)
         {
             return singleInitializerDoc;
         }
+
         // Multi-declarator or no-initializer fallback — preserve canonical
         // spacing via NormalizeWhitespace; layout for these forms is uncommon
         // and spec-quiet. Strip trivia first so leading-line comments (which
         // BlockVisitor already emitted) don't leak into the rendered statement.
-        var declarationText = local.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        return new DocText(declarationText);
+        var declarationText
+            = local
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim();
+
+        return new DocText(
+            declarationText);
     }
 
-    private static string HeaderText(LocalDeclarationStatementSyntax local, VariableDeclaratorSyntax declarator)
+    private static DocConcat? TryBuildSingleInitializerDoc(
+        LocalDeclarationStatementSyntax local)
+    {
+        if (local.Declaration.Variables.Count != 1)
+        {
+            return null;
+        }
+
+        var variableDeclaratorSyntax = local
+            .Declaration
+            .Variables[0];
+
+        if (variableDeclaratorSyntax.Initializer is null
+            || variableDeclaratorSyntax.ArgumentList is not null)
+        {
+            return null;
+        }
+
+        // Plan 4 / Task 24c: a local declaration with an initializer wraps the `=`
+        // onto its own indented continuation line — EXCEPT a lambda initializer
+        // (Plan 4 Task 24f gap 5), which keeps `name = params =>` on one line and
+        // lets the lambda's own layout wrap any chain body below.
+        var doc = EqualsClauseDoc.BuildClause(
+            "=",
+            new DocText(
+                HeaderText(
+                    variableDeclaratorSyntax,
+                    local)),
+            variableDeclaratorSyntax
+                .Initializer
+                .Value);
+
+        return new DocConcat(
+            [
+                doc,
+                new DocText(
+                    ";"),]);
+    }
+
+    private static string HeaderText(
+        VariableDeclaratorSyntax declarator,
+        LocalDeclarationStatementSyntax local)
     {
         // We need everything to the LEFT of the initializer expression —
         // `[await ][using ][modifiers ]<Type> <name>` — canonically spaced.
@@ -44,39 +95,34 @@ internal static class LocalDeclarationVisitor
         // modifiers, generic types) without a one-off builder per component.
         // We then drop the trailing semicolon NormalizeWhitespace appends; the
         // caller glues the `=` clause on via EqualsClauseDoc.
-        var declaratorWithoutInitializer = SyntaxFactory.VariableDeclarator(declarator.Identifier);
-        var declarationWithoutInitializer = local.Declaration.WithVariables(
-            SyntaxFactory.SingletonSeparatedList(declaratorWithoutInitializer));
-        var localWithoutInitializer = local.WithDeclaration(declarationWithoutInitializer).WithoutTrivia();
-        var withoutInitializer = localWithoutInitializer.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        return withoutInitializer.EndsWith(';')
+        var variableDeclaratorSyntax = SyntaxFactory.VariableDeclarator(
+            declarator
+                .Identifier);
+
+        var variableDeclarationSyntax
+            = local
+                .Declaration
+                .WithVariables(
+                    SyntaxFactory.SingletonSeparatedList(
+                    variableDeclaratorSyntax));
+
+        var localDeclarationStatementSyntax
+            = local
+                .WithDeclaration(
+                    variableDeclarationSyntax)
+                .WithoutTrivia();
+
+        var withoutInitializer
+            = localDeclarationStatementSyntax
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim();
+
+        return withoutInitializer
+            .EndsWith(
+                ';')
             ? withoutInitializer[..^1]
             : withoutInitializer;
-    }
-
-    private static DocConcat? TryBuildSingleInitializerDoc(LocalDeclarationStatementSyntax local)
-    {
-        if (local.Declaration.Variables.Count != 1)
-        {
-            return null;
-        }
-        var declarator = local.Declaration.Variables[0];
-        if (declarator.Initializer is null || declarator.ArgumentList is not null)
-        {
-            return null;
-        }
-        // Plan 4 / Task 24c: a local declaration with an initializer wraps the `=`
-        // onto its own indented continuation line — EXCEPT a lambda initializer
-        // (Plan 4 Task 24f gap 5), which keeps `name = params =>` on one line and
-        // lets the lambda's own layout wrap any chain body below.
-        var equalsClause = EqualsClauseDoc.BuildClause(
-            new DocText(HeaderText(local, declarator)),
-            "=",
-            declarator.Initializer.Value);
-        return new DocConcat(
-            [
-                equalsClause,
-                new DocText(";"),
-            ]);
     }
 }

@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -23,23 +23,64 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class LambdaVisitor
 {
-    public static Doc Build(LambdaExpressionSyntax lambda)
+    public static Doc Build(
+        LambdaExpressionSyntax lambda)
     {
-        var headerText = HeaderText(lambda);
-        return BuildForBody(headerText, lambda);
+        var headerText = HeaderText(
+            lambda);
+
+        return BuildForBody(
+            headerText,
+            lambda);
     }
 
-    private static Doc BuildForBody(string headerText, LambdaExpressionSyntax lambda)
+    private static string HeaderText(
+        LambdaExpressionSyntax lambda)
     {
-        var body = lambda.Body;
-        if (body is BlockSyntax block)
+        // NormalizeWhitespace the whole lambda then slice at the FIRST `=>`
+        // — that's always our lambda's arrow (any nested lambda's arrows are
+        // farther right inside the body). Same kitchen-sink trick the
+        // using/loop visitors use for their headers, and it sidesteps having
+        // one ad-hoc builder per lambda kind (simple / parenthesized) and
+        // every optional component (modifiers / return type / param list).
+        var fullText
+            = lambda
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim();
+
+        var arrowIndex
+            = fullText
+                .IndexOf(
+                    "=>",
+                    StringComparison.Ordinal);
+
+        return fullText[..arrowIndex]
+            .TrimEnd();
+    }
+
+    private static Doc BuildForBody(
+        string headerText,
+        LambdaExpressionSyntax lambda)
+    {
+        var cSharpSyntaxNode
+            = lambda
+                .Body;
+
+        if (cSharpSyntaxNode is BlockSyntax block)
         {
-            return BuildBlockBodied(headerText, block);
+            return BuildBlockBodied(
+                block,
+                headerText);
         }
-        if (body is not ExpressionSyntax expression)
+
+        if (cSharpSyntaxNode is not ExpressionSyntax expression)
         {
             throw new NotImplementedException(
-                $"lambda body kind {body.GetType().Name} is not supported");
+                $"lambda body kind {cSharpSyntaxNode
+                    .GetType()
+                    .Name} is not supported");
         }
 
         // Plan 4 Task 24h: a lambda renders fully inline unless its body wraps under the
@@ -49,26 +90,18 @@ internal static class LambdaVisitor
         // lambda wrap.
         if (ExpressionWrapping.Wraps(expression))
         {
-            return BuildExpressionBodied(headerText, expression);
+            return BuildExpressionBodied(
+                expression,
+                headerText);
         }
-        return BuildInline(lambda);
+
+        return BuildInline(
+            lambda);
     }
 
-    /// <summary>
-    /// True when <paramref name="lambda"/> renders fully on a single line — its body does
-    /// not wrap under the unified rule (<see cref="ExpressionWrapping.Wraps"/>) and is not
-    /// a block. Plan 4 Task 24f gap 6: an argument list whose only argument is such a
-    /// lambda stays inline rather than chopping.
-    /// </summary>
-    public static bool IsInlineLambda(LambdaExpressionSyntax lambda)
-        => !ExpressionWrapping.Wraps(lambda);
-
-    private static DocText BuildInline(LambdaExpressionSyntax lambda)
-        // The whole lambda on a single line. NormalizeWhitespace gives the canonical
-        // inline form (`x => x + 1`), suppressing rule 1's binary wrapping per rule 3.
-        => new DocText(lambda.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
-
-    private static DocConcat BuildBlockBodied(string headerText, BlockSyntax block)
+    private static DocConcat BuildBlockBodied(
+        BlockSyntax block,
+        string headerText)
         // `header =>` then BlockVisitor.Build emits `\n{\n…\n}`. The block's Allman
         // brace pair aligns under the `header =>` line — one indent level (+4) past
         // the lambda's start column — with the block body a further +4 inside. So a
@@ -76,35 +109,49 @@ internal static class LambdaVisitor
         // never hanging to the left of it.
         => new DocConcat(
             [
-                new DocText($"{headerText} =>"),
-                new DocIndent(1, BlockVisitor.Build(block)),
-            ]);
+                new DocText(
+                    $"{headerText} =>"),
+                new DocIndent(
+                    1,
+                    BlockVisitor.Build(
+                        block)),]);
 
-    private static DocConcat BuildExpressionBodied(string headerText, ExpressionSyntax expression)
+    private static DocConcat BuildExpressionBodied(
+        ExpressionSyntax expression,
+        string headerText)
         // `header =>\n    body` — hard line after `=>`, body indented +1 from
         // the lambda's start column. Spec § 4.10.
         => new DocConcat(
             [
-                new DocText($"{headerText} =>"),
+                new DocText(
+                    $"{headerText} =>"),
                 new DocIndent(
                     1,
                     new DocConcat(
                         [
-                            new DocLine(LineMode.Hard),
-                            ExpressionVisitor.Build(expression),
-                        ])),
-            ]);
+                            new DocLine(
+                                LineMode.Hard),
+                            ExpressionVisitor.Build(
+                                expression),])),]);
 
-    private static string HeaderText(LambdaExpressionSyntax lambda)
-    {
-        // NormalizeWhitespace the whole lambda then slice at the FIRST `=>`
-        // — that's always our lambda's arrow (any nested lambda's arrows are
-        // farther right inside the body). Same kitchen-sink trick the
-        // using/loop visitors use for their headers, and it sidesteps having
-        // one ad-hoc builder per lambda kind (simple / parenthesized) and
-        // every optional component (modifiers / return type / param list).
-        var fullText = lambda.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        var arrowIndex = fullText.IndexOf("=>", StringComparison.Ordinal);
-        return fullText[..arrowIndex].TrimEnd();
-    }
+    private static DocText BuildInline(
+        LambdaExpressionSyntax lambda)
+        // The whole lambda on a single line. NormalizeWhitespace gives the canonical
+        // inline form (`x => x + 1`), suppressing rule 1's binary wrapping per rule 3.
+        => new DocText(
+            lambda
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim());
+
+    /// <summary>
+    /// True when <paramref name="lambda"/> renders fully on a single line — its body does
+    /// not wrap under the unified rule (<see cref="ExpressionWrapping.Wraps"/>) and is not
+    /// a block. Plan 4 Task 24f gap 6: an argument list whose only argument is such a
+    /// lambda stays inline rather than chopping.
+    /// </summary>
+    public static bool IsInlineLambda(
+        LambdaExpressionSyntax lambda)
+        => !ExpressionWrapping.Wraps(lambda);
 }

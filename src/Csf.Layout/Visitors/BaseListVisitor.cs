@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -20,43 +20,81 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class BaseListVisitor
 {
-    public static Doc Build(BaseListSyntax? baseList)
+    public static Doc Build(
+        BaseListSyntax? baseList)
     {
-        if (baseList is null || baseList.Types.Count == 0)
+        if (baseList is null
+            || baseList.Types.Count == 0)
         {
             return DocEmpty.Instance;
         }
 
-        return new DocIndent(1, Body(baseList));
+        return new DocIndent(
+            1,
+            Body(
+                baseList));
     }
 
-    private static DocConcat Body(BaseListSyntax baseList)
+    private static DocConcat Body(
+        BaseListSyntax baseList)
     {
         // The `: First` part sits on the line opened by the leading hard break;
         // every continuation base hard-breaks at the same +4 indent as the `:` line
         // (supplied by the enclosing DocIndent in Build), aligned with the colon.
-        var types = baseList.Types;
-        var items = new List<Doc>(2 + (types.Count - 1) * 3)
+        var types
+            = baseList
+                .Types;
+
+        var items = new List<Doc>(
+            2 + (types.Count - 1) * 3)
         {
-            new DocLine(LineMode.Hard),
-            new DocText(": "),
-            new DocText(TypeText(types[0])),
+            new DocLine(
+                LineMode.Hard),
+            new DocText(
+                ": "),
+            new DocText(
+                TypeText(
+                    types[0])),
         };
-        for (var typeIndex = 1; typeIndex < types.Count; typeIndex++)
+
+        for (
+            var typeIndex = 1;
+            typeIndex < types.Count;
+            typeIndex++)
         {
-            items.Add(new DocText(","));
-            items.Add(new DocLine(LineMode.Hard));
-            items.Add(new DocText(TypeText(types[typeIndex])));
+            items
+                .Add(
+                    new DocText(
+                    ","));
+
+            items
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            items
+                .Add(
+                    new DocText(
+                    TypeText(
+                        types[typeIndex])));
         }
 
-        return new DocConcat(items);
+        return new DocConcat(
+            items);
     }
 
-    private static string TypeText(BaseTypeSyntax baseType)
+    private static string TypeText(
+        BaseTypeSyntax baseType)
         // BaseTypeSyntax wraps a TypeSyntax (plus optional primary-ctor args for
         // records); strip the wrapper so the central type renderer canonicalizes the
         // inner type uniformly.
         => baseType is SimpleBaseTypeSyntax simple
-            ? TypeReferenceVisitor.Render(simple.Type)
-            : baseType.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
+            ? TypeReferenceVisitor.Render(
+                simple
+                    .Type)
+            : baseType
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim();
 }

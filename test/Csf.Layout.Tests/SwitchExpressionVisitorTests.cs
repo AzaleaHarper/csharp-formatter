@@ -1,4 +1,4 @@
-using Csf.Layout.Visitors;
+﻿using Csf.Layout.Visitors;
 using Csf.Render;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -24,25 +24,41 @@ public class SwitchExpressionVisitorTests
         // last arm — this is the shape Plan 3 will produce.
         var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
             "x switch { 1 => 10, _ => 0, }");
+
         Assert.Equal(
             "x switch\n{\n    1 => 10,\n    _ => 0,\n}",
-            _renderer.Render(SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                    switchExpressionSyntax)));
     }
 
     [Fact]
     public void Empty_Switch_Expression_Renders_Empty_Brace_Block()
     {
-        var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression("x switch { }");
-        Assert.Equal("x switch\n{\n}", _renderer.Render(SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+        var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+            """x switch { }""");
+
+        Assert.Equal(
+            "x switch\n{\n}",
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                    switchExpressionSyntax)));
     }
 
     [Fact]
     public void Single_Arm_With_Simple_Result_Renders_Inline()
     {
-        var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression("x switch { 1 => 2 }");
+        var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+            """x switch { 1 => 2 }""");
+
         Assert.Equal(
             "x switch\n{\n    1 => 2\n}",
-            _renderer.Render(SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                    switchExpressionSyntax)));
     }
 
     [Fact]
@@ -50,9 +66,13 @@ public class SwitchExpressionVisitorTests
     {
         var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
             "x switch { 1 => 10, 2 => 20, _ => 0 }");
+
         Assert.Equal(
             "x switch\n{\n    1 => 10,\n    2 => 20,\n    _ => 0\n}",
-            _renderer.Render(SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                    switchExpressionSyntax)));
     }
 
     [Fact]
@@ -60,9 +80,13 @@ public class SwitchExpressionVisitorTests
     {
         var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
             "x switch { _ => throw new InvalidOperationException() }");
+
         Assert.Equal(
             "x switch\n{\n    _ => throw new InvalidOperationException()\n}",
-            _renderer.Render(SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                    switchExpressionSyntax)));
     }
 
     [Fact]
@@ -72,8 +96,12 @@ public class SwitchExpressionVisitorTests
         // expression wraps below.
         var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
             "x switch { > 0 when y > 0 => 1, _ => 0 }");
+
         Assert.Equal(
             "x switch\n{\n    > 0 when y > 0 => 1,\n    _ => 0\n}",
-            _renderer.Render(SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                    switchExpressionSyntax)));
     }
 }

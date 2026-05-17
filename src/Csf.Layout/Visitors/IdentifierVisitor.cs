@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -16,6 +16,10 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class IdentifierVisitor
 {
-    public static Doc Build(IdentifierNameSyntax identifier)
-        => new DocText(identifier.Identifier.Text);
+    public static Doc Build(
+        IdentifierNameSyntax identifier)
+        => new DocText(
+            identifier
+                .Identifier
+                .Text);
 }

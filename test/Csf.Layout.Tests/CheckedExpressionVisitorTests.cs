@@ -1,4 +1,4 @@
-using Csf.Layout.Visitors;
+﻿using Csf.Layout.Visitors;
 using Csf.Render;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -17,14 +17,28 @@ public class CheckedExpressionVisitorTests
     [Fact]
     public void Checked_Wraps_Expression_Without_Spaces_Inside_Parens()
     {
-        var checkedExpressionSyntax = (CheckedExpressionSyntax)SyntaxFactory.ParseExpression("checked(a + b)");
-        Assert.Equal("checked(a + b)", _renderer.Render(CheckedExpressionVisitor.Build(checkedExpressionSyntax)));
+        var checkedExpressionSyntax = (CheckedExpressionSyntax)SyntaxFactory.ParseExpression(
+            """checked(a + b)""");
+
+        Assert.Equal(
+            "checked(a + b)",
+            _renderer
+                .Render(
+                    CheckedExpressionVisitor.Build(
+                    checkedExpressionSyntax)));
     }
 
     [Fact]
     public void Unchecked_Wraps_Expression_Without_Spaces_Inside_Parens()
     {
-        var checkedExpressionSyntax = (CheckedExpressionSyntax)SyntaxFactory.ParseExpression("unchecked(a * b)");
-        Assert.Equal("unchecked(a * b)", _renderer.Render(CheckedExpressionVisitor.Build(checkedExpressionSyntax)));
+        var checkedExpressionSyntax = (CheckedExpressionSyntax)SyntaxFactory.ParseExpression(
+            """unchecked(a * b)""");
+
+        Assert.Equal(
+            "unchecked(a * b)",
+            _renderer
+                .Render(
+                    CheckedExpressionVisitor.Build(
+                    checkedExpressionSyntax)));
     }
 }

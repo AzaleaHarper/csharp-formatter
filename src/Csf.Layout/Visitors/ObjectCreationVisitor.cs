@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -25,40 +25,74 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ObjectCreationVisitor
 {
-    public static Doc Build(BaseObjectCreationExpressionSyntax creation)
+    public static Doc Build(
+        BaseObjectCreationExpressionSyntax creation)
     {
-        var docList = new List<Doc>(3) { new DocText(HeaderText(creation)) };
-        AppendArgumentList(docList, creation.ArgumentList);
-        AppendInitializer(docList, creation.Initializer);
-        return new DocConcat(docList);
+        var docList = new List<Doc>(
+            3)
+        {
+            new DocText(
+                HeaderText(
+                    creation))
+        };
+
+        AppendArgumentList(
+            creation
+                .ArgumentList,
+            docList);
+
+        AppendInitializer(
+            docList,
+            creation
+                .Initializer);
+
+        return new DocConcat(
+            docList);
     }
 
-    private static void AppendArgumentList(List<Doc> docList, ArgumentListSyntax? argumentList)
+    private static string HeaderText(
+        BaseObjectCreationExpressionSyntax creation)
+        => creation switch
+        {
+            // `new Type` for explicit, `new` for implicit (the `(args)` is the
+            // argument list, never glued to the keyword).
+            ImplicitObjectCreationExpressionSyntax => "new",
+            ObjectCreationExpressionSyntax explicitCreation => $"new {explicitCreation
+                .Type
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim()}",
+            _ => throw new NotImplementedException($"object creation kind {creation.GetType().Name} is not supported"),
+        };
+
+    private static void AppendArgumentList(
+        ArgumentListSyntax? argumentList,
+        List<Doc> docList)
     {
         if (argumentList is null)
         {
             return;
         }
-        docList.Add(ArgumentListVisitor.Build(argumentList));
+
+        docList
+            .Add(
+                ArgumentListVisitor.Build(
+                argumentList));
     }
 
-    private static void AppendInitializer(List<Doc> docList, InitializerExpressionSyntax? initializer)
+    private static void AppendInitializer(
+        List<Doc> docList,
+        InitializerExpressionSyntax? initializer)
     {
         if (initializer is null)
         {
             return;
         }
-        docList.Add(InitializerVisitor.Build(initializer));
-    }
 
-    private static string HeaderText(BaseObjectCreationExpressionSyntax creation) => creation switch
-    {
-        // `new Type` for explicit, `new` for implicit (the `(args)` is the
-        // argument list, never glued to the keyword).
-        ImplicitObjectCreationExpressionSyntax => "new",
-        ObjectCreationExpressionSyntax explicitCreation =>
-            $"new {explicitCreation.Type.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()}",
-        _ => throw new NotImplementedException(
-            $"object creation kind {creation.GetType().Name} is not supported"),
-    };
+        docList
+            .Add(
+                InitializerVisitor.Build(
+                initializer));
+    }
 }

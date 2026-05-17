@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -36,88 +36,150 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class SwitchStatementVisitor
 {
-    public static Doc Build(SwitchStatementSyntax @switch)
+    public static Doc Build(
+        SwitchStatementSyntax @switch)
         => new DocConcat(
             [
-                new DocText($"switch ({HeaderExpressionText(@switch.Expression)})"),
-                BuildBody(@switch.Sections),
-            ]);
+                new DocText(
+                    $"switch ({HeaderExpressionText(
+                        @switch
+                            .Expression)})"),
+                BuildBody(
+                    @switch
+                        .Sections),]);
 
-    private static DocConcat BuildBody(SyntaxList<SwitchSectionSyntax> sections)
+    private static string HeaderExpressionText(
+        ExpressionSyntax expression)
+        => expression
+            .WithoutTrivia()
+            .NormalizeWhitespace()
+            .ToFullString()
+            .Trim();
+
+    private static DocConcat BuildBody(
+        SyntaxList<SwitchSectionSyntax> sections)
     {
         if (sections.Count == 0)
         {
             return BuildEmptyBody();
         }
-        return BuildPopulatedBody(sections);
+
+        return BuildPopulatedBody(
+            sections);
     }
 
     private static DocConcat BuildEmptyBody()
         // `\n{\n}` — Allman empty switch body.
         => new DocConcat(
             [
-                new DocLine(LineMode.Hard),
-                new DocText("{"),
-                new DocLine(LineMode.Hard),
-                new DocText("}"),
-            ]);
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "{"),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "}"),]);
 
-    private static DocConcat BuildPopulatedBody(SyntaxList<SwitchSectionSyntax> sections)
+    private static DocConcat BuildPopulatedBody(
+        SyntaxList<SwitchSectionSyntax> sections)
         => new DocConcat(
             [
-                new DocLine(LineMode.Hard),
-                new DocText("{"),
-                new DocIndent(1, BuildSectionList(sections)),
-                new DocLine(LineMode.Hard),
-                new DocText("}"),
-            ]);
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "{"),
+                new DocIndent(
+                    1,
+                    BuildSectionList(
+                        sections)),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "}"),]);
 
-    private static DocConcat BuildSection(SwitchSectionSyntax section)
+    private static DocConcat BuildSectionList(
+        SyntaxList<SwitchSectionSyntax> sections)
     {
-        // Each label on its own line, then the (single, required) braced body.
-        var docList = new List<Doc>(section.Labels.Count + 1);
-        foreach (var label in section.Labels)
+        var docList = new List<Doc>(
+            sections
+                .Count);
+
+        foreach (var section in sections)
         {
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(new DocText(LabelText(label)));
+            docList
+                .Add(
+                    BuildSection(
+                    section));
         }
-        docList.Add(BuildSectionBody(section));
-        return new DocConcat(docList);
+
+        return new DocConcat(
+            docList);
     }
 
-    private static Doc BuildSectionBody(SwitchSectionSyntax section)
+    private static DocConcat BuildSection(
+        SwitchSectionSyntax section)
+    {
+        // Each label on its own line, then the (single, required) braced body.
+        var docList = new List<Doc>(
+            section.Labels.Count + 1);
+
+        foreach (var label in section.Labels)
+        {
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            docList
+                .Add(
+                    new DocText(
+                    LabelText(
+                        label)));
+        }
+
+        docList
+            .Add(
+                BuildSectionBody(
+                section));
+
+        return new DocConcat(
+            docList);
+    }
+
+    private static string LabelText(
+        SwitchLabelSyntax label)
+        // `case 1:`, `default:`, `case int n when …:` — NormalizeWhitespace
+        // canonicalizes spacing inside the label and includes the trailing `:`.
+        => label
+            .WithoutTrivia()
+            .NormalizeWhitespace()
+            .ToFullString()
+            .Trim();
+
+    private static Doc BuildSectionBody(
+        SwitchSectionSyntax section)
     {
         // Spec § 4.3 requires braces around the case body, and CaseBodyBraceRewriter
         // wraps bare bodies into a single BlockSyntax upstream.
         if (IsBracedBody(section))
         {
-            return BlockVisitor.Build((BlockSyntax)section.Statements[0]);
+            return BlockVisitor.Build(
+                (BlockSyntax)section
+                    .Statements[0]);
         }
+
         // DOCUMENTED EXCEPTION to § 4.3: a switch whose sections share locals across
         // the section boundary cannot be brace-wrapped without breaking name
         // resolution (CS0103), so CaseBodyBraceRewriter deliberately leaves it bare.
         // Render the bare statement list directly, indented +1 under the label.
-        return BlockVisitor.BuildBareStatementList(section.Statements);
+        return BlockVisitor.BuildBareStatementList(
+            section
+                .Statements);
     }
 
-    private static DocConcat BuildSectionList(SyntaxList<SwitchSectionSyntax> sections)
-    {
-        var docList = new List<Doc>(sections.Count);
-        foreach (var section in sections)
-        {
-            docList.Add(BuildSection(section));
-        }
-        return new DocConcat(docList);
-    }
-
-    private static string HeaderExpressionText(ExpressionSyntax expression)
-        => expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-
-    private static bool IsBracedBody(SwitchSectionSyntax section)
-        => section.Statements.Count == 1 && section.Statements[0] is BlockSyntax;
-
-    private static string LabelText(SwitchLabelSyntax label)
-        // `case 1:`, `default:`, `case int n when …:` — NormalizeWhitespace
-        // canonicalizes spacing inside the label and includes the trailing `:`.
-        => label.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
+    private static bool IsBracedBody(
+        SwitchSectionSyntax section)
+        => section.Statements.Count == 1
+            && section.Statements[0] is BlockSyntax;
 }

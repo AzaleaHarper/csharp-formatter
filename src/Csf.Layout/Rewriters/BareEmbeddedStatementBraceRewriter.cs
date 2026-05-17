@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -29,64 +29,151 @@ namespace Csf.Layout.Rewriters;
 /// </list>
 /// </para>
 /// </summary>
-public sealed class BareEmbeddedStatementBraceRewriter : CSharpSyntaxRewriter
+public sealed class BareEmbeddedStatementBraceRewriter
+    : CSharpSyntaxRewriter
 {
-    public override SyntaxNode? VisitDoStatement(DoStatementSyntax node)
+    /// <summary>
+    /// Returns <paramref name="body"/> unchanged when it is already a block; otherwise
+    /// wraps it in a single-statement <see cref="BlockSyntax"/>.
+    /// </summary>
+    private static StatementSyntax Brace(
+        StatementSyntax body)
     {
-        node = (DoStatementSyntax)base.VisitDoStatement(node)!;
-        return node.WithStatement(Brace(node.Statement));
+        if (body is BlockSyntax)
+        {
+            return body;
+        }
+
+        return SyntaxFactory.Block(
+            SyntaxFactory.SingletonList(
+                body));
     }
 
-    public override SyntaxNode? VisitElseClause(ElseClauseSyntax node)
+    public override SyntaxNode? VisitDoStatement(
+        DoStatementSyntax node)
     {
-        node = (ElseClauseSyntax)base.VisitElseClause(node)!;
+        node = (DoStatementSyntax)base
+            .VisitDoStatement(
+                node)!;
+
+        return node
+            .WithStatement(
+                Brace(
+                node
+                    .Statement));
+    }
+
+    public override SyntaxNode? VisitElseClause(
+        ElseClauseSyntax node)
+    {
+        node = (ElseClauseSyntax)base
+            .VisitElseClause(
+                node)!;
+
         // `else if` — the embedded statement IS an if; leave the chain intact.
         if (node.Statement is IfStatementSyntax)
         {
             return node;
         }
-        return node.WithStatement(Brace(node.Statement));
+
+        return node
+            .WithStatement(
+                Brace(
+                node
+                    .Statement));
     }
 
-    public override SyntaxNode? VisitFixedStatement(FixedStatementSyntax node)
+    public override SyntaxNode? VisitFixedStatement(
+        FixedStatementSyntax node)
     {
-        node = (FixedStatementSyntax)base.VisitFixedStatement(node)!;
-        return node.WithStatement(Brace(node.Statement));
+        node = (FixedStatementSyntax)base
+            .VisitFixedStatement(
+                node)!;
+
+        return node
+            .WithStatement(
+                Brace(
+                node
+                    .Statement));
     }
 
-    public override SyntaxNode? VisitForEachStatement(ForEachStatementSyntax node)
+    public override SyntaxNode? VisitForEachStatement(
+        ForEachStatementSyntax node)
     {
-        node = (ForEachStatementSyntax)base.VisitForEachStatement(node)!;
-        return node.WithStatement(Brace(node.Statement));
+        node = (ForEachStatementSyntax)base
+            .VisitForEachStatement(
+                node)!;
+
+        return node
+            .WithStatement(
+                Brace(
+                node
+                    .Statement));
     }
 
-    public override SyntaxNode? VisitForEachVariableStatement(ForEachVariableStatementSyntax node)
+    public override SyntaxNode? VisitForEachVariableStatement(
+        ForEachVariableStatementSyntax node)
     {
-        node = (ForEachVariableStatementSyntax)base.VisitForEachVariableStatement(node)!;
-        return node.WithStatement(Brace(node.Statement));
+        node = (ForEachVariableStatementSyntax)base
+            .VisitForEachVariableStatement(
+                node)!;
+
+        return node
+            .WithStatement(
+                Brace(
+                node
+                    .Statement));
     }
 
-    public override SyntaxNode? VisitForStatement(ForStatementSyntax node)
+    public override SyntaxNode? VisitForStatement(
+        ForStatementSyntax node)
     {
-        node = (ForStatementSyntax)base.VisitForStatement(node)!;
-        return node.WithStatement(Brace(node.Statement));
+        node = (ForStatementSyntax)base
+            .VisitForStatement(
+                node)!;
+
+        return node
+            .WithStatement(
+                Brace(
+                node
+                    .Statement));
     }
 
-    public override SyntaxNode? VisitIfStatement(IfStatementSyntax node)
+    public override SyntaxNode? VisitIfStatement(
+        IfStatementSyntax node)
     {
-        node = (IfStatementSyntax)base.VisitIfStatement(node)!;
-        return node.WithStatement(Brace(node.Statement));
+        node = (IfStatementSyntax)base
+            .VisitIfStatement(
+                node)!;
+
+        return node
+            .WithStatement(
+                Brace(
+                node
+                    .Statement));
     }
 
-    public override SyntaxNode? VisitLockStatement(LockStatementSyntax node)
+    public override SyntaxNode? VisitLockStatement(
+        LockStatementSyntax node)
     {
-        node = (LockStatementSyntax)base.VisitLockStatement(node)!;
-        return node.WithStatement(Brace(node.Statement));
+        node = (LockStatementSyntax)base
+            .VisitLockStatement(
+                node)!;
+
+        return node
+            .WithStatement(
+                Brace(
+                node
+                    .Statement));
     }
 
-    public override SyntaxNode? VisitUsingStatement(UsingStatementSyntax node)
+    public override SyntaxNode? VisitUsingStatement(
+        UsingStatementSyntax node)
     {
-        node = (UsingStatementSyntax)base.VisitUsingStatement(node)!;
+        node = (UsingStatementSyntax)base
+            .VisitUsingStatement(
+                node)!;
+
         // A chained `using (a) using (b) ...` keeps its inner using as the body — the
         // recursion already visited that inner using, so a bare body at the chain's
         // end is wrapped without splitting the chain.
@@ -94,25 +181,25 @@ public sealed class BareEmbeddedStatementBraceRewriter : CSharpSyntaxRewriter
         {
             return node;
         }
-        return node.WithStatement(Brace(node.Statement));
+
+        return node
+            .WithStatement(
+                Brace(
+                node
+                    .Statement));
     }
 
-    public override SyntaxNode? VisitWhileStatement(WhileStatementSyntax node)
+    public override SyntaxNode? VisitWhileStatement(
+        WhileStatementSyntax node)
     {
-        node = (WhileStatementSyntax)base.VisitWhileStatement(node)!;
-        return node.WithStatement(Brace(node.Statement));
-    }
+        node = (WhileStatementSyntax)base
+            .VisitWhileStatement(
+                node)!;
 
-    /// <summary>
-    /// Returns <paramref name="body"/> unchanged when it is already a block; otherwise
-    /// wraps it in a single-statement <see cref="BlockSyntax"/>.
-    /// </summary>
-    private static StatementSyntax Brace(StatementSyntax body)
-    {
-        if (body is BlockSyntax)
-        {
-            return body;
-        }
-        return SyntaxFactory.Block(SyntaxFactory.SingletonList(body));
+        return node
+            .WithStatement(
+                Brace(
+                node
+                    .Statement));
     }
 }

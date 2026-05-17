@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters;
+﻿using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -9,107 +9,47 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class BareEmbeddedStatementBraceRewriterTests
 {
     [Fact]
-    public void Wraps_Bare_If_Body()
-    {
-        IfStatementSyntax @if = RewriteAndGet<IfStatementSyntax>(Method("if (b) G();"));
-        Assert.IsType<BlockSyntax>(@if.Statement);
-    }
-
-    [Fact]
-    public void Wraps_Bare_Else_Body_When_Not_If()
-    {
-        IfStatementSyntax @if = RewriteAndGet<IfStatementSyntax>(Method("if (b) { } else G();"));
-        Assert.NotNull(@if.Else);
-        Assert.IsType<BlockSyntax>(@if.Else!.Statement);
-    }
-
-    [Fact]
-    public void Leaves_Else_If_Chain_Intact()
-    {
-        // `else if` — the else's embedded statement IS an if; bracing it would break
-        // the idiom into `else { if }`.
-        SyntaxNode rewritten = Rewrite(Method("if (b) { } else if (c) { }"));
-        ElseClauseSyntax @else = rewritten.DescendantNodes().OfType<ElseClauseSyntax>().Single();
-        Assert.IsType<IfStatementSyntax>(@else.Statement);
-    }
-
-    [Fact]
-    public void Wraps_Bare_While_Body()
-    {
-        WhileStatementSyntax @while = RewriteAndGet<WhileStatementSyntax>(Method("while (b) G();"));
-        Assert.IsType<BlockSyntax>(@while.Statement);
-    }
-
-    [Fact]
-    public void Wraps_Bare_For_Body()
-    {
-        ForStatementSyntax @for = RewriteAndGet<ForStatementSyntax>(Method("for (var i = 0; i < 1; i++) G();"));
-        Assert.IsType<BlockSyntax>(@for.Statement);
-    }
-
-    [Fact]
-    public void Wraps_Bare_ForEach_Body()
-    {
-        ForEachStatementSyntax @foreach =
-            RewriteAndGet<ForEachStatementSyntax>(Method("foreach (var x in xs) G();"));
-        Assert.IsType<BlockSyntax>(@foreach.Statement);
-    }
-
-    [Fact]
-    public void Wraps_Bare_Do_Body()
-    {
-        DoStatementSyntax @do = RewriteAndGet<DoStatementSyntax>(Method("do G(); while (b);"));
-        Assert.IsType<BlockSyntax>(@do.Statement);
-    }
-
-    [Fact]
-    public void Wraps_Bare_Lock_Body()
-    {
-        LockStatementSyntax @lock = RewriteAndGet<LockStatementSyntax>(Method("lock (l) G();"));
-        Assert.IsType<BlockSyntax>(@lock.Statement);
-    }
-
-    [Fact]
-    public void Wraps_Bare_Fixed_Body()
-    {
-        const string source = """
-            class C
-            {
-                unsafe void F(int[] a)
-                {
-                    fixed (int* p = a) G();
-                }
-                void G() { }
-            }
-            """;
-        FixedStatementSyntax @fixed = RewriteAndGet<FixedStatementSyntax>(source);
-        Assert.IsType<BlockSyntax>(@fixed.Statement);
-    }
-
-    [Fact]
-    public void Wraps_Bare_Using_Body()
-    {
-        const string source = """
-            class C
-            {
-                void F(System.IDisposable d)
-                {
-                    using (d) G();
-                }
-                void G() { }
-            }
-            """;
-        UsingStatementSyntax @using = RewriteAndGet<UsingStatementSyntax>(source);
-        Assert.IsType<BlockSyntax>(@using.Statement);
-    }
-
-    [Fact]
     public void Leaves_Braced_Body_Alone()
     {
-        IfStatementSyntax @if = RewriteAndGet<IfStatementSyntax>(Method("if (b) { G(); }"));
-        Assert.IsType<BlockSyntax>(@if.Statement);
-        Assert.Single(((BlockSyntax)@if.Statement).Statements);
+        var ifStatementSyntax = RewriteAndGet<IfStatementSyntax>(
+            Method(
+                """if (b) { G(); }"""));
+
+        Assert.IsType<BlockSyntax>(
+            ifStatementSyntax
+                .Statement);
+
+        Assert.Single(
+            ((BlockSyntax)ifStatementSyntax
+                .Statement)
+                .Statements);
     }
+
+    private static T RewriteAndGet<T>(
+        string source)
+        where T : SyntaxNode
+        => Rewrite(
+            source)
+            .DescendantNodes()
+            .OfType<T>()
+            .First();
+
+    private static SyntaxNode Rewrite(
+        string source)
+        => new BareEmbeddedStatementBraceRewriter().Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
+
+    private static string Method(
+        string body)
+        => $$"""
+            class C
+            {
+                void F(bool b, object l, int[] xs)
+                {
+                    {{body}}
+                }
+                void G() { }
+            }
+            """;
 
     [Fact]
     public void Leaves_Chained_Using_Intact()
@@ -128,10 +68,39 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                 }
             }
             """;
-        SyntaxNode rewritten = Rewrite(source);
-        UsingStatementSyntax outer = rewritten.DescendantNodes()
-            .OfType<UsingStatementSyntax>().First();
-        Assert.IsType<UsingStatementSyntax>(outer.Statement);
+
+        var syntaxNode = Rewrite(
+            source);
+
+        UsingStatementSyntax usingStatementSyntax
+            = syntaxNode
+                .DescendantNodes()
+                .OfType<UsingStatementSyntax>()
+                .First();
+
+        Assert.IsType<UsingStatementSyntax>(
+            usingStatementSyntax
+                .Statement);
+    }
+
+    [Fact]
+    public void Leaves_Else_If_Chain_Intact()
+    {
+        // `else if` — the else's embedded statement IS an if; bracing it would break
+        // the idiom into `else { if }`.
+        var syntaxNode = Rewrite(
+            Method(
+                "if (b) { } else if (c) { }"));
+
+        ElseClauseSyntax elseClauseSyntax
+            = syntaxNode
+                .DescendantNodes()
+                .OfType<ElseClauseSyntax>()
+                .Single();
+
+        Assert.IsType<IfStatementSyntax>(
+            elseClauseSyntax
+                .Statement);
     }
 
     [Fact]
@@ -151,28 +120,151 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                 void G() { }
             }
             """;
-        SyntaxNode rewritten = Rewrite(source);
-        UsingStatementSyntax inner = rewritten.DescendantNodes()
-            .OfType<UsingStatementSyntax>().Last();
-        Assert.IsType<BlockSyntax>(inner.Statement);
+
+        var syntaxNode = Rewrite(
+            source);
+
+        UsingStatementSyntax usingStatementSyntax
+            = syntaxNode
+                .DescendantNodes()
+                .OfType<UsingStatementSyntax>()
+                .Last();
+
+        Assert.IsType<BlockSyntax>(
+            usingStatementSyntax
+                .Statement);
     }
 
-    private static string Method(string body)
-        => $$"""
+    [Fact]
+    public void Wraps_Bare_Do_Body()
+    {
+        var doStatementSyntax = RewriteAndGet<DoStatementSyntax>(
+            Method(
+                """do G(); while (b);"""));
+
+        Assert.IsType<BlockSyntax>(
+            doStatementSyntax
+                .Statement);
+    }
+
+    [Fact]
+    public void Wraps_Bare_Else_Body_When_Not_If()
+    {
+        var ifStatementSyntax = RewriteAndGet<IfStatementSyntax>(
+            Method(
+                """if (b) { } else G();"""));
+
+        Assert.NotNull(
+            ifStatementSyntax
+                .Else);
+
+        Assert.IsType<BlockSyntax>(
+            ifStatementSyntax
+                .Else!
+                .Statement);
+    }
+
+    [Fact]
+    public void Wraps_Bare_Fixed_Body()
+    {
+        const string source = """
             class C
             {
-                void F(bool b, object l, int[] xs)
+                unsafe void F(int[] a)
                 {
-                    {{body}}
+                    fixed (int* p = a) G();
                 }
                 void G() { }
             }
             """;
 
-    private static SyntaxNode Rewrite(string source)
-        => new BareEmbeddedStatementBraceRewriter()
-            .Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
+        var fixedStatementSyntax = RewriteAndGet<FixedStatementSyntax>(
+            source);
 
-    private static T RewriteAndGet<T>(string source) where T : SyntaxNode
-        => Rewrite(source).DescendantNodes().OfType<T>().First();
+        Assert.IsType<BlockSyntax>(
+            fixedStatementSyntax
+                .Statement);
+    }
+
+    [Fact]
+    public void Wraps_Bare_ForEach_Body()
+    {
+        var forEachStatementSyntax = RewriteAndGet<ForEachStatementSyntax>(
+            Method(
+                """foreach (var x in xs) G();"""));
+
+        Assert.IsType<BlockSyntax>(
+            forEachStatementSyntax
+                .Statement);
+    }
+
+    [Fact]
+    public void Wraps_Bare_For_Body()
+    {
+        var forStatementSyntax = RewriteAndGet<ForStatementSyntax>(
+            Method(
+                """for (var i = 0; i < 1; i++) G();"""));
+
+        Assert.IsType<BlockSyntax>(
+            forStatementSyntax
+                .Statement);
+    }
+
+    [Fact]
+    public void Wraps_Bare_If_Body()
+    {
+        var ifStatementSyntax = RewriteAndGet<IfStatementSyntax>(
+            Method(
+                """if (b) G();"""));
+
+        Assert.IsType<BlockSyntax>(
+            ifStatementSyntax
+                .Statement);
+    }
+
+    [Fact]
+    public void Wraps_Bare_Lock_Body()
+    {
+        var lockStatementSyntax = RewriteAndGet<LockStatementSyntax>(
+            Method(
+                """lock (l) G();"""));
+
+        Assert.IsType<BlockSyntax>(
+            lockStatementSyntax
+                .Statement);
+    }
+
+    [Fact]
+    public void Wraps_Bare_Using_Body()
+    {
+        const string source = """
+            class C
+            {
+                void F(System.IDisposable d)
+                {
+                    using (d) G();
+                }
+                void G() { }
+            }
+            """;
+
+        var usingStatementSyntax = RewriteAndGet<UsingStatementSyntax>(
+            source);
+
+        Assert.IsType<BlockSyntax>(
+            usingStatementSyntax
+                .Statement);
+    }
+
+    [Fact]
+    public void Wraps_Bare_While_Body()
+    {
+        var whileStatementSyntax = RewriteAndGet<WhileStatementSyntax>(
+            Method(
+                """while (b) G();"""));
+
+        Assert.IsType<BlockSyntax>(
+            whileStatementSyntax
+                .Statement);
+    }
 }

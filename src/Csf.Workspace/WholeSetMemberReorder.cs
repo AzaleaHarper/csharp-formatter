@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters;
+﻿using Csf.Layout.Rewriters;
 using Csf.Layout.Rewriters.Semantic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -35,51 +35,70 @@ namespace Csf.Workspace;
 /// </remarks>
 public static class WholeSetMemberReorder
 {
-    /// <summary>One file's source text before and after the pre-pass.</summary>
-    public sealed record FileText(string Path, string Source)
-    {
-        /// <summary>True when the pre-pass changed this file's text.</summary>
-        public bool Changed { get; init; }
-    }
-
     /// <summary>
     /// Runs the whole-set member reorder over <paramref name="files"/> and returns
     /// every file's (possibly rewritten) text. A file that fails to parse is
     /// returned unchanged — the per-file pipeline reports its parse error.
     /// </summary>
-    public static IReadOnlyList<FileText> Run(IReadOnlyList<FileText> files)
+    public static IReadOnlyList<FileText> Run(
+        IReadOnlyList<FileText> files)
     {
-        ArgumentNullException.ThrowIfNull(files);
+        ArgumentNullException.ThrowIfNull(
+            files);
+
         if (files.Count == 0)
         {
             return files;
         }
 
         var trees = new SyntaxTree[files.Count];
-        for (int index = 0; index < files.Count; index++)
+
+        for (
+            int index = 0;
+            index < files.Count;
+            index++)
         {
-            trees[index] = CSharpSyntaxTree.ParseText(files[index].Source);
+            trees[index] = CSharpSyntaxTree.ParseText(
+                files[index]
+                    .Source);
         }
 
         // A file with parse errors cannot be reordered soundly — exclude its tree
         // from the compilation so the family resolution is not skewed by it.
-        SyntaxTree[] usableTrees = trees
-            .Where(tree => !HasParseError(tree))
-            .ToArray();
+        SyntaxTree[] usableTrees
+            = trees
+                .Where(tree => !HasParseError(tree))
+                .ToArray();
+
         if (usableTrees.Length == 0)
         {
             return files;
         }
 
-        CSharpCompilation compilation = FileSetCompilation.Create(usableTrees);
+        var cSharpCompilation = FileSetCompilation.Create(
+            usableTrees);
 
         var rewritten = new FileText[files.Count];
-        for (int index = 0; index < files.Count; index++)
+
+        for (
+            int index = 0;
+            index < files.Count;
+            index++)
         {
-            rewritten[index] = RewriteFile(files[index], trees[index], compilation);
+            rewritten[index] = RewriteFile(
+                files[index],
+                trees[index],
+                cSharpCompilation);
         }
+
         return rewritten;
     }
+
+    private static bool HasParseError(
+        SyntaxTree tree)
+        => tree
+            .GetDiagnostics()
+            .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
     private static FileText RewriteFile(
         FileText original,
@@ -94,23 +113,53 @@ public static class WholeSetMemberReorder
         // The syntactic kind-grouping pass first; it produces a fresh tree, so a
         // model bound to the original would go stale — rebind before the
         // semantic newspaper pass (which resolves family roots whole-set).
-        var kindGrouped = (CompilationUnitSyntax)new MemberReorderRewriter()
-            .Visit(tree.GetRoot())!;
+        var compilationUnitSyntax = (CompilationUnitSyntax)new MemberReorderRewriter()
+            .Visit(
+                tree
+                .GetRoot())!;
 
-        SyntaxTree kindGroupedTree = kindGrouped.SyntaxTree;
-        CSharpCompilation rebound = compilation.ReplaceSyntaxTree(tree, kindGroupedTree);
-        SemanticModel model = rebound.GetSemanticModel(kindGroupedTree);
+        var syntaxTree
+            = compilationUnitSyntax
+                .SyntaxTree;
 
-        SyntaxNode reordered = new NewspaperOrderRewriter(model).Visit(kindGrouped)!;
-        string rewrittenText = reordered.ToFullString();
+        var cSharpCompilation
+            = compilation
+                .ReplaceSyntaxTree(
+                    tree,
+                    syntaxTree);
+
+        var semanticModel
+            = cSharpCompilation
+                .GetSemanticModel(
+                    syntaxTree);
+
+        var syntaxNode = new NewspaperOrderRewriter(
+            semanticModel)
+            .Visit(
+                compilationUnitSyntax)!;
+
+        var rewrittenText
+            = syntaxNode
+                .ToFullString();
+
         if (rewrittenText == original.Source)
         {
             return original;
         }
-        return original with { Source = rewrittenText, Changed = true };
+
+        return original with
+        {
+            Changed = true,
+            Source = rewrittenText,
+        };
     }
 
-    private static bool HasParseError(SyntaxTree tree)
-        => tree.GetDiagnostics().Any(diagnostic =>
-            diagnostic.Severity == DiagnosticSeverity.Error);
+    /// <summary>One file's source text before and after the pre-pass.</summary>
+    public sealed record FileText(
+        string Path,
+        string Source)
+    {
+        /// <summary>True when the pre-pass changed this file's text.</summary>
+        public bool Changed { get; init; }
+    }
 }

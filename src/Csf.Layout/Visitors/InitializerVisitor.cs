@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -44,65 +44,115 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class InitializerVisitor
 {
-    public static Doc Build(InitializerExpressionSyntax initializer)
+    public static Doc Build(
+        InitializerExpressionSyntax initializer)
     {
         if (initializer.Expressions.Count == 0)
         {
             return BuildEmpty();
         }
-        return BuildPopulated(initializer);
+
+        return BuildPopulated(
+            initializer);
     }
 
     private static DocConcat BuildEmpty()
         // Empty: ` { }` — single space before the open brace, single space
         // between the braces. Inline; no chop. Caller already has its own
         // separator (the `new Type` text), so we add the leading space here.
-        => new DocConcat([new DocText(" { }")]);
+        => new DocConcat(
+            [
+                new DocText(
+                    " { }")]);
 
-    private static DocConcat BuildPopulated(InitializerExpressionSyntax initializer)
+    private static DocConcat BuildPopulated(
+        InitializerExpressionSyntax initializer)
     {
         // Shape: `\n{\n    elem1,\n    elem2\n}`. The brace block aligns with the
         // enclosing statement (Allman: `{` and `}` at the statement's own indent
         // level); elements sit at +1 inside the braces. The trailing comma after
         // the last element is a Plan 3 rewrite (see remarks); Plan 2 preserves the
         // author's choice by emitting `,` between elements but not after the last one.
-        var hasTrailingComma = initializer.Expressions.HasTrailingComma();
+        var hasTrailingComma
+            = initializer
+                .Expressions
+                .HasTrailingComma();
+
         return new DocConcat(
             [
-                new DocLine(LineMode.Hard),
-                new DocText("{"),
-                new DocIndent(1, BuildElementList(initializer.Expressions, hasTrailingComma)),
-                new DocLine(LineMode.Hard),
-                new DocText("}"),
-            ]);
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "{"),
+                new DocIndent(
+                    1,
+                    BuildElementList(
+                        initializer
+                            .Expressions,
+                        hasTrailingComma)),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "}"),]);
     }
 
     private static DocConcat BuildElementList(
         Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions,
         bool hasTrailingComma)
     {
-        var docList = new List<Doc>(expressions.Count * 5);
-        for (var index = 0; index < expressions.Count; index++)
+        var docList = new List<Doc>(
+            expressions.Count * 5);
+
+        for (
+            var index = 0;
+            index < expressions.Count;
+            index++)
         {
-            var isLast = index == expressions.Count - 1;
-            docList.Add(new DocLine(LineMode.Hard));
+            var isLast
+                = index
+                    == expressions.Count - 1;
+
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
             // An own-line comment above a member (`// note\nB = 1`) is parked in the
             // member expression's leading trivia — emit it on its own line(s) above
             // the member so it survives the round-trip.
-            docList.Add(CommentVisitor.BuildLeading(expressions[index]));
-            docList.Add(ExpressionVisitor.Build(expressions[index]));
-            if (!isLast || hasTrailingComma)
+            docList
+                .Add(
+                    CommentVisitor.BuildLeading(
+                    expressions[index]));
+
+            docList
+                .Add(
+                    ExpressionVisitor.Build(
+                    expressions[index]));
+
+            if (!isLast
+                || hasTrailingComma)
             {
-                docList.Add(new DocText(","));
+                docList
+                    .Add(
+                        new DocText(
+                        ","));
             }
+
             // Trailing same-line comments on each entry (e.g. `A = 1, // note`).
             // Roslyn parks such a comment on the SEPARATOR comma's trailing trivia,
             // not on the entry node — check the separator first, then fall back to
             // the entry's own last token (covers a comment on the final, comma-less
             // entry). Emitted after the `,` so it lands on the same line.
-            docList.Add(TrailingComment(expressions, index));
+            docList
+                .Add(
+                    TrailingComment(
+                    expressions,
+                    index));
         }
-        return new DocConcat(docList);
+
+        return new DocConcat(
+            docList);
     }
 
     private static Doc TrailingComment(
@@ -111,12 +161,18 @@ internal static class InitializerVisitor
     {
         if (index < expressions.SeparatorCount)
         {
-            var separatorComment = CommentVisitor.BuildTrailing(expressions.GetSeparator(index));
-            if (separatorComment is not DocEmpty)
+            var doc = CommentVisitor.BuildTrailing(
+                expressions
+                    .GetSeparator(
+                        index));
+
+            if (doc is not DocEmpty)
             {
-                return separatorComment;
+                return doc;
             }
         }
-        return CommentVisitor.BuildTrailing(expressions[index]);
+
+        return CommentVisitor.BuildTrailing(
+            expressions[index]);
     }
 }

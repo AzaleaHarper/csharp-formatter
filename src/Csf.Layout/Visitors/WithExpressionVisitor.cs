@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -19,11 +19,16 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class WithExpressionVisitor
 {
-    public static Doc Build(WithExpressionSyntax with)
+    public static Doc Build(
+        WithExpressionSyntax with)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(with.Expression),
-                new DocText(" with"),
-                InitializerVisitor.Build(with.Initializer),
-            ]);
+                ExpressionVisitor.Build(
+                    with
+                        .Expression),
+                new DocText(
+                    " with"),
+                InitializerVisitor.Build(
+                    with
+                        .Initializer),]);
 }

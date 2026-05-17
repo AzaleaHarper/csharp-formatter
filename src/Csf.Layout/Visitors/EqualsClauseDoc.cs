@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -29,41 +29,6 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class EqualsClauseDoc
 {
-    /// <summary>Flat form: <c>target = value</c> on a single line.</summary>
-    public static Doc BuildInline(Doc target, string operatorText, Doc value)
-        => new DocConcat(
-            [
-                target,
-                new DocText($" {operatorText} "),
-                value,
-            ]);
-
-    /// <summary>
-    /// Broken form: <c>target</c> on its line, <c>= value</c> one indent level deeper.
-    /// </summary>
-    public static Doc BuildWrapped(Doc target, string operatorText, Doc value)
-        => new DocConcat(
-            [
-                target,
-                new DocIndent(1, new DocConcat(
-                    [
-                        new DocLine(LineMode.Hard),
-                        new DocText($"{operatorText} "),
-                        value,
-                    ])),
-            ]);
-
-    /// <summary>
-    /// Broken form for an initialized declaration. Plan 4 Task 24f gap 1: a binary
-    /// right-hand side keeps its first operand on the <c>= </c> line and wraps only the
-    /// later operators below; every other expression renders below <c>= </c> as before.
-    /// </summary>
-    public static Doc BuildWrapped(Doc target, string operatorText, ExpressionSyntax value)
-        => BuildWrapped(
-            target,
-            operatorText,
-            ExpressionVisitor.BuildBodyLevelInline(value));
-
     /// <summary>
     /// Builds the <c>= value</c> clause for an initialized declaration or an assignment,
     /// choosing the shape from the right-hand side. Plan 4 Task 24h: the <c>=</c> moves
@@ -74,12 +39,67 @@ internal static class EqualsClauseDoc
     /// does not wrap) keeps the whole <c>target = value</c> inline. There is no
     /// "declarations always wrap" special case.
     /// </summary>
-    public static Doc BuildClause(Doc target, string operatorText, ExpressionSyntax value)
+    public static Doc BuildClause(
+        string operatorText,
+        Doc target,
+        ExpressionSyntax value)
     {
-        if (!ExpressionWrapping.Wraps(value))
+        if (!ExpressionWrapping.Wraps(
+            value))
         {
-            return BuildInline(target, operatorText, ExpressionVisitor.Build(value));
+            return BuildInline(
+                operatorText,
+                target,
+                ExpressionVisitor.Build(
+                    value));
         }
-        return BuildWrapped(target, operatorText, value);
+
+        return BuildWrapped(
+            operatorText,
+            target,
+            value);
     }
+
+    /// <summary>Flat form: <c>target = value</c> on a single line.</summary>
+    public static Doc BuildInline(
+        string operatorText,
+        Doc target,
+        Doc value)
+        => new DocConcat(
+            [
+                target,
+                new DocText(
+                    $" {operatorText} "),
+                value,]);
+
+    /// <summary>
+    /// Broken form: <c>target</c> on its line, <c>= value</c> one indent level deeper.
+    /// </summary>
+    public static Doc BuildWrapped(
+        string operatorText,
+        Doc target,
+        Doc value)
+        => new DocConcat(
+            [
+                target,
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            new DocLine(
+                                LineMode.Hard),
+                            new DocText(
+                                $"{operatorText} "),
+                            value,])),]);
+
+    /// <summary>
+    /// Broken form for an initialized declaration. Plan 4 Task 24f gap 1: a binary
+    /// right-hand side keeps its first operand on the <c>= </c> line and wraps only the
+    /// later operators below; every other expression renders below <c>= </c> as before.
+    /// </summary>
+    public static Doc BuildWrapped(
+        string operatorText,
+        Doc target,
+        ExpressionSyntax value)
+        => BuildWrapped(operatorText, target, ExpressionVisitor.BuildBodyLevelInline(value));
 }

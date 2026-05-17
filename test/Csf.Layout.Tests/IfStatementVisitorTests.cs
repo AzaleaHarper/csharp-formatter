@@ -1,4 +1,4 @@
-using Csf.Render;
+﻿using Csf.Render;
 using Xunit;
 
 namespace Csf.Layout.Tests;
@@ -23,10 +23,19 @@ public class IfStatementVisitorTests
         // the single-statement body in a block; IfStatementVisitor then renders it
         // identically to the explicitly-braced form.
         var source = "public class C { public void M() { if (x) DoIt(); } }";
+
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (x)\n        {\n            DoIt();\n        }\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder.BuildFromSource(
+                source));
 
     [Fact]
     public void Compound_And_Two_Operands_Chops()
@@ -34,9 +43,11 @@ public class IfStatementVisitorTests
         // Spec § 4.3: chop_always at TWO operands already. `&&` sits at line start,
         // first operand stays on the `if (` line.
         var source = "public class C { public void M() { if (a && b) { } } }";
+
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (a\n            && b)\n        {\n        }\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
@@ -46,10 +57,12 @@ public class IfStatementVisitorTests
         // into TWO operands: `a && b` (preserved as a single unit) and `c`. The
         // inner `&&` does NOT trigger nested chops; its operand is rendered via
         // NormalizeWhitespace.
-        var source = "public class C { public void M() { if (a && b || c) { } } }";
+        var source = """public class C { public void M() { if (a && b || c) { } } }""";
+
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (a && b\n            || c)\n        {\n        }\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
@@ -57,10 +70,12 @@ public class IfStatementVisitorTests
     {
         // Three-way `||` chain. Roslyn parses left-associatively as `((a||b)||c)`;
         // the visitor must walk the spine and emit three lines.
-        var source = "public class C { public void M() { if (a || b || c) { } } }";
+        var source = """public class C { public void M() { if (a || b || c) { } } }""";
+
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (a\n            || b\n            || c)\n        {\n        }\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
@@ -69,10 +84,12 @@ public class IfStatementVisitorTests
         // `else if` is structurally `else { if (...) { ... } }` but the spec /
         // convention treats it as a single chain. The visitor recurses into the
         // nested IfStatementSyntax via the else branch.
-        var source = "public class C { public void M() { if (a) { A(); } else if (b) { B(); } else { C(); } } }";
+        var source = """public class C { public void M() { if (a) { A(); } else if (b) { B(); } else { C(); } } }""";
+
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (a)\n        {\n            A();\n        }\n        else if (b)\n        {\n            B();\n        }\n        else\n        {\n            C();\n        }\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
@@ -80,10 +97,12 @@ public class IfStatementVisitorTests
     {
         // Spec § 4.5 Allman: `else` is on its own line above its body brace; NOT
         // K&R-style `} else {`.
-        var source = "public class C { public void M() { if (x) { A(); } else { B(); } } }";
+        var source = """public class C { public void M() { if (x) { A(); } else { B(); } } }""";
+
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (x)\n        {\n            A();\n        }\n        else\n        {\n            B();\n        }\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
@@ -92,10 +111,12 @@ public class IfStatementVisitorTests
         // A nested `if` inside the body of an outer `if` rides the +1 indent stacking
         // from BlockVisitor. No blank line in front of the inner `if` because it is
         // the FIRST statement of the body.
-        var source = "public class C { public void M() { if (a) { if (b) { A(); } } } }";
+        var source = """public class C { public void M() { if (a) { if (b) { A(); } } } }""";
+
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (a)\n        {\n            if (b)\n            {\n                A();\n            }\n        }\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
@@ -103,9 +124,11 @@ public class IfStatementVisitorTests
     {
         // Same chop_always rule as `&&`, just with `||`.
         var source = "public class C { public void M() { if (a || b) { } } }";
+
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (a\n            || b)\n        {\n        }\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
@@ -113,9 +136,11 @@ public class IfStatementVisitorTests
     {
         // The simplest case: a single-statement block body.
         var source = "public class C { public void M() { if (x) { A(); } } }";
+
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (x)\n        {\n            A();\n        }\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
@@ -124,11 +149,10 @@ public class IfStatementVisitorTests
         // Non-compound condition (no top-level `&&`/`||`) renders inline. `x > 0` is
         // a `>` binary expression, NOT a logical one — does NOT trigger chop.
         var source = "public class C { public void M() { if (x > 0) { } } }";
+
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (x > 0)\n        {\n        }\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
-
-    private string Render(string source)
-        => _renderer.Render(CSharpDocBuilder.BuildFromSource(source));
 }
