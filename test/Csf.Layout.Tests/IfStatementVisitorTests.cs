@@ -7,7 +7,8 @@ namespace Csf.Layout.Tests;
 /// Tests for <see cref="Visitors.IfStatementVisitor"/>, exercised end-to-end via
 /// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.3 (compound
 /// <c>&amp;&amp;</c>/<c>||</c> conditions chop_always with operator at line start),
-/// § 4.5 (Allman braces; bare-body <c>if (x) DoIt();</c> throws — Plan 3 rewriter scope),
+/// § 4.5 (Allman braces; bare-body <c>if (x) DoIt();</c> is braced upstream by
+/// <c>BareEmbeddedStatementBraceRewriter</c>),
 /// § 4.8 (blank line before block statements — covered cross-cuttingly in the
 /// <c>BlockVisitor</c> tests, but spot-checked here).
 /// </summary>
@@ -16,14 +17,15 @@ public class IfStatementVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Bare_Body_If_Throws_Pending_Plan_3_Rewriter()
+    public void Bare_Body_If_Is_Wrapped_In_Allman_Braces()
     {
-        // Spec § 4.5 mandates Allman braces, but adding braces is a SYNTAX rewrite
-        // (round-trip check rejects it). The rewriter is Plan 3 scope; Plan 2 throws
-        // here, mirroring how `MethodBodyDoc` rejects expression-bodied members.
+        // Spec § 4.5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
+        // the single-statement body in a block; IfStatementVisitor then renders it
+        // identically to the explicitly-braced form.
         var source = "public class C { public void M() { if (x) DoIt(); } }";
-        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("rewriter is Plan 3", ex.Message);
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        if (x)\n        {\n            DoIt();\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
