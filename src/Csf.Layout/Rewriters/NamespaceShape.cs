@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Rewriters;
@@ -24,11 +24,25 @@ internal static class NamespaceShape
         out NamespaceDeclarationSyntax? sole)
     {
         sole = null;
-        if (compilationUnit.Members.Count != 1) return false;
-        if (compilationUnit.Members[0] is not NamespaceDeclarationSyntax namespaceDecl) return false;
-        if (NestsAnotherNamespace(namespaceDecl)) return false;
+
+        if (compilationUnit.Members.Count != 1)
+        {
+            return false;
+        }
+
+        if (compilationUnit
+                .Members[0] is not NamespaceDeclarationSyntax namespaceDecl)
+        {
+            return false;
+        }
+
+        if (NestsAnotherNamespace(namespaceDecl))
+        {
+            return false;
+        }
 
         sole = namespaceDecl;
+
         return true;
     }
 
@@ -36,6 +50,10 @@ internal static class NamespaceShape
     /// True when <paramref name="namespaceDecl"/> contains another namespace
     /// declaration anywhere in its body.
     /// </summary>
-    public static bool NestsAnotherNamespace(NamespaceDeclarationSyntax namespaceDecl)
-        => namespaceDecl.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().Any();
+    public static bool NestsAnotherNamespace(
+        NamespaceDeclarationSyntax namespaceDecl)
+        => namespaceDecl
+            .DescendantNodes()
+            .OfType<BaseNamespaceDeclarationSyntax>()
+            .Any();
 }

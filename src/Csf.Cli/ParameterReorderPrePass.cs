@@ -1,4 +1,4 @@
-using Csf.Io;
+﻿using Csf.Io;
 using Csf.Workspace;
 
 namespace Csf.Cli;
@@ -28,34 +28,56 @@ internal static class ParameterReorderPrePass
     public static async Task<IReadOnlyDictionary<string, string>> RunAsync(
         IReadOnlyList<string> files)
     {
-        var originalText = new Dictionary<string, string>(files.Count);
-        var paramInputs = new List<WholeSetParameterReorder.FileText>(files.Count);
+        var originalText = new Dictionary<string, string>(
+            files
+                .Count);
+
+        var paramInputs = new List<WholeSetParameterReorder.FileText>(
+            files
+                .Count);
+
         foreach (string file in files)
         {
-            SourceFile sourceFile = await SourceFileReader.ReadAsync(file);
-            originalText[file] = sourceFile.Text;
-            paramInputs.Add(new WholeSetParameterReorder.FileText(file, sourceFile.Text));
+            var sourceFile = await SourceFileReader.ReadAsync(
+                file);
+
+            originalText[file]
+                = sourceFile
+                    .Text;
+
+            paramInputs
+                .Add(
+                    new WholeSetParameterReorder.FileText(
+                    file,
+                    sourceFile
+                        .Text));
         }
 
-        IReadOnlyList<WholeSetParameterReorder.FileText> afterParams =
-            WholeSetParameterReorder.Run(paramInputs);
+        IReadOnlyList<WholeSetParameterReorder.FileText> afterParams = WholeSetParameterReorder.Run(
+            paramInputs);
 
-        var memberInputs = afterParams
-            .Select(file => new WholeSetMemberReorder.FileText(file.Path, file.Source))
-            .ToList();
-        IReadOnlyList<WholeSetMemberReorder.FileText> afterMembers =
-            WholeSetMemberReorder.Run(memberInputs);
+        var memberInputs
+            = afterParams
+                .Select(file => new WholeSetMemberReorder.FileText(file.Path, file.Source))
+                .ToList();
+
+        IReadOnlyList<WholeSetMemberReorder.FileText> afterMembers = WholeSetMemberReorder.Run(
+            memberInputs);
 
         // A file is "changed" by the pre-pass when its final text differs from the
         // original on-disk text, regardless of which of the two passes touched it.
         var changed = new Dictionary<string, string>();
+
         foreach (WholeSetMemberReorder.FileText fileText in afterMembers)
         {
             if (fileText.Source != originalText[fileText.Path])
             {
-                changed[fileText.Path] = fileText.Source;
+                changed[fileText.Path]
+                    = fileText
+                        .Source;
             }
         }
+
         return changed;
     }
 }

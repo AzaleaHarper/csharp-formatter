@@ -1,4 +1,4 @@
-using BenchmarkDotNet.Columns;
+﻿using BenchmarkDotNet.Columns;
 using BenchmarkDotNet.Configs;
 using BenchmarkDotNet.Diagnosers;
 using BenchmarkDotNet.Exporters;
@@ -28,13 +28,17 @@ namespace Csf.Benchmarks;
 /// built from. See <c>README.md</c> for how to view them.
 /// </para>
 /// </summary>
-internal abstract class BenchmarkConfigBase : ManualConfig
+internal abstract class BenchmarkConfigBase
+    : ManualConfig
 {
     protected BenchmarkConfigBase()
     {
-        AddDiagnoser(MemoryDiagnoser.Default);
+        AddDiagnoser(
+            MemoryDiagnoser.Default);
 
-        AddColumnProvider(DefaultColumnProviders.Instance);
+        AddColumnProvider(
+            DefaultColumnProviders.Instance);
+
         AddColumn(
             StatisticColumn.Mean,
             StatisticColumn.StdDev,
@@ -46,8 +50,11 @@ internal abstract class BenchmarkConfigBase : ManualConfig
             StatisticColumn.P95);
 
         // Markdown table for the CI job summary; full HTML for local browsing.
-        AddExporter(MarkdownExporter.GitHub);
-        AddExporter(HtmlExporter.Default);
+        AddExporter(
+            MarkdownExporter.GitHub);
+
+        AddExporter(
+            HtmlExporter.Default);
 
         // Visualization. RPlotExporter renders box + kernel-density plots and, as a
         // dependency, always writes the raw per-iteration measurements as
@@ -57,16 +64,22 @@ internal abstract class BenchmarkConfigBase : ManualConfig
         // CsvMeasurementsExporter explicitly is redundant — RPlotExporter pulls it in
         // — and triggers a config warning, so it is intentionally NOT added here.
         // Generated plot images and the CSV are gitignored artifacts.
-        AddExporter(RPlotExporter.Default);
+        AddExporter(
+            RPlotExporter.Default);
 
-        AddLogger(ConsoleLogger.Default);
+        AddLogger(
+            ConsoleLogger.Default);
 
         // Pin the time columns to milliseconds. The formatter's end-to-end times span
         // ~1.5 ms (small) to ~140 ms (large) and the per-stage breakdown ~0.3 ms (parse)
         // to ~180 ms (semantic) — every measurement sits naturally in ms. Left to its
         // default per-column auto-scaling BenchmarkDotNet picks microseconds, printing
         // unreadable figures like `142,185.7 us`; a fixed ms unit yields `142.2 ms`.
-        WithSummaryStyle(SummaryStyle.Default.WithTimeUnit(TimeUnit.Millisecond));
+        WithSummaryStyle(
+            SummaryStyle
+                .Default
+                .WithTimeUnit(
+                    TimeUnit.Millisecond));
     }
 }
 
@@ -79,15 +92,18 @@ internal abstract class BenchmarkConfigBase : ManualConfig
 /// for StdDev / StdErr / percentiles to be reported (they are inherited from
 /// <see cref="BenchmarkConfigBase"/>) — they are just wider than a full run's.
 /// </summary>
-internal sealed class CiConfig : BenchmarkConfigBase
+internal sealed class CiConfig
+    : BenchmarkConfigBase
 {
     public CiConfig()
     {
-        AddJob(Job.ShortRun);
+        AddJob(
+            Job.ShortRun);
 
         // CI hosts are noisy shared runners; tolerate the wider variance rather than
         // failing the run with "the result is unstable" warnings-as-errors.
-        WithOptions(ConfigOptions.DisableLogFile);
+        WithOptions(
+            ConfigOptions.DisableLogFile);
     }
 }
 
@@ -98,10 +114,12 @@ internal sealed class CiConfig : BenchmarkConfigBase
 /// the percentile columns and the R density plots are meaningful. Used whenever the
 /// process is launched without <c>--ci</c>.
 /// </summary>
-internal sealed class LocalConfig : BenchmarkConfigBase
+internal sealed class LocalConfig
+    : BenchmarkConfigBase
 {
     public LocalConfig()
     {
-        AddJob(Job.Default);
+        AddJob(
+            Job.Default);
     }
 }

@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters.Semantic;
+﻿using Csf.Layout.Rewriters.Semantic;
 using Csf.Workspace;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -8,10 +8,40 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class VarVsExplicitRewriterTests
 {
     [Fact]
-    public void Uses_Var_When_Declared_Type_Matches_Initializer()
+    public void Converts_Explicit_Generic_Type_That_Matches()
     {
-        Assert.Contains("var s = new string(' ', 1);", Rewrite(
-            "class C { void F() { string s = new string(' ', 1); } }"));
+        const string source = """
+            class C
+            {
+                void F()
+                {
+                    System.Collections.Generic.List<int> xs =
+                        new System.Collections.Generic.List<int>();
+                }
+            }
+            """;
+
+        Assert.Contains(
+            "var xs =",
+            Rewrite(
+                source));
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree = CSharpSyntaxTree.ParseText(
+            source);
+
+        var semanticModel = SemanticModelProvider.ForSingleTree(
+            syntaxTree);
+
+        return new VarVsExplicitRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree
+                .GetRoot())!
+            .ToFullString();
     }
 
     [Fact]
@@ -28,67 +58,20 @@ public sealed class VarVsExplicitRewriterTests
                 }
             }
             """;
-        Assert.Contains("IEnumerable<int> xs", Rewrite(source));
+
+        Assert.Contains(
+            "IEnumerable<int> xs",
+            Rewrite(
+                source));
     }
 
     [Fact]
     public void Keeps_Explicit_Type_When_Widening_To_Object()
     {
-        Assert.Contains("object o", Rewrite(
-            "class C { void F() { object o = \"hello\"; } }"));
-    }
-
-    [Fact]
-    public void Leaves_Var_As_Var()
-    {
-        Assert.Contains("var x = 1;", Rewrite(
-            "class C { void F() { var x = 1; } }"));
-    }
-
-    [Fact]
-    public void Leaves_Declaration_Without_Initializer_Alone()
-    {
-        Assert.Contains("int x;", Rewrite(
-            "class C { void F() { int x; x = 1; } }"));
-    }
-
-    [Fact]
-    public void Leaves_Multiple_Declarators_Alone()
-    {
-        Assert.Contains("int a = 1, b = 2;", Rewrite(
-            "class C { void F() { int a = 1, b = 2; } }"));
-    }
-
-    [Fact]
-    public void Leaves_Null_Initializer_Alone()
-    {
-        // `var s = null;` is illegal — the type is not inferable.
-        Assert.Contains("string s = null;", Rewrite(
-            "class C { void F() { string s = null; } }"));
-    }
-
-    [Fact]
-    public void Leaves_Target_Typed_New_Alone()
-    {
-        // `var s = new();` is illegal — `new()` has no type without a target.
-        Assert.Contains("string s = new();", Rewrite(
-            "class C { void F() { string s = new(); } }"));
-    }
-
-    [Fact]
-    public void Converts_Explicit_Generic_Type_That_Matches()
-    {
-        const string source = """
-            class C
-            {
-                void F()
-                {
-                    System.Collections.Generic.List<int> xs =
-                        new System.Collections.Generic.List<int>();
-                }
-            }
-            """;
-        Assert.Contains("var xs =", Rewrite(source));
+        Assert.Contains(
+            "object o",
+            Rewrite(
+                "class C { void F() { object o = \"hello\"; } }"));
     }
 
     [Fact]
@@ -96,16 +79,48 @@ public sealed class VarVsExplicitRewriterTests
     {
         // `const var Foo = "bar";` is invalid C# (CS0822) — a const local's
         // type must stay explicit.
-        Assert.Contains("const string Foo = \"bar\";", Rewrite(
-            "class C { void F() { const string Foo = \"bar\"; } }"));
+        Assert.Contains(
+            "const string Foo = \"bar\";",
+            Rewrite(
+                "class C { void F() { const string Foo = \"bar\"; } }"));
+    }
+
+    [Fact]
+    public void Leaves_Declaration_Without_Initializer_Alone()
+    {
+        Assert.Contains(
+            "int x;",
+            Rewrite(
+                "class C { void F() { int x; x = 1; } }"));
     }
 
     [Fact]
     public void Leaves_Foreach_Variable_Alone()
     {
         // The rewriter only touches local-declaration statements.
-        Assert.Contains("int i in xs", Rewrite(
-            "class C { void F(int[] xs) { foreach (int i in xs) { } } }"));
+        Assert.Contains(
+            "int i in xs",
+            Rewrite(
+                "class C { void F(int[] xs) { foreach (int i in xs) { } } }"));
+    }
+
+    [Fact]
+    public void Leaves_Multiple_Declarators_Alone()
+    {
+        Assert.Contains(
+            "int a = 1, b = 2;",
+            Rewrite(
+                "class C { void F() { int a = 1, b = 2; } }"));
+    }
+
+    [Fact]
+    public void Leaves_Null_Initializer_Alone()
+    {
+        // `var s = null;` is illegal — the type is not inferable.
+        Assert.Contains(
+            "string s = null;",
+            Rewrite(
+                "class C { void F() { string s = null; } }"));
     }
 
     [Fact]
@@ -129,13 +144,38 @@ public sealed class VarVsExplicitRewriterTests
                 }
             }
             """;
-        Assert.Contains("string label =", Rewrite(source));
+
+        Assert.Contains(
+            "string label =",
+            Rewrite(
+                source));
     }
 
-    private static string Rewrite(string source)
+    [Fact]
+    public void Leaves_Target_Typed_New_Alone()
     {
-        var tree = CSharpSyntaxTree.ParseText(source);
-        var model = SemanticModelProvider.ForSingleTree(tree);
-        return new VarVsExplicitRewriter(model).Visit(tree.GetRoot())!.ToFullString();
+        // `var s = new();` is illegal — `new()` has no type without a target.
+        Assert.Contains(
+            "string s = new();",
+            Rewrite(
+                "class C { void F() { string s = new(); } }"));
+    }
+
+    [Fact]
+    public void Leaves_Var_As_Var()
+    {
+        Assert.Contains(
+            "var x = 1;",
+            Rewrite(
+                "class C { void F() { var x = 1; } }"));
+    }
+
+    [Fact]
+    public void Uses_Var_When_Declared_Type_Matches_Initializer()
+    {
+        Assert.Contains(
+            "var s = new string(' ', 1);",
+            Rewrite(
+                "class C { void F() { string s = new string(' ', 1); } }"));
     }
 }

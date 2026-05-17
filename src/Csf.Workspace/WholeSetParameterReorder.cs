@@ -1,4 +1,4 @@
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -36,58 +36,84 @@ namespace Csf.Workspace;
 /// </remarks>
 public static class WholeSetParameterReorder
 {
-    /// <summary>One file's source text before and after the pre-pass.</summary>
-    public sealed record FileText(string Path, string Source)
-    {
-        /// <summary>True when the pre-pass changed this file's text.</summary>
-        public bool Changed { get; init; }
-    }
-
     /// <summary>
     /// Runs the whole-set parameter reorder over <paramref name="files"/> and returns
     /// every file's (possibly rewritten) text. Files whose text is unchanged carry
     /// <see cref="FileText.Changed"/> = <c>false</c>. A file that fails to parse is
     /// returned unchanged — the per-file pipeline reports its parse error.
     /// </summary>
-    public static IReadOnlyList<FileText> Run(IReadOnlyList<FileText> files)
+    public static IReadOnlyList<FileText> Run(
+        IReadOnlyList<FileText> files)
     {
-        ArgumentNullException.ThrowIfNull(files);
+        ArgumentNullException.ThrowIfNull(
+            files);
+
         if (files.Count == 0)
         {
             return files;
         }
 
         var trees = new SyntaxTree[files.Count];
-        for (int index = 0; index < files.Count; index++)
+
+        for (
+            int index = 0;
+            index < files.Count;
+            index++)
         {
-            trees[index] = CSharpSyntaxTree.ParseText(files[index].Source);
+            trees[index] = CSharpSyntaxTree.ParseText(
+                files[index]
+                    .Source);
         }
 
         // A file with parse errors cannot be reordered soundly — exclude its tree from
         // the compilation and return it untouched.
-        var usableTrees = trees
-            .Where(tree => !HasParseError(tree))
-            .ToImmutableArray();
+        var usableTrees
+            = trees
+                .Where(tree => !HasParseError(tree))
+                .ToImmutableArray();
+
         if (usableTrees.Length == 0)
         {
             return files;
         }
 
-        CSharpCompilation compilation = FileSetCompilation.Create(usableTrees);
-        var planner = new ReorderPlanner(compilation);
-        IReadOnlyDictionary<ISymbol, int[]> plan = planner.BuildPlan();
+        var cSharpCompilation = FileSetCompilation.Create(
+            usableTrees);
+
+        var planner = new ReorderPlanner(
+            cSharpCompilation);
+
+        IReadOnlyDictionary<ISymbol, int[]> plan
+            = planner
+                .BuildPlan();
+
         if (plan.Count == 0)
         {
             return files;
         }
 
         var rewritten = new FileText[files.Count];
-        for (int index = 0; index < files.Count; index++)
+
+        for (
+            int index = 0;
+            index < files.Count;
+            index++)
         {
-            rewritten[index] = RewriteFile(files[index], trees[index], compilation, plan);
+            rewritten[index] = RewriteFile(
+                files[index],
+                trees[index],
+                cSharpCompilation,
+                plan);
         }
+
         return rewritten;
     }
+
+    private static bool HasParseError(
+        SyntaxTree tree)
+        => tree
+            .GetDiagnostics()
+            .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
     private static FileText RewriteFile(
         FileText original,
@@ -100,18 +126,42 @@ public static class WholeSetParameterReorder
             return original;
         }
 
-        SemanticModel model = compilation.GetSemanticModel(tree);
-        var rewriter = new CallSiteAndDeclarationRewriter(model, plan);
-        SyntaxNode rewrittenRoot = rewriter.Visit(tree.GetRoot())!;
-        string rewrittenText = rewrittenRoot.ToFullString();
+        var semanticModel
+            = compilation
+                .GetSemanticModel(
+                    tree);
+
+        var rewriter = new CallSiteAndDeclarationRewriter(
+            semanticModel,
+            plan);
+
+        var syntaxNode = rewriter
+            .Visit(
+                tree
+                .GetRoot())!;
+
+        var rewrittenText
+            = syntaxNode
+                .ToFullString();
+
         if (rewrittenText == original.Source)
         {
             return original;
         }
-        return original with { Source = rewrittenText, Changed = true };
+
+        return original with
+        {
+            Changed = true,
+            Source = rewrittenText,
+        };
     }
 
-    private static bool HasParseError(SyntaxTree tree)
-        => tree.GetDiagnostics().Any(diagnostic =>
-            diagnostic.Severity == DiagnosticSeverity.Error);
+    /// <summary>One file's source text before and after the pre-pass.</summary>
+    public sealed record FileText(
+        string Path,
+        string Source)
+    {
+        /// <summary>True when the pre-pass changed this file's text.</summary>
+        public bool Changed { get; init; }
+    }
 }

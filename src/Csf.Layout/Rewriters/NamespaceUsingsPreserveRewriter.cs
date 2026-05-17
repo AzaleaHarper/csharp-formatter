@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -19,32 +19,57 @@ namespace Csf.Layout.Rewriters;
 /// using out of it would change the using's resolution scope from
 /// namespace-relative to global and break compilation (CS0246).
 /// </summary>
-public sealed class NamespaceUsingsPreserveRewriter : CSharpSyntaxRewriter
+public sealed class NamespaceUsingsPreserveRewriter
+    : CSharpSyntaxRewriter
 {
-    public override SyntaxNode? VisitCompilationUnit(CompilationUnitSyntax node)
-    {
-        if (!NamespaceShape.IsSoleTopLevelNamespace(node, out NamespaceDeclarationSyntax? namespaceDecl))
-        {
-            return base.VisitCompilationUnit(node);
-        }
-        if (namespaceDecl!.Usings.Count == 0)
-        {
-            return base.VisitCompilationUnit(node);
-        }
-
-        NamespaceDeclarationSyntax strippedNamespace = namespaceDecl
-            .WithUsings(default);
-        return node
-            .WithUsings(node.Usings.AddRange(NormalizeLeadingTrivia(namespaceDecl.Usings)))
-            .WithMembers(SyntaxFactory.SingletonList<MemberDeclarationSyntax>(strippedNamespace));
-    }
-
     // A hoisted using carried the namespace body's +1 indentation as leading
     // trivia; the renderer re-derives all whitespace, so strip it to a single
     // leading newline so the raw tree reads cleanly before layout runs.
     private static IEnumerable<UsingDirectiveSyntax> NormalizeLeadingTrivia(
         SyntaxList<UsingDirectiveSyntax> usings)
-        => usings.Select(u => u
-            .WithLeadingTrivia(SyntaxFactory.LineFeed)
-            .WithTrailingTrivia(SyntaxFactory.LineFeed));
+        => usings
+            .Select(
+                u =>
+                u
+                    .WithLeadingTrivia(
+                        SyntaxFactory.LineFeed)
+                    .WithTrailingTrivia(
+                        SyntaxFactory.LineFeed));
+
+    public override SyntaxNode? VisitCompilationUnit(
+        CompilationUnitSyntax node)
+    {
+        if (!NamespaceShape.IsSoleTopLevelNamespace(
+            node,
+            out NamespaceDeclarationSyntax? namespaceDecl))
+        {
+            return base
+                .VisitCompilationUnit(
+                    node);
+        }
+
+        if (namespaceDecl!.Usings.Count == 0)
+        {
+            return base
+                .VisitCompilationUnit(
+                    node);
+        }
+
+        var namespaceDeclarationSyntax
+            = namespaceDecl
+                .WithUsings(
+                    default);
+
+        return node
+            .WithUsings(
+                node
+                .Usings
+                .AddRange(
+                    NormalizeLeadingTrivia(
+                    namespaceDecl
+                        .Usings)))
+            .WithMembers(
+                SyntaxFactory.SingletonList<MemberDeclarationSyntax>(
+                namespaceDeclarationSyntax));
+    }
 }

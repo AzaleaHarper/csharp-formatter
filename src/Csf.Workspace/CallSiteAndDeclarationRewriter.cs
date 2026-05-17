@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters.Semantic;
+﻿using Csf.Layout.Rewriters.Semantic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -22,9 +22,11 @@ namespace Csf.Workspace;
 /// with the parameters shifted by one. A trailing <c>params</c> array is never reordered,
 /// so arguments that feed it stay positional at the tail.
 /// </remarks>
-internal sealed class CallSiteAndDeclarationRewriter : CSharpSyntaxRewriter
+internal sealed class CallSiteAndDeclarationRewriter
+    : CSharpSyntaxRewriter
 {
     private readonly SemanticModel _model;
+
     private readonly IReadOnlyDictionary<ISymbol, int[]> _plan;
 
     public CallSiteAndDeclarationRewriter(
@@ -32,219 +34,9 @@ internal sealed class CallSiteAndDeclarationRewriter : CSharpSyntaxRewriter
         IReadOnlyDictionary<ISymbol, int[]> plan)
     {
         _model = model;
+
         _plan = plan;
     }
-
-    // --- declarations ------------------------------------------------------------------
-
-    public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node)
-    {
-        var rewritten = (MethodDeclarationSyntax)base.VisitMethodDeclaration(node)!;
-        if (PermutationForDeclaration(node) is not { } permutation)
-        {
-            return rewritten;
-        }
-        return rewritten.WithParameterList(rewritten.ParameterList.WithParameters(
-            ParameterReorder.Apply(rewritten.ParameterList.Parameters, permutation)));
-    }
-
-    public override SyntaxNode? VisitConstructorDeclaration(ConstructorDeclarationSyntax node)
-    {
-        var rewritten = (ConstructorDeclarationSyntax)base.VisitConstructorDeclaration(node)!;
-        if (PermutationForDeclaration(node) is not { } permutation)
-        {
-            return rewritten;
-        }
-        return rewritten.WithParameterList(rewritten.ParameterList.WithParameters(
-            ParameterReorder.Apply(rewritten.ParameterList.Parameters, permutation)));
-    }
-
-    public override SyntaxNode? VisitLocalFunctionStatement(LocalFunctionStatementSyntax node)
-    {
-        var rewritten = (LocalFunctionStatementSyntax)base.VisitLocalFunctionStatement(node)!;
-        if (PermutationForDeclaration(node) is not { } permutation)
-        {
-            return rewritten;
-        }
-        return rewritten.WithParameterList(rewritten.ParameterList.WithParameters(
-            ParameterReorder.Apply(rewritten.ParameterList.Parameters, permutation)));
-    }
-
-    public override SyntaxNode? VisitIndexerDeclaration(IndexerDeclarationSyntax node)
-    {
-        var rewritten = (IndexerDeclarationSyntax)base.VisitIndexerDeclaration(node)!;
-        if (PermutationForDeclaration(node) is not { } permutation)
-        {
-            return rewritten;
-        }
-        return rewritten.WithParameterList(rewritten.ParameterList.WithParameters(
-            ParameterReorder.Apply(rewritten.ParameterList.Parameters, permutation)));
-    }
-
-    private int[]? PermutationForDeclaration(SyntaxNode declaration)
-    {
-        ISymbol? symbol = _model.GetDeclaredSymbol(declaration);
-        if (symbol is null)
-        {
-            return null;
-        }
-        return _plan.TryGetValue(symbol.OriginalDefinition, out int[]? permutation)
-            ? permutation
-            : null;
-    }
-
-    // --- call sites --------------------------------------------------------------------
-
-    public override SyntaxNode? VisitInvocationExpression(InvocationExpressionSyntax node)
-    {
-        var rewritten = (InvocationExpressionSyntax)base.VisitInvocationExpression(node)!;
-        if (_model.GetSymbolInfo(node).Symbol is not IMethodSymbol method)
-        {
-            return rewritten;
-        }
-        if (PermutationForMethod(method, out IMethodSymbol declared) is not { } permutation)
-        {
-            return rewritten;
-        }
-        int indexShift = method.MethodKind == MethodKind.ReducedExtension ? 1 : 0;
-        return rewritten.WithArgumentList(rewritten.ArgumentList.WithArguments(
-            RewriteArguments(rewritten.ArgumentList.Arguments, permutation, declared, indexShift)));
-    }
-
-    public override SyntaxNode? VisitObjectCreationExpression(ObjectCreationExpressionSyntax node)
-    {
-        var rewritten = (ObjectCreationExpressionSyntax)base.VisitObjectCreationExpression(node)!;
-        if (rewritten.ArgumentList is null)
-        {
-            return rewritten;
-        }
-        if (PermutationForConstructorCall(node, out IMethodSymbol? constructor) is not { } permutation)
-        {
-            return rewritten;
-        }
-        return rewritten.WithArgumentList(rewritten.ArgumentList.WithArguments(
-            RewriteArguments(rewritten.ArgumentList.Arguments, permutation, constructor!, indexShift: 0)));
-    }
-
-    public override SyntaxNode? VisitImplicitObjectCreationExpression(
-        ImplicitObjectCreationExpressionSyntax node)
-    {
-        var rewritten =
-            (ImplicitObjectCreationExpressionSyntax)base.VisitImplicitObjectCreationExpression(node)!;
-        if (PermutationForConstructorCall(node, out IMethodSymbol? constructor) is not { } permutation)
-        {
-            return rewritten;
-        }
-        return rewritten.WithArgumentList(rewritten.ArgumentList.WithArguments(
-            RewriteArguments(rewritten.ArgumentList.Arguments, permutation, constructor!, indexShift: 0)));
-    }
-
-    public override SyntaxNode? VisitConstructorInitializer(ConstructorInitializerSyntax node)
-    {
-        var rewritten = (ConstructorInitializerSyntax)base.VisitConstructorInitializer(node)!;
-        if (PermutationForConstructorCall(node, out IMethodSymbol? constructor) is not { } permutation)
-        {
-            return rewritten;
-        }
-        return rewritten.WithArgumentList(rewritten.ArgumentList.WithArguments(
-            RewriteArguments(rewritten.ArgumentList.Arguments, permutation, constructor!, indexShift: 0)));
-    }
-
-    public override SyntaxNode? VisitAttribute(AttributeSyntax node)
-    {
-        var rewritten = (AttributeSyntax)base.VisitAttribute(node)!;
-        if (rewritten.ArgumentList is null)
-        {
-            return rewritten;
-        }
-        if (PermutationForConstructorCall(node, out IMethodSymbol? constructor) is not { } permutation)
-        {
-            return rewritten;
-        }
-        return rewritten.WithArgumentList(rewritten.ArgumentList.WithArguments(
-            RewriteAttributeArguments(rewritten.ArgumentList.Arguments, permutation, constructor!)));
-    }
-
-    public override SyntaxNode? VisitElementAccessExpression(ElementAccessExpressionSyntax node)
-    {
-        var rewritten = (ElementAccessExpressionSyntax)base.VisitElementAccessExpression(node)!;
-        if (_model.GetSymbolInfo(node).Symbol is not IPropertySymbol indexer)
-        {
-            return rewritten;
-        }
-        if (!_plan.TryGetValue(indexer.OriginalDefinition, out int[]? permutation))
-        {
-            return rewritten;
-        }
-        IMethodSymbol? accessor = indexer.GetMethod ?? indexer.SetMethod;
-        if (accessor is null)
-        {
-            return rewritten;
-        }
-        return rewritten.WithArgumentList(rewritten.ArgumentList.WithArguments(
-            RewriteArguments(rewritten.ArgumentList.Arguments, permutation, accessor, indexShift: 0)));
-    }
-
-    private int[]? PermutationForMethod(IMethodSymbol method, out IMethodSymbol declared)
-    {
-        declared = method.ReducedFrom ?? method;
-        ISymbol target = declared.AssociatedSymbol is IPropertySymbol indexer
-            ? indexer.OriginalDefinition
-            : declared.OriginalDefinition;
-        return _plan.TryGetValue(target, out int[]? permutation) ? permutation : null;
-    }
-
-    private int[]? PermutationForConstructorCall(SyntaxNode callNode, out IMethodSymbol? constructor)
-    {
-        constructor = _model.GetSymbolInfo(callNode).Symbol as IMethodSymbol;
-        if (constructor is null)
-        {
-            return null;
-        }
-        return _plan.TryGetValue(constructor.OriginalDefinition, out int[]? permutation)
-            ? permutation
-            : null;
-    }
-
-    // --- argument rewriting ------------------------------------------------------------
-
-    /// <summary>
-    /// Rewrites a call's argument list so every argument still binds to the same
-    /// parameter after <paramref name="permutation"/> reorders <paramref name="callee"/>'s
-    /// declaration. A contiguous all-positional call becomes a positional permutation;
-    /// any other shape is re-emitted with every reordered argument named.
-    /// </summary>
-    private static SeparatedSyntaxList<ArgumentSyntax> RewriteArguments(
-        SeparatedSyntaxList<ArgumentSyntax> arguments,
-        int[] permutation,
-        IMethodSymbol callee,
-        int indexShift)
-    {
-        // An empty list has nothing to rebind. A single argument is NOT a no-op: the
-        // parameter it binds to may have been moved, in which case it must be re-emitted
-        // as a named argument so it still binds correctly (see EmitNamed).
-        if (arguments.Count < 1)
-        {
-            return arguments;
-        }
-
-        ArgumentBinding[]? bindings = BindArguments(arguments, callee, indexShift);
-        if (bindings is null)
-        {
-            // A binding could not be resolved confidently — leave the call untouched.
-            return arguments;
-        }
-
-        var positionalPermutation = TryPositionalPermutation(bindings, permutation, indexShift);
-        if (positionalPermutation is not null)
-        {
-            return ParameterReorder.Apply(arguments, positionalPermutation);
-        }
-        return EmitNamed(arguments, bindings, permutation, callee, indexShift);
-    }
-
-    // One written argument paired with the parameter index it binds to.
-    private readonly record struct ArgumentBinding(ArgumentSyntax Argument, int ParameterIndex);
 
     /// <summary>
     /// Maps every written argument to its parameter index. A named argument binds by
@@ -258,13 +50,26 @@ internal sealed class CallSiteAndDeclarationRewriter : CSharpSyntaxRewriter
         int indexShift)
     {
         var bindings = new ArgumentBinding[arguments.Count];
-        for (int argIndex = 0; argIndex < arguments.Count; argIndex++)
+
+        for (
+            int argIndex = 0;
+            argIndex < arguments.Count;
+            argIndex++)
         {
-            ArgumentSyntax argument = arguments[argIndex];
+            var argumentSyntax = arguments[argIndex];
+
             int parameterIndex;
-            if (argument.NameColon is { } nameColon)
+
+            if (argumentSyntax
+                    .NameColon is { } nameColon)
             {
-                parameterIndex = ParameterIndexOfName(callee, nameColon.Name.Identifier.ValueText);
+                parameterIndex = ParameterIndexOfName(
+                    callee,
+                    nameColon
+                        .Name
+                        .Identifier
+                        .ValueText);
+
                 if (parameterIndex < 0)
                 {
                     return null;
@@ -274,51 +79,31 @@ internal sealed class CallSiteAndDeclarationRewriter : CSharpSyntaxRewriter
             {
                 parameterIndex = argIndex + indexShift;
             }
-            bindings[argIndex] = new ArgumentBinding(argument, parameterIndex);
+
+            bindings[argIndex] = new ArgumentBinding(
+                argumentSyntax,
+                parameterIndex);
         }
+
         return bindings;
     }
 
-    private static int ParameterIndexOfName(IMethodSymbol callee, string name)
+    private static int ParameterIndexOfName(
+        IMethodSymbol callee,
+        string name)
     {
-        for (int index = 0; index < callee.Parameters.Length; index++)
+        for (
+            int index = 0;
+            index < callee.Parameters.Length;
+            index++)
         {
             if (callee.Parameters[index].Name == name)
             {
                 return index;
             }
         }
-        return -1;
-    }
 
-    /// <summary>
-    /// When every argument is positional and the reorder keeps them a contiguous run
-    /// starting at the same slot, returns the slot permutation to apply directly to
-    /// the argument list. Returns <c>null</c> when a positional re-emit would not bind
-    /// correctly — the caller falls back to named arguments.
-    /// </summary>
-    private static int[]? TryPositionalPermutation(
-        ArgumentBinding[] bindings, int[] permutation, int indexShift)
-    {
-        var argumentPermutation = new int[bindings.Length];
-        for (int argIndex = 0; argIndex < bindings.Length; argIndex++)
-        {
-            if (bindings[argIndex].Argument.NameColon is not null)
-            {
-                return null;
-            }
-            int parameterIndex = bindings[argIndex].ParameterIndex;
-            int newParameterIndex = parameterIndex < permutation.Length
-                ? permutation[parameterIndex]
-                : parameterIndex;
-            int newArgIndex = newParameterIndex - indexShift;
-            if (newArgIndex < 0 || newArgIndex >= bindings.Length)
-            {
-                return null;
-            }
-            argumentPermutation[argIndex] = newArgIndex;
-        }
-        return IsPermutation(argumentPermutation) ? argumentPermutation : null;
+        return -1;
     }
 
     /// <summary>
@@ -329,16 +114,21 @@ internal sealed class CallSiteAndDeclarationRewriter : CSharpSyntaxRewriter
     private static SeparatedSyntaxList<ArgumentSyntax> EmitNamed(
         SeparatedSyntaxList<ArgumentSyntax> arguments,
         ArgumentBinding[] bindings,
-        int[] permutation,
         IMethodSymbol callee,
-        int indexShift)
+        int indexShift,
+        int[] permutation)
     {
         // Arguments feeding the trailing params array cannot be named individually and
         // never move (params is pinned); keep them positional at the tail in order.
-        int paramsBoundary = bindings.Length;
-        if (callee.Parameters.Length > 0 && callee.Parameters[^1].IsParams)
+        var paramsBoundary
+            = bindings
+                .Length;
+
+        if (callee.Parameters.Length > 0
+            && callee.Parameters[^1].IsParams)
         {
-            int paramsParameterIndex = callee.Parameters.Length - 1;
+            var paramsParameterIndex = callee.Parameters.Length - 1;
+
             while (paramsBoundary > 0
                 && bindings[paramsBoundary - 1].ParameterIndex - indexShift >= paramsParameterIndex)
             {
@@ -346,44 +136,652 @@ internal sealed class CallSiteAndDeclarationRewriter : CSharpSyntaxRewriter
             }
         }
 
-        var reorderable = new List<(ArgumentBinding Binding, int NewParameterIndex)>(paramsBoundary);
-        for (int argIndex = 0; argIndex < paramsBoundary; argIndex++)
-        {
-            int parameterIndex = bindings[argIndex].ParameterIndex;
-            int newParameterIndex = parameterIndex < permutation.Length
-                ? permutation[parameterIndex]
-                : parameterIndex;
-            reorderable.Add((bindings[argIndex], newParameterIndex));
-        }
-        reorderable.Sort((left, right) => left.NewParameterIndex.CompareTo(right.NewParameterIndex));
+        var reorderable = new List<(ArgumentBinding Binding, int NewParameterIndex)>(
+            paramsBoundary);
 
-        var rebuilt = new List<ArgumentSyntax>(arguments.Count);
+        for (
+            int argIndex = 0;
+            argIndex < paramsBoundary;
+            argIndex++)
+        {
+            var parameterIndex
+                = bindings[argIndex]
+                    .ParameterIndex;
+
+            var newParameterIndex
+                = parameterIndex < permutation.Length
+                    ? permutation[parameterIndex]
+                    : parameterIndex;
+
+            reorderable
+                .Add(
+                    (
+                    bindings[argIndex],
+                    newParameterIndex));
+        }
+
+        reorderable
+            .Sort(
+                (left, right) =>
+                left
+                    .NewParameterIndex
+                    .CompareTo(
+                        right
+                        .NewParameterIndex));
+
+        var rebuilt = new List<ArgumentSyntax>(
+            arguments
+                .Count);
+
         foreach ((ArgumentBinding binding, int _) in reorderable)
         {
-            rebuilt.Add(WithNameColon(binding.Argument, callee.Parameters[binding.ParameterIndex].Name));
+            rebuilt
+                .Add(
+                    WithNameColon(
+                    binding
+                        .Argument,
+                    callee
+                        .Parameters[binding.ParameterIndex]
+                        .Name));
         }
-        for (int argIndex = paramsBoundary; argIndex < arguments.Count; argIndex++)
+
+        for (
+            int argIndex = paramsBoundary;
+            argIndex < arguments.Count;
+            argIndex++)
         {
-            rebuilt.Add(arguments[argIndex]);
+            rebuilt
+                .Add(
+                    arguments[argIndex]);
         }
-        return RebuildPreservingTrivia(arguments, rebuilt);
+
+        return RebuildPreservingTrivia(
+            arguments,
+            rebuilt);
     }
 
     // Gives an argument an explicit `name:` prefix, keeping its leading/trailing trivia
     // so the surrounding layout (line breaks, indentation) is preserved. An argument
     // that is already named is returned unchanged.
-    private static ArgumentSyntax WithNameColon(ArgumentSyntax argument, string parameterName)
+    private static ArgumentSyntax WithNameColon(
+        ArgumentSyntax argument,
+        string parameterName)
     {
-        if (argument.NameColon is not null)
+        if (argument
+                .NameColon is not null)
         {
             return argument;
         }
-        SyntaxTriviaList leadingTrivia = argument.GetLeadingTrivia();
-        ArgumentSyntax bare = argument.WithLeadingTrivia();
-        NameColonSyntax nameColon = SyntaxFactory
-            .NameColon(SyntaxFactory.IdentifierName(parameterName))
-            .WithTrailingTrivia(SyntaxFactory.Space);
-        return bare.WithNameColon(nameColon).WithLeadingTrivia(leadingTrivia);
+
+        var syntaxTriviaList
+            = argument
+                .GetLeadingTrivia();
+
+        var argumentSyntax
+            = argument
+                .WithLeadingTrivia();
+
+        var nameColonSyntax
+            = SyntaxFactory
+                .NameColon(
+                    SyntaxFactory.IdentifierName(
+                    parameterName))
+                .WithTrailingTrivia(
+                    SyntaxFactory.Space);
+
+        return argumentSyntax
+            .WithNameColon(
+                nameColonSyntax)
+            .WithLeadingTrivia(
+                syntaxTriviaList);
+    }
+
+    private static bool IsContiguousPermutation(
+        List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)> entries)
+    {
+        var slots = new int[entries.Count];
+
+        for (
+            int index = 0;
+            index < entries.Count;
+            index++)
+        {
+            slots[index]
+                = entries[index]
+                    .NewIndex;
+        }
+
+        return IsPermutation(
+            slots);
+    }
+
+    private static bool IsPermutation(
+        int[] candidate)
+    {
+        var seen = new bool[candidate.Length];
+
+        foreach (int value in candidate)
+        {
+            if (value < 0
+                || value >= candidate.Length
+                || seen[value])
+            {
+                return false;
+            }
+
+            seen[value] = true;
+        }
+
+        return true;
+    }
+
+    private int[]? PermutationForConstructorCall(
+        SyntaxNode callNode,
+        out IMethodSymbol? constructor)
+    {
+        constructor = _model.GetSymbolInfo(callNode).Symbol as IMethodSymbol;
+
+        if (constructor is null)
+        {
+            return null;
+        }
+
+        return _plan
+            .TryGetValue(
+                constructor
+                .OriginalDefinition,
+                out int[]? permutation)
+            ? permutation
+            : null;
+    }
+
+    private int[]? PermutationForDeclaration(
+        SyntaxNode declaration)
+    {
+        var iSymbol
+            = _model
+                .GetDeclaredSymbol(
+                    declaration);
+
+        if (iSymbol is null)
+        {
+            return null;
+        }
+
+        return _plan
+            .TryGetValue(
+                iSymbol
+                .OriginalDefinition,
+                out int[]? permutation)
+            ? permutation
+            : null;
+    }
+
+    private int[]? PermutationForMethod(
+        out IMethodSymbol declared,
+        IMethodSymbol method)
+    {
+        declared = method.ReducedFrom ?? method;
+
+        ISymbol iSymbol
+            = declared
+                .AssociatedSymbol is IPropertySymbol indexer
+                ? indexer
+                    .OriginalDefinition
+                : declared
+                    .OriginalDefinition;
+
+        return _plan
+            .TryGetValue(
+                iSymbol,
+                out int[]? permutation)
+            ? permutation
+            : null;
+    }
+
+    // Rebuilds a separated list from reordered element nodes, keeping each separator
+    // token (and its trivia) at its original slot. Even slots are element nodes.
+    private static SeparatedSyntaxList<T> RebuildPreservingTrivia<T>(
+        SeparatedSyntaxList<T> original,
+        IReadOnlyList<T> reordered)
+        where T : SyntaxNode
+    {
+        var syntaxNodeOrTokenList
+            = original
+                .GetWithSeparators();
+
+        var rebuilt = new List<SyntaxNodeOrToken>(
+            syntaxNodeOrTokenList
+                .Count);
+
+        for (
+            int slot = 0;
+            slot < syntaxNodeOrTokenList.Count;
+            slot++)
+        {
+            rebuilt
+                .Add(
+                    slot % 2 == 0
+                    ? reordered[slot / 2]
+                    : syntaxNodeOrTokenList[slot]);
+        }
+
+        return SyntaxFactory.SeparatedList<T>(
+            rebuilt);
+    }
+
+    // --- argument rewriting ------------------------------------------------------------
+    /// <summary>
+    /// Rewrites a call's argument list so every argument still binds to the same
+    /// parameter after <paramref name="permutation"/> reorders <paramref name="callee"/>'s
+    /// declaration. A contiguous all-positional call becomes a positional permutation;
+    /// any other shape is re-emitted with every reordered argument named.
+    /// </summary>
+    private static SeparatedSyntaxList<ArgumentSyntax> RewriteArguments(
+        SeparatedSyntaxList<ArgumentSyntax> arguments,
+        IMethodSymbol callee,
+        int indexShift,
+        int[] permutation)
+    {
+        // An empty list has nothing to rebind. A single argument is NOT a no-op: the
+        // parameter it binds to may have been moved, in which case it must be re-emitted
+        // as a named argument so it still binds correctly (see EmitNamed).
+        if (arguments.Count < 1)
+        {
+            return arguments;
+        }
+
+        var bindings = BindArguments(
+            arguments,
+            callee,
+            indexShift);
+
+        if (bindings is null)
+        {
+            // A binding could not be resolved confidently — leave the call untouched.
+            return arguments;
+        }
+
+        var positionalPermutation = TryPositionalPermutation(
+            bindings,
+            indexShift,
+            permutation);
+
+        if (positionalPermutation is not null)
+        {
+            return ParameterReorder.Apply(
+                arguments,
+                positionalPermutation);
+        }
+
+        return EmitNamed(
+            arguments,
+            bindings,
+            callee,
+            indexShift,
+            permutation);
+    }
+
+    /// <summary>
+    /// When every argument is positional and the reorder keeps them a contiguous run
+    /// starting at the same slot, returns the slot permutation to apply directly to
+    /// the argument list. Returns <c>null</c> when a positional re-emit would not bind
+    /// correctly — the caller falls back to named arguments.
+    /// </summary>
+    private static int[]? TryPositionalPermutation(
+        ArgumentBinding[] bindings,
+        int indexShift,
+        int[] permutation)
+    {
+        var argumentPermutation = new int[bindings.Length];
+
+        for (
+            int argIndex = 0;
+            argIndex < bindings.Length;
+            argIndex++)
+        {
+            if (bindings[argIndex]
+                    .Argument
+                    .NameColon is not null)
+            {
+                return null;
+            }
+
+            var parameterIndex
+                = bindings[argIndex]
+                    .ParameterIndex;
+
+            var newParameterIndex
+                = parameterIndex < permutation.Length
+                    ? permutation[parameterIndex]
+                    : parameterIndex;
+
+            var newArgIndex = newParameterIndex - indexShift;
+
+            if (newArgIndex < 0
+                || newArgIndex >= bindings.Length)
+            {
+                return null;
+            }
+
+            argumentPermutation[argIndex] = newArgIndex;
+        }
+
+        return IsPermutation(
+            argumentPermutation)
+            ? argumentPermutation
+            : null;
+    }
+
+    public override SyntaxNode? VisitAttribute(
+        AttributeSyntax node)
+    {
+        var attributeSyntax = (AttributeSyntax)base
+            .VisitAttribute(
+                node)!;
+
+        if (attributeSyntax
+                .ArgumentList is null)
+        {
+            return attributeSyntax;
+        }
+
+        if (PermutationForConstructorCall(
+                node,
+                out IMethodSymbol? constructor) is not { } permutation)
+        {
+            return attributeSyntax;
+        }
+
+        return attributeSyntax
+            .WithArgumentList(
+                attributeSyntax
+                .ArgumentList
+                .WithArguments(
+                    RewriteAttributeArguments(
+                    attributeSyntax
+                        .ArgumentList
+                        .Arguments,
+                    constructor!,
+                    permutation)));
+    }
+
+    public override SyntaxNode? VisitConstructorDeclaration(
+        ConstructorDeclarationSyntax node)
+    {
+        var constructorDeclarationSyntax = (ConstructorDeclarationSyntax)base
+            .VisitConstructorDeclaration(
+                node)!;
+
+        if (PermutationForDeclaration(
+                node) is not { } permutation)
+        {
+            return constructorDeclarationSyntax;
+        }
+
+        return constructorDeclarationSyntax
+            .WithParameterList(
+                constructorDeclarationSyntax
+                .ParameterList
+                .WithParameters(
+                    ParameterReorder.Apply(
+                    constructorDeclarationSyntax
+                        .ParameterList
+                        .Parameters,
+                    permutation)));
+    }
+
+    public override SyntaxNode? VisitConstructorInitializer(
+        ConstructorInitializerSyntax node)
+    {
+        var constructorInitializerSyntax = (ConstructorInitializerSyntax)base
+            .VisitConstructorInitializer(
+                node)!;
+
+        if (PermutationForConstructorCall(
+                node,
+                out IMethodSymbol? constructor) is not { } permutation)
+        {
+            return constructorInitializerSyntax;
+        }
+
+        return constructorInitializerSyntax
+            .WithArgumentList(
+                constructorInitializerSyntax
+                .ArgumentList
+                .WithArguments(
+                    RewriteArguments(
+                    arguments: constructorInitializerSyntax
+                        .ArgumentList
+                        .Arguments,
+                    callee: constructor!,
+                    indexShift: 0,
+                    permutation: permutation)));
+    }
+
+    public override SyntaxNode? VisitElementAccessExpression(
+        ElementAccessExpressionSyntax node)
+    {
+        var elementAccessExpressionSyntax = (ElementAccessExpressionSyntax)base
+            .VisitElementAccessExpression(
+                node)!;
+
+        if (_model
+                .GetSymbolInfo(
+                    node)
+                .Symbol is not IPropertySymbol indexer)
+        {
+            return elementAccessExpressionSyntax;
+        }
+
+        if (!_plan
+            .TryGetValue(
+                indexer
+                .OriginalDefinition,
+                out int[]? permutation))
+        {
+            return elementAccessExpressionSyntax;
+        }
+
+        var iMethodSymbol = indexer.GetMethod ?? indexer.SetMethod;
+
+        if (iMethodSymbol is null)
+        {
+            return elementAccessExpressionSyntax;
+        }
+
+        return elementAccessExpressionSyntax
+            .WithArgumentList(
+                elementAccessExpressionSyntax
+                .ArgumentList
+                .WithArguments(
+                    RewriteArguments(
+                    arguments: elementAccessExpressionSyntax
+                        .ArgumentList
+                        .Arguments,
+                    callee: iMethodSymbol,
+                    indexShift: 0,
+                    permutation: permutation)));
+    }
+
+    public override SyntaxNode? VisitImplicitObjectCreationExpression(
+        ImplicitObjectCreationExpressionSyntax node)
+    {
+        var implicitObjectCreationExpressionSyntax = (ImplicitObjectCreationExpressionSyntax)base
+            .VisitImplicitObjectCreationExpression(
+                node)!;
+
+        if (PermutationForConstructorCall(
+                node,
+                out IMethodSymbol? constructor) is not { } permutation)
+        {
+            return implicitObjectCreationExpressionSyntax;
+        }
+
+        return implicitObjectCreationExpressionSyntax
+            .WithArgumentList(
+                implicitObjectCreationExpressionSyntax
+                .ArgumentList
+                .WithArguments(
+                    RewriteArguments(
+                    arguments: implicitObjectCreationExpressionSyntax
+                        .ArgumentList
+                        .Arguments,
+                    callee: constructor!,
+                    indexShift: 0,
+                    permutation: permutation)));
+    }
+
+    public override SyntaxNode? VisitIndexerDeclaration(
+        IndexerDeclarationSyntax node)
+    {
+        var indexerDeclarationSyntax = (IndexerDeclarationSyntax)base
+            .VisitIndexerDeclaration(
+                node)!;
+
+        if (PermutationForDeclaration(
+                node) is not { } permutation)
+        {
+            return indexerDeclarationSyntax;
+        }
+
+        return indexerDeclarationSyntax
+            .WithParameterList(
+                indexerDeclarationSyntax
+                .ParameterList
+                .WithParameters(
+                    ParameterReorder.Apply(
+                    indexerDeclarationSyntax
+                        .ParameterList
+                        .Parameters,
+                    permutation)));
+    }
+
+    // --- call sites --------------------------------------------------------------------
+    public override SyntaxNode? VisitInvocationExpression(
+        InvocationExpressionSyntax node)
+    {
+        var invocationExpressionSyntax = (InvocationExpressionSyntax)base
+            .VisitInvocationExpression(
+                node)!;
+
+        if (_model
+                .GetSymbolInfo(
+                    node)
+                .Symbol is not IMethodSymbol method)
+        {
+            return invocationExpressionSyntax;
+        }
+
+        if (PermutationForMethod(
+                out IMethodSymbol declared,
+                method) is not { } permutation)
+        {
+            return invocationExpressionSyntax;
+        }
+
+        var indexShift
+            = method.MethodKind == MethodKind.ReducedExtension
+                ? 1
+                : 0;
+
+        return invocationExpressionSyntax
+            .WithArgumentList(
+                invocationExpressionSyntax
+                .ArgumentList
+                .WithArguments(
+                    RewriteArguments(
+                    invocationExpressionSyntax
+                        .ArgumentList
+                        .Arguments,
+                    declared,
+                    indexShift,
+                    permutation)));
+    }
+
+    public override SyntaxNode? VisitLocalFunctionStatement(
+        LocalFunctionStatementSyntax node)
+    {
+        var localFunctionStatementSyntax = (LocalFunctionStatementSyntax)base
+            .VisitLocalFunctionStatement(
+                node)!;
+
+        if (PermutationForDeclaration(
+                node) is not { } permutation)
+        {
+            return localFunctionStatementSyntax;
+        }
+
+        return localFunctionStatementSyntax
+            .WithParameterList(
+                localFunctionStatementSyntax
+                .ParameterList
+                .WithParameters(
+                    ParameterReorder.Apply(
+                    localFunctionStatementSyntax
+                        .ParameterList
+                        .Parameters,
+                    permutation)));
+    }
+
+    // --- declarations ------------------------------------------------------------------
+    public override SyntaxNode? VisitMethodDeclaration(
+        MethodDeclarationSyntax node)
+    {
+        var methodDeclarationSyntax = (MethodDeclarationSyntax)base
+            .VisitMethodDeclaration(
+                node)!;
+
+        if (PermutationForDeclaration(
+                node) is not { } permutation)
+        {
+            return methodDeclarationSyntax;
+        }
+
+        return methodDeclarationSyntax
+            .WithParameterList(
+                methodDeclarationSyntax
+                .ParameterList
+                .WithParameters(
+                    ParameterReorder.Apply(
+                    methodDeclarationSyntax
+                        .ParameterList
+                        .Parameters,
+                    permutation)));
+    }
+
+    public override SyntaxNode? VisitObjectCreationExpression(
+        ObjectCreationExpressionSyntax node)
+    {
+        var objectCreationExpressionSyntax = (ObjectCreationExpressionSyntax)base
+            .VisitObjectCreationExpression(
+                node)!;
+
+        if (objectCreationExpressionSyntax
+                .ArgumentList is null)
+        {
+            return objectCreationExpressionSyntax;
+        }
+
+        if (PermutationForConstructorCall(
+                node,
+                out IMethodSymbol? constructor) is not { } permutation)
+        {
+            return objectCreationExpressionSyntax;
+        }
+
+        return objectCreationExpressionSyntax
+            .WithArgumentList(
+                objectCreationExpressionSyntax
+                .ArgumentList
+                .WithArguments(
+                    RewriteArguments(
+                    arguments: objectCreationExpressionSyntax
+                        .ArgumentList
+                        .Arguments,
+                    callee: constructor!,
+                    indexShift: 0,
+                    permutation: permutation)));
     }
 
     /// <summary>
@@ -393,15 +791,17 @@ internal sealed class CallSiteAndDeclarationRewriter : CSharpSyntaxRewriter
     /// </summary>
     private static SeparatedSyntaxList<AttributeArgumentSyntax> RewriteAttributeArguments(
         SeparatedSyntaxList<AttributeArgumentSyntax> arguments,
-        int[] permutation,
-        IMethodSymbol constructor)
+        IMethodSymbol constructor,
+        int[] permutation)
     {
-        int constructorCount = 0;
+        var constructorCount = 0;
+
         while (constructorCount < arguments.Count
             && arguments[constructorCount].NameEquals is null)
         {
             constructorCount++;
         }
+
         // A single constructor argument is NOT a no-op: if the parameter it binds to
         // was moved, a positional re-emit would silently rebind it — IsContiguous-
         // Permutation below rejects that single-slot case and forces named form.
@@ -412,100 +812,143 @@ internal sealed class CallSiteAndDeclarationRewriter : CSharpSyntaxRewriter
 
         var reorderable = new List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)>(
             constructorCount);
-        for (int argIndex = 0; argIndex < constructorCount; argIndex++)
+
+        for (
+            int argIndex = 0;
+            argIndex < constructorCount;
+            argIndex++)
         {
-            AttributeArgumentSyntax argument = arguments[argIndex];
-            int parameterIndex = argument.NameColon is { } nameColon
-                ? ParameterIndexOfName(constructor, nameColon.Name.Identifier.ValueText)
-                : argIndex;
+            var attributeArgumentSyntax = arguments[argIndex];
+
+            var parameterIndex
+                = attributeArgumentSyntax
+                    .NameColon is { } nameColon
+                    ? ParameterIndexOfName(
+                        constructor,
+                        nameColon
+                            .Name
+                            .Identifier
+                            .ValueText)
+                    : argIndex;
+
             if (parameterIndex < 0)
             {
                 return arguments;
             }
-            int newIndex = parameterIndex < permutation.Length
-                ? permutation[parameterIndex]
-                : parameterIndex;
-            reorderable.Add((argument, parameterIndex, newIndex));
+
+            var newIndex
+                = parameterIndex < permutation.Length
+                    ? permutation[parameterIndex]
+                    : parameterIndex;
+
+            reorderable
+                .Add(
+                    (
+                    attributeArgumentSyntax,
+                    parameterIndex,
+                    newIndex));
         }
 
-        bool anyNamed = reorderable.Exists(entry => entry.Argument.NameColon is not null);
-        if (!anyNamed && IsContiguousPermutation(reorderable))
+        bool anyNamed
+            = reorderable
+                .Exists(entry => entry.Argument.NameColon is not null);
+
+        if (!anyNamed
+            && IsContiguousPermutation(reorderable))
         {
             var attributePermutation = new int[arguments.Count];
-            for (int index = 0; index < arguments.Count; index++)
+
+            for (
+                int index = 0;
+                index < arguments.Count;
+                index++)
             {
-                attributePermutation[index] = index < constructorCount
-                    ? reorderable[index].NewIndex
-                    : index;
+                attributePermutation[index]
+                    = index < constructorCount
+                        ? reorderable[index]
+                            .NewIndex
+                        : index;
             }
-            return ParameterReorder.Apply(arguments, attributePermutation);
+
+            return ParameterReorder.Apply(
+                arguments,
+                attributePermutation);
         }
 
-        reorderable.Sort((left, right) => left.NewIndex.CompareTo(right.NewIndex));
-        var rebuilt = new List<AttributeArgumentSyntax>(arguments.Count);
+        reorderable
+            .Sort(
+                (left, right) =>
+                left
+                    .NewIndex
+                    .CompareTo(
+                        right
+                        .NewIndex));
+
+        var rebuilt = new List<AttributeArgumentSyntax>(
+            arguments
+                .Count);
+
         foreach ((AttributeArgumentSyntax argument, int parameterIndex, int _) in reorderable)
         {
-            rebuilt.Add(WithAttributeNameColon(argument, constructor.Parameters[parameterIndex].Name));
+            rebuilt
+                .Add(
+                    WithAttributeNameColon(
+                    argument,
+                    constructor
+                        .Parameters[parameterIndex]
+                        .Name));
         }
-        for (int argIndex = constructorCount; argIndex < arguments.Count; argIndex++)
-        {
-            rebuilt.Add(arguments[argIndex]);
-        }
-        return RebuildPreservingTrivia(arguments, rebuilt);
-    }
 
-    private static bool IsContiguousPermutation(
-        List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)> entries)
-    {
-        var slots = new int[entries.Count];
-        for (int index = 0; index < entries.Count; index++)
+        for (
+            int argIndex = constructorCount;
+            argIndex < arguments.Count;
+            argIndex++)
         {
-            slots[index] = entries[index].NewIndex;
+            rebuilt
+                .Add(
+                    arguments[argIndex]);
         }
-        return IsPermutation(slots);
+
+        return RebuildPreservingTrivia(
+            arguments,
+            rebuilt);
     }
 
     private static AttributeArgumentSyntax WithAttributeNameColon(
-        AttributeArgumentSyntax argument, string parameterName)
+        AttributeArgumentSyntax argument,
+        string parameterName)
     {
-        if (argument.NameColon is not null)
+        if (argument
+                .NameColon is not null)
         {
             return argument;
         }
-        SyntaxTriviaList leadingTrivia = argument.GetLeadingTrivia();
-        AttributeArgumentSyntax bare = argument.WithLeadingTrivia();
-        NameColonSyntax nameColon = SyntaxFactory
-            .NameColon(SyntaxFactory.IdentifierName(parameterName))
-            .WithTrailingTrivia(SyntaxFactory.Space);
-        return bare.WithNameColon(nameColon).WithLeadingTrivia(leadingTrivia);
+
+        var syntaxTriviaList
+            = argument
+                .GetLeadingTrivia();
+
+        var attributeArgumentSyntax
+            = argument
+                .WithLeadingTrivia();
+
+        var nameColonSyntax
+            = SyntaxFactory
+                .NameColon(
+                    SyntaxFactory.IdentifierName(
+                    parameterName))
+                .WithTrailingTrivia(
+                    SyntaxFactory.Space);
+
+        return attributeArgumentSyntax
+            .WithNameColon(
+                nameColonSyntax)
+            .WithLeadingTrivia(
+                syntaxTriviaList);
     }
 
-    // Rebuilds a separated list from reordered element nodes, keeping each separator
-    // token (and its trivia) at its original slot. Even slots are element nodes.
-    private static SeparatedSyntaxList<T> RebuildPreservingTrivia<T>(
-        SeparatedSyntaxList<T> original, IReadOnlyList<T> reordered)
-        where T : SyntaxNode
-    {
-        SyntaxNodeOrTokenList withSeparators = original.GetWithSeparators();
-        var rebuilt = new List<SyntaxNodeOrToken>(withSeparators.Count);
-        for (int slot = 0; slot < withSeparators.Count; slot++)
-        {
-            rebuilt.Add(slot % 2 == 0 ? reordered[slot / 2] : withSeparators[slot]);
-        }
-        return SyntaxFactory.SeparatedList<T>(rebuilt);
-    }
-
-    private static bool IsPermutation(int[] candidate)
-    {
-        var seen = new bool[candidate.Length];
-        foreach (int value in candidate)
-        {
-            if (value < 0 || value >= candidate.Length || seen[value])
-            {
-                return false;
-            }
-            seen[value] = true;
-        }
-        return true;
-    }
+    // One written argument paired with the parameter index it binds to.
+    private readonly record struct ArgumentBinding(
+        ArgumentSyntax Argument,
+        int ParameterIndex);
 }

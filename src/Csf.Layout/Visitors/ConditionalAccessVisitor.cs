@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -23,11 +23,22 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ConditionalAccessVisitor
 {
-    public static Doc Build(ConditionalAccessExpressionSyntax conditionalAccess)
+    public static Doc Build(
+        ConditionalAccessExpressionSyntax conditionalAccess)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(conditionalAccess.Expression),
-                new DocText(conditionalAccess.OperatorToken.Text),
-                new DocText(conditionalAccess.WhenNotNull.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()),
-            ]);
+                ExpressionVisitor.Build(
+                    conditionalAccess
+                        .Expression),
+                new DocText(
+                    conditionalAccess
+                        .OperatorToken
+                        .Text),
+                new DocText(
+                    conditionalAccess
+                        .WhenNotNull
+                        .WithoutTrivia()
+                        .NormalizeWhitespace()
+                        .ToFullString()
+                        .Trim()),]);
 }

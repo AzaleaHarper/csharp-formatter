@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -15,29 +15,47 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class DestructorVisitor
 {
-    public static Doc Build(DestructorDeclarationSyntax destructor)
+    public static Doc Build(
+        DestructorDeclarationSyntax destructor)
     {
-        MethodBodyDoc.RejectExpressionBody(destructor, "destructors");
+        MethodBodyDoc.RejectExpressionBody(
+            destructor,
+            "destructors");
 
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(destructor),
-                AttributeVisitor.Build(destructor.AttributeLists),
-                new DocText(HeaderText(destructor)),
-                ParameterListVisitor.Build(destructor.ParameterList),
-                MethodBodyDoc.Build(destructor),
-                CommentVisitor.BuildTrailing(destructor),
-            ]);
+                CommentVisitor.BuildLeading(
+                    destructor),
+                AttributeVisitor.Build(
+                    destructor
+                        .AttributeLists),
+                new DocText(
+                    HeaderText(
+                        destructor)),
+                ParameterListVisitor.Build(
+                    destructor
+                        .ParameterList),
+                MethodBodyDoc.Build(
+                    destructor),
+                CommentVisitor.BuildTrailing(
+                    destructor),]);
     }
 
-    private static string HeaderText(DestructorDeclarationSyntax destructor)
+    private static string HeaderText(
+        DestructorDeclarationSyntax destructor)
     {
         // Modifiers preserved in author order. The tilde sits between modifiers and
         // the type-name identifier: `extern ~Foo`.
-        var modifiers = destructor.Modifiers.Count == 0
-            ? ""
-            : string.Join(" ", destructor.Modifiers.Select(m => m.ValueText)) + " ";
-        var identifier = destructor.Identifier.ValueText;
+        var modifiers
+            = destructor.Modifiers.Count == 0
+                ? ""
+                : string.Join(" ", destructor.Modifiers.Select(m => m.ValueText)) + """ """;
+
+        var identifier
+            = destructor
+                .Identifier
+                .ValueText;
+
         return $"{modifiers}~{identifier}";
     }
 }

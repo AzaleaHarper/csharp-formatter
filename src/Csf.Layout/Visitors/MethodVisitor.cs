@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -20,40 +20,66 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class MethodVisitor
 {
-    public static Doc Build(MethodDeclarationSyntax method)
+    public static Doc Build(
+        MethodDeclarationSyntax method)
     {
-        MethodBodyDoc.RejectExpressionBody(method, "methods");
+        MethodBodyDoc.RejectExpressionBody(
+            method,
+            "methods");
 
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(method),
-                AttributeVisitor.Build(method.AttributeLists),
-                new DocText(HeaderText(method)),
-                ParameterListVisitor.Build(method.ParameterList),
-                ConstraintClauseVisitor.Build(method.ConstraintClauses),
-                MethodBodyDoc.Build(method),
-                CommentVisitor.BuildTrailing(method),
-            ]);
+                CommentVisitor.BuildLeading(
+                    method),
+                AttributeVisitor.Build(
+                    method
+                        .AttributeLists),
+                new DocText(
+                    HeaderText(
+                        method)),
+                ParameterListVisitor.Build(
+                    method
+                        .ParameterList),
+                ConstraintClauseVisitor.Build(
+                    method
+                        .ConstraintClauses),
+                MethodBodyDoc.Build(
+                    method),
+                CommentVisitor.BuildTrailing(
+                    method),]);
     }
 
-    private static string HeaderText(MethodDeclarationSyntax method)
+    private static string HeaderText(
+        MethodDeclarationSyntax method)
     {
         // Modifiers: preserved in author order (Plan 3 normalizes).
-        var modifiers = method.Modifiers.Count == 0
-            ? ""
-            : string.Join(" ", method.Modifiers.Select(m => m.ValueText)) + " ";
+        var modifiers
+            = method.Modifiers.Count == 0
+                ? ""
+                : string.Join(" ", method.Modifiers.Select(m => m.ValueText)) + """ """;
 
         // Return type + type parameter list go through the central renderers (Task 20)
         // so canonicalization (e.g. `int[,]` not `int[, ]`) stays consistent across visitors.
-        var returnType = TypeReferenceVisitor.Render(method.ReturnType);
-        var typeParameters = TypeParameterVisitor.Render(method.TypeParameterList);
+        var returnType = TypeReferenceVisitor.Render(
+            method
+                .ReturnType);
+
+        var typeParameters = TypeParameterVisitor.Render(
+            method
+                .TypeParameterList);
 
         // An explicitly-implemented interface member qualifies the name with the
         // interface: `void IDisposable.Dispose()`. Dropping it silently changes the
         // member from an interface implementation to an ordinary method.
-        var explicitInterface = ExplicitInterfaceVisitor.Render(method.ExplicitInterfaceSpecifier);
+        var explicitInterface = ExplicitInterfaceVisitor.Render(
+            method
+                .ExplicitInterfaceSpecifier);
 
-        var identifier = method.Identifier.ValueText;
+        var identifier
+            = method
+                .Identifier
+                .ValueText;
+
         return $"{modifiers}{returnType} {explicitInterface}{identifier}{typeParameters}";
     }
 }

@@ -1,4 +1,4 @@
-using Csf.Layout;
+﻿using Csf.Layout;
 using Csf.Render;
 using Xunit;
 
@@ -28,29 +28,21 @@ public sealed class UncommonStatementTests
                 }
             }
             """;
-        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("checked\n", formatted);
-        // Plan 4 Task 24h: a single member-access initializer does not wrap.
-        Assert.Contains("int x = int.MaxValue;", formatted);
-    }
 
-    [Fact]
-    public void Formats_Unchecked_Statement()
-    {
-        const string source = """
-            class C
-            {
-                void F()
-                {
-                    unchecked
-                    {
-                        int x = int.MaxValue + 1;
-                    }
-                }
-            }
-            """;
-        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("unchecked\n", formatted);
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
+        Assert.Contains(
+            "checked\n",
+            formatted);
+
+        // Plan 4 Task 24h: a single member-access initializer does not wrap.
+        Assert.Contains(
+            "int x = int.MaxValue;",
+            formatted);
     }
 
     [Fact]
@@ -71,8 +63,16 @@ public sealed class UncommonStatementTests
                 }
             }
             """;
-        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("goto case 2;", formatted);
+
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
+        Assert.Contains(
+            "goto case 2;",
+            formatted);
     }
 
     [Fact]
@@ -89,9 +89,47 @@ public sealed class UncommonStatementTests
                 }
             }
             """;
-        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("Retry:", formatted);
-        Assert.Contains("goto Retry;", formatted);
+
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
+        Assert.Contains(
+            "Retry:",
+            formatted);
+
+        Assert.Contains(
+            "goto Retry;",
+            formatted);
+    }
+
+    [Fact]
+    public void Formats_Unchecked_Statement()
+    {
+        const string source = """
+            class C
+            {
+                void F()
+                {
+                    unchecked
+                    {
+                        int x = int.MaxValue + 1;
+                    }
+                }
+            }
+            """;
+
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
+        Assert.Contains(
+            "unchecked\n",
+            formatted);
     }
 
     [Fact]
@@ -110,9 +148,17 @@ public sealed class UncommonStatementTests
                 }
             }
             """;
-        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
+
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
         // Plan 4 Task 24f gap 2: a blank line follows the label.
-        Assert.Contains("\n    Retry:\n\n        Console.WriteLine();", formatted);
+        Assert.Contains(
+            "\n    Retry:\n\n        Console.WriteLine();",
+            formatted);
     }
 
     [Fact]
@@ -130,8 +176,22 @@ public sealed class UncommonStatementTests
                 }
             }
             """;
-        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains(";\n", formatted.Replace("WriteLine();", "WriteLine()"));
-        Assert.Contains("Console.WriteLine();", formatted);
+
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
+        Assert.Contains(
+            ";\n",
+            formatted
+                .Replace(
+                    "WriteLine();",
+                    "WriteLine()"));
+
+        Assert.Contains(
+            "Console.WriteLine();",
+            formatted);
     }
 }

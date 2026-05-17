@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -10,36 +10,57 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
     [Fact]
     public void Alphabetizes_Constant_Switch_Expression_Arms()
     {
-        string source = "class C { string F(int x) => x switch { 3 => \"c\", 1 => \"a\", 2 => \"b\" }; }";
-        string output = Rewrite(source);
-        Assert.True(output.IndexOf("1 =>", StringComparison.Ordinal)
-                  < output.IndexOf("2 =>", StringComparison.Ordinal));
-        Assert.True(output.IndexOf("2 =>", StringComparison.Ordinal)
-                  < output.IndexOf("3 =>", StringComparison.Ordinal));
+        var source = """class C { string F(int x) => x switch { 3 => "c", 1 => "a", 2 => "b" }; }""";
+
+        var output = Rewrite(
+            source);
+
+        Assert.True(
+            output.IndexOf("1 =>", StringComparison.Ordinal) < output.IndexOf("""2 =>""", StringComparison.Ordinal));
+
+        Assert.True(
+            output.IndexOf("2 =>", StringComparison.Ordinal) < output.IndexOf("""3 =>""", StringComparison.Ordinal));
     }
+
+    private static string Rewrite(
+        string source)
+        => new AlphabetizeSwitchCasesRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot())!
+            .ToFullString();
 
     [Fact]
     public void Alphabetizes_Statement_Switch_Cases()
     {
-        string source = """
+        var source = """
             class C { void F(int x) { switch (x) { case 3: break; case 1: break; case 2: break; } } }
             """;
-        string output = Rewrite(source);
-        Assert.True(output.IndexOf("case 1", StringComparison.Ordinal)
-                  < output.IndexOf("case 2", StringComparison.Ordinal));
-        Assert.True(output.IndexOf("case 2", StringComparison.Ordinal)
-                  < output.IndexOf("case 3", StringComparison.Ordinal));
+
+        var output = Rewrite(
+            source);
+
+        Assert.True(
+            output.IndexOf("case 1", StringComparison.Ordinal) < output.IndexOf("""case 2""", StringComparison.Ordinal));
+
+        Assert.True(
+            output.IndexOf("case 2", StringComparison.Ordinal) < output.IndexOf("""case 3""", StringComparison.Ordinal));
     }
 
     [Fact]
     public void Pins_Default_Last()
     {
-        string source = """
+        var source = """
             class C { void F(int x) { switch (x) { default: break; case 1: break; } } }
             """;
-        string output = Rewrite(source);
-        Assert.True(output.IndexOf("case 1", StringComparison.Ordinal)
-                  < output.IndexOf("default", StringComparison.Ordinal));
+
+        var output = Rewrite(
+            source);
+
+        Assert.True(
+            output.IndexOf("case 1", StringComparison.Ordinal) < output.IndexOf("""default""", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -47,24 +68,26 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
     {
         // A relational pattern can overlap a constant, so first-match order is
         // significant — the whole switch expression is left alone.
-        string source = "class C { string F(int x) => x switch { < 10 => \"lt\", 5 => \"eq\", _ => \"d\" }; }";
-        string output = Rewrite(source);
-        Assert.True(output.IndexOf("< 10", StringComparison.Ordinal)
-                  < output.IndexOf("5 =>", StringComparison.Ordinal));
+        var source = """class C { string F(int x) => x switch { < 10 => "lt", 5 => "eq", _ => "d" }; }""";
+
+        var output = Rewrite(
+            source);
+
+        Assert.True(
+            output.IndexOf("< 10", StringComparison.Ordinal) < output.IndexOf("""5 =>""", StringComparison.Ordinal));
     }
 
     [Fact]
     public void Skips_When_Goto_Case_Present()
     {
-        string source = """
+        var source = """
             class C { void F(int x) { switch (x) { case 2: goto case 1; case 1: break; } } }
             """;
-        string output = Rewrite(source);
-        Assert.True(output.IndexOf("case 2", StringComparison.Ordinal)
-                  < output.IndexOf("case 1", StringComparison.Ordinal));
-    }
 
-    private static string Rewrite(string source)
-        => new AlphabetizeSwitchCasesRewriter().Visit(
-            CSharpSyntaxTree.ParseText(source).GetRoot())!.ToFullString();
+        var output = Rewrite(
+            source);
+
+        Assert.True(
+            output.IndexOf("case 2", StringComparison.Ordinal) < output.IndexOf("""case 1""", StringComparison.Ordinal));
+    }
 }

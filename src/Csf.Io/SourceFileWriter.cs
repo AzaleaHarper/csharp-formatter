@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 namespace Csf.Io;
 
@@ -8,57 +8,133 @@ namespace Csf.Io;
 /// </summary>
 public static class SourceFileWriter
 {
-    public static async Task WriteAsync(string path, string text, CancellationToken cancellationToken = default)
+    internal static byte[] EncodeForExtension(
+        string path,
+        string text)
     {
-        var bytes = EncodeForExtension(path, text);
-        await File.WriteAllBytesAsync(path, bytes, cancellationToken);
-    }
+        var normalized = NormalizeNewlines(
+            text);
 
-    public static void Write(string path, string text)
-    {
-        var bytes = EncodeForExtension(path, text);
-        File.WriteAllBytes(path, bytes);
-    }
+        var sourceEncoding = SourceEncodingPolicy.CanonicalForExtension(
+            Path.GetExtension(
+                path));
 
-    internal static byte[] EncodeForExtension(string path, string text)
-    {
-        var normalized = NormalizeNewlines(text);
-        var encoding = SourceEncodingPolicy.CanonicalForExtension(Path.GetExtension(path));
-        return encoding switch
+        return sourceEncoding switch
         {
-            SourceEncoding.Utf8Bom => PrependBytes(
-                new byte[] { 0xEF, 0xBB, 0xBF },
-                Encoding.UTF8.GetBytes(normalized)),
-            SourceEncoding.Utf8NoBom => Encoding.UTF8.GetBytes(normalized),
-            SourceEncoding.Utf16Le => PrependBytes(
-                Encoding.Unicode.GetPreamble(),
-                Encoding.Unicode.GetBytes(normalized)),
             SourceEncoding.Utf16Be => PrependBytes(
-                Encoding.BigEndianUnicode.GetPreamble(),
-                Encoding.BigEndianUnicode.GetBytes(normalized)),
-            _ => throw new InvalidOperationException($"Unsupported encoding: {encoding}"),
+                Encoding
+                    .BigEndianUnicode
+                    .GetPreamble(),
+                Encoding
+                    .BigEndianUnicode
+                    .GetBytes(
+                        normalized)),
+            SourceEncoding.Utf16Le => PrependBytes(
+                Encoding
+                    .Unicode
+                    .GetPreamble(),
+                Encoding
+                    .Unicode
+                    .GetBytes(
+                        normalized)),
+            SourceEncoding.Utf8Bom => PrependBytes(
+                new byte[]
+                {
+                    0xEF,
+                    0xBB,
+                    0xBF,
+                },
+                Encoding
+                    .UTF8
+                    .GetBytes(
+                        normalized)),
+            SourceEncoding.Utf8NoBom =>
+                Encoding
+                    .UTF8
+                    .GetBytes(
+                        normalized),
+            _ => throw new InvalidOperationException($"Unsupported encoding: {sourceEncoding}"),
         };
     }
 
-    internal static byte[] PrependBytes(byte[] prefix, byte[] body)
+    private static string NormalizeNewlines(
+        string text)
+    {
+        var lf
+            = text
+                .Replace(
+                    "\r\n",
+                    "\n")
+                .Replace(
+                    "\r",
+                    "\n");
+
+        if (!lf
+            .EndsWith(
+                '\n'))
+        {
+            lf += "\n";
+        }
+
+        return lf;
+    }
+
+    internal static byte[] PrependBytes(
+        byte[] prefix,
+        byte[] body)
     {
         if (prefix.Length == 0)
         {
             return body;
         }
-        byte[] result = new byte[prefix.Length + body.Length];
-        Buffer.BlockCopy(prefix, 0, result, 0, prefix.Length);
-        Buffer.BlockCopy(body, 0, result, prefix.Length, body.Length);
+
+        var result = new byte[prefix.Length + body.Length];
+
+        Buffer.BlockCopy(
+            prefix,
+            0,
+            result,
+            0,
+            prefix
+                .Length);
+
+        Buffer.BlockCopy(
+            body,
+            0,
+            result,
+            prefix
+                .Length,
+            body
+                .Length);
+
         return result;
     }
 
-    private static string NormalizeNewlines(string text)
+    public static void Write(
+        string path,
+        string text)
     {
-        var lf = text.Replace("\r\n", "\n").Replace("\r", "\n");
-        if (!lf.EndsWith('\n'))
-        {
-            lf += "\n";
-        }
-        return lf;
+        var bytes = EncodeForExtension(
+            path,
+            text);
+
+        File.WriteAllBytes(
+            path,
+            bytes);
+    }
+
+    public static async Task WriteAsync(
+        string path,
+        string text,
+        CancellationToken cancellationToken = default)
+    {
+        var bytes = EncodeForExtension(
+            path,
+            text);
+
+        await File.WriteAllBytesAsync(
+            path,
+            bytes,
+            cancellationToken);
     }
 }

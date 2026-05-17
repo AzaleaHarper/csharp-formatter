@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -36,6 +36,78 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ExpressionVisitor
 {
+    public static Doc Build(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            ArrayCreationExpressionSyntax arrayCreation => ArrayCreationVisitor.Build(
+                arrayCreation),
+            AssignmentExpressionSyntax assignment => AssignmentVisitor.Build(
+                assignment),
+            AwaitExpressionSyntax @await => AwaitVisitor.Build(
+                @await),
+            BaseExpressionSyntax @base => BaseExpressionVisitor.Build(
+                @base),
+            BaseObjectCreationExpressionSyntax creation => ObjectCreationVisitor.Build(
+                creation),
+            BinaryExpressionSyntax binary => BinaryExpressionVisitor.BuildInline(
+                binary),
+            CastExpressionSyntax cast => CastVisitor.Build(
+                cast),
+            CheckedExpressionSyntax @checked => CheckedExpressionVisitor.Build(
+                @checked),
+            CollectionExpressionSyntax collection => CollectionExpressionVisitor.Build(
+                collection),
+            ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor.Build(
+                conditionalAccess),
+            ConditionalExpressionSyntax ternary => TernaryVisitor.Build(
+                ternary),
+            DeclarationExpressionSyntax declaration => DeclarationExpressionVisitor.Build(
+                declaration),
+            ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor.Build(
+                elementAccess),
+            IdentifierNameSyntax identifier => IdentifierVisitor.Build(
+                identifier),
+            ImplicitArrayCreationExpressionSyntax implicitArrayCreation => ArrayCreationVisitor.Build(
+                implicitArrayCreation),
+            InitializerExpressionSyntax initializer => InitializerVisitor.Build(
+                initializer),
+            InterpolatedStringExpressionSyntax interpolatedString => InterpolatedStringVisitor.Build(
+                interpolatedString),
+            InvocationExpressionSyntax invocation => InvocationVisitor.Build(
+                invocation),
+            IsPatternExpressionSyntax isPattern => IsPatternExpressionVisitor.Build(
+                isPattern),
+            LambdaExpressionSyntax lambda => LambdaVisitor.Build(
+                lambda),
+            LiteralExpressionSyntax literal => LiteralVisitor.Build(
+                literal),
+            MemberAccessExpressionSyntax memberAccess => MemberAccessVisitor.Build(
+                memberAccess),
+            ParenthesizedExpressionSyntax parenthesized => ParenthesizedExpressionVisitor.Build(
+                parenthesized),
+            PostfixUnaryExpressionSyntax postfix => UnaryExpressionVisitor.Build(
+                postfix),
+            PrefixUnaryExpressionSyntax prefix => UnaryExpressionVisitor.Build(
+                prefix),
+            RangeExpressionSyntax range => RangeExpressionVisitor.Build(
+                range),
+            SwitchExpressionSyntax @switch => SwitchExpressionVisitor.Build(
+                @switch),
+            ThisExpressionSyntax @this => ThisExpressionVisitor.Build(
+                @this),
+            TupleExpressionSyntax tuple => TupleExpressionVisitor.Build(
+                tuple),
+            WithExpressionSyntax with => WithExpressionVisitor.Build(
+                with),
+            _ => new DocText(
+                expression
+                    .WithoutTrivia()
+                    .NormalizeWhitespace()
+                    .ToFullString()
+                    .Trim()),
+        };
+
     /// <summary>
     /// Builds Doc IR for an expression that is the WHOLE expression of a statement or
     /// body — a <c>return</c> operand, a switch-arm result, etc. Plan 4 Task 24h: a
@@ -43,12 +115,15 @@ internal static class ExpressionVisitor
     /// a single-operator binary renders inline. Every other kind routes through
     /// <see cref="Build"/> unchanged.
     /// </summary>
-    public static Doc BuildBodyLevel(ExpressionSyntax expression) => expression switch
-    {
-        BinaryExpressionSyntax binary when ExpressionWrapping.Wraps(binary)
-            => BinaryExpressionVisitor.Build(binary),
-        _ => Build(expression),
-    };
+    public static Doc BuildBodyLevel(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            BinaryExpressionSyntax binary when ExpressionWrapping.Wraps(binary) => BinaryExpressionVisitor.Build(
+                binary),
+            _ => Build(
+                expression),
+        };
 
     /// <summary>
     /// Builds Doc IR for a body-level expression whose keyword (<c>=&gt; </c>,
@@ -58,45 +133,13 @@ internal static class ExpressionVisitor
     /// one-level (+4) indent; a single-operator binary renders fully inline. Every other
     /// kind routes through <see cref="Build"/> unchanged — it already renders inline-first.
     /// </summary>
-    public static Doc BuildBodyLevelInline(ExpressionSyntax expression) => expression switch
-    {
-        BinaryExpressionSyntax binary when ExpressionWrapping.Wraps(binary)
-            => BinaryExpressionVisitor.BuildBodyLevelInline(binary),
-        _ => Build(expression),
-    };
-
-    public static Doc Build(ExpressionSyntax expression) => expression switch
-    {
-        ArrayCreationExpressionSyntax arrayCreation => ArrayCreationVisitor.Build(arrayCreation),
-        AssignmentExpressionSyntax assignment => AssignmentVisitor.Build(assignment),
-        AwaitExpressionSyntax @await => AwaitVisitor.Build(@await),
-        BaseExpressionSyntax @base => BaseExpressionVisitor.Build(@base),
-        BaseObjectCreationExpressionSyntax creation => ObjectCreationVisitor.Build(creation),
-        BinaryExpressionSyntax binary => BinaryExpressionVisitor.BuildInline(binary),
-        CastExpressionSyntax cast => CastVisitor.Build(cast),
-        CheckedExpressionSyntax @checked => CheckedExpressionVisitor.Build(@checked),
-        CollectionExpressionSyntax collection => CollectionExpressionVisitor.Build(collection),
-        ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor.Build(conditionalAccess),
-        ConditionalExpressionSyntax ternary => TernaryVisitor.Build(ternary),
-        DeclarationExpressionSyntax declaration => DeclarationExpressionVisitor.Build(declaration),
-        ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor.Build(elementAccess),
-        IdentifierNameSyntax identifier => IdentifierVisitor.Build(identifier),
-        ImplicitArrayCreationExpressionSyntax implicitArrayCreation => ArrayCreationVisitor.Build(implicitArrayCreation),
-        InitializerExpressionSyntax initializer => InitializerVisitor.Build(initializer),
-        InterpolatedStringExpressionSyntax interpolatedString => InterpolatedStringVisitor.Build(interpolatedString),
-        InvocationExpressionSyntax invocation => InvocationVisitor.Build(invocation),
-        IsPatternExpressionSyntax isPattern => IsPatternExpressionVisitor.Build(isPattern),
-        LambdaExpressionSyntax lambda => LambdaVisitor.Build(lambda),
-        LiteralExpressionSyntax literal => LiteralVisitor.Build(literal),
-        MemberAccessExpressionSyntax memberAccess => MemberAccessVisitor.Build(memberAccess),
-        ParenthesizedExpressionSyntax parenthesized => ParenthesizedExpressionVisitor.Build(parenthesized),
-        PostfixUnaryExpressionSyntax postfix => UnaryExpressionVisitor.Build(postfix),
-        PrefixUnaryExpressionSyntax prefix => UnaryExpressionVisitor.Build(prefix),
-        RangeExpressionSyntax range => RangeExpressionVisitor.Build(range),
-        SwitchExpressionSyntax @switch => SwitchExpressionVisitor.Build(@switch),
-        ThisExpressionSyntax @this => ThisExpressionVisitor.Build(@this),
-        TupleExpressionSyntax tuple => TupleExpressionVisitor.Build(tuple),
-        WithExpressionSyntax with => WithExpressionVisitor.Build(with),
-        _ => new DocText(expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()),
-    };
+    public static Doc BuildBodyLevelInline(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            BinaryExpressionSyntax binary when ExpressionWrapping.Wraps(binary) => BinaryExpressionVisitor.BuildBodyLevelInline(
+                binary),
+            _ => Build(
+                expression),
+        };
 }

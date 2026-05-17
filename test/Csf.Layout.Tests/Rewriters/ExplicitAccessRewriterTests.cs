@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters;
+﻿using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -9,27 +9,49 @@ public sealed class ExplicitAccessRewriterTests
     [Fact]
     public void Adds_Internal_To_Bare_Class()
     {
-        Assert.Contains("internal class C", Rewrite("class C { }"));
+        Assert.Contains(
+            "internal class C",
+            Rewrite(
+                "class C { }"));
     }
 
-    [Fact]
-    public void Adds_Private_To_Class_Field()
-    {
-        Assert.Contains("private int _x", Rewrite("class C { int _x; }"));
-    }
-
-    [Fact]
-    public void Adds_Private_To_Method()
-    {
-        Assert.Contains("private void F()", Rewrite("class C { void F() { } }"));
-    }
+    private static string Rewrite(
+        string source)
+        => new ExplicitAccessRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot())!
+            .ToFullString();
 
     [Fact]
     public void Adds_Private_Before_Existing_Non_Access_Modifier()
     {
         // A member with a non-access modifier must gain `private` without
         // duplicating the leading trivia or doubling the inter-modifier space.
-        Assert.Contains("private static void F()", Rewrite("class C { static void F() { } }"));
+        Assert.Contains(
+            "private static void F()",
+            Rewrite(
+                """class C { static void F() { } }"""));
+    }
+
+    [Fact]
+    public void Adds_Private_To_Class_Field()
+    {
+        Assert.Contains(
+            "private int _x",
+            Rewrite(
+                "class C { int _x; }"));
+    }
+
+    [Fact]
+    public void Adds_Private_To_Method()
+    {
+        Assert.Contains(
+            "private void F()",
+            Rewrite(
+                "class C { void F() { } }"));
     }
 
     [Fact]
@@ -46,42 +68,85 @@ public sealed class ExplicitAccessRewriterTests
                 void F() { }
             }
             """;
-        string output = Rewrite(source);
-        int doc = output.IndexOf("<summary>", System.StringComparison.Ordinal);
-        int attr = output.IndexOf("[System.Obsolete]", System.StringComparison.Ordinal);
-        int priv = output.IndexOf("private void F", System.StringComparison.Ordinal);
-        Assert.True(doc < attr && attr < priv, $"expected doc < attr < private:\n{output}");
-    }
 
-    [Fact]
-    public void Leaves_Existing_Access_Alone()
-    {
-        Assert.Contains("public class C", Rewrite("public class C { }"));
-        Assert.Contains("protected int _x", Rewrite("class C { protected int _x; }"));
-    }
+        var output = Rewrite(
+            source);
 
-    [Fact]
-    public void Does_Not_Touch_Interface_Members()
-    {
-        string source = "interface I { void F(); int X { get; } }";
-        string output = Rewrite(source);
-        Assert.DoesNotContain("private void F", output);
-        Assert.DoesNotContain("private int X", output);
+        var doc
+            = output
+                .IndexOf(
+                    "<summary>",
+                    System
+                    .StringComparison
+                    .Ordinal);
+
+        var attr
+            = output
+                .IndexOf(
+                    "[System.Obsolete]",
+                    System
+                    .StringComparison
+                    .Ordinal);
+
+        var priv
+            = output
+                .IndexOf(
+                    "private void F",
+                    System
+                    .StringComparison
+                    .Ordinal);
+
+        Assert.True(
+            doc < attr && attr < priv,
+            $"expected doc < attr < private:\n{output}");
     }
 
     [Fact]
     public void Does_Not_Touch_Enum_Members()
     {
-        Assert.DoesNotContain("private A", Rewrite("enum E { A, B }"));
+        Assert.DoesNotContain(
+            "private A",
+            Rewrite(
+                "enum E { A, B }"));
+    }
+
+    [Fact]
+    public void Does_Not_Touch_Interface_Members()
+    {
+        var source = "interface I { void F(); int X { get; } }";
+
+        var output = Rewrite(
+            source);
+
+        Assert.DoesNotContain(
+            "private void F",
+            output);
+
+        Assert.DoesNotContain(
+            "private int X",
+            output);
     }
 
     [Fact]
     public void Does_Not_Touch_Static_Constructor()
     {
-        Assert.DoesNotContain("private static C", Rewrite("class C { static C() { } }"));
+        Assert.DoesNotContain(
+            "private static C",
+            Rewrite(
+                """class C { static C() { } }"""));
     }
 
-    private static string Rewrite(string source)
-        => new ExplicitAccessRewriter().Visit(
-            CSharpSyntaxTree.ParseText(source).GetRoot())!.ToFullString();
+    [Fact]
+    public void Leaves_Existing_Access_Alone()
+    {
+        Assert.Contains(
+            "public class C",
+            Rewrite(
+                "public class C { }"));
+
+        Assert.Contains(
+            "protected int _x",
+            Rewrite(
+                """class C { protected int _x; }"""));
+    }
 }

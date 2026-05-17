@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 namespace Csf.Render;
 
@@ -6,9 +6,17 @@ namespace Csf.Render;
 internal sealed class RenderState
 {
     public int CurrentColumn { get; set; }
+
     public int CurrentIndentLevel { get; set; }
+
     public StringBuilder Output { get; } = new();
 
-    public static string IndentString(int level, int indentWidth)
-        => new(' ', Math.Max(0, level * indentWidth));
+    public static string IndentString(
+        int indentWidth,
+        int level)
+        => new(
+            ' ',
+            Math.Max(
+                0,
+                level * indentWidth));
 }

@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -25,17 +25,31 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class MemberAccessVisitor
 {
-    public static Doc Build(MemberAccessExpressionSyntax memberAccess)
+    public static Doc Build(
+        MemberAccessExpressionSyntax memberAccess)
         => ChainChop.TryBuild(memberAccess) ?? BuildInline(memberAccess);
 
-    private static DocConcat BuildInline(MemberAccessExpressionSyntax memberAccess)
+    private static DocConcat BuildInline(
+        MemberAccessExpressionSyntax memberAccess)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(memberAccess.Expression),
-                DotComment(memberAccess.OperatorToken),
-                new DocText(memberAccess.OperatorToken.Text),
-                new DocText(memberAccess.Name.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()),
-            ]);
+                ExpressionVisitor.Build(
+                    memberAccess
+                        .Expression),
+                DotComment(
+                    memberAccess
+                        .OperatorToken),
+                new DocText(
+                    memberAccess
+                        .OperatorToken
+                        .Text),
+                new DocText(
+                    memberAccess
+                        .Name
+                        .WithoutTrivia()
+                        .NormalizeWhitespace()
+                        .ToFullString()
+                        .Trim()),]);
 
     /// <summary>
     /// A <c>//</c> / <c>/* */</c> comment stranded between the receiver and the
@@ -44,13 +58,21 @@ internal static class MemberAccessVisitor
     /// in the dot token's leading trivia. Emit it on its own line(s) before the dot
     /// so it survives the round-trip; whitespace-only trivia yields no break.
     /// </summary>
-    private static Doc DotComment(SyntaxToken operatorToken)
+    private static Doc DotComment(
+        SyntaxToken operatorToken)
     {
-        var leadingComment = CommentVisitor.BuildLeading(operatorToken);
-        if (leadingComment is DocEmpty)
+        var doc = CommentVisitor.BuildLeading(
+            operatorToken);
+
+        if (doc is DocEmpty)
         {
             return DocEmpty.Instance;
         }
-        return new DocConcat([new DocLine(LineMode.Hard), leadingComment]);
+
+        return new DocConcat(
+            [
+                new DocLine(
+                    LineMode.Hard),
+                doc]);
     }
 }

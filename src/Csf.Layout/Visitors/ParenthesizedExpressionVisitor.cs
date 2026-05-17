@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -11,11 +11,15 @@ namespace Csf.Layout.Visitors;
 /// <see cref="ExpressionVisitor"/>.</remarks>
 internal static class ParenthesizedExpressionVisitor
 {
-    public static Doc Build(ParenthesizedExpressionSyntax parenthesized)
+    public static Doc Build(
+        ParenthesizedExpressionSyntax parenthesized)
         => new DocConcat(
             [
-                new DocText("("),
-                ExpressionVisitor.Build(parenthesized.Expression),
-                new DocText(")"),
-            ]);
+                new DocText(
+                    "("),
+                ExpressionVisitor.Build(
+                    parenthesized
+                        .Expression),
+                new DocText(
+                    ")"),]);
 }

@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters.Semantic;
+﻿using Csf.Layout.Rewriters.Semantic;
 using Csf.Workspace;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -8,7 +8,79 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class SwitchToExpressionRewriterTests
 {
     [Fact]
-    public void Rewrites_Return_Only_Switch_To_Expression()
+    public void Carries_When_Guards_Onto_Arms()
+    {
+        const string source = """
+            class C
+            {
+                string F(int n)
+                {
+                    switch (n)
+                    {
+                        case int x when x > 0: return "pos";
+                        default: return "other";
+                    }
+                }
+            }
+            """;
+
+        var output = Rewrite(
+            source);
+
+        Assert.Contains(
+            "=>",
+            output);
+
+        Assert.Contains(
+            "when",
+            output);
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree = CSharpSyntaxTree.ParseText(
+            source);
+
+        var semanticModel = SemanticModelProvider.ForSingleTree(
+            syntaxTree);
+
+        return new SwitchToExpressionRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree
+                .GetRoot())!
+            .ToFullString();
+    }
+
+    [Fact]
+    public void Leaves_Assignment_Switch_With_Different_Lvalues_Alone()
+    {
+        const string source = """
+            class C
+            {
+                int F(int n)
+                {
+                    int a = 0;
+                    int b = 0;
+                    switch (n)
+                    {
+                        case 1: a = 10; break;
+                        default: b = 20; break;
+                    }
+                    return a + b;
+                }
+            }
+            """;
+
+        Assert.DoesNotContain(
+            "=>",
+            Rewrite(
+                source));
+    }
+
+    [Fact]
+    public void Leaves_Non_Exhaustive_Switch_Without_Default_Alone()
     {
         const string source = """
             class C
@@ -19,15 +91,65 @@ public sealed class SwitchToExpressionRewriterTests
                     {
                         case 1: return "one";
                         case 2: return "two";
+                    }
+                    return "none";
+                }
+            }
+            """;
+
+        Assert.DoesNotContain(
+            "=>",
+            Rewrite(
+                source));
+    }
+
+    [Fact]
+    public void Leaves_Section_With_Multiple_Case_Labels_Alone()
+    {
+        const string source = """
+            class C
+            {
+                string F(int n)
+                {
+                    switch (n)
+                    {
+                        case 1:
+                        case 2: return "low";
+                        default: return "high";
+                    }
+                }
+            }
+            """;
+
+        // Multi-label sections are not a 1:1 arm; conservatively skip.
+        Assert.DoesNotContain(
+            "=>",
+            Rewrite(
+                source));
+    }
+
+    [Fact]
+    public void Leaves_Switch_With_Goto_Case_Alone()
+    {
+        const string source = """
+            class C
+            {
+                string F(int n)
+                {
+                    switch (n)
+                    {
+                        case 1: goto case 2;
+                        case 2: return "two";
                         default: return "many";
                     }
                 }
             }
             """;
-        string output = Rewrite(source);
-        Assert.Contains("switch", output);
-        Assert.Contains("=>", output);
-        Assert.Contains("return n switch", output);
+
+        Assert.DoesNotContain(
+            "=>",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -50,73 +172,11 @@ public sealed class SwitchToExpressionRewriterTests
                 void H() { }
             }
             """;
-        Assert.DoesNotContain("=>", Rewrite(source));
-    }
 
-    [Fact]
-    public void Rewrites_Same_Lvalue_Assignment_Switch_To_Expression()
-    {
-        const string source = """
-            class C
-            {
-                int F(int n)
-                {
-                    int result;
-                    switch (n)
-                    {
-                        case 1: result = 10; break;
-                        case 2: result = 20; break;
-                        default: result = 0; break;
-                    }
-                    return result;
-                }
-            }
-            """;
-        string output = Rewrite(source);
-        Assert.Contains("result = n switch", output);
-        Assert.Contains("=>", output);
-    }
-
-    [Fact]
-    public void Leaves_Assignment_Switch_With_Different_Lvalues_Alone()
-    {
-        const string source = """
-            class C
-            {
-                int F(int n)
-                {
-                    int a = 0;
-                    int b = 0;
-                    switch (n)
-                    {
-                        case 1: a = 10; break;
-                        default: b = 20; break;
-                    }
-                    return a + b;
-                }
-            }
-            """;
-        Assert.DoesNotContain("=>", Rewrite(source));
-    }
-
-    [Fact]
-    public void Leaves_Non_Exhaustive_Switch_Without_Default_Alone()
-    {
-        const string source = """
-            class C
-            {
-                string F(int n)
-                {
-                    switch (n)
-                    {
-                        case 1: return "one";
-                        case 2: return "two";
-                    }
-                    return "none";
-                }
-            }
-            """;
-        Assert.DoesNotContain("=>", Rewrite(source));
+        Assert.DoesNotContain(
+            "=>",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -138,11 +198,15 @@ public sealed class SwitchToExpressionRewriterTests
                 }
             }
             """;
-        Assert.Contains("=>", Rewrite(source));
+
+        Assert.Contains(
+            "=>",
+            Rewrite(
+                source));
     }
 
     [Fact]
-    public void Leaves_Switch_With_Goto_Case_Alone()
+    public void Rewrites_Return_Only_Switch_To_Expression()
     {
         const string source = """
             class C
@@ -151,62 +215,59 @@ public sealed class SwitchToExpressionRewriterTests
                 {
                     switch (n)
                     {
-                        case 1: goto case 2;
+                        case 1: return "one";
                         case 2: return "two";
                         default: return "many";
                     }
                 }
             }
             """;
-        Assert.DoesNotContain("=>", Rewrite(source));
+
+        var output = Rewrite(
+            source);
+
+        Assert.Contains(
+            "switch",
+            output);
+
+        Assert.Contains(
+            "=>",
+            output);
+
+        Assert.Contains(
+            "return n switch",
+            output);
     }
 
     [Fact]
-    public void Carries_When_Guards_Onto_Arms()
+    public void Rewrites_Same_Lvalue_Assignment_Switch_To_Expression()
     {
         const string source = """
             class C
             {
-                string F(int n)
+                int F(int n)
                 {
+                    int result;
                     switch (n)
                     {
-                        case int x when x > 0: return "pos";
-                        default: return "other";
+                        case 1: result = 10; break;
+                        case 2: result = 20; break;
+                        default: result = 0; break;
                     }
+                    return result;
                 }
             }
             """;
-        string output = Rewrite(source);
-        Assert.Contains("=>", output);
-        Assert.Contains("when", output);
-    }
 
-    [Fact]
-    public void Leaves_Section_With_Multiple_Case_Labels_Alone()
-    {
-        const string source = """
-            class C
-            {
-                string F(int n)
-                {
-                    switch (n)
-                    {
-                        case 1:
-                        case 2: return "low";
-                        default: return "high";
-                    }
-                }
-            }
-            """;
-        // Multi-label sections are not a 1:1 arm; conservatively skip.
-        Assert.DoesNotContain("=>", Rewrite(source));
-    }
+        var output = Rewrite(
+            source);
 
-    private static string Rewrite(string source)
-    {
-        var tree = CSharpSyntaxTree.ParseText(source);
-        var model = SemanticModelProvider.ForSingleTree(tree);
-        return new SwitchToExpressionRewriter(model).Visit(tree.GetRoot())!.ToFullString();
+        Assert.Contains(
+            "result = n switch",
+            output);
+
+        Assert.Contains(
+            "=>",
+            output);
     }
 }

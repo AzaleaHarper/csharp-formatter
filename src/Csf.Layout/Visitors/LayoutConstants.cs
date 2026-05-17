@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 
 namespace Csf.Layout.Visitors;
 
@@ -12,5 +12,6 @@ namespace Csf.Layout.Visitors;
 internal static class LayoutConstants
 {
     /// <summary>A blank line — emitted as a newline at clamped-zero indent.</summary>
-    public static Doc BlankLine() => DocBlankLine.Instance;
+    public static Doc BlankLine()
+        => DocBlankLine.Instance;
 }

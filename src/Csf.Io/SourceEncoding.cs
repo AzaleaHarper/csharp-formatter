@@ -1,4 +1,4 @@
-namespace Csf.Io;
+﻿namespace Csf.Io;
 
 /// <summary>
 /// The narrow set of encodings the formatter recognizes. Unsupported encodings cause
@@ -19,11 +19,24 @@ public enum SourceEncoding
 /// </summary>
 public static class SourceEncodingPolicy
 {
-    private static readonly HashSet<string> BomExtensions = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> BomExtensions = new(
+        StringComparer.OrdinalIgnoreCase)
     {
-        ".cs", ".csx", ".razor", ".resx", ".csproj", ".props", ".targets", ".cshtml",
+        ".cs",
+        ".csx",
+        ".razor",
+        ".resx",
+        ".csproj",
+        ".props",
+        ".targets",
+        """.cshtml""",
     };
 
-    public static SourceEncoding CanonicalForExtension(string extension)
-        => BomExtensions.Contains(extension) ? SourceEncoding.Utf8Bom : SourceEncoding.Utf8NoBom;
+    public static SourceEncoding CanonicalForExtension(
+        string extension)
+        => BomExtensions
+            .Contains(
+                extension)
+            ? SourceEncoding.Utf8Bom
+            : SourceEncoding.Utf8NoBom;
 }

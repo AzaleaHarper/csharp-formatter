@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -19,34 +19,53 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class EventVisitor
 {
-    public static Doc Build(EventDeclarationSyntax eventDecl)
+    public static Doc Build(
+        EventDeclarationSyntax eventDecl)
     {
         // Events with explicit accessors must have a non-null accessor list — Roslyn
         // would otherwise classify the declaration as an EventFieldDeclaration.
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(eventDecl),
-                AttributeVisitor.Build(eventDecl.AttributeLists),
-                new DocText(HeaderText(eventDecl)),
-                AccessorListVisitor.Build(eventDecl.AccessorList!),
-                CommentVisitor.BuildTrailing(eventDecl),
-            ]);
+                CommentVisitor.BuildLeading(
+                    eventDecl),
+                AttributeVisitor.Build(
+                    eventDecl
+                        .AttributeLists),
+                new DocText(
+                    HeaderText(
+                        eventDecl)),
+                AccessorListVisitor.Build(
+                    eventDecl
+                        .AccessorList!),
+                CommentVisitor.BuildTrailing(
+                    eventDecl),]);
     }
 
-    private static string HeaderText(EventDeclarationSyntax eventDecl)
+    private static string HeaderText(
+        EventDeclarationSyntax eventDecl)
     {
         // Modifiers preserved in author order; Plan 3 normalizes.
-        var modifiers = eventDecl.Modifiers.Count == 0
-            ? ""
-            : string.Join(" ", eventDecl.Modifiers.Select(m => m.ValueText)) + " ";
-        var type = TypeReferenceVisitor.Render(eventDecl.Type);
+        var modifiers
+            = eventDecl.Modifiers.Count == 0
+                ? ""
+                : string.Join(" ", eventDecl.Modifiers.Select(m => m.ValueText)) + """ """;
+
+        var type = TypeReferenceVisitor.Render(
+            eventDecl
+                .Type);
 
         // An explicitly-implemented interface event qualifies the name with the
         // interface: `event Action ISink.Done`. Dropping it silently changes the
         // member from an interface implementation to an ordinary event.
-        var explicitInterface = ExplicitInterfaceVisitor.Render(eventDecl.ExplicitInterfaceSpecifier);
+        var explicitInterface = ExplicitInterfaceVisitor.Render(
+            eventDecl
+                .ExplicitInterfaceSpecifier);
 
-        var identifier = eventDecl.Identifier.ValueText;
+        var identifier
+            = eventDecl
+                .Identifier
+                .ValueText;
+
         return $"{modifiers}event {type} {explicitInterface}{identifier}";
     }
 }

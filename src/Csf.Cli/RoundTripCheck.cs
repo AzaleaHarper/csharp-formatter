@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Cli;
@@ -16,29 +16,49 @@ public static class RoundTripCheck
     /// produces a tree structurally equivalent to <paramref name="originalTree"/>
     /// (ignoring whitespace / trivia).
     /// </summary>
-    public static bool IsSafe(SyntaxTree originalTree, string formattedSource, out string? failureReason)
+    public static bool IsSafe(
+        SyntaxTree originalTree,
+        string formattedSource,
+        out string? failureReason)
     {
-        SyntaxTree formattedTree = CSharpSyntaxTree.ParseText(formattedSource);
+        var syntaxTree = CSharpSyntaxTree.ParseText(
+            formattedSource);
 
-        List<Diagnostic> formattedDiagnostics = formattedTree.GetDiagnostics()
-            .Where(d => d.Severity == DiagnosticSeverity.Error)
-            .ToList();
+        List<Diagnostic> formattedDiagnostics
+            = syntaxTree
+                .GetDiagnostics()
+                .Where(d => d.Severity == DiagnosticSeverity.Error)
+                .ToList();
+
         if (formattedDiagnostics.Count != 0)
         {
-            failureReason = $"output has {formattedDiagnostics.Count} parse errors; first: {formattedDiagnostics[0]}";
+            failureReason = $"output has {formattedDiagnostics
+                .Count} parse errors; first: {formattedDiagnostics[0]}";
+
             return false;
         }
 
-        string originalNormalized = originalTree.GetRoot().NormalizeWhitespace().ToFullString();
-        string formattedNormalized = formattedTree.GetRoot().NormalizeWhitespace().ToFullString();
+        var originalNormalized
+            = originalTree
+                .GetRoot()
+                .NormalizeWhitespace()
+                .ToFullString();
+
+        var formattedNormalized
+            = syntaxTree
+                .GetRoot()
+                .NormalizeWhitespace()
+                .ToFullString();
 
         if (originalNormalized != formattedNormalized)
         {
             failureReason = "structurally not equivalent to input";
+
             return false;
         }
 
         failureReason = null;
+
         return true;
     }
 
@@ -46,6 +66,9 @@ public static class RoundTripCheck
     /// Convenience overload for callers that only have source text. Parses
     /// <paramref name="originalSource"/> and delegates to the tree-based overload.
     /// </summary>
-    public static bool IsSafe(string originalSource, string formattedSource, out string? failureReason)
+    public static bool IsSafe(
+        string originalSource,
+        string formattedSource,
+        out string? failureReason)
         => IsSafe(CSharpSyntaxTree.ParseText(originalSource), formattedSource, out failureReason);
 }

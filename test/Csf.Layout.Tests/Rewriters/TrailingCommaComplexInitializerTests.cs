@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -23,29 +23,62 @@ public sealed class TrailingCommaComplexInitializerTests
                 };
             }
             """;
-        CompilationUnitSyntax result = Rewrite(input);
-        string output = result.ToFullString();
+
+        var compilationUnitSyntax = Rewrite(
+            input);
+
+        var output
+            = compilationUnitSyntax
+                .ToFullString();
 
         // The OUTER dictionary initializer still gets its trailing comma...
-        Assert.Contains("{3,4},", output.Replace("\n", "").Replace(" ", ""));
+        Assert.Contains(
+            "{3,4},",
+            output
+                .Replace(
+                    "\n",
+                    "")
+                .Replace(
+                    " ",
+                    ""));
+
         // ...but the complex element pairs do NOT.
-        Assert.DoesNotContain("{ 1, 2, }", output);
-        Assert.DoesNotContain("{ 3, 4, }", output);
+        Assert.DoesNotContain(
+            "{ 1, 2, }",
+            output);
+
+        Assert.DoesNotContain(
+            "{ 3, 4, }",
+            output);
+
         // The rewritten tree must still parse with no errors.
-        int parseErrorCount = CSharpSyntaxTree.ParseText(output).GetDiagnostics()
-            .Count(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
-        Assert.Equal(0, parseErrorCount);
+        var parseErrorCount
+            = CSharpSyntaxTree
+                .ParseText(
+                    output)
+                .GetDiagnostics()
+                .Count(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
+
+        Assert.Equal(
+            0,
+            parseErrorCount);
     }
+
+    private static CompilationUnitSyntax Rewrite(
+        string source)
+        => (CompilationUnitSyntax)new TrailingCommaRewriter().Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
 
     [Fact]
     public void Still_Adds_Comma_To_Ordinary_Collection_Initializer()
     {
         const string input = "class C { int[] _xs = new[] { 1, 2, 3 }; }";
-        CompilationUnitSyntax result = Rewrite(input);
-        Assert.Contains("3,", result.ToFullString());
-    }
 
-    private static CompilationUnitSyntax Rewrite(string source)
-        => (CompilationUnitSyntax)new TrailingCommaRewriter()
-            .Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
+        var compilationUnitSyntax = Rewrite(
+            input);
+
+        Assert.Contains(
+            "3,",
+            compilationUnitSyntax
+                .ToFullString());
+    }
 }

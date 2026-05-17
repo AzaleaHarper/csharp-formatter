@@ -1,4 +1,4 @@
-namespace Csf.Cli;
+﻿namespace Csf.Cli;
 
 /// <summary>
 /// Plan 1 surface: just the args we need for end-to-end. Plan 6 expands to the full
@@ -11,50 +11,6 @@ public sealed record CommandLineOptions(
     IReadOnlyList<string> Paths,
     bool UseWorkspace)
 {
-    public static CommandLineOptions Parse(string[] args)
-    {
-        var checkOnly = false;
-        var showHelp = false;
-        var showVersion = false;
-        var useWorkspace = true;
-        var paths = new List<string>();
-
-        foreach (var arg in args)
-        {
-            switch (arg)
-            {
-                case "--check":
-                case "-c":
-                    checkOnly = true;
-                    break;
-                case "--help":
-                case "-h":
-                case "-?":
-                    showHelp = true;
-                    break;
-                case "--no-workspace":
-                    useWorkspace = false;
-                    break;
-                case "--workspace":
-                    useWorkspace = true;
-                    break;
-                case "--version":
-                case "-V":
-                    showVersion = true;
-                    break;
-                default:
-                    if (arg.StartsWith('-'))
-                    {
-                        throw new ArgumentException($"Unknown option: {arg}");
-                    }
-                    paths.Add(arg);
-                    break;
-            }
-        }
-
-        return new CommandLineOptions(checkOnly, showHelp, showVersion, paths, useWorkspace);
-    }
-
     public const string HelpText = """
         csf — opinionated C# formatter
 
@@ -72,4 +28,80 @@ public sealed record CommandLineOptions(
 
         Plan 1 scope: empty C# files only. More language features in subsequent plans.
         """;
+
+    public static CommandLineOptions Parse(
+        string[] args)
+    {
+        var checkOnly = false;
+
+        var showHelp = false;
+
+        var showVersion = false;
+
+        var useWorkspace = true;
+
+        var paths = new List<string>();
+
+        foreach (var arg in args)
+        {
+            switch (arg)
+            {
+                case "--check":
+                case "-c":
+                {
+                    checkOnly = true;
+
+                    break;
+                }
+                case "--help":
+                case "-h":
+                case "-?":
+                {
+                    showHelp = true;
+
+                    break;
+                }
+                case "--no-workspace":
+                {
+                    useWorkspace = false;
+
+                    break;
+                }
+                case "--version":
+                case "-V":
+                {
+                    showVersion = true;
+
+                    break;
+                }
+                case "--workspace":
+                {
+                    useWorkspace = true;
+
+                    break;
+                }
+                default:
+                {
+                    if (arg.StartsWith('-'))
+                    {
+                        throw new ArgumentException(
+                            $"Unknown option: {arg}");
+                    }
+
+                    paths
+                        .Add(
+                            arg);
+
+                    break;
+                }
+            }
+        }
+
+        return new CommandLineOptions(
+            checkOnly,
+            showHelp,
+            showVersion,
+            paths,
+            useWorkspace);
+    }
 }

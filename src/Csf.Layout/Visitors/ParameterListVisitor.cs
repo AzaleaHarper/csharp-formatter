@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -19,46 +19,97 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ParameterListVisitor
 {
-    public static Doc Build(BaseParameterListSyntax parameterList)
+    public static Doc Build(
+        BaseParameterListSyntax parameterList)
     {
-        var brackets = BracketsFor(parameterList);
+        var brackets = BracketsFor(
+            parameterList);
+
         if (parameterList.Parameters.Count == 0)
         {
-            return new DocText($"{brackets.Open}{brackets.Close}");
+            return new DocText(
+                $"{brackets
+                    .Open}{brackets
+                    .Close}");
         }
 
         return new DocConcat(
             [
-                new DocText(brackets.Open),
-                new DocIndent(1, BuildChoppedParameters(parameterList.Parameters, brackets.Close)),
-            ]);
+                new DocText(
+                    brackets
+                        .Open),
+                new DocIndent(
+                    1,
+                    BuildChoppedParameters(
+                        brackets
+                            .Close,
+                        parameterList
+                            .Parameters)),]);
     }
 
-    private static (string Open, string Close) BracketsFor(BaseParameterListSyntax parameterList) => parameterList switch
-    {
-        BracketedParameterListSyntax => (Open: "[", Close: "]"),
-        ParameterListSyntax => (Open: "(", Close: ")"),
-        _ => throw new NotImplementedException(
-            $"parameter list kind {parameterList.GetType().Name} is not supported"),
-    };
-
-    private static DocConcat BuildChoppedParameters(SeparatedSyntaxList<ParameterSyntax> parameters, string closingBracket)
-    {
-        var docList = new List<Doc>(parameters.Count * 2);
-        for (var index = 0; index < parameters.Count; index++)
+    private static (string Open, string Close) BracketsFor(
+        BaseParameterListSyntax parameterList)
+        => parameterList switch
         {
-            var isLastParameter = index == parameters.Count - 1;
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(new DocText(ParameterText(parameters[index], isLastParameter, closingBracket)));
+            BracketedParameterListSyntax => (
+                Open: "[",
+                Close: "]"),
+            ParameterListSyntax => (
+                Open: "(",
+                Close: ")"),
+            _ => throw new NotImplementedException($"parameter list kind {parameterList.GetType().Name} is not supported"),
+        };
+
+    private static DocConcat BuildChoppedParameters(
+        string closingBracket,
+        SeparatedSyntaxList<ParameterSyntax> parameters)
+    {
+        var docList = new List<Doc>(
+            parameters.Count * 2);
+
+        for (
+            var index = 0;
+            index < parameters.Count;
+            index++)
+        {
+            var isLastParameter
+                = index
+                    == parameters.Count - 1;
+
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            docList
+                .Add(
+                    new DocText(
+                    ParameterText(
+                        closingBracket,
+                        isLastParameter,
+                        parameters[index])));
         }
-        return new DocConcat(docList);
+
+        return new DocConcat(
+            docList);
     }
 
-    private static string ParameterText(ParameterSyntax parameter, bool isLastParameter, string closingBracket)
+    private static string ParameterText(
+        string closingBracket,
+        bool isLastParameter,
+        ParameterSyntax parameter)
     {
         // NormalizeWhitespace gives canonical spacing inside attributes, modifiers,
         // type, identifier, and default-value clause for a single parameter.
-        var raw = parameter.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        return isLastParameter ? $"{raw}{closingBracket}" : $"{raw},";
+        var raw
+            = parameter
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim();
+
+        return isLastParameter
+            ? $"{raw}{closingBracket}"
+            : $"{raw},";
     }
 }

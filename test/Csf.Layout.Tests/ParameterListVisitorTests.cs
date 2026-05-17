@@ -1,4 +1,4 @@
-using Csf.Render;
+﻿using Csf.Render;
 using Xunit;
 
 namespace Csf.Layout.Tests;
@@ -20,57 +20,43 @@ public class ParameterListVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
+    public void Cancellation_Token_Last_Is_Preserved()
+    {
+        var source = """public class C { public void Foo(int x, CancellationToken cancellationToken) { } }""";
+
+        Assert.Equal(
+            "public class C\n{\n    public void Foo(\n        int x,\n        CancellationToken cancellationToken) { }\n}\n",
+            Render(
+                source));
+    }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder.BuildFromSource(
+                source));
+
+    [Fact]
     public void Empty_Parameter_List_Stays_Inline()
     {
         var source = "public class C { public void Foo() { } }";
+
         Assert.Equal(
             "public class C\n{\n    public void Foo() { }\n}\n",
-            Render(source));
-    }
-
-    [Fact]
-    public void Single_Parameter_Chops_To_Own_Line()
-    {
-        var source = "public class C { public void Foo(int x) { } }";
-        Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        int x) { }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
     public void Multiple_Parameters_Each_On_Own_Line_Closing_Paren_With_Last()
     {
-        var source = "public class C { public int Add(int a, int b, int c) { } }";
+        var source = """public class C { public int Add(int a, int b, int c) { } }""";
+
         Assert.Equal(
             "public class C\n{\n    public int Add(\n        int a,\n        int b,\n        int c) { }\n}\n",
-            Render(source));
-    }
-
-    [Fact]
-    public void Cancellation_Token_Last_Is_Preserved()
-    {
-        var source = "public class C { public void Foo(int x, CancellationToken cancellationToken) { } }";
-        Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        int x,\n        CancellationToken cancellationToken) { }\n}\n",
-            Render(source));
-    }
-
-    [Fact]
-    public void Parameter_With_Default_Value_Preserves_Default()
-    {
-        var source = "public class C { public void Foo(int x = 5) { } }";
-        Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        int x = 5) { }\n}\n",
-            Render(source));
-    }
-
-    [Fact]
-    public void Parameter_With_Modifier_Preserves_Modifier()
-    {
-        var source = "public class C { public void Foo(out int x) { } }";
-        Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        out int x) { }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
@@ -80,11 +66,43 @@ public class ParameterListVisitorTests
         // own line) — they live inside the chopped param list. NormalizeWhitespace
         // gives canonical spacing.
         var source = "public class C { public void Foo([In] int x) { } }";
+
         Assert.Equal(
             "public class C\n{\n    public void Foo(\n        [In] int x) { }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
-    private string Render(string source)
-        => _renderer.Render(CSharpDocBuilder.BuildFromSource(source));
+    [Fact]
+    public void Parameter_With_Default_Value_Preserves_Default()
+    {
+        var source = "public class C { public void Foo(int x = 5) { } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void Foo(\n        int x = 5) { }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void Parameter_With_Modifier_Preserves_Modifier()
+    {
+        var source = "public class C { public void Foo(out int x) { } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void Foo(\n        out int x) { }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void Single_Parameter_Chops_To_Own_Line()
+    {
+        var source = "public class C { public void Foo(int x) { } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void Foo(\n        int x) { }\n}\n",
+            Render(
+                source));
+    }
 }

@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -29,77 +29,132 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class FieldVisitor
 {
-    public static Doc Build(BaseFieldDeclarationSyntax field)
+    public static Doc Build(
+        BaseFieldDeclarationSyntax field)
     {
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(field),
-                AttributeVisitor.Build(field.AttributeLists),
-                BodyDoc(field),
-                CommentVisitor.BuildTrailing(field),
-            ]);
+                CommentVisitor.BuildLeading(
+                    field),
+                AttributeVisitor.Build(
+                    field
+                        .AttributeLists),
+                BodyDoc(
+                    field),
+                CommentVisitor.BuildTrailing(
+                    field),]);
     }
 
-    private static Doc BodyDoc(BaseFieldDeclarationSyntax field)
+    private static Doc BodyDoc(
+        BaseFieldDeclarationSyntax field)
     {
-        if (TryBuildInitializedDoc(field) is { } initializedDoc)
+        if (TryBuildInitializedDoc(
+                field) is { } initializedDoc)
         {
             return initializedDoc;
         }
-        return new DocText(BodyText(field));
+
+        return new DocText(
+            BodyText(
+                field));
     }
 
-    private static string BodyText(BaseFieldDeclarationSyntax field)
+    private static DocConcat? TryBuildInitializedDoc(
+        BaseFieldDeclarationSyntax field)
     {
-        // Strip attribute lists from the rendered text — AttributeVisitor already
-        // emitted them on their own lines. Stripping leading / trailing trivia keeps
-        // the NormalizeWhitespace output as a single bare statement.
-        var withoutAttributes = field.WithAttributeLists(default).WithoutTrivia();
-        return withoutAttributes.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
+        if (field.Declaration.Variables.Count != 1)
+        {
+            return null;
+        }
+
+        var variableDeclaratorSyntax = field
+            .Declaration
+            .Variables[0];
+
+        if (variableDeclaratorSyntax.Initializer is null
+            || variableDeclaratorSyntax.ArgumentList is not null)
+        {
+            return null;
+        }
+
+        // Plan 4 / Task 24c: a field declaration with an initializer wraps the `=`
+        // onto its own indented continuation line — except a lambda initializer
+        // (Plan 4 Task 24f gap 5), which stays inline.
+        var doc = EqualsClauseDoc.BuildClause(
+            "=",
+            new DocText(
+                HeaderText(
+                    variableDeclaratorSyntax,
+                    field)),
+            variableDeclaratorSyntax
+                .Initializer
+                .Value);
+
+        return new DocConcat(
+            [
+                doc,
+                new DocText(
+                    ";"),]);
     }
 
-    private static string HeaderText(BaseFieldDeclarationSyntax field, VariableDeclaratorSyntax declarator)
+    private static string HeaderText(
+        VariableDeclaratorSyntax declarator,
+        BaseFieldDeclarationSyntax field)
     {
         // Everything to the LEFT of the initializer — `modifiers <Type> <name>` —
         // canonically spaced. Rebuilding the declaration with an initializer-less
         // declarator and running NormalizeWhitespace handles every optional component
         // (modifiers, generic types) without a one-off builder. The trailing semicolon
         // NormalizeWhitespace appends is dropped; the caller glues the `=` clause on.
-        var declaratorWithoutInitializer = SyntaxFactory.VariableDeclarator(declarator.Identifier);
-        var declarationWithoutInitializer = field.Declaration.WithVariables(
-            SyntaxFactory.SingletonSeparatedList(declaratorWithoutInitializer));
-        var fieldWithoutInitializer = field
-            .WithAttributeLists(default)
-            .WithDeclaration(declarationWithoutInitializer)
-            .WithoutTrivia();
-        var withoutInitializer = fieldWithoutInitializer.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        return withoutInitializer.EndsWith(';')
+        var variableDeclaratorSyntax = SyntaxFactory.VariableDeclarator(
+            declarator
+                .Identifier);
+
+        var variableDeclarationSyntax
+            = field
+                .Declaration
+                .WithVariables(
+                    SyntaxFactory.SingletonSeparatedList(
+                    variableDeclaratorSyntax));
+
+        var baseFieldDeclarationSyntax
+            = field
+                .WithAttributeLists(
+                    default)
+                .WithDeclaration(
+                    variableDeclarationSyntax)
+                .WithoutTrivia();
+
+        var withoutInitializer
+            = baseFieldDeclarationSyntax
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim();
+
+        return withoutInitializer
+            .EndsWith(
+                ';')
             ? withoutInitializer[..^1]
             : withoutInitializer;
     }
 
-    private static DocConcat? TryBuildInitializedDoc(BaseFieldDeclarationSyntax field)
+    private static string BodyText(
+        BaseFieldDeclarationSyntax field)
     {
-        if (field.Declaration.Variables.Count != 1)
-        {
-            return null;
-        }
-        var declarator = field.Declaration.Variables[0];
-        if (declarator.Initializer is null || declarator.ArgumentList is not null)
-        {
-            return null;
-        }
-        // Plan 4 / Task 24c: a field declaration with an initializer wraps the `=`
-        // onto its own indented continuation line — except a lambda initializer
-        // (Plan 4 Task 24f gap 5), which stays inline.
-        var equalsClause = EqualsClauseDoc.BuildClause(
-            new DocText(HeaderText(field, declarator)),
-            "=",
-            declarator.Initializer.Value);
-        return new DocConcat(
-            [
-                equalsClause,
-                new DocText(";"),
-            ]);
+        // Strip attribute lists from the rendered text — AttributeVisitor already
+        // emitted them on their own lines. Stripping leading / trailing trivia keeps
+        // the NormalizeWhitespace output as a single bare statement.
+        var baseFieldDeclarationSyntax
+            = field
+                .WithAttributeLists(
+                    default)
+                .WithoutTrivia();
+
+        return baseFieldDeclarationSyntax
+            .WithoutTrivia()
+            .NormalizeWhitespace()
+            .ToFullString()
+            .Trim();
     }
 }

@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -24,15 +24,124 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class SwitchExpressionVisitor
 {
-    public static Doc Build(SwitchExpressionSyntax @switch)
+    public static Doc Build(
+        SwitchExpressionSyntax @switch)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(@switch.GoverningExpression),
-                new DocText(" switch"),
-                BuildArmsBlock(@switch),
-            ]);
+                ExpressionVisitor.Build(
+                    @switch
+                        .GoverningExpression),
+                new DocText(
+                    " switch"),
+                BuildArmsBlock(
+                    @switch),]);
 
-    private static DocConcat BuildArm(SwitchExpressionArmSyntax arm)
+    private static DocConcat BuildArmsBlock(
+        SwitchExpressionSyntax @switch)
+    {
+        if (@switch.Arms.Count == 0)
+        {
+            return BuildEmptyArmsBlock();
+        }
+
+        return BuildPopulatedArmsBlock(
+            @switch);
+    }
+
+    private static DocConcat BuildEmptyArmsBlock()
+        // `\n{\n}` — Allman empty body. Rare but legal (e.g. exhaustive switch
+        // over an empty enum).
+        => new DocConcat(
+            [
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "{"),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "}"),]);
+
+    private static DocConcat BuildPopulatedArmsBlock(
+        SwitchExpressionSyntax @switch)
+        => new DocConcat(
+            [
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "{"),
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            BuildArmList(
+                                @switch
+                                    .Arms),
+                            BuildCloseBraceComment(
+                                @switch)])),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "}"),]);
+
+    private static DocConcat BuildArmList(
+        SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
+    {
+        // Spec § 4.3 calls for a trailing comma after EVERY arm including the
+        // last — but adding one when the author omitted it is a SYNTAX REWRITE
+        // (the parsed tree gains a separator) and would fail the round-trip
+        // safety check. Same precedent as InitializerVisitor (and § 4.6 line 231):
+        // Plan 2 preserves the author's trailing-comma choice; Plan 3's "Add
+        // trailing comma" rewriter normalizes the input shape so this code
+        // becomes correct without modification once that lands.
+        var hasTrailingComma
+            = arms
+                .HasTrailingComma();
+
+        var docList = new List<Doc>(
+            arms.Count * 4);
+
+        for (
+            var index = 0;
+            index < arms.Count;
+            index++)
+        {
+            var isLast
+                = index
+                    == arms.Count - 1;
+
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            docList
+                .Add(
+                    BuildArm(
+                    arms[index]));
+
+            if (!isLast
+                || hasTrailingComma)
+            {
+                docList
+                    .Add(
+                        new DocText(
+                        ","));
+            }
+
+            docList
+                .Add(
+                    BuildArmTrailingComment(
+                    arms,
+                    index));
+        }
+
+        return new DocConcat(
+            docList);
+    }
+
+    private static DocConcat BuildArm(
+        SwitchExpressionArmSyntax arm)
         // Plan 4 Task 24h: `=>` wraps iff the arm's result expression wraps under the
         // unified rule. A non-chaining result renders inline (`0 => 100`); a wrapping
         // result keeps `=>` at line end with the result on the next line at +1 indent.
@@ -44,58 +153,68 @@ internal static class SwitchExpressionVisitor
         // appends its own trailing hard line, so the pattern lands on the next line.
         => new DocConcat(
             [
-                CommentVisitor.BuildLeading(arm.Pattern),
-                PatternVisitor.Build(arm.Pattern),
-                BuildWhenClause(arm.WhenClause),
-                BuildArmResult(arm.Expression),
-            ]);
+                CommentVisitor.BuildLeading(
+                    arm
+                        .Pattern),
+                PatternVisitor.Build(
+                    arm
+                        .Pattern),
+                BuildWhenClause(
+                    arm
+                        .WhenClause),
+                BuildArmResult(
+                    arm
+                        .Expression),]);
 
-    private static DocConcat BuildArmResult(ExpressionSyntax expression)
+    private static Doc BuildWhenClause(
+        WhenClauseSyntax? whenClause)
     {
-        if (!ExpressionWrapping.Wraps(expression))
+        if (whenClause is null)
+        {
+            return DocEmpty.Instance;
+        }
+
+        // ` when <condition>` — single space before `when`, condition rendered
+        // canonically via NormalizeWhitespace. The `when` filter is on the same
+        // line as the pattern; only the result expression wraps after `=>`.
+        var conditionText
+            = whenClause
+                .Condition
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim();
+
+        return new DocText(
+            $" when {conditionText}");
+    }
+
+    private static DocConcat BuildArmResult(
+        ExpressionSyntax expression)
+    {
+        if (!ExpressionWrapping.Wraps(
+            expression))
         {
             return new DocConcat(
                 [
-                    new DocText(" => "),
-                    ExpressionVisitor.Build(expression),
-                ]);
+                    new DocText(
+                        " => "),
+                    ExpressionVisitor.Build(
+                        expression),]);
         }
+
         return new DocConcat(
             [
-                new DocText(" =>"),
+                new DocText(
+                    " =>"),
                 new DocIndent(
                     1,
                     new DocConcat(
                         [
-                            new DocLine(LineMode.Hard),
-                            ExpressionVisitor.BuildBodyLevel(expression),
-                        ])),
-            ]);
-    }
-
-    private static DocConcat BuildArmList(SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
-    {
-        // Spec § 4.3 calls for a trailing comma after EVERY arm including the
-        // last — but adding one when the author omitted it is a SYNTAX REWRITE
-        // (the parsed tree gains a separator) and would fail the round-trip
-        // safety check. Same precedent as InitializerVisitor (and § 4.6 line 231):
-        // Plan 2 preserves the author's trailing-comma choice; Plan 3's "Add
-        // trailing comma" rewriter normalizes the input shape so this code
-        // becomes correct without modification once that lands.
-        var hasTrailingComma = arms.HasTrailingComma();
-        var docList = new List<Doc>(arms.Count * 4);
-        for (var index = 0; index < arms.Count; index++)
-        {
-            var isLast = index == arms.Count - 1;
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(BuildArm(arms[index]));
-            if (!isLast || hasTrailingComma)
-            {
-                docList.Add(new DocText(","));
-            }
-            docList.Add(BuildArmTrailingComment(arms, index));
-        }
-        return new DocConcat(docList);
+                            new DocLine(
+                                LineMode.Hard),
+                            ExpressionVisitor.BuildBodyLevel(
+                                expression),])),]);
     }
 
     private static Doc BuildArmTrailingComment(
@@ -110,46 +229,25 @@ internal static class SwitchExpressionVisitor
         // the `,` so the comment lands on the arm's line.
         if (index < arms.SeparatorCount)
         {
-            var separatorComment = CommentVisitor.BuildTrailing(arms.GetSeparator(index));
-            if (separatorComment is not DocEmpty)
+            var doc = CommentVisitor.BuildTrailing(
+                arms
+                    .GetSeparator(
+                        index));
+
+            if (doc is not DocEmpty)
             {
-                return separatorComment;
+                return doc;
             }
         }
-        return CommentVisitor.BuildTrailing(arms[index].Expression.GetLastToken());
+
+        return CommentVisitor.BuildTrailing(
+            arms[index]
+                .Expression
+                .GetLastToken());
     }
 
-    private static DocConcat BuildArmsBlock(SwitchExpressionSyntax @switch)
-    {
-        if (@switch.Arms.Count == 0)
-        {
-            return BuildEmptyArmsBlock();
-        }
-        return BuildPopulatedArmsBlock(@switch);
-    }
-
-    private static DocConcat BuildEmptyArmsBlock()
-        // `\n{\n}` — Allman empty body. Rare but legal (e.g. exhaustive switch
-        // over an empty enum).
-        => new DocConcat(
-            [
-                new DocLine(LineMode.Hard),
-                new DocText("{"),
-                new DocLine(LineMode.Hard),
-                new DocText("}"),
-            ]);
-
-    private static DocConcat BuildPopulatedArmsBlock(SwitchExpressionSyntax @switch)
-        => new DocConcat(
-            [
-                new DocLine(LineMode.Hard),
-                new DocText("{"),
-                new DocIndent(1, new DocConcat([BuildArmList(@switch.Arms), BuildCloseBraceComment(@switch)])),
-                new DocLine(LineMode.Hard),
-                new DocText("}"),
-            ]);
-
-    private static Doc BuildCloseBraceComment(SwitchExpressionSyntax @switch)
+    private static Doc BuildCloseBraceComment(
+        SwitchExpressionSyntax @switch)
         // An own-line comment between the last arm and the closing `}`
         // (`SlSi => "sl-SI",\n// no default\n}`) is parked in the close brace's
         // leading trivia. Same-line trailing comments on any arm — including the
@@ -157,17 +255,4 @@ internal static class SwitchExpressionVisitor
         // only the close-brace own-line comment, at the arms' +1 indent above the
         // close brace's own line.
         => CommentVisitor.BuildLeadingAsPreceding(@switch.CloseBraceToken);
-
-    private static Doc BuildWhenClause(WhenClauseSyntax? whenClause)
-    {
-        if (whenClause is null)
-        {
-            return DocEmpty.Instance;
-        }
-        // ` when <condition>` — single space before `when`, condition rendered
-        // canonically via NormalizeWhitespace. The `when` filter is on the same
-        // line as the pattern; only the result expression wraps after `=>`.
-        var conditionText = whenClause.Condition.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        return new DocText($" when {conditionText}");
-    }
 }

@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -21,31 +21,55 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class TypeReferenceVisitor
 {
-    public static Doc Build(TypeSyntax type)
-        => new DocText(Render(type));
+    public static Doc Build(
+        TypeSyntax type)
+        => new DocText(
+            Render(
+                type));
 
-    public static string Render(TypeSyntax type) => type switch
-    {
-        // Spec § 4.9 ("no space inside []") forbids NormalizeWhitespace's `int[, ]`
-        // output for multi-dim arrays. Render arrays manually so the rank specifiers
-        // are canonical.
-        ArrayTypeSyntax array => RenderArray(array),
-        // WithoutTrivia first: TypeSyntax is often the first significant child of a
-        // member declaration, so its leading trivia carries the declaration's leading
-        // comments. NormalizeWhitespace preserves those — leaking them into the
-        // rendered type text — and CommentVisitor.BuildLeading then renders them a
-        // second time at the enclosing declaration level.
-        _ => type.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
-    };
+    public static string Render(
+        TypeSyntax type)
+        => type switch
+        {
+            // Spec § 4.9 ("no space inside []") forbids NormalizeWhitespace's `int[, ]`
+            // output for multi-dim arrays. Render arrays manually so the rank specifiers
+            // are canonical.
+            ArrayTypeSyntax array => RenderArray(
+                array),
+            // WithoutTrivia first: TypeSyntax is often the first significant child of a
+            // member declaration, so its leading trivia carries the declaration's leading
+            // comments. NormalizeWhitespace preserves those — leaking them into the
+            // rendered type text — and CommentVisitor.BuildLeading then renders them a
+            // second time at the enclosing declaration level.
+            _ =>
+                type
+                    .WithoutTrivia()
+                    .NormalizeWhitespace()
+                    .ToFullString()
+                    .Trim(),
+        };
 
-    private static string RenderArray(ArrayTypeSyntax array)
+    private static string RenderArray(
+        ArrayTypeSyntax array)
     {
-        var builder = new System.Text.StringBuilder(Render(array.ElementType));
+        var stringBuilder = new System.Text.StringBuilder(
+            Render(
+                array
+                    .ElementType));
+
         foreach (var rankSpecifier in array.RankSpecifiers)
         {
-            builder.Append('[').Append(',', rankSpecifier.Sizes.Count - 1).Append(']');
+            stringBuilder
+                .Append(
+                    '[')
+                .Append(
+                    ',',
+                    rankSpecifier.Sizes.Count - 1)
+                .Append(
+                    ']');
         }
 
-        return builder.ToString();
+        return stringBuilder
+            .ToString();
     }
 }

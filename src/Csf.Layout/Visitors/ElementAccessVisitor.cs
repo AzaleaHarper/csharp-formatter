@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -17,10 +17,18 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ElementAccessVisitor
 {
-    public static Doc Build(ElementAccessExpressionSyntax elementAccess)
+    public static Doc Build(
+        ElementAccessExpressionSyntax elementAccess)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(elementAccess.Expression),
-                new DocText(elementAccess.ArgumentList.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()),
-            ]);
+                ExpressionVisitor.Build(
+                    elementAccess
+                        .Expression),
+                new DocText(
+                    elementAccess
+                        .ArgumentList
+                        .WithoutTrivia()
+                        .NormalizeWhitespace()
+                        .ToFullString()
+                        .Trim()),]);
 }

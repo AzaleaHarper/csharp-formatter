@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -20,85 +20,165 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class TryStatementVisitor
 {
-    public static Doc Build(TryStatementSyntax @try)
+    public static Doc Build(
+        TryStatementSyntax @try)
     {
-        var docList = new List<Doc>(2 + @try.Catches.Count + 1)
+        var docList = new List<Doc>(
+            2 + @try.Catches.Count + 1)
         {
-            new DocText("try"),
-            BlockVisitor.Build(@try.Block),
+            new DocText(
+                "try"),
+            BlockVisitor.Build(
+                @try
+                    .Block),
         };
-        AppendCatches(docList, @try.Catches);
-        AppendFinally(docList, @try.Finally);
-        return new DocConcat(docList);
+
+        AppendCatches(
+            @try
+                .Catches,
+            docList);
+
+        AppendFinally(
+            docList,
+            @try
+                .Finally);
+
+        return new DocConcat(
+            docList);
     }
 
-    private static void AppendCatches(List<Doc> docList, SyntaxList<CatchClauseSyntax> catches)
+    private static void AppendCatches(
+        SyntaxList<CatchClauseSyntax> catches,
+        List<Doc> docList)
     {
         foreach (var @catch in catches)
         {
-            docList.Add(BuildCatch(@catch));
+            docList
+                .Add(
+                    BuildCatch(
+                    @catch));
         }
     }
 
-    private static void AppendDeclaration(List<string> pieces, CatchDeclarationSyntax? declaration)
+    private static DocConcat BuildCatch(
+        CatchClauseSyntax @catch)
+    {
+        // Spec § 4.5 Allman: the `catch (...)` clause on its own line above the body
+        // brace. Plan 4 Task 24e rule 4: a `when (expr)` filter renders on its OWN
+        // line below the declaration, at the same indent as `catch`.
+        var docList = new List<Doc>(
+            4)
+        {
+            new DocLine(
+                LineMode.Hard),
+            new DocText(
+                CatchDeclarationText(
+                    @catch)),
+        };
+
+        AppendFilterLine(
+            docList,
+            @catch
+                .Filter);
+
+        docList
+            .Add(
+                BlockVisitor.Build(
+                @catch
+                    .Block));
+
+        return new DocConcat(
+            docList);
+    }
+
+    private static string CatchDeclarationText(
+        CatchClauseSyntax @catch)
+    {
+        // `catch` plus its optional `(T ex)` declaration, joined with a single space.
+        // Each piece gets its own NormalizeWhitespace pass so spacing INSIDE the piece
+        // is canonical without disturbing the boundary between pieces.
+        var pieces = new List<string>
+        {
+            "catch"
+        };
+
+        AppendDeclaration(
+            @catch
+                .Declaration,
+            pieces);
+
+        return string.Join(
+            " ",
+            pieces);
+    }
+
+    private static void AppendDeclaration(
+        CatchDeclarationSyntax? declaration,
+        List<string> pieces)
     {
         if (declaration is null)
         {
             return;
         }
-        pieces.Add(declaration.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
+
+        pieces
+            .Add(
+                declaration
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim());
     }
 
-    private static void AppendFinally(List<Doc> docList, FinallyClauseSyntax? @finally)
-    {
-        if (@finally is null)
-        {
-            return;
-        }
-        docList.Add(BuildFinally(@finally));
-    }
-
-    private static DocConcat BuildCatch(CatchClauseSyntax @catch)
-    {
-        // Spec § 4.5 Allman: the `catch (...)` clause on its own line above the body
-        // brace. Plan 4 Task 24e rule 4: a `when (expr)` filter renders on its OWN
-        // line below the declaration, at the same indent as `catch`.
-        var docList = new List<Doc>(4)
-        {
-            new DocLine(LineMode.Hard),
-            new DocText(CatchDeclarationText(@catch)),
-        };
-        AppendFilterLine(docList, @catch.Filter);
-        docList.Add(BlockVisitor.Build(@catch.Block));
-        return new DocConcat(docList);
-    }
-
-    private static void AppendFilterLine(List<Doc> docList, CatchFilterClauseSyntax? filter)
+    private static void AppendFilterLine(
+        List<Doc> docList,
+        CatchFilterClauseSyntax? filter)
     {
         if (filter is null)
         {
             return;
         }
-        docList.Add(new DocLine(LineMode.Hard));
-        docList.Add(new DocText(filter.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()));
+
+        docList
+            .Add(
+                new DocLine(
+                LineMode.Hard));
+
+        docList
+            .Add(
+                new DocText(
+                filter
+                    .WithoutTrivia()
+                    .NormalizeWhitespace()
+                    .ToFullString()
+                    .Trim()));
     }
 
-    private static string CatchDeclarationText(CatchClauseSyntax @catch)
+    private static void AppendFinally(
+        List<Doc> docList,
+        FinallyClauseSyntax? @finally)
     {
-        // `catch` plus its optional `(T ex)` declaration, joined with a single space.
-        // Each piece gets its own NormalizeWhitespace pass so spacing INSIDE the piece
-        // is canonical without disturbing the boundary between pieces.
-        var pieces = new List<string> { "catch" };
-        AppendDeclaration(pieces, @catch.Declaration);
-        return string.Join(" ", pieces);
+        if (@finally is null)
+        {
+            return;
+        }
+
+        docList
+            .Add(
+                BuildFinally(
+                @finally));
     }
 
-    private static DocConcat BuildFinally(FinallyClauseSyntax @finally)
+    private static DocConcat BuildFinally(
+        FinallyClauseSyntax @finally)
         // Spec § 4.5 Allman: `finally` keyword on its own line above the body brace.
         => new DocConcat(
             [
-                new DocLine(LineMode.Hard),
-                new DocText("finally"),
-                BlockVisitor.Build(@finally.Block),
-            ]);
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "finally"),
+                BlockVisitor.Build(
+                    @finally
+                        .Block),]);
 }

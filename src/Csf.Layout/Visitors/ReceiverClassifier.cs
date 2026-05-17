@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -30,19 +30,25 @@ internal static class ReceiverClassifier
     /// onto its own continuation line — i.e. the receiver is a value / instance, not a
     /// type reference.
     /// </summary>
-    public static bool ReceiverChops(ExpressionSyntax receiver) => !ReceiverIsType(receiver);
+    public static bool ReceiverChops(
+        ExpressionSyntax receiver)
+        => !ReceiverIsType(receiver);
 
     /// <summary>
     /// True when <paramref name="receiver"/> is a type or namespace reference (the link
     /// is a static member access and stays inline).
     /// </summary>
-    private static bool ReceiverIsType(ExpressionSyntax receiver)
+    private static bool ReceiverIsType(
+        ExpressionSyntax receiver)
     {
-        if (TrySemanticClassification(receiver) is { } semanticResult)
+        if (TrySemanticClassification(
+                receiver) is { } semanticResult)
         {
             return semanticResult;
         }
-        return CasingHeuristicSaysType(receiver);
+
+        return CasingHeuristicSaysType(
+            receiver);
     }
 
     /// <summary>
@@ -50,23 +56,34 @@ internal static class ReceiverClassifier
     /// type or namespace. Returns null when there is no model or the symbol does not
     /// resolve, so the caller falls back to the casing heuristic.
     /// </summary>
-    private static bool? TrySemanticClassification(ExpressionSyntax receiver)
+    private static bool? TrySemanticClassification(
+        ExpressionSyntax receiver)
     {
         var semanticModel = SemanticContext.Current;
+
         if (semanticModel is null)
         {
             return null;
         }
+
         if (receiver.SyntaxTree != semanticModel.SyntaxTree)
         {
             return null;
         }
-        var symbol = semanticModel.GetSymbolInfo(receiver).Symbol;
-        if (symbol is null)
+
+        var iSymbol
+            = semanticModel
+                .GetSymbolInfo(
+                    receiver)
+                .Symbol;
+
+        if (iSymbol is null)
         {
             return null;
         }
-        return symbol is ITypeSymbol or INamespaceSymbol;
+
+        return iSymbol is ITypeSymbol
+        or INamespaceSymbol;
     }
 
     /// <summary>
@@ -76,20 +93,30 @@ internal static class ReceiverClassifier
     /// non-identifier expression (an invocation, <c>new</c>, a literal, a parenthesized
     /// expression, an element access, <c>this</c> / <c>base</c>) — is treated as a value.
     /// </summary>
-    private static bool CasingHeuristicSaysType(ExpressionSyntax receiver) => receiver switch
-    {
-        PredefinedTypeSyntax => true,
-        IdentifierNameSyntax identifierName => IdentifierLooksLikeType(identifierName),
-        _ => false,
-    };
+    private static bool CasingHeuristicSaysType(
+        ExpressionSyntax receiver)
+        => receiver switch
+        {
+            PredefinedTypeSyntax => true,
+            IdentifierNameSyntax identifierName => IdentifierLooksLikeType(
+                identifierName),
+            _ => false,
+        };
 
     /// <summary>
     /// True when <paramref name="identifierName"/>'s first letter is upper-case — the
     /// casing convention that distinguishes a type name from a local / parameter.
     /// </summary>
-    private static bool IdentifierLooksLikeType(IdentifierNameSyntax identifierName)
+    private static bool IdentifierLooksLikeType(
+        IdentifierNameSyntax identifierName)
     {
-        var text = identifierName.Identifier.ValueText;
-        return text.Length > 0 && char.IsUpper(text[0]);
+        var text
+            = identifierName
+                .Identifier
+                .ValueText;
+
+        return text.Length > 0
+            && char.IsUpper(
+                text[0]);
     }
 }

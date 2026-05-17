@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -25,7 +25,8 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class MethodBodyDoc
 {
-    public static Doc Build(BaseMethodDeclarationSyntax member)
+    public static Doc Build(
+        BaseMethodDeclarationSyntax member)
         => BuildBody(member.Body, member.ExpressionBody, member.SemicolonToken);
 
     /// <summary>
@@ -34,35 +35,47 @@ internal static class MethodBodyDoc
     /// the same § 4.5 / § 4.6 body rules.
     /// </summary>
     public static Doc BuildBody(
-        BlockSyntax? body, ArrowExpressionClauseSyntax? expressionBody, SyntaxToken semicolonToken)
+        BlockSyntax? body,
+        ArrowExpressionClauseSyntax? expressionBody,
+        SyntaxToken semicolonToken)
     {
         if (expressionBody is { } arrow)
         {
-            return BuildExpressionBody(arrow);
+            return BuildExpressionBody(
+                arrow);
         }
-        if (body is null && semicolonToken.IsKind(SyntaxKind.SemicolonToken))
+
+        if (body is null
+            && semicolonToken.IsKind(SyntaxKind.SemicolonToken))
         {
-            return new DocText(";");
+            return new DocText(
+                ";");
         }
+
         // Plan 4 Task 24e rule 1: an empty function body collapses to ` { }` on the
         // header line; a populated body keeps the Allman block shape.
-        return BlockVisitor.BuildFunctionBody(body!);
+        return BlockVisitor.BuildFunctionBody(
+            body!);
     }
 
-    public static void RejectExpressionBody(BaseMethodDeclarationSyntax member, string memberKind)
-    {
-        // No-op: expression bodies now render verbatim via Build. Kept as a stable
-        // API surface for the call sites; Plan 3 may reintroduce a guarded throw
-        // when the rewriter for `=> expr;` → `{ return expr; }` lands.
-        _ = member;
-        _ = memberKind;
-    }
-
-    private static DocIndent BuildExpressionBody(ArrowExpressionClauseSyntax expressionBody)
+    private static DocIndent BuildExpressionBody(
+        ArrowExpressionClauseSyntax expressionBody)
         // Shape: `\n        => expr;` — the `=>` lands at the start of the next line
         // at +1 above the method's own indent (i.e. the body level, matching where a
         // block-bodied method's statements would live). Delegates to the shared
         // ExpressionBodyDoc builder so the Plan 4 Task 24f gap-1 inline-first binary
         // layout applies identically to methods, properties, accessors, and indexers.
         => ExpressionBodyDoc.IndentedArrowLine(expressionBody);
+
+    public static void RejectExpressionBody(
+        BaseMethodDeclarationSyntax member,
+        string memberKind)
+    {
+        // No-op: expression bodies now render verbatim via Build. Kept as a stable
+        // API surface for the call sites; Plan 3 may reintroduce a guarded throw
+        // when the rewriter for `=> expr;` → `{ return expr; }` lands.
+        _ = member;
+
+        _ = memberKind;
+    }
 }
