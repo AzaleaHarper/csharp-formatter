@@ -1,9 +1,5 @@
 internal class Router
 {
-    private void Log(
-        string message)
-    {
-    }
     public void Route(
         int code)
     {
@@ -35,6 +31,10 @@ internal class Router
         }
     }
 
+    private void Log(
+        string message)
+    {
+    }
     private void Send(
         int code)
     {

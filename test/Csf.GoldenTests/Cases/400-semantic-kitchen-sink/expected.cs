@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 public class SemanticKitchenSink
 {
@@ -11,6 +12,15 @@ public class SemanticKitchenSink
         int b)
     {
         return a + b;
+    }
+
+    public string Build()
+    {
+        var stringBuilder = new System.Text.StringBuilder();
+        stringBuilder.Append(
+            """a""");
+
+        return stringBuilder.ToString();
     }
 
     public int Count()
@@ -88,5 +98,27 @@ public class SemanticKitchenSink
             _ =>
                 0,
         };
+    }
+
+    public void Run()
+    {
+        Stamp();
+    }
+
+    private void Stamp()
+    {
+        var stringBuilder = new System.Text.StringBuilder();
+        stringBuilder.Append(
+            """t""");
+    }
+
+    private bool IsReady()
+    {
+        return true;
+    }
+
+    private Task LoadAsync()
+    {
+        return Task.CompletedTask;
     }
 }

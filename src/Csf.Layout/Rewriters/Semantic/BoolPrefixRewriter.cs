@@ -1,0 +1,242 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Layout.Rewriters.Semantic;
+
+/// <summary>
+/// Enforces an <c>Is</c>/<c>Has</c>/<c>Can</c>/<c>Should</c> prefix on non-public
+/// <see cref="bool"/> members — fields, properties and parameterless methods
+/// (spec § 4.12). The declaration and every in-file reference are renamed.
+/// Public members are not rewritten (renaming a public member is an API break);
+/// they are recorded on <see cref="Warnings"/> instead.
+/// </summary>
+/// <remarks>
+/// CORRECTNESS GUARDS. A member is renamed only when provably safe within this
+/// file: it is non-public; it is not an <c>override</c>, <c>virtual</c> or
+/// <c>abstract</c> member, and does not implement an interface member; it does
+/// not already start with one of the four prefixes; and the prefixed name is not
+/// already taken in the same type. The new name preserves a private field's
+/// leading underscore (<c>_ready</c> → <c>_isReady</c>).
+/// </remarks>
+public sealed class BoolPrefixRewriter : CSharpSyntaxRewriter, IWarningSource
+{
+    private static readonly string[] BoolPrefixes = ["Can", "Has", "Is", "Should"];
+
+    private readonly SemanticModel _model;
+    private readonly Dictionary<ISymbol, string> _renames =
+        new(SymbolEqualityComparer.Default);
+    private readonly List<string> _warnings = [];
+
+    public BoolPrefixRewriter(SemanticModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        _model = model;
+    }
+
+    /// <summary>Public bool members that the spec says to warn about.</summary>
+    public IReadOnlyList<string> Warnings => _warnings;
+
+    public override SyntaxNode? Visit(SyntaxNode? node)
+    {
+        if (node is CompilationUnitSyntax compilationUnit)
+        {
+            PlanRenames(compilationUnit);
+
+            // Fast path: with nothing to rename, skip the whole traversal — the
+            // per-identifier GetSymbolInfo lookups would be pure overhead.
+            if (_renames.Count == 0)
+            {
+                return node;
+            }
+        }
+
+        return base.Visit(node);
+    }
+
+    public override SyntaxNode? VisitPropertyDeclaration(PropertyDeclarationSyntax node)
+    {
+        var property = (PropertyDeclarationSyntax)base.VisitPropertyDeclaration(node)!;
+        if (_model.GetDeclaredSymbol(node) is { } symbol && _renames.TryGetValue(symbol, out string? newName))
+        {
+            return property.WithIdentifier(RenamedToken(property.Identifier, newName));
+        }
+
+        return property;
+    }
+
+    public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node)
+    {
+        var method = (MethodDeclarationSyntax)base.VisitMethodDeclaration(node)!;
+        if (_model.GetDeclaredSymbol(node) is { } symbol && _renames.TryGetValue(symbol, out string? newName))
+        {
+            return method.WithIdentifier(RenamedToken(method.Identifier, newName));
+        }
+
+        return method;
+    }
+
+    public override SyntaxNode? VisitVariableDeclarator(VariableDeclaratorSyntax node)
+    {
+        var declarator = (VariableDeclaratorSyntax)base.VisitVariableDeclarator(node)!;
+        if (node.Parent?.Parent is FieldDeclarationSyntax
+            && _model.GetDeclaredSymbol(node) is { } symbol
+            && _renames.TryGetValue(symbol, out string? newName))
+        {
+            return declarator.WithIdentifier(RenamedToken(declarator.Identifier, newName));
+        }
+
+        return declarator;
+    }
+
+    public override SyntaxNode? VisitIdentifierName(IdentifierNameSyntax node)
+    {
+        var identifierName = (IdentifierNameSyntax)base.VisitIdentifierName(node)!;
+        if (_model.GetSymbolInfo(node).Symbol is { } symbol
+            && _renames.TryGetValue(symbol, out string? newName))
+        {
+            return identifierName.WithIdentifier(RenamedToken(identifierName.Identifier, newName));
+        }
+
+        return identifierName;
+    }
+
+    private void PlanRenames(CompilationUnitSyntax compilationUnit)
+    {
+        foreach (PropertyDeclarationSyntax property in compilationUnit.DescendantNodes()
+            .OfType<PropertyDeclarationSyntax>())
+        {
+            ConsiderSymbol(_model.GetDeclaredSymbol(property));
+        }
+
+        foreach (MethodDeclarationSyntax method in compilationUnit.DescendantNodes()
+            .OfType<MethodDeclarationSyntax>()
+            .Where(method => method.ParameterList.Parameters.Count == 0))
+        {
+            ConsiderSymbol(_model.GetDeclaredSymbol(method));
+        }
+
+        foreach (VariableDeclaratorSyntax declarator in compilationUnit.DescendantNodes()
+            .OfType<FieldDeclarationSyntax>()
+            .SelectMany(field => field.Declaration.Variables))
+        {
+            ConsiderSymbol(_model.GetDeclaredSymbol(declarator));
+        }
+    }
+
+    private void ConsiderSymbol(ISymbol? symbol)
+    {
+        if (symbol is null)
+        {
+            return;
+        }
+
+        if (!IsBoolean(MemberType(symbol)))
+        {
+            return;
+        }
+
+        if (HasBoolPrefix(symbol.Name))
+        {
+            return;
+        }
+
+        if (IsPublic(symbol))
+        {
+            _warnings.Add(
+                $"public bool member '{symbol.Name}' should be Is/Has/Can/Should-prefixed (not auto-rewritten — would break callers)");
+            return;
+        }
+
+        if (!IsSafeToRename(symbol))
+        {
+            return;
+        }
+
+        _renames.Add(symbol, PrefixedName(symbol.Name));
+    }
+
+    /// <summary>
+    /// Builds the prefixed name, preserving a leading underscore so a private
+    /// field stays <c>_camelCase</c> (<c>_ready</c> → <c>_isReady</c>).
+    /// </summary>
+    private static string PrefixedName(string currentName)
+    {
+        if (currentName.StartsWith('_'))
+        {
+            return "_is" + IdentifierNaming.ToPascalCase(currentName[1..]);
+        }
+
+        return "Is" + IdentifierNaming.ToPascalCase(currentName);
+    }
+
+    private static bool HasBoolPrefix(string name)
+    {
+        string bareName = name.StartsWith('_') ? name[1..] : name;
+        return BoolPrefixes.Any(prefix => StartsWithPrefixWord(bareName, prefix));
+    }
+
+    // A prefix only counts when it is a whole leading word — `Issuer` is not
+    // `Is`-prefixed. The next character must start a new word (upper, digit, end).
+    private static bool StartsWithPrefixWord(string name, string prefix)
+    {
+        if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (name.Length == prefix.Length)
+        {
+            return true;
+        }
+
+        char next = name[prefix.Length];
+        return char.IsUpper(next) || char.IsDigit(next);
+    }
+
+    private static bool IsSafeToRename(ISymbol symbol)
+    {
+        if (symbol.IsOverride || symbol.IsVirtual || symbol.IsAbstract)
+        {
+            return false;
+        }
+
+        if (ImplementsInterfaceMember(symbol))
+        {
+            return false;
+        }
+
+        return symbol.ContainingType?.GetMembers(PrefixedName(symbol.Name)).Length == 0;
+    }
+
+    private static bool ImplementsInterfaceMember(ISymbol symbol)
+        => symbol.ContainingType.AllInterfaces
+            .SelectMany(@interface => @interface.GetMembers())
+            .Any(interfaceMember =>
+                SymbolEqualityComparer.Default.Equals(
+                    symbol.ContainingType.FindImplementationForInterfaceMember(interfaceMember),
+                    symbol));
+
+    private static ITypeSymbol? MemberType(ISymbol symbol) => symbol switch
+    {
+        IPropertySymbol property => property.Type,
+        IFieldSymbol field => field.Type,
+        IMethodSymbol method => method.ReturnType,
+        _ => null,
+    };
+
+    private static bool IsBoolean(ITypeSymbol? type)
+        => type is not null && type.SpecialType == SpecialType.System_Boolean;
+
+    private static bool IsPublic(ISymbol symbol)
+        => symbol.DeclaredAccessibility is Accessibility.Public or Accessibility.Protected
+            or Accessibility.ProtectedOrInternal;
+
+    private static SyntaxToken RenamedToken(SyntaxToken original, string newName)
+        => SyntaxFactory.Identifier(newName)
+            .WithLeadingTrivia(original.LeadingTrivia)
+            .WithTrailingTrivia(original.TrailingTrivia);
+}
