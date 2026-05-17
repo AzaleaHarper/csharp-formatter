@@ -57,6 +57,19 @@ internal static class ConditionDoc
                     new DocText(")"),
                 ]);
         }
+        if (IsArrayTypeListPatternCondition(condition))
+        {
+            // A typed list pattern (`value is int[] [1, 2, ..]`) — Roslyn parses the
+            // element list as an array-rank specifier. Route through ExpressionVisitor
+            // so the list portion chops; the parens sit at +1 so the bracket block
+            // lands at +2 from the surrounding statement (Plan 4 Task 24g gap 3).
+            return new DocConcat(
+                [
+                    new DocText("("),
+                    new DocIndent(1, ExpressionVisitor.Build(condition)),
+                    new DocText(")"),
+                ]);
+        }
         if (condition is PrefixUnaryExpressionSyntax)
         {
             // A negated condition (`!(...)`) can wrap an `is`-pattern whose internal
@@ -113,6 +126,10 @@ internal static class ConditionDoc
         operands.AddRange(stack);
         return operands;
     }
+
+    private static bool IsArrayTypeListPatternCondition(ExpressionSyntax condition)
+        => condition is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.IsExpression, Right: TypeSyntax type }
+            && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(type);
 
     private static bool IsCompoundLogical(ExpressionSyntax expression)
         => expression is BinaryExpressionSyntax binary && IsLogicalOperator(binary);
