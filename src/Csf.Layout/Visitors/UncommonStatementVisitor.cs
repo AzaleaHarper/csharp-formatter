@@ -56,7 +56,11 @@ internal static class UncommonStatementVisitor
         => new DocText(@goto.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
 
     private static DocConcat BuildLabeled(LabeledStatementSyntax labeled)
-        // `Label:` on its own line, then the labeled statement at the same indent.
+        // `Label:` on its own line, then the labeled statement. The label de-indents
+        // one level out from the surrounding statements (Plan 4 Task 24e rule 6) —
+        // the outdent of the label's leading line break is applied by
+        // BlockVisitor.AppendStatementSeparator; the hard line here returns the inner
+        // statement to the block indent.
         => new DocConcat(
             [
                 new DocText($"{labeled.Identifier.ValueText}:"),

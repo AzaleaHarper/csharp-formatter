@@ -12,7 +12,5 @@ public class C
     }
 
     public void Use(
-        object o)
-    {
-    }
+        object o) { }
 }

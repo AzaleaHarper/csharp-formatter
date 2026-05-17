@@ -13,12 +13,12 @@ public class BlockVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Empty_Block_Renders_Allman()
+    public void Empty_Function_Body_Collapses_To_One_Line()
     {
-        // Sanity check: empty body still works after the BlockVisitor refactor.
+        // Plan 4 Task 24e rule 1: an empty method body collapses to ` { }`.
         var source = "public class C { public void M() { } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n    }\n}\n",
+            "public class C\n{\n    public void M() { }\n}\n",
             Render(source));
     }
 
@@ -151,14 +151,14 @@ public class BlockVisitorTests
     }
 
     [Fact]
-    public void Local_Function_Renders_With_Allman_Body()
+    public void Local_Function_With_Empty_Body_Collapses()
     {
-        // A local function is a function-shaped statement; LocalFunctionVisitor
-        // renders it with Allman braces. LocalFunctionPlacementRewriter has also
-        // moved the declaration ahead of its first use.
+        // A local function is a function-shaped statement; an EMPTY body collapses
+        // to ` { }` on the header line (Plan 4 Task 24e rule 1). LocalFunction
+        // PlacementRewriter has also moved the declaration ahead of its first use.
         var source = "public class C { public void M() { Helper(); void Helper() { } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        void Helper()\n        {\n        }\n        Helper();\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        void Helper() { }\n        Helper();\n    }\n}\n",
             Render(source));
     }
 

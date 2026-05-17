@@ -63,7 +63,7 @@ public class TypeVisitorBlankLineTests
         // first (a field would sort ahead of it).
         var source = "public class C { public int X => 0; void M() { } }";
         Assert.Equal(
-            "public class C\n{\n    public int X\n        => 0;\n\n    private void M()\n    {\n    }\n}\n",
+            "public class C\n{\n    public int X\n        => 0;\n\n    private void M() { }\n}\n",
             Render(source));
     }
 
@@ -75,7 +75,7 @@ public class TypeVisitorBlankLineTests
         // first (a field would sort ahead of it).
         var source = "public class C { public int X { get; set; } = 42; void M() { } }";
         Assert.Equal(
-            "public class C\n{\n    public int X { get; set; } = 42;\n\n    private void M()\n    {\n    }\n}\n",
+            "public class C\n{\n    public int X { get; set; } = 42;\n\n    private void M() { }\n}\n",
             Render(source));
     }
 

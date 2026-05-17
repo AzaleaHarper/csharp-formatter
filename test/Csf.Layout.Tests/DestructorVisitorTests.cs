@@ -17,7 +17,7 @@ public class DestructorVisitorTests
     {
         var source = "public class Foo { ~Foo() { } }";
         Assert.Equal(
-            "public class Foo\n{\n    ~Foo()\n    {\n    }\n}\n",
+            "public class Foo\n{\n    ~Foo() { }\n}\n",
             Render(source));
     }
 

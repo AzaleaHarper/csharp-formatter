@@ -13,10 +13,10 @@ namespace Csf.Layout.Visitors;
 /// <remarks>
 /// A <see cref="CatchClauseSyntax"/> always carries a <see cref="BlockSyntax"/> body
 /// (language-enforced), so there is no bare-body catch case to throw on. The optional
-/// <see cref="CatchClauseSyntax.Declaration"/> and <see cref="CatchClauseSyntax.Filter"/>
-/// (the <c>when (expr)</c> clause) are rendered piecewise — see
-/// <see cref="BuildCatchHeader"/> for why we cannot just NormalizeWhitespace the
-/// whole catch clause.
+/// <see cref="CatchClauseSyntax.Declaration"/> renders on the <c>catch</c> line; the
+/// optional <see cref="CatchClauseSyntax.Filter"/> (the <c>when (expr)</c> clause)
+/// renders on its OWN line below the declaration at the same indent (Plan 4 Task 24e
+/// rule 4).
 /// </remarks>
 internal static class TryStatementVisitor
 {
@@ -49,15 +49,6 @@ internal static class TryStatementVisitor
         pieces.Add(declaration.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
     }
 
-    private static void AppendFilter(List<string> pieces, CatchFilterClauseSyntax? filter)
-    {
-        if (filter is null)
-        {
-            return;
-        }
-        pieces.Add(filter.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
-    }
-
     private static void AppendFinally(List<Doc> docList, FinallyClauseSyntax? @finally)
     {
         if (@finally is null)
@@ -68,25 +59,37 @@ internal static class TryStatementVisitor
     }
 
     private static DocConcat BuildCatch(CatchClauseSyntax @catch)
-        // Spec § 4.5 Allman: `catch` keyword (with optional declaration + filter) on its
-        // own line above the body brace.
-        => new DocConcat(
-            [
-                new DocLine(LineMode.Hard),
-                new DocText(BuildCatchHeader(@catch)),
-                BlockVisitor.Build(@catch.Block),
-            ]);
-
-    private static string BuildCatchHeader(CatchClauseSyntax @catch)
     {
-        // Roslyn's NormalizeWhitespace drops the space between the `(...)` declaration
-        // and the `when` keyword (e.g. produces `catch (T ex)when (expr)`), so we
-        // render each header piece separately and join with single spaces. Each piece
-        // gets its own NormalizeWhitespace pass, which canonicalizes spacing INSIDE
-        // the piece without touching the boundaries between pieces.
+        // Spec § 4.5 Allman: the `catch (...)` clause on its own line above the body
+        // brace. Plan 4 Task 24e rule 4: a `when (expr)` filter renders on its OWN
+        // line below the declaration, at the same indent as `catch`.
+        var docList = new List<Doc>(4)
+        {
+            new DocLine(LineMode.Hard),
+            new DocText(CatchDeclarationText(@catch)),
+        };
+        AppendFilterLine(docList, @catch.Filter);
+        docList.Add(BlockVisitor.Build(@catch.Block));
+        return new DocConcat(docList);
+    }
+
+    private static void AppendFilterLine(List<Doc> docList, CatchFilterClauseSyntax? filter)
+    {
+        if (filter is null)
+        {
+            return;
+        }
+        docList.Add(new DocLine(LineMode.Hard));
+        docList.Add(new DocText(filter.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()));
+    }
+
+    private static string CatchDeclarationText(CatchClauseSyntax @catch)
+    {
+        // `catch` plus its optional `(T ex)` declaration, joined with a single space.
+        // Each piece gets its own NormalizeWhitespace pass so spacing INSIDE the piece
+        // is canonical without disturbing the boundary between pieces.
         var pieces = new List<string> { "catch" };
         AppendDeclaration(pieces, @catch.Declaration);
-        AppendFilter(pieces, @catch.Filter);
         return string.Join(" ", pieces);
     }
 

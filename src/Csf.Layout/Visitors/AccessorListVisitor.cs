@@ -12,8 +12,9 @@ namespace Csf.Layout.Visitors;
 /// (at least one accessor has an expression or block body).
 /// </summary>
 /// <remarks>
-/// Accessor-level attributes (<c>[Obsolete] get;</c>) render inline before the accessor
-/// keyword. Block-bodied accessors (with or without statements) delegate to
+/// Accessor-level attributes render on their own line ABOVE the accessor keyword
+/// (Plan 4 Task 24e rule 5) — their presence forces the multi-line accessor-list
+/// shape. Block-bodied accessors (with or without statements) delegate to
 /// <see cref="BlockVisitor"/> for the body shape — including the spec § 4.8 blank-line-
 /// around-control-transfer rule when the body contains return/throw/etc. The visitor
 /// does NOT emit a leading or trailing newline; <see cref="PropertyVisitor"/> arranges
@@ -23,23 +24,12 @@ internal static class AccessorListVisitor
 {
     public static Doc Build(AccessorListSyntax accessorList)
     {
-        if (IsAutoPropertyList(accessorList))
+        if (IsInlineableAutoPropertyList(accessorList))
         {
             return BuildAutoInline(accessorList);
         }
         return BuildMultiLine(accessorList);
     }
-
-    private static string AccessorAttributePrefix(AccessorDeclarationSyntax accessor)
-        // Accessor-level attributes render inline before the keyword: `[Obsolete] get;`.
-        // Whether they should chop to their own line is deferred to the Phase B review.
-        => accessor.AttributeLists.Count == 0
-            ? ""
-            : string.Join(
-                  " ",
-                  accessor.AttributeLists.Select(a =>
-                      a.WithoutTrivia().NormalizeWhitespace().ToFullString()))
-              + " ";
 
     private static string AccessorPrefix(AccessorDeclarationSyntax accessor)
     {
@@ -47,7 +37,7 @@ internal static class AccessorListVisitor
         var modifiers = accessor.Modifiers.Count == 0
             ? ""
             : string.Join(" ", accessor.Modifiers.Select(m => m.ValueText)) + " ";
-        return $"{AccessorAttributePrefix(accessor)}{modifiers}{accessor.Keyword.ValueText}";
+        return $"{modifiers}{accessor.Keyword.ValueText}";
     }
 
     private static DocConcat BuildAccessor(AccessorDeclarationSyntax accessor)
@@ -66,10 +56,14 @@ internal static class AccessorListVisitor
 
     private static DocConcat BuildAccessorList(SyntaxList<AccessorDeclarationSyntax> accessors)
     {
-        var docList = new List<Doc>(accessors.Count * 2);
+        var docList = new List<Doc>(accessors.Count * 3);
         foreach (var accessor in accessors)
         {
             docList.Add(new DocLine(LineMode.Hard));
+            // Plan 4 Task 24e rule 5: an accessor-level attribute renders on the
+            // line ABOVE the keyword. AttributeVisitor.Build emits each attribute
+            // followed by a hard line, so the keyword lands on the next line.
+            docList.Add(AttributeVisitor.Build(accessor.AttributeLists));
             docList.Add(BuildAccessor(accessor));
         }
         return new DocConcat(docList);
@@ -128,6 +122,10 @@ internal static class AccessorListVisitor
     private static bool IsAutoAccessor(AccessorDeclarationSyntax accessor)
         => accessor.Body is null && accessor.ExpressionBody is null;
 
-    private static bool IsAutoPropertyList(AccessorListSyntax accessorList)
-        => accessorList.Accessors.All(IsAutoAccessor);
+    private static bool IsInlineableAutoPropertyList(AccessorListSyntax accessorList)
+        // An auto-property `{ get; set; }` stays inline ONLY when no accessor carries
+        // an attribute — an accessor attribute renders on its own line above the
+        // keyword (rule 5), which the inline form cannot express.
+        => accessorList.Accessors.All(IsAutoAccessor)
+            && accessorList.Accessors.All(a => a.AttributeLists.Count == 0);
 }

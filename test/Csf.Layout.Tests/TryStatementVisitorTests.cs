@@ -15,13 +15,13 @@ public class TryStatementVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Catch_With_When_Filter_Renders()
+    public void Catch_With_When_Filter_Puts_When_On_Own_Line()
     {
-        // CatchFilterClauseSyntax — the `when (expr)` clause sits inline after the
-        // catch declaration and before the open brace.
+        // Plan 4 Task 24e rule 4: the `when (expr)` filter renders on its own line
+        // below the `catch (...)` declaration, at the same indent as `catch`.
         var source = "public class C { public void M() { try { A(); } catch (System.Exception ex) when (ex.InnerException != null) { B(); } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        catch (System.Exception ex) when (ex.InnerException != null)\n        {\n            B();\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        catch (System.Exception ex)\n        when (ex.InnerException != null)\n        {\n            B();\n        }\n    }\n}\n",
             Render(source));
     }
 

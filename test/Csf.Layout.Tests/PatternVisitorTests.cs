@@ -55,13 +55,21 @@ public class PatternVisitorTests
     }
 
     [Fact]
-    public void List_Pattern_Renders_Inline()
+    public void List_Pattern_Chops_One_Element_Per_Line()
     {
-        // NormalizeWhitespace inserts a trailing space before `]` after a discard
-        // designator inside a list pattern; the inline form preserves canonical
-        // Roslyn whitespace as documented in PatternVisitor.BuildInline.
-        var pattern = ParsePattern("[1, 2, _]");
-        Assert.Equal("[1, 2, _ ]", _renderer.Render(PatternVisitor.Build(pattern)));
+        // Plan 4 Task 24e rule 3: a non-empty list pattern chops one element per
+        // line, Allman-bracketed — `[` and `]` on their own lines.
+        var pattern = ParsePattern("[1, 2, ..]");
+        Assert.Equal(
+            "[\n    1,\n    2,\n    ..\n]",
+            _renderer.Render(PatternVisitor.Build(pattern)));
+    }
+
+    [Fact]
+    public void Empty_List_Pattern_Renders_Inline()
+    {
+        var pattern = ParsePattern("[]");
+        Assert.Equal("[]", _renderer.Render(PatternVisitor.Build(pattern)));
     }
 
     [Fact]

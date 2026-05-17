@@ -32,7 +32,7 @@ internal class UncommonStatements
     {
         var attempts
             = 0;
-        Retry:
+    Retry:
         attempts++;
 
         if (!(attempts < 3))
