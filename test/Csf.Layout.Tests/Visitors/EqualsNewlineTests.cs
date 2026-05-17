@@ -5,13 +5,16 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// Plan 4 / Task 24c — the <c>=</c>-newline rule. When the <c>=</c> of an
-/// assignment/initializer wraps it renders <c>target</c> on its line and <c>= value;</c>
-/// one indent level deeper. The three human-verified cases:
+/// Plan 4 / Task 24h — the unified <c>=</c>-newline rule. When the <c>=</c> of a
+/// declaration or an assignment wraps it renders <c>target</c> on its line and
+/// <c>= value;</c> one indent level deeper. The <c>=</c> wraps iff its right-hand side
+/// wraps under the unified rule — there is no "declarations always wrap" special case:
 /// <list type="bullet">
-/// <item>a declaration with an initializer (field, <c>const</c>, local) ALWAYS wraps;</item>
-/// <item>an assignment statement wraps ONLY when its right-hand side is multi-line —
-/// a simple right-hand side stays inline;</item>
+/// <item>a declaration / assignment with a simple right-hand side (literal, identifier,
+/// single member access, single-operator binary) stays fully inline;</item>
+/// <item>a declaration / assignment whose right-hand side wraps (a 2+-link chain, a
+/// 2+-operator binary) wraps the <c>=</c> onto its own continuation line;</item>
+/// <item>a deconstruction declaration always wraps (its left-hand side declares vars);</item>
 /// <item>a <c>Member = value</c> entry inside <c>{ }</c> initializer braces NEVER wraps.</item>
 /// </list>
 /// </summary>
@@ -21,8 +24,10 @@ public sealed class EqualsNewlineTests
         => new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
 
     [Fact]
-    public void Field_Declaration_With_Initializer_Wraps_Equals()
+    public void Field_Declaration_With_Simple_Initializer_Stays_Inline()
     {
+        // Plan 4 Task 24h: a literal right-hand side does not wrap, so the `=` stays
+        // inline — there is no "declarations always wrap" special case.
         const string source = """
             class C
             {
@@ -30,12 +35,11 @@ public sealed class EqualsNewlineTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("    private int _x\n", formatted);
-        Assert.Contains("        = 9;", formatted);
+        Assert.Contains("    private int _x = 9;", formatted);
     }
 
     [Fact]
-    public void Const_Field_Declaration_Wraps_Equals()
+    public void Const_Field_Declaration_With_Simple_Initializer_Stays_Inline()
     {
         const string source = """
             class C
@@ -44,12 +48,11 @@ public sealed class EqualsNewlineTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("    private const int Pi\n", formatted);
-        Assert.Contains("        = 3;", formatted);
+        Assert.Contains("    private const int Pi = 3;", formatted);
     }
 
     [Fact]
-    public void Local_Declaration_With_Initializer_Wraps_Equals()
+    public void Local_Declaration_With_Simple_Initializer_Stays_Inline()
     {
         const string source = """
             class C
@@ -61,12 +64,11 @@ public sealed class EqualsNewlineTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("        var single\n", formatted);
-        Assert.Contains("            = 9;", formatted);
+        Assert.Contains("        var single = 9;", formatted);
     }
 
     [Fact]
-    public void Const_Local_Declaration_Wraps_Equals()
+    public void Const_Local_Declaration_With_Simple_Initializer_Stays_Inline()
     {
         const string source = """
             class C
@@ -78,8 +80,7 @@ public sealed class EqualsNewlineTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("        const int X\n", formatted);
-        Assert.Contains("            = 1;", formatted);
+        Assert.Contains("        const int X = 1;", formatted);
     }
 
     [Fact]
@@ -139,8 +140,9 @@ public sealed class EqualsNewlineTests
     }
 
     [Fact]
-    public void Assignment_Statement_With_Binary_Rhs_Wraps_Equals()
+    public void Assignment_Statement_With_Single_Operator_Binary_Rhs_Stays_Inline()
     {
+        // Plan 4 Task 24h: a single-operator binary does not wrap, so the `=` is inline.
         const string source = """
             class C
             {
@@ -152,10 +154,28 @@ public sealed class EqualsNewlineTests
             }
             """;
         string formatted = Format(source);
-        // Plan 4 Task 24f gap 1: the binary's first operand stays on the `=` line.
+        Assert.Contains("        _count = a + b;", formatted);
+    }
+
+    [Fact]
+    public void Assignment_Statement_With_Two_Operator_Binary_Rhs_Wraps_Equals()
+    {
+        const string source = """
+            class C
+            {
+                int _count;
+                void M(int a, int b, int c)
+                {
+                    _count = a + b + c;
+                }
+            }
+            """;
+        string formatted = Format(source);
+        // The binary's first operand stays on the `=` line; the later operators wrap.
         Assert.Contains("        _count\n", formatted);
         Assert.Contains("            = a\n", formatted);
-        Assert.Contains("            + b;", formatted);
+        Assert.Contains("            + b\n", formatted);
+        Assert.Contains("            + c;", formatted);
     }
 
     [Fact]

@@ -34,33 +34,35 @@ internal static class AssignmentVisitor
             ]);
 
     /// <summary>
-    /// Builds Doc IR for an assignment used as a statement. The operator wraps onto its
-    /// own indented continuation line when the right-hand side is multi-line; a simple
-    /// right-hand side keeps the assignment inline. Plan 4 / Task 24c.
+    /// Builds Doc IR for an assignment used as a statement. Plan 4 / Task 24h: the
+    /// operator moves onto its own indented continuation line iff the right-hand side
+    /// wraps under the unified rule (<see cref="ExpressionWrapping.Wraps"/>); a simple
+    /// right-hand side keeps the assignment inline.
     /// </summary>
     public static Doc BuildStatement(AssignmentExpressionSyntax assignment)
     {
         var target = ExpressionVisitor.Build(assignment.Left);
         var operatorText = OperatorText(assignment);
-        // BuildBodyLevelInline so a binary right-hand side keeps its first operand on
-        // the `=` line (Plan 4 Task 24f gap 1) — the wrapped binary is still the
-        // "multi-line RHS" that makes the `=` itself wrap.
-        var value = ExpressionVisitor.BuildBodyLevelInline(assignment.Right, operatorText.Length + 1);
-        if (WrapsEquals(assignment, value))
+        if (WrapsEquals(assignment))
         {
-            return EqualsClauseDoc.BuildWrapped(target, operatorText, value);
+            // BuildBodyLevelInline so a binary right-hand side keeps its first operand
+            // on the `=` line; the wrapped binary is still the "wrapping RHS" that makes
+            // the `=` itself wrap.
+            var wrappedValue = ExpressionVisitor.BuildBodyLevelInline(
+                assignment.Right, operatorText.Length + 1);
+            return EqualsClauseDoc.BuildWrapped(target, operatorText, wrappedValue);
         }
-        return EqualsClauseDoc.BuildInline(target, operatorText, value);
+        return EqualsClauseDoc.BuildInline(target, operatorText, ExpressionVisitor.Build(assignment.Right));
     }
 
     /// <summary>
     /// True when the assignment's <c>=</c> moves onto its own continuation line: either
-    /// the right-hand side is multi-line (the Task 24c rule), or the assignment is a
-    /// deconstruction DECLARATION (Plan 4 Task 24g gap 4) — its left-hand side introduces
-    /// variables, so it wraps like any declaration-with-initializer.
+    /// the right-hand side wraps under the unified rule (Plan 4 Task 24h), or the
+    /// assignment is a deconstruction DECLARATION (Plan 4 Task 24g gap 4) — its left-hand
+    /// side introduces variables, so it wraps like any declaration-with-initializer.
     /// </summary>
-    private static bool WrapsEquals(AssignmentExpressionSyntax assignment, Doc value)
-        => DocShape.IsMultiLine(value) || IsDeconstructionDeclaration(assignment);
+    private static bool WrapsEquals(AssignmentExpressionSyntax assignment)
+        => ExpressionWrapping.Wraps(assignment.Right) || IsDeconstructionDeclaration(assignment);
 
     /// <summary>
     /// True when the assignment's left-hand side declares variables — <c>var (a, b)</c>

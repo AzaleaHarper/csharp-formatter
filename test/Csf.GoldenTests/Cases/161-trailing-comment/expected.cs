@@ -2,7 +2,6 @@ public class C
 {
     public void M()
     {
-        var x
-            = 1; // trailing
+        var x = 1; // trailing
     }
 }

@@ -2,8 +2,7 @@
 {
     public void M()
     {
-        var x
-            = 1;
+        var x = 1;
 
         if (!(x > 0))
         {

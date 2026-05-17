@@ -24,13 +24,12 @@ public class FieldVisitorTests
     }
 
     [Fact]
-    public void Const_Field_Initializer_Wraps_Equals()
+    public void Const_Field_With_Simple_Initializer_Stays_Inline()
     {
-        // Plan 4 / Task 24c: a field declaration with an initializer always wraps the
-        // `=` onto its own indented continuation line.
+        // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
         var source = "public class C { public const int Max = 50; }";
         Assert.Equal(
-            "public class C\n{\n    public const int Max\n        = 50;\n}\n",
+            "public class C\n{\n    public const int Max = 50;\n}\n",
             Render(source));
     }
 
@@ -73,13 +72,12 @@ public class FieldVisitorTests
     }
 
     [Fact]
-    public void Readonly_Static_Field_With_Initializer_Wraps_Equals()
+    public void Readonly_Static_Field_With_Simple_Initializer_Stays_Inline()
     {
-        // Plan 4 / Task 24c: a field declaration with an initializer always wraps the
-        // `=` onto its own indented continuation line.
+        // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
         var source = "public class C { public static readonly int X = 42; }";
         Assert.Equal(
-            "public class C\n{\n    public static readonly int X\n        = 42;\n}\n",
+            "public class C\n{\n    public static readonly int X = 42;\n}\n",
             Render(source));
     }
 

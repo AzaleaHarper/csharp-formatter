@@ -30,9 +30,7 @@ internal class UncommonStatements
 
     public void RetryLoop()
     {
-        var attempts
-            = 0;
-
+        var attempts = 0;
     Retry:
 
         attempts++;
@@ -51,8 +49,7 @@ internal class UncommonStatements
     {
         checked
         {
-            return a
-                 + b;
+            return a + b;
         }
     }
 
@@ -62,8 +59,7 @@ internal class UncommonStatements
     {
         unchecked
         {
-            return a
-                 + b;
+            return a + b;
         }
     }
 }
