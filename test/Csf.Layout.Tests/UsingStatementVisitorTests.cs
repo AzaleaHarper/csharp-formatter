@@ -7,7 +7,7 @@ namespace Csf.Layout.Tests;
 /// Tests for <see cref="Visitors.UsingStatementVisitor"/>, exercised end-to-end via
 /// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman braces around
 /// the body; bare-body <c>using (x) DoIt();</c> is wrapped in a block by
-/// <c>BareUsingBraceRewriter</c>).
+/// <c>BareEmbeddedStatementBraceRewriter</c>).
 /// </summary>
 /// <remarks>
 /// The using-DECLARATION form (<c>using var x = GetIt();</c>) is a
@@ -32,12 +32,24 @@ public class UsingStatementVisitorTests
     [Fact]
     public void Bare_Body_Using_Is_Wrapped_In_Allman_Braces()
     {
-        // Spec § 4.5 mandates Allman braces. BareUsingBraceRewriter wraps the
-        // single-statement body in a block; UsingStatementVisitor then renders it
+        // Spec § 4.5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
+        // the single-statement body in a block; UsingStatementVisitor then renders it
         // identically to the explicitly-braced form.
         var source = "public class C { public void M() { using (var s = GetStream()) Use(s); } }";
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        using (var s = GetStream())\n        {\n            Use(\n                s);\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Chained_Using_Renders_As_Flat_Chain()
+    {
+        // `using (a) using (b) { ... }` — Roslyn models the inner using as the outer
+        // using's body. The chain stays flat: each header on its own line, one set of
+        // braces at the end.
+        var source = "public class C { public void M(System.IDisposable a, System.IDisposable b) { using (a) using (b) { Use(a); } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M(\n        System.IDisposable a,\n        System.IDisposable b)\n    {\n        using (a)\n        using (b)\n        {\n            Use(\n                a);\n        }\n    }\n}\n",
             Render(source));
     }
 

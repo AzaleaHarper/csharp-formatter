@@ -111,16 +111,16 @@ public class FormatRunnerTests : IDisposable
     }
 
     [Fact]
-    public async Task Out_Of_Plan2_Scope_Is_Errored_Gracefully()
+    public async Task Bare_Body_Lock_Is_Braced_And_Formatted()
     {
-        // A construct still outside formatter scope triggers a visitor
-        // NotImplementedException, which the runner surfaces as a graceful error
-        // rather than crashing. A bare-body `lock` statement is the representative
-        // here — accessor attributes (formerly the representative) came into scope
-        // in Plan 4 / Task 11.
+        // A bare-body control statement (`lock (x) Stmt;`, no braces) used to be
+        // out of scope and surface a graceful NotImplementedException error.
+        // BareEmbeddedStatementBraceRewriter now wraps the embedded statement in
+        // `{ }` (spec § 4.5), so the file formats cleanly rather than erroring.
         var path = Write("X.cs", "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        lock (this) System.Console.WriteLine();\n    }\n}\n");
         var result = await _runner.FormatAsync(path, checkOnly: false);
-        Assert.Equal(FormatStatus.Errored, result.Status);
-        Assert.Contains("unsupported in Plan 2", result.ErrorMessage);
+        Assert.NotEqual(FormatStatus.Errored, result.Status);
+        var afterFormat = (await File.ReadAllTextAsync(path)).TrimStart('﻿');
+        Assert.Contains("lock (this)\n        {\n            System.Console.WriteLine();\n        }", afterFormat);
     }
 }

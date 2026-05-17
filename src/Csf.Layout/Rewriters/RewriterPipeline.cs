@@ -36,7 +36,7 @@ public sealed class RewriterPipeline
         new AlphabetizeSwitchCasesRewriter(),
         new MemberReorderRewriter(),
         new LocalFunctionPlacementRewriter(),
-        new BareUsingBraceRewriter(),
+        new BareEmbeddedStatementBraceRewriter(),
         new CaseBodyBraceRewriter(),
         new CanonicalTodoRewriter(),
         new EmptyObjectInitializerRewriter(),
