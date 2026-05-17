@@ -117,10 +117,10 @@ public class FormatRunnerTests : IDisposable
         // out of scope and surface a graceful NotImplementedException error.
         // BareEmbeddedStatementBraceRewriter now wraps the embedded statement in
         // `{ }` (spec § 4.5), so the file formats cleanly rather than erroring.
-        var path = Write("X.cs", "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        lock (this) System.Console.WriteLine();\n    }\n}\n");
+        var path = Write("X.cs", "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        lock (this) Console.WriteLine();\n    }\n}\n");
         var result = await _runner.FormatAsync(path, checkOnly: false);
         Assert.NotEqual(FormatStatus.Errored, result.Status);
         var afterFormat = (await File.ReadAllTextAsync(path)).TrimStart('﻿');
-        Assert.Contains("lock (this)\n        {\n            System.Console.WriteLine();\n        }", afterFormat);
+        Assert.Contains("lock (this)\n        {\n            Console.WriteLine();\n        }", afterFormat);
     }
 }

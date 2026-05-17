@@ -7,9 +7,10 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="MemberAccessVisitor"/>. Plan 2 / Task 15. Chain-chop
-/// (spec § 4.4) is deferred to Task 17 since the chain root is the outer
-/// <c>InvocationExpression</c> — see the visitor's remarks.
+/// Tests for <see cref="MemberAccessVisitor"/>. Plan 2 / Task 15 introduced the
+/// inline form; the member-access chain-chop (a chain of 2+ <c>.</c> operators
+/// chops one accessor per line, identical in shape to the invocation chain-chop)
+/// was added later — see the visitor's remarks.
 /// </summary>
 public class MemberAccessVisitorTests
 {
@@ -30,10 +31,37 @@ public class MemberAccessVisitorTests
     }
 
     [Fact]
-    public void Nested_Member_Access_Is_Inline()
+    public void Two_Dot_Property_Chain_Chops()
     {
-        // Deeper chains stay inline at this layer; chain-chop is Task 17.
-        var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression("a.b.c");
-        Assert.Equal("a.b.c", _renderer.Render(MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
+        // `obj.Foo.Bar` — two `.` operators, a pure property chain. It chops:
+        // receiver on its own line, each `.accessor` on a continuation line.
+        var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression("obj.Foo.Bar");
+        Assert.Equal(
+            "obj\n    .Foo\n    .Bar",
+            _renderer.Render(MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Three_Dot_Property_Chain_Chops_All_Accessors()
+    {
+        // The user's real-corpus case: `expected.ww.ww.ww`. Three `.` operators,
+        // every accessor on its own continuation line.
+        var memberAccessExpressionSyntax =
+            (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression("expected.ww.ww.ww");
+        Assert.Equal(
+            "expected\n    .ww\n    .ww\n    .ww",
+            _renderer.Render(MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Mixed_Property_And_Call_Chain_Chops()
+    {
+        // `x.Value.Method()` — one bare property link + one invocation link =
+        // two `.` operators. Chops, just like a pure invocation chain.
+        var invocationExpressionSyntax =
+            (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("x.Value.Method()");
+        Assert.Equal(
+            "x\n    .Value\n    .Method()",
+            _renderer.Render(InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 }

@@ -80,6 +80,63 @@ public sealed class ExpressionWrappingTests
     }
 
     [Fact]
+    public void Two_Dot_Member_Access_Chain_Breaks_With_Dot_At_Line_Start()
+    {
+        // A bare property chain of two `.` operators chops just like an invocation
+        // chain — receiver on its line, each `.accessor` on a continuation line.
+        const string source = """
+            class C
+            {
+                int M(D d) => d.Inner.Value;
+            }
+            """;
+        string formatted = Format(source);
+        Assert.Contains("=> d\n", formatted);
+        Assert.Contains(".Inner\n", formatted);
+        Assert.Contains(".Value;", formatted);
+    }
+
+    [Fact]
+    public void Three_Dot_Member_Access_Chain_In_Return_Breaks_Every_Accessor()
+    {
+        // The user's real-corpus case: `return expected.ww.ww.ww;` must chop with
+        // the receiver on the `return` line and each `.ww` on its own line.
+        const string source = """
+            class C
+            {
+                E M(E expected)
+                {
+                    return expected.ww.ww.ww;
+                }
+            }
+            """;
+        string formatted = Format(source);
+        Assert.Contains("        return expected\n", formatted);
+        Assert.Contains("            .ww\n", formatted);
+        Assert.Contains("            .ww;", formatted);
+    }
+
+    [Fact]
+    public void Qualified_Type_Name_In_Type_Position_Does_Not_Chop()
+    {
+        // A namespace-qualified name used as a TYPE (`QualifiedNameSyntax`) is not a
+        // member-access expression and must never chop — even with 2+ dots.
+        const string source = """
+            class C
+            {
+                System.Collections.Generic.List<int> M(System.Collections.Generic.List<int> items)
+                {
+                    return items;
+                }
+            }
+            """;
+        string formatted = Format(source);
+        Assert.Contains("System.Collections.Generic.List<int> M(", formatted);
+        Assert.DoesNotContain(".Collections\n", formatted);
+        Assert.DoesNotContain(".Generic\n", formatted);
+    }
+
+    [Fact]
     public void Single_Invocation_Stays_Inline()
     {
         const string source = """

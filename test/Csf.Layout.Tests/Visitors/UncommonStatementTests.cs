@@ -106,13 +106,13 @@ public sealed class UncommonStatementTests
                 void F()
                 {
                     Retry:
-                    System.Console.WriteLine();
+                    Console.WriteLine();
                 }
             }
             """;
         string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
         // Plan 4 Task 24f gap 2: a blank line follows the label.
-        Assert.Contains("\n    Retry:\n\n        System.Console.WriteLine();", formatted);
+        Assert.Contains("\n    Retry:\n\n        Console.WriteLine();", formatted);
     }
 
     [Fact]
@@ -126,12 +126,12 @@ public sealed class UncommonStatementTests
                 void F()
                 {
                     ;
-                    System.Console.WriteLine();
+                    Console.WriteLine();
                 }
             }
             """;
         string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
         Assert.Contains(";\n", formatted.Replace("WriteLine();", "WriteLine()"));
-        Assert.Contains("System.Console.WriteLine();", formatted);
+        Assert.Contains("Console.WriteLine();", formatted);
     }
 }
