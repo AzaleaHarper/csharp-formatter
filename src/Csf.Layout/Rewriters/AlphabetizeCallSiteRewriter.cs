@@ -8,11 +8,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Alphabetises name-bound argument lists where reordering is always safe
-/// (spec § 4.12): a fully-named call argument list, object / <c>with</c>
-/// initializer assignments, and the named tail of an attribute argument list.
-/// Mixed positional+named call lists are left alone — positional order is
-/// semantic.
+/// Alphabetises name-bound argument lists (spec § 4.12). A positional argument binds
+/// by slot index, so it is pinned to its original slot; the named arguments — which
+/// bind by name and are order-independent — are sorted alphabetically among the
+/// remaining slots. This covers a fully-named call, the named portion of a mixed
+/// positional+named call, object / <c>with</c> initializer assignments, and the
+/// named/property-initialiser arguments of an attribute argument list.
 /// </summary>
 public sealed class AlphabetizeCallSiteRewriter : CSharpSyntaxRewriter
 {
@@ -20,19 +21,17 @@ public sealed class AlphabetizeCallSiteRewriter : CSharpSyntaxRewriter
     {
         node = (ArgumentListSyntax)base.VisitArgumentList(node)!;
         if (node.Arguments.Count < 2) return node;
-        if (!node.Arguments.All(argument => argument.NameColon is not null)) return node;
 
-        return node.WithArguments(SortElements(
-            node.Arguments, argument => argument.NameColon!.Name.ToString(), positionalHead: 0));
+        return node.WithArguments(SortNamedAroundPositionals(
+            node.Arguments, argument => argument.NameColon?.Name.ToString()));
     }
 
     public override SyntaxNode? VisitAttributeArgumentList(AttributeArgumentListSyntax node)
     {
         node = (AttributeArgumentListSyntax)base.VisitAttributeArgumentList(node)!;
-        int positionalHead = node.Arguments.TakeWhile(IsPositionalAttributeArgument).Count();
-        if (node.Arguments.Count - positionalHead < 2) return node;
+        if (node.Arguments.Count < 2) return node;
 
-        return node.WithArguments(SortElements(node.Arguments, AttributeArgumentKey, positionalHead));
+        return node.WithArguments(SortNamedAroundPositionals(node.Arguments, AttributeArgumentKey));
     }
 
     public override SyntaxNode? VisitInitializerExpression(InitializerExpressionSyntax node)
@@ -46,30 +45,54 @@ public sealed class AlphabetizeCallSiteRewriter : CSharpSyntaxRewriter
         if (node.Expressions.Count < 2) return node;
         if (!node.Expressions.All(expression => expression is AssignmentExpressionSyntax)) return node;
 
-        return node.WithExpressions(SortElements(node.Expressions, InitializerKey, positionalHead: 0));
+        return node.WithExpressions(SortNamedAroundPositionals(node.Expressions, InitializerKey));
     }
 
-    private static string AttributeArgumentKey(AttributeArgumentSyntax argument)
-        => argument.NameEquals?.Name.ToString()
-           ?? argument.NameColon?.Name.ToString()
-           ?? string.Empty;
+    // An attribute argument's sort key: a property-initialiser name (`Name = value`),
+    // a named constructor argument (`name: value`), or null for a positional argument.
+    private static string? AttributeArgumentKey(AttributeArgumentSyntax argument)
+        => argument.NameEquals?.Name.ToString() ?? argument.NameColon?.Name.ToString();
 
+    // An object / `with` initializer is always a name = value assignment; its key is
+    // the assignment target. No positional form exists, so every element sorts.
     private static string InitializerKey(ExpressionSyntax expression)
         => ((AssignmentExpressionSyntax)expression).Left.ToString();
 
-    private static bool IsPositionalAttributeArgument(AttributeArgumentSyntax argument)
-        => argument.NameEquals is null && argument.NameColon is null;
-
-    private static SeparatedSyntaxList<T> SortElements<T>(
-        SeparatedSyntaxList<T> elements, Func<T, string> keyOf, int positionalHead)
+    /// <summary>
+    /// Sorts the name-bound elements of <paramref name="elements"/> while pinning every
+    /// positional element to its original slot. <paramref name="keyOf"/> returns the
+    /// sort key of a name-bound element, or <c>null</c> for a positional one. A
+    /// positional element binds by slot index, so leaving it in place keeps binding
+    /// intact; the named elements bind by name and are reordered freely.
+    /// </summary>
+    private static SeparatedSyntaxList<T> SortNamedAroundPositionals<T>(
+        SeparatedSyntaxList<T> elements, Func<T, string?> keyOf)
         where T : SyntaxNode
     {
         T[] nodes = [.. elements];
-        T[] reordered =
-        [
-            .. nodes.Take(positionalHead),
-            .. nodes.Skip(positionalHead).OrderBy(keyOf, StringComparer.Ordinal),
-        ];
+        var namedSlots = new List<int>();
+        for (int index = 0; index < nodes.Length; index++)
+        {
+            if (keyOf(nodes[index]) is not null)
+            {
+                namedSlots.Add(index);
+            }
+        }
+        if (namedSlots.Count < 2)
+        {
+            return elements;
+        }
+
+        T[] sortedNamed = namedSlots
+            .Select(slot => nodes[slot])
+            .OrderBy(keyOf, StringComparer.Ordinal)
+            .ToArray();
+
+        var reordered = (T[])nodes.Clone();
+        for (int order = 0; order < namedSlots.Count; order++)
+        {
+            reordered[namedSlots[order]] = sortedNamed[order];
+        }
 
         // Keep every separator (and its trivia) at its original slot; swap only
         // the element nodes. Even slots are nodes, odd slots are separators.

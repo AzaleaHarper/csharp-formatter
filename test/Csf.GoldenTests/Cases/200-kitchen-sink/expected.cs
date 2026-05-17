@@ -31,8 +31,8 @@ public sealed class KitchenSink<TValue, TError>
     public KitchenSink(
         TValue value)
         : this(
-            value,
-            0) { }
+            0,
+            value) { }
 
     public KitchenSink(
         int count,
