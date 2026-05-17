@@ -49,6 +49,45 @@ public sealed class RenameLocalsRewriterTests
     }
 
     [Fact]
+    public void Does_Not_Rename_Onto_A_Name_Held_By_A_Rejected_Candidate()
+    {
+        // `Apple a` wants to rename to `apple`, but the parameter `apple`
+        // reserves that name — so `a` is REJECTED and keeps the name `a`.
+        // `A x` wants to rename to `a`. Because `a` is still occupied (its own
+        // rename was rejected), `x` must NOT rename onto it — that would create
+        // two locals named `a` in the same scope (uncompilable).
+        const string source = """
+            class Apple { }
+            class A { }
+            class C
+            {
+                void M(Apple apple)
+                {
+                    Apple a = new Apple();
+                    A x = new A();
+                    System.Console.WriteLine(apple);
+                    System.Console.WriteLine(a);
+                    System.Console.WriteLine(x);
+                }
+            }
+            """;
+
+        var output = Rewrite(
+            source);
+
+        // `x` must keep its name — renaming to `a` would collide with the
+        // still-present local `a`.
+        Assert.Contains(
+            "A x = new A();",
+            output);
+
+        // `a` keeps its name (its rename was rejected by the parameter).
+        Assert.Contains(
+            "Apple a = new Apple();",
+            output);
+    }
+
+    [Fact]
     public void Leaves_Local_Already_Correctly_Named_Alone()
     {
         const string source = """

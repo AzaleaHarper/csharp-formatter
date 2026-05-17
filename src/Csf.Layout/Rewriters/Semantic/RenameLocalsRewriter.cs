@@ -207,19 +207,55 @@ public sealed class RenameLocalsRewriter
     }
 
     /// <summary>
+    /// The set of local names that are still occupied — every declared local
+    /// name minus the current names of the applied renames (those are vacated) —
+    /// excluding <paramref name="self"/>, whose own name is the target candidate's
+    /// to reclaim.
+    /// </summary>
+    private static HashSet<string> OccupiedNamesExcept(
+        HashSet<ILocalSymbol> applied,
+        IReadOnlyList<(ILocalSymbol Symbol, string Target)> candidates,
+        HashSet<string> existingLocalNames,
+        ILocalSymbol self)
+    {
+        var occupied = new HashSet<string>(
+            existingLocalNames,
+            StringComparer.Ordinal);
+
+        foreach ((ILocalSymbol Symbol, string Target) candidate in candidates)
+        {
+            if (applied.Contains(candidate.Symbol))
+            {
+                occupied
+                    .Remove(
+                        candidate
+                        .Symbol
+                        .Name);
+            }
+        }
+
+        occupied
+            .Remove(
+                self
+                .Name);
+
+        return occupied;
+    }
+
+    /// <summary>
     /// Decides which locals declared directly within <paramref name="body"/> can
     /// be safely renamed, returning a symbol → new-name map.
     /// </summary>
     /// <remarks>
     /// Two passes. First, each local's camelCase-of-type target name is computed
     /// (locals whose type yields no target, or whose target equals the current
-    /// name, are not candidates). Second, a candidate is renamed only when its
-    /// target is unambiguously free: no parameter / type-parameter holds it
-    /// (<paramref name="body"/>'s reserved names), no other local — renamed or
-    /// not — already carries it, and no <em>other</em> candidate wants the same
-    /// target. The last clause is the spec's "same-type collision" guard: when
-    /// two same-type locals would both rename to the same name, <em>both</em>
-    /// keep the author's role-qualified names.
+    /// name, are not candidates). Second, the set of renames that will actually
+    /// be APPLIED is settled (see <see cref="SettleAppliedRenames"/>): a candidate
+    /// is applied only when its target is unambiguously free given the OTHER
+    /// applied renames. A name is "vacated" — and so available as another
+    /// candidate's target — only if the candidate currently holding it is itself
+    /// an applied rename; a candidate whose rename is rejected KEEPS its name and
+    /// continues to block that target.
     /// </remarks>
     private Dictionary<ILocalSymbol, string> PlanRenames(
         BlockSyntax body)
@@ -267,41 +303,11 @@ public sealed class RenameLocalsRewriter
             targetWantCount[target] = targetWantCount.GetValueOrDefault(target) + 1;
         }
 
-        // IDEMPOTENCY GUARD: a target name held by a local that is ITSELF a rename
-        // candidate is not a real collision — that name is vacated once the renames
-        // apply. Checking against the raw `existingLocalNames` would skip a rewrite
-        // (`normalized` → `doc` blocked because `doc` is taken) that a SECOND format
-        // pass — run after `doc` has been renamed away — would then perform, breaking
-        // format(format(x)) == format(x). Only a local that STAYS put can block a
-        // target, so the collision set excludes every candidate's current name.
-        var stayingLocalNames = new HashSet<string>(
+        return SettleAppliedRenames(
+            candidates,
             existingLocalNames,
-            StringComparer.Ordinal);
-
-        stayingLocalNames
-            .ExceptWith(
-                candidates
-                .Select(
-                    candidate =>
-                    candidate
-                        .Symbol
-                        .Name));
-
-        var renames = new Dictionary<ILocalSymbol, string>(
-            SymbolEqualityComparer.Default);
-
-        foreach ((ILocalSymbol symbol, string target) in candidates)
-        {
-            if (TargetIsFree(reservedNames, stayingLocalNames, target, targetWantCount))
-            {
-                renames
-                    .Add(
-                        symbol,
-                        target);
-            }
-        }
-
-        return renames;
+            reservedNames,
+            targetWantCount);
     }
 
     /// <summary>
@@ -386,27 +392,110 @@ public sealed class RenameLocalsRewriter
             typeName);
     }
 
-    private static bool TargetIsFree(
+    /// <summary>
+    /// Resolves the set of renames that will actually be APPLIED, returning a
+    /// symbol → new-name map containing exactly those.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A candidate is applied only when its target name is held by nobody that
+    /// is not itself an applied rename. Because applied-ness is therefore
+    /// mutually dependent — if candidate A's rename is rejected, a candidate B
+    /// that targets A's current name must also be rejected — the set is settled
+    /// by a clearly-terminating fixed point: start by optimistically assuming
+    /// every candidate applies, then repeatedly drop any candidate whose target
+    /// is blocked given the names still occupied by the surviving set. Each pass
+    /// only ever removes candidates, so it terminates in at most
+    /// <c>candidates.Count</c> passes.
+    /// </para>
+    /// <para>
+    /// A target is blocked when a parameter / type-parameter reserves it, when
+    /// two candidates compete for it (the spec's same-type-collision guard — both
+    /// keep their role names), or when a local still occupies it. A local still
+    /// occupies its current name unless that local is itself an applied rename
+    /// (then the name is vacated). This keeps the pass idempotent — a settled set
+    /// of names yields no candidates and so no further renames — while
+    /// guaranteeing no two locals / parameters in a scope end up sharing a name.
+    /// </para>
+    /// </remarks>
+    private static Dictionary<ILocalSymbol, string> SettleAppliedRenames(
+        IReadOnlyList<(ILocalSymbol Symbol, string Target)> candidates,
+        HashSet<string> existingLocalNames,
         HashSet<string> reservedNames,
-        HashSet<string> stayingLocalNames,
-        string target,
         Dictionary<string, int> targetWantCount)
     {
-        if (reservedNames.Contains(target))
+        var applied = new HashSet<ILocalSymbol>(
+            candidates
+                .Select(
+                    candidate =>
+                    candidate
+                        .Symbol),
+            SymbolEqualityComparer.Default);
+
+        bool removedAny;
+
+        bool TargetIsBlocked(
+            (ILocalSymbol Symbol, string Target) candidate)
         {
-            return false;
+            if (reservedNames.Contains(candidate.Target))
+            {
+                return true;
+            }
+
+            if (targetWantCount[candidate.Target] > 1)
+            {
+                return true;
+            }
+
+            // A local still occupies its current name unless it is itself an
+            // applied rename (vacated). The candidate's own name is its own to
+            // give up, so it never blocks itself.
+            return OccupiedNamesExcept(
+                applied,
+                candidates,
+                existingLocalNames,
+                candidate
+                    .Symbol)
+                .Contains(
+                    candidate
+                    .Target);
         }
 
-        // A local that STAYS PUT (not itself a rename candidate) already carries
-        // this name — a genuine collision. A candidate's current name is excluded
-        // from this set because that name is vacated when the renames apply.
-        if (stayingLocalNames.Contains(target))
+        do
         {
-            return false;
+            removedAny = false;
+
+            foreach ((ILocalSymbol Symbol, string Target) candidate in candidates)
+            {
+                if (applied.Contains(candidate.Symbol)
+                    && TargetIsBlocked(candidate))
+                {
+                    applied
+                        .Remove(
+                            candidate
+                            .Symbol);
+
+                    removedAny = true;
+                }
+            }
+        }
+        while (removedAny);
+
+        var renames = new Dictionary<ILocalSymbol, string>(
+            SymbolEqualityComparer.Default);
+
+        foreach ((ILocalSymbol symbol, string target) in candidates)
+        {
+            if (applied.Contains(symbol))
+            {
+                renames
+                    .Add(
+                        symbol,
+                        target);
+            }
         }
 
-        // Two candidates competing for the same target: skip both.
-        return targetWantCount[target] == 1;
+        return renames;
     }
 
     private SyntaxNode RewriteBodyOwner(
