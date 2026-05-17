@@ -106,7 +106,9 @@ internal static class ChainChop
         // argument lands a full +1 indent past this segment's `.Method(`.
         // A `//` comment stranded before this segment's dot (`.Foo() // note\n.Bar()`)
         // is parked in the dot token's leading trivia — emit it on its own line(s)
-        // above the segment so it survives the round-trip.
+        // above the segment so it survives the round-trip. A same-line trailing
+        // comment after this segment (`.Select(...) // note`) is parked on its
+        // terminal token's trailing trivia — emit it glued to the segment's line.
         => new DocConcat(
             [
                 new DocLine(LineMode.Hard),
@@ -115,6 +117,7 @@ internal static class ChainChop
                 chainSegment.ArgumentList is null
                     ? DocEmpty.Instance
                     : ArgumentListVisitor.Build(chainSegment.ArgumentList, ChainDotIndentText),
+                chainSegment.TrailingComment,
             ]);
 
     private static DocConcat BuildInlineSegment(ChainSegment chainSegment)
@@ -128,6 +131,7 @@ internal static class ChainChop
                 chainSegment.ArgumentList is null
                     ? DocEmpty.Instance
                     : ArgumentListVisitor.Build(chainSegment.ArgumentList),
+                chainSegment.TrailingComment,
             ]);
 
     /// <summary>
@@ -273,7 +277,14 @@ internal static class ChainChop
             IsTypeNameDot: false,
             LeadingComment: CommentVisitor.BuildLeading(memberAccess.OperatorToken),
             NameText: memberAccess.Name.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
-            OperatorText: memberAccess.OperatorToken.Text);
+            OperatorText: memberAccess.OperatorToken.Text,
+            // A same-line comment after this segment (`.Select(...) // note`) is
+            // parked on its terminal token's trailing trivia — the `)` of an
+            // invocation segment, or the name token of a bare `.Name` segment.
+            TrailingComment: CommentVisitor.BuildTrailing(
+                argumentList is null
+                    ? memberAccess.Name.GetLastToken()
+                    : argumentList.CloseParenToken));
 
     /// <summary>
     /// When <paramref name="current"/> is <c>new Qualified.Type(args)</c>, splits the
@@ -304,7 +315,8 @@ internal static class ChainChop
             IsTypeNameDot: true,
             LeadingComment: CommentVisitor.BuildLeading(qualifiedName.DotToken),
             NameText: qualifiedName.Right.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
-            OperatorText: qualifiedName.DotToken.Text));
+            OperatorText: qualifiedName.DotToken.Text,
+            TrailingComment: DocEmpty.Instance));
         var leftName = qualifiedName.Left;
         while (leftName is QualifiedNameSyntax innerQualified)
         {
@@ -314,7 +326,8 @@ internal static class ChainChop
                 IsTypeNameDot: true,
                 LeadingComment: CommentVisitor.BuildLeading(innerQualified.DotToken),
                 NameText: innerQualified.Right.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
-                OperatorText: innerQualified.DotToken.Text));
+                OperatorText: innerQualified.DotToken.Text,
+                TrailingComment: DocEmpty.Instance));
             leftName = innerQualified.Left;
         }
         var receiverText = $"new {leftName.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()}";
@@ -329,5 +342,6 @@ internal static class ChainChop
         bool IsTypeNameDot,
         Doc LeadingComment,
         string NameText,
-        string OperatorText);
+        string OperatorText,
+        Doc TrailingComment);
 }

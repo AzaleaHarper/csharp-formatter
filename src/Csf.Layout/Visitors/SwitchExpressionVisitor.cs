@@ -125,11 +125,15 @@ internal static class SwitchExpressionVisitor
         // A trailing comment on the last arm (`_ => "b" /* last */ }`) is parked in
         // the arm expression's trailing trivia — or, once TrailingCommaRewriter has
         // inserted the trailing comma, in that comma separator's trailing trivia.
-        // Route both at the arms' +1 indent above the close brace's own line.
+        // An own-line comment between the last arm and the closing `}`
+        // (`SlSi => "sl-SI",\n// no default\n}`) is instead parked in the close
+        // brace's leading trivia. Route all three at the arms' +1 indent above the
+        // close brace's own line.
         => new DocConcat(
             [
                 CommentVisitor.BuildPreceding(@switch.Arms[^1].Expression.GetLastToken()),
                 BuildTrailingSeparatorComment(@switch.Arms),
+                CommentVisitor.BuildLeadingAsPreceding(@switch.CloseBraceToken),
             ]);
 
     private static Doc BuildTrailingSeparatorComment(SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)

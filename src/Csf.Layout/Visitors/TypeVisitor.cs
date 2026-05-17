@@ -70,6 +70,7 @@ internal static class TypeVisitor
             [
                 CommentVisitor.BuildLeading(type),
                 AttributeVisitor.Build(type.AttributeLists),
+                BuildBetweenAttributesAndKeyword(type),
                 new DocText(HeaderText(type)),
                 BuildPositionalParameters(type),
                 BaseListVisitor.Build(type.BaseList),
@@ -78,15 +79,65 @@ internal static class TypeVisitor
             ]);
 
     private static DocConcat BuildEmptyType(TypeDeclarationSyntax type)
+    {
+        // A member-less body that contains only comments parks them in the
+        // CloseBraceToken's leading trivia. Render the Allman `{ … }` form so the
+        // comments survive; a truly empty body keeps the inline `{ }`.
+        if (BodyHasComments(type))
+        {
+            return BuildEmptyTypeWithComments(type);
+        }
+        return new DocConcat(
+            [
+                CommentVisitor.BuildLeading(type),
+                AttributeVisitor.Build(type.AttributeLists),
+                BuildBetweenAttributesAndKeyword(type),
+                new DocText(HeaderText(type)),
+                BuildPositionalParameters(type),
+                BaseListVisitor.Build(type.BaseList),
+                ConstraintClauseVisitor.Build(type.ConstraintClauses),
+                new DocText(" { }"),
+            ]);
+    }
+
+    private static DocConcat BuildEmptyTypeWithComments(TypeDeclarationSyntax type)
         => new DocConcat(
             [
                 CommentVisitor.BuildLeading(type),
                 AttributeVisitor.Build(type.AttributeLists),
+                BuildBetweenAttributesAndKeyword(type),
                 new DocText(HeaderText(type)),
                 BuildPositionalParameters(type),
                 BaseListVisitor.Build(type.BaseList),
-                new DocText(" { }"),
+                ConstraintClauseVisitor.Build(type.ConstraintClauses),
+                new DocLine(LineMode.Hard),
+                new DocText("{"),
+                new DocIndent(1, CommentVisitor.BuildLeadingAsPreceding(type.CloseBraceToken)),
+                new DocLine(LineMode.Hard),
+                new DocText("}"),
             ]);
+
+    private static bool BodyHasComments(TypeDeclarationSyntax type)
+        => CommentVisitor.BuildLeading(type.CloseBraceToken) is not DocEmpty;
+
+    /// <summary>
+    /// A comment stranded between a type's attribute lists and its keyword
+    /// (<c>[Obsolete]\n// note\npublic class C</c>) is parked in the leading trivia
+    /// of the type's first modifier/keyword token — <see cref="CommentVisitor.BuildLeading(SyntaxNode)"/>
+    /// reads the first token of the WHOLE node (the attribute's <c>[</c>), so it
+    /// never sees this comment. Route it here, after the attribute lists are emitted.
+    /// </summary>
+    private static Doc BuildBetweenAttributesAndKeyword(TypeDeclarationSyntax type)
+    {
+        if (type.AttributeLists.Count == 0)
+        {
+            return DocEmpty.Instance;
+        }
+        return CommentVisitor.BuildLeading(FirstKeywordOrModifierToken(type));
+    }
+
+    private static SyntaxToken FirstKeywordOrModifierToken(TypeDeclarationSyntax type)
+        => type.Modifiers.Count > 0 ? type.Modifiers[0] : type.Keyword;
 
     private static Doc BuildMember(MemberDeclarationSyntax member) => member switch
     {
@@ -134,6 +185,7 @@ internal static class TypeVisitor
             [
                 CommentVisitor.BuildLeading(type),
                 AttributeVisitor.Build(type.AttributeLists),
+                BuildBetweenAttributesAndKeyword(type),
                 new DocText(HeaderText(type)),
                 BuildPositionalParameters(type),
                 BaseListVisitor.Build(type.BaseList),

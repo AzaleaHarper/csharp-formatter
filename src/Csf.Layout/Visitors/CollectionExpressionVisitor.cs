@@ -46,11 +46,15 @@ internal static class CollectionExpressionVisitor
     {
         var elements = collection.Elements;
         var hasTrailingComma = elements.HasTrailingComma();
-        var docList = new List<Doc>(elements.Count * 3 + 1);
+        var docList = new List<Doc>(elements.Count * 5 + 1);
         for (var index = 0; index < elements.Count; index++)
         {
             var isLast = index == elements.Count - 1;
             docList.Add(new DocLine(LineMode.Hard));
+            // An own-line comment above an element (`// note\n2`) is parked in the
+            // element's leading trivia — emit it on its own line(s) above so it
+            // survives the round-trip.
+            docList.Add(CommentVisitor.BuildLeading(elements[index]));
             docList.Add(BuildElement(elements[index]));
             // Trailing comma preserved when the author wrote one (spec § 4.6:
             // "trailing comma required on every multi-element list"). Plan 3's
@@ -59,10 +63,28 @@ internal static class CollectionExpressionVisitor
             {
                 docList.Add(new DocText(","));
             }
+            // A `// note` stranded after this element's comma is parked on the
+            // separator's trailing trivia — emit it after the `,` on the same line.
+            docList.Add(TrailingComment(elements, index));
         }
 
         docList.Add(new DocText("]"));
         return new DocConcat(docList);
+    }
+
+    private static Doc TrailingComment(
+        Microsoft.CodeAnalysis.SeparatedSyntaxList<CollectionElementSyntax> elements,
+        int index)
+    {
+        if (index < elements.SeparatorCount)
+        {
+            var separatorComment = CommentVisitor.BuildTrailing(elements.GetSeparator(index));
+            if (separatorComment is not DocEmpty)
+            {
+                return separatorComment;
+            }
+        }
+        return CommentVisitor.BuildTrailing(elements[index]);
     }
 
     private static Doc BuildElement(CollectionElementSyntax element) => element switch
