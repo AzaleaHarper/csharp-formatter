@@ -107,23 +107,48 @@ public sealed class AsyncSuffixRewriter
             return false;
         }
 
-        return IsAwaitableTypeName(
+        // Compare the type's metadata name + namespace directly rather than
+        // allocating a fully-qualified display string per method.
+        return IsAwaitableType(
             iTypeSymbol
-                .OriginalDefinition
-                .ToDisplayString());
+                .OriginalDefinition);
     }
 
-    private static bool IsAwaitableTypeName(
-        string fullyQualifiedName)
-        => fullyQualifiedName switch
+    private static bool IsAwaitableType(
+        ITypeSymbol type)
+        => type switch
         {
-            "System.Collections.Generic.IAsyncEnumerable<T>" => true,
-            "System.Threading.Tasks.Task" => true,
-            "System.Threading.Tasks.Task<TResult>" => true,
-            "System.Threading.Tasks.ValueTask" => true,
-            "System.Threading.Tasks.ValueTask<TResult>" => true,
+
+            {
+                MetadataName: "Task"
+                or "Task`1"
+                or "ValueTask"
+                or "ValueTask`1"
+            } => IsNamespace(
+                "System.Threading.Tasks",
+                type),
+
+            {
+                MetadataName: "IAsyncEnumerable`1"
+            } => IsNamespace(
+                "System.Collections.Generic",
+                type),
             _ => false,
         };
+
+    private static bool IsNamespace(
+        string expected,
+        ITypeSymbol type)
+    {
+        var iNamespaceSymbol
+            = type
+                .ContainingNamespace;
+
+        return iNamespaceSymbol is not null
+            && !iNamespaceSymbol
+                .IsGlobalNamespace
+            && iNamespaceSymbol.ToDisplayString() == expected;
+    }
 
     private static bool IsPublic(
         IMethodSymbol symbol)
@@ -153,24 +178,28 @@ public sealed class AsyncSuffixRewriter
 
     private static bool ImplementsInterfaceMember(
         IMethodSymbol symbol)
-        => symbol
-            .ContainingType
-            .AllInterfaces
-            .SelectMany(
-                @interface =>
-                @interface
-                    .GetMembers()
-                    .OfType<IMethodSymbol>())
-            .Any(
-                interfaceMethod =>
-                SymbolEqualityComparer
-                    .Default
-                    .Equals(
-                        symbol
-                        .ContainingType
-                        .FindImplementationForInterfaceMember(
-                            interfaceMethod),
-                        symbol));
+    {
+        var iNamedTypeSymbol
+            = symbol
+                .ContainingType;
+
+        // Only an interface member of the SAME NAME can be implicitly implemented
+        // by this method — pre-filtering on the cheap name check avoids the costly
+        // FindImplementationForInterfaceMember call for unrelated members.
+        foreach (INamedTypeSymbol @interface in iNamedTypeSymbol.AllInterfaces)
+        {
+            foreach (ISymbol interfaceMember in @interface.GetMembers(symbol.Name))
+            {
+                if (interfaceMember is IMethodSymbol interfaceMethod
+                    && SymbolEqualityComparer.Default.Equals(iNamedTypeSymbol.FindImplementationForInterfaceMember(interfaceMethod), symbol))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     private static bool NameIsTaken(
         IMethodSymbol symbol)

@@ -10,24 +10,27 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class NewspaperOrderRewriterTests
 {
     [Fact]
-    public void Emits_Private_Callees_In_First_Use_Order()
+    public void Emits_A_Type_Qualified_Private_Static_Callee_Under_Its_Caller()
     {
-        // A's body calls Second before First — the helpers trail A in that
-        // first-use order, not alphabetically.
+        // Helper is `private static`, conventionally called type-qualified —
+        // C.Helper(). It is still a private sibling helper, so it must trail its
+        // caller A. Zed reaches no helper. Without detecting the type-qualified
+        // call the helper would be dropped from the call graph and emitted as an
+        // alphabetical orphan after Zed — a different member order.
         const string source = """
             class C
             {
-                public void A() { Second(); First(); }
-                private void First() { }
-                private void Second() { }
+                public void Zed() { }
+                public void A() { C.Helper(); }
+                private static void Helper() { }
             }
             """;
 
         Assert.Equal(
             [
                 "A",
-                "Second",
-                "First"],
+                "Helper",
+                "Zed"],
             MethodOrder(
                 Rewrite(
                     source)));
@@ -66,6 +69,30 @@ public sealed class NewspaperOrderRewriterTests
                 syntaxTree
                 .GetRoot())!
             .ToFullString();
+    }
+
+    [Fact]
+    public void Emits_Private_Callees_In_First_Use_Order()
+    {
+        // A's body calls Second before First — the helpers trail A in that
+        // first-use order, not alphabetically.
+        const string source = """
+            class C
+            {
+                public void A() { Second(); First(); }
+                private void First() { }
+                private void Second() { }
+            }
+            """;
+
+        Assert.Equal(
+            [
+                "A",
+                "Second",
+                "First"],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     [Fact]

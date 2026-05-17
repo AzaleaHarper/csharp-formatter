@@ -248,6 +248,22 @@ public sealed class NewspaperOrderRewriter
         var calleesOf = new Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>(
             SymbolEqualityComparer.Default);
 
+        // The simple names of the private sibling helpers. An invocation can only
+        // resolve to one of them when its invoked name is in this set — pre-filtering
+        // on that cheap string check skips the costly per-invocation GetSymbolInfo
+        // (which binds the whole call, doing overload resolution) for every call to
+        // anything other than a private sibling.
+        var privateNames = new HashSet<string>(
+            StringComparer.Ordinal);
+
+        foreach (IMethodSymbol privateSymbol in privateBySymbol.Keys)
+        {
+            privateNames
+                .Add(
+                    privateSymbol
+                    .Name);
+        }
+
         foreach (MethodDeclarationSyntax method in methods)
         {
             if (SymbolOf(
@@ -258,7 +274,8 @@ public sealed class NewspaperOrderRewriter
 
             calleesOf[methodSymbol] = DirectPrivateCallees(
                 method,
-                privateBySymbol);
+                privateBySymbol,
+                privateNames);
         }
 
         return calleesOf;
@@ -270,7 +287,8 @@ public sealed class NewspaperOrderRewriter
     /// </summary>
     private List<IMethodSymbol> DirectPrivateCallees(
         MethodDeclarationSyntax method,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
+        HashSet<string> privateNames)
     {
         var callees = new List<IMethodSymbol>();
 
@@ -279,6 +297,13 @@ public sealed class NewspaperOrderRewriter
 
         foreach (InvocationExpressionSyntax invocation in method.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
+            if (!InvokedNameCouldBePrivate(
+                invocation,
+                privateNames))
+            {
+                continue;
+            }
+
             if (_model
                     .GetSymbolInfo(
                         invocation)
@@ -302,6 +327,71 @@ public sealed class NewspaperOrderRewriter
 
         return callees;
     }
+
+    /// <summary>
+    /// True when the invoked call <em>could</em> resolve to one of the private
+    /// sibling helpers — the cheap syntactic pre-check that gates the semantic
+    /// <c>GetSymbolInfo</c>. This is a deliberate strict <em>superset</em> of the
+    /// real condition: it may only ever let through a call the semantic check
+    /// would also process, never exclude one. So the only calls it filters out
+    /// are those whose invoked simple name is <em>definitely known</em> and
+    /// definitely not a private sibling. When the invoked simple name cannot be
+    /// determined from syntax (an unusual receiver shape), the call is kept and
+    /// <c>GetSymbolInfo</c> still runs — correctness over the prefilter speedup.
+    /// A private sibling helper may be invoked bare (<c>Foo()</c>), instance-
+    /// qualified (<c>this.Foo()</c>, <c>a.b.Foo()</c>) or — for a
+    /// <c>private static</c> helper — type-qualified (<c>C.Foo()</c>,
+    /// <c>X.Y.Foo()</c>); every one of those carries the simple name in a
+    /// determinable position.
+    /// </summary>
+    private static bool InvokedNameCouldBePrivate(
+        InvocationExpressionSyntax invocation,
+        HashSet<string> privateNames)
+    {
+        var simpleName = InvokedSimpleName(
+            invocation
+                .Expression);
+
+        // Undeterminable name → keep the call (conservative); a definite name
+        // not among the private siblings → safe to skip GetSymbolInfo.
+        return simpleName is null || privateNames.Contains(simpleName);
+    }
+
+    /// <summary>
+    /// The simple (unqualified) method name an invocation expression names, when
+    /// it can be determined from syntax alone — the identifier of a bare call
+    /// (<c>Foo()</c> / <c>Foo&lt;T&gt;()</c>), the trailing <c>.Name</c> segment
+    /// of any member access (<c>a.b.Foo</c>, <c>this.Foo</c>, <c>C.Foo</c>,
+    /// <c>X.Y.Foo</c>) regardless of receiver shape, or the <c>.Name</c> of a
+    /// conditional-access member binding (<c>?.Foo()</c>). Returns
+    /// <see langword="null"/> only when the invoked name cannot be determined —
+    /// e.g. a parenthesized or invocation-result receiver, or a delegate value —
+    /// in which case the caller must fall back to the semantic check.
+    /// </summary>
+    private static string? InvokedSimpleName(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            SimpleNameSyntax simpleName =>
+                simpleName
+                    .Identifier
+                    .ValueText,
+            MemberAccessExpressionSyntax
+            {
+                Name: SimpleNameSyntax memberAccessName
+            } =>
+                memberAccessName
+                    .Identifier
+                    .ValueText,
+            MemberBindingExpressionSyntax
+            {
+                Name: SimpleNameSyntax memberBindingName
+            } =>
+                memberBindingName
+                    .Identifier
+                    .ValueText,
+            _ => null,
+        };
 
     /// <summary>
     /// Mirrors <c>MemberReorderRewriter.HasCrossReferencingInitializer</c>: true
@@ -335,24 +425,29 @@ public sealed class NewspaperOrderRewriter
 
     private static bool ImplementsAnInterfaceMember(
         IMethodSymbol method)
-        => method
-            .ContainingType
-            .AllInterfaces
-            .SelectMany(
-                interfaceType =>
-                interfaceType
-                    .GetMembers()
-                    .OfType<IMethodSymbol>())
-            .Any(
-                interfaceMethod =>
-                SymbolEqualityComparer
-                    .Default
-                    .Equals(
-                        method
-                        .ContainingType
-                        .FindImplementationForInterfaceMember(
-                            interfaceMethod),
-                        method));
+    {
+        var iNamedTypeSymbol
+            = method
+                .ContainingType;
+
+        foreach (INamedTypeSymbol interfaceType in iNamedTypeSymbol.AllInterfaces)
+        {
+            // Only an interface member of the SAME NAME can be implicitly
+            // implemented by this method — pre-filtering on the cheap name check
+            // avoids the costly FindImplementationForInterfaceMember call for the
+            // overwhelming majority of interface members.
+            foreach (ISymbol interfaceMember in interfaceType.GetMembers(method.Name))
+            {
+                if (interfaceMember is IMethodSymbol interfaceMethod
+                    && SymbolEqualityComparer.Default.Equals(iNamedTypeSymbol.FindImplementationForInterfaceMember(interfaceMethod), method))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     private Dictionary<IMethodSymbol, MethodDeclarationSyntax> IndexBySymbol(
         List<MethodDeclarationSyntax> methods)

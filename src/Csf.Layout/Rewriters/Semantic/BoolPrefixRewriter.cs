@@ -52,6 +52,41 @@ public sealed class BoolPrefixRewriter
     public IReadOnlyList<string> Warnings
         => _warnings;
 
+    private void ConsiderDeclarationNode(
+        SyntaxNode node)
+    {
+        if (node is PropertyDeclarationSyntax property)
+        {
+            ConsiderSymbol(
+                _model
+                    .GetDeclaredSymbol(
+                        property));
+
+            return;
+        }
+
+        if (node is MethodDeclarationSyntax
+            {
+                ParameterList.Parameters.Count: 0
+            } method)
+        {
+            ConsiderSymbol(
+                _model
+                    .GetDeclaredSymbol(
+                        method));
+
+            return;
+        }
+
+        if (!(node is FieldDeclarationSyntax field))
+        {
+            return;
+        }
+
+        ConsiderFieldDeclarators(
+            field);
+    }
+
     private void ConsiderSymbol(
         ISymbol? symbol)
     {
@@ -179,23 +214,27 @@ public sealed class BoolPrefixRewriter
 
     private static bool ImplementsInterfaceMember(
         ISymbol symbol)
-        => symbol
-            .ContainingType
-            .AllInterfaces
-            .SelectMany(
-                @interface =>
-                @interface
-                    .GetMembers())
-            .Any(
-                interfaceMember =>
-                SymbolEqualityComparer
-                    .Default
-                    .Equals(
-                        symbol
-                        .ContainingType
-                        .FindImplementationForInterfaceMember(
-                            interfaceMember),
-                        symbol));
+    {
+        var iNamedTypeSymbol
+            = symbol
+                .ContainingType;
+
+        // Only an interface member of the SAME NAME can be implicitly implemented
+        // by this member — pre-filtering on the cheap name check avoids the costly
+        // FindImplementationForInterfaceMember call for unrelated members.
+        foreach (INamedTypeSymbol @interface in iNamedTypeSymbol.AllInterfaces)
+        {
+            foreach (ISymbol interfaceMember in @interface.GetMembers(symbol.Name))
+            {
+                if (SymbolEqualityComparer.Default.Equals(iNamedTypeSymbol.FindImplementationForInterfaceMember(interfaceMember), symbol))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Builds the prefixed name, preserving a leading underscore so a private
@@ -212,31 +251,47 @@ public sealed class BoolPrefixRewriter
         return "Is" + IdentifierNaming.ToPascalCase(currentName);
     }
 
-    private void PlanRenames(
-        CompilationUnitSyntax compilationUnit)
+    private void ConsiderFieldDeclarators(
+        FieldDeclarationSyntax field)
     {
-        foreach (PropertyDeclarationSyntax property in compilationUnit.DescendantNodes().OfType<PropertyDeclarationSyntax>())
-        {
-            ConsiderSymbol(
-                _model
-                    .GetDeclaredSymbol(
-                        property));
-        }
-
-        foreach (MethodDeclarationSyntax method in compilationUnit.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(method => method.ParameterList.Parameters.Count == 0))
-        {
-            ConsiderSymbol(
-                _model
-                    .GetDeclaredSymbol(
-                        method));
-        }
-
-        foreach (VariableDeclaratorSyntax declarator in compilationUnit.DescendantNodes().OfType<FieldDeclarationSyntax>().SelectMany(field => field.Declaration.Variables))
+        foreach (VariableDeclaratorSyntax declarator in field.Declaration.Variables)
         {
             ConsiderSymbol(
                 _model
                     .GetDeclaredSymbol(
                         declarator));
+        }
+    }
+
+    private void PlanRenames(
+        CompilationUnitSyntax compilationUnit)
+    {
+        // A single tree traversal — the tree is materialized once, not walked
+        // three times. The three member kinds (property / parameterless method /
+        // field declarator) are then dispatched in kind order so the public-bool
+        // Warnings list keeps its original properties-then-methods-then-fields
+        // ordering (a diagnostic side-channel — output is unaffected either way).
+        var nodes
+            = compilationUnit
+                .DescendantNodes()
+                .ToList();
+
+        foreach (PropertyDeclarationSyntax property in nodes.OfType<PropertyDeclarationSyntax>())
+        {
+            ConsiderDeclarationNode(
+                property);
+        }
+
+        foreach (MethodDeclarationSyntax method in nodes.OfType<MethodDeclarationSyntax>())
+        {
+            ConsiderDeclarationNode(
+                method);
+        }
+
+        foreach (FieldDeclarationSyntax field in nodes.OfType<FieldDeclarationSyntax>())
+        {
+            ConsiderDeclarationNode(
+                field);
         }
     }
 
