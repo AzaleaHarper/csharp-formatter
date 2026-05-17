@@ -19,10 +19,12 @@ public class SemanticKitchenSink
     {
         var stringBuilder = new System.Text.StringBuilder();
 
-        stringBuilder.Append(
-            """a""");
+        stringBuilder
+            .Append(
+                """a""");
 
-        return stringBuilder.ToString();
+        return stringBuilder
+            .ToString();
     }
 
     public int Count()
@@ -107,8 +109,9 @@ public class SemanticKitchenSink
     {
         var stringBuilder = new System.Text.StringBuilder();
 
-        stringBuilder.Append(
-            """t""");
+        stringBuilder
+            .Append(
+                """t""");
     }
 
     private bool IsReady()

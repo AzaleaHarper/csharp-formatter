@@ -2,8 +2,9 @@
 {
     public void M()
     {
-        list.ForEach(
-            x =>
+        list
+            .ForEach(
+                x =>
             {
                 Log(
                     x);

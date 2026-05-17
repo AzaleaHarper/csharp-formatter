@@ -39,10 +39,12 @@ public class TernaryVisitorTests
     {
         // Each branch is itself an expression that goes through ExpressionVisitor —
         // verifies the dispatcher wiring for the ternary arm.
+        // `Bar` is an upper-case identifier — the casing heuristic treats it as a
+        // type, so `Bar.baz` stays inline and the test isolates the dispatcher wiring.
         var conditionalExpressionSyntax = (ConditionalExpressionSyntax)SyntaxFactory.ParseExpression(
-            "flag ? (foo) : bar.baz");
+            "flag ? (foo) : Bar.baz");
         Assert.Equal(
-            "flag\n    ? (foo)\n    : bar.baz",
+            "flag\n    ? (foo)\n    : Bar.baz",
             _renderer.Render(TernaryVisitor.Build(conditionalExpressionSyntax)));
     }
 }

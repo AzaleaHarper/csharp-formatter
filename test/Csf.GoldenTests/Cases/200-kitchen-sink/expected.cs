@@ -130,7 +130,9 @@ public sealed class KitchenSink<TValue, TError>
 
         using (var cts = new CancellationTokenSource())
         {
-            cancellationToken = cts.Token;
+            cancellationToken
+                = cts
+                    .Token;
         }
 
         return sum;
@@ -153,7 +155,8 @@ public sealed class KitchenSink<TValue, TError>
 
     public override int GetHashCode()
     {
-        return _count.GetHashCode();
+        return _count
+            .GetHashCode();
     }
 
     public delegate Task<int> AsyncCallback(

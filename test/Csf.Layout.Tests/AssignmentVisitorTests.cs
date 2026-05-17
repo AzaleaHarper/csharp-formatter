@@ -38,7 +38,10 @@ public class AssignmentVisitorTests
     [Fact]
     public void Member_Access_Lhs_Recurses_Through_Dispatcher()
     {
-        var assignmentExpressionSyntax = (AssignmentExpressionSyntax)SyntaxFactory.ParseExpression("this.x = 1");
-        Assert.Equal("this.x = 1", _renderer.Render(AssignmentVisitor.Build(assignmentExpressionSyntax)));
+        // `State` is an upper-case identifier — treated as a type by the casing
+        // heuristic, so `State.x` stays inline and the test isolates the dispatcher
+        // wiring for the assignment LHS.
+        var assignmentExpressionSyntax = (AssignmentExpressionSyntax)SyntaxFactory.ParseExpression("State.x = 1");
+        Assert.Equal("State.x = 1", _renderer.Render(AssignmentVisitor.Build(assignmentExpressionSyntax)));
     }
 }

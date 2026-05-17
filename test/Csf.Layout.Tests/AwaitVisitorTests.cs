@@ -31,7 +31,10 @@ public class AwaitVisitorTests
     [Fact]
     public void Await_Member_Access_Recurses_Through_Dispatcher()
     {
-        var awaitExpressionSyntax = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression("await client.GetAsync()");
-        Assert.Equal("await client.GetAsync()", _renderer.Render(AwaitVisitor.Build(awaitExpressionSyntax)));
+        // `Client` is an upper-case identifier — treated as a type by the casing
+        // heuristic, so the `.GetAsync` link stays inline and the test isolates the
+        // await dispatcher wiring.
+        var awaitExpressionSyntax = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression("await Client.GetAsync()");
+        Assert.Equal("await Client.GetAsync()", _renderer.Render(AwaitVisitor.Build(awaitExpressionSyntax)));
     }
 }
