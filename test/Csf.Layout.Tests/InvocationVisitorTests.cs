@@ -68,11 +68,13 @@ public class InvocationVisitorTests
     public void Chain_With_Argument_Lists_Chops_Each_Argument_List_Independently()
     {
         // Each segment's argument list chops via ArgumentListVisitor — the
-        // chain-chop layer just stacks the segments.
+        // chain-chop layer just stacks the segments. Plan 4 Task 24i: a wrapped
+        // argument sits a full +1 indent (4 spaces) past its segment's `.Method(`.
+        // The dot is 3 spaces in, so the argument lands at column 7.
         var invocationExpressionSyntax =
             (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("a.B(x).C(y)");
         Assert.Equal(
-            "a\n   .B(\n    x)\n   .C(\n    y)",
+            "a\n   .B(\n       x)\n   .C(\n       y)",
             _renderer.Render(InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 

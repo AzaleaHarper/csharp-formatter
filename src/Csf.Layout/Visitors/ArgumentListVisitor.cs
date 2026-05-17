@@ -30,6 +30,16 @@ namespace Csf.Layout.Visitors;
 internal static class ArgumentListVisitor
 {
     public static Doc Build(ArgumentListSyntax argumentList)
+        => Build(argumentList, linePrefix: "");
+
+    /// <summary>
+    /// Renders an argument list, prefixing each chopped argument's line with
+    /// <paramref name="linePrefix"/> literal text. A chain segment passes the
+    /// chain-dot outdent text so a wrapped argument sits a full +1 indent (4 spaces)
+    /// past the <c>.Method(</c> it belongs to — Plan 4 Task 24i. An empty prefix
+    /// keeps the standard +1-indent chop used everywhere else.
+    /// </summary>
+    public static Doc Build(ArgumentListSyntax argumentList, string linePrefix)
     {
         if (argumentList.Arguments.Count == 0)
         {
@@ -39,7 +49,7 @@ internal static class ArgumentListVisitor
         {
             return BuildInlineSingleArgument(argumentList.Arguments[0]);
         }
-        return BuildChopped(argumentList.Arguments.Select(RenderArgument).ToList());
+        return BuildChopped(argumentList.Arguments.Select(RenderArgument).ToList(), linePrefix);
     }
 
     /// <summary>
@@ -65,7 +75,7 @@ internal static class ArgumentListVisitor
         {
             return new DocText("()");
         }
-        return BuildChopped(argumentList.Arguments.Select(RenderAttributeArgument).ToList());
+        return BuildChopped(argumentList.Arguments.Select(RenderAttributeArgument).ToList(), linePrefix: "");
     }
 
     private static string ArgumentPrefix(ArgumentSyntax argument)
@@ -96,26 +106,32 @@ internal static class ArgumentListVisitor
         return "";
     }
 
-    private static DocConcat BuildChopped(List<Doc> argumentDocs)
+    private static DocConcat BuildChopped(List<Doc> argumentDocs, string linePrefix)
     {
         // Shape: `(\n    arg1,\n    arg2,\n    argN)` — open paren, then each
         // argument on its own hard line at +1 indent, with `,` after every arg
-        // except the last and `)` glued to the last arg's line.
+        // except the last and `)` glued to the last arg's line. Inside a chain
+        // segment `linePrefix` carries the chain-dot outdent text so each wrapped
+        // argument sits a full +1 indent past the segment's `.Method(`.
         var docList = new List<Doc>(argumentDocs.Count * 3 + 2)
         {
             new DocText("("),
-            new DocIndent(1, BuildChoppedItems(argumentDocs)),
+            new DocIndent(1, BuildChoppedItems(argumentDocs, linePrefix)),
         };
         return new DocConcat(docList);
     }
 
-    private static DocConcat BuildChoppedItems(List<Doc> argumentDocs)
+    private static DocConcat BuildChoppedItems(List<Doc> argumentDocs, string linePrefix)
     {
-        var docList = new List<Doc>(argumentDocs.Count * 3 + 1);
+        var docList = new List<Doc>(argumentDocs.Count * 4 + 1);
         for (var index = 0; index < argumentDocs.Count; index++)
         {
             var isLast = index == argumentDocs.Count - 1;
             docList.Add(new DocLine(LineMode.Hard));
+            if (linePrefix.Length > 0)
+            {
+                docList.Add(new DocText(linePrefix));
+            }
             docList.Add(argumentDocs[index]);
             docList.Add(new DocText(isLast ? ")" : ","));
         }

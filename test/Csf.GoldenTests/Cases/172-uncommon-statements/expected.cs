@@ -31,6 +31,7 @@ internal class UncommonStatements
     public void RetryLoop()
     {
         var attempts = 0;
+
     Retry:
 
         attempts++;
