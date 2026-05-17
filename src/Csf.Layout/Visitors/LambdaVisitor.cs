@@ -26,22 +26,45 @@ internal static class LambdaVisitor
     public static Doc Build(LambdaExpressionSyntax lambda)
     {
         var headerText = HeaderText(lambda);
-        return BuildForBody(headerText, lambda.Body);
+        return BuildForBody(headerText, lambda);
     }
 
-    private static DocConcat BuildForBody(string headerText, CSharpSyntaxNode body)
+    private static Doc BuildForBody(string headerText, LambdaExpressionSyntax lambda)
     {
+        var body = lambda.Body;
         if (body is BlockSyntax block)
         {
             return BuildBlockBodied(headerText, block);
         }
-        if (body is ExpressionSyntax expression)
+        if (body is not ExpressionSyntax expression)
         {
-            return BuildExpressionBodied(headerText, expression);
+            throw new NotImplementedException(
+                $"lambda body kind {body.GetType().Name} is not supported");
         }
-        throw new NotImplementedException(
-            $"lambda body kind {body.GetType().Name} is not supported");
+
+        // Plan 4 Task 24b rule 3: a lambda whose body contains no member-access /
+        // invocation chain renders fully inline — `x => x + 1`, `x => x.Value` — even
+        // though the body may hold a binary operator (rule 1's wrapping is suppressed
+        // inside an inline lambda body). Only a chain body (or a body that must be
+        // multi-line) makes the lambda wrap.
+        if (BodyStaysInline(expression))
+        {
+            return BuildInline(lambda);
+        }
+        return BuildExpressionBodied(headerText, expression);
     }
+
+    private static bool BodyStaysInline(ExpressionSyntax body) => body switch
+    {
+        InvocationExpressionSyntax invocation => !InvocationVisitor.IsBreakingChain(invocation),
+        SwitchExpressionSyntax => false,
+        _ => true,
+    };
+
+    private static DocText BuildInline(LambdaExpressionSyntax lambda)
+        // The whole lambda on a single line. NormalizeWhitespace gives the canonical
+        // inline form (`x => x + 1`), suppressing rule 1's binary wrapping per rule 3.
+        => new DocText(lambda.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
 
     private static DocConcat BuildBlockBodied(string headerText, BlockSyntax block)
         // `header =>` then BlockVisitor.Build emits `\n{\n…\n}` at the current

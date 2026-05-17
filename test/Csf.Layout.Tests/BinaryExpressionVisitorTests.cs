@@ -7,45 +7,42 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="BinaryExpressionVisitor"/>. Spec § 4.9 — single space around
-/// the operator; when the expression overflows the 80-column line, wrap with the
-/// operator at line start indented +1 (fits-or-chop). Plan 2 / Task 16.
+/// Tests for <see cref="BinaryExpressionVisitor"/>. Plan 4 / Task 24b — a binary
+/// expression with 2+ operands ALWAYS wraps: one operand per line, the operator at the
+/// START of every continuation line, operands aligned (operator outdented 2 columns).
+/// <see cref="BinaryExpressionVisitor.BuildInline"/> is the suppressed flat form used
+/// inside an inline lambda body.
 /// </summary>
 public class BinaryExpressionVisitorTests
 {
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Short_Sum_Renders_Inline()
+    public void Sum_Always_Wraps_Operand_Per_Line()
     {
         var binaryExpressionSyntax = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression("1 + 2");
-        Assert.Equal("1 + 2", _renderer.Render(BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
+        Assert.Equal(
+            "\n    1\n  + 2",
+            _renderer.Render(BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
-    public void Short_Equality_Renders_Inline()
+    public void Equality_Always_Wraps_With_Operator_At_Line_Start()
     {
         var binaryExpressionSyntax = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression("a == b");
-        Assert.Equal("a == b", _renderer.Render(BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
-    }
-
-    [Fact]
-    public void Same_Operator_Chain_Stays_Inline_When_Short()
-    {
-        // a + b + c parsed as (a + b) + c — flattens to one operand list, renders inline.
-        var binaryExpressionSyntax = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression("a + b + c");
-        Assert.Equal("a + b + c", _renderer.Render(BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
-    }
-
-    [Fact]
-    public void Long_Same_Operator_Chain_Chops_With_Operator_At_Line_Start()
-    {
-        // Total > 80 cols inline → fits-or-chop fires and the renderer breaks at each
-        // soft line, prefixing every continuation operand with "+ " at +1 indent.
-        var binaryExpressionSyntax = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
-            "very_long_expression_one_aaa + very_long_expression_two_bbb + very_long_expression_three_ccc");
         Assert.Equal(
-            "very_long_expression_one_aaa\n    + very_long_expression_two_bbb\n    + very_long_expression_three_ccc",
+            "\n    a\n  == b",
+            _renderer.Render(BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Same_Operator_Chain_Flattens_To_One_Operand_Per_Line()
+    {
+        // a + b + c parsed as (a + b) + c — flattens to one operand list; every
+        // operator aligns at the same column.
+        var binaryExpressionSyntax = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression("a + b + c");
+        Assert.Equal(
+            "\n    a\n  + b\n  + c",
             _renderer.Render(BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
@@ -53,16 +50,29 @@ public class BinaryExpressionVisitorTests
     public void Mixed_Operators_Are_Not_Flattened()
     {
         // a + b - c parsed as (a + b) - c. Top operator is `-`, so the left operand is
-        // the whole `a + b` subtree (rendered inline) and the right is `c`. No flattening
-        // across differing precedences.
+        // the whole `a + b` subtree (rendered inline as a nested operand) and the right
+        // is `c`. No flattening across differing operators.
         var binaryExpressionSyntax = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression("a + b - c");
-        Assert.Equal("a + b - c", _renderer.Render(BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
+        Assert.Equal(
+            "\n    a + b\n  - c",
+            _renderer.Render(BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
-    public void Null_Coalesce_Renders_Inline()
+    public void Null_Coalesce_Wraps()
     {
         var binaryExpressionSyntax = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression("x ?? y");
-        Assert.Equal("x ?? y", _renderer.Render(BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
+        Assert.Equal(
+            "\n    x\n  ?? y",
+            _renderer.Render(BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
+    }
+
+    [Fact]
+    public void BuildInline_Renders_The_Whole_Expression_On_One_Line()
+    {
+        var binaryExpressionSyntax = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression("a + b + c");
+        Assert.Equal(
+            "a + b + c",
+            _renderer.Render(BinaryExpressionVisitor.BuildInline(binaryExpressionSyntax)));
     }
 }
