@@ -1,10 +1,10 @@
-public class C
+﻿public class C
 {
     public void M()
     {
         var r
             = users
-               .Where()
-               .ToList();
+                .Where()
+                .ToList();
     }
 }

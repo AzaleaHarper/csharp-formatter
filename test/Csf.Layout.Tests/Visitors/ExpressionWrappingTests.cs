@@ -32,8 +32,8 @@ public sealed class ExpressionWrappingTests
             """;
         string formatted = Format(source);
         Assert.Contains("        return x\n", formatted);
-        Assert.Contains("             + y\n", formatted);
-        Assert.Contains("             + z;", formatted);
+        Assert.Contains("            + y\n", formatted);
+        Assert.Contains("            + z;", formatted);
     }
 
     [Fact]
@@ -62,8 +62,8 @@ public sealed class ExpressionWrappingTests
             """;
         string formatted = Format(source);
         Assert.Contains("=> x\n", formatted);
-        Assert.Contains("         + y\n", formatted);
-        Assert.Contains("         + z;", formatted);
+        Assert.Contains("            + y\n", formatted);
+        Assert.Contains("            + z;", formatted);
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-// Full-language kitchen sink — exercises every C# construct group and every
+﻿// Full-language kitchen sink — exercises every C# construct group and every
 // cardinality (0 / 1 / 2+) the formatter must handle. Deliberately unformatted.
 #nullable enable
 using System;
@@ -78,15 +78,15 @@ public record Coordinate(
 {
     public int Magnitude
         => X
-         + Y
-         + Z;
+            + Y
+            + Z;
 }
 
 [Obsolete]
 public sealed class FullSample
     : IGreeter,
-      IMarker,
-      IDisposable
+    IMarker,
+    IDisposable
 {
     // TODO: review this banner constant
     public const string Banner = """this is a deliberately long banner string literal that comfortably exceeds the eighty column budget""";
@@ -198,19 +198,19 @@ public sealed class FullSample
     {
         var single
             = new Text
-               .StringBuilder()
-               .ToString();
+                .StringBuilder()
+                .ToString();
 
         var fluent
             = new Text
-               .StringBuilder()
-               .Append(
-                   "a")
-               .Append(
-                   "b")
-               .Append(
-                   """c""")
-               .ToString();
+                .StringBuilder()
+                .Append(
+                    "a")
+                .Append(
+                    "b")
+                .Append(
+                    """c""")
+                .ToString();
 
         return $"{single}{fluent}";
     }
@@ -429,9 +429,9 @@ public sealed class FullSample
                 {
                     x
                 }
-                   .Where(v => v > 0)
-                   .Select(v => v + 1)
-                   .Count();
+                    .Where(v => v > 0)
+                    .Select(v => v + 1)
+                    .Count();
     }
 
     // Multi-variable local declarations.
@@ -492,8 +492,8 @@ public sealed class FullSample
         int z)
     {
         return x
-             + y
-             + z;
+            + y
+            + z;
     }
 
     public int Mirror()
@@ -594,8 +594,8 @@ public sealed class FullSample
         IEnumerable<int> source)
     {
         return source
-           .Where(item => item > 0)
-           .Select(item => item * 2);
+            .Where(item => item > 0)
+            .Select(item => item * 2);
     }
 
     public int Redundant(
