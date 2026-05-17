@@ -128,7 +128,6 @@ internal static class LoopStatementVisitor
     }
 
     private static DocConcat BuildForEach(ForEachStatementSyntax @foreach)
-        // Plan 2: render the entire `foreach (...)` clause inline via NormalizeWhitespace.
         => new DocConcat([new DocText(ForEachHeaderText(@foreach)), BuildBracedBody(@foreach.Statement)]);
 
     private static DocConcat BuildWhile(WhileStatementSyntax @while)
@@ -141,15 +140,17 @@ internal static class LoopStatementVisitor
 
     private static string ForEachHeaderText(ForEachStatementSyntax @foreach)
     {
-        // Strip the body AND any surrounding trivia, then NormalizeWhitespace the
-        // header. Trivia stripping is essential — otherwise the loop's leading-trivia
-        // comments leak through NormalizeWhitespace into the header text, and
-        // BlockVisitor's own leading-trivia emission renders them a second time.
-        var statementSyntax = @foreach.WithStatement(SyntaxFactory.Block());
-        var fullText = statementSyntax.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        // The result is "foreach (...) {\n}"; trim everything from the first `{`
-        // onward to leave just the header.
-        var braceIndex = fullText.IndexOf('{');
-        return fullText[..braceIndex].TrimEnd();
+        // Build the `foreach (Type id in collection)` header from the statement's
+        // component nodes rather than NormalizeWhitespace-ing the whole statement and
+        // string-scanning for the body's `{`. The latter is unsound: an interpolated
+        // string in the collection expression (`$"*{ext}"`) contains its own `{`, so
+        // the scan would truncate the header mid-string. Each component is normalized
+        // and trivia-stripped individually so embedded whitespace tightens to
+        // canonical form (matching ForEachVariableStatementVisitor).
+        var await = @foreach.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword) ? "await " : "";
+        var type = @foreach.Type.WithoutTrivia().NormalizeWhitespace().ToFullString();
+        var identifier = @foreach.Identifier.Text;
+        var collection = @foreach.Expression.WithoutTrivia().NormalizeWhitespace().ToFullString();
+        return $"{await}foreach ({type} {identifier} in {collection})";
     }
 }
