@@ -74,14 +74,16 @@ internal static class InvocationVisitor
         // The renderer reapplies the surrounding indent on the hard line; the
         // ChainDotIndent spaces stack on top of that as literal text. A segment with
         // no argument list (a bare `.Name` part of a split qualified type name —
-        // Plan 4 Task 24f gap 4) renders just the dotted name.
+        // Plan 4 Task 24f gap 4) renders just the dotted name. The argument list is
+        // built with ChainDotIndentText as a per-line prefix so a wrapped argument
+        // lands a full +1 indent past this segment's `.Method(` — Plan 4 Task 24i.
         => new DocConcat(
             [
                 new DocLine(LineMode.Hard),
                 new DocText($"{ChainDotIndentText}{chainSegment.OperatorText}{chainSegment.NameText}"),
                 chainSegment.ArgumentList is null
                     ? DocEmpty.Instance
-                    : ArgumentListVisitor.Build(chainSegment.ArgumentList),
+                    : ArgumentListVisitor.Build(chainSegment.ArgumentList, ChainDotIndentText),
             ]);
 
     private static DocConcat BuildSimple(InvocationExpressionSyntax invocation)

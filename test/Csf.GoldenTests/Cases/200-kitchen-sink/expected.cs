@@ -38,6 +38,7 @@ public sealed class KitchenSink<TValue, TError>
         int count)
     {
         _value = value;
+
         _count = count;
     }
 
@@ -62,6 +63,7 @@ public sealed class KitchenSink<TValue, TError>
         }
 
         var sum = x + y;
+
         var labels = new[]
         {
             "a",
@@ -70,10 +72,15 @@ public sealed class KitchenSink<TValue, TError>
         };
 
         var span = labels[1..^1];
+
         var range = 0..sum;
+
         var checkedValue = checked(x + y);
+
         var greeting = $"hello {x}, {y:N2}";
+
         var lambda = (int a, int b) => a + b;
+
         var tuple = (
             X: x,
             Y: y);

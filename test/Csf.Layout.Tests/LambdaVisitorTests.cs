@@ -64,11 +64,12 @@ public class LambdaVisitorTests
     public void Block_Bodied_Lambda_Renders_Allman_Body()
     {
         // `x => { Log(x); Process(x); }` — `=>` at end of header, then Allman
-        // brace pair on its own lines.
+        // brace pair on its own lines. Plan 4 Task 24i: the two body statements
+        // breathe — a blank line separates them.
         var lambdaExpressionSyntax =
             (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression("x => { Log(x); Process(x); }");
         Assert.Equal(
-            "x =>\n{\n    Log(\n        x);\n    Process(\n        x);\n}",
+            "x =>\n{\n    Log(\n        x);\n\n    Process(\n        x);\n}",
             _renderer.Render(LambdaVisitor.Build(lambdaExpressionSyntax)));
     }
 

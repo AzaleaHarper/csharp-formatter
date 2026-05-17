@@ -70,12 +70,11 @@ public class UsingStatementVisitorTests
         // `using var x = ...;` is a LocalDeclarationStatementSyntax with a UsingKeyword
         // on the declaration — handled by LocalDeclarationVisitor, not this visitor.
         // Smoke-test that the declaration form still renders cleanly so we know the
-        // existing arm covers it (no duplicate visitor needed). Plan 4 Task 24h: the
-        // single-call initializer does not wrap, so the declaration is single-line and
-        // earns no trailing blank line.
+        // existing arm covers it (no duplicate visitor needed). Plan 4 Task 24i: the
+        // two body statements breathe — a blank line separates them.
         var source = "public class C { public void M() { using var s = GetStream(); Use(s); } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        using var s = GetStream();\n        Use(\n            s);\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        using var s = GetStream();\n\n        Use(\n            s);\n    }\n}\n",
             Render(source));
     }
 

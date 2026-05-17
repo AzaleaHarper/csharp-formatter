@@ -49,9 +49,10 @@ public class LocalDeclarationVisitorTests
     {
         // Plan 4 / Task 24d: SplitVariableDeclarationRewriter splits a multi-variable
         // local declaration into one statement per variable, preserving source order.
+        // Plan 4 Task 24i: the resulting statements breathe — a blank separates them.
         var source = "public class C { public void M() { int a, b; } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        int a;\n        int b;\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        int a;\n\n        int b;\n    }\n}\n",
             Render(source));
     }
 

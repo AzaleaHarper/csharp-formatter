@@ -32,12 +32,25 @@ public class BlockVisitorTests
     }
 
     [Fact]
-    public void Two_Statements_Stack_Without_Blank_Line()
+    public void Blank_Line_Inserted_Between_Two_Consecutive_Expression_Statements()
     {
-        // No control-transfer between A() and B() — they sit back-to-back.
+        // Plan 4 Task 24i — "statements breathe": EVERY pair of consecutive
+        // statements is separated by a blank line, including two plain expression
+        // statements like A() and B().
         var source = "public class C { public void M() { A(); B(); } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        A();\n        B();\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        A();\n\n        B();\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Blank_Line_Inserted_Between_Each_Of_Three_Consecutive_Statements()
+    {
+        // Plan 4 Task 24i: a blank falls between every pair — never before the
+        // first statement, never after the last.
+        var source = "public class C { public void M() { NoArgs(); OneArg(1); ManyArgs(1, 2, 3); } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        NoArgs();\n\n        OneArg(\n            1);\n\n        ManyArgs(\n            1,\n            2,\n            3);\n    }\n}\n",
             Render(source));
     }
 
@@ -158,7 +171,7 @@ public class BlockVisitorTests
         // PlacementRewriter has also moved the declaration ahead of its first use.
         var source = "public class C { public void M() { Helper(); void Helper() { } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        void Helper() { }\n        Helper();\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        void Helper() { }\n\n        Helper();\n    }\n}\n",
             Render(source));
     }
 
