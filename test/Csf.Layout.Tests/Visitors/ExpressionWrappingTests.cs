@@ -37,9 +37,9 @@ public sealed class ExpressionWrappingTests
     }
 
     [Fact]
-    public void Binary_Expression_In_Expression_Body_Keeps_First_Operand_Inline()
+    public void Single_Operator_Binary_In_Expression_Body_Stays_Inline()
     {
-        // Plan 4 Task 24f gap 1: the first operand stays on the `=>` line.
+        // Plan 4 Task 24h: a single-operator binary does not wrap.
         const string source = """
             class C
             {
@@ -47,8 +47,23 @@ public sealed class ExpressionWrappingTests
             }
             """;
         string formatted = Format(source);
+        Assert.Contains("=> x + y;", formatted);
+    }
+
+    [Fact]
+    public void Two_Operator_Binary_In_Expression_Body_Keeps_First_Operand_Inline()
+    {
+        // A 2+-operator binary wraps: the first operand stays on the `=>` line.
+        const string source = """
+            class C
+            {
+                int M(int x, int y, int z) => x + y + z;
+            }
+            """;
+        string formatted = Format(source);
         Assert.Contains("=> x\n", formatted);
-        Assert.Contains("         + y;", formatted);
+        Assert.Contains("         + y\n", formatted);
+        Assert.Contains("         + z;", formatted);
     }
 
     [Fact]
@@ -167,9 +182,9 @@ public sealed class ExpressionWrappingTests
     }
 
     [Fact]
-    public void Return_Of_Binary_Expression_Keeps_First_Operand_Inline()
+    public void Return_Of_Single_Operator_Binary_Stays_Inline()
     {
-        // Plan 4 Task 24f gap 1: `return x` on one line, `+ y` wrapped below.
+        // Plan 4 Task 24h: a single-operator binary does not wrap.
         const string source = """
             class C
             {
@@ -180,8 +195,7 @@ public sealed class ExpressionWrappingTests
             }
             """;
         string formatted = Format(source);
-        Assert.Contains("        return x\n", formatted);
-        Assert.Contains("             + y;", formatted);
+        Assert.Contains("        return x + y;", formatted);
     }
 
     [Fact]

@@ -16,11 +16,10 @@ public class LocalDeclarationVisitorTests
     [Fact]
     public void Var_Is_Preserved()
     {
-        // Plan 4 / Task 24c: a local declaration with an initializer always wraps the
-        // `=` onto its own indented continuation line.
+        // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
         var source = "public class C { public void M() { var x = 1; } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n    }\n}\n",
             Render(source));
     }
 
@@ -28,20 +27,20 @@ public class LocalDeclarationVisitorTests
     public void Explicit_Type_Is_Preserved()
     {
         // The author wrote `int`, not `var` — the formatter must not rewrite it.
-        // Plan 4 / Task 24c: the `=` wraps onto its own continuation line.
+        // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
         var source = "public class C { public void M() { int x = 0; } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        int x\n            = 0;\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        int x = 0;\n    }\n}\n",
             Render(source));
     }
 
     [Fact]
     public void Const_Local_Modifier_Is_Preserved()
     {
-        // Plan 4 / Task 24c: the `=` wraps onto its own continuation line.
+        // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
         var source = "public class C { public void M() { const int X = 1; } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        const int X\n            = 1;\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        const int X = 1;\n    }\n}\n",
             Render(source));
     }
 

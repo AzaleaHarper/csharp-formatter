@@ -2,7 +2,6 @@ public class C
 {
     public void M()
     {
-        var x
-            = GetIt();
+        var x = GetIt();
     }
 }

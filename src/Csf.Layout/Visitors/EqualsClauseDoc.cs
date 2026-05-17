@@ -19,14 +19,13 @@ namespace Csf.Layout.Visitors;
 /// <c>;</c>) sit one indent level deeper.
 /// <para>
 /// <see cref="BuildInline"/> is the flat <c>target = value</c> form; <see cref="BuildWrapped"/>
-/// is the broken form. The caller — <see cref="FieldVisitor"/>, <see cref="LocalDeclarationVisitor"/>,
-/// or the assignment-statement arm of <see cref="BlockVisitor"/> — owns the decision:
-/// a declaration with an initializer always wraps; an assignment statement wraps only
-/// when its right-hand side is multi-line (<see cref="DocShape.IsMultiLine"/>); a
-/// <c>Member = value</c> entry inside <c>{ }</c> initializer braces never wraps and so
-/// never reaches this helper's wrapped form. The <paramref name="operatorText"/> is
-/// <c>=</c> for a declaration and the compound token (<c>+=</c>, <c>??=</c>, …) for an
-/// assignment.
+/// is the broken form. <see cref="BuildClause"/> picks between them: Plan 4 Task 24h — a
+/// declaration or an assignment statement wraps the <c>=</c> iff its right-hand side wraps
+/// under the unified rule (<see cref="ExpressionWrapping.Wraps"/>); there is no
+/// "declarations always wrap" special case. A <c>Member = value</c> entry inside <c>{ }</c>
+/// initializer braces never wraps and so never reaches this helper's wrapped form. The
+/// <paramref name="operatorText"/> is <c>=</c> for a declaration and the compound token
+/// (<c>+=</c>, <c>??=</c>, …) for an assignment.
 /// </remarks>
 internal static class EqualsClauseDoc
 {
@@ -66,15 +65,18 @@ internal static class EqualsClauseDoc
             ExpressionVisitor.BuildBodyLevelInline(value, operatorText.Length + 1));
 
     /// <summary>
-    /// Builds the <c>= value</c> clause for an initialized declaration, choosing the
-    /// shape from the right-hand side. Plan 4 Task 24f gap 5: a lambda initializer
-    /// stays inline (<c>name = params =&gt; …</c> on one line, the lambda's own layout
-    /// wrapping any chain body); every other initializer wraps the <c>=</c> onto its
-    /// own continuation line.
+    /// Builds the <c>= value</c> clause for an initialized declaration or an assignment,
+    /// choosing the shape from the right-hand side. Plan 4 Task 24h: the <c>=</c> moves
+    /// onto its own continuation line iff the right-hand side wraps under the unified rule
+    /// (<see cref="ExpressionWrapping.Wraps"/>) — a 2+-link chain, a 2+-operator binary,
+    /// a conditional, a switch expression. A simple right-hand side (a literal, an
+    /// identifier, a single member access, a single-operator binary, a lambda whose body
+    /// does not wrap) keeps the whole <c>target = value</c> inline. There is no
+    /// "declarations always wrap" special case.
     /// </summary>
     public static Doc BuildClause(Doc target, string operatorText, ExpressionSyntax value)
     {
-        if (value is LambdaExpressionSyntax)
+        if (!ExpressionWrapping.Wraps(value))
         {
             return BuildInline(target, operatorText, ExpressionVisitor.Build(value));
         }

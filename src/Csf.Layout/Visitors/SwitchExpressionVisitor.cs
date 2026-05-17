@@ -33,23 +33,39 @@ internal static class SwitchExpressionVisitor
             ]);
 
     private static DocConcat BuildArm(SwitchExpressionArmSyntax arm)
-        // `pattern[ when filter] =>\n    result` — pattern + optional when-clause
-        // on the arm line, `=>` at line end, result on the next line at +1 indent.
-        // The trailing comma after every arm is added by BuildArmList, not here,
-        // so the comma sits on the same line as the (wrapped) result.
+        // Plan 4 Task 24h: `=>` wraps iff the arm's result expression wraps under the
+        // unified rule. A non-chaining result renders inline (`0 => 100`); a wrapping
+        // result keeps `=>` at line end with the result on the next line at +1 indent.
+        // The trailing comma after every arm is added by BuildArmList, not here.
         => new DocConcat(
             [
                 PatternVisitor.Build(arm.Pattern),
                 BuildWhenClause(arm.WhenClause),
+                BuildArmResult(arm.Expression),
+            ]);
+
+    private static DocConcat BuildArmResult(ExpressionSyntax expression)
+    {
+        if (!ExpressionWrapping.Wraps(expression))
+        {
+            return new DocConcat(
+                [
+                    new DocText(" => "),
+                    ExpressionVisitor.Build(expression),
+                ]);
+        }
+        return new DocConcat(
+            [
                 new DocText(" =>"),
                 new DocIndent(
                     1,
                     new DocConcat(
                         [
                             new DocLine(LineMode.Hard),
-                            ExpressionVisitor.Build(arm.Expression),
+                            ExpressionVisitor.BuildBodyLevel(expression),
                         ])),
             ]);
+    }
 
     private static DocConcat BuildArmList(SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
     {
