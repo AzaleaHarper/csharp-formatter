@@ -99,6 +99,14 @@ internal sealed class ReorderPlanner
         {
             return;
         }
+        if (HasPositionalDataAttribute(declaration))
+        {
+            // A data-driven test method ([Theory]/[InlineData] and the NUnit/MSTest
+            // equivalents) binds its data rows to parameters BY POSITION. Those
+            // attributes are not call sites this pass can rewrite, so reordering the
+            // declaration would silently feed each literal to the wrong parameter.
+            return;
+        }
 
         IMethodSymbol root = ParameterReorder.FamilyRootOf(methodSymbol);
         if (!ParameterReorder.IsInSource(root))
@@ -155,6 +163,59 @@ internal sealed class ReorderPlanner
             or MethodKind.DelegateInvoke
             || method.Name == "Deconstruct"
             || (method.Name == "Main" && method.IsStatic);
+
+    // Test-data attributes that bind their rows to method parameters BY POSITION.
+    // A method carrying any of these is a positional contract: reordering its
+    // parameters would silently re-pair each literal with the wrong parameter,
+    // and the attribute is not a call site this pass can rewrite to compensate.
+    private static readonly HashSet<string> PositionalDataAttributeNames = new(
+        StringComparer.Ordinal)
+    {
+        // xUnit.
+        "ClassData", "InlineData", "MemberData", "Theory",
+        // MSTest.
+        "DataRow", "DynamicData",
+        // NUnit.
+        "Combinatorial", "Sequential", "TestCase", "TestCaseSource",
+        "ValueSource", "Values",
+    };
+
+    // True when the declaration carries any data-driven-test attribute. Matches by
+    // attribute simple name, tolerating the optional `Attribute` suffix and any
+    // namespace qualification (`Theory`, `Xunit.TheoryAttribute`, … all match).
+    private static bool HasPositionalDataAttribute(SyntaxNode declaration)
+        => AttributeListsOf(declaration)
+            .SelectMany(attributeList => attributeList.Attributes)
+            .Any(attribute =>
+                PositionalDataAttributeNames.Contains(SimpleAttributeName(attribute)));
+
+    private static SyntaxList<AttributeListSyntax> AttributeListsOf(SyntaxNode declaration)
+        => declaration switch
+        {
+            BaseMethodDeclarationSyntax baseMethodDeclaration
+                => baseMethodDeclaration.AttributeLists,
+            LocalFunctionStatementSyntax localFunctionStatement
+                => localFunctionStatement.AttributeLists,
+            _ => default,
+        };
+
+    // The trailing simple identifier of an attribute's name, with the optional
+    // `Attribute` suffix stripped: `Xunit.TheoryAttribute` -> `Theory`.
+    private static string SimpleAttributeName(AttributeSyntax attribute)
+    {
+        string name = attribute.Name switch
+        {
+            QualifiedNameSyntax qualifiedName => qualifiedName.Right.Identifier.ValueText,
+            SimpleNameSyntax simpleName => simpleName.Identifier.ValueText,
+            _ => attribute.Name.ToString(),
+        };
+        const string AttributeSuffix = "Attribute";
+        if (name.Length > AttributeSuffix.Length && name.EndsWith(AttributeSuffix, StringComparison.Ordinal))
+        {
+            return name[..^AttributeSuffix.Length];
+        }
+        return name;
+    }
 
     // --- Phase 2: safety gate ----------------------------------------------------------
 

@@ -459,6 +459,52 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void Skips_An_XUnit_Theory_With_InlineData()
+    {
+        // [InlineData] binds its literals to parameters BY POSITION; reordering the
+        // declaration would feed each literal to the wrong parameter. The method is a
+        // positional contract and must keep its original parameter order.
+        const string source = """
+            class C
+            {
+                [Xunit.Theory]
+                [Xunit.InlineData("x", "y")]
+                public void T(string b, string a) { }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("T(string b, string a)", output);
+    }
+
+    [Fact]
+    public void Skips_An_NUnit_TestCase_Method()
+    {
+        const string source = """
+            class C
+            {
+                [NUnit.Framework.TestCase("x", "y")]
+                public void T(string b, string a) { }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("T(string b, string a)", output);
+    }
+
+    [Fact]
+    public void Skips_An_MSTest_DataRow_Method()
+    {
+        const string source = """
+            class C
+            {
+                [Microsoft.VisualStudio.TestTools.UnitTesting.DataRow("x", "y")]
+                public void T(string b, string a) { }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("T(string b, string a)", output);
+    }
+
+    [Fact]
     public void A_Method_Group_In_One_File_Blocks_Reorder_Despite_A_Plain_Call_Elsewhere()
     {
         // The whole-set gate sees the method-group use in the other file and skips F,
