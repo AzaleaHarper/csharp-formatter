@@ -69,12 +69,15 @@ internal static class LambdaVisitor
         => new DocText(lambda.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
 
     private static DocConcat BuildBlockBodied(string headerText, BlockSyntax block)
-        // `header =>` then BlockVisitor.Build emits `\n{\n…\n}` at the current
-        // indent — Allman brace pair sharing the lambda's indent column.
+        // `header =>` then BlockVisitor.Build emits `\n{\n…\n}`. The block's Allman
+        // brace pair aligns under the `header =>` line — one indent level (+4) past
+        // the lambda's start column — with the block body a further +4 inside. So a
+        // lambda nested in a chopped argument list opens its `{` under its own `=>`,
+        // never hanging to the left of it.
         => new DocConcat(
             [
                 new DocText($"{headerText} =>"),
-                BlockVisitor.Build(block),
+                new DocIndent(1, BlockVisitor.Build(block)),
             ]);
 
     private static DocConcat BuildExpressionBodied(string headerText, ExpressionSyntax expression)

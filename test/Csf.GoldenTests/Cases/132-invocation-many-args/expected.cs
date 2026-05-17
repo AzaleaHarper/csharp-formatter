@@ -1,9 +1,10 @@
-public class C
+﻿public class C
 {
     public void M()
     {
-        repository.Find(
-            userId,
-            cancellationToken);
+        repository
+            .Find(
+                userId,
+                cancellationToken);
     }
 }

@@ -17,17 +17,30 @@ public class MemberAccessVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Single_Dot_Renders_Inline()
+    public void Single_Dot_Instance_Receiver_Chops()
     {
+        // Per-link rule: `s` is a lower-case identifier — the casing heuristic (no
+        // semantic model here) classifies it as a value, so the single `.Length`
+        // link chops onto its own +4 continuation line.
         var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression("s.Length");
-        Assert.Equal("s.Length", _renderer.Render(MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
+        Assert.Equal("s\n    .Length", _renderer.Render(MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
     }
 
     [Fact]
-    public void This_Member_Access_Recurses_Through_Dispatcher()
+    public void Single_Dot_Type_Receiver_Stays_Inline()
     {
+        // `string.Empty` — `string` is a type (predefined-type receiver), so the
+        // `.Empty` link stays inline.
+        var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression("Guid.Empty");
+        Assert.Equal("Guid.Empty", _renderer.Render(MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
+    }
+
+    [Fact]
+    public void This_Member_Access_Chops()
+    {
+        // `this` is a value, so `this.x` chops.
         var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression("this.x");
-        Assert.Equal("this.x", _renderer.Render(MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
+        Assert.Equal("this\n    .x", _renderer.Render(MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
     }
 
     [Fact]

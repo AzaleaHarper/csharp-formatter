@@ -30,14 +30,27 @@ public class InvocationVisitorTests
     }
 
     [Fact]
-    public void Many_Argument_Invocation_Chops()
+    public void Many_Argument_Invocation_Through_Instance_Receiver_Chops_The_Link()
     {
         var invocationExpressionSyntax =
             (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("repository.Find(userId, cancellationToken)");
-        // Single-call invocation through a member access — receiver renders via
-        // ExpressionVisitor's MemberAccess arm and the argument list chops.
+        // Per-link rule: `repository` is a value (lower-case identifier), so the
+        // `.Find` link chops onto its own +4 continuation line; the argument list
+        // then chops a further +4 past the segment's `.Find(`.
         Assert.Equal(
-            "repository.Find(\n    userId,\n    cancellationToken)",
+            "repository\n    .Find(\n        userId,\n        cancellationToken)",
+            _renderer.Render(InvocationVisitor.Build(invocationExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Many_Argument_Invocation_Through_Type_Receiver_Stays_Inline()
+    {
+        var invocationExpressionSyntax =
+            (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("Repository.Find(userId, cancellationToken)");
+        // `Repository` is a type (upper-case identifier) — the `.Find` link stays
+        // inline; only the argument list chops, per spec § 4.3.
+        Assert.Equal(
+            "Repository.Find(\n    userId,\n    cancellationToken)",
             _renderer.Render(InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
@@ -79,13 +92,26 @@ public class InvocationVisitorTests
     }
 
     [Fact]
-    public void Single_Method_Call_Does_Not_Chain_Chop()
+    public void Single_Method_Call_On_Instance_Receiver_Chops_The_Link()
     {
-        // Just `obj.Method(arg)` — only one invocation in the spine. No chain-chop.
+        // `obj.Method(arg)` — one invocation link, instance receiver `obj`. Under the
+        // per-link rule a single instance link chops onto its own +4 line.
         var invocationExpressionSyntax =
             (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("obj.Method(arg)");
         Assert.Equal(
-            "obj.Method(\n    arg)",
+            "obj\n    .Method(\n        arg)",
+            _renderer.Render(InvocationVisitor.Build(invocationExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Single_Method_Call_On_Type_Receiver_Stays_Inline()
+    {
+        // `Type.Method(arg)` — one invocation link, type receiver `Type`. A static
+        // link stays inline; only the argument list chops.
+        var invocationExpressionSyntax =
+            (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("Type.Method(arg)");
+        Assert.Equal(
+            "Type.Method(\n    arg)",
             _renderer.Render(InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 }
