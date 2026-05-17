@@ -48,8 +48,7 @@ internal static class AssignmentVisitor
             // BuildBodyLevelInline so a binary right-hand side keeps its first operand
             // on the `=` line; the wrapped binary is still the "wrapping RHS" that makes
             // the `=` itself wrap.
-            var wrappedValue = ExpressionVisitor.BuildBodyLevelInline(
-                assignment.Right, operatorText.Length + 1);
+            var wrappedValue = ExpressionVisitor.BuildBodyLevelInline(assignment.Right);
             return EqualsClauseDoc.BuildWrapped(target, operatorText, wrappedValue);
         }
         return EqualsClauseDoc.BuildInline(target, operatorText, ExpressionVisitor.Build(assignment.Right));

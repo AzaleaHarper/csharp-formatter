@@ -13,11 +13,11 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 /// <remarks>
 /// Plan 4 / Task 24b — expression wrapping. A binary expression with 2+ operands
-/// ALWAYS wraps: each operand renders on its own line, the operator at the START of
-/// every continuation line, operands vertically aligned (the operator outdented 2
-/// columns so the operand text lines up). The first operand sits on its own line too,
-/// so a body-level caller (<c>return</c>, expression body, condition) can emit its
-/// keyword on the line above and let the binary supply the break.
+/// ALWAYS wraps: each operand renders on its own line at a flat one-level (+4) indent,
+/// the operator at the START of every continuation line. The first operand sits on
+/// its own line too, so a body-level caller (<c>return</c>, expression body, condition)
+/// can emit its keyword on the line above and let the binary supply the break. Every
+/// continuation indent is a whole multiple of 4 — no operator-alignment half-step.
 /// <para>
 /// <see cref="Build"/> is the wrapping form. <see cref="BuildInline"/> renders the
 /// expression flat on a single line — used when a binary appears inside an inline
@@ -29,21 +29,15 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class BinaryExpressionVisitor
 {
-    // Operand lines sit +4 columns from the binary block's landing indent; the
-    // operator on a continuation line sits +2, so the operator hangs 2 columns left
-    // of the operand text and every operand aligns vertically.
-    private const string OperandIndentText = "    ";
-    private const string OperatorIndentText = "  ";
-
     /// <summary>
-    /// Wrapping form: 2+ operands render one per line with the operator at line start.
-    /// A single-operand "binary" (never produced by Roslyn) would fall through to the
-    /// flat form.
+    /// Wrapping form: 2+ operands render one per line with the operator at line start,
+    /// every continuation line at a flat one-level (+4) indent. A single-operand
+    /// "binary" (never produced by Roslyn) would fall through to the flat form.
     /// </summary>
     public static Doc Build(BinaryExpressionSyntax binary)
     {
         var operands = FlattenSameOperator(binary);
-        return new DocConcat(BuildWrappedDocs(operands));
+        return new DocIndent(1, new DocConcat(BuildWrappedDocs(operands)));
     }
 
     /// <summary>
@@ -51,32 +45,31 @@ internal static class BinaryExpressionVisitor
     /// <c>=&gt;</c> / <c>=</c> / <c>return</c>. The FIRST operand renders inline — the
     /// caller emits its keyword text (<c>"return "</c> / <c>"=&gt; "</c> / <c>"= "</c>)
     /// and then this Doc, so the keyword and first operand share a line — and only the
-    /// 2nd-and-later operators wrap below. Continuation operators sit two columns left
-    /// of the operand text, which is aligned with the first operand: the keyword line
-    /// and the continuation lines share an indent, so the operator is indented by
-    /// <paramref name="keywordTextLength"/> minus two.
+    /// 2nd-and-later operators wrap below. Each continuation operator line sits a flat
+    /// one-level (+4) indent past the keyword line, with the operator at line start, so
+    /// every continuation indent is a whole multiple of 4.
     /// </summary>
-    public static Doc BuildBodyLevelInline(BinaryExpressionSyntax binary, int keywordTextLength)
+    public static Doc BuildBodyLevelInline(BinaryExpressionSyntax binary)
     {
         var operands = FlattenSameOperator(binary);
-        var continuationIndent = new string(' ', Math.Max(0, keywordTextLength - 2));
-        var docList = new List<Doc>(operands.Count * 2)
-        {
-            operands[0].Doc,
-            operands[0].TrailingComment,
-        };
+        var continuationLines = new List<Doc>((operands.Count - 1) * 4);
         for (var index = 1; index < operands.Count; index++)
         {
-            docList.Add(BuildBodyLevelOperatorLine(operands[index], continuationIndent));
+            continuationLines.Add(BuildBodyLevelOperatorLine(operands[index]));
         }
-        return new DocConcat(docList);
+        return new DocConcat(
+            [
+                operands[0].Doc,
+                operands[0].TrailingComment,
+                new DocIndent(1, new DocConcat(continuationLines)),
+            ]);
     }
 
-    private static DocConcat BuildBodyLevelOperatorLine(Operand operand, string continuationIndent)
+    private static DocConcat BuildBodyLevelOperatorLine(Operand operand)
         => new DocConcat(
             [
                 new DocLine(LineMode.Hard),
-                new DocText($"{continuationIndent}{operand.OperatorText} "),
+                new DocText($"{operand.OperatorText} "),
                 operand.Doc,
                 operand.TrailingComment,
             ]);
@@ -105,13 +98,14 @@ internal static class BinaryExpressionVisitor
 
     private static List<Doc> BuildWrappedDocs(List<Operand> operands)
     {
-        // First operand: hard break then the operand at +4. Each subsequent operand:
-        // hard break, operator at +2, operand at +4. A block comment in an operand's
-        // trailing trivia is spliced inline immediately after that operand.
+        // Wrapped inside a DocIndent(1) by the caller: every line lands at a flat
+        // one-level (+4) indent. First operand: hard break then the operand. Each
+        // subsequent operand: hard break, operator at line start, then the operand.
+        // A block comment in an operand's trailing trivia is spliced inline
+        // immediately after that operand.
         var docList = new List<Doc>(operands.Count * 4)
         {
             new DocLine(LineMode.Hard),
-            new DocText(OperandIndentText),
             operands[0].Doc,
             operands[0].TrailingComment,
         };
@@ -126,7 +120,7 @@ internal static class BinaryExpressionVisitor
         => new DocConcat(
             [
                 new DocLine(LineMode.Hard),
-                new DocText($"{OperatorIndentText}{operand.OperatorText} "),
+                new DocText($"{operand.OperatorText} "),
                 operand.Doc,
                 operand.TrailingComment,
             ]);

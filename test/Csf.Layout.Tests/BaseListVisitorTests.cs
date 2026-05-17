@@ -8,8 +8,8 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="BaseListVisitor"/>. Spec § 4.6 — inheritance list always
-/// chops: <c>:</c> on its own line at +4, continuation items at +6 (visually
-/// aligned with the first base name). Plan 2 / Task 20.
+/// chops: <c>:</c> on its own line at +4, continuation items at +4 as well
+/// (aligned with the <c>:</c>). Plan 2 / Task 20.
 /// </summary>
 public class BaseListVisitorTests
 {
@@ -29,17 +29,19 @@ public class BaseListVisitorTests
     }
 
     [Fact]
-    public void Multi_Base_Continuations_Align_At_Column_Six()
+    public void Multi_Base_Continuations_Indent_At_Flat_Plus_Four()
     {
+        // The `:` line sits at +4; each continuation base sits at the same +4
+        // indent, aligned with the `:` — multiple inheritance needs no extra level.
         var classDeclarationSyntax = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration("class C : IResult, IEquatable<C> { }")!;
-        Assert.Equal("\n    : IResult,\n      IEquatable<C>", _renderer.Render(BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
+        Assert.Equal("\n    : IResult,\n    IEquatable<C>", _renderer.Render(BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
     public void Three_Bases_All_Continuations_Aligned()
     {
         var classDeclarationSyntax = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration("class C : A, B, C { }")!;
-        Assert.Equal("\n    : A,\n      B,\n      C", _renderer.Render(BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
+        Assert.Equal("\n    : A,\n    B,\n    C", _renderer.Render(BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]

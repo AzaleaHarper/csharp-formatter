@@ -62,7 +62,7 @@ internal static class EqualsClauseDoc
         => BuildWrapped(
             target,
             operatorText,
-            ExpressionVisitor.BuildBodyLevelInline(value, operatorText.Length + 1));
+            ExpressionVisitor.BuildBodyLevelInline(value));
 
     /// <summary>
     /// Builds the <c>= value</c> clause for an initialized declaration or an assignment,

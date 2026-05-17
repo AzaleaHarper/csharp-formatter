@@ -16,8 +16,8 @@ namespace Csf.Layout.Visitors;
 /// <see cref="InvocationExpressionSyntax"/> ↔ <see cref="MemberAccessExpressionSyntax"/>
 /// nodes. Two or more invocations triggers chain-chop layout: the receiver on
 /// the first line, then each <c>.Method(args)</c> segment on its own line with
-/// the dot 3 literal spaces in (so the dot visually hangs one column left of a
-/// full +1 indent — spec § 4.4). The argument list of every segment goes
+/// the dot indented a flat one level (+4) from the receiver line — every
+/// indent a whole multiple of 4. The argument list of every segment goes
 /// through <see cref="ArgumentListVisitor"/>, which chops independently per
 /// § 4.3.
 ///
@@ -35,11 +35,11 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class InvocationVisitor
 {
-    // Per spec § 4.4 chained dots are outdented by 1 column from the standard
-    // 4-space indent (= 3 spaces past the receiver). At indent level X the
-    // receiver line sits at column X*4 and each chain segment's dot sits at
-    // column X*4+3 — visually hanging one space short of a full +1 indent.
-    private const int ChainDotIndent = 3;
+    // Chained dots sit a flat one level (+4) past the receiver line, so every
+    // indentation column is a whole multiple of 4 (indent-guide friendly). At
+    // indent level X the receiver line sits at column X*4 and each chain
+    // segment's dot sits at column X*4+4.
+    private const int ChainDotIndent = 4;
 
     private static readonly string ChainDotIndentText = new(' ', ChainDotIndent);
 
