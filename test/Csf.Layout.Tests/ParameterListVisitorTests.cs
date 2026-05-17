@@ -24,7 +24,7 @@ public class ParameterListVisitorTests
     {
         var source = "public class C { public void Foo() { } }";
         Assert.Equal(
-            "public class C\n{\n    public void Foo()\n    {\n    }\n}\n",
+            "public class C\n{\n    public void Foo() { }\n}\n",
             Render(source));
     }
 
@@ -33,7 +33,7 @@ public class ParameterListVisitorTests
     {
         var source = "public class C { public void Foo(int x) { } }";
         Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        int x)\n    {\n    }\n}\n",
+            "public class C\n{\n    public void Foo(\n        int x) { }\n}\n",
             Render(source));
     }
 
@@ -42,7 +42,7 @@ public class ParameterListVisitorTests
     {
         var source = "public class C { public int Add(int a, int b, int c) { } }";
         Assert.Equal(
-            "public class C\n{\n    public int Add(\n        int a,\n        int b,\n        int c)\n    {\n    }\n}\n",
+            "public class C\n{\n    public int Add(\n        int a,\n        int b,\n        int c) { }\n}\n",
             Render(source));
     }
 
@@ -51,7 +51,7 @@ public class ParameterListVisitorTests
     {
         var source = "public class C { public void Foo(int x, CancellationToken cancellationToken) { } }";
         Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        int x,\n        CancellationToken cancellationToken)\n    {\n    }\n}\n",
+            "public class C\n{\n    public void Foo(\n        int x,\n        CancellationToken cancellationToken) { }\n}\n",
             Render(source));
     }
 
@@ -60,7 +60,7 @@ public class ParameterListVisitorTests
     {
         var source = "public class C { public void Foo(int x = 5) { } }";
         Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        int x = 5)\n    {\n    }\n}\n",
+            "public class C\n{\n    public void Foo(\n        int x = 5) { }\n}\n",
             Render(source));
     }
 
@@ -69,7 +69,7 @@ public class ParameterListVisitorTests
     {
         var source = "public class C { public void Foo(out int x) { } }";
         Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        out int x)\n    {\n    }\n}\n",
+            "public class C\n{\n    public void Foo(\n        out int x) { }\n}\n",
             Render(source));
     }
 
@@ -81,7 +81,7 @@ public class ParameterListVisitorTests
         // gives canonical spacing.
         var source = "public class C { public void Foo([In] int x) { } }";
         Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        [In] int x)\n    {\n    }\n}\n",
+            "public class C\n{\n    public void Foo(\n        [In] int x) { }\n}\n",
             Render(source));
     }
 

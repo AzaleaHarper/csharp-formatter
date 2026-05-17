@@ -32,11 +32,7 @@ internal class Router
     }
 
     private void Log(
-        string message)
-    {
-    }
+        string message) { }
     private void Send(
-        int code)
-    {
-    }
+        int code) { }
 }

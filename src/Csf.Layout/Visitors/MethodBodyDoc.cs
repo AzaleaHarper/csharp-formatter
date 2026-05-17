@@ -12,8 +12,8 @@ namespace Csf.Layout.Visitors;
 /// <list type="bullet">
 ///   <item>Body-less with a trailing semicolon (abstract / partial / extern / interface
 ///     declaration) — emits <c>;</c>.</item>
-///   <item>Empty Allman block <c>{ }</c> on its own lines, or a populated block
-///     rendered through <see cref="BlockVisitor"/>.</item>
+///   <item>Empty body collapsed to <c>{ }</c> on the header line, or a populated
+///     Allman block rendered through <see cref="BlockVisitor"/>.</item>
 /// </list>
 /// </summary>
 /// <remarks>
@@ -44,7 +44,9 @@ internal static class MethodBodyDoc
         {
             return new DocText(";");
         }
-        return BlockVisitor.Build(body!);
+        // Plan 4 Task 24e rule 1: an empty function body collapses to ` { }` on the
+        // header line; a populated body keeps the Allman block shape.
+        return BlockVisitor.BuildFunctionBody(body!);
     }
 
     public static void RejectExpressionBody(BaseMethodDeclarationSyntax member, string memberKind)

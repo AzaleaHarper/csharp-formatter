@@ -35,6 +35,26 @@ internal static class BlockVisitor
         => new DocConcat([new DocLine(LineMode.Hard), BuildBraced(block)]);
 
     /// <summary>
+    /// Renders a function body block (method / constructor / destructor / operator /
+    /// local function). An EMPTY body collapses to <c>" { }"</c> on the same line as
+    /// the header — spec § 4.5 / Plan 4 Task 24e rule 1; a populated body keeps the
+    /// Allman <c>"\n{\n…\n}"</c> shape. An empty body that carries interior comments
+    /// stays Allman so the comments survive on their own line.
+    /// </summary>
+    public static Doc BuildFunctionBody(BlockSyntax block)
+    {
+        if (IsCollapsibleEmptyBody(block))
+        {
+            return new DocText(" { }");
+        }
+        return Build(block);
+    }
+
+    private static bool IsCollapsibleEmptyBody(BlockSyntax block)
+        => block.Statements.Count == 0
+            && CommentVisitor.BuildLeading(block.CloseBraceToken) is DocEmpty;
+
+    /// <summary>
     /// Renders a bare statement list — no surrounding braces — at +1 indent, each
     /// statement on its own line. Used by <see cref="SwitchStatementVisitor"/> for
     /// the rare un-braceable case body (cross-section-scope switch); the caller
@@ -77,7 +97,14 @@ internal static class BlockVisitor
         {
             docList.Add(LayoutConstants.BlankLine());
         }
-        docList.Add(new DocLine(LineMode.Hard));
+        // Plan 4 Task 24e rule 6: a labeled statement's label de-indents one level
+        // out from the surrounding statements, so the line break that places the
+        // label is rendered at -1 indent. The labeled statement's own body emits a
+        // further hard line back at the block indent before the inner statement.
+        var separatorLine = new DocLine(LineMode.Hard);
+        docList.Add(current is LabeledStatementSyntax
+            ? new DocOutdent(1, separatorLine)
+            : separatorLine);
     }
 
     private static bool BoundaryRequiresBlankLine(StatementSyntax? previous, StatementSyntax current)

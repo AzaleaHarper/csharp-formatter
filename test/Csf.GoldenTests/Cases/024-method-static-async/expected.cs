@@ -1,6 +1,4 @@
 public class C
 {
-    public static async Task M()
-    {
-    }
+    public static async Task M() { }
 }
