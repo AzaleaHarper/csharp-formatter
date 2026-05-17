@@ -58,6 +58,20 @@ public class LoopStatementVisitorTests
     }
 
     [Fact]
+    public void ForEach_Header_Preserves_Interpolated_String_In_Collection()
+    {
+        // Regression: the header was built by NormalizeWhitespace-ing the whole
+        // statement and truncating at the first `{`. An interpolated string in the
+        // collection expression (`$"*{ext}"`) carries its own `{`, so the scan cut
+        // the header mid-string — dropping `{ext}`, the closing quote, and the rest
+        // of the argument list, producing uncompilable output.
+        var source = "public class C { public void M() { foreach (var f in Find($\"*{ext}\", opt)) { A(f); } } }";
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        foreach (var f in Find($\"*{ext}\", opt))\n        {\n            A(\n                f);\n        }\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
     public void For_Loop_Chops_Header_Into_Three_Clauses()
     {
         // Plan 4 Task 24e rule 2: a for-header's three clauses each go on their own
