@@ -1,0 +1,34 @@
+using System;
+
+namespace Acme.Billing;
+
+/// <summary>
+/// Represents a single line item on a customer invoice. Amounts are stored in
+/// minor units (cents) to avoid floating-point rounding drift.
+/// </summary>
+public sealed class InvoiceLine
+{
+    public InvoiceLine(string description, int quantity, long unitPriceCents)
+    {
+        if (quantity <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity must be positive.");
+        }
+
+        Description = description ?? throw new ArgumentNullException(nameof(description));
+        Quantity = quantity;
+        UnitPriceCents = unitPriceCents;
+    }
+
+    public string Description { get; }
+
+    public int Quantity { get; }
+
+    public long UnitPriceCents { get; }
+
+    /// <summary>Total cost of the line in minor units.</summary>
+    public long TotalCents => Quantity * UnitPriceCents;
+
+    public override string ToString()
+        => $"{Quantity} x {Description} @ {UnitPriceCents}c = {TotalCents}c";
+}

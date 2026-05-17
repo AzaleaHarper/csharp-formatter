@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Acme.Ordering.Application;
+
+/// <summary>
+/// Coordinates the lifecycle of a customer order: validation, pricing, stock
+/// reservation and persistence. This is an application-layer service — it owns
+/// no domain rules itself, it orchestrates the domain types and the ports below.
+/// </summary>
+public sealed class OrderService
+{
+    private readonly IOrderRepository _orderRepository;
+    private readonly IInventoryClient _inventoryClient;
+    private readonly IPricingEngine _pricingEngine;
+    private readonly INotificationGateway _notificationGateway;
+    private readonly TimeProvider _timeProvider;
+
+    public OrderService(
+        IInventoryClient inventoryClient,
+        INotificationGateway notificationGateway,
+        IOrderRepository orderRepository,
+        IPricingEngine pricingEngine,
+        TimeProvider timeProvider)
+    {
+        _inventoryClient = inventoryClient;
+        _notificationGateway = notificationGateway;
+        _orderRepository = orderRepository;
+        _pricingEngine = pricingEngine;
+        _timeProvider = timeProvider;
+    }
+
+    /// <summary>
+    /// Places a new order. Returns the persisted order on success, or a failure
+    /// result describing why the order could not be accepted.
+    /// </summary>
+    public async Task<OrderResult> PlaceOrderAsync(OrderRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var validation = ValidateRequest(request);
+        if (!validation.IsValid)
+        {
+            return OrderResult.Rejected(validation.Errors);
+        }
+
+        var availability = await CheckAvailabilityAsync(request.Lines, cancellationToken);
+        if (availability.HasShortfall)
+        {
+            return OrderResult.Rejected(availability.DescribeShortfall());
+        }
+
+        var pricedLines = PriceLines(request.Lines).ToList();
+        var order = new Order(
+            customerId: request.CustomerId,
+            lines: pricedLines,
+            placedAt: _timeProvider.GetUtcNow());
+
+        await ReserveStockAsync(order, cancellationToken);
+        await _orderRepository.SaveAsync(order, cancellationToken);
+        await _notificationGateway.NotifyOrderPlacedAsync(order, cancellationToken);
+
+        return OrderResult.Accepted(order);
+    }
+
+    /// <summary>
+    /// Cancels an existing order if it is still in a cancellable state and
+    /// releases any stock that was reserved for it.
+    /// </summary>
+    public async Task<OrderResult> CancelOrderAsync(Guid orderId, CancellationToken cancellationToken)
+    {
+        var order = await _orderRepository.FindAsync(orderId, cancellationToken);
+        if (order is null)
+        {
+            return OrderResult.NotFound(orderId);
+        }
+
+        if (!order.CanCancel)
+        {
+            return OrderResult.Rejected($"Order {orderId} is {order.Status} and cannot be cancelled.");
+        }
+
+        order.Cancel(_timeProvider.GetUtcNow());
+        await ReleaseStockAsync(order, cancellationToken);
+        await _orderRepository.SaveAsync(order, cancellationToken);
+
+        return OrderResult.Accepted(order);
+    }
+
+    /// <summary>
+    /// Returns a lightweight summary projection of every order for a customer,
+    /// most-recent first. Used by the customer-facing order history page.
+    /// </summary>
+    public async Task<IReadOnlyList<OrderSummary>> GetHistoryAsync(Guid customerId, CancellationToken cancellationToken)
+    {
+        var orders = await _orderRepository.ListByCustomerAsync(customerId, cancellationToken);
+
+        return orders
+            .OrderByDescending(order => order.PlacedAt)
+            .Select(order => new OrderSummary(
+                Id: order.Id,
+                LineCount: order.Lines.Count,
+                PlacedAt: order.PlacedAt,
+                Status: order.Status,
+                TotalCents: order.TotalCents))
+            .ToList();
+    }
+
+    private static ValidationResult ValidateRequest(OrderRequest request)
+    {
+        var errors = new List<string>();
+
+        if (request.CustomerId == Guid.Empty)
+        {
+            errors.Add("A customer id is required.");
+        }
+
+        if (request.Lines.Count == 0)
+        {
+            errors.Add("An order must contain at least one line.");
+        }
+
+        foreach (var line in request.Lines.Where(line => line.Quantity <= 0))
+        {
+            errors.Add($"Line '{line.Sku}' has a non-positive quantity.");
+        }
+
+        return errors.Count == 0
+            ? ValidationResult.Valid()
+            : ValidationResult.Invalid(errors);
+    }
+
+    private async Task<AvailabilityReport> CheckAvailabilityAsync(
+        IReadOnlyList<OrderLineRequest> lines,
+        CancellationToken cancellationToken)
+    {
+        var shortfalls = new List<StockShortfall>();
+
+        foreach (var line in lines)
+        {
+            var onHand = await _inventoryClient.GetAvailableQuantityAsync(line.Sku, cancellationToken);
+            if (onHand < line.Quantity)
+            {
+                shortfalls.Add(new StockShortfall(line.Sku, line.Quantity, onHand));
+            }
+        }
+
+        return new AvailabilityReport(shortfalls);
+    }
+
+    private IEnumerable<PricedLine> PriceLines(IReadOnlyList<OrderLineRequest> lines)
+    {
+        foreach (var line in lines)
+        {
+            var unitPrice = _pricingEngine.GetUnitPriceCents(line.Sku);
+            yield return new PricedLine(line.Sku, line.Quantity, unitPrice);
+        }
+    }
+
+    private async Task ReserveStockAsync(Order order, CancellationToken cancellationToken)
+    {
+        foreach (var line in order.Lines)
+        {
+            await _inventoryClient.ReserveAsync(line.Sku, line.Quantity, order.Id, cancellationToken);
+        }
+    }
+
+    private async Task ReleaseStockAsync(Order order, CancellationToken cancellationToken)
+    {
+        foreach (var line in order.Lines)
+        {
+            await _inventoryClient.ReleaseAsync(line.Sku, order.Id, cancellationToken);
+        }
+    }
+
+    /// <summary>Outcome of validating an inbound <see cref="OrderRequest"/>.</summary>
+    private readonly struct ValidationResult
+    {
+        private ValidationResult(bool isValid, IReadOnlyList<string> errors)
+        {
+            IsValid = isValid;
+            Errors = errors;
+        }
+
+        public bool IsValid { get; }
+
+        public IReadOnlyList<string> Errors { get; }
+
+        public static ValidationResult Valid() => new(true, Array.Empty<string>());
+
+        public static ValidationResult Invalid(IReadOnlyList<string> errors) => new(false, errors);
+    }
+
+    /// <summary>Aggregated stock shortfalls discovered while checking availability.</summary>
+    private sealed class AvailabilityReport
+    {
+        private readonly IReadOnlyList<StockShortfall> _shortfalls;
+
+        public AvailabilityReport(IReadOnlyList<StockShortfall> shortfalls)
+            => _shortfalls = shortfalls;
+
+        public bool HasShortfall => _shortfalls.Count > 0;
+
+        public string DescribeShortfall()
+            => string.Join("; ", _shortfalls.Select(shortfall => shortfall.ToString()));
+    }
+}
