@@ -43,9 +43,9 @@ public sealed class KitchenSink<TValue, TError>
         _count = count;
     }
 
-    public event EventHandler? Updated;
-
     public Guid Id { get; init; }
+
+    public event EventHandler? Updated;
 
     public async Task<int> ComputeAsync(
         int x,

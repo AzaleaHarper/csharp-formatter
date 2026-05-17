@@ -60,6 +60,59 @@ public sealed class MemberReorderRewriterTests
     }
 
     [Fact]
+    public void Groups_In_Newspaper_Kind_Order()
+    {
+        // const < static field < instance field < ctor < property/indexer <
+        // event < method < nested type.
+        string source = """
+            class C
+            {
+                class Nested { }
+                public void M() { }
+                public event System.Action E;
+                public int P { get; set; }
+                public C() { }
+                private int _instance;
+                private static int _static;
+                private const int K = 1;
+            }
+            """;
+        string output = Rewrite(source);
+        int idxConst = output.IndexOf("const int K", StringComparison.Ordinal);
+        int idxStatic = output.IndexOf("_static", StringComparison.Ordinal);
+        int idxInstance = output.IndexOf("_instance", StringComparison.Ordinal);
+        int idxCtor = output.IndexOf("public C()", StringComparison.Ordinal);
+        int idxProp = output.IndexOf("int P", StringComparison.Ordinal);
+        int idxEvent = output.IndexOf("event System.Action E", StringComparison.Ordinal);
+        int idxMethod = output.IndexOf("void M()", StringComparison.Ordinal);
+        int idxNested = output.IndexOf("class Nested", StringComparison.Ordinal);
+        Assert.True(idxConst < idxStatic, "const before static field");
+        Assert.True(idxStatic < idxInstance, "static field before instance field");
+        Assert.True(idxInstance < idxCtor, "instance field before ctor");
+        Assert.True(idxCtor < idxProp, "ctor before property");
+        Assert.True(idxProp < idxEvent, "property before event");
+        Assert.True(idxEvent < idxMethod, "event before method");
+        Assert.True(idxMethod < idxNested, "method before nested type");
+    }
+
+    [Fact]
+    public void Groups_All_Static_Fields_Together_Not_Just_Static_Readonly()
+    {
+        // A plain (non-readonly) static field belongs to the static-field group,
+        // ahead of every instance field.
+        string source = """
+            class C
+            {
+                private int _instance;
+                private static int _mutableStatic;
+            }
+            """;
+        string output = Rewrite(source);
+        Assert.True(output.IndexOf("_mutableStatic", StringComparison.Ordinal)
+                  < output.IndexOf("_instance", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Skips_Type_With_Cross_Referencing_Initializer()
     {
         // _b's initializer references sibling _a; reordering would change which
