@@ -52,13 +52,14 @@ public class ObjectCreationVisitorTests
     [Fact]
     public void Object_Creation_With_Initializer_Chops_Brace_Block()
     {
-        // Acceptance shape: `new Point` on its own line, `{` indented +1 from
-        // caller, members at +1 from the brace. The trailing comma after the
-        // last element is a Plan 3 rewrite; Plan 2 preserves authored form.
+        // Acceptance shape: `new Point` on its own line, `{` aligned with the
+        // caller (Allman braces), members at +1 from the brace. The trailing
+        // comma after the last element is a Plan 3 rewrite; Plan 2 preserves
+        // authored form.
         var creationExpressionSyntax =
             (ObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression("new Point { X = 1, Y = 2 }");
         Assert.Equal(
-            "new Point\n    {\n        X = 1,\n        Y = 2\n    }",
+            "new Point\n{\n    X = 1,\n    Y = 2\n}",
             _renderer.Render(ObjectCreationVisitor.Build(creationExpressionSyntax)));
     }
 
@@ -68,7 +69,7 @@ public class ObjectCreationVisitorTests
         var creationExpressionSyntax =
             (ObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression("new Foo(1) { X = 2 }");
         Assert.Equal(
-            "new Foo(\n    1)\n    {\n        X = 2\n    }",
+            "new Foo(\n    1)\n{\n    X = 2\n}",
             _renderer.Render(ObjectCreationVisitor.Build(creationExpressionSyntax)));
     }
 }

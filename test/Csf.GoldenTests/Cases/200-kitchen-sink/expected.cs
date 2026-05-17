@@ -58,11 +58,11 @@ public sealed class KitchenSink<TValue, TError>
         }
         var sum = x + y;
         var labels = new[]
-{
-    "a",
-    "b",
-    "c",
-};
+        {
+            "a",
+            "b",
+            "c",
+        };
         var span = labels[1..^1];
         var range = 0..sum;
         var checkedValue = checked(x + y);
