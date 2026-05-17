@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using Csf.Cli;
 using Xunit;
@@ -92,35 +93,42 @@ public class CorpusTests
     {
         var runner = new FormatRunner();
         var passed = 0;
-        var failed = new List<CorpusFailure>();
-        foreach (var path in files)
-        {
-            var tempPath = Path.Combine(Path.GetTempPath(), $"csf-corpus-{Guid.NewGuid():N}.cs");
-            try
+        // Written from multiple threads — the formatter is thread-safe (the shared
+        // base compilation in SemanticModelProvider is immutable), so the corpus
+        // run mirrors the CLI's parallel formatting loop in Csf.Cli/Program.cs.
+        var failed = new ConcurrentBag<CorpusFailure>();
+        await Parallel.ForEachAsync(
+            files,
+            new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+            async (path, ct) =>
             {
-                File.Copy(path, tempPath, overwrite: true);
-                var result = await runner.FormatAsync(tempPath, checkOnly: false);
-                if (result.Status == FormatStatus.Errored)
+                var tempPath = Path.Combine(Path.GetTempPath(), $"csf-corpus-{Guid.NewGuid():N}.cs");
+                try
                 {
-                    failed.Add(new CorpusFailure(path, result.ErrorMessage ?? "unknown"));
-                    continue;
+                    File.Copy(path, tempPath, overwrite: true);
+                    var result = await runner.FormatAsync(
+                        tempPath, checkOnly: false, cancellationToken: ct);
+                    if (result.Status == FormatStatus.Errored)
+                    {
+                        failed.Add(new CorpusFailure(path, result.ErrorMessage ?? "unknown"));
+                        return;
+                    }
+                    Interlocked.Increment(ref passed);
                 }
-                passed++;
-            }
-            catch (Exception ex)
-            {
-                failed.Add(new CorpusFailure(path, $"exception: {ex.GetType().Name}: {ex.Message}"));
-            }
-            finally
-            {
-                if (File.Exists(tempPath))
+                catch (Exception ex)
                 {
-                    File.Delete(tempPath);
+                    failed.Add(new CorpusFailure(path, $"exception: {ex.GetType().Name}: {ex.Message}"));
                 }
-            }
-        }
+                finally
+                {
+                    if (File.Exists(tempPath))
+                    {
+                        File.Delete(tempPath);
+                    }
+                }
+            });
 
-        return new CorpusResult(passed, failed);
+        return new CorpusResult(passed, [.. failed]);
     }
 
     private static bool IsOptedIn()

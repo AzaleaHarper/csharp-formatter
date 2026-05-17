@@ -16,10 +16,13 @@ public static class SemanticModelProvider
     /// process instead of once per request — the dominant per-file cost.
     /// </summary>
     /// <remarks>
-    /// The formatter processes files sequentially (single-threaded — see the corpus
-    /// runner and the rewriter pipeline), so mutating this shared instance without a
-    /// lock is safe. If concurrent formatting is ever introduced, this swap must be
-    /// guarded or made per-thread.
+    /// Safe to use from multiple threads without a lock: <see cref="CSharpCompilation"/>
+    /// is immutable, so <see cref="ForSingleTree"/>'s
+    /// <c>RemoveAllSyntaxTrees().AddSyntaxTrees(tree)</c> returns a fresh derived
+    /// compilation snapshot per call rather than mutating this shared instance. The
+    /// <see cref="Lazy{T}"/> itself is initialised once and never reassigned, so
+    /// concurrent callers (e.g. the CLI's parallel formatting loop) share the base
+    /// compilation with no data race.
     /// </remarks>
     private static readonly Lazy<CSharpCompilation> SharedCompilation =
         new(FileSetCompilation.CreateEmpty);
