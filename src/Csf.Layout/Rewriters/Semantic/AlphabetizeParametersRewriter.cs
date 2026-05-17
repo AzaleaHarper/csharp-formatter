@@ -31,11 +31,12 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// the <em>same</em> permutation derived from the root to every member:
 /// </para>
 /// <list type="bullet">
-/// <item>for an interface member, or any method that implements one, the root is
-/// the interface member;</item>
-/// <item>for a <c>virtual</c>/<c>abstract</c> method or any <c>override</c> of it,
-/// the root is the topmost member of the <see cref="IMethodSymbol.OverriddenMethod"/>
-/// chain;</item>
+/// <item>for an interface member, or any method that implements one (directly, or
+/// transitively through a <c>virtual</c>/<c>override</c> chain), the root is the
+/// interface member;</item>
+/// <item>for a <c>virtual</c>/<c>abstract</c> method that implements no interface
+/// member, or any <c>override</c> of it, the root is the topmost member of the
+/// <see cref="IMethodSymbol.OverriddenMethod"/> chain;</item>
 /// <item>for a <c>partial</c> method, either part is the root (both parts have the
 /// same parameter names, so the permutation is identical whichever is chosen);</item>
 /// <item>a standalone method — not an override, not virtual/abstract, not an
@@ -137,13 +138,38 @@ public sealed class AlphabetizeParametersRewriter : CSharpSyntaxRewriter
     /// Walks up to the <em>family root</em> of <paramref name="methodSymbol"/> — the
     /// canonical member whose parameter order the whole signature family follows.
     /// </summary>
+    /// <remarks>
+    /// A single pass is not enough. A <c>virtual</c> method can <em>both</em> implement
+    /// an interface member <em>and</em> be overridden in a derived class. For such an
+    /// <c>override</c>, <see cref="InterfaceMemberOf"/> finds nothing — Roslyn's
+    /// <see cref="ITypeSymbol.FindImplementationForInterfaceMember"/> resolves the
+    /// interface to the original <c>virtual</c> declaration, never to an override —
+    /// while <see cref="TopmostOverridden"/> only reaches the <c>virtual</c> base and
+    /// never crosses into the interface. The override would root on the virtual base
+    /// while the base roots on the interface member: divergent roots, divergent
+    /// permutations, uncompilable code (CS0115).
+    /// <para>
+    /// The fix is to apply both lifts — <see cref="TopmostOverridden"/> and
+    /// <see cref="InterfaceMemberOf"/> — repeatedly until the result stops changing.
+    /// Each lift only ever moves toward the same true root, so the iteration count is
+    /// bounded by the family's chain depth; it is additionally capped by tracking
+    /// visited symbols to rule out any infinite loop.
+    /// </para>
+    /// </remarks>
     private static IMethodSymbol FamilyRootOf(IMethodSymbol methodSymbol)
     {
-        IMethodSymbol interfaceMember = InterfaceMemberOf(methodSymbol);
-        // An interface member can itself be overridden by a derived interface; an
-        // override chain can also exist below it. Walk the override chain from the
-        // interface member (or, when there is none, from the method itself) to the top.
-        return TopmostOverridden(interfaceMember);
+        var visited = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
+        IMethodSymbol root = methodSymbol;
+        while (visited.Add(root))
+        {
+            IMethodSymbol lifted = InterfaceMemberOf(TopmostOverridden(root));
+            if (SymbolEqualityComparer.Default.Equals(lifted, root))
+            {
+                return root;
+            }
+            root = lifted;
+        }
+        return root;
     }
 
     // Sort group, in declaration order: this-extension (0), normal (1),

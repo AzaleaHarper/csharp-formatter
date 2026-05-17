@@ -90,6 +90,36 @@ public sealed class AlphabetizeParametersRewriterTests
     }
 
     [Fact]
+    public void Virtual_Interface_Implementation_And_Its_Override_All_Track_Interface_Member()
+    {
+        // B.Bar is virtual AND implicitly implements IFoo.Bar; D.Bar overrides B.Bar.
+        // The override resolves to the interface member only via a fixpoint: walking
+        // the override chain to B.Bar and then crossing into IFoo.Bar. A single pass
+        // roots the override on the virtual base (FindImplementationForInterfaceMember
+        // returns the original virtual declaration, never an override) — diverging
+        // from the rest of the family and producing CS0115.
+        //
+        // The interface member's parameters are ALREADY alphabetical (a, z) — its
+        // permutation is the identity. The virtual base's parameters are reversed
+        // (z, a) — its permutation is a swap. A single-pass root computation roots
+        // the override on the virtual base (the swap) while the base itself roots
+        // on the interface member (the identity), so the override diverges and the
+        // result fails to compile (CS0115). Only a fixpoint makes every member root
+        // on IFoo.Bar and take the identity permutation.
+        const string source = """
+            interface IFoo { void Bar(int a, int z); }
+            class B : IFoo { public virtual void Bar(int z, int a) { } }
+            class D : B { public override void Bar(int z, int a) { } }
+            """;
+        string output = Rewrite(source);
+        // Root IFoo.Bar is already sorted -> identity permutation -> nobody moves.
+        Assert.Matches(@"void Bar\(int a,\s*int z\);", output);
+        Assert.Matches(@"virtual void Bar\(int z,\s*int a\)", output);
+        Assert.Matches(@"override void Bar\(int z,\s*int a\)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
     public void Partial_Method_Parts_Get_Same_Permutation()
     {
         const string source = """
