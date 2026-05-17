@@ -32,7 +32,6 @@ public sealed class RewriterPipeline
         new ModifierOrderRewriter(),
         new AlphabetizeUsingsRewriter(),
         new AlphabetizeCallSiteRewriter(),
-        new AlphabetizeNonPublicParamsRewriter(),
         new AlphabetizeSwitchCasesRewriter(),
         new MemberReorderRewriter(),
         new LocalFunctionPlacementRewriter(),
