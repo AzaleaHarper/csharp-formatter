@@ -81,12 +81,16 @@ internal static class InvocationVisitor
 
     private static DocConcat BuildChainSegment(ChainSegment chainSegment)
         // The renderer reapplies the surrounding indent on the hard line; the
-        // ChainDotIndent spaces stack on top of that as literal text.
+        // ChainDotIndent spaces stack on top of that as literal text. A segment with
+        // no argument list (a bare `.Name` part of a split qualified type name —
+        // Plan 4 Task 24f gap 4) renders just the dotted name.
         => new DocConcat(
             [
                 new DocLine(LineMode.Hard),
                 new DocText($"{ChainDotIndentText}{chainSegment.OperatorText}{chainSegment.NameText}"),
-                ArgumentListVisitor.Build(chainSegment.ArgumentList),
+                chainSegment.ArgumentList is null
+                    ? DocEmpty.Instance
+                    : ArgumentListVisitor.Build(chainSegment.ArgumentList),
             ]);
 
     private static DocConcat BuildSimple(InvocationExpressionSyntax invocation)
@@ -122,10 +126,16 @@ internal static class InvocationVisitor
 
     /// <summary>
     /// Walks the left-spine of <paramref name="invocation"/>, collecting chain
-    /// segments. Returns null when the invocation isn't part of a chain (only
-    /// one call); otherwise returns the receiver + ordered segment list.
-    /// A chain segment is a <c>.Name(...)</c> tail; the receiver is everything
-    /// to the LEFT of the leftmost dot in the chain.
+    /// segments. Returns null when the invocation isn't part of a chain (fewer than
+    /// 2 links); otherwise returns the receiver + ordered segment list. A chain
+    /// segment is a <c>.Name(...)</c> tail; the receiver is everything to the LEFT
+    /// of the leftmost dot in the chain.
+    /// <para>
+    /// Plan 4 Task 24f gap 4: when the chain's innermost receiver is an object
+    /// creation with a qualified type name (<c>new Text.StringBuilder()</c>), each
+    /// dot inside that qualified name counts as a chain link too — the chain becomes
+    /// <c>new Text</c> / <c>.StringBuilder()</c> / <c>.ToString()</c>.
+    /// </para>
     /// </summary>
     private static ChainLayout? TryFlattenChain(InvocationExpressionSyntax invocation)
     {
@@ -138,18 +148,56 @@ internal static class InvocationVisitor
             current = inner;
         }
 
+        // The innermost receiver may itself be `new Qualified.Type(args)`, whose
+        // qualified-name dots count as chain links too (Plan 4 Task 24f gap 4).
+        var receiver = SplitQualifiedObjectCreation(current, segments)
+            ?? new Lazy<Doc>(() => ExpressionVisitor.Build(current));
         if (segments.Count < 2)
         {
             return null;
         }
         segments.Reverse();
-        return new ChainLayout(ExpressionVisitor.Build(current), segments);
+        return new ChainLayout(receiver.Value, segments);
+    }
+
+    /// <summary>
+    /// When <paramref name="current"/> is <c>new Qualified.Type(args)</c>, splits the
+    /// qualified type name's dots into extra chain segments (appended to
+    /// <paramref name="segments"/>) and returns a lazy bare <c>new &lt;leftmost&gt;</c>
+    /// receiver. Returns null when <paramref name="current"/> is not a qualified-type
+    /// object creation, so the caller builds the receiver itself — and never recurses
+    /// back through <see cref="ExpressionVisitor"/> until after the chain-length check.
+    /// </summary>
+    private static Lazy<Doc>? SplitQualifiedObjectCreation(ExpressionSyntax current, List<ChainSegment> segments)
+    {
+        if (current is not ObjectCreationExpressionSyntax { Type: QualifiedNameSyntax qualifiedName } creation)
+        {
+            return null;
+        }
+        // The rightmost name component carries the object-creation's argument list;
+        // each intermediate component is a bare `.Name` segment; the leftmost stays
+        // with the `new` keyword as the receiver.
+        segments.Add(new ChainSegment(
+            ArgumentList: creation.ArgumentList,
+            NameText: qualifiedName.Right.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
+            OperatorText: qualifiedName.DotToken.Text));
+        var leftName = qualifiedName.Left;
+        while (leftName is QualifiedNameSyntax innerQualified)
+        {
+            segments.Add(new ChainSegment(
+                ArgumentList: null,
+                NameText: innerQualified.Right.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim(),
+                OperatorText: innerQualified.DotToken.Text));
+            leftName = innerQualified.Left;
+        }
+        var receiverText = $"new {leftName.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()}";
+        return new Lazy<Doc>(() => new DocText(receiverText));
     }
 
     private readonly record struct ChainLayout(Doc Receiver, IReadOnlyList<ChainSegment> Segments);
 
     private readonly record struct ChainSegment(
-        ArgumentListSyntax ArgumentList,
+        ArgumentListSyntax? ArgumentList,
         string NameText,
         string OperatorText);
 }

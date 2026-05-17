@@ -152,9 +152,10 @@ public sealed class EqualsNewlineTests
             }
             """;
         string formatted = Format(source);
+        // Plan 4 Task 24f gap 1: the binary's first operand stays on the `=` line.
         Assert.Contains("        _count\n", formatted);
-        Assert.Contains("            =\n", formatted);
-        Assert.Contains("+ b;", formatted);
+        Assert.Contains("            = a\n", formatted);
+        Assert.Contains("            + b;", formatted);
     }
 
     [Fact]

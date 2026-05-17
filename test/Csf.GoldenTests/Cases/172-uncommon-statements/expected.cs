@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 internal class UncommonStatements
 {
@@ -32,13 +32,16 @@ internal class UncommonStatements
     {
         var attempts
             = 0;
+
     Retry:
+
         attempts++;
 
         if (!(attempts < 3))
         {
             return;
         }
+
         goto Retry;
     }
 
@@ -48,9 +51,8 @@ internal class UncommonStatements
     {
         checked
         {
-            return
-                a
-              + b;
+            return a
+                 + b;
         }
     }
 
@@ -60,9 +62,8 @@ internal class UncommonStatements
     {
         unchecked
         {
-            return
-                a
-              + b;
+            return a
+                 + b;
         }
     }
 }

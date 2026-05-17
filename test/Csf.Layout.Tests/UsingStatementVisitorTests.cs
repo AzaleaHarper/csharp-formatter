@@ -71,9 +71,11 @@ public class UsingStatementVisitorTests
         // on the declaration — handled by LocalDeclarationVisitor, not this visitor.
         // Smoke-test that the declaration form still renders cleanly so we know the
         // existing arm covers it (no duplicate visitor needed).
+        // Plan 4 Task 24f gap 2: the multi-line `using var` declaration earns a
+        // trailing blank line before the next statement.
         var source = "public class C { public void M() { using var s = GetStream(); Use(s); } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        using var s\n            = GetStream();\n        Use(\n            s);\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        using var s\n            = GetStream();\n\n        Use(\n            s);\n    }\n}\n",
             Render(source));
     }
 

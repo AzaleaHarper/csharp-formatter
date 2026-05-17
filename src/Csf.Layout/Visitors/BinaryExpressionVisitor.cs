@@ -47,6 +47,41 @@ internal static class BinaryExpressionVisitor
     }
 
     /// <summary>
+    /// Body-level form (Plan 4 Task 24f gap 1): the binary is the right-hand side of an
+    /// <c>=&gt;</c> / <c>=</c> / <c>return</c>. The FIRST operand renders inline — the
+    /// caller emits its keyword text (<c>"return "</c> / <c>"=&gt; "</c> / <c>"= "</c>)
+    /// and then this Doc, so the keyword and first operand share a line — and only the
+    /// 2nd-and-later operators wrap below. Continuation operators sit two columns left
+    /// of the operand text, which is aligned with the first operand: the keyword line
+    /// and the continuation lines share an indent, so the operator is indented by
+    /// <paramref name="keywordTextLength"/> minus two.
+    /// </summary>
+    public static Doc BuildBodyLevelInline(BinaryExpressionSyntax binary, int keywordTextLength)
+    {
+        var operands = FlattenSameOperator(binary);
+        var continuationIndent = new string(' ', Math.Max(0, keywordTextLength - 2));
+        var docList = new List<Doc>(operands.Count * 2)
+        {
+            operands[0].Doc,
+            operands[0].TrailingComment,
+        };
+        for (var index = 1; index < operands.Count; index++)
+        {
+            docList.Add(BuildBodyLevelOperatorLine(operands[index], continuationIndent));
+        }
+        return new DocConcat(docList);
+    }
+
+    private static DocConcat BuildBodyLevelOperatorLine(Operand operand, string continuationIndent)
+        => new DocConcat(
+            [
+                new DocLine(LineMode.Hard),
+                new DocText($"{continuationIndent}{operand.OperatorText} "),
+                operand.Doc,
+                operand.TrailingComment,
+            ]);
+
+    /// <summary>
     /// Flat form: the whole binary expression on one line. Used inside an inline lambda
     /// body where wrapping is suppressed (rule 3).
     /// </summary>

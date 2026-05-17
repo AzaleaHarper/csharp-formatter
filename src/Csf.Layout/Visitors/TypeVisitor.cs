@@ -52,18 +52,60 @@ internal static class TypeVisitor
     private static bool AccessorListHasAnyAccessorWithContent(AccessorListSyntax? accessorList)
         => accessorList is not null && accessorList.Accessors.Any(AccessorHasContent);
 
-    private static void AppendMemberSeparator(List<Doc> docList, MemberDeclarationSyntax? previous)
+    private static void AppendMemberSeparator(
+        List<Doc> docList, MemberDeclarationSyntax? previous, MemberDeclarationSyntax current)
     {
         // Hard line BEFORE each member places it on its own line at the indent level
-        // set by the enclosing DocIndent. When the preceding member "has content" (per
-        // spec § 4.8), prepend a bare-newline blank line via LayoutConstants. Task 23
-        // owns the full normalizer that subsumes this partial implementation.
-        if (PrecedingMemberRequiresBlankLine(previous))
+        // set by the enclosing DocIndent. A blank line precedes the member per the
+        // grouping rule below (spec § 4.8 / Plan 4 Task 24f gap 2).
+        if (MemberBoundaryRequiresBlankLine(previous, current))
         {
             docList.Add(LayoutConstants.BlankLine());
         }
         docList.Add(new DocLine(LineMode.Hard));
     }
+
+    /// <summary>
+    /// True when a blank line separates two adjacent members. Plan 4 Task 24f gap 2:
+    /// a blank line falls between two members of different kinds, after any member
+    /// that has content, and before a function-shaped member (method / constructor /
+    /// destructor / operator). Consecutive bare members of the same kind — uninitialized
+    /// fields, bare events, bare auto-properties — stack with no blank between them.
+    /// </summary>
+    private static bool MemberBoundaryRequiresBlankLine(
+        MemberDeclarationSyntax? previous, MemberDeclarationSyntax current)
+    {
+        if (previous is null)
+        {
+            return false;
+        }
+        return MemberKind(previous) != MemberKind(current)
+            || HasContent(previous)
+            || IsFunctionMember(current);
+    }
+
+    // A function member earns a surrounding blank only when it carries a body — even
+    // an empty `{ }`. A bodyless declaration (interface / abstract method) is a bare
+    // member and stacks with its same-kind siblings.
+    private static bool IsFunctionMember(MemberDeclarationSyntax member)
+        => member is BaseMethodDeclarationSyntax baseMethod
+            && (baseMethod.Body is not null || baseMethod.ExpressionBody is not null);
+
+    private static string MemberKind(MemberDeclarationSyntax member) => member switch
+    {
+        ConstructorDeclarationSyntax => "constructor",
+        ConversionOperatorDeclarationSyntax => "operator",
+        DelegateDeclarationSyntax => "delegate",
+        DestructorDeclarationSyntax => "destructor",
+        EnumDeclarationSyntax => "enum",
+        EventDeclarationSyntax or EventFieldDeclarationSyntax => "event",
+        // An indexer is a property-like member — it groups with properties.
+        IndexerDeclarationSyntax or PropertyDeclarationSyntax => "property",
+        MethodDeclarationSyntax => "method",
+        OperatorDeclarationSyntax => "operator",
+        TypeDeclarationSyntax => "type",
+        _ => "field",
+    };
 
     private static bool BaseMethodHasContent(BaseMethodDeclarationSyntax member)
         => member.Body is { Statements.Count: > 0 } || member.ExpressionBody is not null;
@@ -119,7 +161,7 @@ internal static class TypeVisitor
         MemberDeclarationSyntax? previous = null;
         foreach (var member in members)
         {
-            AppendMemberSeparator(docList, previous);
+            AppendMemberSeparator(docList, previous, member);
             docList.Add(BuildMember(member));
             previous = member;
         }
@@ -216,9 +258,6 @@ internal static class TypeVisitor
         var record = (RecordDeclarationSyntax)type;
         return $"{record.Keyword.ValueText} {record.ClassOrStructKeyword.ValueText}";
     }
-
-    private static bool PrecedingMemberRequiresBlankLine(MemberDeclarationSyntax? previous)
-        => previous is not null && HasContent(previous);
 
     private static bool PropertyHasContent(PropertyDeclarationSyntax property)
         => property.Initializer is not null

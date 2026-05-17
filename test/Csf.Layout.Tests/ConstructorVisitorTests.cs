@@ -35,23 +35,25 @@ public class ConstructorVisitorTests
     public void Ctor_With_Base_Initializer_Renders_On_Own_Indented_Line()
     {
         // Spec § 4.5: `: base(x)` on its own line at +1 indent below the constructor
-        // header. Param list also chops per § 4.3. Spec § 4.6 (Task 20): the class
-        // inheritance list chops to its own line at +4 — even for a single base type.
+        // header. Param list also chops per § 4.3. Plan 4 Task 24f gap 3: the
+        // initializer argument list chops one argument per line like any other.
         var source = "public class Foo : Bar { public Foo(int x) : base(x) { } }";
         Assert.Equal(
-            "public class Foo\n    : Bar\n{\n    public Foo(\n        int x)\n        : base(x) { }\n}\n",
+            "public class Foo\n    : Bar\n{\n    public Foo(\n        int x)\n        : base(\n            x) { }\n}\n",
             Render(source));
     }
 
     [Fact]
     public void Ctor_With_This_Initializer_Renders_On_Own_Indented_Line()
     {
-        // `: this(...)` follows the same § 4.5 rule as `: base(...)`.
-        // MemberReorderRewriter (Plan 3 Task 12) orders constructors by ascending
-        // arity, so the parameterless constructor renders first.
+        // `: this(...)` follows the same § 4.5 rule as `: base(...)`. An empty
+        // initializer argument list stays inline. MemberReorderRewriter (Plan 3
+        // Task 12) orders constructors by ascending arity, so the parameterless
+        // constructor renders first. Plan 4 Task 24f gap 2: a blank line separates
+        // the two constructors.
         var source = "public class Foo { public Foo(int x) : this() { } public Foo() { } }";
         Assert.Equal(
-            "public class Foo\n{\n    public Foo() { }\n    public Foo(\n        int x)\n        : this() { }\n}\n",
+            "public class Foo\n{\n    public Foo() { }\n\n    public Foo(\n        int x)\n        : this() { }\n}\n",
             Render(source));
     }
 
@@ -71,9 +73,10 @@ public class ConstructorVisitorTests
     {
         // Spec § 4.6 eventually rewrites `=> expr;` to a block body (Plan 3 scope).
         // Until then, Plan 2 preserves the author's expression-body form verbatim.
+        // Plan 4 Task 24f gap 2: a blank line separates the field from the ctor.
         var source = "public class Foo { private int _x; public Foo(int x) => _x = x; }";
         Assert.Equal(
-            "public class Foo\n{\n    private int _x;\n    public Foo(\n        int x)\n        => _x = x;\n}\n",
+            "public class Foo\n{\n    private int _x;\n\n    public Foo(\n        int x)\n        => _x = x;\n}\n",
             Render(source));
     }
 

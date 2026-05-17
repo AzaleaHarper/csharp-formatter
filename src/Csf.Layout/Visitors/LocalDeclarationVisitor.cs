@@ -65,12 +65,14 @@ internal static class LocalDeclarationVisitor
         {
             return null;
         }
-        // Plan 4 / Task 24c: a local declaration with an initializer ALWAYS wraps the
-        // `=` onto its own indented continuation line.
-        var equalsClause = EqualsClauseDoc.BuildWrapped(
+        // Plan 4 / Task 24c: a local declaration with an initializer wraps the `=`
+        // onto its own indented continuation line — EXCEPT a lambda initializer
+        // (Plan 4 Task 24f gap 5), which keeps `name = params =>` on one line and
+        // lets the lambda's own layout wrap any chain body below.
+        var equalsClause = EqualsClauseDoc.BuildClause(
             new DocText(HeaderText(local, declarator)),
             "=",
-            ExpressionVisitor.Build(declarator.Initializer.Value));
+            declarator.Initializer.Value);
         return new DocConcat(
             [
                 equalsClause,

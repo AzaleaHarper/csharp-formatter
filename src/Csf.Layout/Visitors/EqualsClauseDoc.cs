@@ -1,4 +1,5 @@
 using Csf.Domain;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
 
@@ -52,4 +53,31 @@ internal static class EqualsClauseDoc
                         value,
                     ])),
             ]);
+
+    /// <summary>
+    /// Broken form for an initialized declaration. Plan 4 Task 24f gap 1: a binary
+    /// right-hand side keeps its first operand on the <c>= </c> line and wraps only the
+    /// later operators below; every other expression renders below <c>= </c> as before.
+    /// </summary>
+    public static Doc BuildWrapped(Doc target, string operatorText, ExpressionSyntax value)
+        => BuildWrapped(
+            target,
+            operatorText,
+            ExpressionVisitor.BuildBodyLevelInline(value, operatorText.Length + 1));
+
+    /// <summary>
+    /// Builds the <c>= value</c> clause for an initialized declaration, choosing the
+    /// shape from the right-hand side. Plan 4 Task 24f gap 5: a lambda initializer
+    /// stays inline (<c>name = params =&gt; …</c> on one line, the lambda's own layout
+    /// wrapping any chain body); every other initializer wraps the <c>=</c> onto its
+    /// own continuation line.
+    /// </summary>
+    public static Doc BuildClause(Doc target, string operatorText, ExpressionSyntax value)
+    {
+        if (value is LambdaExpressionSyntax)
+        {
+            return BuildInline(target, operatorText, ExpressionVisitor.Build(value));
+        }
+        return BuildWrapped(target, operatorText, value);
+    }
 }

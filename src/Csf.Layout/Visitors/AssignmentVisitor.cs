@@ -40,15 +40,16 @@ internal static class AssignmentVisitor
     public static Doc BuildStatement(AssignmentExpressionSyntax assignment)
     {
         var target = ExpressionVisitor.Build(assignment.Left);
-        // BuildBodyLevel so a binary right-hand side renders in its wrapping form
-        // (Plan 4 Task 24b rule 1) — the wrapped binary is exactly the "multi-line
-        // RHS" that makes the `=` itself wrap.
-        var value = ExpressionVisitor.BuildBodyLevel(assignment.Right);
+        var operatorText = OperatorText(assignment);
+        // BuildBodyLevelInline so a binary right-hand side keeps its first operand on
+        // the `=` line (Plan 4 Task 24f gap 1) — the wrapped binary is still the
+        // "multi-line RHS" that makes the `=` itself wrap.
+        var value = ExpressionVisitor.BuildBodyLevelInline(assignment.Right, operatorText.Length + 1);
         if (DocShape.IsMultiLine(value))
         {
-            return EqualsClauseDoc.BuildWrapped(target, OperatorText(assignment), value);
+            return EqualsClauseDoc.BuildWrapped(target, operatorText, value);
         }
-        return EqualsClauseDoc.BuildInline(target, OperatorText(assignment), value);
+        return EqualsClauseDoc.BuildInline(target, operatorText, value);
     }
 
     private static string OperatorText(AssignmentExpressionSyntax assignment)
