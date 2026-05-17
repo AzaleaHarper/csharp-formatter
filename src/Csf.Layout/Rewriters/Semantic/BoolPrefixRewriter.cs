@@ -266,13 +266,32 @@ public sealed class BoolPrefixRewriter
     private void PlanRenames(
         CompilationUnitSyntax compilationUnit)
     {
-        // A single traversal dispatching by node kind — the three member kinds
-        // (property / parameterless method / field declarator) are collected in
-        // one walk rather than three full DescendantNodes passes over the tree.
-        foreach (SyntaxNode node in compilationUnit.DescendantNodes())
+        // A single tree traversal — the tree is materialized once, not walked
+        // three times. The three member kinds (property / parameterless method /
+        // field declarator) are then dispatched in kind order so the public-bool
+        // Warnings list keeps its original properties-then-methods-then-fields
+        // ordering (a diagnostic side-channel — output is unaffected either way).
+        var nodes
+            = compilationUnit
+                .DescendantNodes()
+                .ToList();
+
+        foreach (PropertyDeclarationSyntax property in nodes.OfType<PropertyDeclarationSyntax>())
         {
             ConsiderDeclarationNode(
-                node);
+                property);
+        }
+
+        foreach (MethodDeclarationSyntax method in nodes.OfType<MethodDeclarationSyntax>())
+        {
+            ConsiderDeclarationNode(
+                method);
+        }
+
+        foreach (FieldDeclarationSyntax field in nodes.OfType<FieldDeclarationSyntax>())
+        {
+            ConsiderDeclarationNode(
+                field);
         }
     }
 
