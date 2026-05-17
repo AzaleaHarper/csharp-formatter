@@ -42,15 +42,15 @@ public class InvocationVisitorTests
     }
 
     [Fact]
-    public void Two_Call_Chain_Chops_With_Outdented_Dots()
+    public void Two_Call_Chain_Chops_With_Dots_At_Flat_Plus_Four()
     {
         // Spec § 4.4: 2+ chained calls trigger chain-chop. The receiver sits on
         // its own line; each `.Method(...)` segment goes on a new line with the
-        // dot 3 literal spaces in (one less than +1 indent — "outdented").
+        // dot at a flat one-level (+4) indent — every column a multiple of 4.
         var invocationExpressionSyntax =
             (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("users.Where().ToList()");
         Assert.Equal(
-            "users\n   .Where()\n   .ToList()",
+            "users\n    .Where()\n    .ToList()",
             _renderer.Render(InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
@@ -60,7 +60,7 @@ public class InvocationVisitorTests
         var invocationExpressionSyntax =
             (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("source.A().B().C()");
         Assert.Equal(
-            "source\n   .A()\n   .B()\n   .C()",
+            "source\n    .A()\n    .B()\n    .C()",
             _renderer.Render(InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
@@ -70,11 +70,11 @@ public class InvocationVisitorTests
         // Each segment's argument list chops via ArgumentListVisitor — the
         // chain-chop layer just stacks the segments. Plan 4 Task 24i: a wrapped
         // argument sits a full +1 indent (4 spaces) past its segment's `.Method(`.
-        // The dot is 3 spaces in, so the argument lands at column 7.
+        // The dot is 4 spaces in, so the argument lands at column 8.
         var invocationExpressionSyntax =
             (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("a.B(x).C(y)");
         Assert.Equal(
-            "a\n   .B(\n       x)\n   .C(\n       y)",
+            "a\n    .B(\n        x)\n    .C(\n        y)",
             _renderer.Render(InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 

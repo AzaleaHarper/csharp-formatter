@@ -7,13 +7,14 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for a type's inheritance list (<c>: A, B, C</c>). Spec § 4.6 — the
 /// list always chops onto its own line(s): the leading <c>:</c> sits at +4, the
-/// first base type follows after <c>: </c>, and each continuation base lines up
-/// visually with the first one at column +6 of the enclosing declaration.
+/// first base type follows after <c>: </c>, and each continuation base sits a flat
+/// one-level (+4) indent past the <c>:</c> line — column +8 of the enclosing
+/// declaration.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 20. The +6 continuation alignment is one column unit (+4) plus a
-/// literal 2-space lead, since the renderer's indent multiplier is 4 — there is no
-/// half-step. Base type bodies render via <see cref="Microsoft.CodeAnalysis.SyntaxNodeExtensions.NormalizeWhitespace"/>
+/// Plan 2 / Task 20. The continuation indent is two whole column units (+8) — every
+/// indentation column is a multiple of 4, no half-step. Base type bodies render via
+/// <see cref="Microsoft.CodeAnalysis.SyntaxNodeExtensions.NormalizeWhitespace"/>
 /// since most identifiers/generics fit inline; Task 20's deferred type-reference
 /// helper handles the cases where a base spans multiple lines.
 /// </remarks>
@@ -31,20 +32,25 @@ internal static class BaseListVisitor
 
     private static DocConcat Body(BaseListSyntax baseList)
     {
+        // The `: First` part sits on the line opened by the leading hard break;
+        // every continuation base hard-breaks at a flat one-level (+4) indent past
+        // it, so each base type's column is a whole multiple of 4.
         var types = baseList.Types;
-        var items = new List<Doc>(types.Count * 3);
-        items.Add(new DocLine(LineMode.Hard));
-        items.Add(new DocText(": "));
-        items.Add(new DocText(TypeText(types[0])));
+        var continuationItems = new List<Doc>((types.Count - 1) * 4);
         for (var typeIndex = 1; typeIndex < types.Count; typeIndex++)
         {
-            items.Add(new DocText(","));
-            items.Add(new DocLine(LineMode.Hard));
-            items.Add(new DocText("  "));
-            items.Add(new DocText(TypeText(types[typeIndex])));
+            continuationItems.Add(new DocText(","));
+            continuationItems.Add(new DocLine(LineMode.Hard));
+            continuationItems.Add(new DocText(TypeText(types[typeIndex])));
         }
 
-        return new DocConcat(items);
+        return new DocConcat(
+            [
+                new DocLine(LineMode.Hard),
+                new DocText(": "),
+                new DocText(TypeText(types[0])),
+                new DocIndent(1, new DocConcat(continuationItems)),
+            ]);
     }
 
     private static string TypeText(BaseTypeSyntax baseType)

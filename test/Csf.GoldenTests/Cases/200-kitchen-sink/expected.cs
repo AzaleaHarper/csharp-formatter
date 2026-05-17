@@ -16,7 +16,7 @@ namespace Csf.Examples;
     "Y")]
 public sealed class KitchenSink<TValue, TError>
     : IDisposable,
-      IEquatable<KitchenSink<TValue, TError>>
+        IEquatable<KitchenSink<TValue, TError>>
     where TValue : notnull
     where TError : Exception
 {
@@ -142,7 +142,7 @@ public sealed class KitchenSink<TValue, TError>
         KitchenSink<TValue, TError>? other)
     {
         return other is not null
-             && _count == other._count;
+            && _count == other._count;
     }
 
     public override bool Equals(
