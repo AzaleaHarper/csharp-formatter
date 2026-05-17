@@ -18,9 +18,7 @@ public class Service
     public int Z { get; set; }
     private void Run()
     {
-        void Helper()
-        {
-        }
+        void Helper() { }
         Helper();
     }
 }

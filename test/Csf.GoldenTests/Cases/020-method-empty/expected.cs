@@ -1,6 +1,4 @@
 public class C
 {
-    public void M()
-    {
-    }
+    public void M() { }
 }

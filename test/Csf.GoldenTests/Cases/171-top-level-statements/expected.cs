@@ -13,7 +13,5 @@ return 0;
 
 internal class Greeter
 {
-    public void Greet()
-    {
-    }
+    public void Greet() { }
 }

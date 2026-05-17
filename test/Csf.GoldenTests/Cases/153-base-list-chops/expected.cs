@@ -3,7 +3,5 @@ public class Foo
       IEquatable<Foo>,
       IComparable<Foo>
 {
-    public void M()
-    {
-    }
+    public void M() { }
 }
