@@ -97,11 +97,11 @@ internal static class PatternVisitor
         PropertyPatternClauseSyntax propertyClause,
         VariableDesignationSyntax? designation)
     {
-        // Shape: `<header>\n    {\n        sub1,\n        sub2\n    }<designation>`.
-        // The brace block sits at +1 indent from the surrounding context and the
-        // sub-patterns at +2. The designation (`v` in `Type { X: 1 } v`) is
-        // glued to the close brace line — it's a simple identifier, not a
-        // layout-bearing form.
+        // Shape: `<header>\n{\n    sub1,\n    sub2\n}<designation>`. The brace
+        // block aligns with the surrounding context (Allman: `{` and `}` at the
+        // pattern's own indent level) and the sub-patterns sit one level deeper.
+        // The designation (`v` in `Type { X: 1 } v`) is glued to the close brace
+        // line — it's a simple identifier, not a layout-bearing form.
         //
         // Trailing comma after the last sub-pattern follows the author's
         // choice (same precedent as InitializerVisitor / § 4.6 line 231): the
@@ -124,11 +124,7 @@ internal static class PatternVisitor
         var prefix = headerText.Length == 0
             ? (Doc)DocEmpty.Instance
             : new DocText(headerText);
-        return new DocConcat(
-            [
-                prefix,
-                new DocIndent(1, bracedBlock),
-            ]);
+        return new DocConcat([prefix, bracedBlock]);
     }
 
     private static Doc BuildSubpattern(SubpatternSyntax subpattern)

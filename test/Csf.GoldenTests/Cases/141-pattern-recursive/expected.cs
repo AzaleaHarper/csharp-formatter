@@ -4,10 +4,10 @@ public class C
         object request)
     {
         if (!(request is
-            {
-                X: 1,
-                Y: 2
-            }))
+        {
+            X: 1,
+            Y: 2
+        }))
         {
             return;
         }

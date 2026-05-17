@@ -16,12 +16,12 @@ namespace Csf.Layout.Visitors;
 /// is:
 /// <code>
 /// var p = new Point
-///     {
-///         X = 1,
-///         Y = 2
-///     };
+/// {
+///     X = 1,
+///     Y = 2
+/// };
 /// </code>
-/// where the <c>{</c> sits one indent below the surrounding statement and the
+/// where the <c>{</c> aligns with the enclosing statement (Allman braces) and the
 /// elements sit one indent below the <c>{</c>. Element expressions render via
 /// <see cref="ExpressionVisitor"/>, so nested invocations / nested initializers
 /// chop independently.
@@ -61,24 +61,19 @@ internal static class InitializerVisitor
 
     private static DocConcat BuildPopulated(InitializerExpressionSyntax initializer)
     {
-        // Shape: `\n    {\n        elem1,\n        elem2\n    }`. The whole
-        // brace block sits at +1 indent relative to the caller; elements at
-        // +1 inside that. The trailing comma after the last element is a
-        // Plan 3 rewrite (see remarks); Plan 2 preserves the author's choice
-        // by emitting `,` between elements but not after the last one.
+        // Shape: `\n{\n    elem1,\n    elem2\n}`. The brace block aligns with the
+        // enclosing statement (Allman: `{` and `}` at the statement's own indent
+        // level); elements sit at +1 inside the braces. The trailing comma after
+        // the last element is a Plan 3 rewrite (see remarks); Plan 2 preserves the
+        // author's choice by emitting `,` between elements but not after the last one.
         var hasTrailingComma = initializer.Expressions.HasTrailingComma();
         return new DocConcat(
             [
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        [
-                            new DocLine(LineMode.Hard),
-                            new DocText("{"),
-                            new DocIndent(1, BuildElementList(initializer.Expressions, hasTrailingComma)),
-                            new DocLine(LineMode.Hard),
-                            new DocText("}"),
-                        ])),
+                new DocLine(LineMode.Hard),
+                new DocText("{"),
+                new DocIndent(1, BuildElementList(initializer.Expressions, hasTrailingComma)),
+                new DocLine(LineMode.Hard),
+                new DocText("}"),
             ]);
     }
 

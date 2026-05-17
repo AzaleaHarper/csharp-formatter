@@ -38,6 +38,7 @@ public sealed class RewriterPipeline
         new BareUsingBraceRewriter(),
         new CaseBodyBraceRewriter(),
         new CanonicalTodoRewriter(),
+        new EmptyObjectInitializerRewriter(),
         new TrailingCommaRewriter(),
     ]);
 
