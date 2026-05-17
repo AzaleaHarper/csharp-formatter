@@ -7,39 +7,56 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="LambdaVisitor"/>. Spec § 4.10 — <c>=&gt;</c> at line END,
-/// body wraps to next line at +1 indent (expression-bodied) or to an Allman brace
-/// pair at the same indent (block-bodied). Plan 2 / Task 17.
+/// Tests for <see cref="LambdaVisitor"/>. Plan 4 / Task 24b rule 3 — a lambda whose
+/// body contains no member-access / invocation chain renders FULLY inline, even when
+/// the body holds a binary operator (rule 1's wrapping is suppressed inside an inline
+/// lambda body). A chain body, a switch-expression body, or a block body makes the
+/// lambda wrap (<c>=&gt;</c> at line end, body on the next line / Allman brace pair).
 /// </summary>
 public class LambdaVisitorTests
 {
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Simple_Expression_Bodied_Lambda_Wraps_After_Arrow()
+    public void Single_Access_Body_Stays_Inline()
     {
-        // `x => x.IsActive` — header line ends with ` =>`, body indented +1.
+        // `x => x.IsActive` — a single member access is not a chain, so the whole
+        // lambda renders on one line.
         var lambdaExpressionSyntax = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression("x => x.IsActive");
         Assert.Equal(
-            "x =>\n    x.IsActive",
+            "x => x.IsActive",
             _renderer.Render(LambdaVisitor.Build(lambdaExpressionSyntax)));
     }
 
     [Fact]
-    public void Parenthesized_Multi_Param_Lambda_Wraps_After_Arrow()
+    public void Binary_Body_Stays_Inline_Rule_1_Suppressed()
     {
+        // `(x, y) => x + y` — the body has a binary operator but no chain, so rule 1's
+        // wrapping is suppressed and the lambda renders inline.
         var lambdaExpressionSyntax = (ParenthesizedLambdaExpressionSyntax)SyntaxFactory.ParseExpression("(x, y) => x + y");
         Assert.Equal(
-            "(x, y) =>\n    x + y",
+            "(x, y) => x + y",
             _renderer.Render(LambdaVisitor.Build(lambdaExpressionSyntax)));
     }
 
     [Fact]
-    public void Async_Lambda_Preserves_Modifier()
+    public void Async_Lambda_Preserves_Modifier_And_Stays_Inline()
     {
         var lambdaExpressionSyntax = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression("async x => x");
         Assert.Equal(
-            "async x =>\n    x",
+            "async x => x",
+            _renderer.Render(LambdaVisitor.Build(lambdaExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Chain_Body_Wraps_After_Arrow()
+    {
+        // `x => x.First().Last()` — the body is a 2-call chain, so the lambda wraps:
+        // `=>` at line end, the chain on the next line.
+        var lambdaExpressionSyntax =
+            (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression("x => x.First().Last()");
+        Assert.Equal(
+            "x =>\n    x\n       .First()\n       .Last()",
             _renderer.Render(LambdaVisitor.Build(lambdaExpressionSyntax)));
     }
 
@@ -47,8 +64,7 @@ public class LambdaVisitorTests
     public void Block_Bodied_Lambda_Renders_Allman_Body()
     {
         // `x => { Log(x); Process(x); }` — `=>` at end of header, then Allman
-        // brace pair on its own lines. The block visitor handles the inner
-        // statements and their own chop_always.
+        // brace pair on its own lines.
         var lambdaExpressionSyntax =
             (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression("x => { Log(x); Process(x); }");
         Assert.Equal(

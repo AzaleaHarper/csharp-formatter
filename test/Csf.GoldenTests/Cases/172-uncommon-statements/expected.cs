@@ -47,7 +47,9 @@ internal class UncommonStatements
     {
         checked
         {
-            return a + b;
+            return
+                a
+              + b;
         }
     }
 
@@ -57,7 +59,9 @@ internal class UncommonStatements
     {
         unchecked
         {
-            return a + b;
+            return
+                a
+              + b;
         }
     }
 }

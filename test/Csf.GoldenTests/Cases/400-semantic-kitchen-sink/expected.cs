@@ -11,7 +11,9 @@ public class SemanticKitchenSink
         int a,
         int b)
     {
-        return a + b;
+        return
+            a
+          + b;
     }
 
     public string Build()
@@ -79,11 +81,9 @@ public class SemanticKitchenSink
     {
         return xs
            .Where(
-            x =>
-                x > 0)
+            x => x > 0)
            .Select(
-            x =>
-                x * 2);
+            x => x * 2);
     }
 
     public int Rank(
