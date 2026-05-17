@@ -1,0 +1,673 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Acme.Catalog.Products;
+
+/// <summary>
+/// Read/write access to the product catalog. Backed by a relational store; the
+/// SQL is kept inline rather than in an ORM so the query shapes stay obvious.
+/// </summary>
+public sealed class ProductRepository : IProductRepository
+{
+    private const int DefaultPageSize = 50;
+    private const int MaxPageSize = 200;
+
+    private readonly IDbConnectionFactory _connectionFactory;
+    private readonly ISqlMapper _sqlMapper;
+    private readonly ILogger<ProductRepository> _logger;
+
+    public ProductRepository(
+        IDbConnectionFactory connectionFactory,
+        ILogger<ProductRepository> logger,
+        ISqlMapper sqlMapper)
+    {
+        _connectionFactory = connectionFactory;
+        _logger = logger;
+        _sqlMapper = sqlMapper;
+    }
+
+    /// <summary>
+    /// Loads a single product by its id, including its variant rows. Returns
+    /// <see langword="null"/> when no product with that id exists.
+    /// </summary>
+    public async Task<Product?> FindByIdAsync(Guid productId, CancellationToken cancellationToken)
+    {
+        await using var connection = await _connectionFactory.OpenAsync(cancellationToken);
+
+        const string productSql = """
+            SELECT id, sku, name, description, status, price_cents, created_at, updated_at
+            FROM catalog.products
+            WHERE id = @id
+            """;
+
+        var product = await _sqlMapper.QuerySingleOrDefaultAsync<ProductRow>(
+            connection,
+            productSql,
+            new { id = productId },
+            cancellationToken);
+
+        if (product is null)
+        {
+            return null;
+        }
+
+        var variants = await LoadVariantsAsync(connection, productId, cancellationToken);
+        return MapProduct(product, variants);
+    }
+
+    /// <summary>
+    /// Returns a page of products matching the supplied query. The page size is
+    /// clamped to <see cref="MaxPageSize"/> so a caller cannot exhaust the store.
+    /// </summary>
+    public async Task<ProductPage> SearchAsync(ProductQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var pageSize = Math.Clamp(
+            query.PageSize ?? DefaultPageSize,
+            min: 1,
+            max: MaxPageSize);
+        var offset = Math.Max(query.Page - 1, 0) * pageSize;
+
+        await using var connection = await _connectionFactory.OpenAsync(cancellationToken);
+
+        var (whereClause, parameters) = BuildSearchFilter(query);
+        var listSql = $"""
+            SELECT id, sku, name, description, status, price_cents, created_at, updated_at
+            FROM catalog.products
+            {whereClause}
+            ORDER BY name
+            LIMIT @limit OFFSET @offset
+            """;
+        var countSql = $"SELECT COUNT(*) FROM catalog.products {whereClause}";
+
+        parameters["limit"] = pageSize;
+        parameters["offset"] = offset;
+
+        var rows = await _sqlMapper.QueryAsync<ProductRow>(connection, listSql, parameters, cancellationToken);
+        var total = await _sqlMapper.ExecuteScalarAsync<long>(connection, countSql, parameters, cancellationToken);
+
+        var products = rows.Select(row => MapProduct(row, Array.Empty<VariantRow>())).ToList();
+        return new ProductPage(products, query.Page, pageSize, total);
+    }
+
+    /// <summary>Inserts a new product and its variants in a single transaction.</summary>
+    public async Task AddAsync(Product product, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(product);
+
+        await using var connection = await _connectionFactory.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            const string insertSql = """
+                INSERT INTO catalog.products
+                    (id, sku, name, description, status, price_cents, created_at, updated_at)
+                VALUES
+                    (@id, @sku, @name, @description, @status, @priceCents, @createdAt, @updatedAt)
+                """;
+
+            await _sqlMapper.ExecuteAsync(connection, insertSql, ToParameters(product), cancellationToken);
+            await InsertVariantsAsync(connection, product, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            _logger.LogInformation("Inserted product {ProductId} ({Sku}).", product.Id, product.Sku);
+        }
+        catch (Exception exception)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            _logger.LogError(exception, "Failed to insert product {ProductId}.", product.Id);
+            throw;
+        }
+    }
+
+    /// <summary>Updates the mutable fields of an existing product.</summary>
+    public async Task UpdateAsync(Product product, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(product);
+
+        await using var connection = await _connectionFactory.OpenAsync(cancellationToken);
+
+        const string updateSql = """
+            UPDATE catalog.products
+            SET name = @name,
+                description = @description,
+                status = @status,
+                price_cents = @priceCents,
+                updated_at = @updatedAt
+            WHERE id = @id
+            """;
+
+        var affected = await _sqlMapper.ExecuteAsync(connection, updateSql, ToParameters(product), cancellationToken);
+        if (affected == 0)
+        {
+            throw new ProductNotFoundException(product.Id);
+        }
+    }
+
+    private async Task<IReadOnlyList<VariantRow>> LoadVariantsAsync(
+        IDbConnection connection,
+        Guid productId,
+        CancellationToken cancellationToken)
+    {
+        const string variantSql = """
+            SELECT id, product_id, sku, label, price_delta_cents, stock_quantity
+            FROM catalog.product_variants
+            WHERE product_id = @productId
+            ORDER BY label
+            """;
+
+        var variants = await _sqlMapper.QueryAsync<VariantRow>(
+            connection,
+            variantSql,
+            new { productId },
+            cancellationToken);
+
+        return variants.ToList();
+    }
+
+    private async Task InsertVariantsAsync(
+        IDbConnection connection,
+        Product product,
+        CancellationToken cancellationToken)
+    {
+        const string variantSql = """
+            INSERT INTO catalog.product_variants
+                (id, product_id, sku, label, price_delta_cents, stock_quantity)
+            VALUES
+                (@id, @productId, @sku, @label, @priceDeltaCents, @stockQuantity)
+            """;
+
+        foreach (var variant in product.Variants)
+        {
+            var parameters = new Dictionary<string, object?>
+            {
+                ["id"] = variant.Id,
+                ["label"] = variant.Label,
+                ["priceDeltaCents"] = variant.PriceDeltaCents,
+                ["productId"] = product.Id,
+                ["sku"] = variant.Sku,
+                ["stockQuantity"] = variant.StockQuantity,
+            };
+
+            await _sqlMapper.ExecuteAsync(connection, variantSql, parameters, cancellationToken);
+        }
+    }
+
+    private static (string WhereClause, Dictionary<string, object?> Parameters) BuildSearchFilter(ProductQuery query)
+    {
+        var conditions = new List<string>();
+        var parameters = new Dictionary<string, object?>();
+
+        if (!string.IsNullOrWhiteSpace(query.NameContains))
+        {
+            conditions.Add("name ILIKE @nameContains");
+            parameters["nameContains"] = $"%{query.NameContains.Trim()}%";
+        }
+
+        if (query.Status is { } status)
+        {
+            conditions.Add("status = @status");
+            parameters["status"] = status.ToString();
+        }
+
+        if (query.MinPriceCents is { } minPrice)
+        {
+            conditions.Add("price_cents >= @minPrice");
+            parameters["minPrice"] = minPrice;
+        }
+
+        if (query.MaxPriceCents is { } maxPrice)
+        {
+            conditions.Add("price_cents <= @maxPrice");
+            parameters["maxPrice"] = maxPrice;
+        }
+
+        var whereClause = conditions.Count == 0
+            ? string.Empty
+            : "WHERE " + string.Join(" AND ", conditions);
+
+        return (whereClause, parameters);
+    }
+
+    private static Product MapProduct(ProductRow row, IReadOnlyList<VariantRow> variantRows)
+    {
+        var variants = variantRows
+            .Where(variant => variant.ProductId == row.Id)
+            .Select(variant => new ProductVariant(
+                id: variant.Id,
+                label: variant.Label,
+                priceDeltaCents: variant.PriceDeltaCents,
+                sku: variant.Sku,
+                stockQuantity: variant.StockQuantity))
+            .ToList();
+
+        return new Product(
+            createdAt: row.CreatedAt,
+            description: row.Description,
+            id: row.Id,
+            name: row.Name,
+            priceCents: row.PriceCents,
+            sku: row.Sku,
+            status: Enum.Parse<ProductStatus>(row.Status),
+            updatedAt: row.UpdatedAt,
+            variants: variants);
+    }
+
+    private static Dictionary<string, object?> ToParameters(Product product) => new()
+    {
+        ["createdAt"] = product.CreatedAt,
+        ["description"] = product.Description,
+        ["id"] = product.Id,
+        ["name"] = product.Name,
+        ["priceCents"] = product.PriceCents,
+        ["sku"] = product.Sku,
+        ["status"] = product.Status.ToString(),
+        ["updatedAt"] = product.UpdatedAt,
+    };
+}
+
+/// <summary>
+/// Validates inbound product create/update commands before they reach the
+/// repository. Pure logic — no IO — so it is cheap to unit test exhaustively.
+/// </summary>
+public sealed class ProductCommandValidator
+{
+    private const int MaxNameLength = 200;
+    private const int MaxDescriptionLength = 4000;
+
+    /// <summary>Validates a create command, returning every problem found.</summary>
+    public IReadOnlyList<ValidationFailure> ValidateCreate(CreateProductCommand command)
+    {
+        var failures = new List<ValidationFailure>();
+
+        ValidateSku(command.Sku, failures);
+        ValidateName(command.Name, failures);
+        ValidateDescription(command.Description, failures);
+        ValidatePrice(command.PriceCents, failures);
+        ValidateVariants(command.Variants, failures);
+
+        return failures;
+    }
+
+    /// <summary>Validates an update command — same rules, plus an id check.</summary>
+    public IReadOnlyList<ValidationFailure> ValidateUpdate(UpdateProductCommand command)
+    {
+        var failures = new List<ValidationFailure>();
+
+        if (command.ProductId == Guid.Empty)
+        {
+            failures.Add(new ValidationFailure(nameof(command.ProductId), "A product id is required."));
+        }
+
+        ValidateName(command.Name, failures);
+        ValidateDescription(command.Description, failures);
+        ValidatePrice(command.PriceCents, failures);
+
+        return failures;
+    }
+
+    private static void ValidateSku(string? sku, List<ValidationFailure> failures)
+    {
+        if (string.IsNullOrWhiteSpace(sku))
+        {
+            failures.Add(new ValidationFailure(nameof(sku), "A SKU is required."));
+            return;
+        }
+
+        if (sku.Any(character => !char.IsLetterOrDigit(character) && character != '-'))
+        {
+            failures.Add(new ValidationFailure(nameof(sku), "A SKU may only contain letters, digits and hyphens."));
+        }
+    }
+
+    private static void ValidateName(string? name, List<ValidationFailure> failures)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            failures.Add(new ValidationFailure(nameof(name), "A name is required."));
+            return;
+        }
+
+        if (name.Length > MaxNameLength)
+        {
+            failures.Add(new ValidationFailure(
+                nameof(name),
+                $"A name may be at most {MaxNameLength} characters."));
+        }
+    }
+
+    private static void ValidateDescription(string? description, List<ValidationFailure> failures)
+    {
+        if (description is { Length: > MaxDescriptionLength })
+        {
+            failures.Add(new ValidationFailure(
+                nameof(description),
+                $"A description may be at most {MaxDescriptionLength} characters."));
+        }
+    }
+
+    private static void ValidatePrice(long priceCents, List<ValidationFailure> failures)
+    {
+        if (priceCents < 0)
+        {
+            failures.Add(new ValidationFailure(nameof(priceCents), "A price cannot be negative."));
+        }
+    }
+
+    private static void ValidateVariants(
+        IReadOnlyList<VariantCommand> variants,
+        List<ValidationFailure> failures)
+    {
+        var seenSkus = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var variant in variants)
+        {
+            if (string.IsNullOrWhiteSpace(variant.Sku))
+            {
+                failures.Add(new ValidationFailure(nameof(variant.Sku), "A variant SKU is required."));
+                continue;
+            }
+
+            if (!seenSkus.Add(variant.Sku))
+            {
+                failures.Add(new ValidationFailure(
+                    nameof(variant.Sku),
+                    $"Duplicate variant SKU '{variant.Sku}'."));
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Handles the "create product" use case end to end: validate, build the domain
+/// entity, persist it and publish a domain event. Returns a result object rather
+/// than throwing for the expected validation-failure path.
+/// </summary>
+public sealed class CreateProductHandler
+{
+    private readonly IProductRepository _productRepository;
+    private readonly ProductCommandValidator _validator;
+    private readonly IEventPublisher _eventPublisher;
+    private readonly TimeProvider _timeProvider;
+
+    public CreateProductHandler(
+        IEventPublisher eventPublisher,
+        IProductRepository productRepository,
+        ProductCommandValidator validator,
+        TimeProvider timeProvider)
+    {
+        _eventPublisher = eventPublisher;
+        _productRepository = productRepository;
+        _timeProvider = timeProvider;
+        _validator = validator;
+    }
+
+    /// <summary>Executes the create-product command.</summary>
+    public async Task<HandlerResult<Guid>> HandleAsync(
+        CreateProductCommand command,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+
+        var failures = _validator.ValidateCreate(command);
+        if (failures.Count > 0)
+        {
+            return HandlerResult<Guid>.Invalid(failures);
+        }
+
+        var now = _timeProvider.GetUtcNow();
+        var product = new Product(
+            createdAt: now,
+            description: command.Description,
+            id: Guid.NewGuid(),
+            name: command.Name.Trim(),
+            priceCents: command.PriceCents,
+            sku: command.Sku.Trim(),
+            status: ProductStatus.Draft,
+            updatedAt: now,
+            variants: BuildVariants(command.Variants).ToList());
+
+        await _productRepository.AddAsync(product, cancellationToken);
+        await _eventPublisher.PublishAsync(new ProductCreated(product.Id, product.Sku, now), cancellationToken);
+
+        return HandlerResult<Guid>.Ok(product.Id);
+    }
+
+    private static IEnumerable<ProductVariant> BuildVariants(IReadOnlyList<VariantCommand> variants)
+    {
+        foreach (var variant in variants)
+        {
+            yield return new ProductVariant(
+                id: Guid.NewGuid(),
+                label: variant.Label,
+                priceDeltaCents: variant.PriceDeltaCents,
+                sku: variant.Sku.Trim(),
+                stockQuantity: Math.Max(variant.StockQuantity, 0));
+        }
+    }
+}
+
+/// <summary>A generic result wrapper for command handlers.</summary>
+public sealed class HandlerResult<TValue>
+{
+    private HandlerResult(TValue? value, bool isSuccess, IReadOnlyList<ValidationFailure> failures)
+    {
+        Failures = failures;
+        IsSuccess = isSuccess;
+        Value = value;
+    }
+
+    public IReadOnlyList<ValidationFailure> Failures { get; }
+
+    public bool IsSuccess { get; }
+
+    public TValue? Value { get; }
+
+    public static HandlerResult<TValue> Invalid(IReadOnlyList<ValidationFailure> failures)
+        => new(default, false, failures);
+
+    public static HandlerResult<TValue> Ok(TValue value)
+        => new(value, true, Array.Empty<ValidationFailure>());
+}
+
+/// <summary>
+/// Computes the effective sell price of a product variant, applying the active
+/// promotions in priority order. Promotions never stack below a configurable
+/// floor so the catalog can never be sold at a loss.
+/// </summary>
+public sealed class VariantPricingCalculator
+{
+    private readonly IPromotionProvider _promotionProvider;
+    private readonly PricingOptions _options;
+
+    public VariantPricingCalculator(PricingOptions options, IPromotionProvider promotionProvider)
+    {
+        _options = options;
+        _promotionProvider = promotionProvider;
+    }
+
+    /// <summary>
+    /// Returns the price a customer would pay for one unit of the variant,
+    /// after promotions, taxes and the loss floor have all been applied.
+    /// </summary>
+    public PriceBreakdown CalculateUnitPrice(Product product, ProductVariant variant, CustomerContext customer)
+    {
+        var basePriceCents = product.PriceCents + variant.PriceDeltaCents;
+        var promotions = _promotionProvider
+            .GetActivePromotions(product.Id, customer.SegmentId)
+            .OrderBy(promotion => promotion.Priority)
+            .ToList();
+
+        var discountedCents = ApplyPromotions(basePriceCents, promotions);
+        var flooredCents = ApplyLossFloor(basePriceCents, discountedCents);
+        var taxCents = CalculateTax(flooredCents, customer.TaxRegion);
+
+        return new PriceBreakdown(
+            appliedPromotions: promotions.Select(promotion => promotion.Code).ToList(),
+            basePriceCents: basePriceCents,
+            netPriceCents: flooredCents,
+            taxCents: taxCents,
+            totalPriceCents: flooredCents + taxCents);
+    }
+
+    /// <summary>
+    /// Bulk variant pricing — used by the catalog export job. Skips any variant
+    /// whose product is not currently sellable rather than failing the batch.
+    /// </summary>
+    public IReadOnlyList<PriceBreakdown> CalculateCatalog(
+        IEnumerable<Product> products,
+        CustomerContext customer)
+    {
+        var breakdowns = new List<PriceBreakdown>();
+
+        foreach (var product in products)
+        {
+            if (product.Status != ProductStatus.Active)
+            {
+                continue;
+            }
+
+            foreach (var variant in product.Variants)
+            {
+                breakdowns.Add(CalculateUnitPrice(product, variant, customer));
+            }
+        }
+
+        return breakdowns;
+    }
+
+    private long ApplyPromotions(long basePriceCents, IReadOnlyList<Promotion> promotions)
+    {
+        var runningCents = basePriceCents;
+
+        foreach (var promotion in promotions)
+        {
+            runningCents = promotion.Kind switch
+            {
+                PromotionKind.Percentage => runningCents - (runningCents * promotion.Amount / 100),
+                PromotionKind.FixedAmount => runningCents - promotion.Amount,
+                PromotionKind.None => runningCents,
+                _ => runningCents,
+            };
+        }
+
+        return Math.Max(runningCents, 0);
+    }
+
+    private long ApplyLossFloor(long basePriceCents, long discountedCents)
+    {
+        var floorCents = basePriceCents * _options.MinMarginPercent / 100;
+        return Math.Max(discountedCents, floorCents);
+    }
+
+    private long CalculateTax(long netPriceCents, string taxRegion)
+    {
+        if (!_options.TaxRatesByRegion.TryGetValue(taxRegion, out var ratePercent))
+        {
+            ratePercent = _options.DefaultTaxRatePercent;
+        }
+
+        return netPriceCents * ratePercent / 100;
+    }
+}
+
+/// <summary>
+/// An in-memory write-through cache over an <see cref="IProductRepository"/>.
+/// Reads are served from the cache when warm; writes invalidate the affected
+/// entry so a subsequent read reloads it from the underlying store.
+/// </summary>
+public sealed class CachingProductRepository : IProductRepository
+{
+    private readonly IProductRepository _inner;
+    private readonly Dictionary<Guid, CacheEntry> _entries = new();
+    private readonly TimeProvider _timeProvider;
+    private readonly TimeSpan _ttl;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+
+    public CachingProductRepository(IProductRepository inner, PricingOptions options, TimeProvider timeProvider)
+    {
+        _inner = inner;
+        _timeProvider = timeProvider;
+        _ttl = options.CacheTtl;
+    }
+
+    public async Task<Product?> FindByIdAsync(Guid productId, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (TryGetFresh(productId, out var cached))
+            {
+                return cached;
+            }
+
+            var product = await _inner.FindByIdAsync(productId, cancellationToken);
+            if (product is not null)
+            {
+                _entries[productId] = new CacheEntry(product, _timeProvider.GetUtcNow());
+            }
+
+            return product;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public Task<ProductPage> SearchAsync(ProductQuery query, CancellationToken cancellationToken)
+        => _inner.SearchAsync(query, cancellationToken);
+
+    public async Task AddAsync(Product product, CancellationToken cancellationToken)
+    {
+        await _inner.AddAsync(product, cancellationToken);
+        await InvalidateAsync(product.Id, cancellationToken);
+    }
+
+    public async Task UpdateAsync(Product product, CancellationToken cancellationToken)
+    {
+        await _inner.UpdateAsync(product, cancellationToken);
+        await InvalidateAsync(product.Id, cancellationToken);
+    }
+
+    private bool TryGetFresh(Guid productId, out Product? product)
+    {
+        product = null;
+
+        if (!_entries.TryGetValue(productId, out var entry))
+        {
+            return false;
+        }
+
+        var age = _timeProvider.GetUtcNow() - entry.LoadedAt;
+        if (age > _ttl)
+        {
+            _entries.Remove(productId);
+            return false;
+        }
+
+        product = entry.Product;
+        return true;
+    }
+
+    private async Task InvalidateAsync(Guid productId, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            _entries.Remove(productId);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private readonly record struct CacheEntry(Product Product, DateTimeOffset LoadedAt);
+}
