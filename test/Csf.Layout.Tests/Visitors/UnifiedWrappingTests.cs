@@ -60,8 +60,8 @@ public sealed class UnifiedWrappingTests
             """;
         string formatted = Format(source);
         Assert.Contains("        return x\n", formatted);
-        Assert.Contains("             + y\n", formatted);
-        Assert.Contains("             + z;", formatted);
+        Assert.Contains("            + y\n", formatted);
+        Assert.Contains("            + z;", formatted);
     }
 
     [Fact]
@@ -140,8 +140,8 @@ public sealed class UnifiedWrappingTests
         string formatted = Format(source);
         Assert.Contains("        var sum\n", formatted);
         Assert.Contains("            = x\n", formatted);
-        Assert.Contains("            + y\n", formatted);
-        Assert.Contains("            + z;", formatted);
+        Assert.Contains("                + y\n", formatted);
+        Assert.Contains("                + z;", formatted);
     }
 
     [Fact]

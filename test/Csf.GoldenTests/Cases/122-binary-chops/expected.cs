@@ -6,7 +6,7 @@
         int thirdReallyLongOperand)
     {
         return firstReallyLongOperand
-             + secondReallyLongOperand
-             + thirdReallyLongOperand;
+            + secondReallyLongOperand
+            + thirdReallyLongOperand;
     }
 }

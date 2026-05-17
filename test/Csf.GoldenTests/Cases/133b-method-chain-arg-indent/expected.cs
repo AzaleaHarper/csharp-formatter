@@ -3,12 +3,12 @@
     public string M()
     {
         return new System
-           .Text
-           .StringBuilder()
-           .Append(
-               """a""")
-           .Append(
-               """b""")
-           .ToString();
+            .Text
+            .StringBuilder()
+            .Append(
+                """a""")
+            .Append(
+                """b""")
+            .ToString();
     }
 }

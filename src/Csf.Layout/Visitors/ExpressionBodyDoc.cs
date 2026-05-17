@@ -46,7 +46,7 @@ internal static class ExpressionBodyDoc
         if (ExpressionWrapping.Wraps(expression)
             || expression is BaseObjectCreationExpressionSyntax)
         {
-            return ExpressionVisitor.BuildBodyLevelInline(expression, ArrowText.Length);
+            return ExpressionVisitor.BuildBodyLevelInline(expression);
         }
         return new DocText(expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
     }

@@ -56,7 +56,7 @@ public class LambdaVisitorTests
         var lambdaExpressionSyntax =
             (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression("x => x.First().Last()");
         Assert.Equal(
-            "x =>\n    x\n       .First()\n       .Last()",
+            "x =>\n    x\n        .First()\n        .Last()",
             _renderer.Render(LambdaVisitor.Build(lambdaExpressionSyntax)));
     }
 

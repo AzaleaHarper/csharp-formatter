@@ -29,17 +29,19 @@ public class BaseListVisitorTests
     }
 
     [Fact]
-    public void Multi_Base_Continuations_Align_At_Column_Six()
+    public void Multi_Base_Continuations_Indent_At_Flat_Plus_Eight()
     {
+        // The `:` line sits at +4; each continuation base sits a flat one-level (+4)
+        // indent past it — column +8, a whole multiple of 4.
         var classDeclarationSyntax = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration("class C : IResult, IEquatable<C> { }")!;
-        Assert.Equal("\n    : IResult,\n      IEquatable<C>", _renderer.Render(BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
+        Assert.Equal("\n    : IResult,\n        IEquatable<C>", _renderer.Render(BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
     public void Three_Bases_All_Continuations_Aligned()
     {
         var classDeclarationSyntax = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration("class C : A, B, C { }")!;
-        Assert.Equal("\n    : A,\n      B,\n      C", _renderer.Render(BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
+        Assert.Equal("\n    : A,\n        B,\n        C", _renderer.Render(BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]

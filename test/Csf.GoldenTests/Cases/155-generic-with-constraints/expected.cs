@@ -1,6 +1,6 @@
-public sealed class Result<TValue, TError>
+﻿public sealed class Result<TValue, TError>
     : IResult,
-      IEquatable<Result<TValue, TError>>
+        IEquatable<Result<TValue, TError>>
     where TValue : notnull
     where TError : System.Exception
 {

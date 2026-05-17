@@ -67,7 +67,7 @@ internal static class JumpStatementVisitor
         return new DocConcat(
             [
                 new DocText(ReturnKeyword),
-                ExpressionVisitor.BuildBodyLevelInline(expression, ReturnKeyword.Length),
+                ExpressionVisitor.BuildBodyLevelInline(expression),
                 new DocText(";"),
             ]);
     }
@@ -81,7 +81,7 @@ internal static class JumpStatementVisitor
         return new DocConcat(
             [
                 new DocText(ThrowKeyword),
-                ExpressionVisitor.BuildBodyLevelInline(expression, ThrowKeyword.Length),
+                ExpressionVisitor.BuildBodyLevelInline(expression),
                 new DocText(";"),
             ]);
     }
