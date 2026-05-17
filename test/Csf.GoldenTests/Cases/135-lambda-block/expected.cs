@@ -1,4 +1,4 @@
-public class C
+﻿public class C
 {
     public void M()
     {
@@ -7,6 +7,7 @@ public class C
             {
                 Log(
                     x);
+
                 Process(
                     x);
             });
