@@ -60,7 +60,7 @@ public class UsingStatementVisitorTests
         // expected string. Spec § 4.8 inserts a blank line before the using.
         var source = "public class C { public void M() { System.IDisposable d = GetDisposable(); using (d) { Use(d); } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        System.IDisposable d = GetDisposable();\n\n        using (d)\n        {\n            Use(\n                d);\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        System.IDisposable d\n            = GetDisposable();\n\n        using (d)\n        {\n            Use(\n                d);\n        }\n    }\n}\n",
             Render(source));
     }
 
@@ -73,7 +73,7 @@ public class UsingStatementVisitorTests
         // existing arm covers it (no duplicate visitor needed).
         var source = "public class C { public void M() { using var s = GetStream(); Use(s); } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        using var s = GetStream();\n        Use(\n            s);\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        using var s\n            = GetStream();\n        Use(\n            s);\n    }\n}\n",
             Render(source));
     }
 

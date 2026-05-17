@@ -150,12 +150,20 @@ internal static class BlockVisitor
     private static DocConcat BuildExpressionStatement(ExpressionStatementSyntax expressionStatement)
         // The expression visitor doesn't see (or render) the trailing
         // semicolon — that's part of the statement node, not the expression
-        // — so we glue it on here.
+        // — so we glue it on here. Plan 4 / Task 24c: an assignment statement
+        // routes through AssignmentVisitor.BuildStatement so the `=` wraps onto
+        // its own line when the right-hand side is multi-line.
         => new DocConcat(
             [
-                ExpressionVisitor.Build(expressionStatement.Expression),
+                BuildExpression(expressionStatement.Expression),
                 new DocText(";"),
             ]);
+
+    private static Doc BuildExpression(ExpressionSyntax expression) => expression switch
+    {
+        AssignmentExpressionSyntax assignment => AssignmentVisitor.BuildStatement(assignment),
+        _ => ExpressionVisitor.Build(expression),
+    };
 
     private static DocConcat BuildPopulated(BlockSyntax block)
         => new DocConcat(

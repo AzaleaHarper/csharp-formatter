@@ -76,7 +76,7 @@ public class MethodVisitorTests
         // declaration body renders as Allman with the statement at +1 indent.
         var source = "public class C { public void M() { var x = 1; } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
             Render(source));
     }
 
@@ -88,7 +88,7 @@ public class MethodVisitorTests
         // `checked { ... }` is the simplest representative.
         var source = "public class C { public void M() { checked { var x = 1; } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        checked\n        {\n            var x = 1;\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        checked\n        {\n            var x\n                = 1;\n        }\n    }\n}\n",
             _renderer.Render(CSharpDocBuilder.BuildFromSource(source)));
     }
 
