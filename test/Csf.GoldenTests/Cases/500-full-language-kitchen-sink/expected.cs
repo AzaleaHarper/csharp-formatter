@@ -126,14 +126,19 @@ public sealed class FullSample
         _count = count + seed;
     }
 
-    ~FullSample()
+    public int this[
+        int index]
+        => index + _count;
+
+    public int this[
+        int col,
+        int row]
     {
-        _count = 0;
+        get
+        {
+            return row + col;
+        }
     }
-
-    public event EventHandler? Changed;
-
-    private event EventHandler? _internal;
 
     public int A { get; set; }
 
@@ -155,19 +160,20 @@ public sealed class FullSample
 
     public int Z { get; set; }
 
-    public int this[
-        int index]
-        => index + _count;
+    public event EventHandler? Changed;
 
-    public int this[
-        int col,
-        int row]
+    private event EventHandler? _internal;
+
+    ~FullSample()
     {
-        get
-        {
-            return row + col;
-        }
+        _count = 0;
     }
+
+    public static FullSample operator +(
+        FullSample left,
+        FullSample right)
+        => new FullSample(
+            left._count + right._count);
 
     // Invocation/argument cardinality: 0, 1, 2+ positional / named / mixed.
     public void Calls()
@@ -318,6 +324,11 @@ public sealed class FullSample
 
         return _count;
     }
+
+    public static explicit operator FullSample(
+        int value)
+        => new FullSample(
+            value);
 
     // Type argument lists: <T> vs <T, U>.
     public void Generics()
@@ -680,17 +691,6 @@ public sealed class FullSample
     {
         return Task.CompletedTask;
     }
-
-    public static FullSample operator +(
-        FullSample left,
-        FullSample right)
-        => new FullSample(
-            left._count + right._count);
-
-    public static explicit operator FullSample(
-        int value)
-        => new FullSample(
-            value);
 
     public static implicit operator int(
         FullSample sample)

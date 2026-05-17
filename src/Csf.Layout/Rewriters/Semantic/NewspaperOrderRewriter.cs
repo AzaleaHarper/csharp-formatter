@@ -9,25 +9,38 @@ namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// Applies spec § 4.7 step 3 — the <em>newspaper rule</em> — to the methods
-/// section of each type. This is the deferred semantic sub-rule of
-/// <see cref="RewriterPipeline"/>'s syntactic <c>MemberReorderRewriter</c>: it
-/// runs <em>after</em> that pass and reorders only methods, leaving every other
-/// member-kind group exactly where the syntactic reorder placed it.
+/// section of each type. This is the semantic refinement of the syntactic
+/// <see cref="MemberReorderRewriter"/>: it runs <em>after</em> that kind-grouping
+/// pass and reorders only the methods group, leaving every other member-kind
+/// group exactly where the syntactic reorder placed it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The rule: externally-visible (non-<c>private</c>) methods come first, in
-/// their incoming order (already alphabetised by the syntactic reorder). A
-/// private helper called by exactly one exposed method is placed immediately
-/// after that method; a helper called by ≥ 2 follows the lexically-last caller;
-/// the rule recurses so a helper's own private helpers trail it; orphan privates
-/// (called by nobody) sort alphabetically at the end of the methods section.
+/// THE RULE. Non-<c>private</c> methods (public / protected / internal /
+/// protected internal) are the newspaper "entry points"; they are ordered
+/// <em>alphabetically</em>. Walking the entry points in that alphabetical order,
+/// each is emitted, then — depth-first, in <em>first-use order</em> (the order
+/// calls appear in the body) — every <c>private</c> method it transitively calls
+/// that has not yet been emitted. So each public method is immediately followed
+/// by the private helper(s) it uses, caller-before-callee. A private helper
+/// reachable from several entry points is emitted under the <em>first</em>
+/// (alphabetically-first) entry point that reaches it. Private methods reachable
+/// from no entry point are emitted at the end of the methods group,
+/// alphabetically (each still trailed by its own not-yet-emitted callees).
 /// </para>
 /// <para>
-/// PLAN-3 GUARD. The syntactic <c>MemberReorderRewriter</c> skips any type whose
-/// field/property initializer references a sibling member (reordering could
-/// change initializer evaluation order). This pass honours the same skip — a
-/// type with a cross-referencing initializer is left untouched.
+/// FAMILY AWARENESS. A method that overrides / implements / is virtual /
+/// abstract — i.e. a signature-family member — is reordered only when the family
+/// is <em>owned</em>: its family root is itself in the formatted source set. A
+/// method whose family root lives in metadata (e.g. an <c>override</c> of
+/// <see cref="object.ToString"/>) is <em>pinned</em> to its original method slot;
+/// the freely-owned methods are newspaper-ordered around it. A <c>partial</c>
+/// method is always owned — <c>partial</c> is a source-only concept.
+/// </para>
+/// <para>
+/// INITIALIZER GUARD. The syntactic <see cref="MemberReorderRewriter"/> skips any
+/// type whose field/property initializer references a sibling member (reordering
+/// could change initializer evaluation order). This pass honours the same skip.
 /// </para>
 /// </remarks>
 public sealed class NewspaperOrderRewriter : CSharpSyntaxRewriter
@@ -61,6 +74,14 @@ public sealed class NewspaperOrderRewriter : CSharpSyntaxRewriter
         return record.WithMembers(ApplyPermutation(record.Members, permutation));
     }
 
+    public override SyntaxNode? VisitInterfaceDeclaration(InterfaceDeclarationSyntax node)
+    {
+        // An interface's members are all part of a family rooted in the interface
+        // itself; they have no private helpers and no entry-point split, so the
+        // newspaper rule never reorders them — recurse for nested types only.
+        return base.VisitInterfaceDeclaration(node);
+    }
+
     /// <summary>
     /// Computes the newspaper ordering as a permutation of method indices —
     /// position <c>i</c> holds the original method index that should occupy the
@@ -76,7 +97,7 @@ public sealed class NewspaperOrderRewriter : CSharpSyntaxRewriter
             originalMembers.OfType<MethodDeclarationSyntax>().ToList();
 
         // No reorder when there is nothing to reorder, or when a sibling-
-        // referencing initializer makes any reorder unsafe (Plan-3 guard).
+        // referencing initializer makes any reorder unsafe (the § 4.7 guard).
         if (methods.Count < 2 || HasCrossReferencingInitializer(originalMembers))
         {
             return Enumerable.Range(0, methods.Count).ToList();
@@ -127,52 +148,91 @@ public sealed class NewspaperOrderRewriter : CSharpSyntaxRewriter
     }
 
     /// <summary>
-    /// Produces the newspaper-ordered method sequence: exposed methods in their
-    /// incoming order, each followed by the helper sub-tree rooted at it; orphan
-    /// privates alphabetically at the end.
+    /// Produces the newspaper-ordered method sequence. Family-pinned methods (a
+    /// signature family the formatted set does not fully own) stay at their
+    /// original method-slot index; the freely-owned methods are newspaper-ordered
+    /// — exposed methods alphabetically, each trailed by its private helper
+    /// sub-tree in first-use order — and fill the remaining slots in that order.
     /// </summary>
     private List<MethodDeclarationSyntax> NewspaperOrder(List<MethodDeclarationSyntax> methods)
     {
-        var exposed = new List<MethodDeclarationSyntax>();
-        var privates = new List<MethodDeclarationSyntax>();
-        foreach (MethodDeclarationSyntax method in methods)
+        var pinnedAt = new Dictionary<int, MethodDeclarationSyntax>();
+        var free = new List<MethodDeclarationSyntax>();
+        for (int slot = 0; slot < methods.Count; slot++)
         {
-            (IsExposed(method) ? exposed : privates).Add(method);
+            if (IsFamilyPinned(methods[slot]))
+            {
+                pinnedAt[slot] = methods[slot];
+            }
+            else
+            {
+                free.Add(methods[slot]);
+            }
         }
 
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol =
-            IndexBySymbol(privates);
-        Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf =
-            BuildCallGraph(methods, privateBySymbol);
+        List<MethodDeclarationSyntax> freeOrdered = NewspaperOrderOfFree(free);
 
-        // The anchor of each private helper: the index of the lexically-last
-        // exposed method that reaches it (directly or transitively). Orphans
-        // get no anchor and fall to the tail.
-        Dictionary<IMethodSymbol, int> anchorOf = AssignAnchors(exposed, calleesOf, privateBySymbol);
-
-        var ordered = new List<MethodDeclarationSyntax>();
-        var emitted = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
-
-        for (int exposedIndex = 0; exposedIndex < exposed.Count; exposedIndex++)
+        // Splice the free sequence around the pinned methods' fixed slots.
+        var ordered = new List<MethodDeclarationSyntax>(methods.Count);
+        int nextFree = 0;
+        for (int slot = 0; slot < methods.Count; slot++)
         {
-            ordered.Add(exposed[exposedIndex]);
-            EmitHelperSubtree(
-                exposed[exposedIndex], exposedIndex, anchorOf, calleesOf,
-                privateBySymbol, emitted, ordered);
+            if (pinnedAt.TryGetValue(slot, out MethodDeclarationSyntax? pinned))
+            {
+                ordered.Add(pinned);
+            }
+            else
+            {
+                ordered.Add(freeOrdered[nextFree++]);
+            }
         }
 
-        AppendOrphans(privates, ordered);
         return ordered;
     }
 
     /// <summary>
-    /// Depth-first emits the helpers anchored to <paramref name="exposedIndex"/>
-    /// that <paramref name="caller"/> reaches, so a helper's own helpers trail it.
+    /// The newspaper ordering of the freely-orderable methods: exposed methods
+    /// alphabetically, each trailed by the private-helper sub-tree it reaches,
+    /// then orphan privates alphabetically at the tail.
+    /// </summary>
+    private List<MethodDeclarationSyntax> NewspaperOrderOfFree(
+        List<MethodDeclarationSyntax> free)
+    {
+        List<MethodDeclarationSyntax> exposed = free
+            .Where(IsExposed)
+            .OrderBy(method => method.Identifier.ValueText, StringComparer.Ordinal)
+            .ToList();
+        List<MethodDeclarationSyntax> privates =
+            free.Where(method => !IsExposed(method)).ToList();
+
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol =
+            IndexBySymbol(privates);
+        Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf =
+            BuildCallGraph(free, privateBySymbol);
+
+        var ordered = new List<MethodDeclarationSyntax>(free.Count);
+        var emitted = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
+
+        // Walk entry points alphabetically; each is emitted, then the not-yet-
+        // emitted private helpers it transitively reaches, depth-first in
+        // first-use order. The first entry point to reach a helper claims it.
+        foreach (MethodDeclarationSyntax entryPoint in exposed)
+        {
+            ordered.Add(entryPoint);
+            EmitHelperSubtree(entryPoint, calleesOf, privateBySymbol, emitted, ordered);
+        }
+
+        AppendOrphans(privates, calleesOf, privateBySymbol, emitted, ordered);
+        return ordered;
+    }
+
+    /// <summary>
+    /// Depth-first emits the not-yet-emitted private helpers <paramref name="caller"/>
+    /// reaches, in the first-use order they appear in <paramref name="caller"/>'s
+    /// body, so a helper's own helpers trail it.
     /// </summary>
     private void EmitHelperSubtree(
         MethodDeclarationSyntax caller,
-        int exposedIndex,
-        IReadOnlyDictionary<IMethodSymbol, int> anchorOf,
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
         HashSet<IMethodSymbol> emitted,
@@ -185,106 +245,51 @@ public sealed class NewspaperOrderRewriter : CSharpSyntaxRewriter
 
         foreach (IMethodSymbol calleeSymbol in CalleesOrEmpty(calleesOf, callerSymbol))
         {
-            EmitHelperIfAnchored(
-                calleeSymbol, exposedIndex, anchorOf, calleesOf,
-                privateBySymbol, emitted, ordered);
+            if (!privateBySymbol.TryGetValue(calleeSymbol, out MethodDeclarationSyntax? helper))
+            {
+                continue;
+            }
+
+            if (!emitted.Add(calleeSymbol))
+            {
+                continue;
+            }
+
+            ordered.Add(helper);
+            EmitHelperSubtree(helper, calleesOf, privateBySymbol, emitted, ordered);
         }
     }
 
-    private void EmitHelperIfAnchored(
-        IMethodSymbol calleeSymbol,
-        int exposedIndex,
-        IReadOnlyDictionary<IMethodSymbol, int> anchorOf,
+    /// <summary>
+    /// Appends the private helpers reachable from no entry point — alphabetically,
+    /// each still trailed by its own not-yet-emitted private callees.
+    /// </summary>
+    private void AppendOrphans(
+        List<MethodDeclarationSyntax> privates,
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
         HashSet<IMethodSymbol> emitted,
         List<MethodDeclarationSyntax> ordered)
     {
-        if (!privateBySymbol.TryGetValue(calleeSymbol, out MethodDeclarationSyntax? helper))
+        IEnumerable<MethodDeclarationSyntax> orphanRoots = privates
+            .Where(method => SymbolOf(method) is { } symbol && !emitted.Contains(symbol))
+            .OrderBy(method => method.Identifier.ValueText, StringComparer.Ordinal);
+
+        foreach (MethodDeclarationSyntax orphan in orphanRoots)
         {
-            return;
-        }
-
-        if (!anchorOf.TryGetValue(calleeSymbol, out int anchor) || anchor != exposedIndex)
-        {
-            return;
-        }
-
-        if (!emitted.Add(calleeSymbol))
-        {
-            return;
-        }
-
-        ordered.Add(helper);
-        EmitHelperSubtree(
-            helper, exposedIndex, anchorOf, calleesOf,
-            privateBySymbol, emitted, ordered);
-    }
-
-    /// <summary>
-    /// For each private helper, the index of the lexically-last exposed method
-    /// from which it is reachable. Helpers reachable from no exposed method are
-    /// absent (orphans).
-    /// </summary>
-    private Dictionary<IMethodSymbol, int> AssignAnchors(
-        List<MethodDeclarationSyntax> exposed,
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
-    {
-        var anchorOf = new Dictionary<IMethodSymbol, int>(SymbolEqualityComparer.Default);
-
-        for (int exposedIndex = 0; exposedIndex < exposed.Count; exposedIndex++)
-        {
-            if (SymbolOf(exposed[exposedIndex]) is not { } exposedSymbol)
+            if (SymbolOf(orphan) is not { } orphanSymbol || !emitted.Add(orphanSymbol))
             {
                 continue;
             }
 
-            foreach (IMethodSymbol reachedPrivate in ReachablePrivates(
-                exposedSymbol, calleesOf, privateBySymbol))
-            {
-                // A higher exposedIndex overwrites — the last caller wins.
-                anchorOf[reachedPrivate] = exposedIndex;
-            }
+            ordered.Add(orphan);
+            EmitHelperSubtree(orphan, calleesOf, privateBySymbol, emitted, ordered);
         }
-
-        return anchorOf;
     }
 
     /// <summary>
-    /// The set of private helpers transitively reachable from one exposed method.
-    /// </summary>
-    private static HashSet<IMethodSymbol> ReachablePrivates(
-        IMethodSymbol exposedSymbol,
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
-    {
-        var reached = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
-        var frontier = new Stack<IMethodSymbol>();
-        frontier.Push(exposedSymbol);
-
-        while (frontier.Count > 0)
-        {
-            IMethodSymbol current = frontier.Pop();
-            foreach (IMethodSymbol callee in CalleesOrEmpty(calleesOf, current))
-            {
-                if (!privateBySymbol.ContainsKey(callee))
-                {
-                    continue;
-                }
-
-                if (reached.Add(callee))
-                {
-                    frontier.Push(callee);
-                }
-            }
-        }
-
-        return reached;
-    }
-
-    /// <summary>
-    /// Maps each method symbol to the private helper symbols it directly invokes.
+    /// Maps each method symbol to the private helper symbols it directly invokes,
+    /// in the first-use order those calls appear in the method body.
     /// </summary>
     private Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> BuildCallGraph(
         List<MethodDeclarationSyntax> methods,
@@ -306,6 +311,10 @@ public sealed class NewspaperOrderRewriter : CSharpSyntaxRewriter
         return calleesOf;
     }
 
+    /// <summary>
+    /// The private helpers <paramref name="method"/> directly invokes, in the
+    /// document order the calls appear in the body — i.e. first-use order.
+    /// </summary>
     private List<IMethodSymbol> DirectPrivateCallees(
         MethodDeclarationSyntax method,
         IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
@@ -331,16 +340,6 @@ public sealed class NewspaperOrderRewriter : CSharpSyntaxRewriter
         return callees;
     }
 
-    private static void AppendOrphans(
-        List<MethodDeclarationSyntax> privates,
-        List<MethodDeclarationSyntax> ordered)
-    {
-        IEnumerable<MethodDeclarationSyntax> orphans = privates
-            .Where(method => !ordered.Contains(method))
-            .OrderBy(method => method.Identifier.ValueText, StringComparer.Ordinal);
-        ordered.AddRange(orphans);
-    }
-
     /// <summary>
     /// Replaces the methods in <paramref name="members"/> — in their original
     /// slot positions — with <paramref name="ordered"/>, leaving non-method
@@ -359,6 +358,47 @@ public sealed class NewspaperOrderRewriter : CSharpSyntaxRewriter
 
         return SyntaxFactory.List(result);
     }
+
+    /// <summary>
+    /// True when <paramref name="method"/> belongs to a signature family the
+    /// formatted set does not fully own — its family root lives in metadata.
+    /// Such a method is pinned to its original slot. A <c>partial</c> method is
+    /// never pinned (<c>partial</c> is a source-only concept, so both parts are
+    /// always in the set).
+    /// </summary>
+    private bool IsFamilyPinned(MethodDeclarationSyntax method)
+    {
+        if (SymbolOf(method) is not { } symbol)
+        {
+            // An unresolved symbol cannot be reasoned about — pin it, the safe
+            // choice (correctness over coverage).
+            return true;
+        }
+
+        if (!IsFamilyMember(symbol))
+        {
+            return false;
+        }
+
+        IMethodSymbol root = ParameterReorder.FamilyRootOf(symbol);
+        return !ParameterReorder.IsInSource(root);
+    }
+
+    // A signature-family member: it overrides, is overridable (virtual/abstract),
+    // or implements an interface member (implicitly or explicitly).
+    private static bool IsFamilyMember(IMethodSymbol method)
+        => method.IsOverride
+            || method.IsVirtual
+            || method.IsAbstract
+            || method.ExplicitInterfaceImplementations.Length > 0
+            || ImplementsAnInterfaceMember(method);
+
+    private static bool ImplementsAnInterfaceMember(IMethodSymbol method)
+        => method.ContainingType.AllInterfaces
+            .SelectMany(interfaceType => interfaceType.GetMembers().OfType<IMethodSymbol>())
+            .Any(interfaceMethod => SymbolEqualityComparer.Default.Equals(
+                method.ContainingType.FindImplementationForInterfaceMember(interfaceMethod),
+                method));
 
     /// <summary>
     /// Mirrors <c>MemberReorderRewriter.HasCrossReferencingInitializer</c>: true
