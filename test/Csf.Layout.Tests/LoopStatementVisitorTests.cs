@@ -17,13 +17,15 @@ public class LoopStatementVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Bare_Body_While_Throws_Pending_Plan_3_Rewriter()
+    public void Bare_Body_While_Is_Wrapped_In_Allman_Braces()
     {
-        // Spec § 4.5 mandates Allman braces, but adding braces is a SYNTAX rewrite
-        // (round-trip check rejects it). Same precedent as bare-body if (Task 12).
+        // Spec § 4.5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
+        // the single-statement body in a block; LoopStatementVisitor then renders it
+        // identically to the explicitly-braced form.
         var source = "public class C { public void M() { while (x) DoIt(); } }";
-        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("rewriter is Plan 3", ex.Message);
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n            DoIt();\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
