@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -17,34 +17,9 @@ namespace Csf.Layout.Rewriters;
 /// one or more members is never touched.
 /// </para>
 /// </summary>
-public sealed class EmptyObjectInitializerRewriter : CSharpSyntaxRewriter
+public sealed class EmptyObjectInitializerRewriter
+    : CSharpSyntaxRewriter
 {
-    public override SyntaxNode? VisitImplicitObjectCreationExpression(
-        ImplicitObjectCreationExpressionSyntax node)
-    {
-        node = (ImplicitObjectCreationExpressionSyntax)
-            base.VisitImplicitObjectCreationExpression(node)!;
-        if (!HasRedundantEmptyInitializer(node.ArgumentList, node.Initializer))
-        {
-            return node;
-        }
-        return node
-            .WithInitializer(null)
-            .WithArgumentList(node.ArgumentList.WithTrailingTrivia(node.GetTrailingTrivia()));
-    }
-
-    public override SyntaxNode? VisitObjectCreationExpression(ObjectCreationExpressionSyntax node)
-    {
-        node = (ObjectCreationExpressionSyntax)base.VisitObjectCreationExpression(node)!;
-        if (!HasRedundantEmptyInitializer(node.ArgumentList, node.Initializer))
-        {
-            return node;
-        }
-        return node
-            .WithInitializer(null)
-            .WithArgumentList(node.ArgumentList!.WithTrailingTrivia(node.GetTrailingTrivia()));
-    }
-
     /// <summary>
     /// True when the creation has both an argument list and an empty initializer —
     /// the only shape from which the initializer can be safely dropped.
@@ -54,6 +29,62 @@ public sealed class EmptyObjectInitializerRewriter : CSharpSyntaxRewriter
         InitializerExpressionSyntax? initializer)
         => argumentList is not null
             && initializer is not null
-            && initializer.IsKind(SyntaxKind.ObjectInitializerExpression)
+            && initializer
+                .IsKind(
+                    SyntaxKind.ObjectInitializerExpression)
             && initializer.Expressions.Count == 0;
+
+    public override SyntaxNode? VisitImplicitObjectCreationExpression(
+        ImplicitObjectCreationExpressionSyntax node)
+    {
+        node = (ImplicitObjectCreationExpressionSyntax)base
+            .VisitImplicitObjectCreationExpression(
+                node)!;
+
+        if (!HasRedundantEmptyInitializer(
+            node
+                .ArgumentList,
+            node
+                .Initializer))
+        {
+            return node;
+        }
+
+        return node
+            .WithInitializer(
+                null)
+            .WithArgumentList(
+                node
+                .ArgumentList
+                .WithTrailingTrivia(
+                    node
+                    .GetTrailingTrivia()));
+    }
+
+    public override SyntaxNode? VisitObjectCreationExpression(
+        ObjectCreationExpressionSyntax node)
+    {
+        node = (ObjectCreationExpressionSyntax)base
+            .VisitObjectCreationExpression(
+                node)!;
+
+        if (!HasRedundantEmptyInitializer(
+            node
+                .ArgumentList,
+            node
+                .Initializer))
+        {
+            return node;
+        }
+
+        return node
+            .WithInitializer(
+                null)
+            .WithArgumentList(
+                node
+                .ArgumentList!
+                .WithTrailingTrivia(
+                    node
+                    .GetTrailingTrivia()));
+    }
 }

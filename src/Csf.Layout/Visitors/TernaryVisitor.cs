@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -14,20 +14,29 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class TernaryVisitor
 {
-    public static Doc Build(ConditionalExpressionSyntax ternary)
+    public static Doc Build(
+        ConditionalExpressionSyntax ternary)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(ternary.Condition),
+                ExpressionVisitor.Build(
+                    ternary
+                        .Condition),
                 new DocIndent(
                     1,
                     new DocConcat(
                         [
-                            new DocLine(LineMode.Hard),
-                            new DocText("? "),
-                            ExpressionVisitor.Build(ternary.WhenTrue),
-                            new DocLine(LineMode.Hard),
-                            new DocText(": "),
-                            ExpressionVisitor.Build(ternary.WhenFalse),
-                        ])),
-            ]);
+                            new DocLine(
+                                LineMode.Hard),
+                            new DocText(
+                                "? "),
+                            ExpressionVisitor.Build(
+                                ternary
+                                    .WhenTrue),
+                            new DocLine(
+                                LineMode.Hard),
+                            new DocText(
+                                ": "),
+                            ExpressionVisitor.Build(
+                                ternary
+                                    .WhenFalse),])),]);
 }

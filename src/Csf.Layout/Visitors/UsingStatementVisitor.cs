@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -27,28 +27,19 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class UsingStatementVisitor
 {
-    public static Doc Build(UsingStatementSyntax @using)
-        => new DocConcat([new DocText(BuildHeader(@using)), BuildBracedBody(@using.Statement)]);
+    public static Doc Build(
+        UsingStatementSyntax @using)
+        => new DocConcat(
+            [
+                new DocText(
+                    BuildHeader(
+                        @using)),
+                BuildBracedBody(
+                    @using
+                        .Statement)]);
 
-    private static Doc BuildBracedBody(StatementSyntax body)
-    {
-        // A chained `using (a) using (b) { ... }` — the body is the inner using.
-        // Render it directly after a hard line so the headers flow as a flat chain.
-        if (body is UsingStatementSyntax chainedUsing)
-        {
-            return new DocConcat([new DocLine(LineMode.Hard), Build(chainedUsing)]);
-        }
-        if (body is not BlockSyntax block)
-        {
-            throw new NotImplementedException(
-                "bare-body using (e.g. `using (x) DoIt();`) requires a syntax rewrite "
-                + "to add braces per spec § 4.5; the rewriter is "
-                + "BareEmbeddedStatementBraceRewriter scope");
-        }
-        return BlockVisitor.Build(block);
-    }
-
-    private static string BuildHeader(UsingStatementSyntax @using)
+    private static string BuildHeader(
+        UsingStatementSyntax @using)
     {
         // Render the entire using-statement WITHOUT its body, then strip everything
         // from the first `{` onward — same trick LoopStatementVisitor uses for
@@ -56,8 +47,47 @@ internal static class UsingStatementVisitor
         // and naturally handles both Declaration and Expression forms without us
         // branching on which one is set.
         var blockSyntax = SyntaxFactory.Block();
-        var fullText = @using.WithStatement(blockSyntax).WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        var braceIndex = fullText.IndexOf('{');
-        return fullText[..braceIndex].TrimEnd();
+
+        var fullText
+            = @using
+                .WithStatement(
+                    blockSyntax)
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim();
+
+        var braceIndex
+            = fullText
+                .IndexOf(
+                    '{');
+
+        return fullText[..braceIndex]
+            .TrimEnd();
+    }
+
+    private static Doc BuildBracedBody(
+        StatementSyntax body)
+    {
+        // A chained `using (a) using (b) { ... }` — the body is the inner using.
+        // Render it directly after a hard line so the headers flow as a flat chain.
+        if (body is UsingStatementSyntax chainedUsing)
+        {
+            return new DocConcat(
+                [
+                    new DocLine(
+                        LineMode.Hard),
+                    Build(
+                        chainedUsing)]);
+        }
+
+        if (body is not BlockSyntax block)
+        {
+            throw new NotImplementedException(
+                $"bare-body using (e.g. `using (x) DoIt();`) requires a syntax rewrite to add braces per spec § 4.5; the rewriter is BareEmbeddedStatementBraceRewriter scope");
+        }
+
+        return BlockVisitor.Build(
+            block);
     }
 }

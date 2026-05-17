@@ -1,4 +1,4 @@
-using Csf.Layout.Visitors;
+﻿using Csf.Layout.Visitors;
 using Csf.Render;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -17,15 +17,29 @@ public class AwaitVisitorTests
     [Fact]
     public void Await_Identifier_Has_Single_Space()
     {
-        var awaitExpressionSyntax = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression("await task");
-        Assert.Equal("await task", _renderer.Render(AwaitVisitor.Build(awaitExpressionSyntax)));
+        var awaitExpressionSyntax = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression(
+            """await task""");
+
+        Assert.Equal(
+            "await task",
+            _renderer
+                .Render(
+                    AwaitVisitor.Build(
+                    awaitExpressionSyntax)));
     }
 
     [Fact]
     public void Await_Invocation_Recurses_Through_Dispatcher()
     {
-        var awaitExpressionSyntax = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression("await FetchAsync()");
-        Assert.Equal("await FetchAsync()", _renderer.Render(AwaitVisitor.Build(awaitExpressionSyntax)));
+        var awaitExpressionSyntax = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression(
+            """await FetchAsync()""");
+
+        Assert.Equal(
+            "await FetchAsync()",
+            _renderer
+                .Render(
+                    AwaitVisitor.Build(
+                    awaitExpressionSyntax)));
     }
 
     [Fact]
@@ -34,7 +48,14 @@ public class AwaitVisitorTests
         // `Client` is an upper-case identifier — treated as a type by the casing
         // heuristic, so the `.GetAsync` link stays inline and the test isolates the
         // await dispatcher wiring.
-        var awaitExpressionSyntax = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression("await Client.GetAsync()");
-        Assert.Equal("await Client.GetAsync()", _renderer.Render(AwaitVisitor.Build(awaitExpressionSyntax)));
+        var awaitExpressionSyntax = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression(
+            """await Client.GetAsync()""");
+
+        Assert.Equal(
+            "await Client.GetAsync()",
+            _renderer
+                .Render(
+                    AwaitVisitor.Build(
+                    awaitExpressionSyntax)));
     }
 }

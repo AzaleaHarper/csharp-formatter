@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -21,94 +21,169 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class EnumVisitor
 {
-    public static Doc Build(EnumDeclarationSyntax @enum)
-        => new DocConcat([BuildAsMember(@enum), new DocLine(LineMode.Hard)]);
+    public static Doc Build(
+        EnumDeclarationSyntax @enum)
+        => new DocConcat(
+            [
+                BuildAsMember(
+                    @enum),
+                new DocLine(
+                    LineMode.Hard)]);
 
-    public static Doc BuildAsMember(EnumDeclarationSyntax @enum)
+    public static Doc BuildAsMember(
+        EnumDeclarationSyntax @enum)
     {
         if (@enum.Members.Count == 0)
         {
-            return BuildEmptyEnum(@enum);
+            return BuildEmptyEnum(
+                @enum);
         }
-        return BuildEnumWithMembers(@enum);
+
+        return BuildEnumWithMembers(
+            @enum);
     }
 
-    private static DocConcat BuildEmptyEnum(EnumDeclarationSyntax @enum)
+    private static DocConcat BuildEmptyEnum(
+        EnumDeclarationSyntax @enum)
         => new DocConcat(
             [
-                CommentVisitor.BuildLeading(@enum),
-                AttributeVisitor.Build(@enum.AttributeLists),
-                new DocText($"{HeaderText(@enum)} {{ }}"),
-            ]);
+                CommentVisitor.BuildLeading(
+                    @enum),
+                AttributeVisitor.Build(
+                    @enum
+                        .AttributeLists),
+                new DocText(
+                    $"{HeaderText(
+                        @enum)} {{ }}"),]);
 
-    private static DocConcat BuildEnumWithMembers(EnumDeclarationSyntax @enum)
-        => new DocConcat(
-            [
-                CommentVisitor.BuildLeading(@enum),
-                AttributeVisitor.Build(@enum.AttributeLists),
-                new DocText(HeaderText(@enum)),
-                new DocLine(LineMode.Hard),
-                new DocText("{"),
-                new DocIndent(1, BuildMemberList(@enum.Members)),
-                new DocLine(LineMode.Hard),
-                new DocText("}"),
-            ]);
-
-    private static DocConcat BuildMember(EnumMemberDeclarationSyntax member)
-        => new DocConcat(
-            [
-                CommentVisitor.BuildLeading(member),
-                AttributeVisitor.Build(member.AttributeLists),
-                new DocText($"{MemberBodyText(member)},"),
-            ]);
-
-    private static DocConcat BuildMemberList(SeparatedSyntaxList<EnumMemberDeclarationSyntax> members)
+    private static string HeaderText(
+        EnumDeclarationSyntax @enum)
     {
-        var docList = new List<Doc>(members.Count * 3);
-        for (var index = 0; index < members.Count; index++)
+        // Modifiers preserved in author order; Plan 3 normalizes.
+        var modifiers
+            = @enum.Modifiers.Count == 0
+                ? ""
+                : string.Join(" ", @enum.Modifiers.Select(m => m.ValueText)) + """ """;
+
+        var identifier
+            = @enum
+                .Identifier
+                .ValueText;
+
+        var baseList
+            = @enum
+                .BaseList is null
+                ? ""
+                : " " + @enum.BaseList.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
+
+        return $"{modifiers}enum {identifier}{baseList}";
+    }
+
+    private static DocConcat BuildEnumWithMembers(
+        EnumDeclarationSyntax @enum)
+        => new DocConcat(
+            [
+                CommentVisitor.BuildLeading(
+                    @enum),
+                AttributeVisitor.Build(
+                    @enum
+                        .AttributeLists),
+                new DocText(
+                    HeaderText(
+                        @enum)),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "{"),
+                new DocIndent(
+                    1,
+                    BuildMemberList(
+                        @enum
+                            .Members)),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "}"),]);
+
+    private static DocConcat BuildMemberList(
+        SeparatedSyntaxList<EnumMemberDeclarationSyntax> members)
+    {
+        var docList = new List<Doc>(
+            members.Count * 3);
+
+        for (
+            var index = 0;
+            index < members.Count;
+            index++)
         {
-            docList.Add(new DocLine(LineMode.Hard));
-            docList.Add(BuildMember(members[index]));
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            docList
+                .Add(
+                    BuildMember(
+                    members[index]));
+
             // A `// note` trailing the member sits on the SEPARATOR comma's trailing
             // trivia (`Missing, // note`), not on the member node itself — route it
             // here so it survives on the same line as the emitted `,`.
-            docList.Add(TrailingSeparatorComment(members, index));
+            docList
+                .Add(
+                    TrailingSeparatorComment(
+                    index,
+                    members));
         }
-        return new DocConcat(docList);
+
+        return new DocConcat(
+            docList);
+    }
+
+    private static DocConcat BuildMember(
+        EnumMemberDeclarationSyntax member)
+        => new DocConcat(
+            [
+                CommentVisitor.BuildLeading(
+                    member),
+                AttributeVisitor.Build(
+                    member
+                        .AttributeLists),
+                new DocText(
+                    $"{MemberBodyText(
+                        member)},"),]);
+
+    private static string MemberBodyText(
+        EnumMemberDeclarationSyntax member)
+    {
+        // Strip attribute lists from the rendered text — AttributeVisitor already
+        // emitted them on their own lines. Identifier optionally followed by
+        // `= value`; NormalizeWhitespace canonicalizes spacing around `=`.
+        var enumMemberDeclarationSyntax
+            = member
+                .WithAttributeLists(
+                    default)
+                .WithoutTrivia();
+
+        return enumMemberDeclarationSyntax
+            .WithoutTrivia()
+            .NormalizeWhitespace()
+            .ToFullString()
+            .Trim();
     }
 
     private static Doc TrailingSeparatorComment(
-        SeparatedSyntaxList<EnumMemberDeclarationSyntax> members,
-        int index)
+        int index,
+        SeparatedSyntaxList<EnumMemberDeclarationSyntax> members)
     {
         if (index >= members.SeparatorCount)
         {
             return DocEmpty.Instance;
         }
-        return CommentVisitor.BuildTrailing(members.GetSeparator(index));
-    }
 
-    private static string HeaderText(EnumDeclarationSyntax @enum)
-    {
-        // Modifiers preserved in author order; Plan 3 normalizes.
-        var modifiers = @enum.Modifiers.Count == 0
-            ? ""
-            : string.Join(" ", @enum.Modifiers.Select(m => m.ValueText)) + " ";
-
-        var identifier = @enum.Identifier.ValueText;
-        var baseList = @enum.BaseList is null
-            ? ""
-            : " " + @enum.BaseList.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-
-        return $"{modifiers}enum {identifier}{baseList}";
-    }
-
-    private static string MemberBodyText(EnumMemberDeclarationSyntax member)
-    {
-        // Strip attribute lists from the rendered text — AttributeVisitor already
-        // emitted them on their own lines. Identifier optionally followed by
-        // `= value`; NormalizeWhitespace canonicalizes spacing around `=`.
-        var withoutAttributes = member.WithAttributeLists(default).WithoutTrivia();
-        return withoutAttributes.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
+        return CommentVisitor.BuildTrailing(
+            members
+                .GetSeparator(
+                    index));
     }
 }

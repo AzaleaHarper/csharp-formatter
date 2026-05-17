@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters.Semantic;
+﻿using Csf.Layout.Rewriters.Semantic;
 using Csf.Workspace;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -7,27 +7,6 @@ namespace Csf.Layout.Tests.Rewriters;
 
 public sealed class NullCheckToPatternRewriterTests
 {
-    [Fact]
-    public void Rewrites_Equals_Null_To_Is_Null()
-    {
-        Assert.Contains("s is null", Rewrite(
-            "class C { bool F(string s) { return s == null; } }"), System.StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Rewrites_Not_Equals_Null_To_Is_Not_Null()
-    {
-        Assert.Contains("s is not null", Rewrite(
-            "class C { bool F(string s) { return s != null; } }"), System.StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Rewrites_Null_On_The_Left_To_Is_Null()
-    {
-        Assert.Contains("s is null", Rewrite(
-            "class C { bool F(string s) { return null == s; } }"), System.StringComparison.Ordinal);
-    }
-
     [Fact]
     public void Leaves_User_Defined_Equality_Operator_Alone()
     {
@@ -42,14 +21,66 @@ public sealed class NullCheckToPatternRewriterTests
                 bool F(O o) { return o == null; }
             }
             """;
-        Assert.Contains("o == null", Rewrite(source), System.StringComparison.Ordinal);
+
+        Assert.Contains(
+            "o == null",
+            Rewrite(
+                source),
+            System
+                .StringComparison
+                .Ordinal);
     }
 
-    private static string Rewrite(string source)
+    private static string Rewrite(
+        string source)
     {
-        var tree = CSharpSyntaxTree.ParseText(source);
-        var model = SemanticModelProvider.ForSingleTree(tree);
-        return new NullCheckToPatternRewriter(model)
-            .Visit(tree.GetRoot())!.ToFullString();
+        var syntaxTree = CSharpSyntaxTree.ParseText(
+            source);
+
+        var semanticModel = SemanticModelProvider.ForSingleTree(
+            syntaxTree);
+
+        return new NullCheckToPatternRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree
+                .GetRoot())!
+            .ToFullString();
+    }
+
+    [Fact]
+    public void Rewrites_Equals_Null_To_Is_Null()
+    {
+        Assert.Contains(
+            "s is null",
+            Rewrite(
+                "class C { bool F(string s) { return s == null; } }"),
+            System
+                .StringComparison
+                .Ordinal);
+    }
+
+    [Fact]
+    public void Rewrites_Not_Equals_Null_To_Is_Not_Null()
+    {
+        Assert.Contains(
+            "s is not null",
+            Rewrite(
+                "class C { bool F(string s) { return s != null; } }"),
+            System
+                .StringComparison
+                .Ordinal);
+    }
+
+    [Fact]
+    public void Rewrites_Null_On_The_Left_To_Is_Null()
+    {
+        Assert.Contains(
+            "s is null",
+            Rewrite(
+                "class C { bool F(string s) { return null == s; } }"),
+            System
+                .StringComparison
+                .Ordinal);
     }
 }

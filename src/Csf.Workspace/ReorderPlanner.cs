@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters.Semantic;
+﻿using Csf.Layout.Rewriters.Semantic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -23,27 +23,54 @@ namespace Csf.Workspace;
 /// </remarks>
 internal sealed class ReorderPlanner
 {
-    private readonly CSharpCompilation _compilation;
+    // Test-data attributes that bind their rows to method parameters BY POSITION.
+    // A method carrying any of these is a positional contract: reordering its
+    // parameters would silently re-pair each literal with the wrong parameter,
+    // and the attribute is not a call site this pass can rewrite to compensate.
+    private static readonly HashSet<string> PositionalDataAttributeNames = new(
+        StringComparer.Ordinal)
+    {
+        // xUnit.
+        "ClassData",
+        "InlineData",
+        "MemberData",
+        "Theory",
+        // MSTest.
+        "DataRow",
+        "DynamicData",
+        // NUnit.
+        "Combinatorial",
+        "Sequential",
+        "TestCase",
+        "TestCaseSource",
+        "ValueSource",
+        "Values",
+    };
+
+    // Candidates dropped by the safety gate.
+    private readonly HashSet<ISymbol> _blocked = new(
+        SymbolEqualityComparer.Default);
 
     // Candidate symbol -> permutation. Every member of a signature family is recorded
     // separately (so its own declaration is rewritten) but all share the family-root
     // permutation, so a call to any member reorders the same way.
-    private readonly Dictionary<ISymbol, int[]> _candidates =
-        new(SymbolEqualityComparer.Default);
+    private readonly Dictionary<ISymbol, int[]> _candidates = new(
+        SymbolEqualityComparer.Default);
 
-    // Candidates dropped by the safety gate.
-    private readonly HashSet<ISymbol> _blocked =
-        new(SymbolEqualityComparer.Default);
+    private readonly CSharpCompilation _compilation;
 
-    public ReorderPlanner(CSharpCompilation compilation)
+    public ReorderPlanner(
+        CSharpCompilation compilation)
         => _compilation = compilation;
 
     public IReadOnlyDictionary<ISymbol, int[]> BuildPlan()
     {
         foreach (SyntaxTree tree in _compilation.SyntaxTrees)
         {
-            CollectCandidates(tree);
+            CollectCandidates(
+                tree);
         }
+
         if (_candidates.Count == 0)
         {
             return _candidates;
@@ -51,54 +78,82 @@ internal sealed class ReorderPlanner
 
         foreach (SyntaxTree tree in _compilation.SyntaxTrees)
         {
-            ApplySafetyGate(tree);
+            ApplySafetyGate(
+                tree);
         }
 
         foreach (ISymbol blocked in _blocked)
         {
-            _candidates.Remove(blocked);
+            _candidates
+                .Remove(
+                    blocked);
         }
+
         return _candidates;
     }
 
     // --- Phase 1: candidate collection -------------------------------------------------
-
-    private void CollectCandidates(SyntaxTree tree)
+    private void CollectCandidates(
+        SyntaxTree tree)
     {
-        SemanticModel model = _compilation.GetSemanticModel(tree);
+        var semanticModel
+            = _compilation
+                .GetSemanticModel(
+                    tree);
+
         foreach (SyntaxNode node in tree.GetRoot().DescendantNodes())
         {
-            ConsiderDeclaration(node, model);
+            ConsiderDeclaration(
+                semanticModel,
+                node);
         }
     }
 
-    private void ConsiderDeclaration(SyntaxNode node, SemanticModel model)
+    private void ConsiderDeclaration(
+        SemanticModel model,
+        SyntaxNode node)
     {
-        if (node is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax)
+        if (node is BaseMethodDeclarationSyntax
+            or LocalFunctionStatementSyntax)
         {
-            ConsiderMethodLike(node, model);
+            ConsiderMethodLike(
+                node,
+                model);
+
             return;
         }
-        if (node is IndexerDeclarationSyntax indexerDeclaration)
+
+        if (!(node is IndexerDeclarationSyntax indexerDeclaration))
         {
-            ConsiderIndexer(indexerDeclaration, model);
+            return;
         }
+
+        ConsiderIndexer(
+            indexerDeclaration,
+            model);
     }
 
-    private void ConsiderMethodLike(SyntaxNode declaration, SemanticModel model)
+    private void ConsiderMethodLike(
+        SyntaxNode declaration,
+        SemanticModel model)
     {
-        if (model.GetDeclaredSymbol(declaration) is not IMethodSymbol methodSymbol)
+        if (model
+                .GetDeclaredSymbol(
+                    declaration) is not IMethodSymbol methodSymbol)
         {
             return;
         }
+
         if (methodSymbol.Parameters.Length < 2)
         {
             return;
         }
+
         if (IsPositionalContract(methodSymbol))
         {
             return;
         }
+
         if (HasPositionalDataAttribute(declaration))
         {
             // A data-driven test method ([Theory]/[InlineData] and the NUnit/MSTest
@@ -108,123 +163,130 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        IMethodSymbol root = ParameterReorder.FamilyRootOf(methodSymbol);
-        if (!ParameterReorder.IsInSource(root))
+        var iMethodSymbol = ParameterReorder.FamilyRootOf(
+            methodSymbol);
+
+        if (!ParameterReorder.IsInSource(
+            iMethodSymbol))
         {
             // The family root lives in metadata — we cannot reorder a signature we
             // do not own, nor can we see all of its call sites.
             return;
         }
 
-        int[] permutation = ParameterReorder.PermutationOf(root);
-        if (ParameterReorder.IsIdentity(permutation))
-        {
-            return;
-        }
-        _candidates[methodSymbol.OriginalDefinition] = permutation;
-    }
+        var permutation = ParameterReorder.PermutationOf(
+            iMethodSymbol);
 
-    private void ConsiderIndexer(IndexerDeclarationSyntax indexer, SemanticModel model)
-    {
-        if (model.GetDeclaredSymbol(indexer) is not IPropertySymbol indexerSymbol)
-        {
-            return;
-        }
-        if (indexerSymbol.Parameters.Length < 2)
-        {
-            return;
-        }
-        // Reorder via the indexer's get/set accessor method symbol so an interface or
-        // override indexer family stays signature-consistent through the family root.
-        IMethodSymbol? accessor = indexerSymbol.GetMethod ?? indexerSymbol.SetMethod;
-        if (accessor is null)
-        {
-            return;
-        }
-        IMethodSymbol accessorRoot = ParameterReorder.FamilyRootOf(accessor);
-        if (!ParameterReorder.IsInSource(accessorRoot))
-        {
-            return;
-        }
-        int[] permutation = ParameterReorder.PermutationOf(accessorRoot);
         if (ParameterReorder.IsIdentity(permutation))
         {
             return;
         }
-        _candidates[indexerSymbol.OriginalDefinition] = permutation;
+
+        _candidates[methodSymbol.OriginalDefinition] = permutation;
     }
 
     // A method whose positional order is a contract — an operator, a conversion, a
     // Deconstruct, a delegate Invoke, or a program entry point — is never reordered.
-    private static bool IsPositionalContract(IMethodSymbol method)
-        => method.MethodKind is MethodKind.UserDefinedOperator
-            or MethodKind.Conversion
-            or MethodKind.BuiltinOperator
-            or MethodKind.DelegateInvoke
+    private static bool IsPositionalContract(
+        IMethodSymbol method)
+        => method
+            .MethodKind is MethodKind.UserDefinedOperator
+        or MethodKind.Conversion
+        or MethodKind.BuiltinOperator
+        or MethodKind.DelegateInvoke
             || method.Name == "Deconstruct"
-            || (method.Name == "Main" && method.IsStatic);
-
-    // Test-data attributes that bind their rows to method parameters BY POSITION.
-    // A method carrying any of these is a positional contract: reordering its
-    // parameters would silently re-pair each literal with the wrong parameter,
-    // and the attribute is not a call site this pass can rewrite to compensate.
-    private static readonly HashSet<string> PositionalDataAttributeNames = new(
-        StringComparer.Ordinal)
-    {
-        // xUnit.
-        "ClassData", "InlineData", "MemberData", "Theory",
-        // MSTest.
-        "DataRow", "DynamicData",
-        // NUnit.
-        "Combinatorial", "Sequential", "TestCase", "TestCaseSource",
-        "ValueSource", "Values",
-    };
+            || method.Name == "Main" && method.IsStatic;
 
     // True when the declaration carries any data-driven-test attribute. Matches by
     // attribute simple name, tolerating the optional `Attribute` suffix and any
     // namespace qualification (`Theory`, `Xunit.TheoryAttribute`, … all match).
-    private static bool HasPositionalDataAttribute(SyntaxNode declaration)
-        => AttributeListsOf(declaration)
-            .SelectMany(attributeList => attributeList.Attributes)
-            .Any(attribute =>
-                PositionalDataAttributeNames.Contains(SimpleAttributeName(attribute)));
+    private static bool HasPositionalDataAttribute(
+        SyntaxNode declaration)
+        => AttributeListsOf(
+            declaration)
+            .SelectMany(
+                attributeList =>
+                attributeList
+                    .Attributes)
+            .Any(
+                attribute =>
+                PositionalDataAttributeNames
+                    .Contains(
+                        SimpleAttributeName(
+                        attribute)));
 
-    private static SyntaxList<AttributeListSyntax> AttributeListsOf(SyntaxNode declaration)
+    private static SyntaxList<AttributeListSyntax> AttributeListsOf(
+        SyntaxNode declaration)
         => declaration switch
         {
-            BaseMethodDeclarationSyntax baseMethodDeclaration
-                => baseMethodDeclaration.AttributeLists,
-            LocalFunctionStatementSyntax localFunctionStatement
-                => localFunctionStatement.AttributeLists,
+            BaseMethodDeclarationSyntax baseMethodDeclaration =>
+                baseMethodDeclaration
+                    .AttributeLists,
+            LocalFunctionStatementSyntax localFunctionStatement =>
+                localFunctionStatement
+                    .AttributeLists,
             _ => default,
         };
 
-    // The trailing simple identifier of an attribute's name, with the optional
-    // `Attribute` suffix stripped: `Xunit.TheoryAttribute` -> `Theory`.
-    private static string SimpleAttributeName(AttributeSyntax attribute)
+    private void ConsiderIndexer(
+        IndexerDeclarationSyntax indexer,
+        SemanticModel model)
     {
-        string name = attribute.Name switch
+        if (model
+                .GetDeclaredSymbol(
+                    indexer) is not IPropertySymbol indexerSymbol)
         {
-            QualifiedNameSyntax qualifiedName => qualifiedName.Right.Identifier.ValueText,
-            SimpleNameSyntax simpleName => simpleName.Identifier.ValueText,
-            _ => attribute.Name.ToString(),
-        };
-        const string AttributeSuffix = "Attribute";
-        if (name.Length > AttributeSuffix.Length && name.EndsWith(AttributeSuffix, StringComparison.Ordinal))
-        {
-            return name[..^AttributeSuffix.Length];
+            return;
         }
-        return name;
+
+        if (indexerSymbol.Parameters.Length < 2)
+        {
+            return;
+        }
+
+        // Reorder via the indexer's get/set accessor method symbol so an interface or
+        // override indexer family stays signature-consistent through the family root.
+        var accessor = indexerSymbol.GetMethod ?? indexerSymbol.SetMethod;
+
+        if (accessor is null)
+        {
+            return;
+        }
+
+        var accessorRoot = ParameterReorder.FamilyRootOf(
+            accessor);
+
+        if (!ParameterReorder.IsInSource(
+            accessorRoot))
+        {
+            return;
+        }
+
+        var permutation = ParameterReorder.PermutationOf(
+            accessorRoot);
+
+        if (ParameterReorder.IsIdentity(permutation))
+        {
+            return;
+        }
+
+        _candidates[indexerSymbol.OriginalDefinition] = permutation;
     }
 
     // --- Phase 2: safety gate ----------------------------------------------------------
-
-    private void ApplySafetyGate(SyntaxTree tree)
+    private void ApplySafetyGate(
+        SyntaxTree tree)
     {
-        SemanticModel model = _compilation.GetSemanticModel(tree);
+        var semanticModel
+            = _compilation
+                .GetSemanticModel(
+                    tree);
+
         foreach (SyntaxNode node in tree.GetRoot().DescendantNodes())
         {
-            InspectReference(node, model);
+            InspectReference(
+                semanticModel,
+                node);
         }
     }
 
@@ -235,20 +297,34 @@ internal sealed class ReorderPlanner
     /// named form where a positional permutation would not bind correctly), so only an
     /// UNresolved call — overload-resolution failure or dynamic dispatch — blocks.
     /// </summary>
-    private void InspectReference(SyntaxNode node, SemanticModel model)
+    private void InspectReference(
+        SemanticModel model,
+        SyntaxNode node)
     {
         switch (node)
         {
             case InvocationExpressionSyntax invocation:
-                InspectInvocation(invocation, model);
+            {
+                InspectInvocation(
+                    invocation,
+                    model);
+
                 break;
+            }
             case IdentifierNameSyntax identifier:
-                InspectBareName(identifier, model);
+            {
+                InspectBareName(
+                    identifier,
+                    model);
+
                 break;
+            }
         }
     }
 
-    private void InspectInvocation(InvocationExpressionSyntax invocation, SemanticModel model)
+    private void InspectInvocation(
+        InvocationExpressionSyntax invocation,
+        SemanticModel model)
     {
         // A clean resolution to a method symbol is a rewritable call site. An unclean
         // resolution (null symbol with candidates: overload-resolution failure, dynamic
@@ -257,7 +333,69 @@ internal sealed class ReorderPlanner
         {
             return;
         }
-        BlockIfNamesCandidate(invocation.Expression, model);
+
+        BlockIfNamesCandidate(
+            model,
+            invocation
+                .Expression);
+    }
+
+    private void BlockIfNamesCandidate(
+        SemanticModel model,
+        SyntaxNode reference)
+    {
+        var symbolInfo
+            = model
+                .GetSymbolInfo(
+                    reference);
+
+        BlockIfCandidate(
+            symbolInfo
+                .Symbol);
+
+        foreach (ISymbol candidate in symbolInfo.CandidateSymbols)
+        {
+            BlockIfCandidate(
+                candidate);
+        }
+    }
+
+    private void BlockIfCandidate(
+        ISymbol? symbol)
+    {
+        if (symbol is not IMethodSymbol method)
+        {
+            return;
+        }
+
+        var iSymbol = ReorderTargetOf(
+            method);
+
+        if (_candidates.ContainsKey(iSymbol))
+        {
+            _blocked
+                .Add(
+                    iSymbol);
+        }
+    }
+
+    // The reorder plan is keyed on a method's own original definition; an indexer's
+    // accessor is keyed on the owning indexer property. ReducedFrom unwraps a reduced
+    // extension method back to its declared form.
+    private static ISymbol ReorderTargetOf(
+        IMethodSymbol method)
+    {
+        var iMethodSymbol = method.ReducedFrom ?? method;
+
+        if (iMethodSymbol
+                .AssociatedSymbol is IPropertySymbol indexerProperty)
+        {
+            return indexerProperty
+                .OriginalDefinition;
+        }
+
+        return iMethodSymbol
+            .OriginalDefinition;
     }
 
     /// <summary>
@@ -265,12 +403,15 @@ internal sealed class ReorderPlanner
     /// an enclosing invocation is a method-group / <c>nameof</c> / delegate-conversion
     /// use this pass cannot rewrite — it blocks the candidate.
     /// </summary>
-    private void InspectBareName(IdentifierNameSyntax identifier, SemanticModel model)
+    private void InspectBareName(
+        IdentifierNameSyntax identifier,
+        SemanticModel model)
     {
         if (IsCalleeOfInvocation(identifier))
         {
             return;
         }
+
         if (IsAttributeName(identifier))
         {
             // An attribute name binds to the attribute's constructor; the attribute
@@ -278,72 +419,85 @@ internal sealed class ReorderPlanner
             // method-group use, so it must not block the constructor.
             return;
         }
-        BlockIfNamesCandidate(identifier, model);
-    }
 
-    // True when the identifier is (part of) the type name of an attribute — e.g.
-    // `Mark` or `Mark` inside `Ns.Mark` in `[Mark(...)]` / `[Ns.Mark(...)]`.
-    private static bool IsAttributeName(IdentifierNameSyntax identifier)
-    {
-        SyntaxNode? current = identifier;
-        while (current is IdentifierNameSyntax or QualifiedNameSyntax)
-        {
-            if (current.Parent is AttributeSyntax)
-            {
-                return true;
-            }
-            current = current.Parent;
-        }
-        return false;
+        BlockIfNamesCandidate(
+            model,
+            identifier);
     }
 
     // The identifier is the invoked expression (directly, or as the .Name of the
     // member-access that is invoked). Those are handled by InspectInvocation.
-    private static bool IsCalleeOfInvocation(IdentifierNameSyntax identifier)
+    private static bool IsCalleeOfInvocation(
+        IdentifierNameSyntax identifier)
     {
-        SyntaxNode invoked = identifier;
+        SyntaxNode syntaxNode = identifier;
+
         if (identifier.Parent is MemberAccessExpressionSyntax memberAccess
             && memberAccess.Name == identifier)
         {
-            invoked = memberAccess;
+            syntaxNode = memberAccess;
         }
-        return invoked.Parent is InvocationExpressionSyntax invocation
-            && invocation.Expression == invoked;
+
+        return syntaxNode
+            .Parent is InvocationExpressionSyntax invocation
+            && invocation.Expression == syntaxNode;
     }
 
-    private void BlockIfNamesCandidate(SyntaxNode reference, SemanticModel model)
+    // True when the identifier is (part of) the type name of an attribute — e.g.
+    // `Mark` or `Mark` inside `Ns.Mark` in `[Mark(...)]` / `[Ns.Mark(...)]`.
+    private static bool IsAttributeName(
+        IdentifierNameSyntax identifier)
     {
-        SymbolInfo symbolInfo = model.GetSymbolInfo(reference);
-        BlockIfCandidate(symbolInfo.Symbol);
-        foreach (ISymbol candidate in symbolInfo.CandidateSymbols)
+        SyntaxNode? syntaxNode = identifier;
+
+        while (syntaxNode is IdentifierNameSyntax
+            or QualifiedNameSyntax)
         {
-            BlockIfCandidate(candidate);
+            if (syntaxNode.Parent is AttributeSyntax)
+            {
+                return true;
+            }
+
+            syntaxNode
+                = syntaxNode
+                    .Parent;
         }
+
+        return false;
     }
 
-    private void BlockIfCandidate(ISymbol? symbol)
+    // The trailing simple identifier of an attribute's name, with the optional
+    // `Attribute` suffix stripped: `Xunit.TheoryAttribute` -> `Theory`.
+    private static string SimpleAttributeName(
+        AttributeSyntax attribute)
     {
-        if (symbol is not IMethodSymbol method)
-        {
-            return;
-        }
-        ISymbol definition = ReorderTargetOf(method);
-        if (_candidates.ContainsKey(definition))
-        {
-            _blocked.Add(definition);
-        }
-    }
+        var name
+            = attribute
+                .Name switch
+            {
+                QualifiedNameSyntax qualifiedName =>
+                    qualifiedName
+                        .Right
+                        .Identifier
+                        .ValueText,
+                SimpleNameSyntax simpleName =>
+                    simpleName
+                        .Identifier
+                        .ValueText,
+                _ =>
+                    attribute
+                        .Name
+                        .ToString(),
+            };
 
-    // The reorder plan is keyed on a method's own original definition; an indexer's
-    // accessor is keyed on the owning indexer property. ReducedFrom unwraps a reduced
-    // extension method back to its declared form.
-    private static ISymbol ReorderTargetOf(IMethodSymbol method)
-    {
-        IMethodSymbol declared = method.ReducedFrom ?? method;
-        if (declared.AssociatedSymbol is IPropertySymbol indexerProperty)
+        const string AttributeSuffix = "Attribute";
+
+        if (name.Length > AttributeSuffix.Length
+            && name.EndsWith(AttributeSuffix, StringComparison.Ordinal))
         {
-            return indexerProperty.OriginalDefinition;
+            return name[..^AttributeSuffix.Length];
         }
-        return declared.OriginalDefinition;
+
+        return name;
     }
 }

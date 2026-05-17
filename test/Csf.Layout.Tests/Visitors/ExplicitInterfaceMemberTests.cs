@@ -1,4 +1,4 @@
-using Csf.Render;
+﻿using Csf.Render;
 using Xunit;
 
 namespace Csf.Layout.Tests.Visitors;
@@ -19,19 +19,26 @@ public sealed class ExplicitInterfaceMemberTests
         "class C : System.IDisposable { void System.IDisposable.Dispose() { } }",
         "System.IDisposable.Dispose")]
     [InlineData(
-        "interface IPolicy { string Name { get; } } class P : IPolicy { string IPolicy.Name => \"x\"; }",
+        """interface IPolicy { string Name { get; } } class P : IPolicy { string IPolicy.Name => "x"; }""",
         "IPolicy.Name")]
     [InlineData(
-        "interface IBag { int this[int i] { get; } } "
-        + "class B : IBag { int IBag.this[int i] => i; }",
+        $"interface IBag {{ int this[int i] {{ get; }} }} class B : IBag {{ int IBag.this[int i] => i; }}",
         "IBag.this")]
     [InlineData(
-        "interface ISink { event System.Action Done; } "
-        + "class S : ISink { event System.Action ISink.Done { add { } remove { } } }",
+        $"interface ISink {{ event System.Action Done; }} class S : ISink {{ event System.Action ISink.Done {{ add {{ }} remove {{ }} }} }}",
         "ISink.Done")]
-    public void Explicit_Interface_Specifier_Is_Rendered(string source, string expectedQualifier)
+    public void Explicit_Interface_Specifier_Is_Rendered(
+        string source,
+        string expectedQualifier)
     {
-        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains(expectedQualifier, formatted);
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
+        Assert.Contains(
+            expectedQualifier,
+            formatted);
     }
 }

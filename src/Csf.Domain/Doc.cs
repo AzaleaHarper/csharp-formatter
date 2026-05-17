@@ -1,4 +1,4 @@
-namespace Csf.Domain;
+﻿namespace Csf.Domain;
 
 /// <summary>
 /// The Doc Intermediate Representation for layout. Walked by <c>DocRenderer</c> with a
@@ -12,41 +12,60 @@ namespace Csf.Domain;
 /// </remarks>
 public abstract record Doc
 {
-    private protected Doc() { }
+    protected private Doc() { }
 }
 
 /// <summary>Literal text. Never contains newlines (use <see cref="DocLine"/> for those).</summary>
-public sealed record DocText(string Value) : Doc;
+public sealed record DocText(
+    string Value)
+    : Doc;
 
 /// <summary>A potential line break whose behavior depends on its enclosing group.</summary>
-public sealed record DocLine(LineMode Mode) : Doc;
+public sealed record DocLine(
+    LineMode Mode)
+    : Doc;
 
 /// <summary>
 /// A unit of layout that either fits flat or breaks. The renderer tries flat first.
 /// Setting <paramref name="ShouldBreak"/> to <c>true</c> forces the broken form.
 /// </summary>
-public sealed record DocGroup(Doc Inner, bool ShouldBreak = false) : Doc;
+public sealed record DocGroup(
+    Doc Inner,
+    bool ShouldBreak = false)
+    : Doc;
 
 /// <summary>Increases indent by <paramref name="Levels"/> while rendering <paramref name="Inner"/>.</summary>
-public sealed record DocIndent(int Levels, Doc Inner) : Doc;
+public sealed record DocIndent(
+    int Levels,
+    Doc Inner)
+    : Doc;
 
 /// <summary>
 /// Decreases indent by <paramref name="Levels"/> while rendering <paramref name="Inner"/>.
 /// Used for chained-call dots that visually hang outside the body indent.
 /// </summary>
-public sealed record DocOutdent(int Levels, Doc Inner) : Doc;
+public sealed record DocOutdent(
+    int Levels,
+    Doc Inner)
+    : Doc;
 
 /// <summary>
 /// Renders <paramref name="WhenBroken"/> if the enclosing group broke, else
 /// <paramref name="WhenFlat"/>. Common use: trailing comma (`,` when broken, empty when flat).
 /// </summary>
-public sealed record DocIfBreak(Doc WhenBroken, Doc WhenFlat) : Doc;
+public sealed record DocIfBreak(
+    Doc WhenBroken,
+    Doc WhenFlat)
+    : Doc;
 
 /// <summary>Concatenates a list of <see cref="Doc"/>s in order.</summary>
-public sealed record DocConcat(IReadOnlyList<Doc> Items) : Doc;
+public sealed record DocConcat(
+    IReadOnlyList<Doc> Items)
+    : Doc;
 
 /// <summary>Empty Doc — renders nothing.</summary>
-public sealed record DocEmpty : Doc
+public sealed record DocEmpty
+    : Doc
 {
     public static readonly DocEmpty Instance = new();
 }
@@ -62,7 +81,8 @@ public sealed record DocEmpty : Doc
 /// dedicated primitive lets <c>BlankLineNormalizer</c> identify and collapse adjacent
 /// blank lines at the IR level rather than scrubbing rendered text.
 /// </remarks>
-public sealed record DocBlankLine : Doc
+public sealed record DocBlankLine
+    : Doc
 {
     public static readonly DocBlankLine Instance = new();
 }

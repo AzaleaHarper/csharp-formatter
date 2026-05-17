@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -22,119 +22,47 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// already taken in the same type. The new name preserves a private field's
 /// leading underscore (<c>_ready</c> → <c>_isReady</c>).
 /// </remarks>
-public sealed class BoolPrefixRewriter : CSharpSyntaxRewriter, IWarningSource
+public sealed class BoolPrefixRewriter
+    : CSharpSyntaxRewriter,
+    IWarningSource
 {
-    private static readonly string[] BoolPrefixes = ["Can", "Has", "Is", "Should"];
+    private static readonly string[] BoolPrefixes = [
+        "Can",
+        "Has",
+        "Is",
+        """Should"""];
 
     private readonly SemanticModel _model;
-    private readonly Dictionary<ISymbol, string> _renames =
-        new(SymbolEqualityComparer.Default);
+
+    private readonly Dictionary<ISymbol, string> _renames = new(
+        SymbolEqualityComparer.Default);
+
     private readonly List<string> _warnings = [];
 
-    public BoolPrefixRewriter(SemanticModel model)
+    public BoolPrefixRewriter(
+        SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(
+            model);
+
         _model = model;
     }
 
     /// <summary>Public bool members that the spec says to warn about.</summary>
-    public IReadOnlyList<string> Warnings => _warnings;
+    public IReadOnlyList<string> Warnings
+        => _warnings;
 
-    public override SyntaxNode? Visit(SyntaxNode? node)
-    {
-        if (node is CompilationUnitSyntax compilationUnit)
-        {
-            PlanRenames(compilationUnit);
-
-            // Fast path: with nothing to rename, skip the whole traversal — the
-            // per-identifier GetSymbolInfo lookups would be pure overhead.
-            if (_renames.Count == 0)
-            {
-                return node;
-            }
-        }
-
-        return base.Visit(node);
-    }
-
-    public override SyntaxNode? VisitPropertyDeclaration(PropertyDeclarationSyntax node)
-    {
-        var property = (PropertyDeclarationSyntax)base.VisitPropertyDeclaration(node)!;
-        if (_model.GetDeclaredSymbol(node) is { } symbol && _renames.TryGetValue(symbol, out string? newName))
-        {
-            return property.WithIdentifier(RenamedToken(property.Identifier, newName));
-        }
-
-        return property;
-    }
-
-    public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node)
-    {
-        var method = (MethodDeclarationSyntax)base.VisitMethodDeclaration(node)!;
-        if (_model.GetDeclaredSymbol(node) is { } symbol && _renames.TryGetValue(symbol, out string? newName))
-        {
-            return method.WithIdentifier(RenamedToken(method.Identifier, newName));
-        }
-
-        return method;
-    }
-
-    public override SyntaxNode? VisitVariableDeclarator(VariableDeclaratorSyntax node)
-    {
-        var declarator = (VariableDeclaratorSyntax)base.VisitVariableDeclarator(node)!;
-        if (node.Parent?.Parent is FieldDeclarationSyntax
-            && _model.GetDeclaredSymbol(node) is { } symbol
-            && _renames.TryGetValue(symbol, out string? newName))
-        {
-            return declarator.WithIdentifier(RenamedToken(declarator.Identifier, newName));
-        }
-
-        return declarator;
-    }
-
-    public override SyntaxNode? VisitIdentifierName(IdentifierNameSyntax node)
-    {
-        var identifierName = (IdentifierNameSyntax)base.VisitIdentifierName(node)!;
-        if (_model.GetSymbolInfo(node).Symbol is { } symbol
-            && _renames.TryGetValue(symbol, out string? newName))
-        {
-            return identifierName.WithIdentifier(RenamedToken(identifierName.Identifier, newName));
-        }
-
-        return identifierName;
-    }
-
-    private void PlanRenames(CompilationUnitSyntax compilationUnit)
-    {
-        foreach (PropertyDeclarationSyntax property in compilationUnit.DescendantNodes()
-            .OfType<PropertyDeclarationSyntax>())
-        {
-            ConsiderSymbol(_model.GetDeclaredSymbol(property));
-        }
-
-        foreach (MethodDeclarationSyntax method in compilationUnit.DescendantNodes()
-            .OfType<MethodDeclarationSyntax>()
-            .Where(method => method.ParameterList.Parameters.Count == 0))
-        {
-            ConsiderSymbol(_model.GetDeclaredSymbol(method));
-        }
-
-        foreach (VariableDeclaratorSyntax declarator in compilationUnit.DescendantNodes()
-            .OfType<FieldDeclarationSyntax>()
-            .SelectMany(field => field.Declaration.Variables))
-        {
-            ConsiderSymbol(_model.GetDeclaredSymbol(declarator));
-        }
-    }
-
-    private void ConsiderSymbol(ISymbol? symbol)
+    private void ConsiderSymbol(
+        ISymbol? symbol)
     {
         if (symbol is null)
         {
             return;
         }
 
-        if (!IsBoolean(MemberType(symbol)))
+        if (!IsBoolean(
+            MemberType(
+                symbol)))
         {
             return;
         }
@@ -146,44 +74,73 @@ public sealed class BoolPrefixRewriter : CSharpSyntaxRewriter, IWarningSource
 
         if (IsPublic(symbol))
         {
-            _warnings.Add(
-                $"public bool member '{symbol.Name}' should be Is/Has/Can/Should-prefixed (not auto-rewritten — would break callers)");
+            _warnings
+                .Add(
+                    $"public bool member '{symbol
+                    .Name}' should be Is/Has/Can/Should-prefixed (not auto-rewritten — would break callers)");
+
             return;
         }
 
-        if (!IsSafeToRename(symbol))
+        if (!IsSafeToRename(
+            symbol))
         {
             return;
         }
 
-        _renames.Add(symbol, PrefixedName(symbol.Name));
+        _renames
+            .Add(
+                symbol,
+                PrefixedName(
+                symbol
+                    .Name));
     }
 
-    /// <summary>
-    /// Builds the prefixed name, preserving a leading underscore so a private
-    /// field stays <c>_camelCase</c> (<c>_ready</c> → <c>_isReady</c>).
-    /// </summary>
-    private static string PrefixedName(string currentName)
-    {
-        if (currentName.StartsWith('_'))
+    private static bool IsBoolean(
+        ITypeSymbol? type)
+        => type is not null
+            && type.SpecialType == SpecialType.System_Boolean;
+
+    private static ITypeSymbol? MemberType(
+        ISymbol symbol)
+        => symbol switch
         {
-            return "_is" + IdentifierNaming.ToPascalCase(currentName[1..]);
-        }
+            IPropertySymbol property =>
+                property
+                    .Type,
+            IFieldSymbol field =>
+                field
+                    .Type,
+            IMethodSymbol method =>
+                method
+                    .ReturnType,
+            _ => null,
+        };
 
-        return "Is" + IdentifierNaming.ToPascalCase(currentName);
-    }
-
-    private static bool HasBoolPrefix(string name)
+    private static bool HasBoolPrefix(
+        string name)
     {
-        string bareName = name.StartsWith('_') ? name[1..] : name;
-        return BoolPrefixes.Any(prefix => StartsWithPrefixWord(bareName, prefix));
+        var bareName
+            = name
+                .StartsWith(
+                    '_')
+                ? name[1..]
+                : name;
+
+        return BoolPrefixes
+            .Any(prefix => StartsWithPrefixWord(bareName, prefix));
     }
 
     // A prefix only counts when it is a whole leading word — `Issuer` is not
     // `Is`-prefixed. The next character must start a new word (upper, digit, end).
-    private static bool StartsWithPrefixWord(string name, string prefix)
+    private static bool StartsWithPrefixWord(
+        string name,
+        string prefix)
     {
-        if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        if (!name
+            .StartsWith(
+                prefix,
+                StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -193,13 +150,21 @@ public sealed class BoolPrefixRewriter : CSharpSyntaxRewriter, IWarningSource
             return true;
         }
 
-        char next = name[prefix.Length];
+        var next = name[prefix.Length];
+
         return char.IsUpper(next) || char.IsDigit(next);
     }
 
-    private static bool IsSafeToRename(ISymbol symbol)
+    private static bool IsPublic(
+        ISymbol symbol)
+        => symbol.DeclaredAccessibility is Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal;
+
+    private static bool IsSafeToRename(
+        ISymbol symbol)
     {
-        if (symbol.IsOverride || symbol.IsVirtual || symbol.IsAbstract)
+        if (symbol.IsOverride
+            || symbol.IsVirtual
+            || symbol.IsAbstract)
         {
             return false;
         }
@@ -212,31 +177,185 @@ public sealed class BoolPrefixRewriter : CSharpSyntaxRewriter, IWarningSource
         return symbol.ContainingType?.GetMembers(PrefixedName(symbol.Name)).Length == 0;
     }
 
-    private static bool ImplementsInterfaceMember(ISymbol symbol)
-        => symbol.ContainingType.AllInterfaces
-            .SelectMany(@interface => @interface.GetMembers())
-            .Any(interfaceMember =>
-                SymbolEqualityComparer.Default.Equals(
-                    symbol.ContainingType.FindImplementationForInterfaceMember(interfaceMember),
-                    symbol));
+    private static bool ImplementsInterfaceMember(
+        ISymbol symbol)
+        => symbol
+            .ContainingType
+            .AllInterfaces
+            .SelectMany(
+                @interface =>
+                @interface
+                    .GetMembers())
+            .Any(
+                interfaceMember =>
+                SymbolEqualityComparer
+                    .Default
+                    .Equals(
+                        symbol
+                        .ContainingType
+                        .FindImplementationForInterfaceMember(
+                            interfaceMember),
+                        symbol));
 
-    private static ITypeSymbol? MemberType(ISymbol symbol) => symbol switch
+    /// <summary>
+    /// Builds the prefixed name, preserving a leading underscore so a private
+    /// field stays <c>_camelCase</c> (<c>_ready</c> → <c>_isReady</c>).
+    /// </summary>
+    private static string PrefixedName(
+        string currentName)
     {
-        IPropertySymbol property => property.Type,
-        IFieldSymbol field => field.Type,
-        IMethodSymbol method => method.ReturnType,
-        _ => null,
-    };
+        if (currentName.StartsWith('_'))
+        {
+            return "_is" + IdentifierNaming.ToPascalCase(currentName[1..]);
+        }
 
-    private static bool IsBoolean(ITypeSymbol? type)
-        => type is not null && type.SpecialType == SpecialType.System_Boolean;
+        return "Is" + IdentifierNaming.ToPascalCase(currentName);
+    }
 
-    private static bool IsPublic(ISymbol symbol)
-        => symbol.DeclaredAccessibility is Accessibility.Public or Accessibility.Protected
-            or Accessibility.ProtectedOrInternal;
+    private void PlanRenames(
+        CompilationUnitSyntax compilationUnit)
+    {
+        foreach (PropertyDeclarationSyntax property in compilationUnit.DescendantNodes().OfType<PropertyDeclarationSyntax>())
+        {
+            ConsiderSymbol(
+                _model
+                    .GetDeclaredSymbol(
+                        property));
+        }
 
-    private static SyntaxToken RenamedToken(SyntaxToken original, string newName)
-        => SyntaxFactory.Identifier(newName)
-            .WithLeadingTrivia(original.LeadingTrivia)
-            .WithTrailingTrivia(original.TrailingTrivia);
+        foreach (MethodDeclarationSyntax method in compilationUnit.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(method => method.ParameterList.Parameters.Count == 0))
+        {
+            ConsiderSymbol(
+                _model
+                    .GetDeclaredSymbol(
+                        method));
+        }
+
+        foreach (VariableDeclaratorSyntax declarator in compilationUnit.DescendantNodes().OfType<FieldDeclarationSyntax>().SelectMany(field => field.Declaration.Variables))
+        {
+            ConsiderSymbol(
+                _model
+                    .GetDeclaredSymbol(
+                        declarator));
+        }
+    }
+
+    private static SyntaxToken RenamedToken(
+        string newName,
+        SyntaxToken original)
+        => SyntaxFactory
+            .Identifier(
+                newName)
+            .WithLeadingTrivia(
+                original
+                .LeadingTrivia)
+            .WithTrailingTrivia(
+                original
+                .TrailingTrivia);
+
+    public override SyntaxNode? Visit(
+        SyntaxNode? node)
+    {
+        if (node is CompilationUnitSyntax compilationUnit)
+        {
+            PlanRenames(
+                compilationUnit);
+
+            // Fast path: with nothing to rename, skip the whole traversal — the
+            // per-identifier GetSymbolInfo lookups would be pure overhead.
+            if (_renames.Count == 0)
+            {
+                return node;
+            }
+        }
+
+        return base
+            .Visit(
+                node);
+    }
+
+    public override SyntaxNode? VisitIdentifierName(
+        IdentifierNameSyntax node)
+    {
+        var identifierNameSyntax = (IdentifierNameSyntax)base
+            .VisitIdentifierName(
+                node)!;
+
+        if (_model.GetSymbolInfo(node).Symbol is { } symbol
+            && _renames.TryGetValue(symbol, out string? newName))
+        {
+            return identifierNameSyntax
+                .WithIdentifier(
+                    RenamedToken(
+                    newName,
+                    identifierNameSyntax
+                        .Identifier));
+        }
+
+        return identifierNameSyntax;
+    }
+
+    public override SyntaxNode? VisitMethodDeclaration(
+        MethodDeclarationSyntax node)
+    {
+        var methodDeclarationSyntax = (MethodDeclarationSyntax)base
+            .VisitMethodDeclaration(
+                node)!;
+
+        if (_model.GetDeclaredSymbol(node)is { } symbol
+            && _renames.TryGetValue(symbol, out string? newName))
+        {
+            return methodDeclarationSyntax
+                .WithIdentifier(
+                    RenamedToken(
+                    newName,
+                    methodDeclarationSyntax
+                        .Identifier));
+        }
+
+        return methodDeclarationSyntax;
+    }
+
+    public override SyntaxNode? VisitPropertyDeclaration(
+        PropertyDeclarationSyntax node)
+    {
+        var propertyDeclarationSyntax = (PropertyDeclarationSyntax)base
+            .VisitPropertyDeclaration(
+                node)!;
+
+        if (_model.GetDeclaredSymbol(node)is { } symbol
+            && _renames.TryGetValue(symbol, out string? newName))
+        {
+            return propertyDeclarationSyntax
+                .WithIdentifier(
+                    RenamedToken(
+                    newName,
+                    propertyDeclarationSyntax
+                        .Identifier));
+        }
+
+        return propertyDeclarationSyntax;
+    }
+
+    public override SyntaxNode? VisitVariableDeclarator(
+        VariableDeclaratorSyntax node)
+    {
+        var variableDeclaratorSyntax = (VariableDeclaratorSyntax)base
+            .VisitVariableDeclarator(
+                node)!;
+
+        if (node.Parent?.Parent is FieldDeclarationSyntax
+            && _model.GetDeclaredSymbol(node)is { } symbol
+            && _renames.TryGetValue(symbol, out string? newName))
+        {
+            return variableDeclaratorSyntax
+                .WithIdentifier(
+                    RenamedToken(
+                    newName,
+                    variableDeclaratorSyntax
+                        .Identifier));
+        }
+
+        return variableDeclaratorSyntax;
+    }
 }

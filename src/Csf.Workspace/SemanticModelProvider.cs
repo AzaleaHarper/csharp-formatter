@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Workspace;
@@ -24,8 +24,8 @@ public static class SemanticModelProvider
     /// concurrent callers (e.g. the CLI's parallel formatting loop) share the base
     /// compilation with no data race.
     /// </remarks>
-    private static readonly Lazy<CSharpCompilation> SharedCompilation =
-        new(FileSetCompilation.CreateEmpty);
+    private static readonly Lazy<CSharpCompilation> SharedCompilation = new(
+        FileSetCompilation.CreateEmpty);
 
     /// <summary>
     /// Builds a <see cref="SemanticModel"/> for a single tree, backed by a shared
@@ -40,11 +40,18 @@ public static class SemanticModelProvider
     /// bound to exactly the passed tree (plus the BCL) — no cross-file symbol leakage.
     /// </para>
     /// </remarks>
-    public static SemanticModel ForSingleTree(SyntaxTree tree)
+    public static SemanticModel ForSingleTree(
+        SyntaxTree tree)
     {
-        var compilation = SharedCompilation.Value
-            .RemoveAllSyntaxTrees()
-            .AddSyntaxTrees(tree);
-        return compilation.GetSemanticModel(tree);
+        var compilation
+            = SharedCompilation
+                .Value
+                .RemoveAllSyntaxTrees()
+                .AddSyntaxTrees(
+                    tree);
+
+        return compilation
+            .GetSemanticModel(
+                tree);
     }
 }

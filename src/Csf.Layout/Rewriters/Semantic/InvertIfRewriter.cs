@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
@@ -38,110 +38,22 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// pipeline, removes the parentheses when they are redundant.
 /// </para>
 /// </remarks>
-public sealed class InvertIfRewriter : CSharpSyntaxRewriter
+public sealed class InvertIfRewriter
+    : CSharpSyntaxRewriter
 {
     private readonly SemanticModel _model;
 
-    public InvertIfRewriter(SemanticModel model)
+    public InvertIfRewriter(
+        SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(
+            model);
+
         _model = model;
     }
 
-    public override SyntaxNode? VisitBlock(BlockSyntax node)
-    {
-        BlockSyntax block = (BlockSyntax)base.VisitBlock(node)!;
-
-        if (!IsInvertibleMethodBody(node))
-        {
-            return block;
-        }
-
-        return Invert(block);
-    }
-
-    private bool IsInvertibleMethodBody(BlockSyntax originalBlock)
-    {
-        if (!IsMethodOrLocalFunctionBody(originalBlock))
-        {
-            return false;
-        }
-
-        if (TrailingIf(originalBlock) is not IfStatementSyntax trailingIf)
-        {
-            return false;
-        }
-
-        if (!IsInvertibleIf(trailingIf))
-        {
-            return false;
-        }
-
-        return ReturnsVoid(originalBlock.Parent);
-    }
-
-    private static bool IsMethodOrLocalFunctionBody(BlockSyntax block) =>
-        block.Parent is MethodDeclarationSyntax or LocalFunctionStatementSyntax;
-
-    private static IfStatementSyntax? TrailingIf(BlockSyntax block) =>
-        block.Statements.LastOrDefault() as IfStatementSyntax;
-
-    private static bool IsInvertibleIf(IfStatementSyntax ifStatement) =>
-        ifStatement.Else is null &&
-        HasNonEmptyBlockBody(ifStatement) &&
-        !ConditionHasSideEffects(ifStatement.Condition);
-
-    /// <summary>
-    /// The <c>if</c> body must be a non-empty block. An empty-body <c>if</c> has no
-    /// "function remainder" to de-nest — inverting it would just produce a guard
-    /// with nothing after it, a pointless churn — so it is left alone.
-    /// </summary>
-    private static bool HasNonEmptyBlockBody(IfStatementSyntax ifStatement) =>
-        ifStatement.Statement is BlockSyntax { Statements.Count: > 0 };
-
-    private static bool ConditionHasSideEffects(ExpressionSyntax condition) =>
-        condition.DescendantNodesAndSelf().Any(IsSideEffectingNode);
-
-    private static bool IsSideEffectingNode(SyntaxNode node) =>
-        node is InvocationExpressionSyntax
-            or ObjectCreationExpressionSyntax
-            or AssignmentExpressionSyntax
-            or AwaitExpressionSyntax
-            or PostfixUnaryExpressionSyntax
-        || node is PrefixUnaryExpressionSyntax prefixUnary && IsMutatingPrefix(prefixUnary);
-
-    private static bool IsMutatingPrefix(PrefixUnaryExpressionSyntax prefixUnary) =>
-        prefixUnary.IsKind(SyntaxKind.PreIncrementExpression) ||
-        prefixUnary.IsKind(SyntaxKind.PreDecrementExpression);
-
-    private bool ReturnsVoid(SyntaxNode? methodOrLocalFunction)
-    {
-        if (methodOrLocalFunction is null)
-        {
-            return false;
-        }
-
-        ISymbol? symbol = _model.GetDeclaredSymbol(methodOrLocalFunction);
-        return symbol is IMethodSymbol { ReturnsVoid: true };
-    }
-
-    private static BlockSyntax Invert(BlockSyntax block)
-    {
-        IfStatementSyntax trailingIf = (IfStatementSyntax)block.Statements[^1];
-        BlockSyntax ifBody = (BlockSyntax)trailingIf.Statement;
-
-        IfStatementSyntax guard = BuildGuard(trailingIf);
-        IEnumerable<StatementSyntax> liftedBody = ifBody.Statements;
-
-        SyntaxList<StatementSyntax> rewrittenStatements = block.Statements
-            .RemoveAt(block.Statements.Count - 1)
-            .Add(guard)
-            .AddRange(liftedBody);
-
-        return block.WithStatements(rewrittenStatements);
-    }
-
-    private static IfStatementSyntax BuildGuard(IfStatementSyntax trailingIf)
+    private static IfStatementSyntax BuildGuard(
+        IfStatementSyntax trailingIf)
     {
         // Negate the condition by wrapping the ORIGINAL condition node — its tokens
         // already carry the trivia the parser produced, so the layout engine spaces
@@ -149,13 +61,19 @@ public sealed class InvertIfRewriter : CSharpSyntaxRewriter
         // relational/`is` patterns (`is >` -> `is>`, a Roslyn normalizer bug).
         // The trailing block (`{ return; }`) is parsed from text so its braces get
         // canonical trivia; the layout engine re-renders block layout anyway.
-        ExpressionSyntax negatedCondition = Negate(trailingIf.Condition);
+        ExpressionSyntax expressionSyntax = Negate(
+            trailingIf
+                .Condition);
 
-        IfStatementSyntax bareGuard = (IfStatementSyntax)ParseStatement("if (x) { return; }");
+        var ifStatementSyntax = (IfStatementSyntax)ParseStatement(
+            """if (x) { return; }""");
 
-        return bareGuard
-            .WithCondition(negatedCondition)
-            .WithLeadingTrivia(trailingIf.GetLeadingTrivia());
+        return ifStatementSyntax
+            .WithCondition(
+                expressionSyntax)
+            .WithLeadingTrivia(
+                trailingIf
+                .GetLeadingTrivia());
     }
 
     /// <summary>
@@ -167,25 +85,166 @@ public sealed class InvertIfRewriter : CSharpSyntaxRewriter
     /// shape. The original condition node is reused unchanged inside the wrapper so
     /// its tokens keep parser-supplied trivia.
     /// </summary>
-    private static PrefixUnaryExpressionSyntax Negate(ExpressionSyntax condition)
+    private static PrefixUnaryExpressionSyntax Negate(
+        ExpressionSyntax condition)
     {
-        ExpressionSyntax bareCondition = condition.WithoutTrivia();
+        var bareCondition
+            = condition
+                .WithoutTrivia();
 
-        ExpressionSyntax operand = NeedsParenthesesUnderNot(condition)
-            ? ParenthesizedExpression(bareCondition)
-            : bareCondition;
+        var operand
+            = NeedsParenthesesUnderNot(
+                condition)
+                ? ParenthesizedExpression(
+                    bareCondition)
+                : bareCondition;
 
-        return PrefixUnaryExpression(SyntaxKind.LogicalNotExpression, operand);
+        return PrefixUnaryExpression(
+            SyntaxKind.LogicalNotExpression,
+            operand);
     }
 
-    private static bool NeedsParenthesesUnderNot(ExpressionSyntax condition) =>
-        condition is not (
-            IdentifierNameSyntax
-            or MemberAccessExpressionSyntax
-            or InvocationExpressionSyntax
-            or ElementAccessExpressionSyntax
-            or LiteralExpressionSyntax
-            or ParenthesizedExpressionSyntax
-            or ThisExpressionSyntax
-            or PrefixUnaryExpressionSyntax);
+    private static bool NeedsParenthesesUnderNot(
+        ExpressionSyntax condition)
+        => condition is not (IdentifierNameSyntax or MemberAccessExpressionSyntax or InvocationExpressionSyntax or ElementAccessExpressionSyntax or LiteralExpressionSyntax or ParenthesizedExpressionSyntax or ThisExpressionSyntax or PrefixUnaryExpressionSyntax);
+
+    private static bool ConditionHasSideEffects(
+        ExpressionSyntax condition)
+        => condition
+            .DescendantNodesAndSelf()
+            .Any(
+                IsSideEffectingNode);
+
+    /// <summary>
+    /// The <c>if</c> body must be a non-empty block. An empty-body <c>if</c> has no
+    /// "function remainder" to de-nest — inverting it would just produce a guard
+    /// with nothing after it, a pointless churn — so it is left alone.
+    /// </summary>
+    private static bool HasNonEmptyBlockBody(
+        IfStatementSyntax ifStatement)
+        => ifStatement.Statement is BlockSyntax { Statements.Count: > 0 };
+
+    private static BlockSyntax Invert(
+        BlockSyntax block)
+    {
+        var trailingIf = (IfStatementSyntax)block
+            .Statements[^1];
+
+        var blockSyntax = (BlockSyntax)trailingIf
+            .Statement;
+
+        var guard = BuildGuard(
+            trailingIf);
+
+        IEnumerable<StatementSyntax> liftedBody
+            = blockSyntax
+                .Statements;
+
+        var rewrittenStatements
+            = block
+                .Statements
+                .RemoveAt(
+                    block.Statements.Count - 1)
+                .Add(
+                    guard)
+                .AddRange(
+                    liftedBody);
+
+        return block
+            .WithStatements(
+                rewrittenStatements);
+    }
+
+    private static bool IsInvertibleIf(
+        IfStatementSyntax ifStatement)
+        => ifStatement
+            .Else is null
+            && HasNonEmptyBlockBody(
+                ifStatement)
+            && !ConditionHasSideEffects(
+                ifStatement
+                    .Condition);
+
+    private bool IsInvertibleMethodBody(
+        BlockSyntax originalBlock)
+    {
+        if (!IsMethodOrLocalFunctionBody(
+            originalBlock))
+        {
+            return false;
+        }
+
+        if (TrailingIf(
+                originalBlock) is not IfStatementSyntax trailingIf)
+        {
+            return false;
+        }
+
+        if (!IsInvertibleIf(
+            trailingIf))
+        {
+            return false;
+        }
+
+        return ReturnsVoid(
+            originalBlock
+                .Parent);
+    }
+
+    private static bool IsMethodOrLocalFunctionBody(
+        BlockSyntax block)
+        => block.Parent is MethodDeclarationSyntax or LocalFunctionStatementSyntax;
+
+    private static IfStatementSyntax? TrailingIf(
+        BlockSyntax block)
+        => block.Statements.LastOrDefault() as IfStatementSyntax;
+
+    private bool ReturnsVoid(
+        SyntaxNode? methodOrLocalFunction)
+    {
+        if (methodOrLocalFunction is null)
+        {
+            return false;
+        }
+
+        var iSymbol
+            = _model
+                .GetDeclaredSymbol(
+                    methodOrLocalFunction);
+
+        return iSymbol is IMethodSymbol
+        {
+            ReturnsVoid: true
+        };
+    }
+
+    private static bool IsMutatingPrefix(
+        PrefixUnaryExpressionSyntax prefixUnary)
+        => prefixUnary.IsKind(SyntaxKind.PreIncrementExpression) || prefixUnary.IsKind(SyntaxKind.PreDecrementExpression);
+
+    private static bool IsSideEffectingNode(
+        SyntaxNode node)
+        => node is InvocationExpressionSyntax
+        or ObjectCreationExpressionSyntax
+        or AssignmentExpressionSyntax
+        or AwaitExpressionSyntax
+        or PostfixUnaryExpressionSyntax
+            || node is PrefixUnaryExpressionSyntax prefixUnary && IsMutatingPrefix(prefixUnary);
+
+    public override SyntaxNode? VisitBlock(
+        BlockSyntax node)
+    {
+        var blockSyntax = (BlockSyntax)base
+            .VisitBlock(
+                node)!;
+
+        if (!IsInvertibleMethodBody(
+            node))
+        {
+            return blockSyntax;
+        }
+
+        return Invert(
+            blockSyntax);
+    }
 }

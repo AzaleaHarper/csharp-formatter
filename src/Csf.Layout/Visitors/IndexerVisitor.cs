@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -18,49 +18,75 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class IndexerVisitor
 {
-    public static Doc Build(IndexerDeclarationSyntax indexer)
+    public static Doc Build(
+        IndexerDeclarationSyntax indexer)
     {
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(indexer),
-                AttributeVisitor.Build(indexer.AttributeLists),
-                new DocText(HeaderText(indexer)),
-                ParameterListVisitor.Build(indexer.ParameterList),
-                BuildBody(indexer),
-                CommentVisitor.BuildTrailing(indexer),
-            ]);
+                CommentVisitor.BuildLeading(
+                    indexer),
+                AttributeVisitor.Build(
+                    indexer
+                        .AttributeLists),
+                new DocText(
+                    HeaderText(
+                        indexer)),
+                ParameterListVisitor.Build(
+                    indexer
+                        .ParameterList),
+                BuildBody(
+                    indexer),
+                CommentVisitor.BuildTrailing(
+                    indexer),]);
     }
 
-    private static Doc BuildBody(IndexerDeclarationSyntax indexer)
-    {
-        if (HasExpressionBody(indexer))
-        {
-            return ExpressionBodyDoc.IndentedArrowLine(indexer.ExpressionBody!);
-        }
-        // No expression body and no accessor list = abstract declaration with `;`.
-        if (indexer.AccessorList is null)
-        {
-            return new DocText(";");
-        }
-        return AccessorListVisitor.Build(indexer.AccessorList);
-    }
-
-    private static bool HasExpressionBody(IndexerDeclarationSyntax indexer)
-        => indexer.ExpressionBody is not null;
-
-    private static string HeaderText(IndexerDeclarationSyntax indexer)
+    private static string HeaderText(
+        IndexerDeclarationSyntax indexer)
     {
         // Modifiers preserved in author order; Plan 3 normalizes.
-        var modifiers = indexer.Modifiers.Count == 0
-            ? ""
-            : string.Join(" ", indexer.Modifiers.Select(m => m.ValueText)) + " ";
-        var type = TypeReferenceVisitor.Render(indexer.Type);
+        var modifiers
+            = indexer.Modifiers.Count == 0
+                ? ""
+                : string.Join(" ", indexer.Modifiers.Select(m => m.ValueText)) + """ """;
+
+        var type = TypeReferenceVisitor.Render(
+            indexer
+                .Type);
 
         // An explicitly-implemented interface indexer qualifies the `this` keyword
         // with the interface: `int IBag.this[int i]`. Dropping it silently changes
         // the member from an interface implementation to an ordinary indexer.
-        var explicitInterface = ExplicitInterfaceVisitor.Render(indexer.ExplicitInterfaceSpecifier);
+        var explicitInterface = ExplicitInterfaceVisitor.Render(
+            indexer
+                .ExplicitInterfaceSpecifier);
 
         return $"{modifiers}{type} {explicitInterface}this";
     }
+
+    private static Doc BuildBody(
+        IndexerDeclarationSyntax indexer)
+    {
+        if (HasExpressionBody(indexer))
+        {
+            return ExpressionBodyDoc.IndentedArrowLine(
+                indexer
+                    .ExpressionBody!);
+        }
+
+        // No expression body and no accessor list = abstract declaration with `;`.
+        if (indexer
+                .AccessorList is null)
+        {
+            return new DocText(
+                ";");
+        }
+
+        return AccessorListVisitor.Build(
+            indexer
+                .AccessorList);
+    }
+
+    private static bool HasExpressionBody(
+        IndexerDeclarationSyntax indexer)
+        => indexer.ExpressionBody is not null;
 }

@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -15,10 +15,15 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class CastVisitor
 {
-    public static Doc Build(CastExpressionSyntax cast)
+    public static Doc Build(
+        CastExpressionSyntax cast)
         => new DocConcat(
             [
-                new DocText($"({TypeReferenceVisitor.Render(cast.Type)})"),
-                ExpressionVisitor.Build(cast.Expression),
-            ]);
+                new DocText(
+                    $"({TypeReferenceVisitor.Render(
+                        cast
+                            .Type)})"),
+                ExpressionVisitor.Build(
+                    cast
+                        .Expression),]);
 }

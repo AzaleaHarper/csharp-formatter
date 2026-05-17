@@ -1,4 +1,4 @@
-namespace Csf.Cli;
+﻿namespace Csf.Cli;
 
 /// <summary>
 /// Resolves command-line paths into the set of formattable files. Plan 1: only `.cs`.
@@ -6,9 +6,11 @@ namespace Csf.Cli;
 /// </summary>
 public static class FileDiscovery
 {
-    private static readonly string[] SupportedExtensions = [".cs"];
+    private static readonly string[] SupportedExtensions = [
+        ".cs"];
 
-    public static IEnumerable<string> Discover(IReadOnlyList<string> paths)
+    public static IEnumerable<string> Discover(
+        IReadOnlyList<string> paths)
     {
         if (paths.Count == 0)
         {
@@ -23,6 +25,7 @@ public static class FileDiscovery
                 {
                     yield return Path.GetFullPath(path);
                 }
+
                 continue;
             }
 
@@ -35,13 +38,22 @@ public static class FileDiscovery
                         yield return Path.GetFullPath(found);
                     }
                 }
+
                 continue;
             }
 
-            throw new FileNotFoundException($"Path not found: {path}");
+            throw new FileNotFoundException(
+                $"Path not found: {path}");
         }
     }
 
-    private static bool IsSupported(string path)
-        => SupportedExtensions.Any(ext => path.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
+    private static bool IsSupported(
+        string path)
+        => SupportedExtensions
+            .Any(
+                ext =>
+                path
+                    .EndsWith(
+                        ext,
+                        StringComparison.OrdinalIgnoreCase));
 }

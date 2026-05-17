@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Xunit;
 
 namespace Csf.Io.Tests;
@@ -6,97 +6,155 @@ namespace Csf.Io.Tests;
 public class SourceFileReaderTests
 {
     [Fact]
-    public void Decode_Detects_Utf8_Bom()
+    public void Decode_Detects_Utf16_Be_Bom()
     {
-        var bytes = new byte[] { 0xEF, 0xBB, 0xBF }
-            .Concat(Encoding.UTF8.GetBytes("hello"))
-            .ToArray();
-        var (encoding, text) = SourceFileReader.Decode(bytes);
+        var bytes
+            = Encoding
+                .BigEndianUnicode
+                .GetPreamble()
+                .Concat(
+                    Encoding
+                    .BigEndianUnicode
+                    .GetBytes(
+                        "hi"))
+                .ToArray();
 
-        Assert.Equal(SourceEncoding.Utf8Bom, encoding);
-        Assert.Equal("hello", text);
-    }
+        var (
+            encoding,
+            text)
+            = SourceFileReader.Decode(
+                bytes);
 
-    [Fact]
-    public void Decode_Detects_Utf8_No_Bom()
-    {
-        var bytes = Encoding.UTF8.GetBytes("hello");
-        var (encoding, text) = SourceFileReader.Decode(bytes);
+        Assert.Equal(
+            SourceEncoding.Utf16Be,
+            encoding);
 
-        Assert.Equal(SourceEncoding.Utf8NoBom, encoding);
-        Assert.Equal("hello", text);
+        Assert.Equal(
+            "hi",
+            text);
     }
 
     [Fact]
     public void Decode_Detects_Utf16_Le_Bom()
     {
-        var bytes = Encoding.Unicode.GetPreamble()
-            .Concat(Encoding.Unicode.GetBytes("hi"))
-            .ToArray();
-        var (encoding, text) = SourceFileReader.Decode(bytes);
+        var bytes
+            = Encoding
+                .Unicode
+                .GetPreamble()
+                .Concat(
+                    Encoding
+                    .Unicode
+                    .GetBytes(
+                        "hi"))
+                .ToArray();
 
-        Assert.Equal(SourceEncoding.Utf16Le, encoding);
-        Assert.Equal("hi", text);
+        var (
+            encoding,
+            text)
+            = SourceFileReader.Decode(
+                bytes);
+
+        Assert.Equal(
+            SourceEncoding.Utf16Le,
+            encoding);
+
+        Assert.Equal(
+            "hi",
+            text);
     }
 
     [Fact]
-    public void Decode_Detects_Utf16_Be_Bom()
+    public void Decode_Detects_Utf8_Bom()
     {
-        var bytes = Encoding.BigEndianUnicode.GetPreamble()
-            .Concat(Encoding.BigEndianUnicode.GetBytes("hi"))
-            .ToArray();
-        var (encoding, text) = SourceFileReader.Decode(bytes);
+        var bytes
+            = new byte[]
+            {
+                0xEF,
+                0xBB,
+                0xBF,
+            }
+                .Concat(
+                    Encoding
+                    .UTF8
+                    .GetBytes(
+                        "hello"))
+                .ToArray();
 
-        Assert.Equal(SourceEncoding.Utf16Be, encoding);
-        Assert.Equal("hi", text);
+        var (
+            encoding,
+            text)
+            = SourceFileReader.Decode(
+                bytes);
+
+        Assert.Equal(
+            SourceEncoding.Utf8Bom,
+            encoding);
+
+        Assert.Equal(
+            "hello",
+            text);
     }
 
     [Fact]
-    public void Encode_For_Cs_Adds_Bom()
+    public void Decode_Detects_Utf8_No_Bom()
     {
-        var bytes = SourceFileWriter.EncodeForExtension("/tmp/x.cs", "hello");
+        var bytes
+            = Encoding
+                .UTF8
+                .GetBytes(
+                    "hello");
 
-        Assert.Equal(0xEF, bytes[0]);
-        Assert.Equal(0xBB, bytes[1]);
-        Assert.Equal(0xBF, bytes[2]);
-    }
+        var (
+            encoding,
+            text)
+            = SourceFileReader.Decode(
+                bytes);
 
-    [Fact]
-    public void Encode_For_Json_Has_No_Bom()
-    {
-        var bytes = SourceFileWriter.EncodeForExtension("/tmp/x.json", "{}");
+        Assert.Equal(
+            SourceEncoding.Utf8NoBom,
+            encoding);
 
-        Assert.NotEqual(0xEF, bytes[0]);
+        Assert.Equal(
+            "hello",
+            text);
     }
 
     [Fact]
     public void Encode_Adds_Final_Newline_When_Missing()
     {
-        var bytes = SourceFileWriter.EncodeForExtension("/tmp/x.txt", "no-newline");
-        var text = Encoding.UTF8.GetString(bytes);
+        var bytes = SourceFileWriter.EncodeForExtension(
+            "/tmp/x.txt",
+            """no-newline""");
 
-        Assert.EndsWith("\n", text);
+        var text
+            = Encoding
+                .UTF8
+                .GetString(
+                    bytes);
+
+        Assert.EndsWith(
+            "\n",
+            text);
     }
 
     [Fact]
-    public void Encode_Normalizes_Crlf_To_Lf()
+    public void Encode_For_Cs_Adds_Bom()
     {
-        var bytes = SourceFileWriter.EncodeForExtension("/tmp/x.txt", "a\r\nb");
-        var text = Encoding.UTF8.GetString(bytes);
+        var bytes = SourceFileWriter.EncodeForExtension(
+            "/tmp/x.cs",
+            "hello");
 
-        Assert.DoesNotContain("\r", text);
-        Assert.Contains("\n", text);
-    }
+        Assert.Equal(
+            0xEF,
+            bytes[0]);
 
-    [Fact]
-    public void Encoding_Policy_Knows_Cs_Family()
-    {
-        Assert.Equal(SourceEncoding.Utf8Bom, SourceEncodingPolicy.CanonicalForExtension(".cs"));
-        Assert.Equal(SourceEncoding.Utf8Bom, SourceEncodingPolicy.CanonicalForExtension(".csx"));
-        Assert.Equal(SourceEncoding.Utf8Bom, SourceEncodingPolicy.CanonicalForExtension(".razor"));
-        Assert.Equal(SourceEncoding.Utf8Bom, SourceEncodingPolicy.CanonicalForExtension(".cshtml"));
-        Assert.Equal(SourceEncoding.Utf8NoBom, SourceEncodingPolicy.CanonicalForExtension(".json"));
-        Assert.Equal(SourceEncoding.Utf8NoBom, SourceEncodingPolicy.CanonicalForExtension(".txt"));
+        Assert.Equal(
+            0xBB,
+            bytes[1]);
+
+        Assert.Equal(
+            0xBF,
+            bytes[2]);
     }
 
     [Fact]
@@ -108,25 +166,135 @@ public class SourceFileReaderTests
         // Given Csf.Io's current shape, this asserts the *helper* that the
         // refactor introduces, via a new test entry point.
         byte[] result = SourceFileWriter.PrependBytes(
-            new byte[] { 0xFF, 0xFE },
-            new byte[] { 0x68, 0x00, 0x69, 0x00 });
+            new byte[]
+            {
+                0xFF,
+                0xFE,
+            },
+            new byte[]
+            {
+                0x68,
+                0x00,
+                0x69,
+                0x00,
+            });
 
-        Assert.Equal(new byte[] { 0xFF, 0xFE, 0x68, 0x00, 0x69, 0x00 }, result);
+        Assert.Equal(
+            new byte[]
+            {
+                0xFF,
+                0xFE,
+                0x68,
+                0x00,
+                0x69,
+                0x00,
+            },
+            result);
     }
 
     [Fact]
-    public void PrependBytes_Empty_Prefix_Returns_Body()
+    public void Encode_For_Json_Has_No_Bom()
     {
-        byte[] body = new byte[] { 1, 2, 3 };
-        byte[] result = SourceFileWriter.PrependBytes(Array.Empty<byte>(), body);
-        Assert.Equal(body, result);
+        var bytes = SourceFileWriter.EncodeForExtension(
+            "/tmp/x.json",
+            "{}");
+
+        Assert.NotEqual(
+            0xEF,
+            bytes[0]);
+    }
+
+    [Fact]
+    public void Encode_Normalizes_Crlf_To_Lf()
+    {
+        var bytes = SourceFileWriter.EncodeForExtension(
+            "/tmp/x.txt",
+            "a\r\nb");
+
+        var text
+            = Encoding
+                .UTF8
+                .GetString(
+                    bytes);
+
+        Assert.DoesNotContain(
+            "\r",
+            text);
+
+        Assert.Contains(
+            "\n",
+            text);
+    }
+
+    [Fact]
+    public void Encoding_Policy_Knows_Cs_Family()
+    {
+        Assert.Equal(
+            SourceEncoding.Utf8Bom,
+            SourceEncodingPolicy.CanonicalForExtension(
+                """.cs"""));
+
+        Assert.Equal(
+            SourceEncoding.Utf8Bom,
+            SourceEncodingPolicy.CanonicalForExtension(
+                """.csx"""));
+
+        Assert.Equal(
+            SourceEncoding.Utf8Bom,
+            SourceEncodingPolicy.CanonicalForExtension(
+                """.razor"""));
+
+        Assert.Equal(
+            SourceEncoding.Utf8Bom,
+            SourceEncodingPolicy.CanonicalForExtension(
+                """.cshtml"""));
+
+        Assert.Equal(
+            SourceEncoding.Utf8NoBom,
+            SourceEncodingPolicy.CanonicalForExtension(
+                """.json"""));
+
+        Assert.Equal(
+            SourceEncoding.Utf8NoBom,
+            SourceEncodingPolicy.CanonicalForExtension(
+                """.txt"""));
     }
 
     [Fact]
     public void PrependBytes_Empty_Body_Returns_Prefix()
     {
-        byte[] prefix = new byte[] { 0xEF, 0xBB, 0xBF };
-        byte[] result = SourceFileWriter.PrependBytes(prefix, Array.Empty<byte>());
-        Assert.Equal(prefix, result);
+        var prefix = new byte[]
+        {
+            0xEF,
+            0xBB,
+            0xBF,
+        };
+
+        byte[] result = SourceFileWriter.PrependBytes(
+            prefix,
+            Array.Empty<byte>());
+
+        Assert.Equal(
+            prefix,
+            result);
+    }
+
+    [Fact]
+    public void PrependBytes_Empty_Prefix_Returns_Body()
+    {
+        var body = new byte[]
+        {
+            1,
+            2,
+            3,
+        };
+
+        byte[] result = SourceFileWriter.PrependBytes(
+            Array.Empty<byte>(),
+            body);
+
+        Assert.Equal(
+            body,
+            result);
     }
 }

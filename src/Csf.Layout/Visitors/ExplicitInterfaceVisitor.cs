@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -20,12 +20,17 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ExplicitInterfaceVisitor
 {
-    public static string Render(ExplicitInterfaceSpecifierSyntax? specifier)
+    public static string Render(
+        ExplicitInterfaceSpecifierSyntax? specifier)
     {
         if (specifier is null)
         {
             return "";
         }
-        return specifier.WithoutTrivia().NormalizeWhitespace().ToFullString();
+
+        return specifier
+            .WithoutTrivia()
+            .NormalizeWhitespace()
+            .ToFullString();
     }
 }

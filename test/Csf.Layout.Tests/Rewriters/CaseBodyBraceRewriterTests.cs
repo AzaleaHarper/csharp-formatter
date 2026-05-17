@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -9,59 +9,22 @@ namespace Csf.Layout.Tests.Rewriters;
 
 public sealed class CaseBodyBraceRewriterTests
 {
-    [Fact]
-    public void Wraps_Bare_Case_Body_In_Block()
+    private static System.Collections.Generic.IReadOnlyList<MetadataReference> PlatformReferences
     {
-        const string input = """
-            class C
-            {
-                void F(int n)
-                {
-                    switch (n)
-                    {
-                        case 1:
-                            G();
-                            break;
-                        default:
-                            break;
-                    }
-                }
-                void G() { }
-            }
-            """;
-        SwitchStatementSyntax @switch = RewriteAndGetSwitch(input);
-
-        foreach (SwitchSectionSyntax section in @switch.Sections)
+        get
         {
-            Assert.Single(section.Statements);
-            Assert.IsType<BlockSyntax>(section.Statements[0]);
-        }
-    }
+            var trustedPlatformAssemblies = (string)AppContext.GetData(
+                "TRUSTED_PLATFORM_ASSEMBLIES")!;
 
-    [Fact]
-    public void Leaves_Already_Braced_Case_Body_Alone()
-    {
-        const string input = """
-            class C
-            {
-                void F(int n)
-                {
-                    switch (n)
-                    {
-                        case 1:
-                        {
-                            break;
-                        }
-                    }
-                }
-            }
-            """;
-        SwitchStatementSyntax @switch = RewriteAndGetSwitch(input);
-        Assert.Single(@switch.Sections[0].Statements);
-        Assert.IsType<BlockSyntax>(@switch.Sections[0].Statements[0]);
-        // Not double-wrapped.
-        var block = (BlockSyntax)@switch.Sections[0].Statements[0];
-        Assert.IsType<BreakStatementSyntax>(block.Statements[0]);
+            return trustedPlatformAssemblies
+                .Split(
+                    System
+                    .IO
+                    .Path
+                    .PathSeparator)
+                .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+                .ToList();
+        }
     }
 
     [Fact]
@@ -91,36 +54,173 @@ public sealed class CaseBodyBraceRewriterTests
                 }
             }
             """;
-        SyntaxNode root = Rewrite(input);
-        SwitchStatementSyntax @switch =
-            root.DescendantNodes().OfType<SwitchStatementSyntax>().Single();
+
+        var syntaxNode = Rewrite(
+            input);
+
+        var switchStatementSyntax
+            = syntaxNode
+                .DescendantNodes()
+                .OfType<SwitchStatementSyntax>()
+                .Single();
 
         // Every section is now brace-wrapped.
-        foreach (SwitchSectionSyntax section in @switch.Sections)
+        foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {
             Assert.True(
-                section.Statements is [BlockSyntax],
+                section
+                    .Statements is [
+                    BlockSyntax
+                ],
                 "after hoisting, every section must be brace-wrapped");
         }
 
         // `string msg;` was hoisted to a sibling immediately before the switch.
-        var method = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .First(m => m.Identifier.ValueText == "F");
-        var bodyStatements = method.Body!.Statements;
-        Assert.Equal(2, bodyStatements.Count);
-        var hoisted = Assert.IsType<LocalDeclarationStatementSyntax>(bodyStatements[0]);
-        Assert.Equal("string", hoisted.Declaration.Type.ToString());
-        Assert.Equal("msg", hoisted.Declaration.Variables.Single().Identifier.ValueText);
-        Assert.Null(hoisted.Declaration.Variables.Single().Initializer);
-        Assert.IsType<SwitchStatementSyntax>(bodyStatements[1]);
+        var methodDeclarationSyntax
+            = syntaxNode
+                .DescendantNodes()
+                .OfType<MethodDeclarationSyntax>()
+                .First(m => m.Identifier.ValueText == "F");
+
+        var bodyStatements
+            = methodDeclarationSyntax
+                .Body!
+                .Statements;
+
+        Assert.Equal(
+            2,
+            bodyStatements
+                .Count);
+
+        var hoisted = Assert.IsType<LocalDeclarationStatementSyntax>(
+            bodyStatements[0]);
+
+        Assert.Equal(
+            "string",
+            hoisted
+                .Declaration
+                .Type
+                .ToString());
+
+        Assert.Equal(
+            "msg",
+            hoisted
+                .Declaration
+                .Variables
+                .Single()
+                .Identifier
+                .ValueText);
+
+        Assert.Null(
+            hoisted
+                .Declaration
+                .Variables
+                .Single()
+                .Initializer);
+
+        Assert.IsType<SwitchStatementSyntax>(
+            bodyStatements[1]);
 
         // The origin declaration became a plain assignment `msg = "one";`.
-        var case1Block = (BlockSyntax)@switch.Sections[0].Statements[0];
-        var assignment = Assert.IsType<ExpressionStatementSyntax>(case1Block.Statements[0]);
-        Assert.IsType<AssignmentExpressionSyntax>(assignment.Expression);
+        var blockSyntax = (BlockSyntax)switchStatementSyntax
+            .Sections[0]
+            .Statements[0];
 
-        AssertCompiles(root);
+        var assignment = Assert.IsType<ExpressionStatementSyntax>(
+            blockSyntax
+                .Statements[0]);
+
+        Assert.IsType<AssignmentExpressionSyntax>(
+            assignment
+                .Expression);
+
+        AssertCompiles(
+            syntaxNode);
     }
+
+    private static SyntaxNode Rewrite(
+        string source)
+        => new CaseBodyBraceRewriter().Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
+
+    /// <summary>
+    /// Asserts the rewritten tree compiles with no errors — in particular no CS0103
+    /// (name does not exist), which is exactly what an unsafe per-section brace
+    /// would produce for a cross-section local.
+    /// </summary>
+    private static void AssertCompiles(
+        SyntaxNode root)
+    {
+        var cSharpCompilation = CSharpCompilation.Create(
+            "CaseBodyBraceTests",
+            [
+                CSharpSyntaxTree.ParseText(
+                    root
+                        .NormalizeWhitespace()
+                        .ToFullString())],
+            PlatformReferences,
+            new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary));
+
+        var errors
+            = cSharpCompilation
+                .GetDiagnostics()
+                .Where(d => d.Severity == DiagnosticSeverity.Error)
+                .ToList();
+
+        Assert.True(
+            errors.Count == 0,
+            "rewritten code must compile; errors: " + string.Join("; ", errors.Select(d => d.ToString())));
+    }
+
+    [Fact]
+    public void Leaves_Already_Braced_Case_Body_Alone()
+    {
+        const string input = """
+            class C
+            {
+                void F(int n)
+                {
+                    switch (n)
+                    {
+                        case 1:
+                        {
+                            break;
+                        }
+                    }
+                }
+            }
+            """;
+
+        var switchStatementSyntax = RewriteAndGetSwitch(
+            input);
+
+        Assert.Single(
+            switchStatementSyntax
+                .Sections[0]
+                .Statements);
+
+        Assert.IsType<BlockSyntax>(
+            switchStatementSyntax
+                .Sections[0]
+                .Statements[0]);
+
+        // Not double-wrapped.
+        var blockSyntax = (BlockSyntax)switchStatementSyntax
+            .Sections[0]
+            .Statements[0];
+
+        Assert.IsType<BreakStatementSyntax>(
+            blockSyntax
+                .Statements[0]);
+    }
+
+    private static SwitchStatementSyntax RewriteAndGetSwitch(
+        string source)
+        => Rewrite(
+            source)
+            .DescendantNodes()
+            .OfType<SwitchStatementSyntax>()
+            .Single();
 
     [Fact]
     public void Leaves_Switch_With_Shared_Var_Local_Unwrapped()
@@ -147,25 +247,82 @@ public sealed class CaseBodyBraceRewriterTests
                 }
             }
             """;
-        SyntaxNode root = Rewrite(input);
-        SwitchStatementSyntax @switch =
-            root.DescendantNodes().OfType<SwitchStatementSyntax>().Single();
+
+        var syntaxNode = Rewrite(
+            input);
+
+        var switchStatementSyntax
+            = syntaxNode
+                .DescendantNodes()
+                .OfType<SwitchStatementSyntax>()
+                .Single();
 
         // No section was wrapped — every section keeps its bare statement list.
-        foreach (SwitchSectionSyntax section in @switch.Sections)
+        foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {
             Assert.False(
-                section.Statements is [BlockSyntax],
+                section
+                    .Statements is [
+                    BlockSyntax
+                ],
                 "shared var local is not hoistable — switch must stay bare");
         }
 
         // Nothing was hoisted above the switch.
-        var method = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .First(m => m.Identifier.ValueText == "F");
-        Assert.Single(method.Body!.Statements);
-        Assert.IsType<SwitchStatementSyntax>(method.Body!.Statements[0]);
+        var methodDeclarationSyntax
+            = syntaxNode
+                .DescendantNodes()
+                .OfType<MethodDeclarationSyntax>()
+                .First(m => m.Identifier.ValueText == "F");
 
-        AssertCompiles(root);
+        Assert.Single(
+            methodDeclarationSyntax
+                .Body!
+                .Statements);
+
+        Assert.IsType<SwitchStatementSyntax>(
+            methodDeclarationSyntax
+                .Body!
+                .Statements[0]);
+
+        AssertCompiles(
+            syntaxNode);
+    }
+
+    [Fact]
+    public void Wraps_Bare_Case_Body_In_Block()
+    {
+        const string input = """
+            class C
+            {
+                void F(int n)
+                {
+                    switch (n)
+                    {
+                        case 1:
+                            G();
+                            break;
+                        default:
+                            break;
+                    }
+                }
+                void G() { }
+            }
+            """;
+
+        var switchStatementSyntax = RewriteAndGetSwitch(
+            input);
+
+        foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
+        {
+            Assert.Single(
+                section
+                    .Statements);
+
+            Assert.IsType<BlockSyntax>(
+                section
+                    .Statements[0]);
+        }
     }
 
     [Fact]
@@ -192,54 +349,19 @@ public sealed class CaseBodyBraceRewriterTests
                 void G(string s) { }
             }
             """;
-        SwitchStatementSyntax @switch = RewriteAndGetSwitch(input);
 
-        foreach (SwitchSectionSyntax section in @switch.Sections)
+        var switchStatementSyntax = RewriteAndGetSwitch(
+            input);
+
+        foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {
-            Assert.Single(section.Statements);
-            Assert.IsType<BlockSyntax>(section.Statements[0]);
-        }
-    }
+            Assert.Single(
+                section
+                    .Statements);
 
-    private static SyntaxNode Rewrite(string source)
-        => new CaseBodyBraceRewriter()
-            .Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
-
-    private static SwitchStatementSyntax RewriteAndGetSwitch(string source)
-        => Rewrite(source).DescendantNodes().OfType<SwitchStatementSyntax>().Single();
-
-    /// <summary>
-    /// Asserts the rewritten tree compiles with no errors — in particular no CS0103
-    /// (name does not exist), which is exactly what an unsafe per-section brace
-    /// would produce for a cross-section local.
-    /// </summary>
-    private static void AssertCompiles(SyntaxNode root)
-    {
-        var compilation = CSharpCompilation.Create(
-            "CaseBodyBraceTests",
-            [CSharpSyntaxTree.ParseText(root.NormalizeWhitespace().ToFullString())],
-            PlatformReferences,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-
-        var errors = compilation.GetDiagnostics()
-            .Where(d => d.Severity == DiagnosticSeverity.Error)
-            .ToList();
-        Assert.True(
-            errors.Count == 0,
-            "rewritten code must compile; errors: "
-                + string.Join("; ", errors.Select(d => d.ToString())));
-    }
-
-    private static System.Collections.Generic.IReadOnlyList<MetadataReference> PlatformReferences
-    {
-        get
-        {
-            string trustedPlatformAssemblies =
-                (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
-            return trustedPlatformAssemblies
-                .Split(System.IO.Path.PathSeparator)
-                .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
-                .ToList();
+            Assert.IsType<BlockSyntax>(
+                section
+                    .Statements[0]);
         }
     }
 }

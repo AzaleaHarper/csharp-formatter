@@ -1,4 +1,4 @@
-using Csf.Layout;
+﻿using Csf.Layout;
 using Csf.Render;
 using Xunit;
 
@@ -18,8 +18,19 @@ public sealed class AccessorAttributeTests
                 public int X { [System.Obsolete] get; set; }
             }
             """;
-        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("[System.Obsolete]\n        get;", formatted);
-        Assert.Contains("set;", formatted);
+
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
+        Assert.Contains(
+            "[System.Obsolete]\n        get;",
+            formatted);
+
+        Assert.Contains(
+            "set;",
+            formatted);
     }
 }

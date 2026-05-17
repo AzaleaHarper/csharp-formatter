@@ -1,4 +1,4 @@
-using Csf.Render;
+﻿using Csf.Render;
 using Xunit;
 
 namespace Csf.Layout.Tests;
@@ -28,16 +28,53 @@ public class AccessorListVisitorTests
                 }
             }
             """;
-        Assert.Contains("[System.Obsolete]\n        get", Render(source));
+
+        Assert.Contains(
+            "[System.Obsolete]\n        get",
+            Render(
+                source));
+    }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder.BuildFromSource(
+                source));
+
+    [Fact]
+    public void Auto_Property_Modifiers_On_Set_Accessor_Are_Preserved()
+    {
+        // `private set` on an otherwise-auto property is preserved inside the auto-style
+        // brace pair. RoundTripCheck would otherwise reject the formatter output.
+        var source = "public class C { public int X { get; private set; } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public int X { get; private set; }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void Empty_Block_Accessor_Multiplied_Renders_Allman_For_Each()
+    {
+        var source = "public class C { public int X { get { } set { } } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public int X\n    {\n        get\n        {\n        }\n        set\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
     public void Get_Only_Auto_Property_Renders_Inline()
     {
         var source = "public class C { public int X { get; } }";
+
         Assert.Equal(
             "public class C\n{\n    public int X { get; }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
@@ -46,29 +83,11 @@ public class AccessorListVisitorTests
         // One accessor expression-bodied → not auto-property; multi-line shape applies.
         // The bare `set` becomes `set;` on its own line at the +1 indent.
         var source = "public class C { public int X { get => 0; set; } }";
+
         Assert.Equal(
             "public class C\n{\n    public int X\n    {\n        get\n            => 0;\n        set;\n    }\n}\n",
-            Render(source));
-    }
-
-    [Fact]
-    public void Auto_Property_Modifiers_On_Set_Accessor_Are_Preserved()
-    {
-        // `private set` on an otherwise-auto property is preserved inside the auto-style
-        // brace pair. RoundTripCheck would otherwise reject the formatter output.
-        var source = "public class C { public int X { get; private set; } }";
-        Assert.Equal(
-            "public class C\n{\n    public int X { get; private set; }\n}\n",
-            Render(source));
-    }
-
-    [Fact]
-    public void Empty_Block_Accessor_Multiplied_Renders_Allman_For_Each()
-    {
-        var source = "public class C { public int X { get { } set { } } }";
-        Assert.Equal(
-            "public class C\n{\n    public int X\n    {\n        get\n        {\n        }\n        set\n        {\n        }\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
 
     [Fact]
@@ -77,11 +96,10 @@ public class AccessorListVisitorTests
         // Phase C / Task 11: setter with one expression statement renders the body
         // through BlockVisitor at +1 from the accessor's brace level.
         var source = "public class C { public int X { set { _ = value; } } }";
+
         Assert.Equal(
             "public class C\n{\n    public int X\n    {\n        set\n        {\n            _ = value;\n        }\n    }\n}\n",
-            Render(source));
+            Render(
+                source));
     }
-
-    private string Render(string source)
-        => _renderer.Render(CSharpDocBuilder.BuildFromSource(source));
 }

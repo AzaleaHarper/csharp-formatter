@@ -1,4 +1,4 @@
-using Csf.Layout;
+﻿using Csf.Layout;
 using Csf.Render;
 using Xunit;
 
@@ -21,7 +21,15 @@ public sealed class ForEachVariableStatementTests
                 }
             }
             """;
-        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("foreach ((var a, var b) in pairs)", formatted);
+
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                    source));
+
+        Assert.Contains(
+            "foreach ((var a, var b) in pairs)",
+            formatted);
     }
 }

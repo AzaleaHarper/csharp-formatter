@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -18,10 +18,13 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 internal static class GlobalStatementVisitor
 {
-    public static Doc Build(GlobalStatementSyntax globalStatement)
+    public static Doc Build(
+        GlobalStatementSyntax globalStatement)
         => new DocConcat(
             [
-                BlockVisitor.BuildTopLevelStatement(globalStatement.Statement),
-                new DocLine(LineMode.Hard),
-            ]);
+                BlockVisitor.BuildTopLevelStatement(
+                    globalStatement
+                        .Statement),
+                new DocLine(
+                    LineMode.Hard),]);
 }

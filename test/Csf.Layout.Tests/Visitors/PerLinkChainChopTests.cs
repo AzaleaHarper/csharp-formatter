@@ -1,4 +1,4 @@
-using Csf.Layout;
+﻿using Csf.Layout;
 using Csf.Render;
 using Csf.Workspace;
 using Microsoft.CodeAnalysis;
@@ -21,17 +21,181 @@ namespace Csf.Layout.Tests.Visitors;
 /// </summary>
 public sealed class PerLinkChainChopTests
 {
+    [Fact]
+    public void All_Instance_Chain_Chops_Every_Link()
+    {
+        // `a.B.C` — every receiver is a value, so both `.B` and `.C` chop.
+        const string source = """
+            class C
+            {
+                int M(A a)
+                {
+                    return a.B.C;
+                }
+            }
+
+            class A
+            {
+                public B B { get; set; }
+            }
+
+            class B
+            {
+                public int C { get; set; }
+            }
+            """;
+
+        var formatted = FormatWithModel(
+            source);
+
+        Assert.Contains(
+            "return a\n",
+            formatted);
+
+        Assert.Contains(
+            "            .B\n",
+            formatted);
+
+        Assert.Contains(
+            "            .C;",
+            formatted);
+    }
+
     /// <summary>
     /// Formats <paramref name="source"/> with a semantic model bound to its rewritten
     /// tree — the same path the CLI takes in workspace mode.
     /// </summary>
-    private static string FormatWithModel(string source)
+    private static string FormatWithModel(
+        string source)
     {
-        var tree = CSharpSyntaxTree.ParseText(source);
-        var root = (CompilationUnitSyntax)tree.GetRoot();
-        var rewritten = CSharpDocBuilder.Rewrite(root);
-        var model = SemanticModelProvider.ForSingleTree(rewritten.SyntaxTree);
-        return new DocRenderer().Render(CSharpDocBuilder.Build(rewritten, model));
+        var syntaxTree = CSharpSyntaxTree.ParseText(
+            source);
+
+        var root = (CompilationUnitSyntax)syntaxTree
+            .GetRoot();
+
+        var rewritten = CSharpDocBuilder.Rewrite(
+            root);
+
+        var semanticModel = SemanticModelProvider.ForSingleTree(
+            rewritten
+                .SyntaxTree);
+
+        return new DocRenderer()
+            .Render(
+                CSharpDocBuilder.Build(
+                rewritten,
+                semanticModel));
+    }
+
+    [Fact]
+    public void Console_WriteLine_Static_Call_Stays_Inline()
+    {
+        // `Console.WriteLine(x)` — `Console` is a type, the link stays inline; the
+        // argument list still chops per spec § 4.3.
+        const string source = """
+            using System;
+
+            class C
+            {
+                void M(string x)
+                {
+                    Console.WriteLine(x);
+                }
+            }
+            """;
+
+        var formatted = FormatWithModel(
+            source);
+
+        Assert.Contains(
+            "Console.WriteLine(\n",
+            formatted);
+
+        Assert.Contains(
+            "        x);",
+            formatted);
+    }
+
+    [Fact]
+    public void Heuristic_Fallback_Lowercase_Receiver_Chops()
+    {
+        // No semantic model: the casing heuristic treats lower-case identifier
+        // `order` as a value, so `.Name` chops.
+        var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+            """order.Name""");
+
+        Assert.Equal(
+            "order\n    .Name",
+            new DocRenderer()
+                .Render(
+                    Csf
+                    .Layout
+                    .Visitors
+                    .MemberAccessVisitor
+                    .Build(
+                        memberAccessExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Heuristic_Fallback_Static_Rooted_Three_Link_Chain_Chops_Every_Link()
+    {
+        // `Console.Out.WriteLine()` with no model: 2 links beyond the `Console`
+        // receiver — both chop, so all three names land on their own lines.
+        var invocationExpressionSyntax = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
+            """Console.Out.WriteLine()""");
+
+        Assert.Equal(
+            "Console\n    .Out\n    .WriteLine()",
+            new DocRenderer()
+                .Render(
+                    Csf
+                    .Layout
+                    .Visitors
+                    .InvocationVisitor
+                    .Build(
+                        invocationExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Heuristic_Fallback_Static_Rooted_Two_Link_Chain_Chops_Every_Link()
+    {
+        // `Guid.NewGuid().ToString()` with no model: 2 links, so the chain-length
+        // gate chops every link — even the leading static `.NewGuid` link — without
+        // consulting the per-link static/instance test.
+        var invocationExpressionSyntax = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
+            """Guid.NewGuid().ToString()""");
+
+        Assert.Equal(
+            "Guid\n    .NewGuid()\n    .ToString()",
+            new DocRenderer()
+                .Render(
+                    Csf
+                    .Layout
+                    .Visitors
+                    .InvocationVisitor
+                    .Build(
+                        invocationExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Heuristic_Fallback_Uppercase_Receiver_Stays_Inline()
+    {
+        // No semantic model: the casing heuristic treats upper-case identifier
+        // `Guid` as a type, so `.NewGuid()` stays inline.
+        var invocationExpressionSyntax = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
+            """Guid.NewGuid()""");
+
+        Assert.Equal(
+            "Guid.NewGuid()",
+            new DocRenderer()
+                .Render(
+                    Csf
+                    .Layout
+                    .Visitors
+                    .InvocationVisitor
+                    .Build(
+                        invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -57,12 +221,23 @@ public sealed class PerLinkChainChopTests
             {
             }
             """;
-        string formatted = FormatWithModel(source);
+
+        var formatted = FormatWithModel(
+            source);
+
         // The instance receiver makes the `.Process` link chop; the wrapping RHS in
         // turn moves below the `=`. The chain dot sits a flat +4 past the receiver.
-        Assert.Contains("orderService\n", formatted);
-        Assert.Contains(".Process(", formatted);
-        Assert.DoesNotContain("orderService.Process", formatted);
+        Assert.Contains(
+            "orderService\n",
+            formatted);
+
+        Assert.Contains(
+            ".Process(",
+            formatted);
+
+        Assert.DoesNotContain(
+            "orderService.Process",
+            formatted);
     }
 
     [Fact]
@@ -85,11 +260,53 @@ public sealed class PerLinkChainChopTests
                 public string Name { get; set; }
             }
             """;
-        string formatted = FormatWithModel(source);
+
+        var formatted = FormatWithModel(
+            source);
+
         // The instance receiver makes the `.Name` link chop.
-        Assert.Contains("order\n", formatted);
-        Assert.Contains(".Name;", formatted);
-        Assert.DoesNotContain("order.Name", formatted);
+        Assert.Contains(
+            "order\n",
+            formatted);
+
+        Assert.Contains(
+            ".Name;",
+            formatted);
+
+        Assert.DoesNotContain(
+            "order.Name",
+            formatted);
+    }
+
+    [Fact]
+    public void Qualified_Type_Name_In_Type_Position_Does_Not_Chop()
+    {
+        // A dotted type name in type position is a QualifiedNameSyntax, not a
+        // member-access expression — it must never chop.
+        const string source = """
+            class C
+            {
+                System.Collections.Generic.List<int> M(System.Collections.Generic.List<int> items)
+                {
+                    return items;
+                }
+            }
+            """;
+
+        var formatted = FormatWithModel(
+            source);
+
+        Assert.Contains(
+            "System.Collections.Generic.List<int> M(",
+            formatted);
+
+        Assert.DoesNotContain(
+            ".Collections\n",
+            formatted);
+
+        Assert.DoesNotContain(
+            ".Generic\n",
+            formatted);
     }
 
     [Fact]
@@ -108,8 +325,13 @@ public sealed class PerLinkChainChopTests
                 }
             }
             """;
-        string formatted = FormatWithModel(source);
-        Assert.Contains("var id = Guid.NewGuid();", formatted);
+
+        var formatted = FormatWithModel(
+            source);
+
+        Assert.Contains(
+            "var id = Guid.NewGuid();",
+            formatted);
     }
 
     [Fact]
@@ -128,8 +350,13 @@ public sealed class PerLinkChainChopTests
                 }
             }
             """;
-        string formatted = FormatWithModel(source);
-        Assert.Contains("return Task.CompletedTask;", formatted);
+
+        var formatted = FormatWithModel(
+            source);
+
+        Assert.Contains(
+            "return Task.CompletedTask;",
+            formatted);
     }
 
     [Fact]
@@ -149,127 +376,26 @@ public sealed class PerLinkChainChopTests
                 }
             }
             """;
-        string formatted = FormatWithModel(source);
+
+        var formatted = FormatWithModel(
+            source);
+
         // `Guid` is alone on the receiver line; both `.NewGuid()` and `.ToString()`
         // chop onto their own continuation lines.
-        Assert.Contains("Guid\n", formatted);
-        Assert.Contains(".NewGuid()\n", formatted);
-        Assert.Contains(".ToString();", formatted);
-        Assert.DoesNotContain("Guid.NewGuid()", formatted);
-    }
+        Assert.Contains(
+            "Guid\n",
+            formatted);
 
-    [Fact]
-    public void All_Instance_Chain_Chops_Every_Link()
-    {
-        // `a.B.C` — every receiver is a value, so both `.B` and `.C` chop.
-        const string source = """
-            class C
-            {
-                int M(A a)
-                {
-                    return a.B.C;
-                }
-            }
+        Assert.Contains(
+            ".NewGuid()\n",
+            formatted);
 
-            class A
-            {
-                public B B { get; set; }
-            }
+        Assert.Contains(
+            ".ToString();",
+            formatted);
 
-            class B
-            {
-                public int C { get; set; }
-            }
-            """;
-        string formatted = FormatWithModel(source);
-        Assert.Contains("return a\n", formatted);
-        Assert.Contains("            .B\n", formatted);
-        Assert.Contains("            .C;", formatted);
-    }
-
-    [Fact]
-    public void Qualified_Type_Name_In_Type_Position_Does_Not_Chop()
-    {
-        // A dotted type name in type position is a QualifiedNameSyntax, not a
-        // member-access expression — it must never chop.
-        const string source = """
-            class C
-            {
-                System.Collections.Generic.List<int> M(System.Collections.Generic.List<int> items)
-                {
-                    return items;
-                }
-            }
-            """;
-        string formatted = FormatWithModel(source);
-        Assert.Contains("System.Collections.Generic.List<int> M(", formatted);
-        Assert.DoesNotContain(".Collections\n", formatted);
-        Assert.DoesNotContain(".Generic\n", formatted);
-    }
-
-    [Fact]
-    public void Heuristic_Fallback_Lowercase_Receiver_Chops()
-    {
-        // No semantic model: the casing heuristic treats lower-case identifier
-        // `order` as a value, so `.Name` chops.
-        var memberAccess = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression("order.Name");
-        Assert.Equal(
-            "order\n    .Name",
-            new DocRenderer().Render(Csf.Layout.Visitors.MemberAccessVisitor.Build(memberAccess)));
-    }
-
-    [Fact]
-    public void Heuristic_Fallback_Uppercase_Receiver_Stays_Inline()
-    {
-        // No semantic model: the casing heuristic treats upper-case identifier
-        // `Guid` as a type, so `.NewGuid()` stays inline.
-        var invocation = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("Guid.NewGuid()");
-        Assert.Equal(
+        Assert.DoesNotContain(
             "Guid.NewGuid()",
-            new DocRenderer().Render(Csf.Layout.Visitors.InvocationVisitor.Build(invocation)));
-    }
-
-    [Fact]
-    public void Heuristic_Fallback_Static_Rooted_Two_Link_Chain_Chops_Every_Link()
-    {
-        // `Guid.NewGuid().ToString()` with no model: 2 links, so the chain-length
-        // gate chops every link — even the leading static `.NewGuid` link — without
-        // consulting the per-link static/instance test.
-        var invocation = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("Guid.NewGuid().ToString()");
-        Assert.Equal(
-            "Guid\n    .NewGuid()\n    .ToString()",
-            new DocRenderer().Render(Csf.Layout.Visitors.InvocationVisitor.Build(invocation)));
-    }
-
-    [Fact]
-    public void Heuristic_Fallback_Static_Rooted_Three_Link_Chain_Chops_Every_Link()
-    {
-        // `Console.Out.WriteLine()` with no model: 2 links beyond the `Console`
-        // receiver — both chop, so all three names land on their own lines.
-        var invocation = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression("Console.Out.WriteLine()");
-        Assert.Equal(
-            "Console\n    .Out\n    .WriteLine()",
-            new DocRenderer().Render(Csf.Layout.Visitors.InvocationVisitor.Build(invocation)));
-    }
-
-    [Fact]
-    public void Console_WriteLine_Static_Call_Stays_Inline()
-    {
-        // `Console.WriteLine(x)` — `Console` is a type, the link stays inline; the
-        // argument list still chops per spec § 4.3.
-        const string source = """
-            using System;
-
-            class C
-            {
-                void M(string x)
-                {
-                    Console.WriteLine(x);
-                }
-            }
-            """;
-        string formatted = FormatWithModel(source);
-        Assert.Contains("Console.WriteLine(\n", formatted);
-        Assert.Contains("        x);", formatted);
+            formatted);
     }
 }

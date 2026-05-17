@@ -1,4 +1,4 @@
-using Csf.Layout.Visitors;
+﻿using Csf.Layout.Visitors;
 using Csf.Render;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -18,32 +18,56 @@ public class CollectionExpressionVisitorTests
     [Fact]
     public void Empty_Collection_Expression_Renders_Inline()
     {
-        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression("[]");
-        Assert.Equal("[]", _renderer.Render(CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
-    }
+        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression(
+            """[]""");
 
-    [Fact]
-    public void Single_Element_Collection_Expression_Chops()
-    {
-        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression("[1]");
-        Assert.Equal("[\n    1]", _renderer.Render(CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
+        Assert.Equal(
+            "[]",
+            _renderer
+                .Render(
+                    CollectionExpressionVisitor.Build(
+                    collectionExpressionSyntax)));
     }
 
     [Fact]
     public void Multi_Element_Collection_Expression_Chops_No_Trailing_Comma()
     {
-        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression("[1, 2, 3]");
+        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression(
+            """[1, 2, 3]""");
+
         Assert.Equal(
             "[\n    1,\n    2,\n    3]",
-            _renderer.Render(CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
+            _renderer
+                .Render(
+                    CollectionExpressionVisitor.Build(
+                    collectionExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Single_Element_Collection_Expression_Chops()
+    {
+        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression(
+            """[1]""");
+
+        Assert.Equal(
+            "[\n    1]",
+            _renderer
+                .Render(
+                    CollectionExpressionVisitor.Build(
+                    collectionExpressionSyntax)));
     }
 
     [Fact]
     public void Spread_Element_Renders_With_DotDot_Prefix()
     {
-        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression("[..source]");
+        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression(
+            """[..source]""");
+
         Assert.Equal(
             "[\n    ..source]",
-            _renderer.Render(CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
+            _renderer
+                .Render(
+                    CollectionExpressionVisitor.Build(
+                    collectionExpressionSyntax)));
     }
 }

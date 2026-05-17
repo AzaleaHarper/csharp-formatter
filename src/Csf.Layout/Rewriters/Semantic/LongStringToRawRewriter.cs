@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
@@ -50,7 +50,8 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// fails, the literal is KEPT verbatim.
 /// </para>
 /// </remarks>
-public sealed class LongStringToRawRewriter : CSharpSyntaxRewriter
+public sealed class LongStringToRawRewriter
+    : CSharpSyntaxRewriter
 {
     /// <summary>The line-length budget; a literal wider than this is a candidate.</summary>
     private const int ColumnBudget = 80;
@@ -58,51 +59,118 @@ public sealed class LongStringToRawRewriter : CSharpSyntaxRewriter
     /// <summary>The shortest legal raw-string fence.</summary>
     private const int MinimumFenceLength = 3;
 
-    public override SyntaxNode? VisitLiteralExpression(LiteralExpressionSyntax node)
+    private static SyntaxToken BuildRawStringToken(
+        SyntaxToken token)
     {
-        if (!IsConvertibleStringLiteral(node))
-        {
-            return base.VisitLiteralExpression(node);
-        }
+        var value
+            = token
+                .ValueText;
 
-        return node.WithToken(BuildRawStringToken(node.Token));
+        string fence = new(
+            '"',
+            FenceLengthFor(
+                value));
+
+        var rawText = $"{fence}{value}{fence}";
+
+        return Token(
+            token
+                .LeadingTrivia,
+            SyntaxKind.SingleLineRawStringLiteralToken,
+            rawText,
+            value,
+            token
+                .TrailingTrivia);
     }
 
-    private static bool IsConvertibleStringLiteral(LiteralExpressionSyntax literal)
+    /// <summary>
+    /// The fence is one <c>"</c> longer than the longest <c>"</c> run in the value,
+    /// and never shorter than the three-quote minimum.
+    /// </summary>
+    private static int FenceLengthFor(
+        string value)
+        => Math.Max(MinimumFenceLength, LongestQuoteRun(value) + 1);
+
+    private static int LongestQuoteRun(
+        string value)
     {
-        if (!literal.IsKind(SyntaxKind.StringLiteralExpression))
+        var longest = 0;
+
+        var current = 0;
+
+        foreach (char character in value)
+        {
+            current
+                = character == '"'
+                    ? current + 1
+                    : 0;
+
+            longest = Math.Max(
+                longest,
+                current);
+        }
+
+        return longest;
+    }
+
+    private static bool ExceedsColumnBudget(
+        SyntaxToken token)
+    {
+        var startColumn
+            = token
+                .GetLocation()
+                .GetLineSpan()
+                .StartLinePosition
+                .Character;
+
+        return startColumn + token.Text.Length
+            > ColumnBudget;
+    }
+
+    private static bool IsConvertibleStringLiteral(
+        LiteralExpressionSyntax literal)
+    {
+        if (!literal
+            .IsKind(
+                SyntaxKind.StringLiteralExpression))
         {
             return false;
         }
 
-        SyntaxToken token = literal.Token;
+        var syntaxToken
+            = literal
+                .Token;
 
         // A raw literal is also a StringLiteralExpression — exclude it by token kind.
-        if (!token.IsKind(SyntaxKind.StringLiteralToken))
+        if (!syntaxToken
+            .IsKind(
+                SyntaxKind.StringLiteralToken))
         {
             return false;
         }
 
-        if (IsVerbatim(token))
+        if (IsVerbatim(syntaxToken))
         {
             return false;
         }
 
-        if (!ExceedsColumnBudget(token))
+        if (!ExceedsColumnBudget(
+            syntaxToken))
         {
             return false;
         }
 
-        return ValueIsRawRepresentable(token.ValueText);
+        return ValueIsRawRepresentable(
+            syntaxToken
+                .ValueText);
     }
 
-    private static bool IsVerbatim(SyntaxToken token) => token.Text.StartsWith('@');
-
-    private static bool ExceedsColumnBudget(SyntaxToken token)
-    {
-        int startColumn = token.GetLocation().GetLineSpan().StartLinePosition.Character;
-        return startColumn + token.Text.Length > ColumnBudget;
-    }
+    private static bool IsVerbatim(
+        SyntaxToken token)
+        => token
+            .Text
+            .StartsWith(
+                '@');
 
     /// <summary>
     /// A value is representable as a single-line raw literal only when it contains no
@@ -110,51 +178,40 @@ public sealed class LongStringToRawRewriter : CSharpSyntaxRewriter
     /// control characters have no literal spelling) and does not start or end with a
     /// quote (which a single-line raw literal forbids).
     /// </summary>
-    private static bool ValueIsRawRepresentable(string value)
+    private static bool ValueIsRawRepresentable(
+        string value)
     {
         if (value.Length == 0)
         {
             return false;
         }
 
-        if (value[0] == '"' || value[^1] == '"')
+        if (value[0] == '"'
+            || value[^1] == '"')
         {
             return false;
         }
 
-        return !value.Any(char.IsControl);
+        return !value
+            .Any(
+                char.IsControl);
     }
 
-    private static SyntaxToken BuildRawStringToken(SyntaxToken token)
+    public override SyntaxNode? VisitLiteralExpression(
+        LiteralExpressionSyntax node)
     {
-        string value = token.ValueText;
-        string fence = new('"', FenceLengthFor(value));
-        string rawText = fence + value + fence;
-
-        return Token(
-            token.LeadingTrivia,
-            SyntaxKind.SingleLineRawStringLiteralToken,
-            rawText,
-            value,
-            token.TrailingTrivia);
-    }
-
-    /// <summary>
-    /// The fence is one <c>"</c> longer than the longest <c>"</c> run in the value,
-    /// and never shorter than the three-quote minimum.
-    /// </summary>
-    private static int FenceLengthFor(string value) =>
-        Math.Max(MinimumFenceLength, LongestQuoteRun(value) + 1);
-
-    private static int LongestQuoteRun(string value)
-    {
-        int longest = 0;
-        int current = 0;
-        foreach (char character in value)
+        if (!IsConvertibleStringLiteral(
+            node))
         {
-            current = character == '"' ? current + 1 : 0;
-            longest = Math.Max(longest, current);
+            return base
+                .VisitLiteralExpression(
+                    node);
         }
-        return longest;
+
+        return node
+            .WithToken(
+                BuildRawStringToken(
+                node
+                    .Token));
     }
 }

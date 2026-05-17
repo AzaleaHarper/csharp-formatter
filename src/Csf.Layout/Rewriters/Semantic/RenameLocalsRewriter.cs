@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -38,57 +38,172 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// rewrite not in this task).
 /// </para>
 /// </remarks>
-public sealed class RenameLocalsRewriter : CSharpSyntaxRewriter
+public sealed class RenameLocalsRewriter
+    : CSharpSyntaxRewriter
 {
     private readonly SemanticModel _model;
 
-    public RenameLocalsRewriter(SemanticModel model)
+    public RenameLocalsRewriter(
+        SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(
+            model);
+
         _model = model;
     }
 
-    public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node)
-        => RewriteBodyOwner(node, node.Body);
-
-    public override SyntaxNode? VisitConstructorDeclaration(ConstructorDeclarationSyntax node)
-        => RewriteBodyOwner(node, node.Body);
-
-    public override SyntaxNode? VisitLocalFunctionStatement(LocalFunctionStatementSyntax node)
-        => RewriteBodyOwner(node, node.Body);
-
-    public override SyntaxNode? VisitOperatorDeclaration(OperatorDeclarationSyntax node)
-        => RewriteBodyOwner(node, node.Body);
-
-    public override SyntaxNode? VisitConversionOperatorDeclaration(ConversionOperatorDeclarationSyntax node)
-        => RewriteBodyOwner(node, node.Body);
-
-    public override SyntaxNode? VisitAccessorDeclaration(AccessorDeclarationSyntax node)
-        => RewriteBodyOwner(node, node.Body);
-
-    private SyntaxNode RewriteBodyOwner(SyntaxNode owner, BlockSyntax? body)
+    /// <summary>
+    /// Rewrites every identifier token in the body that binds to a renamed local
+    /// — both the declarator and each reference.
+    /// </summary>
+    private BlockSyntax ApplyRenames(
+        BlockSyntax body,
+        IReadOnlyDictionary<ILocalSymbol, string> renames)
     {
-        // An expression-bodied member has no local declarations to rename.
-        if (body is null)
+        var declaratorTokens
+            = body
+                .DescendantNodes(descendIntoChildren: node => node is not LocalFunctionStatementSyntax)
+                .OfType<VariableDeclaratorSyntax>()
+                .Select(
+                    declarator =>
+                    declarator
+                        .Identifier);
+
+        var referenceTokens
+            = body
+                .DescendantNodes()
+                .OfType<IdentifierNameSyntax>()
+                .Select(
+                    identifier =>
+                    identifier
+                        .Identifier);
+
+        var tokenToNewName = new Dictionary<SyntaxToken, string>();
+
+        foreach (SyntaxToken token in declaratorTokens.Concat(referenceTokens))
         {
-            return owner;
+            CollectRename(
+                renames,
+                token,
+                tokenToNewName);
         }
 
-        // Cheap syntactic pre-check: skip the semantic pass entirely for a body
-        // with no local declarations (the common case).
-        if (!HasAnyLocalDeclaration(body))
+        return body
+            .ReplaceTokens(
+                tokenToNewName
+                .Keys,
+                (original, _) => RenamedToken(tokenToNewName[original], original));
+    }
+
+    private void CollectRename(
+        IReadOnlyDictionary<ILocalSymbol, string> renames,
+        SyntaxToken token,
+        Dictionary<SyntaxToken, string> tokenToNewName)
+    {
+        var iSymbol = SymbolForToken(
+            token);
+
+        if (iSymbol is ILocalSymbol localSymbol
+            && renames.TryGetValue(localSymbol, out string? newName))
         {
-            return owner;
+            tokenToNewName[token] = newName;
+        }
+    }
+
+    private ISymbol? SymbolForToken(
+        SyntaxToken token)
+    {
+        var syntaxNode
+            = token
+                .Parent;
+
+        if (syntaxNode is VariableDeclaratorSyntax declarator)
+        {
+            return _model
+                .GetDeclaredSymbol(
+                    declarator);
         }
 
-        Dictionary<ILocalSymbol, string> renames = PlanRenames(body);
-        if (renames.Count == 0)
+        if (syntaxNode is IdentifierNameSyntax identifierName)
         {
-            return owner;
+            return _model
+                .GetSymbolInfo(
+                    identifierName)
+                .Symbol;
         }
 
-        BlockSyntax renamedBody = ApplyRenames(body, renames);
-        return owner.ReplaceNode(body, renamedBody);
+        return null;
+    }
+
+    private static SyntaxToken RenamedToken(
+        string newName,
+        SyntaxToken original)
+        => SyntaxFactory
+            .Identifier(
+                newName)
+            .WithLeadingTrivia(
+                original
+                .LeadingTrivia)
+            .WithTrailingTrivia(
+                original
+                .TrailingTrivia);
+
+    private static bool HasAnyLocalDeclaration(
+        BlockSyntax body)
+        => body
+            .DescendantNodes(descendIntoChildren: node => node is not LocalFunctionStatementSyntax)
+            .Any(node => node is LocalDeclarationStatementSyntax);
+
+    /// <summary>
+    /// Local declarators declared by a <see cref="LocalDeclarationStatementSyntax"/>
+    /// lexically inside the body but not inside a nested local function (a nested
+    /// function's locals belong to its own scope and are handled when that
+    /// function is visited).
+    /// </summary>
+    private static IEnumerable<VariableDeclaratorSyntax> LocalDeclarators(
+        BlockSyntax body)
+        => body
+            .DescendantNodes(descendIntoChildren: node => node is not LocalFunctionStatementSyntax)
+            .OfType<LocalDeclarationStatementSyntax>()
+            .SelectMany(
+                local =>
+                local
+                    .Declaration
+                    .Variables);
+
+    /// <summary>
+    /// Every identifier that is in scope across the method body and is <em>not</em>
+    /// a renameable local declaration — parameters, type parameters, and the
+    /// containing type's own type parameters. A rename must not collide with these.
+    /// </summary>
+    private static HashSet<string> NamesAlreadyInScope(
+        BlockSyntax body)
+    {
+        var names = new HashSet<string>(
+            StringComparer.Ordinal);
+
+        var syntaxNode = body
+            .Parent!;
+
+        foreach (ParameterSyntax parameter in syntaxNode.DescendantNodes().OfType<ParameterSyntax>().Where(parameter => parameter.Identifier.ValueText.Length > 0))
+        {
+            names
+                .Add(
+                    parameter
+                    .Identifier
+                    .ValueText);
+        }
+
+        foreach (TypeParameterSyntax typeParameter in syntaxNode.AncestorsAndSelf().SelectMany(ancestor => ancestor.ChildNodes().OfType<TypeParameterListSyntax>()).SelectMany(list => list.Parameters))
+        {
+            names
+                .Add(
+                    typeParameter
+                    .Identifier
+                    .ValueText);
+        }
+
+        return names;
     }
 
     /// <summary>
@@ -106,65 +221,67 @@ public sealed class RenameLocalsRewriter : CSharpSyntaxRewriter
     /// two same-type locals would both rename to the same name, <em>both</em>
     /// keep the author's role-qualified names.
     /// </remarks>
-    private Dictionary<ILocalSymbol, string> PlanRenames(BlockSyntax body)
+    private Dictionary<ILocalSymbol, string> PlanRenames(
+        BlockSyntax body)
     {
-        HashSet<string> reservedNames = NamesAlreadyInScope(body);
+        var reservedNames = NamesAlreadyInScope(
+            body);
 
         var candidates = new List<(ILocalSymbol Symbol, string Target)>();
-        var existingLocalNames = new HashSet<string>(StringComparer.Ordinal);
-        var targetWantCount = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        var existingLocalNames = new HashSet<string>(
+            StringComparer.Ordinal);
+
+        var targetWantCount = new Dictionary<string, int>(
+            StringComparer.Ordinal);
 
         foreach (VariableDeclaratorSyntax declarator in LocalDeclarators(body))
         {
-            if (_model.GetDeclaredSymbol(declarator) is not ILocalSymbol localSymbol)
+            if (_model
+                    .GetDeclaredSymbol(
+                        declarator) is not ILocalSymbol localSymbol)
             {
                 continue;
             }
 
-            existingLocalNames.Add(localSymbol.Name);
+            existingLocalNames
+                .Add(
+                    localSymbol
+                    .Name);
 
-            string? target = TargetNameFor(localSymbol);
-            if (target is null || target == localSymbol.Name)
+            var target = TargetNameFor(
+                localSymbol);
+
+            if (target is null
+                || target == localSymbol.Name)
             {
                 continue;
             }
 
-            candidates.Add((localSymbol, target));
+            candidates
+                .Add(
+                    (
+                    localSymbol,
+                    target));
+
             targetWantCount[target] = targetWantCount.GetValueOrDefault(target) + 1;
         }
 
-        var renames = new Dictionary<ILocalSymbol, string>(SymbolEqualityComparer.Default);
+        var renames = new Dictionary<ILocalSymbol, string>(
+            SymbolEqualityComparer.Default);
+
         foreach ((ILocalSymbol symbol, string target) in candidates)
         {
-            if (TargetIsFree(target, reservedNames, existingLocalNames, targetWantCount))
+            if (TargetIsFree(existingLocalNames, reservedNames, target, targetWantCount))
             {
-                renames.Add(symbol, target);
+                renames
+                    .Add(
+                        symbol,
+                        target);
             }
         }
 
         return renames;
-    }
-
-    private static bool TargetIsFree(
-        string target,
-        HashSet<string> reservedNames,
-        HashSet<string> existingLocalNames,
-        Dictionary<string, int> targetWantCount)
-    {
-        if (reservedNames.Contains(target))
-        {
-            return false;
-        }
-
-        // Another local — whether or not it is itself being renamed — already
-        // carries this name in the method body.
-        if (existingLocalNames.Contains(target))
-        {
-            return false;
-        }
-
-        // Two candidates competing for the same target: skip both.
-        return targetWantCount[target] == 1;
     }
 
     /// <summary>
@@ -193,148 +310,141 @@ public sealed class RenameLocalsRewriter : CSharpSyntaxRewriter
     ///   </item>
     /// </list>
     /// </remarks>
-    private static string? TargetNameFor(ILocalSymbol localSymbol)
+    private static string? TargetNameFor(
+        ILocalSymbol localSymbol)
     {
-        ITypeSymbol type = localSymbol.Type;
-        if (type.TypeKind == TypeKind.Error)
+        var iTypeSymbol
+            = localSymbol
+                .Type;
+
+        if (iTypeSymbol.TypeKind == TypeKind.Error)
         {
             return null;
         }
 
-        if (type.IsAnonymousType || type.IsTupleType)
+        if (iTypeSymbol.IsAnonymousType
+            || iTypeSymbol.IsTupleType)
         {
             return null;
         }
 
-        if (type is IArrayTypeSymbol or IPointerTypeSymbol or ITypeParameterSymbol)
+        if (iTypeSymbol is IArrayTypeSymbol
+            or IPointerTypeSymbol
+            or ITypeParameterSymbol)
         {
             return null;
         }
 
         // A built-in primitive — its type-derived name (`int32`, `boolean`) is
         // never a good variable name; keep the author's name.
-        if (type.SpecialType != SpecialType.None)
+        if (iTypeSymbol.SpecialType != SpecialType.None)
         {
             return null;
         }
 
         // A constructed generic — camelCasing the bare name loses the type
         // arguments and produces a bland name; keep the author's name.
-        if (type is INamedTypeSymbol { IsGenericType: true })
+        if (iTypeSymbol is INamedTypeSymbol
+            {
+                IsGenericType: true
+            })
         {
             return null;
         }
 
-        string typeName = type.Name;
-        if (string.IsNullOrEmpty(typeName) || !char.IsLetter(typeName[0]))
+        var typeName
+            = iTypeSymbol
+                .Name;
+
+        if (string.IsNullOrEmpty(typeName)
+            || !char.IsLetter(typeName[0]))
         {
             return null;
         }
 
-        return IdentifierNaming.ToCamelCase(typeName);
+        return IdentifierNaming.ToCamelCase(
+            typeName);
     }
 
-    /// <summary>
-    /// Every identifier that is in scope across the method body and is <em>not</em>
-    /// a renameable local declaration — parameters, type parameters, and the
-    /// containing type's own type parameters. A rename must not collide with these.
-    /// </summary>
-    private static HashSet<string> NamesAlreadyInScope(BlockSyntax body)
+    private static bool TargetIsFree(
+        HashSet<string> existingLocalNames,
+        HashSet<string> reservedNames,
+        string target,
+        Dictionary<string, int> targetWantCount)
     {
-        var names = new HashSet<string>(StringComparer.Ordinal);
-
-        SyntaxNode owner = body.Parent!;
-        foreach (ParameterSyntax parameter in owner.DescendantNodes()
-            .OfType<ParameterSyntax>()
-            .Where(parameter => parameter.Identifier.ValueText.Length > 0))
+        if (reservedNames.Contains(target))
         {
-            names.Add(parameter.Identifier.ValueText);
+            return false;
         }
 
-        foreach (TypeParameterSyntax typeParameter in owner.AncestorsAndSelf()
-            .SelectMany(ancestor => ancestor.ChildNodes().OfType<TypeParameterListSyntax>())
-            .SelectMany(list => list.Parameters))
+        // Another local — whether or not it is itself being renamed — already
+        // carries this name in the method body.
+        if (existingLocalNames.Contains(target))
         {
-            names.Add(typeParameter.Identifier.ValueText);
+            return false;
         }
 
-        return names;
+        // Two candidates competing for the same target: skip both.
+        return targetWantCount[target] == 1;
     }
 
-    /// <summary>
-    /// Local declarators declared by a <see cref="LocalDeclarationStatementSyntax"/>
-    /// lexically inside the body but not inside a nested local function (a nested
-    /// function's locals belong to its own scope and are handled when that
-    /// function is visited).
-    /// </summary>
-    private static IEnumerable<VariableDeclaratorSyntax> LocalDeclarators(BlockSyntax body)
-        => body.DescendantNodes(descendIntoChildren: node => node is not LocalFunctionStatementSyntax)
-            .OfType<LocalDeclarationStatementSyntax>()
-            .SelectMany(local => local.Declaration.Variables);
-
-    private static bool HasAnyLocalDeclaration(BlockSyntax body)
-        => body.DescendantNodes(descendIntoChildren: node => node is not LocalFunctionStatementSyntax)
-            .Any(node => node is LocalDeclarationStatementSyntax);
-
-    /// <summary>
-    /// Rewrites every identifier token in the body that binds to a renamed local
-    /// — both the declarator and each reference.
-    /// </summary>
-    private BlockSyntax ApplyRenames(
-        BlockSyntax body,
-        IReadOnlyDictionary<ILocalSymbol, string> renames)
+    private SyntaxNode RewriteBodyOwner(
+        BlockSyntax? body,
+        SyntaxNode owner)
     {
-        IEnumerable<SyntaxToken> declaratorTokens = body
-            .DescendantNodes(descendIntoChildren: node => node is not LocalFunctionStatementSyntax)
-            .OfType<VariableDeclaratorSyntax>()
-            .Select(declarator => declarator.Identifier);
-
-        IEnumerable<SyntaxToken> referenceTokens = body
-            .DescendantNodes()
-            .OfType<IdentifierNameSyntax>()
-            .Select(identifier => identifier.Identifier);
-
-        var tokenToNewName = new Dictionary<SyntaxToken, string>();
-        foreach (SyntaxToken token in declaratorTokens.Concat(referenceTokens))
+        // An expression-bodied member has no local declarations to rename.
+        if (body is null)
         {
-            CollectRename(token, renames, tokenToNewName);
+            return owner;
         }
 
-        return body.ReplaceTokens(
-            tokenToNewName.Keys,
-            (original, _) => RenamedToken(original, tokenToNewName[original]));
+        // Cheap syntactic pre-check: skip the semantic pass entirely for a body
+        // with no local declarations (the common case).
+        if (!HasAnyLocalDeclaration(
+            body))
+        {
+            return owner;
+        }
+
+        var renames = PlanRenames(
+            body);
+
+        if (renames.Count == 0)
+        {
+            return owner;
+        }
+
+        var blockSyntax = ApplyRenames(
+            body,
+            renames);
+
+        return owner
+            .ReplaceNode(
+                body,
+                blockSyntax);
     }
 
-    private void CollectRename(
-        SyntaxToken token,
-        IReadOnlyDictionary<ILocalSymbol, string> renames,
-        Dictionary<SyntaxToken, string> tokenToNewName)
-    {
-        ISymbol? symbol = SymbolForToken(token);
-        if (symbol is ILocalSymbol localSymbol && renames.TryGetValue(localSymbol, out string? newName))
-        {
-            tokenToNewName[token] = newName;
-        }
-    }
+    public override SyntaxNode? VisitAccessorDeclaration(
+        AccessorDeclarationSyntax node)
+        => RewriteBodyOwner(node.Body, node);
 
-    private ISymbol? SymbolForToken(SyntaxToken token)
-    {
-        SyntaxNode? parent = token.Parent;
-        if (parent is VariableDeclaratorSyntax declarator)
-        {
-            return _model.GetDeclaredSymbol(declarator);
-        }
+    public override SyntaxNode? VisitConstructorDeclaration(
+        ConstructorDeclarationSyntax node)
+        => RewriteBodyOwner(node.Body, node);
 
-        if (parent is IdentifierNameSyntax identifierName)
-        {
-            return _model.GetSymbolInfo(identifierName).Symbol;
-        }
+    public override SyntaxNode? VisitConversionOperatorDeclaration(
+        ConversionOperatorDeclarationSyntax node)
+        => RewriteBodyOwner(node.Body, node);
 
-        return null;
-    }
+    public override SyntaxNode? VisitLocalFunctionStatement(
+        LocalFunctionStatementSyntax node)
+        => RewriteBodyOwner(node.Body, node);
 
-    private static SyntaxToken RenamedToken(SyntaxToken original, string newName)
-        => SyntaxFactory.Identifier(newName)
-            .WithLeadingTrivia(original.LeadingTrivia)
-            .WithTrailingTrivia(original.TrailingTrivia);
+    public override SyntaxNode? VisitMethodDeclaration(
+        MethodDeclarationSyntax node)
+        => RewriteBodyOwner(node.Body, node);
+
+    public override SyntaxNode? VisitOperatorDeclaration(
+        OperatorDeclarationSyntax node)
+        => RewriteBodyOwner(node.Body, node);
 }

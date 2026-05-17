@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Text;
 
@@ -15,39 +15,70 @@ internal static class IdentifierNaming
     /// (<c>IPAddress</c> → <c>ipAddress</c>); a longer leading word lower-cases
     /// only its first letter (<c>HttpClient</c> → <c>httpClient</c>).
     /// </summary>
-    public static string ToCamelCase(string pascalCase)
+    public static string ToCamelCase(
+        string pascalCase)
     {
         if (string.IsNullOrEmpty(pascalCase))
         {
             return pascalCase;
         }
 
-        if (!char.IsUpper(pascalCase[0]))
+        if (!char.IsUpper(
+            pascalCase[0]))
         {
             return pascalCase;
         }
 
-        int leadingUpperRun = LeadingUpperRunLength(pascalCase);
+        var leadingUpperRun = LeadingUpperRunLength(
+            pascalCase);
 
         // A run of >1 uppercase letters where the run is not the whole word ends
         // one letter early — the final upper letter starts the next word
         // (`HTTPClient` → `httpClient`, run = "HTTP", but "C" begins "Client").
-        if (leadingUpperRun > 1 && leadingUpperRun < pascalCase.Length)
+        if (leadingUpperRun > 1
+            && leadingUpperRun < pascalCase.Length)
         {
             leadingUpperRun--;
         }
 
-        var stringBuilder = new StringBuilder(pascalCase.Length);
-        stringBuilder.Append(pascalCase[..leadingUpperRun].ToLower(CultureInfo.InvariantCulture));
-        stringBuilder.Append(pascalCase[leadingUpperRun..]);
-        return stringBuilder.ToString();
+        var stringBuilder = new StringBuilder(
+            pascalCase
+                .Length);
+
+        stringBuilder
+            .Append(
+                pascalCase[..leadingUpperRun]
+                .ToLower(
+                    CultureInfo.InvariantCulture));
+
+        stringBuilder
+            .Append(
+                pascalCase[leadingUpperRun..]);
+
+        return stringBuilder
+            .ToString();
+    }
+
+    private static int LeadingUpperRunLength(
+        string text)
+    {
+        var length = 0;
+
+        while (length < text.Length
+            && char.IsUpper(text[length]))
+        {
+            length++;
+        }
+
+        return length;
     }
 
     /// <summary>
     /// Upper-cases the first letter of an identifier — used to PascalCase the
     /// stem of a member when prefixing it with <c>Is</c>/<c>Has</c>/etc.
     /// </summary>
-    public static string ToPascalCase(string identifier)
+    public static string ToPascalCase(
+        string identifier)
     {
         if (string.IsNullOrEmpty(identifier))
         {
@@ -55,16 +86,5 @@ internal static class IdentifierNaming
         }
 
         return char.ToUpper(identifier[0], CultureInfo.InvariantCulture) + identifier[1..];
-    }
-
-    private static int LeadingUpperRunLength(string text)
-    {
-        int length = 0;
-        while (length < text.Length && char.IsUpper(text[length]))
-        {
-            length++;
-        }
-
-        return length;
     }
 }

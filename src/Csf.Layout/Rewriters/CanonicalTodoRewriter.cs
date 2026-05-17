@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -9,7 +9,8 @@ namespace Csf.Layout.Rewriters;
 /// to canonical case. Spec § 4.12 row "Canonical TODO marker". Author tagging
 /// (<c>TODO(@user)</c>) is deferred — needs git blame data not available here.
 /// </summary>
-public sealed class CanonicalTodoRewriter : CSharpSyntaxRewriter
+public sealed class CanonicalTodoRewriter
+    : CSharpSyntaxRewriter
 {
     // The trailing \b stops a marker matching as a word prefix — "todos" and
     // "hacky" are ordinary comments, not markers, and must be left untouched.
@@ -17,30 +18,63 @@ public sealed class CanonicalTodoRewriter : CSharpSyntaxRewriter
         @"^(?<slashes>//+\s*)(?<marker>todo|fixme|hack|xxx)\b(?<rest>.*)$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    public CanonicalTodoRewriter() : base(visitIntoStructuredTrivia: false) { }
+    public CanonicalTodoRewriter()
+        : base(
+            visitIntoStructuredTrivia: false) { }
 
-    public override SyntaxTrivia VisitTrivia(SyntaxTrivia trivia)
+    // "//todo" => "// TODO"; ensure exactly one space between slashes and marker.
+    private static string NormaliseLeadingSlashes(
+        string raw)
+    {
+        var slashes
+            = raw
+                .TrimEnd();
+
+        return $"{slashes} ";
+    }
+
+    public override SyntaxTrivia VisitTrivia(
+        SyntaxTrivia trivia)
     {
         if (!trivia.IsKind(SyntaxKind.SingleLineCommentTrivia)
             && !trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
         {
-            return base.VisitTrivia(trivia);
+            return base
+                .VisitTrivia(
+                    trivia);
         }
 
-        string original = trivia.ToFullString();
-        Match match = MarkerRegex.Match(original);
-        if (!match.Success) return trivia;
+        var original
+            = trivia
+                .ToFullString();
 
-        string canonical = $"{NormaliseLeadingSlashes(match.Groups["slashes"].Value)}"
-                         + $"{match.Groups["marker"].Value.ToUpperInvariant()}"
-                         + $"{match.Groups["rest"].Value}";
-        return canonical == original ? trivia : SyntaxFactory.Comment(canonical);
-    }
+        var match
+            = MarkerRegex
+                .Match(
+                    original);
 
-    // "//todo" => "// TODO"; ensure exactly one space between slashes and marker.
-    private static string NormaliseLeadingSlashes(string raw)
-    {
-        string slashes = raw.TrimEnd();
-        return slashes + " ";
+        if (!match
+            .Success)
+        {
+            return trivia;
+        }
+
+        var canonical
+            = $"{NormaliseLeadingSlashes(
+                match
+                    .Groups["slashes"]
+                    .Value)}"
+                + $"{match
+                    .Groups["marker"]
+                    .Value
+                    .ToUpperInvariant()}"
+                + $"{match
+                    .Groups["rest"]
+                    .Value}";
+
+        return canonical == original
+            ? trivia
+            : SyntaxFactory.Comment(
+                canonical);
     }
 }

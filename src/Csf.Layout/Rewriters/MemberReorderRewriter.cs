@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -28,113 +28,263 @@ namespace Csf.Layout.Rewriters;
 /// order (static and instance field-initializer order is semantically
 /// significant). Enum members are a positional contract and are never visited.
 /// </summary>
-public sealed class MemberReorderRewriter : CSharpSyntaxRewriter
+public sealed class MemberReorderRewriter
+    : CSharpSyntaxRewriter
 {
-    public override SyntaxNode? VisitClassDeclaration(ClassDeclarationSyntax node)
-    {
-        node = (ClassDeclarationSyntax)base.VisitClassDeclaration(node)!;
-        return node.WithMembers(ReorderMembers(node.Members));
-    }
-
-    public override SyntaxNode? VisitInterfaceDeclaration(InterfaceDeclarationSyntax node)
-    {
-        node = (InterfaceDeclarationSyntax)base.VisitInterfaceDeclaration(node)!;
-        return node.WithMembers(ReorderMembers(node.Members));
-    }
-
-    public override SyntaxNode? VisitRecordDeclaration(RecordDeclarationSyntax node)
-    {
-        node = (RecordDeclarationSyntax)base.VisitRecordDeclaration(node)!;
-        return node.WithMembers(ReorderMembers(node.Members));
-    }
-
-    public override SyntaxNode? VisitStructDeclaration(StructDeclarationSyntax node)
-    {
-        node = (StructDeclarationSyntax)base.VisitStructDeclaration(node)!;
-        return node.WithMembers(ReorderMembers(node.Members));
-    }
-
     // Constructors sub-sort by parameter count; every other group ignores arity.
-    private static int ArityOf(MemberDeclarationSyntax member)
+    private static int ArityOf(
+        MemberDeclarationSyntax member)
         => member is ConstructorDeclarationSyntax constructor
-            ? constructor.ParameterList.Parameters.Count
+            ? constructor
+                .ParameterList
+                .Parameters
+                .Count
             : 0;
 
     // The eight § 4.7 newspaper kind groups: constants, static fields, instance
     // fields, constructors, properties/indexers, events, methods, nested types.
-    private static int GroupOf(MemberDeclarationSyntax member) => member switch
-    {
-        FieldDeclarationSyntax field when HasModifier(field, SyntaxKind.ConstKeyword) => 1,
-        FieldDeclarationSyntax field when HasModifier(field, SyntaxKind.StaticKeyword) => 2,
-        FieldDeclarationSyntax => 3,
-        ConstructorDeclarationSyntax => 4,
-        PropertyDeclarationSyntax or IndexerDeclarationSyntax => 5,
-        EventDeclarationSyntax or EventFieldDeclarationSyntax => 6,
-        MethodDeclarationSyntax
+    private static int GroupOf(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            FieldDeclarationSyntax field when HasModifier(field, SyntaxKind.ConstKeyword) => 1,
+            FieldDeclarationSyntax field when HasModifier(field, SyntaxKind.StaticKeyword) => 2,
+            FieldDeclarationSyntax => 3,
+            ConstructorDeclarationSyntax => 4,
+            PropertyDeclarationSyntax
+            or IndexerDeclarationSyntax => 5,
+            EventDeclarationSyntax
+            or EventFieldDeclarationSyntax => 6,
+            MethodDeclarationSyntax
             or DestructorDeclarationSyntax
             or OperatorDeclarationSyntax
             or ConversionOperatorDeclarationSyntax => 7,
-        BaseTypeDeclarationSyntax or DelegateDeclarationSyntax => 8,
-        _ => 9,
-    };
+            BaseTypeDeclarationSyntax
+            or DelegateDeclarationSyntax => 8,
+            _ => 9,
+        };
 
-    private static bool HasCrossReferencingInitializer(SyntaxList<MemberDeclarationSyntax> members)
+    private static bool HasModifier(
+        FieldDeclarationSyntax field,
+        SyntaxKind modifier)
+        => field
+            .Modifiers
+            .Any(
+                token =>
+                token
+                    .IsKind(
+                        modifier));
+
+    private static bool HasCrossReferencingInitializer(
+        SyntaxList<MemberDeclarationSyntax> members)
     {
-        var siblingNames = new HashSet<string>(members.SelectMany(MemberNames), StringComparer.Ordinal);
+        var siblingNames = new HashSet<string>(
+            members
+                .SelectMany(
+                    MemberNames),
+            StringComparer.Ordinal);
+
         return members
-            .SelectMany(InitializersOf)
-            .SelectMany(initializer => initializer.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
-            .Any(identifier => siblingNames.Contains(identifier.Identifier.ValueText));
+            .SelectMany(
+                InitializersOf)
+            .SelectMany(
+                initializer =>
+                initializer
+                    .DescendantNodesAndSelf()
+                    .OfType<IdentifierNameSyntax>())
+            .Any(
+                identifier =>
+                siblingNames
+                    .Contains(
+                        identifier
+                        .Identifier
+                        .ValueText));
     }
 
-    private static bool HasModifier(FieldDeclarationSyntax field, SyntaxKind modifier)
-        => field.Modifiers.Any(token => token.IsKind(modifier));
+    private static IEnumerable<ExpressionSyntax> InitializersOf(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            FieldDeclarationSyntax field =>
+                field
+                    .Declaration
+                    .Variables
+                    .Where(variable => variable.Initializer is not null)
+                    .Select(
+                        variable =>
+                        variable
+                            .Initializer!
+                            .Value),
+            PropertyDeclarationSyntax
+            {
+                Initializer: not null
+            } property => [
+                property
+                    .Initializer
+                    .Value],
+            _ => [],
+        };
 
-    private static IEnumerable<ExpressionSyntax> InitializersOf(MemberDeclarationSyntax member) => member switch
-    {
-        FieldDeclarationSyntax field => field.Declaration.Variables
-            .Where(variable => variable.Initializer is not null)
-            .Select(variable => variable.Initializer!.Value),
-        PropertyDeclarationSyntax { Initializer: not null } property => [property.Initializer.Value],
-        _ => [],
-    };
+    private static IEnumerable<string> MemberNames(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            FieldDeclarationSyntax field =>
+                field
+                    .Declaration
+                    .Variables
+                    .Select(
+                        v =>
+                        v
+                            .Identifier
+                            .ValueText),
+            EventFieldDeclarationSyntax e =>
+                e
+                    .Declaration
+                    .Variables
+                    .Select(
+                        v =>
+                        v
+                            .Identifier
+                            .ValueText),
+            EventDeclarationSyntax e => [
+                e
+                    .Identifier
+                    .ValueText],
+            PropertyDeclarationSyntax property => [
+                property
+                    .Identifier
+                    .ValueText],
+            MethodDeclarationSyntax method => [
+                method
+                    .Identifier
+                    .ValueText],
+            BaseTypeDeclarationSyntax type => [
+                type
+                    .Identifier
+                    .ValueText],
+            DelegateDeclarationSyntax @delegate => [
+                @delegate
+                    .Identifier
+                    .ValueText],
+            _ => [],
+        };
 
-    private static IEnumerable<string> MemberNames(MemberDeclarationSyntax member) => member switch
-    {
-        FieldDeclarationSyntax field => field.Declaration.Variables.Select(v => v.Identifier.ValueText),
-        EventFieldDeclarationSyntax e => e.Declaration.Variables.Select(v => v.Identifier.ValueText),
-        EventDeclarationSyntax e => [e.Identifier.ValueText],
-        PropertyDeclarationSyntax property => [property.Identifier.ValueText],
-        MethodDeclarationSyntax method => [method.Identifier.ValueText],
-        BaseTypeDeclarationSyntax type => [type.Identifier.ValueText],
-        DelegateDeclarationSyntax @delegate => [@delegate.Identifier.ValueText],
-        _ => [],
-    };
-
-    private static string NameKeyOf(MemberDeclarationSyntax member) => member switch
-    {
-        FieldDeclarationSyntax f => f.Declaration.Variables.FirstOrDefault()?.Identifier.ValueText ?? "",
-        EventFieldDeclarationSyntax e => e.Declaration.Variables.FirstOrDefault()?.Identifier.ValueText ?? "",
-        EventDeclarationSyntax e => e.Identifier.ValueText,
-        PropertyDeclarationSyntax property => property.Identifier.ValueText,
-        MethodDeclarationSyntax method => method.Identifier.ValueText,
-        BaseTypeDeclarationSyntax type => type.Identifier.ValueText,
-        DelegateDeclarationSyntax @delegate => @delegate.Identifier.ValueText,
-        OperatorDeclarationSyntax @operator => @operator.OperatorToken.ValueText,
-        ConversionOperatorDeclarationSyntax conversion => conversion.Type.ToString(),
-        _ => "",
-    };
+    private static string NameKeyOf(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            FieldDeclarationSyntax f => f.Declaration.Variables.FirstOrDefault()?.Identifier.ValueText ?? "",
+            EventFieldDeclarationSyntax e => e.Declaration.Variables.FirstOrDefault()?.Identifier.ValueText ?? "",
+            EventDeclarationSyntax e =>
+                e
+                    .Identifier
+                    .ValueText,
+            PropertyDeclarationSyntax property =>
+                property
+                    .Identifier
+                    .ValueText,
+            MethodDeclarationSyntax method =>
+                method
+                    .Identifier
+                    .ValueText,
+            BaseTypeDeclarationSyntax type =>
+                type
+                    .Identifier
+                    .ValueText,
+            DelegateDeclarationSyntax @delegate =>
+                @delegate
+                    .Identifier
+                    .ValueText,
+            OperatorDeclarationSyntax @operator =>
+                @operator
+                    .OperatorToken
+                    .ValueText,
+            ConversionOperatorDeclarationSyntax conversion =>
+                conversion
+                    .Type
+                    .ToString(),
+            _ => "",
+        };
 
     private static SyntaxList<MemberDeclarationSyntax> ReorderMembers(
         SyntaxList<MemberDeclarationSyntax> members)
     {
-        if (members.Count < 2) return members;
-        if (HasCrossReferencingInitializer(members)) return members;
+        if (members.Count < 2)
+        {
+            return members;
+        }
+
+        if (HasCrossReferencingInitializer(members))
+        {
+            return members;
+        }
 
         // OrderBy is stable, so members tying on group/arity/name keep source order.
-        return SyntaxFactory.List(members
-            .OrderBy(GroupOf)
-            .ThenBy(ArityOf)
-            .ThenBy(NameKeyOf, StringComparer.Ordinal));
+        return SyntaxFactory.List(
+            members
+                .OrderBy(
+                    GroupOf)
+                .ThenBy(
+                    ArityOf)
+                .ThenBy(
+                    NameKeyOf,
+                    StringComparer.Ordinal));
+    }
+
+    public override SyntaxNode? VisitClassDeclaration(
+        ClassDeclarationSyntax node)
+    {
+        node = (ClassDeclarationSyntax)base
+            .VisitClassDeclaration(
+                node)!;
+
+        return node
+            .WithMembers(
+                ReorderMembers(
+                node
+                    .Members));
+    }
+
+    public override SyntaxNode? VisitInterfaceDeclaration(
+        InterfaceDeclarationSyntax node)
+    {
+        node = (InterfaceDeclarationSyntax)base
+            .VisitInterfaceDeclaration(
+                node)!;
+
+        return node
+            .WithMembers(
+                ReorderMembers(
+                node
+                    .Members));
+    }
+
+    public override SyntaxNode? VisitRecordDeclaration(
+        RecordDeclarationSyntax node)
+    {
+        node = (RecordDeclarationSyntax)base
+            .VisitRecordDeclaration(
+                node)!;
+
+        return node
+            .WithMembers(
+                ReorderMembers(
+                node
+                    .Members));
+    }
+
+    public override SyntaxNode? VisitStructDeclaration(
+        StructDeclarationSyntax node)
+    {
+        node = (StructDeclarationSyntax)base
+            .VisitStructDeclaration(
+                node)!;
+
+        return node
+            .WithMembers(
+                ReorderMembers(
+                node
+                    .Members));
     }
 }
