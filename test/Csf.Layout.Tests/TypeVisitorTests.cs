@@ -96,12 +96,13 @@ public class TypeVisitorTests
     }
 
     [Fact]
-    public void Two_Nested_Empty_Classes_Stack_Without_Blank_Line()
+    public void Two_Nested_Empty_Classes_Are_Separated_By_A_Blank_Line()
     {
-        // Empty nested classes are "bare" per spec § 4.8 — no blank between them.
+        // Every pair of consecutive members breathes — two empty nested classes
+        // are separated by exactly one blank line.
         var source = "public class Outer { public class A { } public class B { } }";
         Assert.Equal(
-            "public class Outer\n{\n    public class A { }\n    public class B { }\n}\n",
+            "public class Outer\n{\n    public class A { }\n\n    public class B { }\n}\n",
             Render(source));
     }
 

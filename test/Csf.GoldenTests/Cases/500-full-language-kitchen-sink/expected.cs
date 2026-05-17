@@ -52,6 +52,7 @@ public interface IMarker { }
 public readonly struct PointStruct
 {
     public int X;
+
     public int Y;
 
     public PointStruct(
@@ -95,9 +96,13 @@ public sealed class FullSample
     private static readonly int Tau = 6;
 
     private bool IsReady;
+
     private int _count;
+
     private int _first;
+
     private int _second;
+
     private int _third;
 
     public FullSample()
@@ -127,9 +132,11 @@ public sealed class FullSample
     }
 
     public event EventHandler? Changed;
+
     private event EventHandler? _internal;
 
     public int A { get; set; }
+
     public int Doubled
         => _count + _count;
 
@@ -147,6 +154,7 @@ public sealed class FullSample
     }
 
     public int Z { get; set; }
+
     public int this[
         int index]
         => index + _count;

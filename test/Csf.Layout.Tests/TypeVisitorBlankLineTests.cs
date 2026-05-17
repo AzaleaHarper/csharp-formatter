@@ -4,12 +4,10 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for the blank-line rule between members per spec § 4.8: a blank line
-/// follows any member that "has content" (initializer, body statements, or
-/// expression body); bare members (uninitialized fields, empty methods, bare
-/// properties) stack with no blank between them. The full normalizer is
-/// Phase G / Task 23 — this set pins the partial implementation that Task 8
-/// requires.
+/// Tests for the blank-line rule between members: every pair of consecutive
+/// type members is separated by exactly one blank line, in every type
+/// (class, struct, record, interface), so all members "breathe". No blank
+/// precedes the first member or follows the last.
 /// </summary>
 public class TypeVisitorBlankLineTests
 {
@@ -38,11 +36,13 @@ public class TypeVisitorBlankLineTests
     }
 
     [Fact]
-    public void Bare_Properties_Stack_Without_Blank_Line()
+    public void Two_Consecutive_Bare_Auto_Properties_Are_Separated_By_A_Blank()
     {
+        // Every pair of consecutive members breathes — two bare auto-properties
+        // are separated by exactly one blank line.
         var source = "public class C { public int A { get; set; } public int B { get; set; } }";
         Assert.Equal(
-            "public class C\n{\n    public int A { get; set; }\n    public int B { get; set; }\n}\n",
+            "public class C\n{\n    public int A { get; set; }\n\n    public int B { get; set; }\n}\n",
             Render(source));
     }
 
@@ -81,12 +81,38 @@ public class TypeVisitorBlankLineTests
     }
 
     [Fact]
-    public void Three_Bare_Fields_Stack_Without_Blank_Lines()
+    public void Two_Consecutive_Bodyless_Fields_Are_Separated_By_A_Blank()
+    {
+        // Every pair of consecutive members breathes — two bodyless fields are
+        // separated by exactly one blank line.
+        var source = "public class C { private int _x; private int _y; }";
+        Assert.Equal(
+            "public class C\n{\n    private int _x;\n\n    private int _y;\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Three_Bare_Fields_Are_Each_Separated_By_A_Blank_Line()
     {
         var source = "public class C { private int _x; private int _y; private int _z; }";
         Assert.Equal(
-            "public class C\n{\n    private int _x;\n    private int _y;\n    private int _z;\n}\n",
+            "public class C\n{\n    private int _x;\n\n    private int _y;\n\n    private int _z;\n}\n",
             Render(source));
+    }
+
+    [Fact]
+    public void First_Member_Has_No_Leading_Blank_Last_Has_No_Trailing_Blank()
+    {
+        // The blank-line rule is purely inter-member: the first member sits
+        // directly after the opening brace, the last directly before the close.
+        var source = "public class C { private int _x; private int _y; }";
+        var rendered = Render(source);
+        Assert.StartsWith("public class C\n{\n    private int _x;\n", rendered);
+        Assert.EndsWith("    private int _y;\n}\n", rendered);
+        Assert.DoesNotContain("{\n\n", rendered);
+        Assert.DoesNotContain("\n\n}", rendered);
+        // Never two consecutive blank lines.
+        Assert.DoesNotContain("\n\n\n", rendered);
     }
 
     [Fact]

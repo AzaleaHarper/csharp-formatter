@@ -13,6 +13,7 @@ public class Service
     private static readonly int Tau = 6;
 
     public int A { get; set; }
+
     public int Z { get; set; }
 
     private void Run()

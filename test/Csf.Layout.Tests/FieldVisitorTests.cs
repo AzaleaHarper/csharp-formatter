@@ -67,7 +67,7 @@ public class FieldVisitorTests
         // field declaration into one field per variable, preserving source order.
         var source = "public class C { private int _x, _y, _z; }";
         Assert.Equal(
-            "public class C\n{\n    private int _x;\n    private int _y;\n    private int _z;\n}\n",
+            "public class C\n{\n    private int _x;\n\n    private int _y;\n\n    private int _z;\n}\n",
             Render(source));
     }
 
