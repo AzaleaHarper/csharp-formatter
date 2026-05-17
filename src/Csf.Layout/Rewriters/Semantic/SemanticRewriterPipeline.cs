@@ -75,6 +75,7 @@ public sealed class SemanticRewriterPipeline
         return new SemanticRewriterPipeline(
             model,
             [
+                semanticModel => new AlphabetizeParametersRewriter(semanticModel),
                 semanticModel => new AsyncSuffixRewriter(semanticModel),
                 semanticModel => new BoolPrefixRewriter(semanticModel),
                 semanticModel => new ConcatToInterpolationRewriter(semanticModel),
