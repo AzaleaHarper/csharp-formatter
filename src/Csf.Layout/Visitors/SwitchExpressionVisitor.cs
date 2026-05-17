@@ -37,8 +37,14 @@ internal static class SwitchExpressionVisitor
         // unified rule. A non-chaining result renders inline (`0 => 100`); a wrapping
         // result keeps `=>` at line end with the result on the next line at +1 indent.
         // The trailing comma after every arm is added by BuildArmList, not here.
+        //
+        // An own-line comment above an arm (`// note\n    Foo => …`) is parked in the
+        // leading trivia of the arm's first token — the pattern's first token. Emit it
+        // before the pattern so the comment survives the round-trip; BuildLeading
+        // appends its own trailing hard line, so the pattern lands on the next line.
         => new DocConcat(
             [
+                CommentVisitor.BuildLeading(arm.Pattern),
                 PatternVisitor.Build(arm.Pattern),
                 BuildWhenClause(arm.WhenClause),
                 BuildArmResult(arm.Expression),
