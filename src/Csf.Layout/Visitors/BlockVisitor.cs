@@ -6,11 +6,13 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a <see cref="BlockSyntax"/> (a brace-delimited list of statements).
-/// Spec § 4.5 (Allman: <c>{</c> and <c>}</c> on their own lines), § 4.8 (one blank line
-/// AROUND control-transfer statements — return, break, continue, throw, yield, AND a
-/// blank line BEFORE block statements — if/while/for/foreach/do/switch/try/using/
-/// lock/fixed/unsafe), § 4.9 (canonical spacing inside individual statements via
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>).
+/// Spec § 4.5 (Allman: <c>{</c> and <c>}</c> on their own lines), Plan 4 Task 24i
+/// ("statements breathe" — one blank line between EVERY pair of consecutive statements
+/// in a block body; never before the first nor after the last), § 4.9 (canonical
+/// spacing inside individual statements via
+/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>). The narrower § 4.8 rule
+/// (blank only around control-transfer / block statements) still governs top-level
+/// statements via <see cref="TopLevelBoundaryRequiresBlankLine"/>.
 /// </summary>
 /// <remarks>
 /// The visitor emits a leading hard line so callers can compose the block adjacent to a
@@ -91,15 +93,13 @@ internal static class BlockVisitor
     private static void AppendStatementSeparator(
         List<Doc> docList,
         StatementSyntax? previous,
-        Doc? previousDoc,
-        StatementSyntax current,
-        Doc currentDoc)
+        StatementSyntax current)
     {
-        // Hard line BEFORE each statement places it on its own line at the +1 indent
-        // set by BuildPopulated's DocIndent. Per spec § 4.8, insert an extra blank line
-        // when EITHER the previous OR the current statement is "block-like" — same
-        // shape as TypeVisitor's inter-member blank rule.
-        if (BoundaryRequiresBlankLine(previous, previousDoc, current, currentDoc))
+        // Plan 4 Task 24i — "statements breathe": within a block body a blank line
+        // separates EVERY pair of consecutive statements. The blank never precedes
+        // the first statement (previous is null) nor follows the last (the close
+        // brace is emitted directly, not through this boundary).
+        if (previous is not null)
         {
             docList.Add(LayoutConstants.BlankLine());
         }
@@ -124,10 +124,10 @@ internal static class BlockVisitor
             return false;
         }
         _ = currentDoc;
-        // A blank line falls before / after any block or jump statement (spec § 4.8),
-        // and after a multi-line local declaration or local function (Plan 4 Task 24f
-        // gap 2). A simple expression statement or a single-line declaration never
-        // triggers a blank.
+        // Top-level statements (spec § 4.8): a blank line falls before / after any
+        // block or jump statement, and after a multi-line local declaration or local
+        // function. A simple expression statement or a single-line declaration never
+        // triggers a blank. Block bodies use the stronger Task 24i rule above.
         return IsBlockOrJump(previous)
             || IsBlockOrJump(current)
             || IsMultiLineLocalDeclaration(previous, previousDoc!);
@@ -142,10 +142,8 @@ internal static class BlockVisitor
 
     /// <summary>
     /// True for "block statements" — control-flow statements that introduce their own
-    /// braced body. Per spec § 4.8, a blank line precedes any block statement that
-    /// follows another statement. Task 12 covers <see cref="IfStatementSyntax"/>; Task
-    /// 13 extends to <c>for</c>/<c>foreach</c>/<c>while</c>/<c>do</c>/<c>switch</c>;
-    /// Task 14 adds <c>try</c>/<c>using</c>/<c>fixed</c>/<c>lock</c>/<c>unsafe</c>.
+    /// braced body. Used by the top-level (compilation-unit) blank-line rule; block
+    /// bodies blank between every statement pair (Plan 4 Task 24i).
     /// </summary>
     private static bool IsBlockStatement(StatementSyntax statement)
         => statement is IfStatementSyntax or SwitchStatementSyntax or TryStatementSyntax
@@ -254,14 +252,11 @@ internal static class BlockVisitor
     {
         var docList = new List<Doc>(statements.Count * 3);
         StatementSyntax? previous = null;
-        Doc? previousDoc = null;
         foreach (var statement in statements)
         {
-            var statementDoc = BuildStatement(statement);
-            AppendStatementSeparator(docList, previous, previousDoc, statement, statementDoc);
-            docList.Add(statementDoc);
+            AppendStatementSeparator(docList, previous, statement);
+            docList.Add(BuildStatement(statement));
             previous = statement;
-            previousDoc = statementDoc;
         }
         return new DocConcat(docList);
     }
