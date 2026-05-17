@@ -6,32 +6,36 @@ namespace Csf.Layout.Tests;
 /// <summary>
 /// Tests for <see cref="Visitors.LockFixedUnsafeStatementVisitor"/>, exercised
 /// end-to-end via <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman
-/// braces around the body; bare-body <c>lock</c>/<c>fixed</c> throws — Plan 3
-/// rewriter scope; <c>unsafe</c> always has a Block per language rules and never
-/// throws).
+/// braces around the body; bare-body <c>lock</c>/<c>fixed</c> is braced upstream by
+/// <c>BareEmbeddedStatementBraceRewriter</c>; <c>unsafe</c> always has a Block per
+/// language rules).
 /// </summary>
 public class LockFixedUnsafeStatementVisitorTests
 {
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Bare_Body_Fixed_Throws_Pending_Plan_3_Rewriter()
+    public void Bare_Body_Fixed_Is_Wrapped_In_Allman_Braces()
     {
-        // Bare-body fixed (no braces) — same precedent as bare-body if/loop.
+        // Bare-body fixed (no braces) — BareEmbeddedStatementBraceRewriter wraps the
+        // single-statement body in a block; rendered identically to the braced form.
         var source = "public unsafe class C { public void M() { int[] a = new int[1]; fixed (int* p = &a[0]) Use(p); } }";
-        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("Plan 3 rewriter scope", ex.Message);
+        Assert.Equal(
+            "public unsafe class C\n{\n    public void M()\n    {\n        int[] a = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(\n                p);\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
-    public void Bare_Body_Lock_Throws_Pending_Plan_3_Rewriter()
+    public void Bare_Body_Lock_Is_Wrapped_In_Allman_Braces()
     {
-        // Bare-body lock (no braces) — same precedent as bare-body if/loop. Local
-        // variable instead of method parameter so the test doesn't get tangled in
-        // parameter-list chopping.
+        // Bare-body lock (no braces) — BareEmbeddedStatementBraceRewriter wraps the
+        // single-statement body in a block; rendered identically to the braced form.
+        // Local variable instead of method parameter so the test doesn't get tangled
+        // in parameter-list chopping.
         var source = "public class C { public void M() { object o = new(); lock (o) DoIt(); } }";
-        var ex = Assert.Throws<NotImplementedException>(() => CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("Plan 3 rewriter scope", ex.Message);
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        object o = new();\n\n        lock (o)\n        {\n            DoIt();\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]

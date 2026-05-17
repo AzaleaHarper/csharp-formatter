@@ -8,9 +8,16 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for the using-BLOCK form (<see cref="UsingStatementSyntax"/>) —
 /// <c>using (resource) { body }</c> and <c>await using (resource) { body }</c>.
-/// Spec § 4.5 (Allman braces; bare-body <c>using (x) DoIt();</c> throws — Plan 3
-/// rewriter scope).
+/// Spec § 4.5 (Allman braces around the body).
 /// </summary>
+/// <remarks>
+/// A chained <c>using (a) using (b) { ... }</c> is modelled by Roslyn as an outer
+/// using whose <c>Statement</c> is itself a <see cref="UsingStatementSyntax"/>; that
+/// case renders as a flowing <c>using (...)</c> chain — each header on its own line —
+/// rather than nested-and-braced, mirroring <see cref="IfStatementVisitor"/>'s
+/// <c>else if</c> handling. A non-block, non-using body is a bare-body using and is
+/// braced upstream by <see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/>.
+/// </remarks>
 /// <remarks>
 /// The using-DECLARATION form (<c>using var x = GetIt();</c>) is a
 /// <see cref="LocalDeclarationStatementSyntax"/> with the using keyword on the
@@ -25,11 +32,18 @@ internal static class UsingStatementVisitor
 
     private static Doc BuildBracedBody(StatementSyntax body)
     {
+        // A chained `using (a) using (b) { ... }` — the body is the inner using.
+        // Render it directly after a hard line so the headers flow as a flat chain.
+        if (body is UsingStatementSyntax chainedUsing)
+        {
+            return new DocConcat([new DocLine(LineMode.Hard), Build(chainedUsing)]);
+        }
         if (body is not BlockSyntax block)
         {
             throw new NotImplementedException(
                 "bare-body using (e.g. `using (x) DoIt();`) requires a syntax rewrite "
-                + "to add braces per spec § 4.5; the rewriter is Plan 3 rewriter scope");
+                + "to add braces per spec § 4.5; the rewriter is "
+                + "BareEmbeddedStatementBraceRewriter scope");
         }
         return BlockVisitor.Build(block);
     }
