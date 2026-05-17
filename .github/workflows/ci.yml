@@ -138,3 +138,27 @@ jobs:
             echo "Raw per-iteration measurement CSVs (violin/density plot source) are at \`BenchmarkDotNet.Artifacts/results/*-measurements.csv\` on the runner. Box/density PNGs are auto-rendered there too when R is installed." >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # On a pull-request run, also post the BenchmarkDotNet github-markdown
+      # tables as a comment on the PR itself (in addition to the job summary
+      # above — belt and braces). The step is gated on `pull_request` so it
+      # never fires on push-to-main, and is informational: a failure to post
+      # never fails the build (the helper script always exits 0, and the job
+      # is `continue-on-error: true` regardless).
+      #
+      # The comment is idempotent — the helper finds a previous comment via a
+      # hidden HTML marker and PATCHes it instead of stacking a new comment on
+      # every push.
+      #
+      # Requires the `GITEA_TOKEN` repo secret to be configured; if it is
+      # absent the helper skips the comment cleanly. NOTE: the Gitea Actions
+      # runner infrastructure for this repo is currently DOWN, so this step
+      # will not actually execute until it is restored.
+      - name: Comment benchmark results on the PR
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        env:
+          GITEA_PR: ${{ github.event.pull_request.number }}
+          GITEA_REPO: ${{ github.repository }}
+          GITEA_SERVER: ${{ github.server_url }}
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: bash .github/post-benchmark-comment.sh
