@@ -68,3 +68,97 @@ jobs:
       # forgejo fork, and the gitea.com fork on Gitea 1.25.5 — all fail with
       # GHESNotSupportedError or ECONNREFUSED 127.0.0.1:80. Gitea's artifact
       # API doesn't match the protocol any current upload-artifact targets.
+
+  benchmarks:
+    name: Benchmarks (perf, informational)
+    # INFORMATIONAL ONLY — not a merge gate. `continue-on-error: true` means a
+    # regression (or a flaky shared-runner measurement) never blocks a PR; the
+    # job exists for visibility, so every run surfaces time + allocations and a
+    # regression is noticeable in the job summary. Make it a hard gate only once
+    # there is a stable dedicated perf runner.
+    #
+    # NOTE: the Gitea Actions runner infrastructure hosting this repo is
+    # currently DOWN, so this job will not actually execute until it is
+    # restored. The configuration is still correct and will run as-is then.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build benchmarks
+        run: dotnet build benchmarks/Csf.Benchmarks --configuration Release
+
+      # `--ci` selects the fast ShortRun config (CiConfig.cs): trimmed warmup +
+      # iteration counts so the whole suite finishes in a couple of minutes
+      # instead of the ~20 a full publication-grade run would take. The
+      # GitHub-markdown exporter writes the result tables under
+      # ./BenchmarkDotNet.Artifacts/results/ relative to this working directory.
+      - name: Run benchmark suite (ShortRun)
+        run: dotnet run -c Release --project benchmarks/Csf.Benchmarks --no-build -- --ci
+
+      # Surface the BenchmarkDotNet GitHub-markdown reports in the CI job
+      # summary so every run shows time + the full statistical columns (Mean,
+      # StdDev, StdErr, Median, Min/Max, P80/P95) + allocated bytes for
+      # regression awareness. Artifact upload is intentionally NOT used —
+      # Gitea's artifact API is incompatible with every upload-artifact target
+      # (see the aot-publish job comment above) — the job summary is the
+      # delivery channel. The raw per-iteration measurement CSVs and (when R is
+      # installed) the box/density plot PNGs land alongside the markdown under
+      # BenchmarkDotNet.Artifacts/results/ on the runner — see
+      # benchmarks/Csf.Benchmarks/README.md for how to turn the CSV into a
+      # violin plot.
+      - name: Publish benchmark results to job summary
+        if: always()
+        run: |
+          set -euo pipefail
+          echo "## Benchmark results (ShortRun — informational)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Columns: Mean / StdDev / StdErr / Median / Min / Max / P80 / P95 / Allocated." >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          reports=$(find BenchmarkDotNet.Artifacts/results -name '*-report-github.md' 2>/dev/null || true)
+          if [ -z "$reports" ]; then
+            echo "_No benchmark reports were produced._" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          for report in $reports; do
+            echo "### $(basename "$report")" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+          done
+          measurements=$(find BenchmarkDotNet.Artifacts/results -name '*-measurements.csv' 2>/dev/null || true)
+          if [ -n "$measurements" ]; then
+            echo "### Distribution data" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "Raw per-iteration measurement CSVs (violin/density plot source) are at \`BenchmarkDotNet.Artifacts/results/*-measurements.csv\` on the runner. Box/density PNGs are auto-rendered there too when R is installed." >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # On a pull-request run, also post the BenchmarkDotNet github-markdown
+      # tables as a comment on the PR itself (in addition to the job summary
+      # above — belt and braces). The step is gated on `pull_request` so it
+      # never fires on push-to-main, and is informational: a failure to post
+      # never fails the build (the helper script always exits 0, and the job
+      # is `continue-on-error: true` regardless).
+      #
+      # The comment is idempotent — the helper finds a previous comment via a
+      # hidden HTML marker and PATCHes it instead of stacking a new comment on
+      # every push.
+      #
+      # Requires the `GITEA_TOKEN` repo secret to be configured; if it is
+      # absent the helper skips the comment cleanly. NOTE: the Gitea Actions
+      # runner infrastructure for this repo is currently DOWN, so this step
+      # will not actually execute until it is restored.
+      - name: Comment benchmark results on the PR
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        env:
+          GITEA_PR: ${{ github.event.pull_request.number }}
+          GITEA_REPO: ${{ github.repository }}
+          GITEA_SERVER: ${{ github.server_url }}
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: bash .github/post-benchmark-comment.sh

@@ -11,7 +11,34 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
+    <ProjectReference Include="..\..\src\Csf.Cli\Csf.Cli.csproj" />
     <ProjectReference Include="..\..\src\Csf.Domain\Csf.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Csf.Layout\Csf.Layout.csproj" />
     <ProjectReference Include="..\..\src\Csf.Render\Csf.Render.csproj" />
+    <ProjectReference Include="..\..\src\Csf.Workspace\Csf.Workspace.csproj" />
+  </ItemGroup>
+
+  <!--
+    Benchmark inputs are original synthetic C# source (Inputs/*Input.txt) authored
+    to read like ordinary production code at three sizes — a small DTO/service, a
+    medium application service, and a large file of related repository/validator/
+    handler types. They are deliberately NOT the kitchen-sink golden case: that
+    file crams every language construct together and is not representative of the
+    real-world code the formatter meets. The `.txt` extension keeps them out of
+    compilation; they are embedded as text and read at benchmark setup time.
+    `WithCulture="false"` is required: MSBuild's AssignCulture task otherwise reads
+    a `.cs.` infix as the Czech satellite-assembly culture and the resource ends up
+    in a `cs/` satellite with the LogicalName ignored — hence the plain `.txt` name.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="Inputs\SmallInput.txt" WithCulture="false">
+      <LogicalName>Csf.Benchmarks.Inputs.Small.cs</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Inputs\MediumInput.txt" WithCulture="false">
+      <LogicalName>Csf.Benchmarks.Inputs.Medium.cs</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Inputs\LargeInput.txt" WithCulture="false">
+      <LogicalName>Csf.Benchmarks.Inputs.Large.cs</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>
