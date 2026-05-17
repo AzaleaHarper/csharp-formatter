@@ -92,6 +92,15 @@ public sealed class VarVsExplicitRewriterTests
     }
 
     [Fact]
+    public void Leaves_Const_Local_Explicit()
+    {
+        // `const var Foo = "bar";` is invalid C# (CS0822) — a const local's
+        // type must stay explicit.
+        Assert.Contains("const string Foo = \"bar\";", Rewrite(
+            "class C { void F() { const string Foo = \"bar\"; } }"));
+    }
+
+    [Fact]
     public void Leaves_Foreach_Variable_Alone()
     {
         // The rewriter only touches local-declaration statements.
