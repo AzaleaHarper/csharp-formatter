@@ -80,6 +80,25 @@ internal static class CommentVisitor
         return new DocConcat([new DocLine(LineMode.Hard), TrimTrailingHardLine(comments)]);
     }
 
+    /// <summary>
+    /// Builds Doc for comment trivia parked in <paramref name="token"/>'s LEADING
+    /// trivia, emitted as a leading line break followed by each comment — the
+    /// <see cref="BuildPreceding"/> shape, but reading leading rather than trailing
+    /// trivia. Call this when the caller emits the line break BELOW the comment
+    /// (e.g. an own-line comment above an <c>else</c> keyword, where
+    /// <c>BuildElseClause</c> supplies the line the <c>else</c> sits on). Returns
+    /// <see cref="DocEmpty"/> when there is no comment trivia.
+    /// </summary>
+    public static Doc BuildLeadingAsPreceding(SyntaxToken token)
+    {
+        var comments = BuildFromTriviaList(token.LeadingTrivia);
+        if (comments is DocEmpty)
+        {
+            return DocEmpty.Instance;
+        }
+        return new DocConcat([new DocLine(LineMode.Hard), TrimTrailingHardLine(comments)]);
+    }
+
     private static Doc TrimTrailingHardLine(Doc comments)
     {
         if (comments is not DocConcat concat || concat.Items.Count == 0)

@@ -41,10 +41,12 @@ internal static class IfStatementVisitor
         {
             return;
         }
-        // A comment leading `else` (`} /* fallback */ else { }`) is parked in the
-        // if-body's close-brace trailing trivia — route it onto its own line above
-        // the `else` keyword so it survives round-trip.
+        // A comment stranded above `else` may be parked either in the if-body's
+        // close-brace TRAILING trivia (`} /* fallback */ else`) or in the `else`
+        // keyword's LEADING trivia (`}\n// note\nelse`). Route both onto their own
+        // line(s) above the `else` keyword so they survive the round-trip.
         docList.Add(CommentVisitor.BuildPreceding(@if.Statement.GetLastToken()));
+        docList.Add(CommentVisitor.BuildLeadingAsPreceding(@if.Else.ElseKeyword));
         docList.Add(BuildElseClause(@if.Else));
     }
 
