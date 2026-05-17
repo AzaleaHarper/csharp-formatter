@@ -62,13 +62,13 @@ public class FieldVisitorTests
     }
 
     [Fact]
-    public void Multiple_Variable_Declarators_Are_Preserved_In_Author_Order()
+    public void Multiple_Variable_Declarators_Are_Split_In_Author_Order()
     {
-        // Plan 2 preserves the multi-declarator form. A future cleanup pass may split
-        // these into one-per-line; for now the author's grouping survives intact.
+        // Plan 4 / Task 24d: SplitVariableDeclarationRewriter splits a multi-variable
+        // field declaration into one field per variable, preserving source order.
         var source = "public class C { private int _x, _y, _z; }";
         Assert.Equal(
-            "public class C\n{\n    private int _x, _y, _z;\n}\n",
+            "public class C\n{\n    private int _x;\n    private int _y;\n    private int _z;\n}\n",
             Render(source));
     }
 

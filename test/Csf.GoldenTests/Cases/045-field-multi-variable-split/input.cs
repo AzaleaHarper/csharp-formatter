@@ -1,0 +1,1 @@
+public class C{private int _a=1,_b=2,_c=3;}
