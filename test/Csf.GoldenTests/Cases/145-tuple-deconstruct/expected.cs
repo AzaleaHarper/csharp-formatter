@@ -1,4 +1,4 @@
-public class C
+﻿public class C
 {
     public (int, int) Find()
     {
@@ -11,6 +11,7 @@ public class C
     {
         var (
             a,
-            b) = Find();
+            b)
+            = Find();
     }
 }

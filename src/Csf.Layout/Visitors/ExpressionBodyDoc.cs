@@ -30,7 +30,10 @@ internal static class ExpressionBodyDoc
         // those arms — and any comment trivia on them — instead of flattening to a
         // trivia-stripped single line. A binary expression keeps its first operand on
         // the `=>` line and wraps only the later operators below (Plan 4 Task 24f
-        // gap 1). Other expression kinds keep the flat NormalizeWhitespace rendering.
+        // gap 1). An object creation (`=> new X(args)`) chops its argument list and a
+        // ternary (`=> cond ? a : b`) chops to three lines — both route through the
+        // dispatcher (Plan 4 Task 24g gaps 1 + 2). Other expression kinds keep the
+        // flat NormalizeWhitespace rendering.
         if (expression is SwitchExpressionSyntax)
         {
             return ExpressionVisitor.BuildBodyLevel(expression);
@@ -38,6 +41,10 @@ internal static class ExpressionBodyDoc
         if (expression is BinaryExpressionSyntax)
         {
             return ExpressionVisitor.BuildBodyLevelInline(expression, ArrowText.Length);
+        }
+        if (expression is BaseObjectCreationExpressionSyntax or ConditionalExpressionSyntax)
+        {
+            return ExpressionVisitor.Build(expression);
         }
         return new DocText(expression.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
     }

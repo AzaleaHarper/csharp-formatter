@@ -208,4 +208,39 @@ public sealed class EqualsNewlineTests
         string formatted = Format(source);
         Assert.Contains("X = 5", formatted);
     }
+
+    [Fact]
+    public void Var_Deconstruction_Declaration_Wraps_Equals()
+    {
+        // Plan 4 Task 24g gap 4: `var (a, b) = pair;` declares variables, so the `=`
+        // wraps onto its own continuation line like any declaration-with-initializer.
+        const string source = """
+            class C
+            {
+                void M((int, int) pair)
+                {
+                    var (a, b) = pair;
+                }
+            }
+            """;
+        string formatted = Format(source);
+        Assert.Contains("            b)\n            = pair;", formatted);
+    }
+
+    [Fact]
+    public void Tuple_Of_Declarations_Wraps_Equals()
+    {
+        // Plan 4 Task 24g gap 4: `(var a, var b) = pair;` also declares variables.
+        const string source = """
+            class C
+            {
+                void M((int, int) pair)
+                {
+                    (var a, var b) = pair;
+                }
+            }
+            """;
+        string formatted = Format(source);
+        Assert.Contains("\n            = pair;", formatted);
+    }
 }

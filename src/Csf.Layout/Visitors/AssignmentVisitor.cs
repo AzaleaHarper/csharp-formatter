@@ -1,4 +1,5 @@
 using Csf.Domain;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -45,12 +46,30 @@ internal static class AssignmentVisitor
         // the `=` line (Plan 4 Task 24f gap 1) — the wrapped binary is still the
         // "multi-line RHS" that makes the `=` itself wrap.
         var value = ExpressionVisitor.BuildBodyLevelInline(assignment.Right, operatorText.Length + 1);
-        if (DocShape.IsMultiLine(value))
+        if (WrapsEquals(assignment, value))
         {
             return EqualsClauseDoc.BuildWrapped(target, operatorText, value);
         }
         return EqualsClauseDoc.BuildInline(target, operatorText, value);
     }
+
+    /// <summary>
+    /// True when the assignment's <c>=</c> moves onto its own continuation line: either
+    /// the right-hand side is multi-line (the Task 24c rule), or the assignment is a
+    /// deconstruction DECLARATION (Plan 4 Task 24g gap 4) — its left-hand side introduces
+    /// variables, so it wraps like any declaration-with-initializer.
+    /// </summary>
+    private static bool WrapsEquals(AssignmentExpressionSyntax assignment, Doc value)
+        => DocShape.IsMultiLine(value) || IsDeconstructionDeclaration(assignment);
+
+    /// <summary>
+    /// True when the assignment's left-hand side declares variables — <c>var (a, b)</c>
+    /// or <c>(var a, var b)</c>. Both contain a <see cref="DeclarationExpressionSyntax"/>;
+    /// detecting one anywhere on the left-hand side distinguishes a declaration from a
+    /// plain re-assignment.
+    /// </summary>
+    private static bool IsDeconstructionDeclaration(AssignmentExpressionSyntax assignment)
+        => assignment.Left.DescendantNodesAndSelf().OfType<DeclarationExpressionSyntax>().Any();
 
     private static string OperatorText(AssignmentExpressionSyntax assignment)
         => assignment.OperatorToken.Text;
