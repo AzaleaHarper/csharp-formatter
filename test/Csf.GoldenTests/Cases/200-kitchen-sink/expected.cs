@@ -35,8 +35,8 @@ public sealed class KitchenSink<TValue, TError>
             0) { }
 
     public KitchenSink(
-        int count,
-        TValue value)
+        TValue value,
+        int count)
     {
         _value = value;
 

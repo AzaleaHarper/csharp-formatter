@@ -37,17 +37,28 @@ public sealed class FormatRunner
 {
     private readonly DocRenderer _renderer = new();
 
+    /// <summary>
+    /// Formats one file. <paramref name="presuppliedSource"/>, when non-null, is the
+    /// text the whole-set parameter-reorder pre-pass produced for this file — the
+    /// formatter parses that instead of re-reading the file, so the pre-pass's
+    /// cross-file reorder feeds the per-file pipeline. Change detection still compares
+    /// the final output to the ORIGINAL on-disk text, so <c>--check</c> reports a file
+    /// the pre-pass would alter even though the pre-pass itself never writes.
+    /// </summary>
     public async Task<FormatResult> FormatAsync(
         string path,
         bool checkOnly,
         bool useWorkspace = true,
+        string? presuppliedSource = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
             var sourceFile = await SourceFileReader.ReadAsync(path, cancellationToken);
+            string originalText = sourceFile.Text;
+            string inputText = presuppliedSource ?? originalText;
 
-            var tree = CSharpSyntaxTree.ParseText(sourceFile.Text, cancellationToken: cancellationToken);
+            var tree = CSharpSyntaxTree.ParseText(inputText, cancellationToken: cancellationToken);
             var parseErrors = tree.GetDiagnostics(cancellationToken)
                 .Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
                 .ToList();
@@ -86,7 +97,7 @@ public sealed class FormatRunner
                     $"round-trip check failed: {reason}");
             }
 
-            if (formatted == sourceFile.Text)
+            if (formatted == originalText)
             {
                 return new FormatResult(path, FormatStatus.NoChange, Warnings: warnings);
             }
