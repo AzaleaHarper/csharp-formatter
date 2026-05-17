@@ -42,17 +42,16 @@ internal static class LocalDeclarationVisitor
         // Rebuilding the local with an initializer-less declarator and running
         // NormalizeWhitespace handles every optional component (await, using,
         // modifiers, generic types) without a one-off builder per component.
-        // We then drop the trailing semicolon NormalizeWhitespace appends and
-        // add ` = ` so the caller can glue the rendered initializer directly.
+        // We then drop the trailing semicolon NormalizeWhitespace appends; the
+        // caller glues the `=` clause on via EqualsClauseDoc.
         var declaratorWithoutInitializer = SyntaxFactory.VariableDeclarator(declarator.Identifier);
         var declarationWithoutInitializer = local.Declaration.WithVariables(
             SyntaxFactory.SingletonSeparatedList(declaratorWithoutInitializer));
         var localWithoutInitializer = local.WithDeclaration(declarationWithoutInitializer).WithoutTrivia();
         var withoutInitializer = localWithoutInitializer.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        var withoutSemicolon = withoutInitializer.EndsWith(';')
+        return withoutInitializer.EndsWith(';')
             ? withoutInitializer[..^1]
             : withoutInitializer;
-        return $"{withoutSemicolon} = ";
     }
 
     private static DocConcat? TryBuildSingleInitializerDoc(LocalDeclarationStatementSyntax local)
@@ -66,10 +65,15 @@ internal static class LocalDeclarationVisitor
         {
             return null;
         }
+        // Plan 4 / Task 24c: a local declaration with an initializer ALWAYS wraps the
+        // `=` onto its own indented continuation line.
+        var equalsClause = EqualsClauseDoc.BuildWrapped(
+            new DocText(HeaderText(local, declarator)),
+            "=",
+            ExpressionVisitor.Build(declarator.Initializer.Value));
         return new DocConcat(
             [
-                new DocText(HeaderText(local, declarator)),
-                ExpressionVisitor.Build(declarator.Initializer.Value),
+                equalsClause,
                 new DocText(";"),
             ]);
     }

@@ -21,7 +21,7 @@ public class TypeVisitorBlankLineTests
         // The initialized field "has content" → blank line below it.
         var source = "public class C { public static readonly int X = 42; private int _y; }";
         Assert.Equal(
-            "public class C\n{\n    public static readonly int X = 42;\n\n    private int _y;\n}\n",
+            "public class C\n{\n    public static readonly int X\n        = 42;\n\n    private int _y;\n}\n",
             Render(source));
     }
 
@@ -51,7 +51,7 @@ public class TypeVisitorBlankLineTests
         // Const fields ALWAYS have an initializer → "has content" → blank line below.
         var source = "public class C { public const int Max = 50; private int _x; }";
         Assert.Equal(
-            "public class C\n{\n    public const int Max = 50;\n\n    private int _x;\n}\n",
+            "public class C\n{\n    public const int Max\n        = 50;\n\n    private int _x;\n}\n",
             Render(source));
     }
 

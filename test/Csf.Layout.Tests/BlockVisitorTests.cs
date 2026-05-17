@@ -47,7 +47,7 @@ public class BlockVisitorTests
         // Spec § 4.8: blank line BEFORE a control-transfer statement.
         var source = "public class C { public int M() { var x = 1; return x; } }";
         Assert.Equal(
-            "public class C\n{\n    public int M()\n    {\n        var x = 1;\n\n        return x;\n    }\n}\n",
+            "public class C\n{\n    public int M()\n    {\n        var x\n            = 1;\n\n        return x;\n    }\n}\n",
             Render(source));
     }
 
@@ -58,7 +58,7 @@ public class BlockVisitorTests
         // (in this case unreachable code, but the rule is mechanical).
         var source = "public class C { public int M() { return 0; var x = 1; } }";
         Assert.Equal(
-            "public class C\n{\n    public int M()\n    {\n        return 0;\n\n        var x = 1;\n    }\n}\n",
+            "public class C\n{\n    public int M()\n    {\n        return 0;\n\n        var x\n            = 1;\n    }\n}\n",
             Render(source));
     }
 
@@ -89,7 +89,7 @@ public class BlockVisitorTests
         // recurses, doubling the indent.
         var source = "public class C { public void M() { { var x = 1; } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        {\n            var x = 1;\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        {\n            var x\n                = 1;\n        }\n    }\n}\n",
             Render(source));
     }
 
@@ -101,7 +101,7 @@ public class BlockVisitorTests
         // be separated by a single blank line.
         var source = "public class C { public void M() { var x = 1; if (x > 0) { } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n\n        if (x > 0)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        if (x > 0)\n        {\n        }\n    }\n}\n",
             Render(source));
     }
 
@@ -112,7 +112,7 @@ public class BlockVisitorTests
         // the Task 13 IsBlockStatement extension.
         var source = "public class C { public void M() { var x = 1; while (x > 0) { } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n\n        while (x > 0)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        while (x > 0)\n        {\n        }\n    }\n}\n",
             Render(source));
     }
 
@@ -123,7 +123,7 @@ public class BlockVisitorTests
         // the Task 13 IsBlockStatement extension.
         var source = "public class C { public void M() { var x = 1; switch (x) { } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n\n        switch (x)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n        }\n    }\n}\n",
             Render(source));
     }
 
@@ -170,7 +170,7 @@ public class BlockVisitorTests
         // the keyword then an Allman-braced body.
         var source = "public class C { public void M() { checked { var x = 1; } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        checked\n        {\n            var x = 1;\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        checked\n        {\n            var x\n                = 1;\n        }\n    }\n}\n",
             Render(source));
     }
 
