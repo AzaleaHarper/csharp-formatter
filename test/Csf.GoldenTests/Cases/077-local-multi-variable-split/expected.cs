@@ -2,8 +2,8 @@
 {
     public void M()
     {
-        int a = 1;
+        var a = 1;
 
-        int b = 2;
+        var b = 2;
     }
 }

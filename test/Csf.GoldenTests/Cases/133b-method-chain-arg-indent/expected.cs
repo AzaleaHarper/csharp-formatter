@@ -4,9 +4,9 @@
     {
         return new System.Text.StringBuilder()
             .Append(
-                """a""")
+                "a")
             .Append(
-                """b""")
+                "b")
             .ToString();
     }
 }
