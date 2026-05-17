@@ -34,6 +34,11 @@ namespace Csf.Layout.Rewriters.Semantic;
 ///     <c>new()</c>, a lambda or method group — Roslyn assigns these no standalone
 ///     type, so <c>var</c> would not compile.
 ///   </item>
+///   <item>
+///     the declaration is a <c>const</c> local — <c>const var</c> is invalid C#
+///     (CS0822: implicitly-typed locals cannot be constant), so its explicit type
+///     is always kept.
+///   </item>
 /// </list>
 /// <para>
 /// The rewriter only touches a <see cref="LocalDeclarationStatementSyntax"/>'s
@@ -91,6 +96,11 @@ public sealed class VarVsExplicitRewriter : CSharpSyntaxRewriter
             return false;
         }
 
+        if (IsConstDeclaration(localDeclaration))
+        {
+            return false;
+        }
+
         if (variableDeclaration.Variables.Count != 1)
         {
             return false;
@@ -103,6 +113,14 @@ public sealed class VarVsExplicitRewriter : CSharpSyntaxRewriter
 
         return variableDeclaration.Variables[0].Initializer is not null;
     }
+
+    /// <summary>
+    /// Reports whether the local declaration carries the <c>const</c> modifier.
+    /// A <c>const</c> local must keep its explicit type — <c>const var</c> is
+    /// invalid C# (CS0822: implicitly-typed variables cannot be constant).
+    /// </summary>
+    private static bool IsConstDeclaration(LocalDeclarationStatementSyntax localDeclaration) =>
+        localDeclaration.Modifiers.Any(SyntaxKind.ConstKeyword);
 
     private VariableDeclarationSyntax ConvertToVarIfTypeMatches(
         VariableDeclarationSyntax originalDeclaration,
