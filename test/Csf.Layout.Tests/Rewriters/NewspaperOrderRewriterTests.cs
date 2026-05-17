@@ -26,10 +26,11 @@ public sealed class NewspaperOrderRewriterTests
     }
 
     [Fact]
-    public void Places_Shared_Helper_After_Lexically_Last_Caller()
+    public void Places_Shared_Helper_Under_The_Alphabetically_First_Caller()
     {
-        // Helper is called by both A and B — it follows the lexically-last
-        // caller (B).
+        // Helper is called by both A and B — the newspaper rule emits a shared
+        // helper under the FIRST (alphabetically-first) entry point that reaches
+        // it, so it follows A, ahead of B.
         const string source = """
             class C
             {
@@ -38,7 +39,39 @@ public sealed class NewspaperOrderRewriterTests
                 private void Helper() { }
             }
             """;
-        Assert.Equal(["A", "B", "Helper"], MethodOrder(Rewrite(source)));
+        Assert.Equal(["A", "Helper", "B"], MethodOrder(Rewrite(source)));
+    }
+
+    [Fact]
+    public void Walks_Entry_Points_In_Alphabetical_Order()
+    {
+        // Even when the input order is Zed-then-Abc, the newspaper walk visits
+        // the entry points alphabetically; a helper used only by Abc trails Abc.
+        const string source = """
+            class C
+            {
+                public void Zed() { }
+                public void Abc() { Helper(); }
+                private void Helper() { }
+            }
+            """;
+        Assert.Equal(["Abc", "Helper", "Zed"], MethodOrder(Rewrite(source)));
+    }
+
+    [Fact]
+    public void Emits_Private_Callees_In_First_Use_Order()
+    {
+        // A's body calls Second before First — the helpers trail A in that
+        // first-use order, not alphabetically.
+        const string source = """
+            class C
+            {
+                public void A() { Second(); First(); }
+                private void First() { }
+                private void Second() { }
+            }
+            """;
+        Assert.Equal(["A", "Second", "First"], MethodOrder(Rewrite(source)));
     }
 
     [Fact]
@@ -86,6 +119,43 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
         Assert.Equal(["A", "B", "Helper", "Compute"], MethodOrder(Rewrite(source)));
+    }
+
+    [Fact]
+    public void Reorders_A_Family_Method_When_The_Whole_Family_Is_In_Source()
+    {
+        // IFoo and its implementer C are both in the file — the family is fully
+        // owned, so Bar participates in the newspaper ordering like any method.
+        const string source = """
+            interface IFoo { void Bar(); }
+            class C : IFoo
+            {
+                public void Zed() { }
+                public void Bar() { }
+            }
+            """;
+        // Bar and Zed are both entry points; alphabetical => Bar before Zed.
+        // (The leading "Bar" is the interface's own declaration.)
+        Assert.Equal(["Bar", "Bar", "Zed"], MethodOrder(Rewrite(source)));
+    }
+
+    [Fact]
+    public void Leaves_A_Family_Method_In_Place_When_The_Family_Is_External()
+    {
+        // ToString overrides System.Object.ToString — the family root lives in
+        // metadata, not the formatted set. The override is pinned to its
+        // original method slot; only the freely-owned methods reorder around it.
+        const string source = """
+            class C
+            {
+                public void Zed() { }
+                public override string ToString() => "c";
+                public void Abc() { }
+            }
+            """;
+        // ToString is pinned at slot 1; Abc and Zed (owned) fill slots 0 and 2
+        // alphabetically => Abc, ToString, Zed.
+        Assert.Equal(["Abc", "ToString", "Zed"], MethodOrder(Rewrite(source)));
     }
 
     private static string[] MethodOrder(string output)
