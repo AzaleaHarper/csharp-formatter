@@ -1,0 +1,451 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Xunit;
+
+namespace Csf.Workspace.Tests;
+
+/// <summary>
+/// Tests for the whole-set parameter-reorder pre-pass: it reorders parameter
+/// declarations AND every call site in the file set, and skips any method whose
+/// references it cannot confidently rewrite (the safety gate).
+/// </summary>
+public sealed class WholeSetParameterReorderTests
+{
+    // --- declaration reordering --------------------------------------------------------
+
+    [Fact]
+    public void Reorders_A_Standalone_Methods_Required_Parameters()
+    {
+        string output = RunSingle("class C { void F(int z, int a, int m) { } }");
+        Assert.Matches(@"F\(int a,\s*int m,\s*int z\)", output);
+    }
+
+    [Fact]
+    public void Reorders_Constructor_Parameters()
+    {
+        string output = RunSingle("class C { public C(int z, int a) { } }");
+        Assert.Matches(@"C\(int a,\s*int z\)", output);
+    }
+
+    [Fact]
+    public void Reorders_Local_Function_Parameters()
+    {
+        const string source = """
+            class C
+            {
+                void M()
+                {
+                    void Inner(int z, int a) { }
+                    Inner(1, 2);
+                }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("void Inner(int a, int z)", output);
+        // The local-function call site is reordered to match.
+        Assert.Contains("Inner(2, 1)", output);
+    }
+
+    [Fact]
+    public void Pins_CancellationToken_Last_In_The_Required_Block()
+    {
+        const string source = """
+            using System.Threading;
+            class C { void F(CancellationToken ct, int b, int a) { } }
+            """;
+        string output = RunSingle(source);
+        Assert.Matches(@"F\(int a,\s*int b,\s*CancellationToken ct\)", output);
+    }
+
+    [Fact]
+    public void Leaves_Optional_Parameters_In_Original_Order()
+    {
+        // Only the required block (z, a) is permuted; the optional tail is untouched.
+        string output = RunSingle("class C { void F(int z, int a, int q = 9, int p = 8) { } }");
+        Assert.Matches(@"F\(int a,\s*int z,\s*int q = 9,\s*int p = 8\)", output);
+    }
+
+    [Fact]
+    public void Leaves_Params_In_Place()
+    {
+        string output = RunSingle("class C { void F(int z, int a, params int[] xs) { } }");
+        Assert.Matches(@"F\(int a,\s*int z,\s*params int\[\] xs\)", output);
+    }
+
+    [Fact]
+    public void Keeps_This_Extension_Parameter_First()
+    {
+        string output = RunSingle(
+            "static class C { public static void F(this int self, int z, int a) { } }");
+        Assert.Matches(@"F\(this int self,\s*int a,\s*int z\)", output);
+    }
+
+    [Fact]
+    public void Leaves_Record_Primary_Constructor_Alone()
+    {
+        string output = RunSingle("record R(int z, int a);");
+        Assert.Contains("record R(int z, int a)", output);
+    }
+
+    // --- call-site rewriting -----------------------------------------------------------
+
+    [Fact]
+    public void Rewrites_An_Invocation_Call_Site()
+    {
+        const string source = """
+            class C
+            {
+                void F(int z, int a) { }
+                void Caller() { F(1, 2); }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("void F(int a, int z)", output);
+        Assert.Contains("F(2, 1)", output);
+    }
+
+    [Fact]
+    public void Rewrites_A_Call_Site_In_Another_File_Of_The_Set()
+    {
+        const string declaring = "public class C { public void F(int z, int a) { } }";
+        const string calling = "class D { void M(C c) { c.F(1, 2); } }";
+        (string rewrittenDeclaring, string rewrittenCalling) = RunTwo(declaring, calling);
+
+        Assert.Contains("void F(int a, int z)", rewrittenDeclaring);
+        Assert.Contains("c.F(2, 1)", rewrittenCalling);
+        AssertCompiles(rewrittenDeclaring, rewrittenCalling);
+    }
+
+    [Fact]
+    public void Rewrites_An_Object_Creation_Call_Site()
+    {
+        const string source = """
+            class C
+            {
+                public C(int z, int a) { }
+                static C Make() => new C(1, 2);
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("public C(int a, int z)", output);
+        Assert.Contains("new C(2, 1)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Rewrites_A_Target_Typed_New_Call_Site()
+    {
+        const string source = """
+            class C
+            {
+                public C(int z, int a) { }
+                static C Make() { C value = new(1, 2); return value; }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("public C(int a, int z)", output);
+        Assert.Contains("new(2, 1)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Rewrites_A_Base_Constructor_Initializer()
+    {
+        const string source = """
+            class B { public B(int z, int a) { } }
+            class D : B { public D() : base(1, 2) { } }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("public B(int a, int z)", output);
+        Assert.Contains("base(2, 1)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Rewrites_A_This_Constructor_Initializer()
+    {
+        const string source = """
+            class C
+            {
+                public C(int z, int a) { }
+                public C() : this(1, 2) { }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("public C(int a, int z)", output);
+        Assert.Contains("this(2, 1)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Rewrites_An_Attribute_Argument_List()
+    {
+        const string source = """
+            using System;
+            sealed class MarkAttribute : Attribute { public MarkAttribute(int z, int a) { } }
+            [Mark(1, 2)]
+            class C { }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("public MarkAttribute(int a, int z)", output);
+        Assert.Contains("[Mark(2, 1)]", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Rewrites_An_Indexer_And_Its_Element_Access()
+    {
+        const string source = """
+            class C
+            {
+                public int this[int z, int a] => z + a;
+                int Read() => this[1, 2];
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("this[int a, int z]", output);
+        Assert.Contains("this[2, 1]", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Rewrites_A_Reduced_Extension_Method_Call_Site()
+    {
+        const string source = """
+            static class Ext { public static int F(this string self, int z, int a) => z + a; }
+            class C { int M() => "x".F(1, 2); }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("F(this string self, int a, int z)", output);
+        // The reduced call drops the `this` receiver; only the (z, a) args swap.
+        Assert.Contains(@""".F(2, 1)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Leaves_A_Named_Argument_Call_Site_Untouched()
+    {
+        // Named binding is order-independent — the call needs no positional change.
+        const string source = """
+            class C
+            {
+                void F(int z, int a) { }
+                void Caller() { F(a: 2, z: 1); }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("void F(int a, int z)", output);
+        Assert.Contains("F(a: 2, z: 1)", output);
+        AssertCompiles(output);
+    }
+
+    // --- signature-family consistency --------------------------------------------------
+
+    [Fact]
+    public void Virtual_And_Override_Get_The_Same_Permutation_Across_Files()
+    {
+        const string baseSource = "public class B { public virtual void F(int z, int a) { } }";
+        const string derivedSource =
+            "public class D : B { public override void F(int beta, int alpha) { } }";
+        (string rewrittenBase, string rewrittenDerived) = RunTwo(baseSource, derivedSource);
+
+        Assert.Matches(@"virtual void F\(int a,\s*int z\)", rewrittenBase);
+        Assert.Matches(@"override void F\(int alpha,\s*int beta\)", rewrittenDerived);
+        AssertCompiles(rewrittenBase, rewrittenDerived);
+    }
+
+    [Fact]
+    public void Interface_Member_And_Implementer_Stay_Consistent()
+    {
+        const string interfaceSource = "public interface IFoo { void Bar(int z, int a); }";
+        const string implementerSource =
+            "public class C : IFoo { public void Bar(int z, int a) { } }";
+        (string rewrittenInterface, string rewrittenImplementer) =
+            RunTwo(interfaceSource, implementerSource);
+
+        Assert.Matches(@"void Bar\(int a,\s*int z\)", rewrittenInterface);
+        Assert.Matches(@"void Bar\(int a,\s*int z\)", rewrittenImplementer);
+        AssertCompiles(rewrittenInterface, rewrittenImplementer);
+    }
+
+    // --- the safety gate ---------------------------------------------------------------
+
+    [Fact]
+    public void Skips_A_Method_Used_As_A_Method_Group_Delegate()
+    {
+        // F is converted to an Action — a method group. Reordering its declaration
+        // would not be matched by the conversion, so F is left entirely untouched.
+        const string source = """
+            using System;
+            class C
+            {
+                void F(int z, int a) { }
+                Action<int, int> Hold() => F;
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("void F(int z, int a)", output);
+    }
+
+    [Fact]
+    public void Skips_A_Method_Named_By_Nameof()
+    {
+        const string source = """
+            class C
+            {
+                void F(int z, int a) { }
+                string Name() => nameof(F);
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("void F(int z, int a)", output);
+    }
+
+    [Fact]
+    public void Skips_A_Method_Overriding_An_External_Base()
+    {
+        // object.Equals lives in metadata — its family root is not in source.
+        const string source =
+            "class C { public override bool Equals(object x, object y) => false; }";
+        string output = RunSingle(source);
+        Assert.Contains("Equals(object x, object y)", output);
+    }
+
+    [Fact]
+    public void Skips_A_Method_With_A_Mixed_Positional_And_Named_Call()
+    {
+        // A mixed call is not a pure positional permutation: the positional `1` binds
+        // by declaration position, so reordering the declaration would break it.
+        const string source = """
+            class C
+            {
+                void F(int z, int a) { }
+                void Caller() { F(1, a: 2); }
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("void F(int z, int a)", output);
+        Assert.Contains("F(1, a: 2)", output);
+        AssertCompiles(output);
+    }
+
+    [Fact]
+    public void Skips_An_Operator_Method()
+    {
+        // An operator's parameter order is a positional contract.
+        const string source = """
+            class C
+            {
+                public static C operator +(C zeta, C alpha) => zeta;
+            }
+            """;
+        string output = RunSingle(source);
+        Assert.Contains("operator +(C zeta, C alpha)", output);
+    }
+
+    [Fact]
+    public void Skips_Deconstruct()
+    {
+        const string source =
+            "class C { public void Deconstruct(out int z, out int a) { z = 0; a = 0; } }";
+        string output = RunSingle(source);
+        Assert.Contains("Deconstruct(out int z, out int a)", output);
+    }
+
+    [Fact]
+    public void A_Method_Group_In_One_File_Blocks_Reorder_Despite_A_Plain_Call_Elsewhere()
+    {
+        // The whole-set gate sees the method-group use in the other file and skips F,
+        // so even the plain call site is left untouched — correctness over coverage.
+        const string declaring = "public class C { public void F(int z, int a) { } }";
+        const string usingFile = """
+            using System;
+            class D
+            {
+                void Plain(C c) { c.F(1, 2); }
+                Action<int, int> Group(C c) => c.F;
+            }
+            """;
+        (string rewrittenDeclaring, string rewrittenUsing) = RunTwo(declaring, usingFile);
+
+        Assert.Contains("void F(int z, int a)", rewrittenDeclaring);
+        Assert.Contains("c.F(1, 2)", rewrittenUsing);
+        AssertCompiles(rewrittenDeclaring, rewrittenUsing);
+    }
+
+    [Fact]
+    public void The_Whole_Repo_Style_Set_Compiles_After_Reorder()
+    {
+        // A small multi-file program exercising several call-site forms together: the
+        // result must compile with no errors after the whole-set reorder.
+        const string fileA = """
+            public class Calc
+            {
+                public Calc(int zeta, int alpha) { }
+                public int Add(int zeta, int alpha) => zeta + alpha;
+            }
+            """;
+        const string fileB = """
+            class Program
+            {
+                static int Main()
+                {
+                    var calc = new Calc(1, 2);
+                    return calc.Add(3, 4);
+                }
+            }
+            """;
+        (string rewrittenA, string rewrittenB) = RunTwo(fileA, fileB);
+        AssertCompiles(rewrittenA, rewrittenB);
+    }
+
+    // --- harness -----------------------------------------------------------------------
+
+    private static string RunSingle(string source)
+    {
+        var input = new[] { new WholeSetParameterReorder.FileText("a.cs", source) };
+        return WholeSetParameterReorder.Run(input)[0].Source;
+    }
+
+    private static (string First, string Second) RunTwo(string first, string second)
+    {
+        var input = new[]
+        {
+            new WholeSetParameterReorder.FileText("first.cs", first),
+            new WholeSetParameterReorder.FileText("second.cs", second),
+        };
+        IReadOnlyList<WholeSetParameterReorder.FileText> output =
+            WholeSetParameterReorder.Run(input);
+        return (output[0].Source, output[1].Source);
+    }
+
+    private static void AssertCompiles(params string[] sources)
+    {
+        var compilation = CSharpCompilation.Create(
+            "WholeSetParameterReorderTests",
+            sources.Select(source => CSharpSyntaxTree.ParseText(source)),
+            PlatformReferences,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        var errors = compilation.GetDiagnostics()
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .ToList();
+        Assert.True(
+            errors.Count == 0,
+            "rewritten code must compile; errors: "
+                + string.Join("; ", errors.Select(diagnostic => diagnostic.ToString())));
+    }
+
+    private static IReadOnlyList<MetadataReference> PlatformReferences
+    {
+        get
+        {
+            string trustedPlatformAssemblies =
+                (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
+            return trustedPlatformAssemblies
+                .Split(Path.PathSeparator)
+                .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+                .ToList();
+        }
+    }
+}
