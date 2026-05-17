@@ -95,6 +95,22 @@ public class FormatRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task Public_Async_Method_Without_Suffix_Surfaces_Warning()
+    {
+        // Spec § 4.12 / Task 22 Step 2b: a public Task-returning method missing the
+        // `Async` suffix is NOT auto-renamed (that would break callers) — instead the
+        // AsyncSuffixRewriter records an advisory warning, which must reach the user
+        // through FormatResult. A public bool member missing a prefix warns likewise.
+        var path = Write("X.cs",
+            "namespace Foo;\n\npublic class Bar\n{\n    public bool Ready { get; set; }\n\n    public System.Threading.Tasks.Task Load() => System.Threading.Tasks.Task.CompletedTask;\n}\n");
+        var result = await _runner.FormatAsync(path, checkOnly: true, useWorkspace: true);
+
+        Assert.NotEqual(FormatStatus.Errored, result.Status);
+        Assert.Contains(result.Warnings, w => w.Contains("Load") && w.Contains("Async"));
+        Assert.Contains(result.Warnings, w => w.Contains("Ready"));
+    }
+
+    [Fact]
     public async Task Out_Of_Plan2_Scope_Is_Errored_Gracefully()
     {
         // A construct still outside formatter scope triggers a visitor
