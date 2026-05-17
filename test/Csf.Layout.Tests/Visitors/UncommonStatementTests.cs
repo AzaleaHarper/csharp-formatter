@@ -30,7 +30,8 @@ public sealed class UncommonStatementTests
             """;
         string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
         Assert.Contains("checked\n", formatted);
-        Assert.Contains("int x = int.MaxValue;", formatted);
+        Assert.Contains("int x\n", formatted);
+        Assert.Contains("= int.MaxValue;", formatted);
     }
 
     [Fact]

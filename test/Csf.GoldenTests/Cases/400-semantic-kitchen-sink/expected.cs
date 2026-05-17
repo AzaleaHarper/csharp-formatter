@@ -4,7 +4,8 @@ using System.Threading.Tasks;
 
 public class SemanticKitchenSink
 {
-    public string Banner = """this is a deliberately very long banner string that comfortably exceeds eighty columns""";
+    public string Banner
+        = """this is a deliberately very long banner string that comfortably exceeds eighty columns""";
 
     public int Value { get; set; }
     public int Add(
@@ -18,7 +19,8 @@ public class SemanticKitchenSink
 
     public string Build()
     {
-        var stringBuilder = new System.Text.StringBuilder();
+        var stringBuilder
+            = new System.Text.StringBuilder();
         stringBuilder.Append(
             """a""");
 
@@ -27,8 +29,10 @@ public class SemanticKitchenSink
 
     public int Count()
     {
-        var items = new System.Collections.Generic.List<int>();
-        System.Collections.Generic.IEnumerable<int> view = items;
+        var items
+            = new System.Collections.Generic.List<int>();
+        System.Collections.Generic.IEnumerable<int> view
+            = items;
 
         return 0;
     }
@@ -107,7 +111,8 @@ public class SemanticKitchenSink
 
     private void Stamp()
     {
-        var stringBuilder = new System.Text.StringBuilder();
+        var stringBuilder
+            = new System.Text.StringBuilder();
         stringBuilder.Append(
             """t""");
     }

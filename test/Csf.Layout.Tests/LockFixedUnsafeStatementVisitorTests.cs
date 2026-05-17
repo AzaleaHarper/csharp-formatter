@@ -42,7 +42,7 @@ public class LockFixedUnsafeStatementVisitorTests
         // statement.
         var source = "public unsafe class C { public void M() { int[] a = new int[1]; fixed (int* p = &a[0]) { Use(p); } } }";
         Assert.Equal(
-            "public unsafe class C\n{\n    public void M()\n    {\n        int[] a = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(\n                p);\n        }\n    }\n}\n",
+            "public unsafe class C\n{\n    public void M()\n    {\n        int[] a\n            = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(\n                p);\n        }\n    }\n}\n",
             Render(source));
     }
 
@@ -55,7 +55,7 @@ public class LockFixedUnsafeStatementVisitorTests
         // it is a block statement.
         var source = "public class C { public void M() { object o = new(); lock (o) { DoIt(); } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        object o = new();\n\n        lock (o)\n        {\n            DoIt();\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        object o\n            = new();\n\n        lock (o)\n        {\n            DoIt();\n        }\n    }\n}\n",
             Render(source));
     }
 

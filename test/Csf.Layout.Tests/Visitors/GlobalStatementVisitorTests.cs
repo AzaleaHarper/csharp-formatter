@@ -31,7 +31,7 @@ public sealed class GlobalStatementVisitorTests
             total++;
             """;
         string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Equal("int total = 0;\ntotal++;\n", formatted);
+        Assert.Equal("int total\n    = 0;\ntotal++;\n", formatted);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class GlobalStatementVisitorTests
             }
             """;
         string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
-        Assert.Contains("var greeter = new Greeter();", formatted);
+        Assert.Contains("var greeter\n    = new Greeter();", formatted);
         Assert.Contains("internal class Greeter", formatted);
     }
 }
