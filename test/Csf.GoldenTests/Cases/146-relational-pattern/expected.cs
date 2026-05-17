@@ -10,7 +10,5 @@ public class C
         Use();
     }
 
-    public void Use()
-    {
-    }
+    public void Use() { }
 }

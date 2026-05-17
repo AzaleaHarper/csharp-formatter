@@ -95,6 +95,26 @@ public sealed class UncommonStatementTests
     }
 
     [Fact]
+    public void Label_De_Indents_One_Level_Out_From_Surrounding_Statements()
+    {
+        // Plan 4 Task 24e rule 6: a label renders one indent level OUT from the
+        // statements around it — here the statements sit at +2 (8 spaces) and the
+        // `Retry:` label at +1 (4 spaces), aligned with the method's open brace.
+        const string source = """
+            class C
+            {
+                void F()
+                {
+                    Retry:
+                    System.Console.WriteLine();
+                }
+            }
+            """;
+        string formatted = new DocRenderer().Render(CSharpDocBuilder.BuildFromSource(source));
+        Assert.Contains("\n    Retry:\n        System.Console.WriteLine();", formatted);
+    }
+
+    [Fact]
     public void Renders_Empty_Statement_As_Literal_Semicolon()
     {
         // A bare `;` is an EmptyStatementSyntax node; NormalizeWhitespace does not

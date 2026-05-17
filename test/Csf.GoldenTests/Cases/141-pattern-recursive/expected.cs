@@ -14,7 +14,5 @@ public class C
         Process();
     }
 
-    public void Process()
-    {
-    }
+    public void Process() { }
 }

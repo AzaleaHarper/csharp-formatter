@@ -6,9 +6,10 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for any <see cref="PatternSyntax"/> kind. Spec § 4.3 — recursive
-/// patterns with ≥ 1 property sub-pattern chop_always; everything else (constants,
-/// types, relational ops, <c>and</c>/<c>or</c>/<c>not</c>, list patterns, var
-/// patterns, declaration patterns, the discard <c>_</c>) renders inline.
+/// patterns with ≥ 1 property sub-pattern chop_always, and non-empty list patterns
+/// chop one element per line (Plan 4 Task 24e rule 3); everything else (constants,
+/// types, relational ops, <c>and</c>/<c>or</c>/<c>not</c>, var patterns, declaration
+/// patterns, the discard <c>_</c>) renders inline.
 /// </summary>
 /// <remarks>
 /// Plan 2 / Task 18. C# has 11 concrete <c>PatternSyntax</c> kinds; this visitor
@@ -33,7 +34,8 @@ internal static class PatternVisitor
         ConstantPatternSyntax constant => BuildInline(constant),
         DeclarationPatternSyntax declaration => BuildInline(declaration),
         DiscardPatternSyntax discard => BuildInline(discard),
-        ListPatternSyntax list => BuildInline(list),
+        ListPatternSyntax list => BuildList(list),
+        SlicePatternSyntax slice => BuildSlice(slice),
         ParenthesizedPatternSyntax parenthesized => BuildParenthesized(parenthesized),
         RecursivePatternSyntax recursive => BuildRecursive(recursive),
         RelationalPatternSyntax relational => BuildInline(relational),
@@ -55,6 +57,53 @@ internal static class PatternVisitor
 
     private static DocText BuildInline(SyntaxNode pattern)
         => new DocText(pattern.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim());
+
+    private static Doc BuildList(ListPatternSyntax list)
+    {
+        // Plan 4 Task 24e rule 3: a non-empty list pattern chops one element per
+        // line, Allman-bracketed — `[` and `]` on their own lines, elements at +1.
+        // An empty `[]` stays inline. The optional designation (`[..] rest`) glues
+        // to the close-bracket line. Each element recurses so a nested list /
+        // recursive pattern chops independently.
+        if (list.Patterns.Count == 0)
+        {
+            return BuildInline(list);
+        }
+        var designationText = list.Designation is null
+            ? ""
+            : $" {list.Designation.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()}";
+        return new DocConcat(
+            [
+                new DocText("["),
+                new DocIndent(1, BuildListElements(list)),
+                new DocLine(LineMode.Hard),
+                new DocText($"]{designationText}"),
+            ]);
+    }
+
+    private static DocConcat BuildListElements(ListPatternSyntax list)
+    {
+        var hasTrailingComma = list.Patterns.HasTrailingComma();
+        var docList = new List<Doc>(list.Patterns.Count * 3);
+        for (var index = 0; index < list.Patterns.Count; index++)
+        {
+            var isLast = index == list.Patterns.Count - 1;
+            docList.Add(new DocLine(LineMode.Hard));
+            docList.Add(Build(list.Patterns[index]));
+            if (!isLast || hasTrailingComma)
+            {
+                docList.Add(new DocText(","));
+            }
+        }
+        return new DocConcat(docList);
+    }
+
+    private static Doc BuildSlice(SlicePatternSyntax slice)
+        // `..` or `..pattern` — the slice marker, optionally followed by a
+        // sub-pattern that recurses (e.g. `..var rest`).
+        => slice.Pattern is null
+            ? new DocText("..")
+            : new DocConcat([new DocText(".."), Build(slice.Pattern)]);
 
     private static DocConcat BuildParenthesized(ParenthesizedPatternSyntax parenthesized)
         // `(inner-pattern)` — preserve the explicit grouping, but recurse so a

@@ -3,7 +3,5 @@ public class Foo
 {
     public Foo(
         int x)
-        : base(x)
-    {
-    }
+        : base(x) { }
 }

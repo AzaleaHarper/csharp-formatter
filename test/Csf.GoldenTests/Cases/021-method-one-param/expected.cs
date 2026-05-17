@@ -1,7 +1,5 @@
 public class C
 {
     public void M(
-        int x)
-    {
-    }
+        int x) { }
 }

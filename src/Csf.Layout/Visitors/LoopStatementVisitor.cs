@@ -22,12 +22,12 @@ namespace Csf.Layout.Visitors;
 /// <c>{ stmt; }</c> upstream of layout. Same precedent as
 /// <see cref="IfStatementVisitor"/>'s bare-body handling.
 /// <para>
-/// For <c>for</c> and <c>foreach</c> headers, Plan 2 renders the entire clause inline
-/// via <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>; tri-clause layout for
-/// pathologically long fors is Phase D scope. Compound <c>&amp;&amp;</c>/<c>||</c>
-/// inside a <c>for</c> condition is therefore NOT chopped — it rides the inline
-/// header. <c>while</c> and <c>do…while</c> route their condition through
-/// <see cref="ConditionDoc"/> and DO chop.
+/// A <c>for</c> header chops into its three clauses — initializer, condition,
+/// incrementor — each on its own line at +1 indent (Plan 4 Task 24e rule 2). A
+/// <c>foreach</c> header renders inline via
+/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>. <c>while</c> and
+/// <c>do…while</c> route their condition through <see cref="ConditionDoc"/> and chop
+/// compound <c>&amp;&amp;</c>/<c>||</c>.
 /// </para>
 /// </remarks>
 internal static class LoopStatementVisitor
@@ -85,13 +85,51 @@ internal static class LoopStatementVisitor
             ]);
 
     private static DocConcat BuildFor(ForStatementSyntax @for)
-        // Plan 2: render the entire `for (...)` clause inline via NormalizeWhitespace.
-        // Tri-clause layout for very long fors is Phase D scope.
-        => new DocConcat([new DocText(HeaderText(@for)), BuildBracedBody(@for.Statement)]);
+        // Plan 4 Task 24e rule 2: a `for` header's three clauses each render on
+        // their own line — `for (` then the initializer, condition, and
+        // incrementor clauses at +1, the close paren glued to the incrementor.
+        => new DocConcat(
+            [
+                new DocText("for ("),
+                new DocIndent(1, BuildForClauses(@for)),
+                new DocText(")"),
+                BuildBracedBody(@for.Statement),
+            ]);
+
+    private static DocConcat BuildForClauses(ForStatementSyntax @for)
+        => new DocConcat(
+            [
+                new DocLine(LineMode.Hard),
+                new DocText($"{ForInitializerText(@for)};"),
+                new DocLine(LineMode.Hard),
+                new DocText($"{ForClauseText(@for.Condition)};"),
+                new DocLine(LineMode.Hard),
+                new DocText(ForIncrementorText(@for)),
+            ]);
+
+    private static string ForClauseText(SyntaxNode? clause)
+        => clause is null
+            ? ""
+            : clause.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
+
+    private static string ForIncrementorText(ForStatementSyntax @for)
+        // Comma-joined incrementors (rare multi-incrementor `for`); empty when absent.
+        => string.Join(", ", @for.Incrementors.Select(ForClauseText));
+
+    private static string ForInitializerText(ForStatementSyntax @for)
+    {
+        // The initializer is either a declaration (`int i = 0`) or a comma-separated
+        // list of expressions (`i = 0, j = n`); both render inline as one clause.
+        if (@for.Declaration is { } declaration)
+        {
+            return ForClauseText(declaration);
+        }
+        return string.Join(", ", @for.Initializers.Select(ForClauseText));
+    }
 
     private static DocConcat BuildForEach(ForEachStatementSyntax @foreach)
         // Plan 2: render the entire `foreach (...)` clause inline via NormalizeWhitespace.
-        => new DocConcat([new DocText(HeaderText(@foreach)), BuildBracedBody(@foreach.Statement)]);
+        => new DocConcat([new DocText(ForEachHeaderText(@foreach)), BuildBracedBody(@foreach.Statement)]);
 
     private static DocConcat BuildWhile(WhileStatementSyntax @while)
         => new DocConcat(
@@ -101,23 +139,16 @@ internal static class LoopStatementVisitor
                 BuildBracedBody(@while.Statement),
             ]);
 
-    private static string HeaderText(StatementSyntax loop)
+    private static string ForEachHeaderText(ForEachStatementSyntax @foreach)
     {
         // Strip the body AND any surrounding trivia, then NormalizeWhitespace the
         // header. Trivia stripping is essential — otherwise the loop's leading-trivia
         // comments leak through NormalizeWhitespace into the header text, and
         // BlockVisitor's own leading-trivia emission renders them a second time.
-        var blockSyntax = SyntaxFactory.Block();
-        var statementSyntax = loop switch
-        {
-            ForEachStatementSyntax @foreach => (StatementSyntax)@foreach.WithStatement(blockSyntax),
-            ForStatementSyntax @for => @for.WithStatement(blockSyntax),
-            _ => throw new ArgumentException(
-                $"HeaderText does not handle {loop.GetType().Name}", nameof(loop)),
-        };
+        var statementSyntax = @foreach.WithStatement(SyntaxFactory.Block());
         var fullText = statementSyntax.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
-        // The result is "for (...) {\n}" or "foreach (...) {\n}"; trim everything from
-        // the first `{` onward to leave just the header.
+        // The result is "foreach (...) {\n}"; trim everything from the first `{`
+        // onward to leave just the header.
         var braceIndex = fullText.IndexOf('{');
         return fullText[..braceIndex].TrimEnd();
     }

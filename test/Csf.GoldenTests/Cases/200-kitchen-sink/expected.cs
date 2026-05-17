@@ -30,9 +30,7 @@ public sealed class KitchenSink<TValue, TError>
     private readonly TValue _value;
     public KitchenSink(
         TValue value)
-        : this(value, 0)
-    {
-    }
+        : this(value, 0) { }
     public KitchenSink(
         TValue value,
         int count)
@@ -99,7 +97,10 @@ public sealed class KitchenSink<TValue, TError>
             sum++;
         }
 
-        for (var i = 0; i < MaxAttempts; i++)
+        for (
+            var i = 0;
+            i < MaxAttempts;
+            i++)
         {
             sum += i;
         }
@@ -130,9 +131,7 @@ public sealed class KitchenSink<TValue, TError>
         return sum;
     }
 
-    public void Dispose()
-    {
-    }
+    public void Dispose() { }
     public bool Equals(
         KitchenSink<TValue, TError>? other)
     {

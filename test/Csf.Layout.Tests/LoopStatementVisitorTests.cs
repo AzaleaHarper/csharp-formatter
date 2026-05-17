@@ -58,22 +58,24 @@ public class LoopStatementVisitorTests
     }
 
     [Fact]
-    public void For_Loop_Renders_Header_With_Allman_Body()
+    public void For_Loop_Chops_Header_Into_Three_Clauses()
     {
-        // Plan 2 leaves the for-clause as a single inline header (NormalizeWhitespace);
-        // tri-clause layout for very long fors is Phase D scope.
+        // Plan 4 Task 24e rule 2: a for-header's three clauses each go on their own
+        // line; the close paren glues to the incrementor and the body brace follows.
         var source = "public class C { public void M() { for (int i = 0; i < 10; i++) { A(); } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (int i = 0; i < 10; i++)\n        {\n            A();\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n            A();\n        }\n    }\n}\n",
             Render(source));
     }
 
     [Fact]
-    public void For_Loop_With_Empty_Body_Renders_Allman()
+    public void For_Loop_With_Empty_Body_Chops_Header_And_Keeps_Allman_Body()
     {
+        // The for-header chops (rule 2); the empty loop body keeps the Allman
+        // `{\n}` shape — rule 1's collapse covers method/ctor/local-function only.
         var source = "public class C { public void M() { for (int i = 0; i < 10; i++) { } } }";
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (int i = 0; i < 10; i++)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n        }\n    }\n}\n",
             Render(source));
     }
 

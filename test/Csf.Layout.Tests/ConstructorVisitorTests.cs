@@ -18,7 +18,7 @@ public class ConstructorVisitorTests
     {
         var source = "public class Foo { public Foo() { } }";
         Assert.Equal(
-            "public class Foo\n{\n    public Foo()\n    {\n    }\n}\n",
+            "public class Foo\n{\n    public Foo() { }\n}\n",
             Render(source));
     }
 
@@ -27,7 +27,7 @@ public class ConstructorVisitorTests
     {
         var source = "public class Foo { public Foo(int x, int y) { } }";
         Assert.Equal(
-            "public class Foo\n{\n    public Foo(\n        int x,\n        int y)\n    {\n    }\n}\n",
+            "public class Foo\n{\n    public Foo(\n        int x,\n        int y) { }\n}\n",
             Render(source));
     }
 
@@ -39,7 +39,7 @@ public class ConstructorVisitorTests
         // inheritance list chops to its own line at +4 — even for a single base type.
         var source = "public class Foo : Bar { public Foo(int x) : base(x) { } }";
         Assert.Equal(
-            "public class Foo\n    : Bar\n{\n    public Foo(\n        int x)\n        : base(x)\n    {\n    }\n}\n",
+            "public class Foo\n    : Bar\n{\n    public Foo(\n        int x)\n        : base(x) { }\n}\n",
             Render(source));
     }
 
@@ -51,7 +51,7 @@ public class ConstructorVisitorTests
         // arity, so the parameterless constructor renders first.
         var source = "public class Foo { public Foo(int x) : this() { } public Foo() { } }";
         Assert.Equal(
-            "public class Foo\n{\n    public Foo()\n    {\n    }\n    public Foo(\n        int x)\n        : this()\n    {\n    }\n}\n",
+            "public class Foo\n{\n    public Foo() { }\n    public Foo(\n        int x)\n        : this() { }\n}\n",
             Render(source));
     }
 
@@ -82,7 +82,7 @@ public class ConstructorVisitorTests
     {
         var source = "public class Foo { [Test] public Foo() { } }";
         Assert.Equal(
-            "public class Foo\n{\n    [Test]\n    public Foo()\n    {\n    }\n}\n",
+            "public class Foo\n{\n    [Test]\n    public Foo() { }\n}\n",
             Render(source));
     }
 

@@ -14,11 +14,10 @@ public class AccessorListVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Accessor_Attribute_Renders_Inline_Before_Keyword()
+    public void Accessor_Attribute_Renders_On_Own_Line_Above_Keyword()
     {
-        // Accessor-level attributes (Plan 4 / Task 11) render inline before the
-        // accessor keyword: `[Obsolete] get`. Whether the attribute should chop to
-        // its own line is deferred to the Phase B human review.
+        // Plan 4 Task 24e rule 5: an accessor-level attribute renders on the line
+        // ABOVE the accessor keyword (like a member attribute), not inline.
         var source = """
             public class C
             {
@@ -29,7 +28,7 @@ public class AccessorListVisitorTests
                 }
             }
             """;
-        Assert.Contains("[System.Obsolete] get", Render(source));
+        Assert.Contains("[System.Obsolete]\n        get", Render(source));
     }
 
     [Fact]

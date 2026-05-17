@@ -19,7 +19,7 @@ public class OperatorVisitorTests
     {
         var source = "public class V { public static V operator +(V a, V b) { } }";
         Assert.Equal(
-            "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n    {\n    }\n}\n",
+            "public class V\n{\n    public static V operator +(\n        V a,\n        V b) { }\n}\n",
             Render(source));
     }
 
@@ -28,7 +28,7 @@ public class OperatorVisitorTests
     {
         var source = "public class V { public static V operator -(V a) { } }";
         Assert.Equal(
-            "public class V\n{\n    public static V operator -(\n        V a)\n    {\n    }\n}\n",
+            "public class V\n{\n    public static V operator -(\n        V a) { }\n}\n",
             Render(source));
     }
 
@@ -37,7 +37,7 @@ public class OperatorVisitorTests
     {
         var source = "public class V { public static implicit operator int(V v) { } }";
         Assert.Equal(
-            "public class V\n{\n    public static implicit operator int(\n        V v)\n    {\n    }\n}\n",
+            "public class V\n{\n    public static implicit operator int(\n        V v) { }\n}\n",
             Render(source));
     }
 
@@ -46,7 +46,7 @@ public class OperatorVisitorTests
     {
         var source = "public class V { public static explicit operator int(V v) { } }";
         Assert.Equal(
-            "public class V\n{\n    public static explicit operator int(\n        V v)\n    {\n    }\n}\n",
+            "public class V\n{\n    public static explicit operator int(\n        V v) { }\n}\n",
             Render(source));
     }
 
@@ -77,7 +77,7 @@ public class OperatorVisitorTests
     {
         var source = "public class V { [Test] public static implicit operator int(V v) { } }";
         Assert.Equal(
-            "public class V\n{\n    [Test]\n    public static implicit operator int(\n        V v)\n    {\n    }\n}\n",
+            "public class V\n{\n    [Test]\n    public static implicit operator int(\n        V v) { }\n}\n",
             Render(source));
     }
 
