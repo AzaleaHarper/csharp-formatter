@@ -632,10 +632,12 @@ public sealed class CaseBodyBraceRewriter
             return section;
         }
 
-        List<StatementSyntax> statements = [
+        List<StatementSyntax> statements =
+        [
             ..section
                 .Statements
-                .Where(statement => statement is not EmptyStatementSyntax)];
+                .Where(statement => statement is not EmptyStatementSyntax)
+        ];
 
         if (statements.Count == 0)
         {

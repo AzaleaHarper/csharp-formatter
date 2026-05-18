@@ -203,11 +203,13 @@ public sealed class FullSample
     public string Chains()
     {
         var single
-            = new Text.StringBuilder()
+            = new Text
+                .StringBuilder()
                 .ToString();
 
         var fluent
-            = new Text.StringBuilder()
+            = new Text
+                .StringBuilder()
                 .Append(
                     "a")
                 .Append(

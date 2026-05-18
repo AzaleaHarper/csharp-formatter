@@ -46,10 +46,10 @@ namespace Csf.Layout.Visitors;
 /// the invocations wrapping them count as chain links. A
 /// <see cref="QualifiedNameSyntax"/> in type position (<c>System.Collections.List</c>
 /// used as a type) is a <see cref="NameSyntax"/>, not an expression, so it never
-/// reaches an expression visitor and never chops. The one exception — a
-/// <c>new Qualified.Type()</c> receiver whose qualified-name dots fold into the chain —
-/// is handled by <see cref="SplitQualifiedObjectCreation"/>; those dots are type-name
-/// dots, so their segments are always inline.
+/// reaches an expression visitor and never chops. The one place a qualified <em>name</em>
+/// folds into a chain — a <c>new Qualified.Type()</c> chain receiver — is handled by
+/// <see cref="SplitQualifiedObjectCreation"/>: each dot of the type name becomes a chain
+/// segment and chops with the rest of the wrapped chain.
 /// </para>
 ///
 /// <para>
@@ -184,8 +184,8 @@ internal static class ChainChop
     /// links); otherwise returns the receiver + ordered segment list.
     /// <para>
     /// When the chain's innermost receiver is an object creation with a qualified type
-    /// name (<c>new Text.StringBuilder()</c>), each dot inside that qualified name is a
-    /// type-name dot and yields an always-inline segment.
+    /// name (<c>new Text.StringBuilder()</c>), each dot inside that qualified name also
+    /// becomes a chain segment, so a wrapped chain outdents the type-name dots too.
     /// </para>
     /// </summary>
     private static ChainLayout? TryFlattenChain(
@@ -237,23 +237,18 @@ internal static class ChainChop
     }
 
     /// <summary>
-    /// Promotes every member-access link in a multi-link chain to chop. A chain with 2
-    /// or more <em>member-access</em> links chops all of its links regardless of
-    /// receiver kind; the static-stays-inline exception survives only for a chain with
-    /// exactly one link, whose <see cref="ChainSegment.Chops"/> flag is left as
-    /// <see cref="ReceiverClassifier"/> decided.
-    /// <para>
-    /// Type-name dots split out of a <c>new Qualified.Type()</c> receiver
-    /// (<see cref="ChainSegment.IsTypeNameDot"/>) are NOT member-access links — they
-    /// belong to a single type reference, not to a fluent chain — so they neither count
-    /// toward the link total nor get promoted; <c>new System.Text.StringBuilder()</c>
-    /// keeps its type name glued together.
-    /// </para>
+    /// Promotes every link in a multi-link chain to chop. A chain with 2 or more links
+    /// chops all of them regardless of receiver kind; the static-stays-inline exception
+    /// survives only for a chain with exactly one link, whose
+    /// <see cref="ChainSegment.Chops"/> flag is left as <see cref="ReceiverClassifier"/>
+    /// decided. Type-name dots split out of a <c>new Qualified.Type()</c> receiver count
+    /// as links and chop with the rest — a wrapped <c>new Text.StringBuilder().ToString()</c>
+    /// outdents <c>.StringBuilder()</c> onto its own line.
     /// </summary>
     private static void ApplyChainLengthGate(
         List<ChainSegment> segments)
     {
-        if (MemberAccessLinkCount(segments) < 2)
+        if (segments.Count < 2)
         {
             return;
         }
@@ -263,33 +258,11 @@ internal static class ChainChop
             index < segments.Count;
             index++)
         {
-            if (segments[index].IsTypeNameDot)
-            {
-                continue;
-            }
-
             segments[index] = segments[index] with
             {
                 Chops = true
             };
         }
-    }
-
-    private static int MemberAccessLinkCount(
-        List<ChainSegment> segments)
-    {
-        var count = 0;
-
-        foreach (var segment in segments)
-        {
-            if (!segment
-                .IsTypeNameDot)
-            {
-                count++;
-            }
-        }
-
-        return count;
     }
 
     private static bool AnySegmentChops(
@@ -368,7 +341,6 @@ internal static class ChainChop
             ArgumentList: argumentList,
             Chops: ReceiverClassifier.ReceiverChops(
                 receiver),
-            IsTypeNameDot: false,
             LeadingComment: CommentVisitor.BuildLeading(
                 memberAccess
                     .OperatorToken),
@@ -400,10 +372,10 @@ internal static class ChainChop
     /// object creation, so the caller builds the receiver itself — and never recurses
     /// back through <see cref="ExpressionVisitor"/> until after the chain-length check.
     /// <para>
-    /// Every dot inside a qualified type name is a type-name dot, so each split segment
-    /// is marked <see cref="ChainSegment.Chops"/> <c>= false</c> — it stays inline,
-    /// attached to the type name. (The outer <c>.Member</c> links whose receiver is the
-    /// resulting <c>new …()</c> value still chop, classified normally.)
+    /// Each split segment is created with <see cref="ChainSegment.Chops"/> <c>= false</c>;
+    /// the chain-length gate then promotes it along with the outer <c>.Member</c> links
+    /// (a <c>new Qualified.Type()</c> chain always has 2+ segments, so the gate always
+    /// fires) — every dot of the wrapped chain, type-name dots included, outdents.
     /// </para>
     /// </summary>
     private static Lazy<Doc>? SplitQualifiedObjectCreation(
@@ -420,14 +392,13 @@ internal static class ChainChop
 
         // The rightmost name component carries the object-creation's argument list;
         // each intermediate component is a bare `.Name` segment; the leftmost stays
-        // with the `new` keyword as the receiver. Type-name dots never chop.
+        // with the `new` keyword as the receiver. The chain-length gate sets Chops.
         segments
             .Add(
                 new ChainSegment(
                 ArgumentList: creation
                     .ArgumentList,
                 Chops: false,
-                IsTypeNameDot: true,
                 LeadingComment: CommentVisitor.BuildLeading(
                     qualifiedName
                         .DotToken),
@@ -453,7 +424,6 @@ internal static class ChainChop
                     new ChainSegment(
                     ArgumentList: null,
                     Chops: false,
-                    IsTypeNameDot: true,
                     LeadingComment: CommentVisitor.BuildLeading(
                         innerQualified
                             .DotToken),
@@ -489,7 +459,6 @@ internal static class ChainChop
     private readonly record struct ChainSegment(
         ArgumentListSyntax? ArgumentList,
         bool Chops,
-        bool IsTypeNameDot,
         Doc LeadingComment,
         string NameText,
         string OperatorText,
