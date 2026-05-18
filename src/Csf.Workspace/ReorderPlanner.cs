@@ -59,6 +59,13 @@ internal sealed class ReorderPlanner
 
     private readonly CSharpCompilation _compilation;
 
+    // Candidate member symbol -> its signature-family root. A signature family
+    // reorders ATOMICALLY: if the safety gate blocks any one member, every
+    // member is dropped. A partially-reordered family is inconsistent — and a
+    // second format pass would oscillate its parameter order forever.
+    private readonly Dictionary<ISymbol, ISymbol> _familyRootOf = new(
+        SymbolEqualityComparer.Default);
+
     public ReorderPlanner(
         CSharpCompilation compilation)
         => _compilation = compilation;
@@ -82,11 +89,23 @@ internal sealed class ReorderPlanner
                 tree);
         }
 
-        foreach (ISymbol blocked in _blocked)
+        // Drop every candidate whose signature family had any member blocked —
+        // the family reorders atomically or not at all.
+        var blockedMembers
+            = _candidates
+                .Keys
+                .Where(
+                    member =>
+                    _blocked
+                        .Contains(
+                            _familyRootOf[member]))
+                .ToList();
+
+        foreach (ISymbol member in blockedMembers)
         {
             _candidates
                 .Remove(
-                    blocked);
+                    member);
         }
 
         return _candidates;
@@ -183,6 +202,10 @@ internal sealed class ReorderPlanner
         }
 
         _candidates[methodSymbol.OriginalDefinition] = permutation;
+
+        _familyRootOf[methodSymbol.OriginalDefinition]
+            = iMethodSymbol
+                .OriginalDefinition;
     }
 
     // A method whose positional order is a contract — an operator, a conversion, a
@@ -271,6 +294,9 @@ internal sealed class ReorderPlanner
         }
 
         _candidates[indexerSymbol.OriginalDefinition] = permutation;
+
+        // The indexer family's root is the root accessor's owning indexer.
+        _familyRootOf[indexerSymbol.OriginalDefinition] = (accessorRoot.AssociatedSymbol as IPropertySymbol)?.OriginalDefinition ?? indexerSymbol.OriginalDefinition;
     }
 
     // --- Phase 2: safety gate ----------------------------------------------------------
@@ -373,9 +399,10 @@ internal sealed class ReorderPlanner
 
         if (_candidates.ContainsKey(iSymbol))
         {
+            // Block the whole signature family, not just this member.
             _blocked
                 .Add(
-                    iSymbol);
+                    _familyRootOf[iSymbol]);
         }
     }
 

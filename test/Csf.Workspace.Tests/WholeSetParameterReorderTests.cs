@@ -284,6 +284,60 @@ public sealed class WholeSetParameterReorderTests
             output);
     }
 
+    [Fact]
+    public void Reorder_Is_Idempotent_When_One_Family_Member_Is_Blocked()
+    {
+        // `nameof(IFoo.Bar)` blocks the interface member's candidate, but the
+        // implementer C.Bar has no unrewritable reference. A signature family
+        // must reorder atomically — all members or none — otherwise the family
+        // goes inconsistent and a second pass oscillates the parameter order
+        // forever (format(format(x)) != format(x)).
+        const string interfaceSource = "public interface IFoo { void Bar(int zebra, int apple); }";
+
+        const string implementerSource = """
+            public class C : IFoo
+            {
+                public void Bar(int zebra, int apple)
+                {
+                }
+
+                public string Marker => nameof(IFoo.Bar);
+            }
+            """;
+
+        var passOne = WholeSetParameterReorder.Run(
+            [
+                new WholeSetParameterReorder.FileText(
+                    "i.cs",
+                    interfaceSource),
+                new WholeSetParameterReorder.FileText(
+                    "c.cs",
+                    implementerSource)]);
+
+        var passTwo = WholeSetParameterReorder.Run(
+            [
+                new WholeSetParameterReorder.FileText(
+                    "i.cs",
+                    passOne[0]
+                        .Source),
+                new WholeSetParameterReorder.FileText(
+                    "c.cs",
+                    passOne[1]
+                        .Source)]);
+
+        Assert.Equal(
+            passOne[0]
+                .Source,
+            passTwo[0]
+                .Source);
+
+        Assert.Equal(
+            passOne[1]
+                .Source,
+            passTwo[1]
+                .Source);
+    }
+
     // --- declaration reordering --------------------------------------------------------
     [Fact]
     public void Reorders_A_Standalone_Methods_Required_Parameters()
