@@ -8,6 +8,39 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class RewriterPipelineTests
 {
     [Fact]
+    public void Run_Places_Local_Functions_In_An_Unbraced_Switch_Case_Idempotently()
+    {
+        // A local function in a brace-less switch case. CaseBodyBraceRewriter
+        // adds the braces; LocalFunctionPlacementRewriter then places the
+        // function before its first use (`var b = Helper();`). If placement
+        // runs before the braces exist it can't see the case body as a block,
+        // so the move only lands on the SECOND pass — formatting is then not
+        // idempotent. The two passes below must produce identical text.
+        var source = $"class C {{ void M(int x) {{ switch (x) {{ case 1: int Helper() => 42; var a = 1; var b = Helper(); break; }} }} }}";
+
+        var firstPass
+            = RewriterPipeline
+                .Default
+                .Run(
+                    (CompilationUnitSyntax)CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot());
+
+        var secondPass
+            = RewriterPipeline
+                .Default
+                .Run(
+                    firstPass);
+
+        Assert.Equal(
+            firstPass
+                .ToFullString(),
+            secondPass
+                .ToFullString());
+    }
+
+    [Fact]
     public void Run_With_Default_Pipeline_Splits_Attributes()
     {
         var compilationUnitSyntax = (CompilationUnitSyntax)CSharpSyntaxTree
