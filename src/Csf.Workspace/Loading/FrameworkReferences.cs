@@ -101,6 +101,12 @@ public static class FrameworkReferences
     private static bool MatchesMajor(
         int major,
         string versionDirectory)
+        => ParsedVersion(
+            versionDirectory) is { } version
+            && version.Major == major;
+
+    private static Version? ParsedVersion(
+        string versionDirectory)
     {
         var name = Path.GetFileName(
             versionDirectory);
@@ -108,7 +114,8 @@ public static class FrameworkReferences
         return Version.TryParse(
             name,
             out var version)
-            && version.Major == major;
+            ? version
+            : null;
     }
 
     private static string? NewestRefDirectory(
@@ -119,9 +126,7 @@ public static class FrameworkReferences
             .EnumerateDirectories(
                 refPackRoot)
             .Where(directory => MatchesMajor(major, directory))
-            .OrderByDescending(
-                directory => directory,
-                StringComparer.Ordinal)
+            .OrderByDescending(directory => ParsedVersion(directory) ?? new Version(0, 0))
             .Select(directory => Path.Combine(directory, "ref", moniker))
             .FirstOrDefault(
                 Directory.Exists);
