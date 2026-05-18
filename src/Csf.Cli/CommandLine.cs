@@ -6,6 +6,8 @@
 /// </summary>
 public sealed record CommandLineOptions(
     bool CheckOnly,
+    bool ClearCache,
+    bool NoCache,
     bool ShowHelp,
     bool ShowVersion,
     IReadOnlyList<string> Paths,
@@ -21,6 +23,8 @@ public sealed record CommandLineOptions(
           -c, --check       Don't write changes; exit 1 if changes would be made
               --workspace   Enable semantic rewrites via a per-file SemanticModel (default)
               --no-workspace  Disable the semantic layer; semantic rewrites degrade to warnings
+              --no-cache    Disable the incremental format cache for this run
+              --clear-cache Delete each target repo's .csf-cache and exit
           -V, --version     Print version and exit
           -h, --help        Show this help
 
@@ -33,6 +37,10 @@ public sealed record CommandLineOptions(
         string[] args)
     {
         var checkOnly = false;
+
+        var clearCache = false;
+
+        var noCache = false;
 
         var showHelp = false;
 
@@ -53,11 +61,23 @@ public sealed record CommandLineOptions(
 
                     break;
                 }
+                case "--clear-cache":
+                {
+                    clearCache = true;
+
+                    break;
+                }
                 case "--help":
                 case "-h":
                 case "-?":
                 {
                     showHelp = true;
+
+                    break;
+                }
+                case "--no-cache":
+                {
+                    noCache = true;
 
                     break;
                 }
@@ -99,6 +119,8 @@ public sealed record CommandLineOptions(
 
         return new CommandLineOptions(
             checkOnly,
+            clearCache,
+            noCache,
             showHelp,
             showVersion,
             paths,
