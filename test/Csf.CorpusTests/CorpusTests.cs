@@ -213,9 +213,9 @@ public class CorpusTests
 
                         var result = await formatRunner
                             .FormatAsync(
-                                tempPath,
                                 cancellationToken: ct,
-                                checkOnly: false);
+                                checkOnly: false,
+                                path: tempPath);
 
                         if (result.Status == FormatStatus.Errored)
                         {

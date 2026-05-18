@@ -107,13 +107,13 @@ internal static class Program
 
                     var result = await formatRunner
                         .FormatAsync(
-                            file,
-                            commandLineOptions
+                            cancellationToken: ct,
+                            checkOnly: commandLineOptions
                             .CheckOnly,
-                            commandLineOptions
-                            .UseWorkspace,
-                            reorderedSource,
-                            ct);
+                            path: file,
+                            presuppliedSource: reorderedSource,
+                            useWorkspace: commandLineOptions
+                            .UseWorkspace);
 
                     // Each switch arm is 2 statements (Interlocked.Increment + console write).
                     // Extracting the Increment into the helper is blocked by ref-across-await

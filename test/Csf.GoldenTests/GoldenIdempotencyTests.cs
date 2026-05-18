@@ -68,8 +68,8 @@ public sealed class GoldenIdempotencyTests
 
             var result = await new FormatRunner()
                 .FormatAsync(
-                    tempPath,
                     checkOnly: false,
+                    path: tempPath,
                     presuppliedSource: reorderedSource,
                     useWorkspace: true);
 

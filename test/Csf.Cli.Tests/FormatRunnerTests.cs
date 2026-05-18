@@ -28,8 +28,8 @@ public class FormatRunnerTests
 
         var formatResult = await _runner
             .FormatAsync(
-                path,
-                checkOnly: false);
+                checkOnly: false,
+                path: path);
 
         Assert.Equal(
             FormatStatus.NoChange,
@@ -65,8 +65,8 @@ public class FormatRunnerTests
 
         var formatResult = await _runner
             .FormatAsync(
-                path,
-                checkOnly: false);
+                checkOnly: false,
+                path: path);
 
         Assert.NotEqual(
             FormatStatus.Errored,
@@ -95,8 +95,8 @@ public class FormatRunnerTests
 
         var formatResult = await _runner
             .FormatAsync(
-                path,
-                checkOnly: true);
+                checkOnly: true,
+                path: path);
 
         Assert.Equal(
             FormatStatus.Changed,
@@ -131,8 +131,8 @@ public class FormatRunnerTests
 
         var formatResult = await _runner
             .FormatAsync(
-                path,
-                checkOnly: false);
+                checkOnly: false,
+                path: path);
 
         Assert.Equal(
             FormatStatus.Changed,
@@ -162,8 +162,8 @@ public class FormatRunnerTests
 
         var formatResult = await _runner
             .FormatAsync(
-                path,
-                checkOnly: false);
+                checkOnly: false,
+                path: path);
 
         Assert.Equal(
             FormatStatus.Errored,
@@ -189,8 +189,8 @@ public class FormatRunnerTests
 
         var formatResult = await _runner
             .FormatAsync(
-                path,
                 checkOnly: true,
+                path: path,
                 useWorkspace: true);
 
         Assert.NotEqual(
@@ -225,8 +225,8 @@ public class FormatRunnerTests
 
         var formatResult = await _runner
             .FormatAsync(
-                path,
-                checkOnly: false);
+                checkOnly: false,
+                path: path);
 
         Assert.NotEqual(
             FormatStatus.Errored,
