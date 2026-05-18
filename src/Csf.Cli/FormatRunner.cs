@@ -1,5 +1,6 @@
 ﻿using Csf.Io;
 using Csf.Layout;
+using Csf.Layout.Rewriters;
 using Csf.Render;
 using Csf.Workspace;
 using Microsoft.CodeAnalysis;
@@ -46,10 +47,10 @@ public sealed class FormatRunner
     /// the pre-pass would alter even though the pre-pass itself never writes.
     /// </summary>
     public async Task<FormatResult> FormatAsync(
-        string path,
         bool checkOnly,
-        bool useWorkspace = true,
+        string path,
         string? presuppliedSource = null,
+        bool useWorkspace = true,
         CancellationToken cancellationToken = default)
     {
         try
@@ -86,6 +87,30 @@ public sealed class FormatRunner
             var root = (CompilationUnitSyntax)syntaxTree
                 .GetRoot(
                     cancellationToken);
+
+            // TODO(@ai-dev) author tagging (spec § 4.12) — runs FIRST, on the freshly
+            // parsed tree, so each comment's line number still matches the file
+            // git blame indexed. Skipped when the input did not come straight
+            // from disk (presupplied line numbers may not match the blamed
+            // file) or when there is no marker to tag (the git-blame gate).
+            if (presuppliedSource is null
+                && TodoAuthorRewriter.ContainsMarker(inputText))
+            {
+                var blame = GitBlameProvider.Blame(
+                    path);
+
+                if (blame is not null)
+                {
+                    root = (CompilationUnitSyntax)new TodoAuthorRewriter(
+                        blame)
+                        .Visit(
+                            root)!;
+
+                    syntaxTree
+                        = root
+                            .SyntaxTree;
+                }
+            }
 
             // Workspace mode supplies a SemanticModel so CSharpDocBuilder can run the
             // semantic rewrite pipeline (spec § 6 mega-pass 1). With --no-workspace the
