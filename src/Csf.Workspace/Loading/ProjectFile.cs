@@ -1,4 +1,5 @@
-﻿using System.Xml.Linq;
+﻿using System.Collections.Concurrent;
+using System.Xml.Linq;
 
 namespace Csf.Workspace.Loading;
 
@@ -15,12 +16,24 @@ public sealed record ProjectFile(
     IReadOnlyList<string> ProjectReferencePaths,
     IReadOnlyList<TargetFramework> TargetFrameworks)
 {
+    private static readonly ConcurrentDictionary<string, ProjectFile> ParseCache = new(
+        StringComparer.Ordinal);
+
     public static ProjectFile Parse(
         string projectPath)
     {
         var fullProjectPath = Path.GetFullPath(
             projectPath);
 
+        return ParseCache
+            .GetOrAdd(
+                fullProjectPath,
+                static path => ParseUncached(path));
+    }
+
+    private static ProjectFile ParseUncached(
+        string fullProjectPath)
+    {
         var projectDirectory = Path.GetDirectoryName(
             fullProjectPath)!;
 
