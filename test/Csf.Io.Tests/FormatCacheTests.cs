@@ -229,13 +229,13 @@ public class FormatCacheTests
                 file,
                 "class C { }");
 
-            var cache = new FormatCache();
+            var formatCache = new FormatCache();
 
             var key = FormatCache.ComputeKey(
                 "class C { }",
                 useWorkspace: true);
 
-            cache
+            formatCache
                 .Store(
                     file,
                     "FORMATTED OUTPUT",
@@ -243,7 +243,7 @@ public class FormatCacheTests
 
             Assert.Equal(
                 "FORMATTED OUTPUT",
-                cache
+                formatCache
                     .TryGet(
                         file,
                         key));
