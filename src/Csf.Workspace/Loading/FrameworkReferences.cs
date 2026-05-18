@@ -69,6 +69,15 @@ public static class FrameworkReferences
 
     private static string DotnetRoot()
     {
+        var dotnetRoot = Environment.GetEnvironmentVariable(
+            "DOTNET_ROOT");
+
+        if (!string.IsNullOrEmpty(
+            dotnetRoot))
+        {
+            return dotnetRoot;
+        }
+
         var runtimeDirectory = RuntimeEnvironment.GetRuntimeDirectory();
 
         var sharedVersion = Path.GetDirectoryName(
