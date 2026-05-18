@@ -181,6 +181,34 @@ public static class ParameterReorder
         return iMethodSymbol;
     }
 
+    /// <summary>
+    /// True when every base type and interface of <paramref name="type"/> resolved
+    /// to a real symbol. The file-set compilation carries no project references, so a
+    /// type from a NuGet package or framework assembly arrives as an unresolved
+    /// <see cref="TypeKind.Error"/> symbol. A method on a type with an unresolved base
+    /// or interface might override or implement an external member csf cannot see;
+    /// reordering such a method standalone would desync that invisible signature
+    /// family (CS0115 / CS0534 / CS0535). Those methods must not be reordered.
+    /// </summary>
+    public static bool InheritanceIsResolved(
+        INamedTypeSymbol type)
+    {
+        for (
+            INamedTypeSymbol? baseType = type.BaseType;
+            baseType is not null;
+            baseType = baseType.BaseType)
+        {
+            if (baseType.TypeKind == TypeKind.Error)
+            {
+                return false;
+            }
+        }
+
+        return type
+            .AllInterfaces
+            .All(interfaceType => interfaceType.TypeKind != TypeKind.Error);
+    }
+
     /// <summary>True when <paramref name="permutation"/> moves no element.</summary>
     public static bool IsIdentity(
         int[] permutation)

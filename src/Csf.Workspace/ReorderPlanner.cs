@@ -182,6 +182,15 @@ internal sealed class ReorderPlanner
             return;
         }
 
+        if (CouldImplementOrOverrideAnExternalMember(methodSymbol))
+        {
+            // The declaring type has an unresolved base type or interface, so this
+            // method might override or implement a member in an assembly csf does
+            // not reference. Reordering it standalone would desync that invisible
+            // signature family — leave the whole type's methods alone.
+            return;
+        }
+
         var iMethodSymbol = ParameterReorder.FamilyRootOf(
             methodSymbol);
 
@@ -251,6 +260,15 @@ internal sealed class ReorderPlanner
             _ => default,
         };
 
+    // True when the method could be an override or interface implementation of a
+    // member csf cannot see — its declaring type has an unresolved base type or
+    // interface (a type from an unreferenced assembly). Constructors and local
+    // functions are never inherited, so only ordinary and explicit-interface
+    // methods are at risk.
+    private static bool CouldImplementOrOverrideAnExternalMember(
+        IMethodSymbol method)
+        => method.MethodKind is MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation && !ParameterReorder.InheritanceIsResolved(method.ContainingType);
+
     private void ConsiderIndexer(
         IndexerDeclarationSyntax indexer,
         SemanticModel model)
@@ -264,6 +282,15 @@ internal sealed class ReorderPlanner
 
         if (indexerSymbol.Parameters.Length < 2)
         {
+            return;
+        }
+
+        if (!ParameterReorder.InheritanceIsResolved(
+            indexerSymbol
+                .ContainingType))
+        {
+            // The declaring type has an unresolved base or interface — this indexer
+            // might override or implement an external one csf cannot see.
             return;
         }
 
