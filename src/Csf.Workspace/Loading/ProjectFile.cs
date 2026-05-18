@@ -11,25 +11,18 @@ namespace Csf.Workspace.Loading;
 public sealed record ProjectFile(
     IReadOnlyList<string> CompileFiles,
     IReadOnlyList<string> DefineConstants,
-    string Path,
+    string ProjectFilePath,
     IReadOnlyList<string> ProjectReferencePaths,
     IReadOnlyList<TargetFramework> TargetFrameworks)
 {
     public static ProjectFile Parse(
         string projectPath)
     {
-        var fullProjectPath
-            = System
-                .IO
-                .Path
-                .GetFullPath(
-                    projectPath);
+        var fullProjectPath = Path.GetFullPath(
+            projectPath);
 
-        var projectDirectory = System
-            .IO
-            .Path
-            .GetDirectoryName(
-                fullProjectPath)!;
+        var projectDirectory = Path.GetDirectoryName(
+            fullProjectPath)!;
 
         var xDocument = XDocument.Load(
             fullProjectPath);
@@ -40,7 +33,7 @@ public sealed record ProjectFile(
                 xDocument),
             DefineConstants: DefineConstantValues(
                 xDocument),
-            Path: fullProjectPath,
+            ProjectFilePath: fullProjectPath,
             ProjectReferencePaths: ProjectReferences(
                 projectDirectory,
                 xDocument),
@@ -48,77 +41,10 @@ public sealed record ProjectFile(
                 xDocument));
     }
 
-    private static List<string> CompileItems(
-        string projectDirectory,
-        XDocument xDocument)
-    {
-        var compileFiles
-            = DefaultCompileItemsEnabled(
-                xDocument)
-                ? DefaultCompileGlob(
-                    projectDirectory)
-                : [];
-
-        foreach (var compileElement in ElementsNamed("Compile", xDocument))
-        {
-            ApplyCompileElement(
-                compileElement,
-                compileFiles,
-                projectDirectory);
-        }
-
-        return compileFiles
-            .OrderBy(
-                file => file,
-                StringComparer.Ordinal)
-            .ToList();
-    }
-
-    private static bool DefaultCompileItemsEnabled(
-        XDocument xDocument)
-    {
-        return !ElementsNamed(
-            "EnableDefaultCompileItems",
-            xDocument)
-            .Any(
-                element =>
-                element
-                    .Value
-                    .Equals(
-                        "false",
-                        StringComparison.OrdinalIgnoreCase));
-    }
-
-    private static IEnumerable<XElement> ElementsNamed(
-        string localName,
-        XDocument xDocument)
-    {
-        return xDocument
-            .Descendants()
-            .Where(element => element.Name.LocalName == localName);
-    }
-
-    private static HashSet<string> DefaultCompileGlob(
-        string projectDirectory)
-    {
-        return Directory
-            .EnumerateFiles(
-                projectDirectory,
-                "*.cs",
-                SearchOption.AllDirectories)
-            .Where(file => !IsInBuildDirectory(file, projectDirectory))
-            .Select(
-                System
-                .IO
-                .Path
-                .GetFullPath)
-            .ToHashSet(
-                StringComparer.Ordinal);
-    }
-
     private static List<string> DefineConstantValues(
         XDocument xDocument)
     {
+        // Order follows XML declaration order; preprocessor symbols are not sorted.
         return ElementsNamed(
             "DefineConstants",
             xDocument)
@@ -128,18 +54,13 @@ public sealed record ProjectFile(
             .ToList();
     }
 
-    private static List<string> ProjectReferences(
-        string projectDirectory,
+    private static IEnumerable<XElement> ElementsNamed(
+        string localName,
         XDocument xDocument)
     {
-        return ElementsNamed(
-            "ProjectReference",
-            xDocument)
-            .Select(element => element.Attribute("Include")?.Value)
-            .Where(include => !string.IsNullOrEmpty(include))
-            .Select(include => ResolveRelative(projectDirectory, include!))
-            .Distinct()
-            .ToList();
+        return xDocument
+            .Descendants()
+            .Where(element => element.Name.LocalName == localName);
     }
 
     private static List<TargetFramework> TargetFrameworkValues(
@@ -196,43 +117,96 @@ public sealed record ProjectFile(
         string projectDirectory,
         string relativePath)
     {
-        return System
-            .IO
-            .Path
-            .GetFullPath(
-                System
-                .IO
-                .Path
-                .Combine(
-                    projectDirectory,
-                    relativePath
+        return Path.GetFullPath(
+            Path.Combine(
+                projectDirectory,
+                relativePath
                     .Replace(
                         '\\',
-                        System
-                        .IO
-                        .Path
-                        .DirectorySeparatorChar)));
+                        Path.DirectorySeparatorChar)));
+    }
+
+    private static List<string> CompileItems(
+        string projectDirectory,
+        XDocument xDocument)
+    {
+        var compileFiles
+            = DefaultCompileItemsEnabled(
+                xDocument)
+                ? DefaultCompileGlob(
+                    projectDirectory)
+                : [];
+
+        foreach (var compileElement in ElementsNamed("Compile", xDocument))
+        {
+            ApplyCompileElement(
+                compileElement,
+                compileFiles,
+                projectDirectory);
+        }
+
+        return compileFiles
+            .OrderBy(
+                file => file,
+                StringComparer.Ordinal)
+            .ToList();
+    }
+
+    private static bool DefaultCompileItemsEnabled(
+        XDocument xDocument)
+    {
+        return !ElementsNamed(
+            "EnableDefaultCompileItems",
+            xDocument)
+            .Any(
+                element =>
+                element
+                    .Value
+                    .Equals(
+                        "false",
+                        StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static HashSet<string> DefaultCompileGlob(
+        string projectDirectory)
+    {
+        return Directory
+            .EnumerateFiles(
+                projectDirectory,
+                "*.cs",
+                SearchOption.AllDirectories)
+            .Where(file => !IsInBuildDirectory(file, projectDirectory))
+            .Select(
+                Path.GetFullPath)
+            .ToHashSet(
+                StringComparer.Ordinal);
     }
 
     private static bool IsInBuildDirectory(
         string path,
         string projectDirectory)
     {
-        var separator
-            = System
-                .IO
-                .Path
-                .DirectorySeparatorChar;
+        var separator = Path.DirectorySeparatorChar;
 
-        var relativePath
-            = System
-                .IO
-                .Path
-                .GetRelativePath(
-                    projectDirectory,
-                    path);
+        var relativePath = Path.GetRelativePath(
+            projectDirectory,
+            path);
 
         return relativePath.StartsWith($"obj{separator}", StringComparison.Ordinal) || relativePath.StartsWith($"bin{separator}", StringComparison.Ordinal);
+    }
+
+    private static List<string> ProjectReferences(
+        string projectDirectory,
+        XDocument xDocument)
+    {
+        return ElementsNamed(
+            "ProjectReference",
+            xDocument)
+            .Select(element => element.Attribute("Include")?.Value)
+            .Where(include => !string.IsNullOrEmpty(include))
+            .Select(include => ResolveRelative(projectDirectory, include!))
+            .Distinct()
+            .ToList();
     }
 
     private static string[] SplitList(
