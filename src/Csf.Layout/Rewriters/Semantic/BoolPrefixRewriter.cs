@@ -26,11 +26,13 @@ public sealed class BoolPrefixRewriter
     : CSharpSyntaxRewriter,
     IWarningSource
 {
-    private static readonly string[] BoolPrefixes = [
+    private static readonly string[] BoolPrefixes =
+    [
         "Can",
         "Has",
         "Is",
-        """Should"""];
+        """Should"""
+    ];
 
     private readonly SemanticModel _model;
 

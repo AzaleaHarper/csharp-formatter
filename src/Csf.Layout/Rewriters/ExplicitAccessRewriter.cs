@@ -14,11 +14,13 @@ namespace Csf.Layout.Rewriters;
 public sealed class ExplicitAccessRewriter
     : CSharpSyntaxRewriter
 {
-    private static readonly SyntaxKind[] AccessKinds = [
+    private static readonly SyntaxKind[] AccessKinds =
+    [
         SyntaxKind.PublicKeyword,
         SyntaxKind.InternalKeyword,
         SyntaxKind.ProtectedKeyword,
-        SyntaxKind.PrivateKeyword,];
+        SyntaxKind.PrivateKeyword,
+    ];
 
     // The access keyword is inserted into Modifiers, which follows AttributeLists.
     // Anchor on the first non-attribute token (first modifier, else the keyword /

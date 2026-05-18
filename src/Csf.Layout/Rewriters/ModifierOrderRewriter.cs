@@ -170,7 +170,8 @@ public sealed class ModifierOrderRewriter
 
     private static Dictionary<SyntaxKind, int> BuildRank()
     {
-        SyntaxKind[] order = [
+        SyntaxKind[] order =
+        [
             SyntaxKind.PublicKeyword,
             SyntaxKind.InternalKeyword,
             SyntaxKind.ProtectedKeyword,
@@ -187,7 +188,8 @@ public sealed class ModifierOrderRewriter
             SyntaxKind.VolatileKeyword,
             SyntaxKind.ReadOnlyKeyword,
             SyntaxKind.FileKeyword,
-            SyntaxKind.RequiredKeyword,];
+            SyntaxKind.RequiredKeyword,
+        ];
 
         return order
             .Select((kind, index) => (kind, index))
