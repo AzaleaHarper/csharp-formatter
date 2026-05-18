@@ -1,0 +1,87 @@
+﻿using System.IO;
+using Csf.Workspace.Loading;
+using Xunit;
+
+namespace Csf.Workspace.Tests.Loading;
+
+public sealed class RestoreInvokerTests
+{
+    [Fact]
+    public void IsAssetsStale_Is_False_When_Assets_Is_Newer_Than_The_Project()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath = Path.Combine(
+                directory
+                    .FullName,
+                "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                "<Project />");
+
+            var objDirectory = Directory.CreateDirectory(
+                Path.Combine(
+                    directory
+                        .FullName,
+                    "obj"));
+
+            var assetsPath = Path.Combine(
+                objDirectory
+                    .FullName,
+                "project.assets.json");
+
+            File.WriteAllText(
+                assetsPath,
+                "{}");
+
+            File.SetLastWriteTimeUtc(
+                assetsPath,
+                File
+                    .GetLastWriteTimeUtc(
+                        projectPath)
+                    .AddMinutes(
+                        1));
+
+            Assert.False(
+                RestoreInvoker.IsAssetsStale(
+                    projectPath));
+        }
+        finally
+        {
+            directory
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
+    public void IsAssetsStale_Is_True_When_The_Assets_File_Is_Missing()
+    {
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                "<Project />");
+
+            Assert.True(
+                RestoreInvoker.IsAssetsStale(
+                    projectPath));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+}
