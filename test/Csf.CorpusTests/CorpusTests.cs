@@ -25,10 +25,10 @@ namespace Csf.CorpusTests;
 /// </remarks>
 public class CorpusTests
 {
-    // Plan 2 closeout iteration brought the corpus pass rate to 96.4% on
-    // ~/projects/id (4135/4289). The plan's original 95% acceptance bar is met.
-    // Threshold sits a hair below current pass rate to catch regressions while
-    // tolerating natural drift as the corpus and formatter evolve.
+    // Plan 4 Phase A closed every fixable corpus failure: the formatter now
+    // formats 4289/4289 (100%) on ~/projects/id. The 95% bar is kept as a
+    // coarse regression floor; the exact exit gate is the zero-error assertion
+    // below (every Errored file is a regression — see FormatsCorpusAtAcceptanceRate).
     private const double MinimumPassRate = 0.95;
 
     private const int PerformanceBudgetSeconds = 30;
@@ -121,6 +121,15 @@ public class CorpusTests
         Assert.True(
             passRate >= MinimumPassRate,
             $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; " + $"first failure: {(result.Failed.Count > 0 ? result.Failed[0].Reason : """none""")}");
+
+        // Plan 4 exit gate — zero tolerance. Phase A closed every fixable corpus
+        // failure and the Roslyn 4.14 bump (#92) fixed the last invalid-input
+        // file, so the corpus formats 4289/4289. Any Errored file is therefore a
+        // regression: fix the formatter, or consciously amend this test — never
+        // let it drift silently.
+        Assert.Empty(
+            result
+                .Failed);
 
         Assert.True(
             stopwatch.Elapsed.TotalSeconds < PerformanceBudgetSeconds,
