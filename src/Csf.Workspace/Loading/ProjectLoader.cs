@@ -28,7 +28,7 @@ public static class ProjectLoader
                 formattingScope);
         }
         catch (Exception exception)
-        when (exception is IOException or System.Xml.XmlException or System.Text.Json.JsonException or UnauthorizedAccessException)
+        when (exception is IOException or NotSupportedException or System.Xml.XmlException or System.Text.Json.JsonException or UnauthorizedAccessException)
         {
             return LoadResult.Disabled(
                 $"project load failed: {exception
@@ -122,7 +122,7 @@ public static class ProjectLoader
         HashSet<string> dllPaths,
         TargetFramework targetFramework)
     {
-        if (!(assetsReference.TargetFramework == targetFramework))
+        if (assetsReference.TargetFramework != targetFramework)
         {
             return;
         }
