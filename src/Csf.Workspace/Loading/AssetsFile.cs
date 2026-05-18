@@ -19,6 +19,8 @@ public sealed record AssetsReference(
 public sealed record AssetsFile(
     IReadOnlyList<AssetsReference> References)
 {
+    private const string CompilePlaceholder = "_._";
+
     public static AssetsFile Parse(
         string assetsJsonPath)
     {
@@ -68,7 +70,8 @@ public sealed record AssetsFile(
     private static Dictionary<string, string> LibraryPaths(
         JsonElement root)
     {
-        var paths = new Dictionary<string, string>();
+        var paths = new Dictionary<string, string>(
+            StringComparer.Ordinal);
 
         if (!root
             .TryGetProperty(
@@ -182,6 +185,11 @@ public sealed record AssetsFile(
         List<AssetsReference> references,
         TargetFramework targetFramework)
     {
+        if (compile.ValueKind != System.Text.Json.JsonValueKind.Object)
+        {
+            return;
+        }
+
         foreach (var compileProperty in compile.EnumerateObject())
         {
             if (IsPlaceholder(compileProperty.Name))
@@ -207,7 +215,7 @@ public sealed record AssetsFile(
         string compileKey)
         => compileKey
             .EndsWith(
-                "_._",
+                CompilePlaceholder,
                 System
                 .StringComparison
                 .Ordinal);
