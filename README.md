@@ -34,6 +34,42 @@ The hook skips test fixtures (`test/Csf.GoldenTests/Cases/`), benchmark inputs,
 build output, and generated code. CI runs the same check (`format-check` job)
 as a hard gate, so unformatted code fails the build.
 
+## Continuous integration
+
+To make CI fail when any tracked C# file is not formatted, run `csf` in check
+mode — it exits non-zero if a file would change and never writes:
+
+```yaml
+- name: csf --check
+  run: csf --check $(git ls-files '*.cs')
+```
+
+The `.githooks/pre-commit` hook above and `.github/workflows/` in this
+repository are working references for wiring `csf` into a project.
+
+## Caching
+
+`csf` keeps an incremental format cache so repeated runs skip files it has
+already formatted. Each file whose exact content was formatted before by the
+same `csf` build is served from the cache and the formatting pipeline is
+skipped — speeding up the pre-commit hook, editor-on-save, the CI check, and
+repeated `csf .` runs.
+
+The cache lives in a `.csf-cache/` directory at the git repository root of the
+files being formatted. It is self-ignoring — `csf` writes a
+`.csf-cache/.gitignore` containing `*`, so it never shows up in `git status`
+and you do not edit your own `.gitignore`. Files outside any git repository are
+formatted normally, uncached.
+
+The cache holds one entry per distinct file content ever formatted by the
+current `csf` build, so it grows with edit churn — it is **not** bounded by the
+number of files in the repository. Entries from older `csf` builds are dropped
+automatically. To reclaim space, run `csf --clear-cache .` or delete the
+`.csf-cache/` directory.
+
+- `--no-cache` — disable the cache for one run.
+- `--clear-cache` — delete the `.csf-cache/` of each given path's repository and exit.
+
 ## Native binary
 
 After Plan 1, you can build a single-binary native version:
