@@ -64,6 +64,7 @@ public static class RestoreInvoker
             CreateNoWindow = true,
             RedirectStandardError = true,
             RedirectStandardOutput = true,
+            UseShellExecute = false,
         };
 
         processStartInfo
@@ -86,8 +87,28 @@ public static class RestoreInvoker
                 return false;
             }
 
+            // Drain both streams concurrently before WaitForExit to prevent
+            // a deadlock when dotnet restore fills the OS pipe buffer.
+            var standardErrorTask
+                = process
+                    .StandardError
+                    .ReadToEndAsync();
+
+            var standardOutputTask
+                = process
+                    .StandardOutput
+                    .ReadToEndAsync();
+
             process
                 .WaitForExit();
+
+            _
+                = standardErrorTask
+                    .Result;
+
+            _
+                = standardOutputTask
+                    .Result;
 
             return process.ExitCode == 0;
         }

@@ -9,12 +9,12 @@ public sealed class RestoreInvokerTests
     [Fact]
     public void IsAssetsStale_Is_False_When_Assets_Is_Newer_Than_The_Project()
     {
-        var directory = Directory.CreateTempSubdirectory();
+        var directoryInfo = Directory.CreateTempSubdirectory();
 
         try
         {
             var projectPath = Path.Combine(
-                directory
+                directoryInfo
                     .FullName,
                 "App.csproj");
 
@@ -24,7 +24,7 @@ public sealed class RestoreInvokerTests
 
             var objDirectory = Directory.CreateDirectory(
                 Path.Combine(
-                    directory
+                    directoryInfo
                         .FullName,
                     "obj"));
 
@@ -51,7 +51,7 @@ public sealed class RestoreInvokerTests
         }
         finally
         {
-            directory
+            directoryInfo
                 .Delete(
                     recursive: true);
         }
@@ -72,6 +72,57 @@ public sealed class RestoreInvokerTests
             File.WriteAllText(
                 projectPath,
                 "<Project />");
+
+            Assert.True(
+                RestoreInvoker.IsAssetsStale(
+                    projectPath));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
+    public void IsAssetsStale_Is_True_When_The_Project_Is_Newer_Than_Assets()
+    {
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                "<Project />");
+
+            var objDirectory = Directory.CreateDirectory(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "obj"));
+
+            var assetsPath = Path.Combine(
+                objDirectory
+                    .FullName,
+                "project.assets.json");
+
+            File.WriteAllText(
+                assetsPath,
+                "{}");
+
+            File.SetLastWriteTimeUtc(
+                assetsPath,
+                File
+                    .GetLastWriteTimeUtc(
+                        projectPath)
+                    .AddMinutes(
+                        -1));
 
             Assert.True(
                 RestoreInvoker.IsAssetsStale(
