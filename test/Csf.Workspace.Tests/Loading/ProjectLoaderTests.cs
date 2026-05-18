@@ -1,0 +1,164 @@
+﻿using System.IO;
+using System.Linq;
+using Csf.Workspace.Loading;
+using Xunit;
+
+namespace Csf.Workspace.Tests.Loading;
+
+public sealed class ProjectLoaderTests
+{
+    [Fact]
+    public void Load_Builds_One_Compilation_Per_Tfm_When_Assets_Are_Present()
+    {
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                </Project>
+                """);
+
+            var sourcePath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "Program.cs");
+
+            File.WriteAllText(
+                sourcePath,
+                "class Program { static void Main() { } }");
+
+            var objDirectory = Directory.CreateDirectory(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "obj"));
+
+            var assetsPath = Path.Combine(
+                objDirectory
+                    .FullName,
+                "project.assets.json");
+
+            File.WriteAllText(
+                assetsPath,
+                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+            // Make the assets file newer than the project so it is not stale.
+            File.SetLastWriteTimeUtc(
+                assetsPath,
+                File
+                    .GetLastWriteTimeUtc(
+                        projectPath)
+                    .AddMinutes(
+                        1));
+
+            var loadResult = ProjectLoader.Load(
+                [
+                    sourcePath]);
+
+            Assert.True(
+                loadResult
+                    .ReorderEnabled,
+                loadResult
+                    .DisabledReason);
+
+            var workspaceModel = loadResult
+                .Model!;
+
+            Assert.Equal(
+                [
+                    new TargetFramework(
+                        "net9.0")],
+                workspaceModel
+                    .Compilations
+                    .Select(
+                        compilation =>
+                        compilation
+                            .TargetFramework));
+
+            Assert.Equal(
+                [
+                    sourcePath],
+                workspaceModel
+                    .FormattingScope);
+
+            Assert.Contains(
+                sourcePath,
+                workspaceModel
+                    .Universe);
+
+            Assert.Single(
+                workspaceModel
+                    .Compilations[0]
+                    .Compilation
+                    .SyntaxTrees);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Load_Disables_Reorder_When_A_Project_Has_No_Restore_Output()
+    {
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "App.csproj");
+
+            // A reference to a package that does not exist makes `dotnet restore`
+            // genuinely fail, so no project.assets.json is produced — the loader
+            // must disable reorder rather than build a BCL-only compilation.
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                  <ItemGroup><PackageReference Include="This.Package.Does.Not.Exist.Csf" Version="0.0.0" /></ItemGroup>
+                </Project>
+                """);
+
+            var sourcePath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "Program.cs");
+
+            File.WriteAllText(
+                sourcePath,
+                "class Program { }");
+
+            var loadResult = ProjectLoader.Load(
+                [
+                    sourcePath]);
+
+            Assert.False(
+                loadResult
+                    .ReorderEnabled);
+
+            Assert.NotNull(
+                loadResult
+                    .DisabledReason);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+}
