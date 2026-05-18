@@ -43,6 +43,20 @@ internal static class Program
             return 0;
         }
 
+        if (commandLineOptions.ClearCache)
+        {
+            foreach (var path in commandLineOptions.Paths)
+            {
+                Csf
+                    .Io
+                    .FormatCache
+                    .Clear(
+                        path);
+            }
+
+            return 0;
+        }
+
         List<string> files;
 
         try
@@ -75,7 +89,11 @@ internal static class Program
             return 0;
         }
 
-        var formatRunner = new FormatRunner();
+        var formatRunner = new FormatRunner(
+            commandLineOptions
+                .NoCache
+                ? null
+                : new Csf.Io.FormatCache());
 
         var changedCount = 0;
 
