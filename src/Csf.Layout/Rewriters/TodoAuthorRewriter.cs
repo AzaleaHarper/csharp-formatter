@@ -28,14 +28,6 @@ namespace Csf.Layout.Rewriters;
 public sealed class TodoAuthorRewriter
     : CSharpSyntaxRewriter
 {
-    private static readonly SyntaxKind[] CommentKinds =
-    [
-        SyntaxKind.MultiLineCommentTrivia,
-        SyntaxKind.MultiLineDocumentationCommentTrivia,
-        SyntaxKind.SingleLineCommentTrivia,
-        SyntaxKind.SingleLineDocumentationCommentTrivia,
-    ];
-
     // Per physical comment line: an optional comment-syntax prefix (`//`, `///`,
     // ` * `, `/* `), the marker, an optional already-present `(…)`, then the
     // rest. The marker counts as a real task only when an `(…)` follows it or
@@ -124,62 +116,5 @@ public sealed class TodoAuthorRewriter
 
     public override SyntaxTrivia VisitTrivia(
         SyntaxTrivia trivia)
-    {
-        if (!CommentKinds
-            .Contains(
-                trivia
-                .Kind()))
-        {
-            return trivia;
-        }
-
-        var triviaStartLine
-            = trivia
-                .GetLocation()
-                .GetLineSpan()
-                .StartLinePosition
-                .Line;
-
-        var lines
-            = trivia
-                .ToFullString()
-                .Split(
-                    '\n');
-
-        var changed = false;
-
-        for (
-            var index = 0;
-            index < lines.Length;
-            index++)
-        {
-            // 1-based file line; git blame is 1-based.
-            var tagged = TryTagLine(
-                triviaStartLine + index + 1,
-                lines[index]);
-
-            if (tagged is null)
-            {
-                continue;
-            }
-
-            lines[index] = tagged;
-
-            changed = true;
-        }
-
-        if (!changed)
-        {
-            return trivia;
-        }
-
-        // Re-parse so the reconstructed trivia keeps its original kind (a `///`
-        // doc comment stays a doc comment).
-        return SyntaxFactory
-            .ParseLeadingTrivia(
-                string.Join(
-                '\n',
-                lines))
-            .First();
-    }
+        => CommentLineEditor.Edit(trivia, TryTagLine);
 }
