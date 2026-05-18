@@ -36,7 +36,17 @@ public sealed record FormatResult(
 /// </summary>
 public sealed class FormatRunner
 {
+    private readonly FormatCache? _cache;
+
     private readonly DocRenderer _renderer = new();
+
+    /// <summary>
+    /// <paramref name="cache"/> is the incremental format cache, or null to disable
+    /// caching (the default — keeps every existing caller uncached).
+    /// </summary>
+    public FormatRunner(
+        FormatCache? cache = null)
+        => _cache = cache;
 
     /// <summary>
     /// Formats one file. <paramref name="presuppliedSource"/>, when non-null, is the
@@ -64,6 +74,28 @@ public sealed class FormatRunner
                     .Text;
 
             var inputText = presuppliedSource ?? originalText;
+
+            // Incremental cache. A marker-bearing file's output depends on git
+            // blame (TODO author tagging), which the key does not capture, so
+            // such files are never cached.
+            var cacheKey
+                = _cache is not null && !TodoAuthorRewriter.ContainsMarker(inputText)
+                    ? FormatCache.ComputeKey(
+                        inputText,
+                        useWorkspace)
+                    : null;
+
+            if (cacheKey is not null
+                && _cache!.TryGet(path, cacheKey)is { } cachedOutput)
+            {
+                return await Finish(
+                    checkOnly,
+                    cachedOutput,
+                    originalText,
+                    path,
+                    [],
+                    cancellationToken);
+            }
 
             var syntaxTree = CSharpSyntaxTree.ParseText(
                 inputText,
@@ -161,26 +193,25 @@ public sealed class FormatRunner
                     $"round-trip check failed: {reason}");
             }
 
-            if (formatted == originalText)
+            // Store only zero-warning files: a cache hit returns no warnings,
+            // so an entry must come from a run that itself produced none.
+            if (cacheKey is not null
+                && warnings.Count == 0)
             {
-                return new FormatResult(
-                    path,
-                    FormatStatus.NoChange,
-                    Warnings: warnings);
+                _cache!
+                    .Store(
+                        path,
+                        formatted,
+                        cacheKey);
             }
 
-            if (!checkOnly)
-            {
-                await SourceFileWriter.WriteAsync(
-                    path,
-                    formatted,
-                    cancellationToken);
-            }
-
-            return new FormatResult(
+            return await Finish(
+                checkOnly,
+                formatted,
+                originalText,
                 path,
-                FormatStatus.Changed,
-                Warnings: warnings);
+                warnings,
+                cancellationToken);
         }
         catch (NotImplementedException ex)
         {
@@ -198,5 +229,40 @@ public sealed class FormatRunner
                 ex
                     .Message);
         }
+    }
+
+    /// <summary>
+    /// Shared tail for both the cache-hit and freshly-formatted paths: reports
+    /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
+    /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
+    /// </summary>
+    private static async Task<FormatResult> Finish(
+        bool checkOnly,
+        string formatted,
+        string originalText,
+        string path,
+        IReadOnlyList<string> warnings,
+        CancellationToken cancellationToken)
+    {
+        if (formatted == originalText)
+        {
+            return new FormatResult(
+                path,
+                FormatStatus.NoChange,
+                Warnings: warnings);
+        }
+
+        if (!checkOnly)
+        {
+            await SourceFileWriter.WriteAsync(
+                path,
+                formatted,
+                cancellationToken);
+        }
+
+        return new FormatResult(
+            path,
+            FormatStatus.Changed,
+            Warnings: warnings);
     }
 }
