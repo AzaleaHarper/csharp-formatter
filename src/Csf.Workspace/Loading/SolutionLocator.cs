@@ -79,7 +79,7 @@ public static class SolutionLocator
                 Path.GetFullPath(
                     file)));
 
-        if (!(owningProject is not null))
+        if (owningProject is null)
         {
             return;
         }
@@ -99,8 +99,8 @@ public static class SolutionLocator
                 = pending
                     .Dequeue();
 
-            if (!graph.Add(projectPath)
-                || !File.Exists(projectPath))
+            if (!File.Exists(projectPath)
+                || !graph.Add(projectPath))
             {
                 continue;
             }
