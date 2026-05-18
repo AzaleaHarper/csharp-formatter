@@ -16,6 +16,9 @@ public sealed record ProjectFile(
     IReadOnlyList<string> ProjectReferencePaths,
     IReadOnlyList<TargetFramework> TargetFrameworks)
 {
+    // Lives for the whole process lifetime and is never invalidated — correct for a single
+    // CLI run where project files do not change mid-run, but unsuitable for a future
+    // long-lived daemon/watch mode (which would need per-file invalidation).
     private static readonly ConcurrentDictionary<string, ProjectFile> ParseCache = new(
         StringComparer.Ordinal);
 

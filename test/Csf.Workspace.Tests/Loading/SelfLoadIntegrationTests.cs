@@ -61,22 +61,19 @@ public sealed class SelfLoadIntegrationTests
     // Walks up from the test assembly looking for the repo's Csf.sln.
     private static string? RepoRoot()
     {
-        var directory = Path.GetDirectoryName(
+        var startDirectory = Path.GetDirectoryName(
             typeof(SelfLoadIntegrationTests)
                 .Assembly
                 .Location);
 
-        while (directory is not null)
+        if (startDirectory is null)
         {
-            if (File.Exists(Path.Combine(directory, "Csf.sln")))
-            {
-                return directory;
-            }
-
-            directory = Path.GetDirectoryName(
-                directory);
+            return null;
         }
 
-        return null;
+        return DirectoryWalk
+            .Ancestors(
+                startDirectory)
+            .FirstOrDefault(directory => File.Exists(Path.Combine(directory, "Csf.sln")));
     }
 }
