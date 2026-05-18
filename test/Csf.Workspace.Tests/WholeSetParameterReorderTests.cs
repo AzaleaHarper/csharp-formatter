@@ -138,6 +138,43 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void An_Object_Creation_That_Does_Not_Resolve_Keeps_Declaration_And_Call_Consistent()
+    {
+        // The argument `e` has a type from an unreferenced assembly, so the `new C`
+        // call may not resolve to a constructor. The constructor declaration and
+        // this call site must stay consistent — both reordered or neither —
+        // otherwise the declaration moves, the call does not, and the result will
+        // not compile.
+        const string source = """
+            using System;
+            class C
+            {
+                public C(string message, Exception inner) { }
+                C Make(Unreferenced.External.Error e) => new C("m", e);
+            }
+            """;
+
+        var output = RunSingle(
+            source);
+
+        var declarationReordered
+            = output
+                .Contains(
+                    "C(Exception inner, string message)",
+                    StringComparison.Ordinal);
+
+        var callReordered
+            = output
+                .Contains(
+                    "new C(e, \"m\")",
+                    StringComparison.Ordinal);
+
+        Assert.Equal(
+            declarationReordered,
+            callReordered);
+    }
+
+    [Fact]
     public void Interface_Member_And_Implementer_Stay_Consistent()
     {
         const string interfaceSource = """public interface IFoo { void Bar(int z, int a); }""";

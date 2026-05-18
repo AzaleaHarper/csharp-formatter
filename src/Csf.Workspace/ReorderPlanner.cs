@@ -356,6 +356,14 @@ internal sealed class ReorderPlanner
     {
         switch (node)
         {
+            case BaseObjectCreationExpressionSyntax objectCreation:
+            {
+                InspectObjectCreation(
+                    model,
+                    objectCreation);
+
+                break;
+            }
             case InvocationExpressionSyntax invocation:
             {
                 InspectInvocation(
@@ -375,22 +383,24 @@ internal sealed class ReorderPlanner
         }
     }
 
-    private void InspectInvocation(
-        InvocationExpressionSyntax invocation,
-        SemanticModel model)
+    private void InspectObjectCreation(
+        SemanticModel model,
+        BaseObjectCreationExpressionSyntax objectCreation)
     {
-        // A clean resolution to a method symbol is a rewritable call site. An unclean
-        // resolution (null symbol with candidates: overload-resolution failure, dynamic
-        // dispatch) blocks any candidate the invoked expression could name.
-        if (model.GetSymbolInfo(invocation).Symbol is IMethodSymbol)
+        // A `new T(...)` that resolves cleanly to a constructor is a rewritable
+        // call site, exactly like a resolved invocation. One that does not — an
+        // unresolved type, or an argument whose type is from an unreferenced
+        // assembly — blocks every constructor it could name: the gate must see
+        // object-creation call sites, not just invocations, or a constructor's
+        // declaration is reordered while this call site is left behind.
+        if (model.GetSymbolInfo(objectCreation).Symbol is IMethodSymbol)
         {
             return;
         }
 
         BlockIfNamesCandidate(
             model,
-            invocation
-                .Expression);
+            objectCreation);
     }
 
     private void BlockIfNamesCandidate(
@@ -450,6 +460,24 @@ internal sealed class ReorderPlanner
 
         return iMethodSymbol
             .OriginalDefinition;
+    }
+
+    private void InspectInvocation(
+        InvocationExpressionSyntax invocation,
+        SemanticModel model)
+    {
+        // A clean resolution to a method symbol is a rewritable call site. An unclean
+        // resolution (null symbol with candidates: overload-resolution failure, dynamic
+        // dispatch) blocks any candidate the invoked expression could name.
+        if (model.GetSymbolInfo(invocation).Symbol is IMethodSymbol)
+        {
+            return;
+        }
+
+        BlockIfNamesCandidate(
+            model,
+            invocation
+                .Expression);
     }
 
     /// <summary>
