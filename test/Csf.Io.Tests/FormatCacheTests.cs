@@ -12,6 +12,68 @@ namespace Csf.Io.Tests;
 public class FormatCacheTests
 {
     [Fact]
+    public void Clear_Deletes_The_Cache_Directory()
+    {
+        var repo = NewRepoDir();
+
+        try
+        {
+            var file = Path.Combine(
+                repo,
+                "a.cs");
+
+            File.WriteAllText(
+                file,
+                "class C { }");
+
+            new FormatCache()
+                .Store(
+                    file,
+                    "X",
+                    FormatCache.ComputeKey(
+                    "class C { }",
+                    useWorkspace: true));
+
+            Assert.True(
+                Directory.Exists(
+                    Path.Combine(
+                        repo,
+                        ".csf-cache")));
+
+            FormatCache.Clear(
+                file);
+
+            Assert.False(
+                Directory.Exists(
+                    Path.Combine(
+                        repo,
+                        ".csf-cache")));
+        }
+        finally
+        {
+            Directory.Delete(
+                repo,
+                recursive: true);
+        }
+    }
+
+    // A repo is just a directory with a `.git` entry — discovery only looks for
+    // that, it never invokes git.
+    private static string NewRepoDir()
+    {
+        var dir = Path.Combine(
+            Path.GetTempPath(),
+            "csf-cache-repo-" + Guid.NewGuid().ToString("N"));
+
+        Directory.CreateDirectory(
+            Path.Combine(
+                dir,
+                ".git"));
+
+        return dir;
+    }
+
+    [Fact]
     public void ComputeKey_Differs_On_Input_Text()
     {
         Assert.NotEqual(
@@ -62,5 +124,199 @@ public class FormatCacheTests
             FormatCache.ComputeKey(
                 "class C { }",
                 useWorkspace: true));
+    }
+
+    [Fact]
+    public void Store_Creates_A_Self_Ignoring_Cache_Directory()
+    {
+        var repo = NewRepoDir();
+
+        try
+        {
+            var file = Path.Combine(
+                repo,
+                "a.cs");
+
+            File.WriteAllText(
+                file,
+                "class C { }");
+
+            new FormatCache()
+                .Store(
+                    file,
+                    "X",
+                    FormatCache.ComputeKey(
+                    "class C { }",
+                    useWorkspace: true));
+
+            Assert.Equal(
+                "*\n",
+                File.ReadAllText(
+                    Path.Combine(
+                        repo,
+                        ".csf-cache",
+                        ".gitignore")));
+        }
+        finally
+        {
+            Directory.Delete(
+                repo,
+                recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Store_Deletes_Stale_Version_Directories()
+    {
+        var repo = NewRepoDir();
+
+        try
+        {
+            var staleVersionDirectory = Path.Combine(
+                repo,
+                ".csf-cache",
+                "staleversiondirectory0000000000");
+
+            Directory.CreateDirectory(
+                staleVersionDirectory);
+
+            File.WriteAllText(
+                Path.Combine(
+                    staleVersionDirectory,
+                    "old"),
+                "old");
+
+            var file = Path.Combine(
+                repo,
+                "a.cs");
+
+            File.WriteAllText(
+                file,
+                "class C { }");
+
+            new FormatCache()
+                .Store(
+                    file,
+                    "X",
+                    FormatCache.ComputeKey(
+                    "class C { }",
+                    useWorkspace: true));
+
+            Assert.False(
+                Directory.Exists(
+                    staleVersionDirectory));
+        }
+        finally
+        {
+            Directory.Delete(
+                repo,
+                recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Store_Then_TryGet_Round_Trips_The_Output()
+    {
+        var repo = NewRepoDir();
+
+        try
+        {
+            var file = Path.Combine(
+                repo,
+                "a.cs");
+
+            File.WriteAllText(
+                file,
+                "class C { }");
+
+            var cache = new FormatCache();
+
+            var key = FormatCache.ComputeKey(
+                "class C { }",
+                useWorkspace: true);
+
+            cache
+                .Store(
+                    file,
+                    "FORMATTED OUTPUT",
+                    key);
+
+            Assert.Equal(
+                "FORMATTED OUTPUT",
+                cache
+                    .TryGet(
+                        file,
+                        key));
+        }
+        finally
+        {
+            Directory.Delete(
+                repo,
+                recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TryGet_Is_A_Miss_For_An_Unknown_Key()
+    {
+        var repo = NewRepoDir();
+
+        try
+        {
+            var file = Path.Combine(
+                repo,
+                "a.cs");
+
+            File.WriteAllText(
+                file,
+                "class C { }");
+
+            Assert.Null(
+                new FormatCache()
+                    .TryGet(
+                        file,
+                        "0000000000000000000000000000000000000000"));
+        }
+        finally
+        {
+            Directory.Delete(
+                repo,
+                recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TryGet_Returns_Null_Outside_A_Git_Repo()
+    {
+        var dir = Path.Combine(
+            Path.GetTempPath(),
+            "csf-cache-nogit-" + Guid.NewGuid().ToString("N"));
+
+        Directory.CreateDirectory(
+            dir);
+
+        try
+        {
+            var file = Path.Combine(
+                dir,
+                "a.cs");
+
+            File.WriteAllText(
+                file,
+                "class C { }");
+
+            // No .git anywhere up the tree → no repo root → cache unavailable.
+            Assert.Null(
+                new FormatCache()
+                    .TryGet(
+                        file,
+                        "anykey"));
+        }
+        finally
+        {
+            Directory.Delete(
+                dir,
+                recursive: true);
+        }
     }
 }

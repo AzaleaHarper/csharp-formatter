@@ -67,4 +67,212 @@ public sealed class FormatCache
             incrementalHash
                 .GetHashAndReset());
     }
+
+    /// <summary>
+    /// The cached formatted output for <paramref name="filePath"/> at
+    /// <paramref name="key"/>, or null on a miss or when the cache is
+    /// unavailable.
+    /// </summary>
+    public string? TryGet(
+        string filePath,
+        string key)
+    {
+        try
+        {
+            var entryPath = EntryPath(
+                filePath,
+                key);
+
+            return entryPath is not null && File.Exists(entryPath)
+                ? File.ReadAllText(
+                    entryPath)
+                : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Stores <paramref name="formatted"/> as the cache entry for
+    /// <paramref name="filePath"/> at <paramref name="key"/>. Best-effort.
+    /// </summary>
+    public void Store(
+        string filePath,
+        string formatted,
+        string key)
+    {
+        try
+        {
+            var entryPath = EntryPath(
+                filePath,
+                key);
+
+            if (entryPath is null)
+            {
+                return;
+            }
+
+            // Write to a temp file then move, so a parallel reader never sees a
+            // torn entry. Move is atomic within a directory.
+            var tempPath = $"{entryPath}.tmp.{Guid.NewGuid():N}";
+
+            File.WriteAllText(
+                tempPath,
+                formatted);
+
+            File.Move(
+                tempPath,
+                entryPath,
+                overwrite: true);
+        }
+        catch
+        {
+            // Best-effort — a failed Store just means a future miss.
+
+        }
+    }
+
+    /// <summary>Deletes the <c>.csf-cache</c> of the repo containing <paramref name="filePath"/>.</summary>
+    public static void Clear(
+        string filePath)
+    {
+        try
+        {
+            var directory = Path.GetDirectoryName(
+                Path.GetFullPath(
+                    filePath));
+
+            var repoRoot
+                = directory is null
+                    ? null
+                    : WalkUpForGitRoot(
+                        directory);
+
+            if (repoRoot is null)
+            {
+                return;
+            }
+
+            var cacheDirectory = Path.Combine(
+                repoRoot,
+                ".csf-cache");
+
+            if (Directory.Exists(cacheDirectory))
+            {
+                Directory.Delete(
+                    cacheDirectory,
+                    recursive: true);
+            }
+        }
+        catch
+        {
+            // Best-effort.
+
+        }
+    }
+
+    private string? EntryPath(
+        string filePath,
+        string key)
+    {
+        var repoRoot = ResolveRepoRoot(
+            filePath);
+
+        if (repoRoot is null)
+        {
+            return null;
+        }
+
+        _preparedRepoRoots
+            .GetOrAdd(
+                repoRoot,
+                root =>
+                {
+                    PrepareRepoRoot(
+                        root);
+
+                    return true;
+                });
+
+        return Path.Combine(
+            repoRoot,
+            ".csf-cache",
+            BuildIdText,
+            key);
+    }
+
+    private static void PrepareRepoRoot(
+        string repoRoot)
+    {
+        var cacheDirectory = Path.Combine(
+            repoRoot,
+            ".csf-cache");
+
+        Directory.CreateDirectory(
+            Path.Combine(
+                cacheDirectory,
+                BuildIdText));
+
+        var gitignore = Path.Combine(
+            cacheDirectory,
+            ".gitignore");
+
+        if (!File.Exists(
+            gitignore))
+        {
+            File.WriteAllText(
+                gitignore,
+                "*\n");
+        }
+
+        // Drop entries from every other csf build.
+        foreach (var versionDirectory in Directory.EnumerateDirectories(cacheDirectory))
+        {
+            if (!string.Equals(
+                Path.GetFileName(
+                    versionDirectory),
+                BuildIdText,
+                StringComparison.Ordinal))
+            {
+                Directory.Delete(
+                    versionDirectory,
+                    recursive: true);
+            }
+        }
+    }
+
+    private string? ResolveRepoRoot(
+        string filePath)
+    {
+        var directory = Path.GetDirectoryName(
+            Path.GetFullPath(
+                filePath));
+
+        return directory is null
+            ? null
+            : _repoRootByDirectory
+                .GetOrAdd(
+                    directory,
+                    WalkUpForGitRoot);
+    }
+
+    private static string? WalkUpForGitRoot(
+        string startDirectory)
+    {
+        for (
+            string? directory = startDirectory;
+            directory is not null;
+            directory = Path.GetDirectoryName(directory))
+        {
+            if (Directory.Exists(Path.Combine(directory, ".git"))
+                || File.Exists(Path.Combine(directory, ".git")))
+            {
+                return directory;
+            }
+        }
+
+        return null;
+    }
 }
