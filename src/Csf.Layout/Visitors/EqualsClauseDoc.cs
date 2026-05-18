@@ -44,6 +44,22 @@ internal static class EqualsClauseDoc
         Doc target,
         ExpressionSyntax value)
     {
+        // A collection-expression value renders block form: the `=` stays inline
+        // on the target line and `[ … ]` opens below it as an Allman block. The
+        // `=` is never moved onto its own line for `[ … ]` — `target` ⏎ `=` ⏎ `[`
+        // reads as three stranded lines; `target =` ⏎ `[` is the intended shape.
+        if (value is CollectionExpressionSyntax
+            {
+                Elements.Count: > 0
+            } collectionExpression)
+        {
+            return BuildInline(
+                operatorText,
+                target,
+                CollectionExpressionVisitor.BuildBlock(
+                    collectionExpression));
+        }
+
         if (!ExpressionWrapping.Wraps(
             value))
         {

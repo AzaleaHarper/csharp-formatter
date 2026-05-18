@@ -14,13 +14,15 @@ public class LocalDeclarationVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
-    public void Const_Local_Modifier_Is_Preserved()
+    public void Collection_Expression_Initializer_Renders_Block_Form()
     {
-        // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
-        var source = "public class C { public void M() { const int X = 1; } }";
+        // A collection-expression initializer value renders block form: the `=`
+        // stays inline on the declaration line, `[` and `]` each take their own
+        // line aligned with the statement, elements one level deeper.
+        var source = "public class C { public void M() { int[] x = [1, 2, 3]; } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        const int X = 1;\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        int[] x =\n        [\n            1,\n            2,\n            3\n        ];\n    }\n}\n",
             Render(
                 source));
     }
@@ -31,6 +33,18 @@ public class LocalDeclarationVisitorTests
             .Render(
                 CSharpDocBuilder.BuildFromSource(
                 source));
+
+    [Fact]
+    public void Const_Local_Modifier_Is_Preserved()
+    {
+        // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
+        var source = "public class C { public void M() { const int X = 1; } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        const int X = 1;\n    }\n}\n",
+            Render(
+                source));
+    }
 
     [Fact]
     public void Declaration_Without_Initializer_Is_Preserved()

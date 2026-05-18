@@ -279,6 +279,46 @@ public sealed class PerLinkChainChopTests
     }
 
     [Fact]
+    public void Qualified_Object_Creation_In_Wrapping_Chain_Splits_Type_Name()
+    {
+        // `new Outer.Builder().ToString()` — when the chain wraps, the qualified
+        // type name `Outer.Builder` splits: `new Outer` is the receiver and the
+        // `.Builder()` segment chops onto its own line alongside `.ToString()`,
+        // so every dot in the wrapped chain is outdented uniformly.
+        const string source = """
+            class C
+            {
+                string M()
+                {
+                    return new Outer.Builder().ToString();
+                }
+            }
+
+            class Outer
+            {
+                public class Builder
+                {
+                }
+            }
+            """;
+
+        var formatted = FormatWithModel(
+            source);
+
+        Assert.Contains(
+            "return new Outer\n",
+            formatted);
+
+        Assert.Contains(
+            "            .Builder()\n",
+            formatted);
+
+        Assert.Contains(
+            "            .ToString();",
+            formatted);
+    }
+
+    [Fact]
     public void Qualified_Type_Name_In_Type_Position_Does_Not_Chop()
     {
         // A dotted type name in type position is a QualifiedNameSyntax, not a

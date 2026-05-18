@@ -309,19 +309,22 @@ public sealed class FullSample
     {
         // 1 link
         var oneLink
-            = new Text.StringBuilder()
+            = new Text
+                .StringBuilder()
                 .ToString();
 
         // 2 links
         var twoLinks
-            = new Text.StringBuilder()
+            = new Text
+                .StringBuilder()
                 .Append(
                     "a")
                 .ToString();
 
         // 3+ links (fluent chain)
         var threeLinks
-            = new Text.StringBuilder()
+            = new Text
+                .StringBuilder()
                 .Append(
                     "a")
                 .Append(
@@ -499,14 +502,18 @@ public sealed class FullSample
         };
 
         // collection expression with 1 element
-        int[] exprOne = [
-            5];
+        int[] exprOne =
+        [
+            5
+        ];
 
         // collection expression with 2+ elements
-        int[] exprMany = [
+        int[] exprMany =
+        [
             1,
             2,
-            3];
+            3
+        ];
 
         // array with 1 element
         var arrayOne = new[]
@@ -541,10 +548,10 @@ public sealed class FullSample
 
         // anonymous object
         var anon = new
-{
-    Name = "x",
-    Count = 2,
-};
+        {
+            Name = "x",
+            Count = 2,
+        };
     }
 
     public bool IsBlank(
