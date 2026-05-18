@@ -6,8 +6,10 @@
 /// </summary>
 public static class FileDiscovery
 {
-    private static readonly string[] SupportedExtensions = [
-        ".cs"];
+    private static readonly string[] SupportedExtensions =
+    [
+        ".cs"
+    ];
 
     public static IEnumerable<string> Discover(
         IReadOnlyList<string> paths)

@@ -16,6 +16,39 @@ public class CollectionExpressionVisitorTests
     private readonly DocRenderer _renderer = new();
 
     [Fact]
+    public void Block_Form_Puts_Brackets_On_Their_Own_Lines()
+    {
+        // The block form is for a collection expression used as an initializer
+        // value: `[` and `]` each sit on their own line, aligned with the
+        // enclosing statement, elements one level deeper — the same Allman shape
+        // as object-initializer braces. The leading hard line lets the caller
+        // place `[` below the `= ` on the previous line.
+        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression(
+            """[1, 2, 3]""");
+
+        Assert.Equal(
+            "\n[\n    1,\n    2,\n    3\n]",
+            _renderer
+                .Render(
+                    CollectionExpressionVisitor.BuildBlock(
+                    collectionExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Block_Form_Single_Element_Puts_Brackets_On_Their_Own_Lines()
+    {
+        var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression(
+            """[5]""");
+
+        Assert.Equal(
+            "\n[\n    5\n]",
+            _renderer
+                .Render(
+                    CollectionExpressionVisitor.BuildBlock(
+                    collectionExpressionSyntax)));
+    }
+
+    [Fact]
     public void Empty_Collection_Expression_Renders_Inline()
     {
         var collectionExpressionSyntax = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression(

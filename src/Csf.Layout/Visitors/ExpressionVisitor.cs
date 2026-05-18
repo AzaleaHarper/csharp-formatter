@@ -40,6 +40,8 @@ internal static class ExpressionVisitor
         ExpressionSyntax expression)
         => expression switch
         {
+            AnonymousObjectCreationExpressionSyntax anonymousObject => AnonymousObjectVisitor.Build(
+                anonymousObject),
             ArrayCreationExpressionSyntax arrayCreation => ArrayCreationVisitor.Build(
                 arrayCreation),
             AssignmentExpressionSyntax assignment => AssignmentVisitor.Build(

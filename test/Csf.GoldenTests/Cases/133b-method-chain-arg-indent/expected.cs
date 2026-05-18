@@ -2,7 +2,9 @@
 {
     public string M()
     {
-        return new System.Text.StringBuilder()
+        return new System
+            .Text
+            .StringBuilder()
             .Append(
                 "a")
             .Append(
