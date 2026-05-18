@@ -40,28 +40,21 @@ public sealed class FormatCache
     public static string ComputeKey(
         string inputText,
         bool useWorkspace)
+        => Sha1Hex(BuildId.ToByteArray(), [useWorkspace ? (byte)1 : (byte)0], Encoding.UTF8.GetBytes(inputText));
+
+    /// <summary>The 40-char lowercase-hex SHA-1 of the concatenated segments.</summary>
+    private static string Sha1Hex(
+        params byte[][] segments)
     {
         using var incrementalHash = IncrementalHash.CreateHash(
             HashAlgorithmName.SHA1);
 
-        incrementalHash
-            .AppendData(
-                BuildId
-                .ToByteArray());
-
-        incrementalHash
-            .AppendData(
-                [
-                useWorkspace
-                    ? (byte)1
-                    : (byte)0]);
-
-        incrementalHash
-            .AppendData(
-                Encoding
-                .UTF8
-                .GetBytes(
-                    inputText));
+        foreach (var segment in segments)
+        {
+            incrementalHash
+                .AppendData(
+                    segment);
+        }
 
         return Convert.ToHexStringLower(
             incrementalHash
@@ -69,9 +62,9 @@ public sealed class FormatCache
     }
 
     /// <summary>
-    /// The cached formatted output for <paramref name="filePath"/> at
-    /// <paramref name="key"/>, or null on a miss or when the cache is
-    /// unavailable.
+    /// The cached formatted output for <paramref name="filePath"/> when its one
+    /// entry holds exactly <paramref name="key"/>; null on a miss, a superseded
+    /// entry, or when the cache is unavailable.
     /// </summary>
     public string? TryGet(
         string filePath,
@@ -80,12 +73,26 @@ public sealed class FormatCache
         try
         {
             var entryPath = EntryPath(
-                filePath,
-                key);
+                filePath);
 
-            return entryPath is not null && File.Exists(entryPath)
-                ? File.ReadAllText(
-                    entryPath)
+            if (entryPath is null
+                || !File.Exists(entryPath))
+            {
+                return null;
+            }
+
+            // Entry envelope: the content key on the first line, the formatted
+            // output after the first newline.
+            var entry = File.ReadAllText(
+                entryPath);
+
+            var firstNewline
+                = entry
+                    .IndexOf(
+                        '\n');
+
+            return firstNewline >= 0 && entry[..firstNewline] == key
+                ? entry[(firstNewline + 1)..]
                 : null;
         }
         catch
@@ -95,8 +102,9 @@ public sealed class FormatCache
     }
 
     /// <summary>
-    /// Stores <paramref name="formatted"/> as the cache entry for
-    /// <paramref name="filePath"/> at <paramref name="key"/>. Best-effort.
+    /// Stores <paramref name="formatted"/> as the one cache entry for
+    /// <paramref name="filePath"/>, overwriting whatever content was cached for
+    /// it before — so each file holds exactly one live entry. Best-effort.
     /// </summary>
     public void Store(
         string filePath,
@@ -106,8 +114,7 @@ public sealed class FormatCache
         try
         {
             var entryPath = EntryPath(
-                filePath,
-                key);
+                filePath);
 
             if (entryPath is null)
             {
@@ -115,12 +122,13 @@ public sealed class FormatCache
             }
 
             // Write to a temp file then move, so a parallel reader never sees a
-            // torn entry. Move is atomic within a directory.
+            // torn entry. Move is atomic within a directory; overwrite: true
+            // supersedes the file's previous entry.
             var tempPath = $"{entryPath}.tmp.{Guid.NewGuid():N}";
 
             File.WriteAllText(
                 tempPath,
-                formatted);
+                $"{key}\n{formatted}");
 
             File.Move(
                 tempPath,
@@ -134,21 +142,19 @@ public sealed class FormatCache
         }
     }
 
-    /// <summary>Deletes the <c>.csf-cache</c> of the repo containing <paramref name="filePath"/>.</summary>
+    /// <summary>
+    /// Deletes the <c>.csf-cache</c> of the repo containing <paramref name="path"/>
+    /// — which may be a file or a directory (e.g. the repo root for
+    /// <c>csf --clear-cache .</c>).
+    /// </summary>
     public static void Clear(
-        string filePath)
+        string path)
     {
         try
         {
-            var directory = Path.GetDirectoryName(
-                Path.GetFullPath(
-                    filePath));
-
-            var repoRoot
-                = directory is null
-                    ? null
-                    : WalkUpForGitRoot(
-                        directory);
+            var repoRoot = WalkUpForGitRoot(
+                StartDirectory(
+                    path));
 
             if (repoRoot is null)
             {
@@ -173,9 +179,29 @@ public sealed class FormatCache
         }
     }
 
+    /// <summary>
+    /// The directory to begin a <c>.git</c> walk-up from: <paramref name="path"/>
+    /// itself when it is a directory, otherwise its containing directory.
+    /// </summary>
+    private static string StartDirectory(
+        string path)
+    {
+        var fullPath = Path.GetFullPath(
+            path);
+
+        return Directory.Exists(
+            fullPath)
+            ? fullPath
+            : Path.GetDirectoryName(fullPath) ?? fullPath;
+    }
+
+    /// <summary>
+    /// The path of <paramref name="filePath"/>'s single cache entry — one per
+    /// file, named by a hash of its repo-relative path — or null when the file
+    /// is not in a git repository.
+    /// </summary>
     private string? EntryPath(
-        string filePath,
-        string key)
+        string filePath)
     {
         var repoRoot = ResolveRepoRoot(
             filePath);
@@ -196,11 +222,20 @@ public sealed class FormatCache
                     return true;
                 });
 
+        var relativePath = Path.GetRelativePath(
+            repoRoot,
+            Path.GetFullPath(
+                filePath));
+
         return Path.Combine(
             repoRoot,
             ".csf-cache",
             BuildIdText,
-            key);
+            Sha1Hex(
+                Encoding
+                    .UTF8
+                    .GetBytes(
+                        relativePath)));
     }
 
     private static void PrepareRepoRoot(
