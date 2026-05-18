@@ -179,11 +179,12 @@ public sealed class ExpressionWrappingTests
     }
 
     [Fact]
-    public void Qualified_Type_Object_Creation_Keeps_Type_Name_Dots_Inline()
+    public void Qualified_Type_Object_Creation_Splits_Type_Name_Dots_When_Chain_Wraps()
     {
-        // Per-link rule: the dots inside the qualified TYPE name `Text.StringBuilder`
-        // are type-name dots — they never chop. Only the `.ToString()` link, whose
-        // receiver is the `new Text.StringBuilder()` value, chops.
+        // When a `new Qualified.Type()` chain wraps, the dots inside the qualified
+        // TYPE name `Text.StringBuilder` split with the chain: `new Text` is the
+        // receiver and `.StringBuilder()` outdents onto its own line beside
+        // `.ToString()`, so every dot of the wrapped chain is uniform.
         const string source = """
             class C
             {
@@ -199,7 +200,11 @@ public sealed class ExpressionWrappingTests
             source);
 
         Assert.Contains(
-            "new Text.StringBuilder()\n",
+            "new Text\n",
+            formatted);
+
+        Assert.Contains(
+            ".StringBuilder()\n",
             formatted);
 
         Assert.Contains(
@@ -207,7 +212,7 @@ public sealed class ExpressionWrappingTests
             formatted);
 
         Assert.DoesNotContain(
-            "new Text\n",
+            "new Text.StringBuilder()",
             formatted);
     }
 

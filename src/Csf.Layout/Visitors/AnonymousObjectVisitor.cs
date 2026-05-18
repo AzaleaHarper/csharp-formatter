@@ -1,0 +1,126 @@
+﻿using Csf.Domain;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Layout.Visitors;
+
+/// <summary>
+/// Builds Doc IR for an anonymous object creation: <c>new { Name = 1, Count = 2 }</c>.
+/// The member list renders as an Allman brace block — <c>{</c> and <c>}</c> aligned
+/// with the enclosing statement, members one level deeper — identical in shape to
+/// object initializers (<see cref="InitializerVisitor"/>) and <c>with</c> expressions.
+/// </summary>
+/// <remarks>
+/// Before this visitor an anonymous object fell through
+/// <see cref="ExpressionVisitor"/>'s <c>NormalizeWhitespace</c> fallback, which
+/// emitted a flat multi-line <see cref="DocText"/> — the renderer has no indent to
+/// apply to embedded newlines, so the braces landed at column 0. Routing the
+/// construct through Doc IR with a real <see cref="DocIndent"/> fixes the brace
+/// indent, the same fix Task 24a applied to <see cref="WithExpressionVisitor"/>.
+/// <para>
+/// A member is an <see cref="AnonymousObjectMemberDeclaratorSyntax"/>: either a
+/// named member (<c>Name = expr</c>, carrying a <see cref="NameEqualsSyntax"/>) or a
+/// bare projection member (<c>expr</c>, e.g. <c>new { value }</c>). The trailing
+/// comma after the last member is the author's choice (the trailing-comma rewriter
+/// makes it unconditional); this visitor preserves what is present.
+/// </para>
+/// </remarks>
+internal static class AnonymousObjectVisitor
+{
+    public static Doc Build(
+        AnonymousObjectCreationExpressionSyntax anonymousObject)
+    {
+        if (anonymousObject.Initializers.Count == 0)
+        {
+            return new DocText(
+                "new { }");
+        }
+
+        return new DocConcat(
+            [
+                new DocText(
+                    "new"),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "{"),
+                new DocIndent(
+                    1,
+                    BuildMemberList(
+                        anonymousObject)),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "}"),]);
+    }
+
+    private static DocConcat BuildMemberList(
+        AnonymousObjectCreationExpressionSyntax anonymousObject)
+    {
+        var members
+            = anonymousObject
+                .Initializers;
+
+        var hasTrailingComma
+            = members
+                .HasTrailingComma();
+
+        var docList = new List<Doc>(
+            members.Count * 3);
+
+        for (
+            var index = 0;
+            index < members.Count;
+            index++)
+        {
+            var isLast
+                = index
+                    == members.Count - 1;
+
+            docList
+                .Add(
+                    new DocLine(
+                    LineMode.Hard));
+
+            docList
+                .Add(
+                    BuildMember(
+                    members[index]));
+
+            if (!isLast
+                || hasTrailingComma)
+            {
+                docList
+                    .Add(
+                        new DocText(
+                        ","));
+            }
+        }
+
+        return new DocConcat(
+            docList);
+    }
+
+    private static Doc BuildMember(
+        AnonymousObjectMemberDeclaratorSyntax member)
+    {
+        var doc = ExpressionVisitor.Build(
+            member
+                .Expression);
+
+        if (member
+                .NameEquals is null)
+        {
+            return doc;
+        }
+
+        return new DocConcat(
+            [
+                new DocText(
+                    $"{member
+                        .NameEquals
+                        .Name
+                        .Identifier
+                        .Text} = "),
+                doc,]);
+    }
+}
