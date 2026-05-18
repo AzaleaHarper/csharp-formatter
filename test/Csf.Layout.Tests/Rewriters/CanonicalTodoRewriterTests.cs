@@ -64,4 +64,32 @@ public sealed class CanonicalTodoRewriterTests
     private static CompilationUnitSyntax Rewrite(
         string source)
         => (CompilationUnitSyntax)new CanonicalTodoRewriter().Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
+
+    [Theory]
+    [InlineData(
+        "/// todo: document this",
+        "/// TODO: document this")]
+    [InlineData(
+        "/* fixme: in a block */",
+        "/* FIXME: in a block */")]
+    public void Normalises_Marker_In_Doc_And_Block_Comments(
+        string input,
+        string expected)
+    {
+        var source = $$"""
+            class C
+            {
+                {{input}}
+                void Foo() { }
+            }
+            """;
+
+        var compilationUnitSyntax = Rewrite(
+            source);
+
+        Assert.Contains(
+            expected,
+            compilationUnitSyntax
+                .ToFullString());
+    }
 }

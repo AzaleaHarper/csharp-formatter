@@ -102,7 +102,7 @@ public sealed class AttributeListSplitterRewriter
     // Properties, Fields, Ctors, …) inherit splitter support without
     // touching this file.
     //
-    // TODO: Hosts NOT covered by MemberDeclarationSyntax need their own
+    // TODO(@ai-dev): Hosts NOT covered by MemberDeclarationSyntax need their own
     // arms when their visitors land:
     //   * CompilationUnitSyntax (assembly attributes) — Task 22.
     //   * ParameterSyntax (parameter attributes) — Task 6.

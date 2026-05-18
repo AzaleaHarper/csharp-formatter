@@ -87,8 +87,8 @@ public class GoldenTestRunner
 
             var result = await formatRunner
                 .FormatAsync(
-                    tempPath,
                     checkOnly: false,
+                    path: tempPath,
                     presuppliedSource: reorderedSource,
                     useWorkspace: true);
 
