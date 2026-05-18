@@ -22,7 +22,12 @@ public sealed class RewriterPipeline
         _rewriters = rewriters;
     }
 
-    public static RewriterPipeline Default { get; } = new([new AttributeListSplitterRewriter(), new SplitVariableDeclarationRewriter(), new RegionStripRewriter(), new NamespaceUsingsPreserveRewriter(), new FileScopedNamespaceRewriter(), new ExplicitAccessRewriter(), new ModifierOrderRewriter(), new AlphabetizeUsingsRewriter(), new AlphabetizeCallSiteRewriter(), new AlphabetizeSwitchCasesRewriter(), new MemberReorderRewriter(), new LocalFunctionPlacementRewriter(), new BareEmbeddedStatementBraceRewriter(), new CaseBodyBraceRewriter(), new CanonicalTodoRewriter(), new EmptyObjectInitializerRewriter(), new TrailingCommaRewriter(), ]);
+    // LocalFunctionPlacementRewriter runs AFTER the two brace rewriters: it only
+    // reorders statements inside a BlockSyntax, so a brace-less switch case or
+    // embedded statement must be wrapped into a block first — otherwise the
+    // local function is placed only on the next pass and formatting is not
+    // idempotent.
+    public static RewriterPipeline Default { get; } = new([new AttributeListSplitterRewriter(), new SplitVariableDeclarationRewriter(), new RegionStripRewriter(), new NamespaceUsingsPreserveRewriter(), new FileScopedNamespaceRewriter(), new ExplicitAccessRewriter(), new ModifierOrderRewriter(), new AlphabetizeUsingsRewriter(), new AlphabetizeCallSiteRewriter(), new AlphabetizeSwitchCasesRewriter(), new MemberReorderRewriter(), new BareEmbeddedStatementBraceRewriter(), new CaseBodyBraceRewriter(), new LocalFunctionPlacementRewriter(), new CanonicalTodoRewriter(), new EmptyObjectInitializerRewriter(), new TrailingCommaRewriter(), ]);
 
     public CompilationUnitSyntax Run(
         CompilationUnitSyntax compilationUnit)
