@@ -14,8 +14,8 @@ public static class PreprocessorSymbols
     private const int FirstNetMajor = 5;
 
     public static IReadOnlyList<string> For(
-        TargetFramework targetFramework,
-        IReadOnlyList<string> defineConstants)
+        IReadOnlyList<string> defineConstants,
+        TargetFramework targetFramework)
     {
         var symbols = new List<string>();
 
