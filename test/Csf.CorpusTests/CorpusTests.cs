@@ -258,6 +258,174 @@ public class CorpusTests
                 ..failed]);
     }
 
+    /// <summary>
+    /// Formats the corpus repo at <c>master</c> twice and asserts the second
+    /// pass changes nothing — corpus-wide idempotency (<c>format(format(x)) ==
+    /// format(x)</c>), exercising the full <c>csf .</c> path including the
+    /// cross-file pre-pass. Runs against a disposable detached <c>git
+    /// worktree</c>, so the real corpus checkout is never touched.
+    /// </summary>
+    [Fact]
+    public async Task FormattingTheCorpusIsIdempotent()
+    {
+        if (!IsOptedIn())
+        {
+            _output
+                .WriteLine(
+                    "CSF_RUN_CORPUS != 1 — skipping (opt-in only).");
+
+            return;
+        }
+
+        var corpusRoot = ResolveCorpusRoot();
+
+        if (!Directory.Exists(
+            corpusRoot))
+        {
+            _output
+                .WriteLine(
+                    $"corpus root missing: {corpusRoot} — skipping.");
+
+            return;
+        }
+
+        var repoRoot = RunGit(
+            corpusRoot,
+            "rev-parse",
+            "--show-toplevel")?.Trim();
+
+        if (repoRoot is null)
+        {
+            _output
+                .WriteLine(
+                    $"{corpusRoot} is not in a git repo — skipping.");
+
+            return;
+        }
+
+        // The corpus subtree relative to the repo root (e.g. "src").
+        var corpusSubpath = Path.GetRelativePath(
+            repoRoot,
+            corpusRoot);
+
+        var worktree = Path.Combine(
+            Path.GetTempPath(),
+            "csf-idempotency-" + Guid.NewGuid().ToString("N"));
+
+        try
+        {
+            // A disposable DETACHED checkout of master — detached so the format
+            // commit below never moves the real `master` branch ref.
+            if (RunGit(
+                    repoRoot,
+                    "worktree",
+                    "add",
+                    "--detach",
+                    worktree,
+                    "master") is null)
+            {
+                _output
+                    .WriteLine(
+                        "git worktree add failed — skipping.");
+
+                return;
+            }
+
+            var worktreeCorpus = Path.Combine(
+                worktree,
+                corpusSubpath);
+
+            // Pass 1: format, then commit the result as the idempotency
+            // baseline. --no-cache is REQUIRED — with the cache on, pass 2 would
+            // be served pass 1's cached output and the test would pass without
+            // exercising idempotency at all.
+            await Program.Main(
+                [
+                    "--no-cache",
+                    worktreeCorpus]);
+
+            RunGit(
+                worktree,
+                "-c",
+                "user.name=csf-idempotency",
+                "-c",
+                "user.email=idempotency@csf.test",
+                "commit",
+                "--allow-empty",
+                "--all",
+                "-m",
+                "csf format — pass 1");
+
+            // Pass 2: format again. An idempotent formatter changes nothing.
+            await Program.Main(
+                [
+                    "--no-cache",
+                    worktreeCorpus]);
+
+            var residualDiff = RunGit(worktree, "status", "--porcelain") ?? "";
+
+            Assert.True(
+                residualDiff.Length == 0,
+                "the second format pass changed files — the formatter is not " + $"idempotent over the corpus:\n{residualDiff}");
+        }
+        finally
+        {
+            RunGit(
+                repoRoot,
+                "worktree",
+                "remove",
+                "--force",
+                worktree);
+        }
+    }
+
+    /// <summary>
+    /// Runs <c>git</c> with <paramref name="arguments"/> in
+    /// <paramref name="workingDirectory"/>; returns stdout, or null on a
+    /// non-zero exit or when <c>git</c> could not be started.
+    /// </summary>
+    private static string? RunGit(
+        string workingDirectory,
+        params string[] arguments)
+    {
+        var processStartInfo = new ProcessStartInfo(
+            "git")
+        {
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            WorkingDirectory = workingDirectory,
+        };
+
+        foreach (var argument in arguments)
+        {
+            processStartInfo
+                .ArgumentList
+                .Add(
+                    argument);
+        }
+
+        using var process = Process.Start(
+            processStartInfo);
+
+        if (process is null)
+        {
+            return null;
+        }
+
+        var standardOutput
+            = process
+                .StandardOutput
+                .ReadToEnd();
+
+        process
+            .WaitForExit();
+
+        return process.ExitCode == 0
+            ? standardOutput
+            : null;
+    }
+
     private static bool IsSourceFile(
         string path)
     {
