@@ -125,18 +125,20 @@ public static class RestoreInvoker
     {
         yield return fullProjectPath;
 
-        var directory = Path.GetDirectoryName(
+        var projectDirectory = Path.GetDirectoryName(
             fullProjectPath);
 
-        while (directory is not null)
+        if (projectDirectory is null)
+        {
+            yield break;
+        }
+
+        foreach (var directory in DirectoryWalk.Ancestors(projectDirectory))
         {
             foreach (string buildPropFileName in BuildPropFileNames)
             {
                 yield return Path.Combine(directory, buildPropFileName);
             }
-
-            directory = Path.GetDirectoryName(
-                directory);
         }
     }
 }

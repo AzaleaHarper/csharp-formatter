@@ -114,61 +114,52 @@ public static class SolutionLocator
         }
     }
 
+    private static string? FirstCsprojIn(
+        string directory)
+        => Directory
+            .EnumerateFiles(
+                directory,
+                "*.csproj")
+            .OrderBy(
+                path => path,
+                StringComparer.Ordinal)
+            .FirstOrDefault();
+
+    private static string? FirstSlnIn(
+        string directory)
+        => Directory
+            .EnumerateFiles(
+                directory,
+                "*.sln")
+            .OrderBy(
+                path => path,
+                StringComparer.Ordinal)
+            .FirstOrDefault();
+
     private static string? OwningProject(
         string? startDirectory)
     {
-        var directory = startDirectory;
-
-        while (directory is not null)
+        if (startDirectory is null)
         {
-            var project
-                = Directory
-                    .EnumerateFiles(
-                        directory,
-                        "*.csproj")
-                    .OrderBy(
-                        path => path,
-                        StringComparer.Ordinal)
-                    .FirstOrDefault();
-
-            if (project is not null)
-            {
-                return project;
-            }
-
-            directory = Path.GetDirectoryName(
-                directory);
+            return null;
         }
 
-        return null;
+        return DirectoryWalk
+            .Ancestors(
+                startDirectory)
+            .Select(
+                FirstCsprojIn)
+            .OfType<string>()
+            .FirstOrDefault();
     }
 
     private static string? SolutionInAncestor(
         string startDirectory)
-    {
-        var directory = startDirectory;
-
-        while (directory is not null)
-        {
-            var solution
-                = Directory
-                    .EnumerateFiles(
-                        directory,
-                        "*.sln")
-                    .OrderBy(
-                        path => path,
-                        StringComparer.Ordinal)
-                    .FirstOrDefault();
-
-            if (solution is not null)
-            {
-                return solution;
-            }
-
-            directory = Path.GetDirectoryName(
-                directory);
-        }
-
-        return null;
-    }
+        => DirectoryWalk
+            .Ancestors(
+                startDirectory)
+            .Select(
+                FirstSlnIn)
+            .OfType<string>()
+            .FirstOrDefault();
 }
