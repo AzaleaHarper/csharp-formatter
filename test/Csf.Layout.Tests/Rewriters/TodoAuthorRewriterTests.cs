@@ -76,6 +76,85 @@ public class TodoAuthorRewriterTests
     }
 
     [Fact]
+    public void Block_Comment_Marker_Is_Tagged()
+    {
+        var source = "class C\n{\n    /* TODO: in a block */\n}\n";
+
+        var result = Rewrite(
+            new Dictionary<int, string?>
+            {
+                [3] = "azalea"
+            },
+            source);
+
+        Assert.Contains(
+            "/* TODO(@azalea): in a block */",
+            result);
+    }
+
+    [Fact]
+    public void Doc_Comment_Marker_Is_Tagged()
+    {
+        var source = "class C\n{\n    /// TODO: document this\n    void M()\n    {\n    }\n}\n";
+
+        var result = Rewrite(
+            new Dictionary<int, string?>
+            {
+                [3] = "azalea"
+            },
+            source);
+
+        Assert.Contains(
+            "/// TODO(@azalea): document this",
+            result);
+    }
+
+    [Fact]
+    public void Marker_With_A_Non_Author_Parenthetical_Is_Untouched()
+    {
+        // `(Task 20)` is an existing annotation, not an author tag — leave it.
+        var source = "class C\n{\n    // TODO(Task 20): later\n}\n";
+
+        var result = Rewrite(
+            new Dictionary<int, string?>
+            {
+                [3] = "azalea"
+            },
+            source);
+
+        Assert.Contains(
+            "// TODO(Task 20): later",
+            result);
+
+        Assert.DoesNotContain(
+            "(@",
+            result);
+    }
+
+    [Fact]
+    public void Marker_Without_Colon_Or_Paren_Is_Not_Tagged()
+    {
+        // "TODO" used as an ordinary word — no `:` or `(` follows, so it is
+        // not a task and must not be tagged.
+        var source = "class C\n{\n    // TODO author tagging is a feature\n}\n";
+
+        var result = Rewrite(
+            new Dictionary<int, string?>
+            {
+                [3] = "azalea"
+            },
+            source);
+
+        Assert.Contains(
+            "// TODO author tagging is a feature",
+            result);
+
+        Assert.DoesNotContain(
+            "(@",
+            result);
+    }
+
+    [Fact]
     public void Non_Marker_Comment_Is_Untouched()
     {
         // "todos" must not match as a marker (word-boundary rule).
