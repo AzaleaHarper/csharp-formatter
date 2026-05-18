@@ -781,6 +781,49 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void Skips_A_Method_On_A_Type_With_An_Unresolved_Base()
+    {
+        // The base type is from an assembly the file-set compilation does not
+        // reference, so it arrives unresolved. csf cannot see whether M overrides
+        // an external member — reordering it could desync an invisible family —
+        // so it must leave M untouched.
+        const string source = """
+            class C : Some.External.Unreferenced.Base
+            {
+                public override void M(int zebra, int apple) { }
+            }
+            """;
+
+        var output = RunSingle(
+            source);
+
+        Assert.Contains(
+            "M(int zebra, int apple)",
+            output);
+    }
+
+    [Fact]
+    public void Skips_A_Method_On_A_Type_With_An_Unresolved_Interface()
+    {
+        // The interface is from an unreferenced assembly, so it arrives
+        // unresolved. M might implement an external interface member; csf cannot
+        // see that family and must not reorder M.
+        const string source = """
+            class C : Some.External.IUnresolved
+            {
+                public void M(int zebra, int apple) { }
+            }
+            """;
+
+        var output = RunSingle(
+            source);
+
+        Assert.Contains(
+            "M(int zebra, int apple)",
+            output);
+    }
+
+    [Fact]
     public void Skips_A_Method_Overriding_An_External_Base()
     {
         // object.Equals lives in metadata — its family root is not in source.
