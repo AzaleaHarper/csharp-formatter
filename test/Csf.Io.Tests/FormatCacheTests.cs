@@ -74,6 +74,54 @@ public class FormatCacheTests
     }
 
     [Fact]
+    public void Clear_Deletes_The_Cache_Directory_Given_The_Repo_Root_Directory()
+    {
+        var repo = NewRepoDir();
+
+        try
+        {
+            var file = Path.Combine(
+                repo,
+                "a.cs");
+
+            File.WriteAllText(
+                file,
+                "class C { }");
+
+            new FormatCache()
+                .Store(
+                    file,
+                    "X",
+                    FormatCache.ComputeKey(
+                    "class C { }",
+                    useWorkspace: true));
+
+            Assert.True(
+                Directory.Exists(
+                    Path.Combine(
+                        repo,
+                        ".csf-cache")));
+
+            // Clear given the repo root *directory* (as `csf --clear-cache .`
+            // passes), not a file path.
+            FormatCache.Clear(
+                repo);
+
+            Assert.False(
+                Directory.Exists(
+                    Path.Combine(
+                        repo,
+                        ".csf-cache")));
+        }
+        finally
+        {
+            Directory.Delete(
+                repo,
+                recursive: true);
+        }
+    }
+
+    [Fact]
     public void ComputeKey_Differs_On_Input_Text()
     {
         Assert.NotEqual(
@@ -205,6 +253,66 @@ public class FormatCacheTests
             Assert.False(
                 Directory.Exists(
                     staleVersionDirectory));
+        }
+        finally
+        {
+            Directory.Delete(
+                repo,
+                recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Store_Supersedes_The_Previous_Entry_For_A_File()
+    {
+        var repo = NewRepoDir();
+
+        try
+        {
+            var file = Path.Combine(
+                repo,
+                "a.cs");
+
+            File.WriteAllText(
+                file,
+                "class C { }");
+
+            var formatCache = new FormatCache();
+
+            var keyOne = FormatCache.ComputeKey(
+                "version one",
+                useWorkspace: true);
+
+            var keyTwo = FormatCache.ComputeKey(
+                "version two",
+                useWorkspace: true);
+
+            formatCache
+                .Store(
+                    file,
+                    "OUTPUT ONE",
+                    keyOne);
+
+            formatCache
+                .Store(
+                    file,
+                    "OUTPUT TWO",
+                    keyTwo);
+
+            // The second Store superseded the first — the old key is a miss,
+            // and the file has exactly one cache entry, not two.
+            Assert.Null(
+                formatCache
+                    .TryGet(
+                        file,
+                        keyOne));
+
+            Assert.Equal(
+                "OUTPUT TWO",
+                formatCache
+                    .TryGet(
+                        file,
+                        keyTwo));
         }
         finally
         {

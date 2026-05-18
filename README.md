@@ -61,11 +61,11 @@ files being formatted. It is self-ignoring — `csf` writes a
 and you do not edit your own `.gitignore`. Files outside any git repository are
 formatted normally, uncached.
 
-The cache holds one entry per distinct file content ever formatted by the
-current `csf` build, so it grows with edit churn — it is **not** bounded by the
-number of files in the repository. Entries from older `csf` builds are dropped
-automatically. To reclaim space, run `csf --clear-cache .` or delete the
-`.csf-cache/` directory.
+The cache holds **one entry per file** — each file's entry is superseded in
+place every time the file is reformatted — so the cache is bounded by the
+number of files `csf` has formatted in the repository, not by edit churn.
+Entries from older `csf` builds are dropped automatically. To reclaim space,
+run `csf --clear-cache .` or delete the `.csf-cache/` directory.
 
 - `--no-cache` — disable the cache for one run.
 - `--clear-cache` — delete the `.csf-cache/` of each given path's repository and exit.
