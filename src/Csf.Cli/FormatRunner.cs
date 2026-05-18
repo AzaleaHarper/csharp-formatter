@@ -88,11 +88,11 @@ public sealed class FormatRunner
                 .GetRoot(
                     cancellationToken);
 
-            // TODO(@azalea) author tagging (spec § 4.12) — runs FIRST, on the freshly
-            // parsed tree, so each comment's line number still matches the file
-            // git blame indexed. Skipped when the input did not come straight
-            // from disk (presupplied line numbers may not match the blamed
-            // file) or when there is no marker to tag (the git-blame gate).
+            // Author-tag TODO-family markers (spec § 4.12) — this pass runs
+            // FIRST, on the freshly parsed tree, so each comment's line number
+            // still matches the file git blame indexed. Skipped when the input
+            // did not come straight from disk (presupplied line numbers may not
+            // match the blamed file) or when there is no marker (the blame gate).
             if (presuppliedSource is null
                 && TodoAuthorRewriter.ContainsMarker(inputText))
             {
