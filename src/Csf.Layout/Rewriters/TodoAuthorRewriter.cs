@@ -15,16 +15,33 @@ namespace Csf.Layout.Rewriters;
 /// Runs as the FIRST transform on the freshly parsed tree, so a comment's line
 /// number still matches the file on disk that <c>git blame</c> indexed. Case is
 /// left to <see cref="CanonicalTodoRewriter"/>, which runs later. A line with no
-/// committed author (a <c>null</c> map entry — an uncommitted line) is left
-/// untagged.
+/// resolved author (a <c>null</c> map entry) is left untagged.
+/// <para>
+/// A marker is only tagged when it is immediately followed by <c>:</c> or by a
+/// parenthetical <c>(…)</c> — so a comment that merely starts with the word
+/// (<c>// TODO author tagging</c>) is not mistaken for a task. All four comment
+/// kinds are handled (<c>//</c>, <c>///</c>, <c>/* */</c>, <c>/** */</c>); the
+/// marker is located per physical line so a multi-line block comment tags the
+/// right line.
+/// </para>
 /// </remarks>
 public sealed class TodoAuthorRewriter
     : CSharpSyntaxRewriter
 {
-    // Optional `tag` group detects an already-present `(...)` so a second run is
-    // a no-op. The `\b` after the marker keeps "todos"/"hacky" from matching.
-    private static readonly Regex MarkerRegex = new(
-        @"^(?<slashes>//+\s*)(?<marker>todo|fixme|hack|xxx)\b(?<tag>\([^)]*\))?(?<rest>.*)$",
+    private static readonly SyntaxKind[] CommentKinds =
+    [
+        SyntaxKind.MultiLineCommentTrivia,
+        SyntaxKind.MultiLineDocumentationCommentTrivia,
+        SyntaxKind.SingleLineCommentTrivia,
+        SyntaxKind.SingleLineDocumentationCommentTrivia,
+    ];
+
+    // Per physical comment line: an optional comment-syntax prefix (`//`, `///`,
+    // ` * `, `/* `), the marker, an optional already-present `(…)`, then the
+    // rest. The marker counts as a real task only when an `(…)` follows it or
+    // the rest begins with `:` — see TryTagLine.
+    private static readonly Regex MarkerLineRegex = new(
+        @"^(?<prefix>[/*\s]*)(?<marker>todo|fixme|hack|xxx)(?<existing>\([^)]*\))?(?<rest>.*)$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex WordMarkerRegex = new(
@@ -49,51 +66,120 @@ public sealed class TodoAuthorRewriter
             .IsMatch(
                 source);
 
+    /// <summary>
+    /// Returns the tagged form of <paramref name="line"/>, or null when the line
+    /// carries no untagged real marker or no handle is known for
+    /// <paramref name="fileLine"/>.
+    /// </summary>
+    private string? TryTagLine(
+        int fileLine,
+        string line)
+    {
+        var match
+            = MarkerLineRegex
+                .Match(
+                    line);
+
+        if (!match
+            .Success)
+        {
+            return null;
+        }
+
+        // A marker already carrying a parenthetical — an author tag or any
+        // other annotation such as `(Task 20)` — is left untouched (spec D6).
+        if (match.Groups["existing"].Success)
+        {
+            return null;
+        }
+
+        var rest
+            = match
+                .Groups["rest"]
+                .Value;
+
+        // A real task is a marker immediately followed by `:`; a marker that is
+        // just a word in prose (`// TODO author tagging`) is not tagged.
+        if (!rest
+            .StartsWith(
+                ':'))
+        {
+            return null;
+        }
+
+        if (!_lineToHandle.TryGetValue(fileLine, out var handle)
+            || handle is null)
+        {
+            return null;
+        }
+
+        return $"{match
+            .Groups["prefix"]
+            .Value}"
+            + $"{match
+                .Groups["marker"]
+                .Value}(@{handle})"
+            + rest;
+    }
+
     public override SyntaxTrivia VisitTrivia(
         SyntaxTrivia trivia)
     {
-        if (!trivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia))
+        if (!CommentKinds
+            .Contains(
+                trivia
+                .Kind()))
         {
             return trivia;
         }
 
-        var original
+        var triviaStartLine
             = trivia
-                .ToFullString();
+                .GetLocation()
+                .GetLineSpan()
+                .StartLinePosition
+                .Line;
 
-        var match
-            = MarkerRegex
-                .Match(
-                    original);
+        var lines
+            = trivia
+                .ToFullString()
+                .Split(
+                    '\n');
 
-        if (!match.Success
-            || match.Groups["tag"].Success)
+        var changed = false;
+
+        for (
+            var index = 0;
+            index < lines.Length;
+            index++)
+        {
+            // 1-based file line; git blame is 1-based.
+            var tagged = TryTagLine(
+                triviaStartLine + index + 1,
+                lines[index]);
+
+            if (tagged is null)
+            {
+                continue;
+            }
+
+            lines[index] = tagged;
+
+            changed = true;
+        }
+
+        if (!changed)
         {
             return trivia;
         }
 
-        var line = trivia.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-
-        if (!_lineToHandle.TryGetValue(line, out var handle)
-            || handle is null)
-        {
-            return trivia;
-        }
-
-        var tagged
-            = $"{match
-                .Groups["slashes"]
-                .Value}"
-                + $"{match
-                    .Groups["marker"]
-                    .Value}(@{handle})"
-                + $"{match
-                    .Groups["rest"]
-                    .Value}";
-
-        return SyntaxFactory.Comment(
-            tagged);
+        // Re-parse so the reconstructed trivia keeps its original kind (a `///`
+        // doc comment stays a doc comment).
+        return SyntaxFactory
+            .ParseLeadingTrivia(
+                string.Join(
+                '\n',
+                lines))
+            .First();
     }
 }

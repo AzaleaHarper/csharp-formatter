@@ -8,7 +8,8 @@ namespace Csf.Io.Tests;
 
 /// <summary>
 /// Tests for <see cref="GitBlameProvider"/> — resolves each line of a file to the
-/// e-mail local-part of the author who last committed it. Design doc
+/// e-mail local-part of the author who last committed it; an uncommitted line is
+/// resolved to the current <c>git config user.email</c> handle. Design doc
 /// <c>docs/todo-author-tagging.md</c>.
 /// </summary>
 public class GitBlameProviderTests
@@ -33,8 +34,11 @@ public class GitBlameProviderTests
                 "add",
                 "a.cs");
 
-            CommitAll(
-                repo);
+            Git(
+                repo,
+                "commit",
+                "-m",
+                "init");
 
             var map = GitBlameProvider.Blame(
                 file);
@@ -65,6 +69,20 @@ public class GitBlameProviderTests
         Git(
             dir,
             "init");
+
+        // Repo-level identity so both commits and the uncommitted-line
+        // current-user lookup resolve deterministically.
+        Git(
+            dir,
+            "config",
+            "user.email",
+            "jane.doe@example.com");
+
+        Git(
+            dir,
+            "config",
+            "user.name",
+            "Jane Doe");
 
         return dir;
     }
@@ -99,10 +117,6 @@ public class GitBlameProviderTests
                 .ExitCode);
     }
 
-    private static void CommitAll(
-        string repo)
-        => Git(repo, "-c", "user.name=Test", "-c", "user.email=jane.doe@example.com", "commit", "-m", "init");
-
     private static void DeleteRepo(
         string dir)
     {
@@ -120,7 +134,7 @@ public class GitBlameProviderTests
     }
 
     [Fact]
-    public void Blame_Maps_Uncommitted_Line_To_Null_Handle()
+    public void Blame_Maps_Uncommitted_Line_To_Current_User()
     {
         var repo = NewTempRepo();
 
@@ -139,8 +153,11 @@ public class GitBlameProviderTests
                 "add",
                 "a.cs");
 
-            CommitAll(
-                repo);
+            Git(
+                repo,
+                "commit",
+                "-m",
+                "init");
 
             // Append a line that is not committed.
             File.WriteAllText(
@@ -153,7 +170,9 @@ public class GitBlameProviderTests
             Assert.NotNull(
                 map);
 
-            Assert.Null(
+            // The uncommitted line maps to the current git user, not null.
+            Assert.Equal(
+                "jane.doe",
                 map![4]);
 
             Assert.Equal(
