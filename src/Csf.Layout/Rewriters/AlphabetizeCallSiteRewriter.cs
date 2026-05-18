@@ -44,8 +44,10 @@ public sealed class AlphabetizeCallSiteRewriter
         Func<T, string?> keyOf)
         where T : SyntaxNode
     {
-        T[] nodes = [
-            ..elements];
+        T[] nodes =
+        [
+            ..elements
+        ];
 
         var namedSlots = new List<int>();
 
