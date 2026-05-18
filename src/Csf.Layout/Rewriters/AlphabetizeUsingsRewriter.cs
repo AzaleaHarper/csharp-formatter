@@ -65,12 +65,25 @@ public sealed class AlphabetizeUsingsRewriter
                 StringComparer.Ordinal);
     }
 
-    // Aliases sort by the alias identifier; every other directive by its namespace/type.
+    // Aliases sort by the alias identifier; every other directive by its
+    // namespace/type. A directive's name can be wrapped across lines in the
+    // source, so its node text carries the wrap trivia — a newline (which sorts
+    // before every letter) plus indentation. All whitespace is stripped so the
+    // key is the name alone; otherwise a wrapped using sorts to the front, and
+    // once the formatter un-wraps it the next pass sorts differently (the sort
+    // would not be idempotent).
     private static string SortKeyOf(
         UsingDirectiveSyntax usingDirective)
-        => usingDirective
-            .Alias?.Name.ToString()
-            ?? usingDirective.Name?.ToString() ?? string.Empty;
+    {
+        var name
+            = usingDirective
+                .Alias?.Name.ToString()
+                ?? usingDirective.Name?.ToString() ?? string.Empty;
+
+        return string.Concat(
+            name
+                .Where(character => !char.IsWhiteSpace(character)));
+    }
 
     private static SyntaxList<UsingDirectiveSyntax> SortUsings(
         SyntaxList<UsingDirectiveSyntax> usings)
