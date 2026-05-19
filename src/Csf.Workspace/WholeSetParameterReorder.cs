@@ -72,7 +72,7 @@ public static class WholeSetParameterReorder
         // the compilation and return it untouched.
         var usableTrees
             = trees
-                .Where(tree => !HasParseError(tree))
+                .Where(tree => !SyntaxTreeErrors.HasError(tree))
                 .ToImmutableArray();
 
         if (usableTrees.Length == 0)
@@ -144,19 +144,13 @@ public static class WholeSetParameterReorder
             wholeSetReorderPlan);
     }
 
-    private static bool HasParseError(
-        SyntaxTree tree)
-        => tree
-            .GetDiagnostics()
-            .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
-
     private static FileText RewriteFile(
         FileText original,
         SyntaxTree tree,
         CSharpCompilation compilation,
         IReadOnlyDictionary<ISymbol, int[]> plan)
     {
-        if (HasParseError(tree))
+        if (SyntaxTreeErrors.HasError(tree))
         {
             return original;
         }

@@ -67,7 +67,7 @@ public static class WholeSetMemberReorder
         // from the compilation so the family resolution is not skewed by it.
         SyntaxTree[] usableTrees
             = trees
-                .Where(tree => !HasParseError(tree))
+                .Where(tree => !SyntaxTreeErrors.HasError(tree))
                 .ToArray();
 
         if (usableTrees.Length == 0)
@@ -94,18 +94,12 @@ public static class WholeSetMemberReorder
         return rewritten;
     }
 
-    private static bool HasParseError(
-        SyntaxTree tree)
-        => tree
-            .GetDiagnostics()
-            .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
-
     private static FileText RewriteFile(
         FileText original,
         SyntaxTree tree,
         CSharpCompilation compilation)
     {
-        if (HasParseError(tree))
+        if (SyntaxTreeErrors.HasError(tree))
         {
             return original;
         }
