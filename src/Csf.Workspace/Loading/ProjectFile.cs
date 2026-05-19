@@ -1,7 +1,13 @@
 ﻿using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Csf.Workspace.Loading;
+
+/// <summary>A <c>DefineConstants</c> set that applies only under one target framework.</summary>
+public sealed record ConditionalDefineConstants(
+    IReadOnlyList<string> Constants,
+    TargetFramework TargetFramework);
 
 /// <summary>
 /// A parsed SDK-style <c>.csproj</c>: its target framework(s), <c>DefineConstants</c>,
@@ -9,8 +15,9 @@ namespace Csf.Workspace.Loading;
 /// shallow parse — no MSBuild evaluation, no imported props, no conditions. It reads
 /// element values directly via <see cref="XDocument"/>.
 /// </summary>
-public sealed record ProjectFile(
+public sealed partial record ProjectFile(
     IReadOnlyList<string> CompileFiles,
+    IReadOnlyList<ConditionalDefineConstants> ConditionalDefineConstants,
     IReadOnlyList<string> DefineConstants,
     string ProjectFilePath,
     IReadOnlyList<string> ProjectReferencePaths,
@@ -21,6 +28,24 @@ public sealed record ProjectFile(
     // long-lived daemon/watch mode (which would need per-file invalidation).
     private static readonly ConcurrentDictionary<string, ProjectFile> ParseCache = new(
         StringComparer.Ordinal);
+
+    /// <summary>
+    /// The preprocessor constants in effect for <paramref name="targetFramework"/>:
+    /// the unconditional <see cref="DefineConstants"/> plus every
+    /// <see cref="ConditionalDefineConstants"/> group whose condition matches.
+    /// </summary>
+    public IReadOnlyList<string> DefineConstantsFor(
+        TargetFramework targetFramework)
+        => DefineConstants
+            .Concat(
+                ConditionalDefineConstants
+                .Where(group => group.TargetFramework == targetFramework)
+                .SelectMany(
+                    group =>
+                    group
+                        .Constants))
+            .Distinct()
+            .ToList();
 
     public static ProjectFile Parse(
         string projectPath)
@@ -47,6 +72,8 @@ public sealed record ProjectFile(
             CompileFiles: CompileItems(
                 projectDirectory,
                 xDocument),
+            ConditionalDefineConstants: ConditionalDefineConstantValues(
+                xDocument),
             DefineConstants: DefineConstantValues(
                 xDocument),
             ProjectFilePath: fullProjectPath,
@@ -57,17 +84,38 @@ public sealed record ProjectFile(
                 xDocument));
     }
 
-    private static List<string> DefineConstantValues(
+    // One ConditionalDefineConstants per DefineConstants element whose enclosing
+    // PropertyGroup (or own element) carries a `'$(TargetFramework)' == 'xxx'`
+    // condition.
+    private static List<ConditionalDefineConstants> ConditionalDefineConstantValues(
         XDocument xDocument)
     {
-        // Order follows XML declaration order; preprocessor symbols are not sorted.
-        return ElementsNamed(
-            "DefineConstants",
-            xDocument)
-            .SelectMany(element => SplitList(element.Value))
-            .Where(constant => !constant.StartsWith('$'))
-            .Distinct()
-            .ToList();
+        var groups = new List<ConditionalDefineConstants>();
+
+        foreach (var element in ElementsNamed("DefineConstants", xDocument))
+        {
+            var conditionTargetFramework = ConditionTargetFramework(
+                element);
+
+            if (conditionTargetFramework is null)
+            {
+                continue;
+            }
+
+            groups
+                .Add(
+                    new ConditionalDefineConstants(
+                    SplitList(
+                        element
+                            .Value)
+                        .Where(constant => !constant.StartsWith('$'))
+                        .Distinct()
+                        .ToList(),
+                    new TargetFramework(
+                        conditionTargetFramework)));
+        }
+
+        return groups;
     }
 
     private static IEnumerable<XElement> ElementsNamed(
@@ -78,6 +126,20 @@ public sealed record ProjectFile(
             .Descendants()
             .Where(element => element.Name.LocalName == localName);
     }
+
+    // The DefineConstants of every PropertyGroup that has no Condition, or whose
+    // Condition is not a TFM equality. `$(...)`-valued tokens (e.g. the inherited
+    // `$(DefineConstants)`) are MSBuild references, not literal symbols — dropped.
+    private static List<string> DefineConstantValues(
+        XDocument xDocument)
+        => ElementsNamed(
+            "DefineConstants",
+            xDocument)
+            .Where(element => ConditionTargetFramework(element)is null)
+            .SelectMany(element => SplitList(element.Value))
+            .Where(constant => !constant.StartsWith('$'))
+            .Distinct()
+            .ToList();
 
     private static List<TargetFramework> TargetFrameworkValues(
         XDocument xDocument)
@@ -197,6 +259,45 @@ public sealed record ProjectFile(
             .ToHashSet(
                 StringComparer.Ordinal);
     }
+
+    // The TFM named by a `'$(TargetFramework)' == 'net9.0'` condition on the element
+    // or its parent PropertyGroup, else null. Tolerates single/double quotes and
+    // surrounding whitespace; only `==` equality is understood (no negation, no `Or`).
+    private static string? ConditionTargetFramework(
+        XElement defineConstantsElement)
+    {
+        foreach (var candidate in new[]
+{
+    defineConstantsElement,
+    defineConstantsElement.Parent,
+})
+        {
+            var condition = candidate?.Attribute("Condition")?.Value;
+
+            if (condition is null)
+            {
+                continue;
+            }
+
+            var match
+                = TargetFrameworkConditionRegex()
+                    .Match(
+                        condition);
+
+            if (match.Success)
+            {
+                return match
+                    .Groups[1]
+                    .Value;
+            }
+        }
+
+        return null;
+    }
+
+    [GeneratedRegex(
+        @"'?\$\(TargetFramework\)'?\s*==\s*'([^']+)'")]
+    private static partial Regex TargetFrameworkConditionRegex();
 
     private static bool IsInBuildDirectory(
         string path,

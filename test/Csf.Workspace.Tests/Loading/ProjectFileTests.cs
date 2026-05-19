@@ -7,6 +7,60 @@ namespace Csf.Workspace.Tests.Loading;
 public sealed class ProjectFileTests
 {
     [Fact]
+    public void DefineConstantsFor_Excludes_Constants_From_A_Non_Matching_Tfm_Condition()
+    {
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFrameworks>net8.0;net9.0</TargetFrameworks>
+                    <DefineConstants>ALWAYS</DefineConstants>
+                  </PropertyGroup>
+                  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0'">
+                    <DefineConstants>$(DefineConstants);LEGACY</DefineConstants>
+                  </PropertyGroup>
+                </Project>
+                """);
+
+            var projectFile = ProjectFile.Parse(
+                projectPath);
+
+            Assert.Equal(
+                [
+                    "ALWAYS",
+                    "LEGACY"],
+                projectFile
+                    .DefineConstantsFor(
+                        new TargetFramework(
+                        "net8.0")));
+
+            Assert.Equal(
+                [
+                    "ALWAYS"],
+                projectFile
+                    .DefineConstantsFor(
+                        new TargetFramework(
+                        "net9.0")));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
     public void Parse_Reads_Multiple_TargetFrameworks_And_ProjectReferences()
     {
         var directoryInfo = Directory.CreateTempSubdirectory();

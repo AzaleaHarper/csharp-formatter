@@ -293,7 +293,8 @@ public static class ProjectLoader
                 .WithPreprocessorSymbols(
                     PreprocessorSymbols.For(
                     projectFile
-                        .DefineConstants,
+                        .DefineConstantsFor(
+                            targetFramework),
                     targetFramework));
 
         return projectFile
