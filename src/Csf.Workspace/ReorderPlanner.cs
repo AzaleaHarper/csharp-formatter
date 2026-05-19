@@ -70,7 +70,7 @@ internal sealed class ReorderPlanner
         CSharpCompilation compilation)
         => _compilation = compilation;
 
-    public IReadOnlyDictionary<ISymbol, int[]> BuildPlan()
+    public ReorderPlan BuildPlan()
     {
         foreach (SyntaxTree tree in _compilation.SyntaxTrees)
         {
@@ -78,9 +78,15 @@ internal sealed class ReorderPlanner
                 tree);
         }
 
+        var consideredFamilyKeys = ConsideredFamilyKeys();
+
         if (_candidates.Count == 0)
         {
-            return _candidates;
+            return new ReorderPlan(
+                consideredFamilyKeys,
+                FamilyKeyOf: new Dictionary<ISymbol, string>(
+                    SymbolEqualityComparer.Default),
+                Permutations: _candidates);
         }
 
         foreach (SyntaxTree tree in _compilation.SyntaxTrees)
@@ -108,7 +114,10 @@ internal sealed class ReorderPlanner
                     member);
         }
 
-        return _candidates;
+        return new ReorderPlan(
+            consideredFamilyKeys,
+            FamilyKeyOf: SurvivorFamilyKeys(),
+            Permutations: _candidates);
     }
 
     // --- Phase 1: candidate collection -------------------------------------------------
@@ -324,6 +333,24 @@ internal sealed class ReorderPlanner
 
         // The indexer family's root is the root accessor's owning indexer.
         _familyRootOf[indexerSymbol.OriginalDefinition] = (accessorRoot.AssociatedSymbol as IPropertySymbol)?.OriginalDefinition ?? indexerSymbol.OriginalDefinition;
+    }
+
+    // Every considered family's key — including families the gate later blocks.
+    // `_familyRootOf` is never pruned, so it still names every candidate's root.
+    private HashSet<string> ConsideredFamilyKeys()
+    {
+        var keys = new HashSet<string>(
+            StringComparer.Ordinal);
+
+        foreach (ISymbol familyRoot in _familyRootOf.Values)
+        {
+            keys
+                .Add(
+                    FamilyKey.Of(
+                    familyRoot));
+        }
+
+        return keys;
     }
 
     // --- Phase 2: safety gate ----------------------------------------------------------
@@ -546,6 +573,22 @@ internal sealed class ReorderPlanner
         }
 
         return false;
+    }
+
+    // Each surviving member mapped to its family key (computed after the gate has
+    // pruned `_candidates` to survivors only).
+    private Dictionary<ISymbol, string> SurvivorFamilyKeys()
+    {
+        var familyKeys = new Dictionary<ISymbol, string>(
+            SymbolEqualityComparer.Default);
+
+        foreach (ISymbol member in _candidates.Keys)
+        {
+            familyKeys[member] = FamilyKey.Of(
+                _familyRootOf[member]);
+        }
+
+        return familyKeys;
     }
 
     // The trailing simple identifier of an attribute's name, with the optional
