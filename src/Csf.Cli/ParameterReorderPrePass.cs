@@ -40,8 +40,8 @@ internal static class ParameterReorderPrePass
                 .ToList();
 
         var (
-            paramRewrites,
-            reorderDisabledReason)
+            reorderDisabledReason,
+            paramRewrites)
             = ParameterReorder(
                 scope);
 
@@ -127,7 +127,7 @@ internal static class ParameterReorderPrePass
     // Loads the workspace and runs the parameter reorder over the whole universe.
     // Returns the per-file rewrites (path -> text, changed files only) plus the
     // reason the reorder was skipped, if it was.
-    private static (IReadOnlyDictionary<string, string> Rewrites, string? DisabledReason) ParameterReorder(
+    private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites) ParameterReorder(
         IReadOnlyList<string> scope)
     {
         var loadResult = ProjectLoader.Load(
@@ -137,25 +137,25 @@ internal static class ParameterReorderPrePass
             .ReorderEnabled)
         {
             return (
-                EmptyRewrites,
                 loadResult
-                    .DisabledReason);
+                    .DisabledReason,
+                EmptyRewrites);
         }
 
         try
         {
             return (
+                null,
                 WholeSetParameterReorder.Run(
                     loadResult
-                        .Model!),
-                null);
+                        .Model!));
         }
         catch (ReorderConflictException reorderConflictException)
         {
             return (
-                EmptyRewrites,
                 reorderConflictException
-                    .Message);
+                    .Message,
+                EmptyRewrites);
         }
     }
 
