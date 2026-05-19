@@ -52,7 +52,7 @@ public static class FrameworkReferences
             version
                 .Major,
             targetFramework
-                .Moniker,
+                .BaseMoniker,
             refPackRoot);
 
         if (refDirectory is null)
