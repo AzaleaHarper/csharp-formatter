@@ -10,12 +10,12 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void ExternalProjectReferenceAssembly_Finds_The_Build_Output_Dll_For_A_Tfm()
     {
-        var directory = Directory.CreateTempSubdirectory();
+        var directoryInfo = Directory.CreateTempSubdirectory();
 
         try
         {
             var projectPath = Path.Combine(
-                directory
+                directoryInfo
                     .FullName,
                 "Lib.csproj");
 
@@ -26,7 +26,7 @@ public sealed class ProjectLoaderTests
             // A typical SDK build output layout: bin/<Config>/<TFM>/<AssemblyName>.dll.
             var outputDir = Directory.CreateDirectory(
                 Path.Combine(
-                    directory
+                    directoryInfo
                         .FullName,
                     "bin",
                     "Debug",
@@ -53,7 +53,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directory
+            directoryInfo
                 .Delete(
                     recursive: true);
         }
