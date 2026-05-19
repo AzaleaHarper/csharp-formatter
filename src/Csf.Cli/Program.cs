@@ -4,7 +4,10 @@ internal static class Program
 {
     private const string Version = "0.0.1";
 
-    private static readonly IReadOnlyDictionary<string, string> EmptyReorderedSources = new Dictionary<string, string>();
+    private static readonly ParameterReorderPrePass.PrePassResult EmptyPrePassResult = new(
+        InScope: new Dictionary<string, string>(),
+        OutOfScope: new Dictionary<string, string>(),
+        ReorderDisabledReason: null);
 
     public static async Task<int> Main(
         string[] args)
@@ -99,16 +102,30 @@ internal static class Program
 
         var erroredCount = 0;
 
-        // Whole-set parameter-reorder pre-pass (workspace mode only): runs ONCE over
-        // every target file before the per-file pipeline so a reordered method's call
-        // sites in other files are rewritten in the same run. Its rewritten text is
-        // handed to FormatRunner per file; --check never writes it to disk.
-        IReadOnlyDictionary<string, string> reorderedSources
+        // Whole-set pre-pass (workspace mode only): loads the enclosing solution,
+        // reorders parameters/members across the whole file set, and returns the
+        // rewritten text split into in-scope files (fed to FormatRunner below) and
+        // out-of-scope caller files (written/reported here).
+        var prePassResult
             = commandLineOptions
                 .UseWorkspace
                 ? await ParameterReorderPrePass.RunAsync(
                     files)
-                : EmptyReorderedSources;
+                : EmptyPrePassResult;
+
+        if (prePassResult
+                .ReorderDisabledReason is not null)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"reorder skipped: {prePassResult
+                    .ReorderDisabledReason}");
+        }
+
+        var reorderedSources
+            = prePassResult
+                .InScope;
 
         await Parallel.ForEachAsync(
             files,
@@ -178,12 +195,62 @@ internal static class Program
             return 2;
         }
 
-        if (CheckModeFoundChanges(changedCount, commandLineOptions.CheckOnly))
+        var outOfScopeCount = await ApplyOutOfScopeRewritesAsync(
+            commandLineOptions
+                .CheckOnly,
+            prePassResult
+                .OutOfScope);
+
+        if (CheckModeFoundChanges(changedCount + outOfScopeCount, commandLineOptions.CheckOnly))
         {
             return 1;
         }
 
         return 0;
+    }
+
+    private static async Task ApplyOutOfScopeRewriteAsync(
+        bool checkOnly,
+        string path,
+        string text)
+    {
+        if (checkOnly)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"would rewrite caller: {path}");
+
+            return;
+        }
+
+        await Csf
+            .Io
+            .SourceFileWriter
+            .WriteAsync(
+                path,
+                text);
+
+        Console.WriteLine(
+            $"rewrote caller: {path}");
+    }
+
+    // Writes (or, under --check, reports) the out-of-scope caller files the reorder
+    // had to rewrite. Returns the count, which feeds the --check exit code.
+    private static async Task<int> ApplyOutOfScopeRewritesAsync(
+        bool checkOnly,
+        IReadOnlyDictionary<string, string> outOfScope)
+    {
+        foreach (var(path, text) in outOfScope)
+        {
+            await ApplyOutOfScopeRewriteAsync(
+                checkOnly,
+                path,
+                text);
+        }
+
+        return outOfScope
+            .Count;
     }
 
     // 1c: extracted exit-code condition per rule 2.
