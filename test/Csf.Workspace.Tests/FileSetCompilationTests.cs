@@ -1,4 +1,7 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System;
+using System.IO;
+using System.Linq;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -18,6 +21,39 @@ public sealed class FileSetCompilationTests
 
         Assert.NotNull(
             semanticModel);
+    }
+
+    [Fact]
+    public void Create_Reuses_The_Process_Wide_MetadataReference_Cache()
+    {
+        // A trusted-platform-assembly path resolved through the cache must be the SAME
+        // MetadataReference instance the compilation carries — proof FileSetCompilation
+        // no longer decodes BCL assemblies on a path of its own.
+        var trustedPlatformAssemblies = (string)AppContext.GetData(
+            "TRUSTED_PLATFORM_ASSEMBLIES")!;
+
+        var firstDll
+            = trustedPlatformAssemblies
+                .Split(
+                    Path.PathSeparator,
+                    StringSplitOptions.RemoveEmptyEntries)
+                .First(
+                    File.Exists);
+
+        var metadataReference
+            = Csf
+                .Workspace
+                .Loading
+                .MetadataReferenceCache
+                .Get(
+                    firstDll);
+
+        var cSharpCompilation = FileSetCompilation.CreateEmpty();
+
+        Assert.Contains(
+            metadataReference,
+            cSharpCompilation
+                .References);
     }
 
     [Fact]
@@ -57,7 +93,7 @@ public sealed class FileSetCompilationTests
 
         // The first model — captured before the swap — still binds its own tree's
         // class via its own compilation snapshot.
-        var alphaDecl
+        var classDeclarationSyntax
             = firstTree
                 .GetRoot()
                 .DescendantNodes()
@@ -68,7 +104,7 @@ public sealed class FileSetCompilationTests
             "Alpha",
             firstModel
                 .GetDeclaredSymbol(
-                    alphaDecl)!
+                    classDeclarationSyntax)!
                 .Name);
     }
 
@@ -81,7 +117,7 @@ public sealed class FileSetCompilationTests
         var semanticModel = SemanticModelProvider.ForSingleTree(
             syntaxTree);
 
-        var fieldType
+        var typeSyntax
             = syntaxTree
                 .GetRoot()
                 .DescendantNodes()
@@ -93,7 +129,7 @@ public sealed class FileSetCompilationTests
         var typeInfo
             = semanticModel
                 .GetTypeInfo(
-                    fieldType);
+                    typeSyntax);
 
         // Resolving the BCL `string` to System.String proves the platform
         // references are decoded and wired into the shared compilation.
@@ -116,24 +152,24 @@ public sealed class FileSetCompilationTests
         var semanticModel = SemanticModelProvider.ForSingleTree(
             syntaxTree);
 
-        var classDecl
+        var classDeclarationSyntax
             = syntaxTree
                 .GetRoot()
                 .DescendantNodes()
                 .OfType<ClassDeclarationSyntax>()
                 .Single();
 
-        var symbol
+        var iNamedTypeSymbol
             = semanticModel
                 .GetDeclaredSymbol(
-                    classDecl);
+                    classDeclarationSyntax);
 
         Assert.NotNull(
-            symbol);
+            iNamedTypeSymbol);
 
         Assert.Equal(
             "Widget",
-            symbol!
+            iNamedTypeSymbol!
                 .Name);
     }
 
@@ -158,19 +194,19 @@ public sealed class FileSetCompilationTests
             syntaxTree);
 
         // The local `x` resolves to System.Int32 — proof the BCL reference is wired.
-        var localDecl
+        var variableDeclaratorSyntax
             = syntaxTree
                 .GetRoot()
                 .DescendantNodes()
                 .OfType<VariableDeclaratorSyntax>()
                 .Single();
 
-        var symbol
+        var iSymbol
             = semanticModel
                 .GetDeclaredSymbol(
-                    localDecl);
+                    variableDeclaratorSyntax);
 
         Assert.NotNull(
-            symbol);
+            iSymbol);
     }
 }

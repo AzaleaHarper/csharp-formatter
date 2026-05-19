@@ -82,7 +82,9 @@ public static class FileSetCompilation
 
         references
             .Add(
-                MetadataReference.CreateFromFile(
-                path));
+                Loading
+                .MetadataReferenceCache
+                .Get(
+                    path));
     }
 }
