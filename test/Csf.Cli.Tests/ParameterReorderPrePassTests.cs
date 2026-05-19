@@ -29,6 +29,10 @@ public sealed class ParameterReorderPrePassTests
                 [
                     loosePath]);
 
+            Assert.Empty(
+                result
+                    .InScope);
+
             Assert.NotNull(
                 result
                     .ReorderDisabledReason);
