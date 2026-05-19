@@ -32,7 +32,7 @@ public sealed record AssetsFile(
             = jsonDocument
                 .RootElement;
 
-        var packageFolder = FirstPackageFolder(
+        var packageFolders = PackageFolders(
             jsonElement);
 
         var libraryPaths = LibraryPaths(
@@ -40,31 +40,38 @@ public sealed record AssetsFile(
 
         var references = CollectReferences(
             libraryPaths,
-            packageFolder,
+            packageFolders,
             jsonElement);
 
         return new AssetsFile(
             references);
     }
 
-    private static string FirstPackageFolder(
+    // Every packageFolders entry, in declaration order. A package can be restored
+    // into any of them (the global cache, an offline fallback feed); the first
+    // folder under which the DLL actually exists wins (see ResolveAbsolutePath).
+    private static List<string> PackageFolders(
         JsonElement root)
     {
+        var folders = new List<string>();
+
         if (!root
             .TryGetProperty(
                 "packageFolders",
                 out var packageFolders))
         {
-            return string.Empty;
+            return folders;
         }
 
         foreach (var folder in packageFolders.EnumerateObject())
         {
-            return folder
-                .Name;
+            folders
+                .Add(
+                    folder
+                    .Name);
         }
 
-        return string.Empty;
+        return folders;
     }
 
     private static Dictionary<string, string> LibraryPaths(
@@ -100,7 +107,7 @@ public sealed record AssetsFile(
 
     private static List<AssetsReference> CollectReferences(
         Dictionary<string, string> libraryPaths,
-        string packageFolder,
+        IReadOnlyList<string> packageFolders,
         JsonElement root)
     {
         var references = new List<AssetsReference>();
@@ -121,7 +128,7 @@ public sealed record AssetsFile(
 
             CollectTargetReferences(
                 libraryPaths,
-                packageFolder,
+                packageFolders,
                 references,
                 targetProperty
                     .Value,
@@ -133,7 +140,7 @@ public sealed record AssetsFile(
 
     private static void CollectTargetReferences(
         Dictionary<string, string> libraryPaths,
-        string packageFolder,
+        IReadOnlyList<string> packageFolders,
         List<AssetsReference> references,
         JsonElement targetElement,
         TargetFramework targetFramework)
@@ -168,7 +175,7 @@ public sealed record AssetsFile(
             CollectCompileReferences(
                 compile,
                 libraryPath,
-                packageFolder,
+                packageFolders,
                 references,
                 targetFramework);
         }
@@ -181,7 +188,7 @@ public sealed record AssetsFile(
     private static void CollectCompileReferences(
         JsonElement compile,
         string libraryPath,
-        string packageFolder,
+        IReadOnlyList<string> packageFolders,
         List<AssetsReference> references,
         TargetFramework targetFramework)
     {
@@ -201,7 +208,7 @@ public sealed record AssetsFile(
                 compileProperty
                     .Name,
                 libraryPath,
-                packageFolder);
+                packageFolders);
 
             references
                 .Add(
@@ -220,10 +227,13 @@ public sealed record AssetsFile(
                 .StringComparison
                 .Ordinal);
 
+    // Resolves the compile-DLL path against each package folder; the first folder
+    // under which the file exists wins. When none contains it, the first folder's
+    // candidate is returned so ProjectLoader's File.Exists filter drops it cleanly.
     private static string ResolveAbsolutePath(
         string compileKey,
         string libraryPath,
-        string packageFolder)
+        IReadOnlyList<string> packageFolders)
     {
         var normalizedLibraryPath
             = libraryPath
@@ -237,10 +247,24 @@ public sealed record AssetsFile(
                     '/',
                     Path.DirectorySeparatorChar);
 
-        return Path.GetFullPath(
-            Path.Combine(
-                packageFolder,
-                normalizedLibraryPath,
-                normalizedCompileKey));
+        string? firstCandidate = null;
+
+        foreach (string packageFolder in packageFolders)
+        {
+            var candidate = Path.GetFullPath(
+                Path.Combine(
+                    packageFolder,
+                    normalizedLibraryPath,
+                    normalizedCompileKey));
+
+            firstCandidate ??= candidate;
+
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return firstCandidate ?? string.Empty;
     }
 }
