@@ -97,7 +97,7 @@ internal static class ReorderEditExtractor
                 .SyntaxTrees
                 .First(tree => string.Equals(tree.FilePath, filePath, StringComparison.Ordinal));
 
-        if (HasParseError(syntaxTree))
+        if (SyntaxTreeErrors.HasError(syntaxTree))
         {
             // A parse-broken file cannot be rewritten soundly; the per-file
             // pipeline reports its parse error.
@@ -181,10 +181,4 @@ internal static class ReorderEditExtractor
 
         return sorted;
     }
-
-    private static bool HasParseError(
-        SyntaxTree syntaxTree)
-        => syntaxTree
-            .GetDiagnostics()
-            .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 }
