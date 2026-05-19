@@ -12,6 +12,26 @@ namespace Csf.Workspace.Loading;
 public readonly partial record struct TargetFramework(
     string Moniker)
 {
+    /// <summary>
+    /// The moniker with any RID/platform suffix removed: <c>net9.0-windows</c> →
+    /// <c>net9.0</c>. A moniker with no suffix is returned unchanged.
+    /// </summary>
+    public string BaseMoniker
+    {
+        get
+        {
+            var dashIndex
+                = Moniker
+                    .IndexOf(
+                        '-',
+                        StringComparison.Ordinal);
+
+            return dashIndex < 0
+                ? Moniker
+                : Moniker[..dashIndex];
+        }
+    }
+
     /// <summary>The major/minor version for a <c>net{N}.{M}</c> moniker, else <c>null</c>.</summary>
     public Version? NetVersion
     {
@@ -20,7 +40,7 @@ public readonly partial record struct TargetFramework(
             var match
                 = NetMonikerRegex()
                     .Match(
-                        Moniker);
+                        BaseMoniker);
 
             if (!match
                 .Success)
