@@ -67,11 +67,65 @@ public static class ProjectLoader
             }
         }
 
+        var outOfSetReference = OutOfSetReference(
+            projectFiles);
+
+        if (outOfSetReference is not null)
+        {
+            return LoadResult.Disabled(
+                $"project references a project outside the loaded set: {outOfSetReference}");
+        }
+
         return LoadResult.Loaded(
             BuildModel(
                 assetsFiles,
                 formattingScope,
                 projectFiles));
+    }
+
+    private static string? LoadProject(
+        List<AssetsFile> assetsFiles,
+        List<ProjectFile> projectFiles,
+        string projectPath,
+        SolutionScope solutionScope)
+    {
+        if (!File.Exists(
+            projectPath))
+        {
+            return $"project not found: {projectPath}";
+        }
+
+        var restoreTarget = solutionScope.SolutionPath ?? projectPath;
+
+        if (RestoreInvoker.IsAssetsStale(projectPath))
+        {
+            if (!RestoreInvoker.Restore(
+                restoreTarget))
+            {
+                return $"dotnet restore failed for {projectPath}";
+            }
+        }
+
+        var assetsPath = RestoreInvoker.AssetsPathFor(
+            projectPath);
+
+        if (!File.Exists(
+            assetsPath))
+        {
+            return $"no restore output for {projectPath}";
+        }
+
+        projectFiles
+            .Add(
+                ProjectFile.Parse(
+                projectPath));
+
+        assetsFiles
+            .Add(
+                AssetsFile.Parse(
+                assetsPath));
+
+        return null;
     }
 
     private static WorkspaceModel BuildModel(
@@ -138,6 +192,9 @@ public static class ProjectLoader
         List<ProjectFile> projectFiles,
         TargetFramework targetFramework)
     {
+        var seenFilePaths = new HashSet<string>(
+            StringComparer.Ordinal);
+
         var syntaxTrees
             = projectFiles
                 .Where(
@@ -146,7 +203,7 @@ public static class ProjectLoader
                         .TargetFrameworks
                         .Contains(
                             targetFramework))
-                .SelectMany(projectFile => ParseProjectTrees(projectFile, targetFramework))
+                .SelectMany(projectFile => ParseProjectTrees(projectFile, seenFilePaths, targetFramework))
                 .ToList();
 
         var references = ReferencesFor(
@@ -199,53 +256,36 @@ public static class ProjectLoader
             .ToList();
     }
 
-    private static string? LoadProject(
-        List<AssetsFile> assetsFiles,
-        List<ProjectFile> projectFiles,
-        string projectPath,
-        SolutionScope solutionScope)
+    private static string? OutOfSetReference(
+        IReadOnlyList<ProjectFile> projectFiles)
     {
-        if (!File.Exists(
-            projectPath))
-        {
-            return $"project not found: {projectPath}";
-        }
+        var loadedPaths = new HashSet<string>(
+            projectFiles
+                .Select(
+                    projectFile =>
+                    projectFile
+                        .ProjectFilePath),
+            StringComparer.Ordinal);
 
-        var restoreTarget = solutionScope.SolutionPath ?? projectPath;
-
-        if (RestoreInvoker.IsAssetsStale(projectPath))
+        foreach (var projectFile in projectFiles)
         {
-            if (!RestoreInvoker.Restore(
-                restoreTarget))
+            foreach (var referencePath in projectFile.ProjectReferencePaths)
             {
-                return $"dotnet restore failed for {projectPath}";
+                if (!loadedPaths
+                    .Contains(
+                        referencePath))
+                {
+                    return referencePath;
+                }
             }
         }
-
-        var assetsPath = RestoreInvoker.AssetsPathFor(
-            projectPath);
-
-        if (!File.Exists(
-            assetsPath))
-        {
-            return $"no restore output for {projectPath}";
-        }
-
-        projectFiles
-            .Add(
-                ProjectFile.Parse(
-                projectPath));
-
-        assetsFiles
-            .Add(
-                AssetsFile.Parse(
-                assetsPath));
 
         return null;
     }
 
     private static IEnumerable<SyntaxTree> ParseProjectTrees(
         ProjectFile projectFile,
+        HashSet<string> seenFilePaths,
         TargetFramework targetFramework)
     {
         var cSharpParseOptions
@@ -260,6 +300,9 @@ public static class ProjectLoader
             .CompileFiles
             .Where(
                 File.Exists)
+            .Where(
+                seenFilePaths
+                .Add)
             .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), cSharpParseOptions, file));
     }
 }

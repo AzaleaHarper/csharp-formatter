@@ -110,6 +110,83 @@ public sealed class ProjectLoaderTests
     }
 
     [Fact]
+    public void Load_Disables_Reorder_When_A_ProjectReference_Points_Outside_The_Loaded_Set()
+    {
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "App.csproj");
+
+            // ProjectReference points to a .csproj that does not exist on disk.
+            // SolutionLocator's phantom-path guard (File.Exists check) prevents it from
+            // being added to the loaded set, so Fix 1's out-of-set check fires.
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                  <ItemGroup><ProjectReference Include="Missing\Missing.csproj" /></ItemGroup>
+                </Project>
+                """);
+
+            var sourcePath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "Program.cs");
+
+            File.WriteAllText(
+                sourcePath,
+                "class Program { static void Main() { } }");
+
+            var objDirectory = Directory.CreateDirectory(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "obj"));
+
+            var assetsPath = Path.Combine(
+                objDirectory
+                    .FullName,
+                "project.assets.json");
+
+            File.WriteAllText(
+                assetsPath,
+                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+            // Make the assets file newer than the project so restore is not attempted.
+            File.SetLastWriteTimeUtc(
+                assetsPath,
+                File
+                    .GetLastWriteTimeUtc(
+                        projectPath)
+                    .AddMinutes(
+                        1));
+
+            var loadResult = ProjectLoader.Load(
+                [
+                    sourcePath]);
+
+            Assert.False(
+                loadResult
+                    .ReorderEnabled);
+
+            Assert.NotNull(
+                loadResult
+                    .DisabledReason);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
     public void Load_Disables_Reorder_When_A_Project_Has_No_Restore_Output()
     {
         var directoryInfo = Directory.CreateTempSubdirectory();
