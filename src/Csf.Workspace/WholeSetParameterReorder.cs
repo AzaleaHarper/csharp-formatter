@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -36,6 +37,8 @@ namespace Csf.Workspace;
 /// </remarks>
 public static class WholeSetParameterReorder
 {
+    private static readonly IReadOnlyDictionary<string, string> EmptyRewrites = new Dictionary<string, string>();
+
     /// <summary>
     /// Runs the whole-set parameter reorder over <paramref name="files"/> and returns
     /// every file's (possibly rewritten) text. Files whose text is unchanged carry
@@ -108,6 +111,37 @@ public static class WholeSetParameterReorder
         }
 
         return rewritten;
+    }
+
+    /// <summary>
+    /// Runs the whole-set parameter reorder over a loaded <paramref name="workspaceModel"/>
+    /// and returns the rewritten text of every universe file it changed (the user's
+    /// formatting scope AND out-of-scope caller files). A file absent from the result
+    /// was not changed. The reorder is applied per-TFM and intersected, so the output
+    /// compiles under every target framework.
+    /// </summary>
+    /// <exception cref="ReorderConflictException">
+    /// Reorder edits from two target frameworks overlapped irreconcilably — the caller
+    /// disables the reorder for the whole run.
+    /// </exception>
+    public static IReadOnlyDictionary<string, string> Run(
+        WorkspaceModel workspaceModel)
+    {
+        ArgumentNullException.ThrowIfNull(
+            workspaceModel);
+
+        var wholeSetReorderPlan = WholeSetReorderPlanBuilder.Build(
+            workspaceModel
+                .Compilations);
+
+        if (wholeSetReorderPlan.IsEmpty)
+        {
+            return EmptyRewrites;
+        }
+
+        return ReorderEditExtractor.Extract(
+            workspaceModel,
+            wholeSetReorderPlan);
     }
 
     private static bool HasParseError(

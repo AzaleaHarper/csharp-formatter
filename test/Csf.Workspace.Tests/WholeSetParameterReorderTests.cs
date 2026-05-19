@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using Csf.Workspace.Loading;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -796,6 +797,51 @@ public sealed class WholeSetParameterReorderTests
 
         AssertCompiles(
             output);
+    }
+
+    // --- workspace overload ------------------------------------------------------------
+    [Fact]
+    public void Run_Over_A_Workspace_Reorders_A_Declaration_And_Its_Cross_File_Caller()
+    {
+        const string declarationPath = "/repo/Lib.cs";
+
+        const string callerPath = "/repo/App.cs";
+
+        var declarationTree = CSharpSyntaxTree.ParseText(
+            "public class Lib { public static void M(int b, int a) { } }",
+            path: declarationPath);
+
+        var callerTree = CSharpSyntaxTree.ParseText(
+            "class App { void Use() { Lib.M(1, 2); } }",
+            path: callerPath);
+
+        var tfmCompilation = new TfmCompilation(
+            FileSetCompilation.Create(
+                [
+                    declarationTree,
+                    callerTree]),
+            new TargetFramework(
+                "net9.0"));
+
+        var workspaceModel = new WorkspaceModel(
+            [
+                tfmCompilation],
+            FormattingScope: [
+                callerPath],
+            Universe: [
+                callerPath,
+                declarationPath]);
+
+        var rewrites = WholeSetParameterReorder.Run(
+            workspaceModel);
+
+        Assert.Contains(
+            "M(int a, int b)",
+            rewrites[declarationPath]);
+
+        Assert.Contains(
+            "Lib.M(2, 1)",
+            rewrites[callerPath]);
     }
 
     [Fact]
