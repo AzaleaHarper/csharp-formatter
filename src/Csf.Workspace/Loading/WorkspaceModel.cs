@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Workspace.Loading;
@@ -15,7 +16,24 @@ public sealed record TfmCompilation(
 public sealed record WorkspaceModel(
     IReadOnlyList<TfmCompilation> Compilations,
     IReadOnlyList<string> FormattingScope,
-    IReadOnlyList<string> Universe);
+    IReadOnlyList<string> Universe)
+{
+    /// <summary>
+    /// Every <see cref="TfmCompilation"/> whose compilation has a syntax tree for
+    /// <paramref name="filePath"/> — the set of target frameworks under which the
+    /// file is parsed. The reorder unions a file's edits across this set.
+    /// </summary>
+    public IReadOnlyList<TfmCompilation> TfmCompilationsContaining(
+        string filePath)
+        => Compilations
+            .Where(
+                tfmCompilation =>
+                tfmCompilation
+                    .Compilation
+                    .SyntaxTrees
+                    .Any(syntaxTree => string.Equals(syntaxTree.FilePath, filePath, StringComparison.Ordinal)))
+            .ToList();
+}
 
 /// <summary>
 /// The outcome of <see cref="ProjectLoader.Load"/>. When <see cref="DisabledReason"/>
