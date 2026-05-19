@@ -85,7 +85,8 @@ public static class WholeSetParameterReorder
 
         IReadOnlyDictionary<ISymbol, int[]> plan
             = planner
-                .BuildPlan();
+                .BuildPlan()
+                .Permutations;
 
         if (plan.Count == 0)
         {
