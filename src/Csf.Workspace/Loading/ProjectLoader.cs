@@ -287,6 +287,9 @@ public static class ProjectLoader
                         .ProjectFilePath),
             StringComparer.Ordinal);
 
+        var resolvedPaths = new HashSet<string>(
+            StringComparer.Ordinal);
+
         var targetFrameworks
             = projectFiles
                 .SelectMany(
@@ -303,6 +306,13 @@ public static class ProjectLoader
             foreach (var referencePath in projectFile.ProjectReferencePaths)
             {
                 if (loadedPaths.Contains(referencePath))
+                {
+                    continue;
+                }
+
+                if (!resolvedPaths
+                    .Add(
+                        referencePath))
                 {
                     continue;
                 }
