@@ -8,6 +8,88 @@ namespace Csf.Workspace.Tests.Loading;
 public sealed class ProjectLoaderTests
 {
     [Fact]
+    public void ExternalProjectReferenceAssembly_Finds_The_Build_Output_Dll_For_A_Tfm()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath = Path.Combine(
+                directory
+                    .FullName,
+                "Lib.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+
+            // A typical SDK build output layout: bin/<Config>/<TFM>/<AssemblyName>.dll.
+            var outputDir = Directory.CreateDirectory(
+                Path.Combine(
+                    directory
+                        .FullName,
+                    "bin",
+                    "Debug",
+                    "net9.0"));
+
+            var dllPath = Path.Combine(
+                outputDir
+                    .FullName,
+                "Lib.dll");
+
+            File.WriteAllBytes(
+                dllPath,
+                []);
+
+            var resolved = ProjectLoader.ExternalProjectReferenceAssembly(
+                projectPath,
+                new TargetFramework(
+                    "net9.0"));
+
+            Assert.Equal(
+                Path.GetFullPath(
+                    dllPath),
+                resolved);
+        }
+        finally
+        {
+            directory
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ExternalProjectReferenceAssembly_Is_Null_When_No_Build_Output_Exists()
+    {
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "Lib.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+
+            Assert.Null(
+                ProjectLoader.ExternalProjectReferenceAssembly(
+                    projectPath,
+                    new TargetFramework(
+                        "net9.0")));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
     public void Load_Builds_One_Compilation_Per_Tfm_When_Assets_Are_Present()
     {
         var directoryInfo = Directory.CreateTempSubdirectory();
