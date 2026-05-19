@@ -192,6 +192,146 @@ public sealed class ProjectLoaderTests
     }
 
     [Fact]
+    public void Load_Compiles_Two_Referenced_Projects_Into_One_Per_Tfm_Compilation()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var libDirectory = Directory.CreateDirectory(
+                Path.Combine(
+                    directory
+                        .FullName,
+                    "Lib"));
+
+            var appDirectory = Directory.CreateDirectory(
+                Path.Combine(
+                    directory
+                        .FullName,
+                    "App"));
+
+            WriteRestoredProject(
+                libDirectory
+                    .FullName,
+                "Lib",
+                projectXml: """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                </Project>
+                """);
+
+            File.WriteAllText(
+                Path.Combine(
+                    libDirectory
+                        .FullName,
+                    "Widget.cs"),
+                "namespace Lib; public class Widget { }");
+
+            WriteRestoredProject(
+                appDirectory
+                    .FullName,
+                "App",
+                projectXml: $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                  <ItemGroup><ProjectReference Include="{Path.Combine(
+                    libDirectory
+                        .FullName,
+                    "Lib.csproj")}" /></ItemGroup>
+                </Project>
+                """);
+
+            var appSource = Path.Combine(
+                appDirectory
+                    .FullName,
+                "Program.cs");
+
+            File.WriteAllText(
+                appSource,
+                "class Program { static void Main() { _ = new Lib.Widget(); } }");
+
+            var loadResult = ProjectLoader.Load(
+                [
+                    appSource]);
+
+            Assert.True(
+                loadResult
+                    .ReorderEnabled,
+                loadResult
+                    .DisabledReason);
+
+            var cSharpCompilation
+                = loadResult
+                    .Model!
+                    .Compilations
+                    .Single()
+                    .Compilation;
+
+            // Both projects' source trees share one compilation, so Lib.Widget resolves
+            // from source — no metadata reference needed for an in-set project.
+            var iNamedTypeSymbol
+                = cSharpCompilation
+                    .GetTypeByMetadataName(
+                        "Lib.Widget");
+
+            Assert.NotNull(
+                iNamedTypeSymbol);
+
+            Assert.NotEqual(
+                Microsoft
+                    .CodeAnalysis
+                    .TypeKind
+                    .Error,
+                iNamedTypeSymbol!
+                    .TypeKind);
+        }
+        finally
+        {
+            directory
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    // Writes a project plus a minimal non-stale obj/project.assets.json so the loader
+    // treats it as already restored.
+    private static void WriteRestoredProject(
+        string projectDirectory,
+        string projectName,
+        string projectXml)
+    {
+        var projectPath = Path.Combine(
+            projectDirectory,
+            $"{projectName}.csproj");
+
+        File.WriteAllText(
+            projectPath,
+            projectXml);
+
+        var directoryInfo = Directory.CreateDirectory(
+            Path.Combine(
+                projectDirectory,
+                "obj"));
+
+        var assetsPath = Path.Combine(
+            directoryInfo
+                .FullName,
+            "project.assets.json");
+
+        File.WriteAllText(
+            assetsPath,
+            """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+        File.SetLastWriteTimeUtc(
+            assetsPath,
+            File
+                .GetLastWriteTimeUtc(
+                    projectPath)
+                .AddMinutes(
+                    1));
+    }
+
+    [Fact]
     public void Load_Disables_Reorder_When_A_ProjectReference_Points_Outside_The_Loaded_Set()
     {
         var directoryInfo = Directory.CreateTempSubdirectory();

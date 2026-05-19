@@ -7,6 +7,113 @@ namespace Csf.Workspace.Tests.Loading;
 public sealed class ProjectFileTests
 {
     [Fact]
+    public void CompileFiles_Honours_Compile_Remove()
+    {
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Kept.cs"),
+                "class Kept { }");
+
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Dropped.cs"),
+                "class Dropped { }");
+
+            var projectPath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                  <ItemGroup><Compile Remove="Dropped.cs" /></ItemGroup>
+                </Project>
+                """);
+
+            var compileFiles
+                = ProjectFile
+                    .Parse(
+                        projectPath)
+                    .CompileFiles;
+
+            Assert.Contains(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Kept.cs"),
+                compileFiles);
+
+            Assert.DoesNotContain(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Dropped.cs"),
+                compileFiles);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
+    public void CompileFiles_Is_Empty_When_Default_Compile_Items_Are_Disabled()
+    {
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Ignored.cs"),
+                "class Ignored { }");
+
+            var projectPath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+                  </PropertyGroup>
+                </Project>
+                """);
+
+            Assert.Empty(
+                ProjectFile
+                    .Parse(
+                        projectPath)
+                    .CompileFiles);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
     public void DefineConstantsFor_Excludes_Constants_From_A_Non_Matching_Tfm_Condition()
     {
         var directoryInfo = Directory.CreateTempSubdirectory();
