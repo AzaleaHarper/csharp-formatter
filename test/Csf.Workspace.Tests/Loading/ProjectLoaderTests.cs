@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Linq;
 using Csf.Workspace.Loading;
+using Microsoft.CodeAnalysis;
 using Xunit;
 
 namespace Csf.Workspace.Tests.Loading;
@@ -96,14 +97,11 @@ public sealed class ProjectLoaderTests
 
         try
         {
-            var projectPath = Path.Combine(
+            WriteRestoredProject(
                 directoryInfo
                     .FullName,
-                "App.csproj");
-
-            File.WriteAllText(
-                projectPath,
-                """
+                "App",
+                projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
                 </Project>
@@ -117,30 +115,6 @@ public sealed class ProjectLoaderTests
             File.WriteAllText(
                 sourcePath,
                 "class Program { static void Main() { } }");
-
-            var objDirectory = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "obj"));
-
-            var assetsPath = Path.Combine(
-                objDirectory
-                    .FullName,
-                "project.assets.json");
-
-            File.WriteAllText(
-                assetsPath,
-                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
-
-            // Make the assets file newer than the project so it is not stale.
-            File.SetLastWriteTimeUtc(
-                assetsPath,
-                File
-                    .GetLastWriteTimeUtc(
-                        projectPath)
-                    .AddMinutes(
-                        1));
 
             var loadResult = ProjectLoader.Load(
                 [
@@ -191,22 +165,60 @@ public sealed class ProjectLoaderTests
         }
     }
 
+    // Writes a project plus a minimal non-stale obj/project.assets.json so the loader
+    // treats it as already restored.
+    private static void WriteRestoredProject(
+        string projectDirectory,
+        string projectName,
+        string projectXml)
+    {
+        var projectPath = Path.Combine(
+            projectDirectory,
+            $"{projectName}.csproj");
+
+        File.WriteAllText(
+            projectPath,
+            projectXml);
+
+        var directoryInfo = Directory.CreateDirectory(
+            Path.Combine(
+                projectDirectory,
+                "obj"));
+
+        var assetsPath = Path.Combine(
+            directoryInfo
+                .FullName,
+            "project.assets.json");
+
+        File.WriteAllText(
+            assetsPath,
+            """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+        File.SetLastWriteTimeUtc(
+            assetsPath,
+            File
+                .GetLastWriteTimeUtc(
+                    projectPath)
+                .AddMinutes(
+                    1));
+    }
+
     [Fact]
     public void Load_Compiles_Two_Referenced_Projects_Into_One_Per_Tfm_Compilation()
     {
-        var directory = Directory.CreateTempSubdirectory();
+        var directoryInfo = Directory.CreateTempSubdirectory();
 
         try
         {
             var libDirectory = Directory.CreateDirectory(
                 Path.Combine(
-                    directory
+                    directoryInfo
                         .FullName,
                     "Lib"));
 
             var appDirectory = Directory.CreateDirectory(
                 Path.Combine(
-                    directory
+                    directoryInfo
                         .FullName,
                     "App"));
 
@@ -278,57 +290,16 @@ public sealed class ProjectLoaderTests
                 iNamedTypeSymbol);
 
             Assert.NotEqual(
-                Microsoft
-                    .CodeAnalysis
-                    .TypeKind
-                    .Error,
+                TypeKind.Error,
                 iNamedTypeSymbol!
                     .TypeKind);
         }
         finally
         {
-            directory
+            directoryInfo
                 .Delete(
                     recursive: true);
         }
-    }
-
-    // Writes a project plus a minimal non-stale obj/project.assets.json so the loader
-    // treats it as already restored.
-    private static void WriteRestoredProject(
-        string projectDirectory,
-        string projectName,
-        string projectXml)
-    {
-        var projectPath = Path.Combine(
-            projectDirectory,
-            $"{projectName}.csproj");
-
-        File.WriteAllText(
-            projectPath,
-            projectXml);
-
-        var directoryInfo = Directory.CreateDirectory(
-            Path.Combine(
-                projectDirectory,
-                "obj"));
-
-        var assetsPath = Path.Combine(
-            directoryInfo
-                .FullName,
-            "project.assets.json");
-
-        File.WriteAllText(
-            assetsPath,
-            """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
-
-        File.SetLastWriteTimeUtc(
-            assetsPath,
-            File
-                .GetLastWriteTimeUtc(
-                    projectPath)
-                .AddMinutes(
-                    1));
     }
 
     [Fact]
@@ -338,17 +309,14 @@ public sealed class ProjectLoaderTests
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "App.csproj");
-
             // ProjectReference points to a .csproj that does not exist on disk.
             // SolutionLocator's phantom-path guard (File.Exists check) prevents it from
             // being added to the loaded set, so Fix 1's out-of-set check fires.
-            File.WriteAllText(
-                projectPath,
-                """
+            WriteRestoredProject(
+                directoryInfo
+                    .FullName,
+                "App",
+                projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
                   <ItemGroup><ProjectReference Include="Missing\Missing.csproj" /></ItemGroup>
@@ -363,30 +331,6 @@ public sealed class ProjectLoaderTests
             File.WriteAllText(
                 sourcePath,
                 "class Program { static void Main() { } }");
-
-            var objDirectory = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "obj"));
-
-            var assetsPath = Path.Combine(
-                objDirectory
-                    .FullName,
-                "project.assets.json");
-
-            File.WriteAllText(
-                assetsPath,
-                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
-
-            // Make the assets file newer than the project so restore is not attempted.
-            File.SetLastWriteTimeUtc(
-                assetsPath,
-                File
-                    .GetLastWriteTimeUtc(
-                        projectPath)
-                    .AddMinutes(
-                        1));
 
             var loadResult = ProjectLoader.Load(
                 [
