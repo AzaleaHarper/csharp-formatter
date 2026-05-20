@@ -130,6 +130,9 @@ internal static class ArgumentListVisitor
         // Either, both, or neither may appear. The C# syntax orders them
         // `name: out value` — NameColon FIRST, then RefKindKeyword — so the prefix
         // must concatenate in that order or the output stops parsing.
+        // `.Text` rather than `.ValueText` preserves a leading `@` escape for an
+        // identifier that collides with a C# keyword (e.g. a parameter named
+        // `@implicit`). The ref-kind keyword has no `@` form so either works there.
         var nameColon
             = argument
                 .NameColon is null
@@ -138,7 +141,7 @@ internal static class ArgumentListVisitor
                     .NameColon
                     .Name
                     .Identifier
-                    .ValueText}: ";
+                    .Text}: ";
 
         var refKind
             = argument
@@ -216,7 +219,7 @@ internal static class ArgumentListVisitor
                 .NameEquals
                 .Name
                 .Identifier
-                .ValueText} = ";
+                .Text} = ";
         }
 
         if (argument
@@ -226,7 +229,7 @@ internal static class ArgumentListVisitor
                 .NameColon
                 .Name
                 .Identifier
-                .ValueText}: ";
+                .Text}: ";
         }
 
         return "";

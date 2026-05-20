@@ -256,7 +256,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         var nameColonSyntax
             = SyntaxFactory
                 .NameColon(
-                    SyntaxFactory.IdentifierName(
+                    IdentifierNameEscapingKeyword(
                     parameterName))
                 .WithTrailingTrivia(
                     SyntaxFactory.Space);
@@ -266,6 +266,29 @@ internal sealed class CallSiteAndDeclarationRewriter
                 nameColonSyntax)
             .WithLeadingTrivia(
                 syntaxTriviaList);
+    }
+
+    // An IdentifierName syntax whose token's Text carries the `@` escape when
+    // `name` collides with a reserved C# keyword. IParameterSymbol.Name returns
+    // the bare identifier (no `@`), so a parameter named `@implicit` becomes
+    // `implicit` here — emitting that directly produces the keyword token, not an
+    // identifier, and the call site stops parsing.
+    private static IdentifierNameSyntax IdentifierNameEscapingKeyword(
+        string name)
+    {
+        if (SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None)
+        {
+            return SyntaxFactory.IdentifierName(
+                name);
+        }
+
+        return SyntaxFactory.IdentifierName(
+            SyntaxFactory.Identifier(
+                contextualKind: SyntaxKind.None,
+                leading: default,
+                text: $"@{name}",
+                trailing: default,
+                valueText: name));
     }
 
     private static bool IsContiguousPermutation(
@@ -967,7 +990,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         var nameColonSyntax
             = SyntaxFactory
                 .NameColon(
-                    SyntaxFactory.IdentifierName(
+                    IdentifierNameEscapingKeyword(
                     parameterName))
                 .WithTrailingTrivia(
                     SyntaxFactory.Space);
