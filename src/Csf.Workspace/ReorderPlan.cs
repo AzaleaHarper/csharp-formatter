@@ -13,8 +13,14 @@ namespace Csf.Workspace;
 /// was blocked".
 /// </param>
 /// <param name="FamilyKeyOf">Each surviving member symbol mapped to its family key.</param>
+/// <param name="MemberByFamilyKey">
+/// Each surviving family key mapped to one representative surviving member — the
+/// inverse of <see cref="FamilyKeyOf"/>. Lets the intersection builder check a
+/// family's surviving permutation by O(1) lookup instead of scanning every member.
+/// </param>
 /// <param name="Permutations">Each surviving member symbol mapped to its permutation.</param>
 internal sealed record ReorderPlan(
     IReadOnlyCollection<string> ConsideredFamilyKeys,
     IReadOnlyDictionary<ISymbol, string> FamilyKeyOf,
+    IReadOnlyDictionary<string, ISymbol> MemberByFamilyKey,
     IReadOnlyDictionary<ISymbol, int[]> Permutations);
