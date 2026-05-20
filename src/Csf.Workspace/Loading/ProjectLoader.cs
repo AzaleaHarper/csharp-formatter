@@ -127,22 +127,40 @@ public static class ProjectLoader
                 "no project found for the formatted files");
         }
 
+        var missingProject = MissingProject(
+            solutionScope
+                .ProjectPaths);
+
+        if (missingProject is not null)
+        {
+            return LoadResult.Disabled(
+                $"project not found: {missingProject}");
+        }
+
+        var restoreFailure = RestoreOnceIfAnyStale(
+            solutionScope);
+
+        if (restoreFailure is not null)
+        {
+            return LoadResult.Disabled(
+                restoreFailure);
+        }
+
         var assetsFiles = new List<AssetsFile>();
 
         var projectFiles = new List<ProjectFile>();
 
-        foreach (var projectPath in solutionScope.ProjectPaths)
+        foreach (string projectPath in solutionScope.ProjectPaths)
         {
-            var disabledReason = LoadProject(
+            var loadReason = LoadOneProject(
                 assetsFiles,
                 projectFiles,
-                projectPath,
-                solutionScope);
+                projectPath);
 
-            if (disabledReason is not null)
+            if (loadReason is not null)
             {
                 return LoadResult.Disabled(
-                    disabledReason);
+                    loadReason);
             }
         }
 
@@ -163,29 +181,35 @@ public static class ProjectLoader
                 projectFiles));
     }
 
-    private static string? LoadProject(
-        List<AssetsFile> assetsFiles,
-        List<ProjectFile> projectFiles,
-        string projectPath,
+    // Runs `dotnet restore` exactly once for the whole solution, IF any project's
+    // assets file is missing or older than its governing inputs. Returns null on
+    // success or when no restore was needed, else a disabling reason. A no-op
+    // restore — already up to date — does not bump the assets file's mtime, so a
+    // per-project IsAssetsStale loop would re-fire the restore for every
+    // already-fresh project. The up-front decision avoids that quadratic.
+    private static string? RestoreOnceIfAnyStale(
         SolutionScope solutionScope)
     {
-        if (!File.Exists(
-            projectPath))
+        if (!AnyAssetsStale(
+            solutionScope
+                .ProjectPaths))
         {
-            return $"project not found: {projectPath}";
+            return null;
         }
 
-        var restoreTarget = solutionScope.SolutionPath ?? projectPath;
+        var restoreTarget = solutionScope.SolutionPath ?? solutionScope.ProjectPaths[0];
 
-        if (RestoreInvoker.IsAssetsStale(projectPath))
-        {
-            if (!RestoreInvoker.Restore(
-                restoreTarget))
-            {
-                return $"dotnet restore failed for {projectPath}";
-            }
-        }
+        return RestoreInvoker.Restore(
+            restoreTarget)
+            ? null
+            : $"dotnet restore failed for {restoreTarget}";
+    }
 
+    private static string? LoadOneProject(
+        List<AssetsFile> assetsFiles,
+        List<ProjectFile> projectFiles,
+        string projectPath)
+    {
         var assetsPath = RestoreInvoker.AssetsPathFor(
             projectPath);
 
@@ -206,6 +230,20 @@ public static class ProjectLoader
                 assetsPath));
 
         return null;
+    }
+
+    private static bool AnyAssetsStale(
+        IReadOnlyList<string> projectPaths)
+    {
+        foreach (string projectPath in projectPaths)
+        {
+            if (RestoreInvoker.IsAssetsStale(projectPath))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static TfmCompilation BuildCompilation(
@@ -279,10 +317,18 @@ public static class ProjectLoader
                     StringComparer.Ordinal)
                 .ToList();
 
-        var compilations
-            = targetFrameworks
-                .Select(targetFramework => BuildCompilation(assetsFiles, externalReferences, projectFiles, targetFramework))
-                .ToList();
+        // Each per-TFM CSharpCompilation.Create is independent: it owns its own
+        // syntax-tree set, its own reference set, and MetadataReferenceCache is
+        // already concurrent-safe. Parallel.For across distinct TFMs preserves the
+        // moniker-sorted output ordering and is the biggest single perf win on
+        // multi-targeting solutions.
+        var compilations = new TfmCompilation[targetFrameworks.Count];
+
+        Parallel.For(
+            0,
+            targetFrameworks
+                .Count,
+            index => compilations[index] = BuildCompilation(assetsFiles, externalReferences, projectFiles, targetFrameworks[index]));
 
         return new WorkspaceModel(
             compilations,
@@ -345,6 +391,24 @@ public static class ProjectLoader
         }
 
         return references;
+    }
+
+    // The first path in `projectPaths` that does not exist on disk, or null when
+    // every path exists. Checked up-front so the restore-once decision sees a
+    // complete project set.
+    private static string? MissingProject(
+        IReadOnlyList<string> projectPaths)
+    {
+        foreach (string projectPath in projectPaths)
+        {
+            if (!File.Exists(
+                projectPath))
+            {
+                return projectPath;
+            }
+        }
+
+        return null;
     }
 
     private static string? PackageReferencePathOrNull(

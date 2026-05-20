@@ -1,5 +1,7 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
@@ -24,23 +26,49 @@ internal static class ReorderEditExtractor
         WorkspaceModel workspaceModel,
         WholeSetReorderPlan wholeSetReorderPlan)
     {
-        var rewrites = new Dictionary<string, string>(
+        // Files are independent: each parses its own per-TFM trees, builds its own
+        // SemanticModel, runs its own rewriter, and emits its own (path -> text)
+        // entry. Roslyn's SemanticModel.Compilation.GetSemanticModel is documented
+        // thread-safe; the lazy indexes on WorkspaceModel and TfmCompilation use
+        // LazyInitializer for safe publication. A ReorderConflictException raised
+        // inside a worker propagates out of Parallel.ForEach as an
+        // AggregateException; unwrap so callers keep seeing the original exception.
+        var rewrites = new ConcurrentDictionary<string, string>(
             StringComparer.Ordinal);
 
-        foreach (string filePath in workspaceModel.Universe)
+        try
         {
-            var rewritten = RewriteFile(
-                filePath,
-                wholeSetReorderPlan,
-                workspaceModel);
-
-            if (rewritten is not null)
-            {
-                rewrites[filePath] = rewritten;
-            }
+            Parallel.ForEach(
+                workspaceModel
+                    .Universe,
+                filePath => TryAddRewrite(filePath, rewrites, wholeSetReorderPlan, workspaceModel));
+        }
+        catch (AggregateException aggregateException)
+        when (aggregateException.InnerException is ReorderConflictException reorderConflict)
+        {
+            throw reorderConflict;
         }
 
         return rewrites;
+    }
+
+    private static void TryAddRewrite(
+        string filePath,
+        ConcurrentDictionary<string, string> rewrites,
+        WholeSetReorderPlan wholeSetReorderPlan,
+        WorkspaceModel workspaceModel)
+    {
+        var rewritten = RewriteFile(
+            filePath,
+            wholeSetReorderPlan,
+            workspaceModel);
+
+        if (!(rewritten is not null))
+        {
+            return;
+        }
+
+        rewrites[filePath] = rewritten;
     }
 
     private static string? RewriteFile(
