@@ -97,9 +97,14 @@ public sealed class FormatRunner
                     cancellationToken);
             }
 
+            // Pass the file path so SemanticModelProvider.ForSingleTree can match this
+            // tree to the workspace's per-file compilation (full project graph) instead
+            // of falling back to the BCL-only model. Without a FilePath, the workspace
+            // lookup keys nothing and rewriters see no project references.
             var syntaxTree = CSharpSyntaxTree.ParseText(
                 inputText,
-                cancellationToken: cancellationToken);
+                cancellationToken: cancellationToken,
+                path: path);
 
             var parseErrors
                 = syntaxTree
