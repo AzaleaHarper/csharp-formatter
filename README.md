@@ -79,6 +79,12 @@ dotnet publish src/Csf.Cli -c Release -r linux-x64 -p:PublishAot=true -o publish
 ./publish/linux-x64/csf --version
 ```
 
+## Diagnostics
+
+| Env var | Default | What it does |
+|---------|---------|--------------|
+| `CSF_DEBUG_DUMP_BROKEN=1` | unset | When the round-trip check fails on a file, writes `{file}.csf-broken` (the renderer's output) and `{file}.csf-rewritten` (the rewriter's pre-render tree as canonical text) next to the source. Diff them to see where the renderer diverged from the AST. Used during corpus triage — does not change formatting. |
+
 ## Project layout
 
 ```

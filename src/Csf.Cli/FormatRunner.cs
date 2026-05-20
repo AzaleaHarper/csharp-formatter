@@ -187,6 +187,11 @@ public sealed class FormatRunner
                 formatted,
                 out string? reason))
             {
+                MaybeDumpRoundTripFailureArtifacts(
+                    formatted,
+                    path,
+                    rewrittenRoot);
+
                 return new FormatResult(
                     path,
                     FormatStatus.Errored,
@@ -229,6 +234,56 @@ public sealed class FormatRunner
                 ex
                     .Message);
         }
+    }
+
+    /// <summary>
+    /// When the diagnostic flag <c>CSF_DEBUG_DUMP_BROKEN=1</c> is set, writes four
+    /// artifacts next to the source file so a round-trip-check failure can be
+    /// triaged offline:
+    /// <list type="bullet">
+    ///   <item><c>{path}.csf-broken</c> — the renderer's raw output.</item>
+    ///   <item><c>{path}.csf-rewritten</c> — the rewriter's pre-render tree as canonical text.</item>
+    ///   <item><c>{path}.csf-broken.norm</c> — broken's reparse, NormalizeWhitespace'd
+    ///       (matches one side of the structural compare).</item>
+    ///   <item><c>{path}.csf-rewritten.norm</c> — rewritten's NormalizeWhitespace'd form
+    ///       (matches the other side).</item>
+    /// </list>
+    /// A <c>diff</c> of the two <c>.norm</c> files isolates the structural
+    /// difference that failed the round-trip. Default-off — opt-in only.
+    /// </summary>
+    private static void MaybeDumpRoundTripFailureArtifacts(
+        string formatted,
+        string path,
+        CompilationUnitSyntax rewrittenRoot)
+    {
+        if (Environment.GetEnvironmentVariable("CSF_DEBUG_DUMP_BROKEN") != "1")
+        {
+            return;
+        }
+
+        File.WriteAllText(
+            $"{path}.csf-broken",
+            formatted);
+
+        File.WriteAllText(
+            $"{path}.csf-rewritten",
+            rewrittenRoot
+                .ToFullString());
+
+        File.WriteAllText(
+            $"{path}.csf-broken.norm",
+            CSharpSyntaxTree
+                .ParseText(
+                    formatted)
+                .GetRoot()
+                .NormalizeWhitespace()
+                .ToFullString());
+
+        File.WriteAllText(
+            $"{path}.csf-rewritten.norm",
+            rewrittenRoot
+                .NormalizeWhitespace()
+                .ToFullString());
     }
 
     /// <summary>
