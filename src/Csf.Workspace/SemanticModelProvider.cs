@@ -1,4 +1,6 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Linq;
+using Csf.Workspace.Loading;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Workspace;
@@ -27,22 +29,40 @@ public static class SemanticModelProvider
     private static readonly Lazy<CSharpCompilation> SharedCompilation = new(
         FileSetCompilation.CreateEmpty);
 
+    // The currently-loaded WorkspaceModel for the run. Set once by the CLI when
+    // the pre-pass loads the workspace; left null when running file-only (no
+    // workspace). The reference is published via Volatile.Write so the parallel
+    // format loop sees it consistently. The WorkspaceModel itself is immutable.
+    private static WorkspaceModel? _activeWorkspace;
+
     /// <summary>
-    /// Builds a <see cref="SemanticModel"/> for a single tree, backed by a shared
-    /// compilation that contains only that tree plus the BCL.
+    /// Builds a <see cref="SemanticModel"/> for a single tree. When a workspace
+    /// has been published via <see cref="SetActiveWorkspace"/> and that
+    /// workspace contains the tree's file, the returned model is bound against
+    /// the workspace's per-file compilation (with all project references) — so
+    /// rewriters can resolve symbols from referenced assemblies (e.g.
+    /// <c>NSubstitute.Arg.Is</c>, custom test fixtures). Otherwise the model
+    /// uses the BCL-only fallback compilation.
     /// </summary>
     /// <remarks>
-    /// This is the file-only-mode model: it sees the BCL and the file's own symbols but
-    /// no project-specific references or defines. Plan 6's project loader will supply a
-    /// richer model built from the full <c>.csproj</c> graph.
-    /// <para>
-    /// Each call removes any previously swapped-in tree first, so the returned model is
-    /// bound to exactly the passed tree (plus the BCL) — no cross-file symbol leakage.
-    /// </para>
+    /// The supplied <paramref name="tree"/> may differ from the workspace's
+    /// original syntax tree for the same file path — the pre-pass parameter
+    /// reorder rewrites text before this point. <see cref="CSharpCompilation.ReplaceSyntaxTree"/>
+    /// swaps the workspace's stored tree for the caller's tree so the returned
+    /// model is bound to the EXACT tree the caller will pass to subsequent
+    /// rewriters.
     /// </remarks>
     public static SemanticModel ForSingleTree(
         SyntaxTree tree)
     {
+        var semanticModel = TryWorkspaceModel(
+            tree);
+
+        if (semanticModel is not null)
+        {
+            return semanticModel;
+        }
+
         var compilation
             = SharedCompilation
                 .Value
@@ -54,4 +74,96 @@ public static class SemanticModelProvider
             .GetSemanticModel(
                 tree);
     }
+
+    // The per-file model from the active workspace, or null when no workspace is
+    // active, no compilation contains the file, or the workspace's tree for the
+    // file has the same identity as the caller's (the pre-pass did not rewrite
+    // it). For a pre-pass-rewritten tree we swap it into the workspace's
+    // compilation so the model binds to the NEW tree but keeps the full
+    // reference set.
+    private static SemanticModel? TryWorkspaceModel(
+        SyntaxTree tree)
+    {
+        var workspaceModel
+            = System
+                .Threading
+                .Volatile
+                .Read(
+                    ref _activeWorkspace);
+
+        if (workspaceModel is null)
+        {
+            return null;
+        }
+
+        var filePath
+            = tree
+                .FilePath;
+
+        if (string.IsNullOrEmpty(filePath))
+        {
+            return null;
+        }
+
+        var tfmCompilations
+            = workspaceModel
+                .TfmCompilationsContaining(
+                    filePath);
+
+        if (tfmCompilations.Count == 0)
+        {
+            return null;
+        }
+
+        var tfmCompilation = tfmCompilations[0];
+
+        var syntaxTree
+            = tfmCompilation
+                .SyntaxTreeFor(
+                    filePath);
+
+        if (syntaxTree is null)
+        {
+            return null;
+        }
+
+        if (syntaxTree == tree)
+        {
+            return tfmCompilation
+                .Compilation
+                .GetSemanticModel(
+                    tree);
+        }
+
+        var cSharpCompilation
+            = tfmCompilation
+                .Compilation
+                .ReplaceSyntaxTree(
+                    syntaxTree,
+                    tree);
+
+        return cSharpCompilation
+            .GetSemanticModel(
+                tree);
+    }
+
+    /// <summary>
+    /// Records the workspace the current run loaded so subsequent
+    /// <see cref="ForSingleTree"/> calls bind syntax trees against the project's
+    /// full reference set (project refs, NuGet packages, etc.) instead of the
+    /// BCL-only fallback. Pass <c>null</c> to clear at the end of a run.
+    /// </summary>
+    /// <remarks>
+    /// Static state is appropriate because csf is a one-shot CLI per process and
+    /// the workspace is immutable for the run. Threading it through every
+    /// rewriter would be invasive without further benefit.
+    /// </remarks>
+    public static void SetActiveWorkspace(
+        WorkspaceModel? workspace)
+        => System
+            .Threading
+            .Volatile
+            .Write(
+                ref _activeWorkspace,
+                workspace);
 }
