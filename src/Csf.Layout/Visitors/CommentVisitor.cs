@@ -275,7 +275,9 @@ internal static class CommentVisitor
                         new DocText(
                             trivia
                                 .ToFullString()
-                                .TrimEnd())]);
+                                .TrimEnd(
+                                    '\r',
+                                    '\n'))]);
             }
         }
 
@@ -321,7 +323,9 @@ internal static class CommentVisitor
                         new DocText(
                             trivia
                                 .ToFullString()
-                                .TrimEnd())]);
+                                .TrimEnd(
+                                    '\r',
+                                    '\n'))]);
             }
         }
 
