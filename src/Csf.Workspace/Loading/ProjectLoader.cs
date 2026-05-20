@@ -16,6 +16,39 @@ namespace Csf.Workspace.Loading;
 public static class ProjectLoader
 {
     /// <summary>
+    /// Returns <paramref name="dllPaths"/> deduplicated by simple assembly name
+    /// (the filename stem, case-insensitive). The first occurrence of each name
+    /// wins; later occurrences are dropped. Callers compose the input list so
+    /// the preferred copy comes first — ref-pack BCL before package facades.
+    /// </summary>
+    /// <remarks>
+    /// A NuGet package may ship a netstandard1.x or netstandard2.0 facade DLL
+    /// with the same simple name as a .NET 9 ref-pack DLL (e.g.
+    /// <c>System.Runtime.dll</c>). Passing both to <see cref="Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create"/>
+    /// produces CS0518 / CS0433 type-ambiguity errors and corrupts the symbol model.
+    /// </remarks>
+    public static List<string> DeduplicateBySimpleAssemblyName(
+        IReadOnlyList<string> dllPaths)
+    {
+        var seenSimpleNames = new HashSet<string>(
+            StringComparer.OrdinalIgnoreCase);
+
+        var deduped = new List<string>();
+
+        foreach (string dllPath in dllPaths)
+        {
+            if (seenSimpleNames.Add(Path.GetFileNameWithoutExtension(dllPath)))
+            {
+                deduped
+                    .Add(
+                        dllPath);
+            }
+        }
+
+        return deduped;
+    }
+
+    /// <summary>
     /// The compiled assembly of an external (out-of-set) project, found in its
     /// <c>bin/</c> build output for <paramref name="targetFramework"/> — or
     /// <c>null</c> when the project has no matching build output.
@@ -175,22 +208,6 @@ public static class ProjectLoader
         return null;
     }
 
-    private static void AddPackageReference(
-        AssetsReference assetsReference,
-        HashSet<string> dllPaths,
-        TargetFramework targetFramework)
-    {
-        if (assetsReference.TargetFramework != targetFramework)
-        {
-            return;
-        }
-
-        dllPaths
-            .Add(
-                assetsReference
-                .DllPath);
-    }
-
     private static TfmCompilation BuildCompilation(
         List<AssetsFile> assetsFiles,
         List<string> externalReferences,
@@ -330,6 +347,19 @@ public static class ProjectLoader
         return references;
     }
 
+    private static string? PackageReferencePathOrNull(
+        AssetsReference assetsReference,
+        TargetFramework targetFramework)
+    {
+        if (assetsReference.TargetFramework != targetFramework)
+        {
+            return null;
+        }
+
+        return assetsReference
+            .DllPath;
+    }
+
     private static IEnumerable<SyntaxTree> ParseProjectTrees(
         ProjectFile projectFile,
         HashSet<string> seenFilePaths,
@@ -359,12 +389,12 @@ public static class ProjectLoader
         IReadOnlyList<string> externalReferences,
         TargetFramework targetFramework)
     {
-        var dllPaths = new HashSet<string>(
-            StringComparer.Ordinal);
+        var orderedCandidates = new List<string>();
 
+        // Ref-pack BCL first so it wins the dedup race.
         foreach (var refAssembly in FrameworkReferences.RefAssemblies(targetFramework))
         {
-            dllPaths
+            orderedCandidates
                 .Add(
                     refAssembly);
         }
@@ -373,21 +403,28 @@ public static class ProjectLoader
         {
             foreach (var assetsReference in assetsFile.References)
             {
-                AddPackageReference(
+                var packageReferencePath = PackageReferencePathOrNull(
                     assetsReference,
-                    dllPaths,
                     targetFramework);
+
+                if (packageReferencePath is not null)
+                {
+                    orderedCandidates
+                        .Add(
+                            packageReferencePath);
+                }
             }
         }
 
         foreach (string externalReference in externalReferences)
         {
-            dllPaths
+            orderedCandidates
                 .Add(
                     externalReference);
         }
 
-        return dllPaths
+        return DeduplicateBySimpleAssemblyName(
+            orderedCandidates)
             .Where(
                 File.Exists)
             .Select(
