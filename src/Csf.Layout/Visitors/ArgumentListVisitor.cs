@@ -127,7 +127,9 @@ internal static class ArgumentListVisitor
         ArgumentSyntax argument)
     {
         // `name: ` for named args, `ref `/`out `/`in `/`scoped ref ` for ref-kinds.
-        // Either, both, or neither may appear.
+        // Either, both, or neither may appear. The C# syntax orders them
+        // `name: out value` — NameColon FIRST, then RefKindKeyword — so the prefix
+        // must concatenate in that order or the output stops parsing.
         var nameColon
             = argument
                 .NameColon is null
@@ -148,7 +150,7 @@ internal static class ArgumentListVisitor
                     .RefKindKeyword
                     .ValueText} ";
 
-        return $"{refKind}{nameColon}";
+        return $"{nameColon}{refKind}";
     }
 
     /// <summary>
