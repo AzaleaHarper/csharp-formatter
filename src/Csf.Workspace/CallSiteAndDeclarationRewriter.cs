@@ -839,6 +839,40 @@ internal sealed class CallSiteAndDeclarationRewriter
                     permutation: permutation)));
     }
 
+    // A primary-constructor base specifier `class Derived(...) : Base(args)` is
+    // a PrimaryConstructorBaseTypeSyntax, NOT a ConstructorInitializerSyntax —
+    // separate Roslyn node, separate visitor. Without this override the args of
+    // the base call would not get rewritten when the base constructor's params
+    // are reordered, leaving the derived class invoking the base with the OLD
+    // argument order.
+    public override SyntaxNode? VisitPrimaryConstructorBaseType(
+        PrimaryConstructorBaseTypeSyntax node)
+    {
+        var primaryConstructorBaseTypeSyntax = (PrimaryConstructorBaseTypeSyntax)base
+            .VisitPrimaryConstructorBaseType(
+                node)!;
+
+        if (PermutationForConstructorCall(
+                node,
+                out IMethodSymbol? constructor) is not { } permutation)
+        {
+            return primaryConstructorBaseTypeSyntax;
+        }
+
+        return primaryConstructorBaseTypeSyntax
+            .WithArgumentList(
+                primaryConstructorBaseTypeSyntax
+                .ArgumentList
+                .WithArguments(
+                    RewriteArguments(
+                    arguments: primaryConstructorBaseTypeSyntax
+                        .ArgumentList
+                        .Arguments,
+                    callee: constructor!,
+                    indexShift: 0,
+                    permutation: permutation)));
+    }
+
     /// <summary>
     /// Rewrites an attribute's argument list. Constructor arguments (positional and
     /// <c>name:</c>) are reordered to match the constructor; property-initialiser

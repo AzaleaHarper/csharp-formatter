@@ -109,9 +109,62 @@ public sealed class NullCheckToPatternRewriter
         BinaryExpressionSyntax binaryExpression)
         => IsNullLiteral(binaryExpression.Left) || IsNullLiteral(binaryExpression.Right);
 
+    private bool IsConvertedToExpressionTree(
+        LambdaExpressionSyntax lambda)
+    {
+        var iTypeSymbol
+            = _model
+                .GetTypeInfo(
+                    lambda)
+                .ConvertedType;
+
+        for (
+            ITypeSymbol? typeSymbol = iTypeSymbol;
+            typeSymbol is not null;
+            typeSymbol = typeSymbol.BaseType)
+        {
+            if (typeSymbol is INamedTypeSymbol
+                {
+                    Name: "Expression",
+                    ContainingNamespace:
+                    {
+                        Name: "Expressions",
+                        ContainingNamespace.Name: "Linq"
+                    }
+                })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool IsEqualityComparison(
         BinaryExpressionSyntax binaryExpression)
         => binaryExpression.IsKind(SyntaxKind.EqualsExpression) || binaryExpression.IsKind(SyntaxKind.NotEqualsExpression);
+
+    // An expression inside a lambda converted to Expression&lt;TDelegate&gt; cannot
+    // contain `is` pattern-matching (CS8122). Rewriting `x != null` to
+    // `x is not null` would compile in a regular delegate but break inside an
+    // Expression tree — so the rewriter must skip such positions.
+    private bool IsInsideExpressionTree(
+        SyntaxNode node)
+    {
+        for (
+            SyntaxNode? syntaxNode = node;
+            syntaxNode is not null;
+            syntaxNode = syntaxNode.Parent)
+        {
+            if (syntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax
+                && IsConvertedToExpressionTree(lambdaExpressionSyntax))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private bool IsRewritableNullComparison(
         BinaryExpressionSyntax binaryExpression)
@@ -124,6 +177,11 @@ public sealed class NullCheckToPatternRewriter
 
         if (!HasNullOperand(
             binaryExpression))
+        {
+            return false;
+        }
+
+        if (IsInsideExpressionTree(binaryExpression))
         {
             return false;
         }
