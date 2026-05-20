@@ -130,20 +130,17 @@ internal static class WholeSetReorderPlanBuilder
     }
 
     // The permutation of a family that survived the gate in `plan`, or null when the
-    // family was blocked (no surviving member carries its key).
+    // family was blocked (no surviving member carries its key). O(1) via the plan's
+    // reverse family-key -> representative-member index.
     private static int[]? SurvivingPermutation(
         string familyKey,
         ReorderPlan plan)
-    {
-        foreach (var(member, key) in plan.FamilyKeyOf)
-        {
-            if (string.Equals(key, familyKey, StringComparison.Ordinal))
-            {
-                return plan
-                    .Permutations[member];
-            }
-        }
-
-        return null;
-    }
+        => plan
+            .MemberByFamilyKey
+            .TryGetValue(
+                familyKey,
+                out var member)
+            ? plan
+                .Permutations[member]
+            : null;
 }

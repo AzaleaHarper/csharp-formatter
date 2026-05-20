@@ -93,11 +93,11 @@ internal static class ReorderEditExtractor
     {
         var syntaxTree
             = tfmCompilation
-                .Compilation
-                .SyntaxTrees
-                .First(tree => string.Equals(tree.FilePath, filePath, StringComparison.Ordinal));
+                .SyntaxTreeFor(
+                    filePath);
 
-        if (SyntaxTreeErrors.HasError(syntaxTree))
+        if (syntaxTree is null
+            || SyntaxTreeErrors.HasError(syntaxTree))
         {
             // A parse-broken file cannot be rewritten soundly; the per-file
             // pipeline reports its parse error.

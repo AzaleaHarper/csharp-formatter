@@ -86,6 +86,8 @@ internal sealed class ReorderPlanner
                 consideredFamilyKeys,
                 FamilyKeyOf: new Dictionary<ISymbol, string>(
                     SymbolEqualityComparer.Default),
+                MemberByFamilyKey: new Dictionary<string, ISymbol>(
+                    StringComparer.Ordinal),
                 Permutations: _candidates);
         }
 
@@ -116,9 +118,15 @@ internal sealed class ReorderPlanner
                     member);
         }
 
+        var (
+            familyKeyOf,
+            memberByFamilyKey)
+            = SurvivorFamilyMaps();
+
         return new ReorderPlan(
             consideredFamilyKeys,
-            FamilyKeyOf: SurvivorFamilyKeys(),
+            FamilyKeyOf: familyKeyOf,
+            MemberByFamilyKey: memberByFamilyKey,
             Permutations: _candidates);
     }
 
@@ -667,20 +675,36 @@ internal sealed class ReorderPlanner
         return false;
     }
 
-    // Each surviving member mapped to its family key (computed after the gate has
-    // pruned `_candidates` to survivors only).
-    private Dictionary<ISymbol, string> SurvivorFamilyKeys()
+    // The forward (member -> family key) and reverse (family key -> one
+    // representative member) maps for surviving candidates, computed in one pass
+    // after the gate has pruned `_candidates`. The reverse map lets the per-TFM
+    // intersection look up a family's surviving permutation in O(1).
+    private (Dictionary<ISymbol, string> FamilyKeyOf, Dictionary<string, ISymbol> MemberByFamilyKey) SurvivorFamilyMaps()
     {
-        var familyKeys = new Dictionary<ISymbol, string>(
+        var familyKeyOf = new Dictionary<ISymbol, string>(
             SymbolEqualityComparer.Default);
+
+        var memberByFamilyKey = new Dictionary<string, ISymbol>(
+            StringComparer.Ordinal);
 
         foreach (ISymbol member in _candidates.Keys)
         {
-            familyKeys[member] = FamilyKey.Of(
+            var familyKey = FamilyKey.Of(
                 _familyRootOf[member]);
+
+            familyKeyOf[member] = familyKey;
+
+            // Family members share the same key by definition; first wins, and any
+            // one of them stands in for the family in the reverse lookup.
+            memberByFamilyKey
+                .TryAdd(
+                    familyKey,
+                    member);
         }
 
-        return familyKeys;
+        return (
+            familyKeyOf,
+            memberByFamilyKey);
     }
 
     // True when `method` is in source and its family root is one of the
