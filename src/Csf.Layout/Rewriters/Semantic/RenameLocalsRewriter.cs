@@ -192,8 +192,12 @@ public sealed class RenameLocalsRewriter
 
     /// <summary>
     /// Every identifier that is in scope across the method body and is <em>not</em>
-    /// a renameable local declaration — parameters, type parameters, and the
-    /// containing type's own type parameters. A rename must not collide with these.
+    /// a renameable local declaration — parameters, type parameters, the containing
+    /// type's own type parameters, AND every other local-declaring construct the
+    /// rewriter does NOT consider renameable (deconstruction declarations
+    /// <c>(var x, var y) = …</c>, <c>out var x</c>, <c>foreach (var x in …)</c>,
+    /// pattern <c>obj is Foo x</c>, <c>catch (… x)</c>). A rename target must not
+    /// collide with any of these.
     /// </summary>
     private static HashSet<string> NamesAlreadyInScope(
         BlockSyntax body)
@@ -222,7 +226,49 @@ public sealed class RenameLocalsRewriter
                     .ValueText);
         }
 
+        foreach (string name in NonLocalDeclarationStatementBindings(body))
+        {
+            names
+                .Add(
+                    name);
+        }
+
         return names;
+    }
+
+    // The identifier text of every local binding inside `body` that is NOT a
+    // `LocalDeclarationStatementSyntax` variable. These can't be renamed by this
+    // rewriter (it only walks `LocalDeclarators`), so they must register as
+    // reserved names — otherwise it can rename a renameable local to a name
+    // already taken by, say, a deconstruction var in the same scope and produce
+    // CS0128.
+    private static IEnumerable<string> NonLocalDeclarationStatementBindings(
+        BlockSyntax body)
+    {
+        foreach (SyntaxNode node in body.DescendantNodes(descendIntoChildren: n => n is not LocalFunctionStatementSyntax))
+        {
+            switch (node)
+            {
+                case SingleVariableDesignationSyntax single when single.Parent is not VariableDeclaratorSyntax:
+                {
+                    yield return single.Identifier.ValueText;
+
+                    break;
+                }
+                case ForEachStatementSyntax forEach when forEach.Identifier.ValueText.Length > 0:
+                {
+                    yield return forEach.Identifier.ValueText;
+
+                    break;
+                }
+                case CatchDeclarationSyntax catchDeclaration when catchDeclaration.Identifier.ValueText.Length > 0:
+                {
+                    yield return catchDeclaration.Identifier.ValueText;
+
+                    break;
+                }
+            }
+        }
     }
 
     /// <summary>
