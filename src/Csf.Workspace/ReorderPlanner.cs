@@ -238,6 +238,14 @@ internal sealed class ReorderPlanner
             return;
         }
 
+        if (ReorderCreatesOverloadCollision(iMethodSymbol, permutation))
+        {
+            // After applying the permutation, this method's signature would
+            // match a sibling overload on the SAME type — CS0111. The reorder
+            // is unsound; leave the family alone.
+            return;
+        }
+
         _candidates[methodSymbol.OriginalDefinition] = permutation;
 
         _familyRootOf[methodSymbol.OriginalDefinition]
@@ -304,6 +312,100 @@ internal sealed class ReorderPlanner
     private static bool IsOverrideWithUnresolvedBase(
         IMethodSymbol method)
         => method.IsOverride && method.OverriddenMethod is null;
+
+    // True when applying `permutation` to `method`'s parameters would produce a
+    // signature that matches another overload of the same name on the same
+    // type. Reordering it would then produce CS0111 "already defines a member
+    // with the same parameter types". Two AssertMap(A, B) and AssertMap(B, A)
+    // overloads on a TestHelper partial class are the canonical case: their
+    // alphabetical reorders both collapse to AssertMap(A, B).
+    private static bool ReorderCreatesOverloadCollision(
+        IMethodSymbol method,
+        int[] permutation)
+    {
+        var iNamedTypeSymbol
+            = method
+                .ContainingType;
+
+        if (iNamedTypeSymbol is null)
+        {
+            return false;
+        }
+
+        var reorderedTypes = PermutedParameterTypes(
+            method,
+            permutation);
+
+        foreach (ISymbol member in iNamedTypeSymbol.GetMembers(method.Name))
+        {
+            if (member is not IMethodSymbol sibling
+                || SymbolEqualityComparer.Default.Equals(sibling.OriginalDefinition, method.OriginalDefinition))
+            {
+                continue;
+            }
+
+            if (HasSameParameterTypes(reorderedTypes, sibling))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static ITypeSymbol[] PermutedParameterTypes(
+        IMethodSymbol method,
+        int[] permutation)
+    {
+        var iTypeSymbols = new ITypeSymbol[method.Parameters.Length];
+
+        for (
+            int index = 0;
+            index < method.Parameters.Length;
+            index++)
+        {
+            var newIndex
+                = index < permutation.Length
+                    ? permutation[index]
+                    : index;
+
+            iTypeSymbols[newIndex]
+                = method
+                    .Parameters[index]
+                    .Type;
+        }
+
+        return iTypeSymbols;
+    }
+
+    private static bool HasSameParameterTypes(
+        ITypeSymbol[] reorderedTypes,
+        IMethodSymbol sibling)
+    {
+        if (sibling.Parameters.Length != reorderedTypes.Length)
+        {
+            return false;
+        }
+
+        for (
+            int index = 0;
+            index < reorderedTypes.Length;
+            index++)
+        {
+            if (!SymbolEqualityComparer
+                .Default
+                .Equals(
+                    reorderedTypes[index],
+                    sibling
+                    .Parameters[index]
+                    .Type))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private void ConsiderIndexer(
         IndexerDeclarationSyntax indexer,
