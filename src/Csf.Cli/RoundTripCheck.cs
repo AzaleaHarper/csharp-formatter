@@ -38,17 +38,17 @@ public static class RoundTripCheck
             return false;
         }
 
-        var originalNormalized
-            = originalTree
+        var originalNormalized = StripTrailingSpacesPerLine(
+            originalTree
                 .GetRoot()
                 .NormalizeWhitespace()
-                .ToFullString();
+                .ToFullString());
 
-        var formattedNormalized
-            = syntaxTree
+        var formattedNormalized = StripTrailingSpacesPerLine(
+            syntaxTree
                 .GetRoot()
                 .NormalizeWhitespace()
-                .ToFullString();
+                .ToFullString());
 
         if (originalNormalized != formattedNormalized)
         {
@@ -60,6 +60,40 @@ public static class RoundTripCheck
         failureReason = null;
 
         return true;
+    }
+
+    // The renderer guarantees no trailing spaces per emitted line
+    // (DocRenderer.PostProcess.StripTrailingSpacesPerLine). Apply the same
+    // normalization on both sides of the structural compare so a comment whose
+    // source carried trailing whitespace (e.g. `// Act  `) does not register as
+    // a structural change merely because the renderer cleaned it up. Whitespace
+    // INSIDE the comment text is the only thing affected — NormalizeWhitespace
+    // has already canonicalized everything outside comments. Also strips a
+    // trailing `\r` so CRLF input compares equal to LF formatter output (both
+    // sides effectively normalize to LF + no-trailing-spaces).
+    private static string StripTrailingSpacesPerLine(
+        string source)
+    {
+        var lines
+            = source
+                .Split(
+                    '\n');
+
+        for (
+            int lineIndex = 0;
+            lineIndex < lines.Length;
+            lineIndex++)
+        {
+            lines[lineIndex]
+                = lines[lineIndex]
+                    .TrimEnd(
+                        ' ',
+                        '\r');
+        }
+
+        return string.Join(
+            '\n',
+            lines);
     }
 
     /// <summary>

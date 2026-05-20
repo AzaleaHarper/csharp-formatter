@@ -270,8 +270,11 @@ internal static class TypeVisitor
 
     private static DocConcat BuildTypeWithMembers(
         TypeDeclarationSyntax type)
-        // Leading trivia of CloseBraceToken catches directives like `#endregion` that
-        // sit between the last member and the class's closing `}`.
+        // Leading trivia of OpenBraceToken catches a pragma or comment stranded
+        // between the type header and the opening `{` (e.g.
+        // `class Foo : IBar\n#pragma warning restore CA1812\n{`).
+        // Leading trivia of CloseBraceToken catches the same between the last
+        // member and the closing `}` — e.g. `#endregion`.
         => new DocConcat(
             [
                 CommentVisitor.BuildLeading(
@@ -294,6 +297,9 @@ internal static class TypeVisitor
                         .ConstraintClauses),
                 new DocLine(
                     LineMode.Hard),
+                CommentVisitor.BuildLeading(
+                    type
+                        .OpenBraceToken),
                 new DocText(
                     "{"),
                 new DocIndent(
