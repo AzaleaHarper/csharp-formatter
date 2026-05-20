@@ -66,7 +66,10 @@ internal static class ArgumentListVisitor
             SeparatorComments(
                 argumentList
                     .Arguments),
-            linePrefix);
+            linePrefix,
+            openParenTrailing: CommentVisitor.BuildTrailing(
+                argumentList
+                    .OpenParenToken));
     }
 
     /// <summary>
@@ -204,7 +207,10 @@ internal static class ArgumentListVisitor
             SeparatorComments(
                 argumentList
                     .Arguments),
-            linePrefix: "");
+            linePrefix: "",
+            openParenTrailing: CommentVisitor.BuildTrailing(
+                argumentList
+                    .OpenParenToken));
     }
 
     private static string AttributeArgumentPrefix(
@@ -238,18 +244,24 @@ internal static class ArgumentListVisitor
     private static DocConcat BuildChopped(
         List<Doc> argumentDocs,
         IReadOnlyList<Doc> separatorComments,
-        string linePrefix)
+        string linePrefix,
+        Doc openParenTrailing)
     {
         // Shape: `(\n    arg1,\n    arg2,\n    argN)` — open paren, then each
         // argument on its own hard line at +1 indent, with `,` after every arg
         // except the last and `)` glued to the last arg's line. Inside a chain
         // segment `linePrefix` carries the chain-dot outdent text so each wrapped
         // argument sits a full +1 indent past the segment's `.Method(`.
+        //
+        // `openParenTrailing` carries any same-line `// note` parked on the
+        // OpenParenToken's trailing trivia: `new T( // label\n    arg)`. Without
+        // emitting it the comment is silently dropped and round-trip fails.
         var docList = new List<Doc>(
             argumentDocs.Count * 3 + 2)
         {
             new DocText(
                 "("),
+            openParenTrailing,
             new DocIndent(
                 1,
                 BuildChoppedItems(
