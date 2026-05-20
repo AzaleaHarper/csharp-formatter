@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace Csf.Workspace.Loading;
 
@@ -17,6 +18,14 @@ public static class RestoreInvoker
         "Directory.Packages.props",
     ];
 
+    // Process-wide stat cache. Build-prop ancestors are shared across many projects;
+    // without this every project would re-stat every ancestor (N projects * ~4
+    // ancestors * 3 prop files = many redundant lstats per run). The cache lives for
+    // the whole run — correct for a single CLI invocation, unsuitable for a daemon.
+    // A null value means the file did not exist when first probed.
+    private static readonly ConcurrentDictionary<string, DateTime?> StatCache = new(
+        StringComparer.Ordinal);
+
     /// <summary>The conventional assets-file location for a project.</summary>
     public static string AssetsPathFor(
         string projectPath)
@@ -32,24 +41,43 @@ public static class RestoreInvoker
         var fullProjectPath = Path.GetFullPath(
             projectPath);
 
-        var assetsPath = AssetsPathFor(
-            fullProjectPath);
+        var assetsTime = CachedLastWriteTimeUtc(
+            AssetsPathFor(
+                fullProjectPath));
 
-        if (!File.Exists(
-            assetsPath))
+        if (assetsTime is null)
         {
             return true;
         }
 
-        var assetsWriteTime = File.GetLastWriteTimeUtc(
-            assetsPath);
+        foreach (string inputFile in InputFiles(fullProjectPath))
+        {
+            var inputTime = CachedLastWriteTimeUtc(
+                inputFile);
 
-        return InputFiles(
-            fullProjectPath)
-            .Where(
-                File.Exists)
-            .Any(inputFile => File.GetLastWriteTimeUtc(inputFile) > assetsWriteTime);
+            if (inputTime is { } time
+                && time > assetsTime)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
+
+    // File.GetLastWriteTimeUtc + File.Exists in one cached probe. Returns null when the
+    // file does not exist at probe time; otherwise the file's last-write time.
+    private static DateTime? CachedLastWriteTimeUtc(
+        string filePath)
+        => StatCache
+            .GetOrAdd(
+                filePath,
+                static path =>
+                File.Exists(
+                    path)
+                    ? File.GetLastWriteTimeUtc(
+                        path)
+                    : null);
 
     /// <summary>
     /// Runs <c>dotnet restore</c> on <paramref name="targetPath"/> (a <c>.sln</c> or

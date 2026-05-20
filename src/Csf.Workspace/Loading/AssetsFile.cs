@@ -197,6 +197,13 @@ public sealed record AssetsFile(
             return;
         }
 
+        // Resolve the library's home folder once per library — every DLL inside lives
+        // under the same root. Without this hoist the loader would Stat (packageFolders
+        // × dllCount) times per library; with it, exactly packageFolders times.
+        var libraryRoot = LibraryRoot(
+            libraryPath,
+            packageFolders);
+
         foreach (var compileProperty in compile.EnumerateObject())
         {
             if (IsPlaceholder(compileProperty.Name))
@@ -204,11 +211,10 @@ public sealed record AssetsFile(
                 continue;
             }
 
-            var dllPath = ResolveAbsolutePath(
+            var dllPath = ResolveDllPath(
                 compileProperty
                     .Name,
-                libraryPath,
-                packageFolders);
+                libraryRoot);
 
             references
                 .Add(
@@ -218,31 +224,16 @@ public sealed record AssetsFile(
         }
     }
 
-    private static bool IsPlaceholder(
-        string compileKey)
-        => compileKey
-            .EndsWith(
-                CompilePlaceholder,
-                System
-                .StringComparison
-                .Ordinal);
-
-    // Resolves the compile-DLL path against each package folder; the first folder
-    // under which the file exists wins. When none contains it, the first folder's
-    // candidate is returned so ProjectLoader's File.Exists filter drops it cleanly.
-    private static string ResolveAbsolutePath(
-        string compileKey,
+    // The absolute path of the package folder under which this library is restored —
+    // checked once per library, not once per DLL. When no folder contains the library
+    // directory, the first folder's candidate is returned so ProjectLoader's
+    // File.Exists filter drops any DLL paths derived from it cleanly.
+    private static string LibraryRoot(
         string libraryPath,
         IReadOnlyList<string> packageFolders)
     {
         var normalizedLibraryPath
             = libraryPath
-                .Replace(
-                    '/',
-                    Path.DirectorySeparatorChar);
-
-        var normalizedCompileKey
-            = compileKey
                 .Replace(
                     '/',
                     Path.DirectorySeparatorChar);
@@ -254,17 +245,46 @@ public sealed record AssetsFile(
             var candidate = Path.GetFullPath(
                 Path.Combine(
                     packageFolder,
-                    normalizedLibraryPath,
-                    normalizedCompileKey));
+                    normalizedLibraryPath));
 
             firstCandidate ??= candidate;
 
-            if (File.Exists(candidate))
+            if (Directory.Exists(candidate))
             {
                 return candidate;
             }
         }
 
         return firstCandidate ?? string.Empty;
+    }
+
+    private static bool IsPlaceholder(
+        string compileKey)
+        => compileKey
+            .EndsWith(
+                CompilePlaceholder,
+                System
+                .StringComparison
+                .Ordinal);
+
+    private static string ResolveDllPath(
+        string compileKey,
+        string libraryRoot)
+    {
+        if (libraryRoot.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var normalizedCompileKey
+            = compileKey
+                .Replace(
+                    '/',
+                    Path.DirectorySeparatorChar);
+
+        return Path.GetFullPath(
+            Path.Combine(
+                libraryRoot,
+                normalizedCompileKey));
     }
 }
