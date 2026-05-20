@@ -211,6 +211,16 @@ public sealed class BoolPrefixRewriter
             return false;
         }
 
+        if (DeclaredInPartialType(symbol))
+        {
+            // A partial-class member's declaration and its callers may live in
+            // different files. The per-file rewriter only sees ONE fragment at
+            // a time, so it renames the declaration in fragment A but leaves the
+            // callers in fragment B unrenamed → CS0103. Until the rewriter can
+            // coordinate across fragments, skip partial-type members.
+            return false;
+        }
+
         return symbol.ContainingType?.GetMembers(PrefixedName(symbol.Name)).Length == 0;
     }
 
@@ -237,6 +247,12 @@ public sealed class BoolPrefixRewriter
 
         return false;
     }
+
+    private static bool DeclaredInPartialType(
+        ISymbol symbol)
+        => symbol
+            .ContainingType is { } iNamedTypeSymbol
+            && iNamedTypeSymbol.DeclaringSyntaxReferences.Length > 1;
 
     /// <summary>
     /// Builds the prefixed name, preserving a leading underscore so a private

@@ -172,6 +172,16 @@ public sealed class AsyncSuffixRewriter
             return false;
         }
 
+        if (DeclaredInPartialType(symbol))
+        {
+            // A partial-class member's declaration and its callers may live in
+            // different files. The per-file rewriter sees only ONE fragment, so
+            // it would rename the declaration but leave callers in other
+            // fragments dangling (CS0103). Skip partial-type members until the
+            // rename plan can coordinate across fragments.
+            return false;
+        }
+
         return !NameIsTaken(
             symbol);
     }
@@ -200,6 +210,12 @@ public sealed class AsyncSuffixRewriter
 
         return false;
     }
+
+    private static bool DeclaredInPartialType(
+        IMethodSymbol symbol)
+        => symbol
+            .ContainingType is { } iNamedTypeSymbol
+            && iNamedTypeSymbol.DeclaringSyntaxReferences.Length > 1;
 
     private static bool NameIsTaken(
         IMethodSymbol symbol)
