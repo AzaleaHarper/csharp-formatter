@@ -27,6 +27,13 @@ internal sealed class CallSiteAndDeclarationRewriter
 {
     private readonly SemanticModel _model;
 
+    // Per-callee parameter-name -> parameter-index map, built once and reused for
+    // every named-argument binding on that callee. A reordered method is typically
+    // called from many call sites in one file; without the cache each named arg
+    // re-scans the parameter list linearly.
+    private readonly Dictionary<IMethodSymbol, Dictionary<string, int>> _paramIndexByName = new(
+        SymbolEqualityComparer.Default);
+
     private readonly IReadOnlyDictionary<ISymbol, int[]> _plan;
 
     public CallSiteAndDeclarationRewriter(
@@ -44,7 +51,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     /// (C#'s non-trailing-named-argument rule guarantees this). Returns <c>null</c> if
     /// any argument cannot be mapped.
     /// </summary>
-    private static ArgumentBinding[]? BindArguments(
+    private ArgumentBinding[]? BindArguments(
         SeparatedSyntaxList<ArgumentSyntax> arguments,
         IMethodSymbol callee,
         int indexShift)
@@ -88,22 +95,47 @@ internal sealed class CallSiteAndDeclarationRewriter
         return bindings;
     }
 
-    private static int ParameterIndexOfName(
+    private int ParameterIndexOfName(
         IMethodSymbol callee,
         string name)
     {
+        if (!_paramIndexByName
+            .TryGetValue(
+                callee,
+                out var byName))
+        {
+            byName = BuildParamIndex(
+                callee);
+
+            _paramIndexByName[callee] = byName;
+        }
+
+        return byName
+            .TryGetValue(
+                name,
+                out int index)
+            ? index
+            : -1;
+    }
+
+    private static Dictionary<string, int> BuildParamIndex(
+        IMethodSymbol callee)
+    {
+        var byName = new Dictionary<string, int>(
+            callee
+                .Parameters
+                .Length,
+            StringComparer.Ordinal);
+
         for (
             int index = 0;
             index < callee.Parameters.Length;
             index++)
         {
-            if (callee.Parameters[index].Name == name)
-            {
-                return index;
-            }
+            byName[callee.Parameters[index].Name] = index;
         }
 
-        return -1;
+        return byName;
     }
 
     /// <summary>
@@ -377,7 +409,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     /// declaration. A contiguous all-positional call becomes a positional permutation;
     /// any other shape is re-emitted with every reordered argument named.
     /// </summary>
-    private static SeparatedSyntaxList<ArgumentSyntax> RewriteArguments(
+    private SeparatedSyntaxList<ArgumentSyntax> RewriteArguments(
         SeparatedSyntaxList<ArgumentSyntax> arguments,
         IMethodSymbol callee,
         int indexShift,
@@ -789,7 +821,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     /// <c>name:</c>) are reordered to match the constructor; property-initialiser
     /// arguments (<c>Name = value</c>) keep their place after the constructor run.
     /// </summary>
-    private static SeparatedSyntaxList<AttributeArgumentSyntax> RewriteAttributeArguments(
+    private SeparatedSyntaxList<AttributeArgumentSyntax> RewriteAttributeArguments(
         SeparatedSyntaxList<AttributeArgumentSyntax> arguments,
         IMethodSymbol constructor,
         int[] permutation)
