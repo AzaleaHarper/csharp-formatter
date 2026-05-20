@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Acceptance gate for the project loader: format the corpus with csf, then build
-# it with dotnet, and assert zero compile errors. The corpus is a real multi-project
-# solution, so a stale reorder that breaks compilation surfaces here.
+# Acceptance gate for the project loader: format the corpus with csf, then
+# verify csf did not introduce any new compile errors. The corpus is a real
+# multi-project solution with its own pre-existing errors (broken callers,
+# undefined helpers, etc. that pre-date any csf work) — comparing the
+# formatted-build log to a baseline taken BEFORE formatting is the only way
+# to attribute an error to csf rather than to the corpus.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -29,6 +32,34 @@ CSF_DLL="$REPO_ROOT/src/Csf.Cli/bin/Release/net9.0/csf.dll"
 echo "==> restoring the corpus"
 dotnet restore "$WORK_DIR" -v quiet
 
+# Phase 1: baseline build of the UNFORMATTED corpus. Any error that fires here
+# is a pre-existing corpus bug; csf is not responsible for it. Capture the
+# fingerprints so we can subtract them from the post-format set.
+echo "==> baseline build of the UNFORMATTED corpus"
+BUILD_LOG_BEFORE="$WORK_DIR/build-before.log"
+set +e
+dotnet build "$WORK_DIR" -c Debug -v quiet >"$BUILD_LOG_BEFORE" 2>&1
+BUILD_STATUS_BEFORE=$?
+set -e
+
+# Fingerprint = "<relative-source-path>: error CSxxxx: <message>". csf reflows
+# lines, so the same logical bug appears on different (line,col) coordinates
+# in the BEFORE vs. AFTER builds; stripping the parenthesised position keeps
+# the fingerprint stable. The trailing `[csproj]` marker and the absolute
+# work-dir prefix are also stripped so the same error in different temp dirs
+# compares equal.
+fingerprint_errors() {
+  local log="$1"
+  grep -E ': error ' "$log" \
+    | sed -E "s|$WORK_DIR/||g; s|\\([0-9]+,[0-9]+\\)||; s| \[[^]]+\]$||" \
+    | sort -u
+}
+
+ERRORS_BEFORE_FILE="$WORK_DIR/errors-before.txt"
+fingerprint_errors "$BUILD_LOG_BEFORE" >"$ERRORS_BEFORE_FILE"
+ERROR_COUNT_BEFORE=$(wc -l <"$ERRORS_BEFORE_FILE" | tr -d ' ')
+echo "==> baseline build exit status: $BUILD_STATUS_BEFORE; compile errors: $ERROR_COUNT_BEFORE"
+
 echo "==> formatting the corpus with csf"
 # csf exits 2 when any file errors (e.g. parse failures, round-trip mismatches).
 # The build phase still needs to run so we can see whether what _did_ format
@@ -41,21 +72,38 @@ set -e
 CSF_ERROR_COUNT="$(grep -cE '^error: ' "$CSF_LOG" || true)"
 echo "==> csf exit status: $CSF_STATUS; per-file errors: $CSF_ERROR_COUNT"
 
-echo "==> building the formatted corpus"
-BUILD_LOG="$WORK_DIR/build.log"
+# Phase 2: build of the FORMATTED corpus. Any error here that was NOT in the
+# baseline is net-new — csf introduced it.
+echo "==> building the FORMATTED corpus"
+BUILD_LOG_AFTER="$WORK_DIR/build-after.log"
 set +e
-dotnet build "$WORK_DIR" -c Debug -v quiet >"$BUILD_LOG" 2>&1
-BUILD_STATUS=$?
+dotnet build "$WORK_DIR" -c Debug -v quiet >"$BUILD_LOG_AFTER" 2>&1
+BUILD_STATUS_AFTER=$?
 set -e
 
-ERROR_COUNT="$(grep -cE ': error ' "$BUILD_LOG" || true)"
+ERRORS_AFTER_FILE="$WORK_DIR/errors-after.txt"
+fingerprint_errors "$BUILD_LOG_AFTER" >"$ERRORS_AFTER_FILE"
+ERROR_COUNT_AFTER=$(wc -l <"$ERRORS_AFTER_FILE" | tr -d ' ')
+echo "==> formatted build exit status: $BUILD_STATUS_AFTER; compile errors: $ERROR_COUNT_AFTER"
 
-echo "==> build exit status: $BUILD_STATUS; compile errors: $ERROR_COUNT"
+# Diff the fingerprint sets:
+#   net-new errors = present in AFTER but not in BEFORE.
+#   errors fixed   = present in BEFORE but not in AFTER (csf incidentally
+#                    resolved them, typically by reflowing a line break that
+#                    was hiding a downstream syntactic recovery).
+NET_NEW_FILE="$WORK_DIR/net-new-errors.txt"
+FIXED_FILE="$WORK_DIR/fixed-errors.txt"
+comm -23 "$ERRORS_AFTER_FILE" "$ERRORS_BEFORE_FILE" >"$NET_NEW_FILE"
+comm -13 "$ERRORS_AFTER_FILE" "$ERRORS_BEFORE_FILE" >"$FIXED_FILE"
 
-if [[ "$ERROR_COUNT" -ne 0 ]]; then
-  echo "FAIL: the formatted corpus has $ERROR_COUNT compile error(s):" >&2
-  grep -E ': error ' "$BUILD_LOG" | head -40 >&2
+NET_NEW_COUNT=$(wc -l <"$NET_NEW_FILE" | tr -d ' ')
+FIXED_COUNT=$(wc -l <"$FIXED_FILE" | tr -d ' ')
+UNCHANGED_COUNT=$((ERROR_COUNT_AFTER - NET_NEW_COUNT))
+
+if [[ "$NET_NEW_COUNT" -ne 0 ]]; then
+  echo "FAIL: csf introduced $NET_NEW_COUNT new compile error(s):" >&2
+  head -40 "$NET_NEW_FILE" >&2
   exit 1
 fi
 
-echo "PASS: the formatted corpus builds with zero compile errors."
+echo "PASS: csf removed $FIXED_COUNT, added 0, left $UNCHANGED_COUNT pre-existing error(s) unchanged."
