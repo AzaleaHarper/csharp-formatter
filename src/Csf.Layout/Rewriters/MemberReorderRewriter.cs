@@ -220,6 +220,14 @@ public sealed class MemberReorderRewriter
             return members;
         }
 
+        if (PreprocessorTrivia.AnyMemberCarriesDirective(members))
+        {
+            // A `#region` / `#endregion` (or `#if`/`#endif`) pair lives in the
+            // leading/trailing trivia of the members it brackets. Reordering would
+            // separate the pair and orphan the directives; we leave the type alone.
+            return members;
+        }
+
         // OrderBy is stable, so members tying on group/arity/name keep source order.
         return SyntaxFactory.List(
             members
