@@ -604,7 +604,8 @@ public sealed class NewspaperOrderRewriter
         // No reorder when there is nothing to reorder, or when a sibling-
         // referencing initializer makes any reorder unsafe (the § 4.7 guard).
         if (methods.Count < 2
-            || HasCrossReferencingInitializer(originalMembers))
+            || HasCrossReferencingInitializer(originalMembers)
+            || PreprocessorTrivia.AnyMemberCarriesDirective(originalMembers))
         {
             return Enumerable
                 .Range(
