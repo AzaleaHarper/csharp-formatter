@@ -126,7 +126,10 @@ internal static class ParameterReorderPrePass
 
     // Loads the workspace and runs the parameter reorder over the whole universe.
     // Returns the per-file rewrites (path -> text, changed files only) plus the
-    // reason the reorder was skipped, if it was.
+    // reason the reorder was skipped, if it was. Publishes the loaded workspace
+    // to SemanticModelProvider so the per-file rewrite pipeline can resolve
+    // symbols across project references (NSubstitute, custom fixtures, etc.)
+    // instead of only the BCL.
     private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites) ParameterReorder(
         IReadOnlyList<string> scope)
     {
@@ -141,6 +144,10 @@ internal static class ParameterReorderPrePass
                     .DisabledReason,
                 EmptyRewrites);
         }
+
+        SemanticModelProvider.SetActiveWorkspace(
+            loadResult
+                .Model);
 
         try
         {
