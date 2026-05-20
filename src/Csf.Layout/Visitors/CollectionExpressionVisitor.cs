@@ -31,12 +31,47 @@ internal static class CollectionExpressionVisitor
     {
         if (collection.Elements.Count == 0)
         {
-            return new DocText(
-                "[]");
+            return BuildEmpty(
+                collection);
         }
 
         return BuildChopped(
             collection);
+    }
+
+    // An empty `[]` becomes `[ // comment ]` (indented + own-line layout) when
+    // the close-bracket carries a stranded comment — same shape as
+    // BlockVisitor.BuildEmpty for an empty method body whose `}` has a leading
+    // comment. Without this branch the renderer drops the comment and round-trip
+    // fails.
+    private static Doc BuildEmpty(
+        CollectionExpressionSyntax collection)
+    {
+        var doc = CommentVisitor.BuildLeading(
+            collection
+                .CloseBracketToken);
+
+        if (doc is DocEmpty)
+        {
+            return new DocText(
+                "[]");
+        }
+
+        return new DocConcat(
+            [
+                new DocText(
+                    "["),
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            new DocLine(
+                                LineMode.Hard),
+                            doc,])),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "]"),]);
     }
 
     private static DocConcat BuildChopped(
