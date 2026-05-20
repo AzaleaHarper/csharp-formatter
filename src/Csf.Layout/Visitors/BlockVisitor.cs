@@ -108,13 +108,39 @@ internal static class BlockVisitor
                     "{"),
                 new DocIndent(
                     1,
-                    BuildStatementList(
-                        block
-                            .Statements)),
+                    BuildInnerBody(
+                        block)),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
                     "}"),]);
+
+    // Statements followed by any comments stranded immediately before the close brace.
+    // Without these comments the renderer drops trailing-of-method "// note" lines,
+    // breaking round-trip on any body that ends with a comment instead of a statement.
+    private static DocConcat BuildInnerBody(
+        BlockSyntax block)
+    {
+        var docConcat = BuildStatementList(
+            block
+                .Statements);
+
+        var doc = CommentVisitor.BuildLeading(
+            block
+                .CloseBraceToken);
+
+        if (doc is DocEmpty)
+        {
+            return docConcat;
+        }
+
+        return new DocConcat(
+            [
+                docConcat,
+                new DocLine(
+                    LineMode.Hard),
+                doc,]);
+    }
 
     private static DocConcat BuildStatementList(
         SyntaxList<StatementSyntax> statements)
