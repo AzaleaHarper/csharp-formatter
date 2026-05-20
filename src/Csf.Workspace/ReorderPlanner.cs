@@ -200,6 +200,15 @@ internal sealed class ReorderPlanner
             return;
         }
 
+        if (IsOverrideWithUnresolvedBase(methodSymbol))
+        {
+            // The `override` modifier is present but OverriddenMethod is null —
+            // the family root is in metadata we cannot bind (a NuGet facade
+            // shadowing a ref-pack DLL is the canonical case). Reordering the
+            // override standalone desynchronises the invisible family.
+            return;
+        }
+
         var iMethodSymbol = ParameterReorder.FamilyRootOf(
             methodSymbol);
 
@@ -277,6 +286,14 @@ internal sealed class ReorderPlanner
     private static bool CouldImplementOrOverrideAnExternalMember(
         IMethodSymbol method)
         => method.MethodKind is MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation && !ParameterReorder.InheritanceIsResolved(method.ContainingType);
+
+    // True when the method is syntactically marked `override` but Roslyn cannot
+    // bind its base — OverriddenMethod is null. This happens when a duplicate-
+    // assembly-name conflict (e.g. a netstandard facade colliding with the
+    // ref-pack) corrupts metadata resolution.
+    private static bool IsOverrideWithUnresolvedBase(
+        IMethodSymbol method)
+        => method.IsOverride && method.OverriddenMethod is null;
 
     private void ConsiderIndexer(
         IndexerDeclarationSyntax indexer,
