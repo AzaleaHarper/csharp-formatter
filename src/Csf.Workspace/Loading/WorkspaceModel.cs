@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Threading;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Workspace.Loading;
@@ -10,6 +11,8 @@ public sealed record TfmCompilation(
 {
     // file path -> the syntax tree of that file in this compilation. Built lazily on
     // first lookup; the compilation is immutable so the index never invalidates.
+    // LazyInitializer.EnsureInitialized publishes the built dictionary atomically so
+    // parallel reorder passes can call SyntaxTreeFor concurrently.
     private Dictionary<string, SyntaxTree>? _treesByPath;
 
     /// <summary>
@@ -24,8 +27,9 @@ public sealed record TfmCompilation(
     public SyntaxTree? SyntaxTreeFor(
         string filePath)
     {
-        var treesByPath = _treesByPath ??= BuildTreesByPath(
-            Compilation);
+        var treesByPath = LazyInitializer.EnsureInitialized(
+            ref _treesByPath,
+            () => BuildTreesByPath(Compilation));
 
         return treesByPath
             .TryGetValue(
@@ -70,7 +74,8 @@ public sealed record WorkspaceModel(
 
     // file path -> every TfmCompilation that parses that file, in Compilations order.
     // Built lazily on first lookup; the compilation list is immutable so the index
-    // never invalidates.
+    // never invalidates. LazyInitializer.EnsureInitialized publishes the built
+    // dictionary atomically so parallel reorder passes can call this concurrently.
     private Dictionary<string, IReadOnlyList<TfmCompilation>>? _byFilePath;
 
     /// <summary>
@@ -86,8 +91,9 @@ public sealed record WorkspaceModel(
     public IReadOnlyList<TfmCompilation> TfmCompilationsContaining(
         string filePath)
     {
-        var byFilePath = _byFilePath ??= BuildByFilePath(
-            Compilations);
+        var byFilePath = LazyInitializer.EnsureInitialized(
+            ref _byFilePath,
+            () => BuildByFilePath(Compilations));
 
         return byFilePath
             .TryGetValue(
