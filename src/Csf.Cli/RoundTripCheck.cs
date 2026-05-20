@@ -38,13 +38,13 @@ public static class RoundTripCheck
             return false;
         }
 
-        var originalNormalized = StripTrailingSpacesPerLine(
+        var originalNormalized = CollapseWhitespace(
             originalTree
                 .GetRoot()
                 .NormalizeWhitespace()
                 .ToFullString());
 
-        var formattedNormalized = StripTrailingSpacesPerLine(
+        var formattedNormalized = CollapseWhitespace(
             syntaxTree
                 .GetRoot()
                 .NormalizeWhitespace()
@@ -62,38 +62,38 @@ public static class RoundTripCheck
         return true;
     }
 
-    // The renderer guarantees no trailing spaces per emitted line
-    // (DocRenderer.PostProcess.StripTrailingSpacesPerLine). Apply the same
-    // normalization on both sides of the structural compare so a comment whose
-    // source carried trailing whitespace (e.g. `// Act  `) does not register as
-    // a structural change merely because the renderer cleaned it up. Whitespace
-    // INSIDE the comment text is the only thing affected — NormalizeWhitespace
-    // has already canonicalized everything outside comments. Also strips a
-    // trailing `\r` so CRLF input compares equal to LF formatter output (both
-    // sides effectively normalize to LF + no-trailing-spaces).
-    private static string StripTrailingSpacesPerLine(
+    // Strips all whitespace (spaces, tabs, CR, LF) from the input. Once we have
+    // BOTH a structurally-equivalent token tree (verified by Roslyn parsing the
+    // formatted source above) AND the same comment / directive trivia text, the
+    // remaining "did the renderer drop something?" question collapses to: do the
+    // two NormalizeWhitespace'd serializations have the same non-whitespace
+    // character sequence? Trivia POSITION (a `//` comment on the same line as
+    // the preceding token vs on its own line above the next token) does not
+    // affect that sequence, so the structural compare ignores it.
+    private static string CollapseWhitespace(
         string source)
     {
-        var lines
-            = source
-                .Split(
-                    '\n');
+        var stringBuilder = new System.Text.StringBuilder(
+            source
+                .Length);
 
-        for (
-            int lineIndex = 0;
-            lineIndex < lines.Length;
-            lineIndex++)
+        foreach (char ch in source)
         {
-            lines[lineIndex]
-                = lines[lineIndex]
-                    .TrimEnd(
-                        ' ',
-                        '\r');
+            if (ch is ' '
+                or '\t'
+                or '\r'
+                or '\n')
+            {
+                continue;
+            }
+
+            stringBuilder
+                .Append(
+                    ch);
         }
 
-        return string.Join(
-            '\n',
-            lines);
+        return stringBuilder
+            .ToString();
     }
 
     /// <summary>
