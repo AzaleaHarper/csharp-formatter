@@ -491,6 +491,14 @@ internal sealed class ReorderPlanner
 
                 break;
             }
+            case InitializerExpressionSyntax initializer:
+            {
+                InspectCollectionInitializerElements(
+                    initializer,
+                    model);
+
+                break;
+            }
             case InvocationExpressionSyntax invocation:
             {
                 InspectInvocation(
@@ -587,6 +595,35 @@ internal sealed class ReorderPlanner
 
         return iMethodSymbol
             .OriginalDefinition;
+    }
+
+    // A C# collection initializer (`new T { x, y, z }` or `new T { { x, y, z } }`)
+    // calls the target type's Add method POSITIONALLY for every element. The
+    // rewriter does not (yet) rewrite initializer elements, so a candidate Add
+    // whose parameters get reordered would mismatch the call. Block any candidate
+    // Add reachable via a collection initializer here.
+    private void InspectCollectionInitializerElements(
+        InitializerExpressionSyntax initializer,
+        SemanticModel model)
+    {
+        if (!initializer
+            .IsKind(
+                SyntaxKind.CollectionInitializerExpression))
+        {
+            return;
+        }
+
+        foreach (var expressionSyntax in initializer.Expressions)
+        {
+            var iSymbol
+                = model
+                    .GetCollectionInitializerSymbolInfo(
+                        expressionSyntax)
+                    .Symbol;
+
+            BlockIfCandidate(
+                iSymbol);
+        }
     }
 
     private void InspectInvocation(
