@@ -109,38 +109,7 @@ public sealed class NullCheckToPatternRewriter
         BinaryExpressionSyntax binaryExpression)
         => IsNullLiteral(binaryExpression.Left) || IsNullLiteral(binaryExpression.Right);
 
-    private static bool IsEqualityComparison(
-        BinaryExpressionSyntax binaryExpression)
-        => binaryExpression.IsKind(SyntaxKind.EqualsExpression) || binaryExpression.IsKind(SyntaxKind.NotEqualsExpression);
-
-    // An expression inside a lambda converted to Expression&lt;TDelegate&gt; cannot
-    // contain `is` pattern-matching (CS8122). Rewriting `x != null` to
-    // `x is not null` would compile in a regular delegate but break inside an
-    // Expression tree — so the rewriter must skip such positions. When the
-    // SemanticModel can't determine the lambda's converted type (no resolved
-    // overload — typical when csf is run with a BCL-only compilation that
-    // doesn't see the mock library declaring the surrounding API), default to
-    // SKIP: a false negative leaves a sound `== null` in place, a false positive
-    // produces uncompilable code.
-    private bool IsInsideExpressionTree(
-        SyntaxNode node)
-    {
-        for (
-            SyntaxNode? syntaxNode = node;
-            syntaxNode is not null;
-            syntaxNode = syntaxNode.Parent)
-        {
-            if (syntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax
-                && LambdaIsExpressionTreeOrUnresolved(lambdaExpressionSyntax))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private bool LambdaIsExpressionTreeOrUnresolved(
+    private bool IsConvertedToExpressionTree(
         LambdaExpressionSyntax lambda)
     {
         var iTypeSymbol
@@ -148,18 +117,6 @@ public sealed class NullCheckToPatternRewriter
                 .GetTypeInfo(
                     lambda)
                 .ConvertedType;
-
-        // No resolved target — the enclosing API isn't in this compilation
-        // (typical when csf is run with a BCL-only SemanticModel that doesn't
-        // see the mock library declaring `Arg.Is<T>(Expression<...>)`).  The
-        // lambda MIGHT be converted to Expression<>; staying conservative here
-        // avoids the uncompilable-rewrite at the cost of a missed rewrite when
-        // the lambda is in fact a plain delegate.
-        if (iTypeSymbol is null
-            or IErrorTypeSymbol)
-        {
-            return true;
-        }
 
         for (
             ITypeSymbol? typeSymbol = iTypeSymbol;
@@ -175,6 +132,32 @@ public sealed class NullCheckToPatternRewriter
                         ContainingNamespace.Name: "Linq"
                     }
                 })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsEqualityComparison(
+        BinaryExpressionSyntax binaryExpression)
+        => binaryExpression.IsKind(SyntaxKind.EqualsExpression) || binaryExpression.IsKind(SyntaxKind.NotEqualsExpression);
+
+    // An expression inside a lambda converted to Expression&lt;TDelegate&gt; cannot
+    // contain `is` pattern-matching (CS8122). Rewriting `x != null` to
+    // `x is not null` would compile in a regular delegate but break inside an
+    // Expression tree — so the rewriter must skip such positions.
+    private bool IsInsideExpressionTree(
+        SyntaxNode node)
+    {
+        for (
+            SyntaxNode? syntaxNode = node;
+            syntaxNode is not null;
+            syntaxNode = syntaxNode.Parent)
+        {
+            if (syntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax
+                && IsConvertedToExpressionTree(lambdaExpressionSyntax))
             {
                 return true;
             }
