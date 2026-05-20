@@ -89,6 +89,8 @@ internal sealed class ReorderPlanner
                 Permutations: _candidates);
         }
 
+        BlockHalfIncludedFamilies();
+
         foreach (SyntaxTree tree in _compilation.SyntaxTrees)
         {
             ApplySafetyGate(
@@ -370,6 +372,79 @@ internal sealed class ReorderPlanner
         return keys;
     }
 
+    // --- Phase 1.5: family completeness ------------------------------------------------
+    // Scans every in-source method in the compilation. For each method whose
+    // family root matches a candidate's family root but which is NOT itself a
+    // candidate, the family was silently half-included (a per-member filter
+    // rejected the impl while accepting the interface, or vice versa). Block
+    // the family root; the existing post-gate sweep then drops every candidate
+    // in the family. Without this pass, an interface declaration can reorder
+    // alphabetically while its implicit class implementation does not — the
+    // impl no longer satisfies the interface and the build breaks.
+    private void BlockHalfIncludedFamilies()
+    {
+        var candidateFamilyRoots = new HashSet<ISymbol>(
+            _familyRootOf
+                .Values,
+            SymbolEqualityComparer.Default);
+
+        foreach (var namedTypeSymbol in InSourceNamedTypes())
+        {
+            foreach (var iMethodSymbol in namedTypeSymbol.GetMembers().OfType<IMethodSymbol>())
+            {
+                if (_candidates.ContainsKey(iMethodSymbol.OriginalDefinition))
+                {
+                    continue;
+                }
+
+                if (!IsFamilyMember(
+                    iMethodSymbol,
+                    candidateFamilyRoots,
+                    out var familyRoot))
+                {
+                    continue;
+                }
+
+                _blocked
+                    .Add(
+                        familyRoot);
+            }
+        }
+    }
+
+    // Every in-source named type the compilation reaches, walked top-down
+    // through nested types.
+    private IEnumerable<INamedTypeSymbol> InSourceNamedTypes()
+        => InSourceNamedTypesUnder(_compilation.GlobalNamespace);
+
+    private static IEnumerable<INamedTypeSymbol> InSourceNamedTypesUnder(
+        INamespaceOrTypeSymbol container)
+    {
+        foreach (var namedTypeSymbol in container.GetTypeMembers())
+        {
+            if (ParameterReorder.IsInSource(namedTypeSymbol))
+            {
+                yield return namedTypeSymbol;
+            }
+
+            foreach (var nestedType in InSourceNamedTypesUnder(namedTypeSymbol))
+            {
+                yield return nestedType;
+            }
+        }
+
+        if (container is INamespaceSymbol namespaceSymbol)
+        {
+            foreach (var nestedNamespace in namespaceSymbol.GetNamespaceMembers())
+            {
+                foreach (var nestedType in InSourceNamedTypesUnder(nestedNamespace))
+                {
+                    yield return nestedType;
+                }
+            }
+        }
+    }
+
     // --- Phase 2: safety gate ----------------------------------------------------------
     private void ApplySafetyGate(
         SyntaxTree tree)
@@ -606,6 +681,40 @@ internal sealed class ReorderPlanner
         }
 
         return familyKeys;
+    }
+
+    // True when `method` is in source and its family root is one of the
+    // collected candidate family roots — but `method` itself is not a
+    // candidate. Outputs the family root for the caller to block.
+    private static bool IsFamilyMember(
+        IMethodSymbol method,
+        HashSet<ISymbol> candidateFamilyRoots,
+        out ISymbol familyRoot)
+    {
+        familyRoot = method;
+
+        if (!ParameterReorder.IsInSource(
+            method))
+        {
+            return false;
+        }
+
+        var iMethodSymbol = ParameterReorder.FamilyRootOf(
+            method);
+
+        if (!candidateFamilyRoots
+            .Contains(
+                iMethodSymbol
+                .OriginalDefinition))
+        {
+            return false;
+        }
+
+        familyRoot
+            = iMethodSymbol
+                .OriginalDefinition;
+
+        return true;
     }
 
     // The trailing simple identifier of an attribute's name, with the optional
