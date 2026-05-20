@@ -38,17 +38,17 @@ public static class RoundTripCheck
             return false;
         }
 
-        var originalNormalized = CollapseWhitespace(
-            originalTree
+        var originalNormalized
+            = originalTree
                 .GetRoot()
                 .NormalizeWhitespace()
-                .ToFullString());
+                .ToFullString();
 
-        var formattedNormalized = CollapseWhitespace(
-            syntaxTree
+        var formattedNormalized
+            = syntaxTree
                 .GetRoot()
                 .NormalizeWhitespace()
-                .ToFullString());
+                .ToFullString();
 
         if (originalNormalized != formattedNormalized)
         {
@@ -60,40 +60,6 @@ public static class RoundTripCheck
         failureReason = null;
 
         return true;
-    }
-
-    // Strips all whitespace (spaces, tabs, CR, LF) from the input. Once we have
-    // BOTH a structurally-equivalent token tree (verified by Roslyn parsing the
-    // formatted source above) AND the same comment / directive trivia text, the
-    // remaining "did the renderer drop something?" question collapses to: do the
-    // two NormalizeWhitespace'd serializations have the same non-whitespace
-    // character sequence? Trivia POSITION (a `//` comment on the same line as
-    // the preceding token vs on its own line above the next token) does not
-    // affect that sequence, so the structural compare ignores it.
-    private static string CollapseWhitespace(
-        string source)
-    {
-        var stringBuilder = new System.Text.StringBuilder(
-            source
-                .Length);
-
-        foreach (char ch in source)
-        {
-            if (ch is ' '
-                or '\t'
-                or '\r'
-                or '\n')
-            {
-                continue;
-            }
-
-            stringBuilder
-                .Append(
-                    ch);
-        }
-
-        return stringBuilder
-            .ToString();
     }
 
     /// <summary>
