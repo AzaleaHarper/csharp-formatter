@@ -162,8 +162,9 @@ internal static class ArgumentListVisitor
     /// <summary>
     /// Builds the per-argument trailing comment Docs: a <c>// note</c> stranded
     /// between an argument's <c>,</c> and the next argument is parked on the
-    /// separator comma's trailing trivia. Index <c>i</c> holds the comment that
-    /// follows argument <c>i</c>'s comma; missing/comment-less slots are
+    /// separator comma's trailing trivia. The LAST argument has no following
+    /// separator, so its <c>// note</c> sits on the argument's own trailing
+    /// trivia instead — checked as a fallback. Missing/comment-less slots are
     /// <see cref="DocEmpty"/>.
     /// </summary>
     private static Doc[] SeparatorComments<TNode>(
@@ -183,7 +184,8 @@ internal static class ArgumentListVisitor
                         nodes
                             .GetSeparator(
                                 index))
-                    : DocEmpty.Instance;
+                    : CommentVisitor.BuildTrailing(
+                        nodes[index]);
         }
 
         return comments;
@@ -308,12 +310,39 @@ internal static class ArgumentListVisitor
                 .Add(
                     argumentDocs[index]);
 
+            if (isLast)
+            {
+                var lastTrailing = separatorComments[index];
+
+                // The last argument's own same-line trailing comment is emitted
+                // INSIDE the parens, after the arg, on the same line — and the
+                // closing `)` then drops to the next line because the comment
+                // consumes everything to end-of-line. Without the line break
+                // `arg // note)` would parse with `)` inside the comment.
+                docList
+                    .Add(
+                        lastTrailing);
+
+                if (lastTrailing is not DocEmpty)
+                {
+                    docList
+                        .Add(
+                            new DocLine(
+                            LineMode.Hard));
+                }
+
+                docList
+                    .Add(
+                        new DocText(
+                        ")"));
+
+                continue;
+            }
+
             docList
                 .Add(
                     new DocText(
-                    isLast
-                        ? ")"
-                        : ","));
+                    ","));
 
             // A `// note` stranded after this argument's comma is parked on the
             // separator's trailing trivia — emit it after the `,` on the same line.
