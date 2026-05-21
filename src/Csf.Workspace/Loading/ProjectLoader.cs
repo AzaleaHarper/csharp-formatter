@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Collections.Concurrent;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Workspace.Loading;
@@ -163,10 +164,10 @@ public static class ProjectLoader
             }
         }
 
-        var topologicallyOrdered = TopologicallyOrdered(
+        var topologicalLevels = TopologicalLevels(
             loadedProjects);
 
-        if (topologicallyOrdered is null)
+        if (topologicalLevels is null)
         {
             return LoadResult.Disabled(
                 "project graph has a cycle");
@@ -184,7 +185,7 @@ public static class ProjectLoader
         return LoadResult.Loaded(
             BuildModel(
                 formattingScope,
-                topologicallyOrdered));
+                topologicalLevels));
     }
 
     // The first path in `projectPaths` that does not exist on disk, or null when
@@ -267,12 +268,13 @@ public static class ProjectLoader
         return null;
     }
 
-    // Kahn's algorithm. Returns null when a cycle is detected (rare — MSBuild rejects
-    // cyclic project graphs, so the loader would only see one from a deliberately
-    // malformed solution). On success the result is leaves-first: each project's
-    // in-set ProjectReferences appear earlier in the list, so per-(project, TFM)
-    // CompilationReferences resolve by the time we build a referrer.
-    private static List<LoadedProject>? TopologicallyOrdered(
+    // Kahn's algorithm, grouped by level. Returns null when a cycle is detected
+    // (rare — MSBuild rejects cyclic project graphs, so the loader would only
+    // see one from a deliberately malformed solution). On success the result is
+    // a list of LEVELS: each level depends only on earlier levels, so projects
+    // within one level can build in parallel. Level 0 is the leaves (no in-set
+    // ProjectReferences); each subsequent level depends on the previous.
+    private static List<List<LoadedProject>>? TopologicalLevels(
         List<LoadedProject> loadedProjects)
     {
         var byPath
@@ -319,47 +321,57 @@ public static class ProjectLoader
             }
         }
 
-        var ready = new Queue<string>(
-            loadedProjects
+        var currentLevel
+            = loadedProjects
                 .Where(loadedProject => indegree[loadedProject.Project.ProjectFilePath] == 0)
                 .Select(
                     loadedProject =>
                     loadedProject
                         .Project
-                        .ProjectFilePath));
+                        .ProjectFilePath)
+                .ToList();
 
-        var ordered = new List<LoadedProject>(
-            loadedProjects
-                .Count);
+        var levels = new List<List<LoadedProject>>();
 
-        while (ready.Count > 0)
+        var processedCount = 0;
+
+        while (currentLevel.Count > 0)
         {
-            var path
-                = ready
-                    .Dequeue();
-
-            ordered
+            levels
                 .Add(
-                    byPath[path]);
+                    currentLevel
+                    .Select(path => byPath[path])
+                    .ToList());
 
-            foreach (var dependentPath in dependents[path])
+            processedCount
+                += currentLevel
+                    .Count;
+
+            var nextLevel = new List<string>();
+
+            foreach (var path in currentLevel)
             {
-                if (--indegree[dependentPath] == 0)
+                foreach (var dependentPath in dependents[path])
                 {
-                    ready
-                        .Enqueue(
-                            dependentPath);
+                    if (--indegree[dependentPath] == 0)
+                    {
+                        nextLevel
+                            .Add(
+                                dependentPath);
+                    }
                 }
             }
+
+            currentLevel = nextLevel;
         }
 
-        if (ordered.Count != loadedProjects.Count)
+        if (processedCount != loadedProjects.Count)
         {
             // A cycle remains.
             return null;
         }
 
-        return ordered;
+        return levels;
     }
 
     // An in-set project reference resolves to a CompilationReference — same-TFM
@@ -370,7 +382,7 @@ public static class ProjectLoader
     // unresolved alone — preferable to failing the whole load on a single
     // weakly-coupled project reference.
     private static void AddProjectReference(
-        Dictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
+        ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         string referencedProjectPath,
         List<MetadataReference> references,
@@ -410,7 +422,7 @@ public static class ProjectLoader
     }
 
     private static CSharpCompilation BuildCompilation(
-        Dictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
+        ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
         TargetFramework targetFramework)
@@ -461,7 +473,7 @@ public static class ProjectLoader
     // project's global usings, NuGet refs, and namespace imports leak into
     // every other project at the same TFM.
     private static List<MetadataReference> ReferencesFor(
-        Dictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
+        ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
         TargetFramework targetFramework)
@@ -593,12 +605,53 @@ public static class ProjectLoader
         return ordered;
     }
 
+    private static void BuildLevelEntry(
+        ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
+        Dictionary<string, LoadedProject> inSetByPath,
+        LoadedProject loadedProject,
+        ConcurrentBag<ProjectCompilation> projectCompilations)
+    {
+        foreach (var targetFramework in OrderedTargetFrameworks(loadedProject.Project))
+        {
+            var cSharpCompilation = BuildCompilation(
+                alreadyBuilt,
+                inSetByPath,
+                loadedProject,
+                targetFramework);
+
+            alreadyBuilt[(loadedProject.Project.ProjectFilePath, targetFramework.Moniker)] = cSharpCompilation;
+
+            projectCompilations
+                .Add(
+                    new ProjectCompilation(
+                    cSharpCompilation,
+                    loadedProject
+                        .Project,
+                    targetFramework));
+        }
+    }
+
+    private static IEnumerable<TargetFramework> OrderedTargetFrameworks(
+        ProjectFile projectFile)
+        => projectFile
+            .TargetFrameworks
+            .OrderBy(
+                targetFramework =>
+                targetFramework
+                    .Moniker,
+                StringComparer.Ordinal);
+
     private static WorkspaceModel BuildModel(
         IReadOnlyList<string> formattingScope,
-        List<LoadedProject> topologicallyOrderedProjects)
+        List<List<LoadedProject>> topologicalLevels)
     {
+        var allProjects
+            = topologicalLevels
+                .SelectMany(level => level)
+                .ToList();
+
         var universe
-            = topologicallyOrderedProjects
+            = allProjects
                 .SelectMany(
                     loadedProject =>
                     loadedProject
@@ -612,7 +665,7 @@ public static class ProjectLoader
                 .ToList();
 
         var inSetByPath
-            = topologicallyOrderedProjects
+            = allProjects
                 .ToDictionary(
                     loadedProject =>
                     loadedProject
@@ -620,40 +673,42 @@ public static class ProjectLoader
                         .ProjectFilePath,
                     StringComparer.Ordinal);
 
-        // Build per-(project, TFM) compilations in topological order so each
-        // in-set ProjectReference is already built by the time a dependent
-        // references it. Sequential (not parallel) because earlier-built
-        // compilations feed later ones via CompilationReference; the BCL and
-        // NuGet refs dominate cost anyway and are shared via
-        // MetadataReferenceCache.
-        var alreadyBuilt = new Dictionary<(string ProjectFilePath, string Moniker), CSharpCompilation>();
+        // Build per-(project, TFM) compilations level-by-level. Within a
+        // level, every project depends only on EARLIER levels, so they're
+        // independent and built in parallel. The shared `alreadyBuilt` cache
+        // is a ConcurrentDictionary; CompilationReference creation is
+        // thread-safe; MetadataReferenceCache.Get is already documented
+        // thread-safe. Cross-level dependencies are honoured by the outer
+        // sequential loop.
+        var alreadyBuilt = new ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation>();
 
-        var projectCompilations = new List<ProjectCompilation>();
+        var projectCompilations = new ConcurrentBag<ProjectCompilation>();
 
-        foreach (var loadedProject in topologicallyOrderedProjects)
+        foreach (var level in topologicalLevels)
         {
-            foreach (var targetFramework in OrderedTargetFrameworks(loadedProject.Project))
-            {
-                var cSharpCompilation = BuildCompilation(
-                    alreadyBuilt,
-                    inSetByPath,
-                    loadedProject,
-                    targetFramework);
-
-                alreadyBuilt[(loadedProject.Project.ProjectFilePath, targetFramework.Moniker)] = cSharpCompilation;
-
-                projectCompilations
-                    .Add(
-                        new ProjectCompilation(
-                        cSharpCompilation,
-                        loadedProject
-                            .Project,
-                        targetFramework));
-            }
+            Parallel.ForEach(
+                level,
+                loadedProject => BuildLevelEntry(alreadyBuilt, inSetByPath, loadedProject, projectCompilations));
         }
 
+        // Sort the output by (project path, TFM moniker) so the Compilations
+        // list is deterministic regardless of which level a project landed in
+        // or which thread inside a level built it first.
         return new WorkspaceModel(
-            projectCompilations,
+            projectCompilations
+                .OrderBy(
+                    projectCompilation =>
+                    projectCompilation
+                        .Project
+                        .ProjectFilePath,
+                    StringComparer.Ordinal)
+                .ThenBy(
+                    projectCompilation =>
+                    projectCompilation
+                        .TargetFramework
+                        .Moniker,
+                    StringComparer.Ordinal)
+                .ToList(),
             formattingScope,
             universe);
     }
@@ -684,16 +739,6 @@ public static class ProjectLoader
 
         return null;
     }
-
-    private static IEnumerable<TargetFramework> OrderedTargetFrameworks(
-        ProjectFile projectFile)
-        => projectFile
-            .TargetFrameworks
-            .OrderBy(
-                targetFramework =>
-                targetFramework
-                    .Moniker,
-                StringComparer.Ordinal);
 
     private static IEnumerable<SyntaxTree> ParseProjectTrees(
         ProjectFile projectFile,
