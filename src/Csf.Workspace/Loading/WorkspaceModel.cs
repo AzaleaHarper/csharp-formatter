@@ -31,18 +31,17 @@ public sealed record WorkspaceModel(
     /// </summary>
     public bool AllowsFileScopedNamespaces(
         string filePath)
-    {
-        var owners = ProjectCompilationsContaining(
-            filePath);
+        => EveryOwnerAllows(filePath, project => project.AllowsFileScopedNamespaces);
 
-        return owners.Count == 0
-            || owners
-                .All(
-                    projectCompilation =>
-                    projectCompilation
-                        .Project
-                        .AllowsFileScopedNamespaces);
-    }
+    /// <summary>
+    /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
+    /// allows raw string literals (effective C# language version ≥ 11). Same
+    /// minimum-wins rule and not-in-workspace default as
+    /// <see cref="AllowsFileScopedNamespaces"/>.
+    /// </summary>
+    public bool AllowsRawStringLiterals(
+        string filePath)
+        => EveryOwnerAllows(filePath, project => project.AllowsRawStringLiterals);
 
     /// <summary>
     /// Every <see cref="ProjectCompilation"/> whose compilation has a syntax tree for
@@ -107,6 +106,18 @@ public sealed record WorkspaceModel(
         }
 
         return byFilePath;
+    }
+
+    private bool EveryOwnerAllows(
+        string filePath,
+        Func<ProjectFile, bool> ownerAllows)
+    {
+        var owners = ProjectCompilationsContaining(
+            filePath);
+
+        return owners.Count == 0
+            || owners
+                .All(projectCompilation => ownerAllows(projectCompilation.Project));
     }
 }
 

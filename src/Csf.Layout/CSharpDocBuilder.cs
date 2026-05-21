@@ -191,8 +191,9 @@ public static class CSharpDocBuilder
     public static CompilationUnitSyntax Rewrite(
         CompilationUnitSyntax compilationUnit,
         bool fileScopedNamespacesAllowed = true,
-        SemanticModel? model = null)
-        => Rewrite(compilationUnit, model, out _, fileScopedNamespacesAllowed);
+        SemanticModel? model = null,
+        bool rawStringLiteralsAllowed = true)
+        => Rewrite(compilationUnit, model, out _, fileScopedNamespacesAllowed, rawStringLiteralsAllowed);
 
     /// <summary>
     /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
@@ -206,7 +207,8 @@ public static class CSharpDocBuilder
         CompilationUnitSyntax compilationUnit,
         SemanticModel? model,
         out IReadOnlyList<string> warnings,
-        bool fileScopedNamespacesAllowed = true)
+        bool fileScopedNamespacesAllowed = true,
+        bool rawStringLiteralsAllowed = true)
     {
         var rewriterPipeline = RewriterPipeline.For(
             fileScopedNamespacesAllowed);
@@ -235,7 +237,8 @@ public static class CSharpDocBuilder
                 compilationUnit)!;
 
         var semanticRewriterPipeline = SemanticRewriterPipeline.Build(
-            model);
+            model,
+            rawStringLiteralsAllowed);
 
         var semanticallyRewritten
             = semanticRewriterPipeline
