@@ -16,15 +16,18 @@ internal static class WholeSetReorderPlanBuilder
     public static WholeSetReorderPlan Build(
         IReadOnlyList<ProjectCompilation> compilations)
     {
-        var perCompilationPlans
-            = compilations
-                .Select(
-                    projectCompilation =>
-                    new ReorderPlanner(
-                        projectCompilation
-                            .Compilation)
-                        .BuildPlan())
-                .ToList();
+        // The planner walks each compilation's syntax trees TWICE (candidate
+        // collection + safety gate) — for a 85-project corpus the sequential
+        // cost dominates the pre-pass. Each ReorderPlanner is independent
+        // (one compilation, isolated state) and CSharpCompilation.GetSemanticModel
+        // is documented thread-safe, so run them in parallel.
+        var perCompilationPlans = new ReorderPlan[compilations.Count];
+
+        Parallel.For(
+            0,
+            compilations
+                .Count,
+            index => perCompilationPlans[index] = new ReorderPlanner(compilations[index].Compilation).BuildPlan());
 
         return BuildFromPerCompilationPlans(
             perCompilationPlans);
