@@ -485,12 +485,17 @@ public static class ProjectLoader
             loadedProject,
             targetFramework);
 
+        // Use the project's simple name (filename stem) as the assembly name,
+        // NOT a TFM-suffixed variant. [InternalsVisibleTo("X")] attributes are
+        // matched against the consuming compilation's assembly name; a suffix
+        // breaks IVT and any `internal` member becomes invisible from a test
+        // project — silently sabotaging cross-project call-site rewrites and
+        // semantic-rewriter type lookups.
         return CSharpCompilation.Create(
-            assemblyName: $"{Path.GetFileNameWithoutExtension(
+            assemblyName: Path.GetFileNameWithoutExtension(
                 loadedProject
                     .Project
-                    .ProjectFilePath)}.{targetFramework
-                .Moniker}",
+                    .ProjectFilePath),
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary),
             references: references,
