@@ -40,6 +40,11 @@ internal sealed class WholeSetReorderPlan
         => _byFamilyKey
             .Count;
 
+    /// <summary>Every family key the plan reorders, in plan-storage order.</summary>
+    public IEnumerable<string> FamilyKeys
+        => _byFamilyKey
+            .Keys;
+
     /// <summary>True when no family is reordered.</summary>
     public bool IsEmpty
         => _byFamilyKey.Count == 0;
@@ -76,4 +81,18 @@ internal sealed class WholeSetReorderPlan
                 .FamilyRootOf(
                     method)
             : symbol;
+
+    /// <summary>
+    /// The permutation associated with <paramref name="familyKey"/>, or
+    /// <c>null</c> when the family is not in the plan. Used by the verifier
+    /// and tests; the rewriter uses <see cref="PermutationFor(ISymbol)"/>.
+    /// </summary>
+    public int[]? PermutationForFamilyKey(
+        string familyKey)
+        => _byFamilyKey
+            .TryGetValue(
+                familyKey,
+                out var permutation)
+            ? permutation
+            : null;
 }

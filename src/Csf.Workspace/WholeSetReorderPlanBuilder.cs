@@ -29,8 +29,60 @@ internal static class WholeSetReorderPlanBuilder
                 .Count,
             index => perCompilationPlans[index] = new ReorderPlanner(compilations[index].Compilation).BuildPlan());
 
-        return BuildFromPerCompilationPlans(
+        var wholeSetReorderPlan = BuildFromPerCompilationPlans(
             perCompilationPlans);
+
+        // Final safety net: build a shadow compilation with every plan rewrite
+        // applied, compare its diagnostics to the unmodified compilation's,
+        // and drop any family whose reorder introduces a new compile error.
+        // The per-compilation + cross-compilation gates cover the local cases
+        // they can reason about; this verifier catches every other subtle
+        // interaction (e.g. ApiControllerBase.IsAuthorizedAsync's CS0121
+        // ambiguity between (AuthorizationPolicy, object) and (object,
+        // params IAuthorizationRequirement[])).
+        var blockedByVerifier = PlanVerifier.FamiliesIntroducingNewErrors(
+            compilations,
+            wholeSetReorderPlan);
+
+        if (blockedByVerifier.Count == 0)
+        {
+            return wholeSetReorderPlan;
+        }
+
+        return PrunePlanBy(
+            blockedByVerifier,
+            wholeSetReorderPlan);
+    }
+
+    private static WholeSetReorderPlan PrunePlanBy(
+        HashSet<string> blockedFamilyKeys,
+        WholeSetReorderPlan plan)
+    {
+        var keptPermutations = new Dictionary<string, int[]>(
+            StringComparer.Ordinal);
+
+        foreach (var familyKey in plan.FamilyKeys)
+        {
+            if (blockedFamilyKeys.Contains(familyKey))
+            {
+                continue;
+            }
+
+            var permutation
+                = plan
+                    .PermutationForFamilyKey(
+                        familyKey);
+
+            if (permutation is null)
+            {
+                continue;
+            }
+
+            keptPermutations[familyKey] = permutation;
+        }
+
+        return new WholeSetReorderPlan(
+            keptPermutations);
     }
 
     /// <summary>
