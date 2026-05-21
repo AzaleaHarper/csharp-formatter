@@ -212,11 +212,12 @@ internal static class PlanVerifier
                     .SourceSpan,
                     getInnermostNodeForTie: true);
 
-        var bindingNode
-            = syntaxNode
-                .AncestorsAndSelf()
-                .FirstOrDefault(
-                    IsBindable);
+        // Walk UP to the outermost bindable enclosing node — for a CS0121 the
+        // diagnostic span lands on the called identifier ("IsAuthorizedAsync"),
+        // but the SymbolInfo we want is on the surrounding InvocationExpression
+        // (which carries the candidate-overload list).
+        var bindingNode = OutermostBindable(
+            syntaxNode);
 
         if (bindingNode is null)
         {
@@ -235,6 +236,40 @@ internal static class PlanVerifier
             yield return familyKey;
         }
     }
+
+    // Walks up from `node` collecting all bindable ancestors; returns the
+    // OUTERMOST one that wraps the original location (typically the
+    // InvocationExpression or ObjectCreationExpression that owns the
+    // candidate-overload list a CS0121/CS1503/etc diagnostic refers to).
+    // Stops at any statement/declaration boundary.
+    private static SyntaxNode? OutermostBindable(
+        SyntaxNode node)
+    {
+        SyntaxNode? syntaxNode = null;
+
+        for (
+            SyntaxNode? cursor = node;
+            cursor is not null;
+            cursor = cursor.Parent)
+        {
+            if (IsBindable(cursor))
+            {
+                syntaxNode = cursor;
+            }
+
+            if (cursor is StatementSyntax
+                or MemberDeclarationSyntax)
+            {
+                break;
+            }
+        }
+
+        return syntaxNode;
+    }
+
+    private static bool IsBindable(
+        SyntaxNode node)
+        => node is InvocationExpressionSyntax or ObjectCreationExpressionSyntax or ImplicitObjectCreationExpressionSyntax or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax or MemberAccessExpressionSyntax or IdentifierNameSyntax or ElementAccessExpressionSyntax;
 
     // Every plan family key the Symbol or CandidateSymbols of this binding
     // could name. Both the resolved symbol and the unresolved candidates count
@@ -280,10 +315,6 @@ internal static class PlanVerifier
     private static string Fingerprint(
         Diagnostic diagnostic)
         => $"{diagnostic.Location.SourceTree?.FilePath ?? "<no-tree>"}|{diagnostic.Id}|{diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}";
-
-    private static bool IsBindable(
-        SyntaxNode node)
-        => node is InvocationExpressionSyntax or ObjectCreationExpressionSyntax or ImplicitObjectCreationExpressionSyntax or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax or MemberAccessExpressionSyntax or IdentifierNameSyntax or ElementAccessExpressionSyntax;
 
     private static bool IsError(
         Diagnostic diagnostic)

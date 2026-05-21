@@ -118,6 +118,18 @@ public sealed class NullCheckToPatternRewriter
                     lambda)
                 .ConvertedType;
 
+        // Conservative: when csf's compilation can't resolve the lambda's
+        // converted type (missing source-generator output, missing transitive
+        // ref, etc.), assume it MIGHT be an Expression tree and skip the
+        // rewrite. The cost is an unfired pattern conversion in some safe
+        // delegate position; the alternative is shipping CS8122 in the
+        // formatted output.
+        if (iTypeSymbol is null
+            || iTypeSymbol.TypeKind == TypeKind.Error)
+        {
+            return true;
+        }
+
         for (
             ITypeSymbol? typeSymbol = iTypeSymbol;
             typeSymbol is not null;
