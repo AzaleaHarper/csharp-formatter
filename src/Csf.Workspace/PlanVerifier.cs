@@ -141,19 +141,16 @@ internal static class PlanVerifier
             return;
         }
 
-        var originalErrors = ErrorFingerprints(
+        var baselineErrors = ErrorFingerprints(
             projectCompilation
                 .Compilation);
-
-        var shadowErrors = ErrorFingerprints(
-            shadowCompilation);
 
         var introducedErrors
             = shadowCompilation
                 .GetDiagnostics()
                 .Where(
                     IsError)
-                .Where(diagnostic => !originalErrors.Contains(Fingerprint(diagnostic)))
+                .Where(diagnostic => !baselineErrors.Contains(Fingerprint(diagnostic)))
                 .ToList();
 
         if (introducedErrors.Count == 0)

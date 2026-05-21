@@ -410,7 +410,7 @@ public static class ProjectLoader
             referencedProjectPath,
             targetFramework);
 
-        if (!(externalAssembly is not null))
+        if (externalAssembly is null)
         {
             return;
         }
@@ -784,30 +784,6 @@ public static class ProjectLoader
         }
 
         return null;
-    }
-
-    private static IEnumerable<SyntaxTree> ParseProjectTrees(
-        ProjectFile projectFile,
-        HashSet<string> seenFilePaths,
-        TargetFramework targetFramework)
-    {
-        var cSharpParseOptions
-            = new CSharpParseOptions()
-                .WithPreprocessorSymbols(
-                    PreprocessorSymbols.For(
-                    projectFile
-                        .DefineConstantsFor(
-                            targetFramework),
-                    targetFramework));
-
-        return projectFile
-            .CompileFiles
-            .Where(
-                File.Exists)
-            .Where(
-                seenFilePaths
-                .Add)
-            .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), cSharpParseOptions, file));
     }
 
     private static bool ResolvesForAnyOwnTfm(
