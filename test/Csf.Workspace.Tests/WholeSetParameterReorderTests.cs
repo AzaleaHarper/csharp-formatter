@@ -1,4 +1,5 @@
 ﻿using Csf.Workspace.Loading;
+using Csf.Workspace.Tests.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -815,17 +816,18 @@ public sealed class WholeSetParameterReorderTests
             "class App { void Use() { Lib.M(1, 2); } }",
             path: callerPath);
 
-        var tfmCompilation = new TfmCompilation(
+        var projectCompilation = ProjectCompilationFactory.Of(
             FileSetCompilation.Create(
                 [
                     declarationTree,
                     callerTree]),
+            "/repo/Lib.csproj",
             new TargetFramework(
                 "net9.0"));
 
         var workspaceModel = new WorkspaceModel(
             [
-                tfmCompilation],
+                projectCompilation],
             FormattingScope: [
                 callerPath],
             Universe: [

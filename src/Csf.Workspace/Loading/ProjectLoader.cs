@@ -146,15 +146,12 @@ public static class ProjectLoader
                 restoreFailure);
         }
 
-        var assetsFiles = new List<AssetsFile>();
-
-        var projectFiles = new List<ProjectFile>();
+        var loadedProjects = new List<LoadedProject>();
 
         foreach (string projectPath in solutionScope.ProjectPaths)
         {
             var loadReason = LoadOneProject(
-                assetsFiles,
-                projectFiles,
+                loadedProjects,
                 projectPath);
 
             if (loadReason is not null)
@@ -164,21 +161,46 @@ public static class ProjectLoader
             }
         }
 
-        var externalReferences = ExternalReferences(
-            projectFiles);
+        var topologicallyOrdered = TopologicallyOrdered(
+            loadedProjects);
 
-        if (externalReferences is null)
+        if (topologicallyOrdered is null)
         {
             return LoadResult.Disabled(
-                "a referenced project outside the loaded set has no build output");
+                "project graph has a cycle");
+        }
+
+        var unresolvableExternalRef = UnresolvableExternalReference(
+            loadedProjects);
+
+        if (unresolvableExternalRef is not null)
+        {
+            return LoadResult.Disabled(
+                $"a referenced project outside the loaded set has no build output: {unresolvableExternalRef}");
         }
 
         return LoadResult.Loaded(
             BuildModel(
-                assetsFiles,
-                externalReferences,
                 formattingScope,
-                projectFiles));
+                topologicallyOrdered));
+    }
+
+    // The first path in `projectPaths` that does not exist on disk, or null when
+    // every path exists. Checked up-front so the restore-once decision sees a
+    // complete project set.
+    private static string? MissingProject(
+        IReadOnlyList<string> projectPaths)
+    {
+        foreach (string projectPath in projectPaths)
+        {
+            if (!File.Exists(
+                projectPath))
+            {
+                return projectPath;
+            }
+        }
+
+        return null;
     }
 
     // Runs `dotnet restore` exactly once for the whole solution, IF any project's
@@ -205,33 +227,6 @@ public static class ProjectLoader
             : $"dotnet restore failed for {restoreTarget}";
     }
 
-    private static string? LoadOneProject(
-        List<AssetsFile> assetsFiles,
-        List<ProjectFile> projectFiles,
-        string projectPath)
-    {
-        var assetsPath = RestoreInvoker.AssetsPathFor(
-            projectPath);
-
-        if (!File.Exists(
-            assetsPath))
-        {
-            return $"no restore output for {projectPath}";
-        }
-
-        projectFiles
-            .Add(
-                ProjectFile.Parse(
-                projectPath));
-
-        assetsFiles
-            .Add(
-                AssetsFile.Parse(
-                assetsPath));
-
-        return null;
-    }
-
     private static bool AnyAssetsStale(
         IReadOnlyList<string> projectPaths)
     {
@@ -246,169 +241,274 @@ public static class ProjectLoader
         return false;
     }
 
-    private static TfmCompilation BuildCompilation(
-        List<AssetsFile> assetsFiles,
-        List<string> externalReferences,
-        List<ProjectFile> projectFiles,
-        TargetFramework targetFramework)
+    private static string? LoadOneProject(
+        List<LoadedProject> loadedProjects,
+        string projectPath)
     {
-        var seenFilePaths = new HashSet<string>(
+        var assetsPath = RestoreInvoker.AssetsPathFor(
+            projectPath);
+
+        if (!File.Exists(
+            assetsPath))
+        {
+            return $"no restore output for {projectPath}";
+        }
+
+        loadedProjects
+            .Add(
+                new LoadedProject(
+                AssetsFile.Parse(
+                    assetsPath),
+                ProjectFile.Parse(
+                    projectPath)));
+
+        return null;
+    }
+
+    // Kahn's algorithm. Returns null when a cycle is detected (rare — MSBuild rejects
+    // cyclic project graphs, so the loader would only see one from a deliberately
+    // malformed solution). On success the result is leaves-first: each project's
+    // in-set ProjectReferences appear earlier in the list, so per-(project, TFM)
+    // CompilationReferences resolve by the time we build a referrer.
+    private static List<LoadedProject>? TopologicallyOrdered(
+        List<LoadedProject> loadedProjects)
+    {
+        var byPath
+            = loadedProjects
+                .ToDictionary(
+                    loadedProject =>
+                    loadedProject
+                        .Project
+                        .ProjectFilePath,
+                    StringComparer.Ordinal);
+
+        var indegree = new Dictionary<string, int>(
             StringComparer.Ordinal);
 
+        var dependents = new Dictionary<string, List<string>>(
+            StringComparer.Ordinal);
+
+        foreach (var loadedProject in loadedProjects)
+        {
+            indegree[loadedProject.Project.ProjectFilePath] = 0;
+
+            dependents[loadedProject.Project.ProjectFilePath] = new List<string>();
+        }
+
+        foreach (var loadedProject in loadedProjects)
+        {
+            foreach (var referencedProjectPath in loadedProject.Project.ProjectReferencePaths)
+            {
+                if (!byPath
+                    .ContainsKey(
+                        referencedProjectPath))
+                {
+                    // Out-of-set; handled separately as a metadata reference.
+                    continue;
+                }
+
+                dependents[referencedProjectPath]
+                    .Add(
+                        loadedProject
+                        .Project
+                        .ProjectFilePath);
+
+                indegree[loadedProject.Project.ProjectFilePath]++;
+            }
+        }
+
+        var ready = new Queue<string>(
+            loadedProjects
+                .Where(loadedProject => indegree[loadedProject.Project.ProjectFilePath] == 0)
+                .Select(
+                    loadedProject =>
+                    loadedProject
+                        .Project
+                        .ProjectFilePath));
+
+        var ordered = new List<LoadedProject>(
+            loadedProjects
+                .Count);
+
+        while (ready.Count > 0)
+        {
+            var path
+                = ready
+                    .Dequeue();
+
+            ordered
+                .Add(
+                    byPath[path]);
+
+            foreach (var dependentPath in dependents[path])
+            {
+                if (--indegree[dependentPath] == 0)
+                {
+                    ready
+                        .Enqueue(
+                            dependentPath);
+                }
+            }
+        }
+
+        if (ordered.Count != loadedProjects.Count)
+        {
+            // A cycle remains.
+            return null;
+        }
+
+        return ordered;
+    }
+
+    // An in-set project reference resolves to a CompilationReference — same-TFM
+    // first, then the project's nearest base TFM. An out-of-set reference falls
+    // back to its build-output DLL (only resolution available without loading
+    // the project's own assets). A reference that resolves to nothing is
+    // silently dropped: the rewriter's safety gate will then leave anything
+    // unresolved alone — preferable to failing the whole load on a single
+    // weakly-coupled project reference.
+    private static void AddProjectReference(
+        Dictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
+        Dictionary<string, LoadedProject> inSetByPath,
+        string referencedProjectPath,
+        List<MetadataReference> references,
+        TargetFramework targetFramework)
+    {
+        if (inSetByPath.TryGetValue(referencedProjectPath, out var referencedProject))
+        {
+            var matched = MatchedTargetFramework(
+                referencedProject,
+                targetFramework);
+
+            if (matched is { } matchedTargetFramework
+                && alreadyBuilt.TryGetValue((referencedProjectPath, matchedTargetFramework.Moniker), out var referencedCompilation))
+            {
+                references
+                    .Add(
+                        referencedCompilation
+                        .ToMetadataReference());
+            }
+
+            return;
+        }
+
+        var externalAssembly = ExternalProjectReferenceAssembly(
+            referencedProjectPath,
+            targetFramework);
+
+        if (!(externalAssembly is not null))
+        {
+            return;
+        }
+
+        references
+            .Add(
+                MetadataReferenceCache.Get(
+                externalAssembly));
+    }
+
+    private static CSharpCompilation BuildCompilation(
+        Dictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
+        Dictionary<string, LoadedProject> inSetByPath,
+        LoadedProject loadedProject,
+        TargetFramework targetFramework)
+    {
+        var cSharpParseOptions
+            = new CSharpParseOptions()
+                .WithPreprocessorSymbols(
+                    PreprocessorSymbols.For(
+                    loadedProject
+                        .Project
+                        .DefineConstantsFor(
+                            targetFramework),
+                    targetFramework));
+
         var syntaxTrees
-            = projectFiles
+            = loadedProject
+                .Project
+                .CompileFiles
                 .Where(
-                    projectFile =>
-                    projectFile
-                        .TargetFrameworks
-                        .Contains(
-                            targetFramework))
-                .SelectMany(projectFile => ParseProjectTrees(projectFile, seenFilePaths, targetFramework))
+                    File.Exists)
+                .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), cSharpParseOptions, file))
                 .ToList();
 
         var references = ReferencesFor(
-            assetsFiles,
-            externalReferences,
+            alreadyBuilt,
+            inSetByPath,
+            loadedProject,
             targetFramework);
 
-        var cSharpCompilation = CSharpCompilation.Create(
-            assemblyName: $"Csf.Workspace.FileSet.{targetFramework
+        return CSharpCompilation.Create(
+            assemblyName: $"{Path.GetFileNameWithoutExtension(
+                loadedProject
+                    .Project
+                    .ProjectFilePath)}.{targetFramework
                 .Moniker}",
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary),
             references: references,
             syntaxTrees: syntaxTrees);
-
-        return new TfmCompilation(
-            cSharpCompilation,
-            targetFramework);
     }
 
-    private static WorkspaceModel BuildModel(
-        List<AssetsFile> assetsFiles,
-        List<string> externalReferences,
-        IReadOnlyList<string> formattingScope,
-        List<ProjectFile> projectFiles)
+    // The reference list a single (project, TFM) compilation compiles against:
+    // BCL ref pack, the project's OWN NuGet assets (filtered to this TFM), then
+    // each ProjectReference resolved as either a CompilationReference (in-set,
+    // already built earlier in topological order) or a build-output metadata
+    // reference (out-of-set). Per-project ownership of the reference set is the
+    // correctness property the lumped FileSetCompilation lacked — it let one
+    // project's global usings, NuGet refs, and namespace imports leak into
+    // every other project at the same TFM.
+    private static List<MetadataReference> ReferencesFor(
+        Dictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
+        Dictionary<string, LoadedProject> inSetByPath,
+        LoadedProject loadedProject,
+        TargetFramework targetFramework)
     {
-        var universe
-            = projectFiles
-                .SelectMany(
-                    projectFile =>
-                    projectFile
-                        .CompileFiles)
-                .Distinct(
-                    StringComparer.Ordinal)
-                .OrderBy(
-                    file => file,
-                    StringComparer.Ordinal)
-                .ToList();
+        var dllCandidates = new List<string>();
 
-        var targetFrameworks
-            = projectFiles
-                .SelectMany(
-                    projectFile =>
-                    projectFile
-                        .TargetFrameworks)
-                .Distinct()
-                .OrderBy(
-                    targetFramework =>
-                    targetFramework
-                        .Moniker,
-                    StringComparer.Ordinal)
-                .ToList();
-
-        // Each per-TFM CSharpCompilation.Create is independent: it owns its own
-        // syntax-tree set, its own reference set, and MetadataReferenceCache is
-        // already concurrent-safe. Parallel.For across distinct TFMs preserves the
-        // moniker-sorted output ordering and is the biggest single perf win on
-        // multi-targeting solutions.
-        var compilations = new TfmCompilation[targetFrameworks.Count];
-
-        Parallel.For(
-            0,
-            targetFrameworks
-                .Count,
-            index => compilations[index] = BuildCompilation(assetsFiles, externalReferences, projectFiles, targetFrameworks[index]));
-
-        return new WorkspaceModel(
-            compilations,
-            formattingScope,
-            universe);
-    }
-
-    // For each out-of-set ProjectReference, the build-output DLLs across every
-    // distinct solution TFM. Returns null when an external project has no build
-    // output for a TFM that needs it — the caller then disables the run.
-    private static List<string>? ExternalReferences(
-        IReadOnlyList<ProjectFile> projectFiles)
-    {
-        var loadedPaths = new HashSet<string>(
-            projectFiles
-                .Select(
-                    projectFile =>
-                    projectFile
-                        .ProjectFilePath),
-            StringComparer.Ordinal);
-
-        var resolvedPaths = new HashSet<string>(
-            StringComparer.Ordinal);
-
-        var targetFrameworks
-            = projectFiles
-                .SelectMany(
-                    projectFile =>
-                    projectFile
-                        .TargetFrameworks)
-                .Distinct()
-                .ToList();
-
-        var references = new List<string>();
-
-        foreach (var projectFile in projectFiles)
+        // Ref-pack BCL first so it wins the dedup race against any NuGet facade
+        // that ships a same-name netstandard DLL.
+        foreach (var refAssembly in FrameworkReferences.RefAssemblies(targetFramework))
         {
-            foreach (var referencePath in projectFile.ProjectReferencePaths)
+            dllCandidates
+                .Add(
+                    refAssembly);
+        }
+
+        foreach (var assetsReference in loadedProject.Assets.References)
+        {
+            var packageReferencePath = PackageReferencePathOrNull(
+                assetsReference,
+                targetFramework);
+
+            if (packageReferencePath is not null)
             {
-                if (loadedPaths.Contains(referencePath))
-                {
-                    continue;
-                }
-
-                if (!resolvedPaths
+                dllCandidates
                     .Add(
-                        referencePath))
-                {
-                    continue;
-                }
-
-                if (!ResolveExternalReference(
-                    referencePath,
-                    references,
-                    targetFrameworks))
-                {
-                    return null;
-                }
+                        packageReferencePath);
             }
+        }
+
+        var references
+            = DeduplicateBySimpleAssemblyName(
+                dllCandidates)
+                .Where(
+                    File.Exists)
+                .Select(
+                    MetadataReferenceCache.Get)
+                .ToList();
+
+        foreach (var referencedProjectPath in loadedProject.Project.ProjectReferencePaths)
+        {
+            AddProjectReference(
+                alreadyBuilt,
+                inSetByPath,
+                referencedProjectPath,
+                references,
+                targetFramework);
         }
 
         return references;
-    }
-
-    // The first path in `projectPaths` that does not exist on disk, or null when
-    // every path exists. Checked up-front so the restore-once decision sees a
-    // complete project set.
-    private static string? MissingProject(
-        IReadOnlyList<string> projectPaths)
-    {
-        foreach (string projectPath in projectPaths)
-        {
-            if (!File.Exists(
-                projectPath))
-            {
-                return projectPath;
-            }
-        }
-
-        return null;
     }
 
     private static string? PackageReferencePathOrNull(
@@ -423,6 +523,108 @@ public static class ProjectLoader
         return assetsReference
             .DllPath;
     }
+
+    private static WorkspaceModel BuildModel(
+        IReadOnlyList<string> formattingScope,
+        List<LoadedProject> topologicallyOrderedProjects)
+    {
+        var universe
+            = topologicallyOrderedProjects
+                .SelectMany(
+                    loadedProject =>
+                    loadedProject
+                        .Project
+                        .CompileFiles)
+                .Distinct(
+                    StringComparer.Ordinal)
+                .OrderBy(
+                    file => file,
+                    StringComparer.Ordinal)
+                .ToList();
+
+        var inSetByPath
+            = topologicallyOrderedProjects
+                .ToDictionary(
+                    loadedProject =>
+                    loadedProject
+                        .Project
+                        .ProjectFilePath,
+                    StringComparer.Ordinal);
+
+        // Build per-(project, TFM) compilations in topological order so each
+        // in-set ProjectReference is already built by the time a dependent
+        // references it. Sequential (not parallel) because earlier-built
+        // compilations feed later ones via CompilationReference; the BCL and
+        // NuGet refs dominate cost anyway and are shared via
+        // MetadataReferenceCache.
+        var alreadyBuilt = new Dictionary<(string ProjectFilePath, string Moniker), CSharpCompilation>();
+
+        var projectCompilations = new List<ProjectCompilation>();
+
+        foreach (var loadedProject in topologicallyOrderedProjects)
+        {
+            foreach (var targetFramework in OrderedTargetFrameworks(loadedProject.Project))
+            {
+                var cSharpCompilation = BuildCompilation(
+                    alreadyBuilt,
+                    inSetByPath,
+                    loadedProject,
+                    targetFramework);
+
+                alreadyBuilt[(loadedProject.Project.ProjectFilePath, targetFramework.Moniker)] = cSharpCompilation;
+
+                projectCompilations
+                    .Add(
+                        new ProjectCompilation(
+                        cSharpCompilation,
+                        loadedProject
+                            .Project,
+                        targetFramework));
+            }
+        }
+
+        return new WorkspaceModel(
+            projectCompilations,
+            formattingScope,
+            universe);
+    }
+
+    // The referenced project's TFM that best matches `targetFramework`: exact
+    // moniker first, then the base moniker (e.g. net9.0-windows → net9.0). Returns
+    // null when neither resolves — the reference is then unresolvable and the
+    // caller drops it (mirrors MSBuild's "compatible TargetFramework" rule).
+    private static TargetFramework? MatchedTargetFramework(
+        LoadedProject referencedProject,
+        TargetFramework targetFramework)
+    {
+        foreach (var candidate in referencedProject.Project.TargetFrameworks)
+        {
+            if (candidate.Moniker == targetFramework.Moniker)
+            {
+                return candidate;
+            }
+        }
+
+        foreach (var candidate in referencedProject.Project.TargetFrameworks)
+        {
+            if (candidate.Moniker == targetFramework.BaseMoniker)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<TargetFramework> OrderedTargetFrameworks(
+        ProjectFile projectFile)
+        => projectFile
+            .TargetFrameworks
+            .OrderBy(
+                targetFramework =>
+                targetFramework
+                    .Moniker,
+                StringComparer.Ordinal);
 
     private static IEnumerable<SyntaxTree> ParseProjectTrees(
         ProjectFile projectFile,
@@ -448,82 +650,21 @@ public static class ProjectLoader
             .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), cSharpParseOptions, file));
     }
 
-    private static List<MetadataReference> ReferencesFor(
-        List<AssetsFile> assetsFiles,
-        IReadOnlyList<string> externalReferences,
-        TargetFramework targetFramework)
+    private static bool ResolvesForAnyOwnTfm(
+        LoadedProject loadedProject,
+        string referencedProjectPath)
     {
-        var orderedCandidates = new List<string>();
-
-        // Ref-pack BCL first so it wins the dedup race.
-        foreach (var refAssembly in FrameworkReferences.RefAssemblies(targetFramework))
+        foreach (var targetFramework in loadedProject.Project.TargetFrameworks)
         {
-            orderedCandidates
-                .Add(
-                    refAssembly);
-        }
-
-        foreach (var assetsFile in assetsFiles)
-        {
-            foreach (var assetsReference in assetsFile.References)
+            if (ExternalProjectReferenceAssembly(
+                    referencedProjectPath,
+                    targetFramework) is not null)
             {
-                var packageReferencePath = PackageReferencePathOrNull(
-                    assetsReference,
-                    targetFramework);
-
-                if (packageReferencePath is not null)
-                {
-                    orderedCandidates
-                        .Add(
-                            packageReferencePath);
-                }
+                return true;
             }
         }
 
-        foreach (string externalReference in externalReferences)
-        {
-            orderedCandidates
-                .Add(
-                    externalReference);
-        }
-
-        return DeduplicateBySimpleAssemblyName(
-            orderedCandidates)
-            .Where(
-                File.Exists)
-            .Select(
-                MetadataReferenceCache.Get)
-            .ToList();
-    }
-
-    private static bool ResolveExternalReference(
-        string referencePath,
-        List<string> references,
-        IReadOnlyList<TargetFramework> targetFrameworks)
-    {
-        var resolvedAny = false;
-
-        foreach (var targetFramework in targetFrameworks)
-        {
-            var assembly = ExternalProjectReferenceAssembly(
-                referencePath,
-                targetFramework);
-
-            if (assembly is null)
-            {
-                continue;
-            }
-
-            references
-                .Add(
-                    assembly);
-
-            resolvedAny = true;
-        }
-
-        // An external project must produce an assembly for at least one solution
-        // TFM, or its types stay unresolved and the reorder would be unsound.
-        return resolvedAny;
+        return false;
     }
 
     // True when the DLL's immediate parent directory is the TFM (or base TFM)
@@ -539,4 +680,53 @@ public static class ProjectLoader
         return parentName == targetFramework.Moniker
             || parentName == targetFramework.BaseMoniker;
     }
+
+    // Walks every project's out-of-set ProjectReferences and verifies each
+    // resolves to a build-output DLL for at least one of the referrer's TFMs.
+    // Returns the first unresolvable path on failure, null when every external
+    // reference resolves. An unresolvable out-of-set reference would silently
+    // hide types in the referrer's compilation — the safety gate would only
+    // partially catch the fallout — so the loader fails loud instead.
+    private static string? UnresolvableExternalReference(
+        IReadOnlyList<LoadedProject> loadedProjects)
+    {
+        var inSetByPath
+            = loadedProjects
+                .Select(
+                    loadedProject =>
+                    loadedProject
+                        .Project
+                        .ProjectFilePath)
+                .ToHashSet(
+                    StringComparer.Ordinal);
+
+        foreach (var loadedProject in loadedProjects)
+        {
+            foreach (var referencedProjectPath in loadedProject.Project.ProjectReferencePaths)
+            {
+                if (inSetByPath.Contains(referencedProjectPath))
+                {
+                    continue;
+                }
+
+                if (ResolvesForAnyOwnTfm(loadedProject, referencedProjectPath))
+                {
+                    continue;
+                }
+
+                return referencedProjectPath;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// A parsed project paired with its restored package-assets file. Pairing avoids
+    /// the parallel-list bug class — every project carries the assets it actually
+    /// compiles against.
+    /// </summary>
+    private sealed record LoadedProject(
+        AssetsFile Assets,
+        ProjectFile Project);
 }

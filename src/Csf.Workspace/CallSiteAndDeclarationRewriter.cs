@@ -34,11 +34,11 @@ internal sealed class CallSiteAndDeclarationRewriter
     private readonly Dictionary<IMethodSymbol, Dictionary<string, int>> _paramIndexByName = new(
         SymbolEqualityComparer.Default);
 
-    private readonly IReadOnlyDictionary<ISymbol, int[]> _plan;
+    private readonly WholeSetReorderPlan _plan;
 
     public CallSiteAndDeclarationRewriter(
         SemanticModel model,
-        IReadOnlyDictionary<ISymbol, int[]> plan)
+        WholeSetReorderPlan plan)
     {
         _model = model;
 
@@ -342,12 +342,9 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         return _plan
-            .TryGetValue(
+            .PermutationFor(
                 constructor
-                .OriginalDefinition,
-                out int[]? permutation)
-            ? permutation
-            : null;
+                .OriginalDefinition);
     }
 
     private int[]? PermutationForDeclaration(
@@ -364,12 +361,9 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         return _plan
-            .TryGetValue(
+            .PermutationFor(
                 iSymbol
-                .OriginalDefinition,
-                out int[]? permutation)
-            ? permutation
-            : null;
+                .OriginalDefinition);
     }
 
     private int[]? PermutationForMethod(
@@ -387,11 +381,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                     .OriginalDefinition;
 
         return _plan
-            .TryGetValue(
-                iSymbol,
-                out int[]? permutation)
-            ? permutation
-            : null;
+            .PermutationFor(
+                iSymbol);
     }
 
     // Rebuilds a separated list from reordered element nodes, keeping each separator
@@ -629,11 +620,13 @@ internal sealed class CallSiteAndDeclarationRewriter
             return elementAccessExpressionSyntax;
         }
 
-        if (!_plan
-            .TryGetValue(
-                indexer
-                .OriginalDefinition,
-                out int[]? permutation))
+        var permutation
+            = _plan
+                .PermutationFor(
+                    indexer
+                    .OriginalDefinition);
+
+        if (permutation is null)
         {
             return elementAccessExpressionSyntax;
         }

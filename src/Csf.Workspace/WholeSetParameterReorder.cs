@@ -83,15 +83,10 @@ public static class WholeSetParameterReorder
         var cSharpCompilation = FileSetCompilation.Create(
             usableTrees);
 
-        var planner = new ReorderPlanner(
+        var wholeSetReorderPlan = WholeSetReorderPlanBuilder.BuildFromSingleCompilation(
             cSharpCompilation);
 
-        IReadOnlyDictionary<ISymbol, int[]> plan
-            = planner
-                .BuildPlan()
-                .Permutations;
-
-        if (plan.Count == 0)
+        if (wholeSetReorderPlan.IsEmpty)
         {
             return files;
         }
@@ -107,7 +102,7 @@ public static class WholeSetParameterReorder
                 files[index],
                 trees[index],
                 cSharpCompilation,
-                plan);
+                wholeSetReorderPlan);
         }
 
         return rewritten;
@@ -148,7 +143,7 @@ public static class WholeSetParameterReorder
         FileText original,
         SyntaxTree tree,
         CSharpCompilation compilation,
-        IReadOnlyDictionary<ISymbol, int[]> plan)
+        WholeSetReorderPlan plan)
     {
         if (SyntaxTreeErrors.HasError(tree))
         {
@@ -160,11 +155,11 @@ public static class WholeSetParameterReorder
                 .GetSemanticModel(
                     tree);
 
-        var rewriter = new CallSiteAndDeclarationRewriter(
+        var callSiteAndDeclarationRewriter = new CallSiteAndDeclarationRewriter(
             semanticModel,
             plan);
 
-        var syntaxNode = rewriter
+        var syntaxNode = callSiteAndDeclarationRewriter
             .Visit(
                 tree
                 .GetRoot())!;

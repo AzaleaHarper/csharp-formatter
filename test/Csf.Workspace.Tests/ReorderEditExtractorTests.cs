@@ -1,6 +1,6 @@
-﻿using System.Linq;
-using Csf.Workspace;
+﻿using Csf.Workspace;
 using Csf.Workspace.Loading;
+using Csf.Workspace.Tests.Loading;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -17,37 +17,38 @@ public sealed class ReorderEditExtractorTests
             "class Plain { void M(int a, int b) { } }",
             path: path);
 
-        var tfmCompilation = new TfmCompilation(
+        var projectCompilation = ProjectCompilationFactory.Of(
             FileSetCompilation.Create(
                 [
                     syntaxTree]),
+            "/repo/Plain.csproj",
             new TargetFramework(
                 "net9.0"));
 
         var workspaceModel = new WorkspaceModel(
             [
-                tfmCompilation],
+                projectCompilation],
             [
                 path],
             [
                 path]);
 
-        var plan = WholeSetReorderPlanBuilder.Build(
+        var wholeSetReorderPlan = WholeSetReorderPlanBuilder.Build(
             [
-                tfmCompilation]);
+                projectCompilation]);
 
         Assert.Empty(
             ReorderEditExtractor.Extract(
                 workspaceModel,
-                plan));
+                wholeSetReorderPlan));
     }
 
     [Fact]
     public void Extract_Rewrites_The_Declaration_And_A_Caller_In_A_Separate_File()
     {
-        const string declarationPath = "/repo/Lib.cs";
-
         const string callerPath = "/repo/App.cs";
+
+        const string declarationPath = "/repo/Lib.cs";
 
         var declarationTree = CSharpSyntaxTree.ParseText(
             "public class Lib { public static void M(int b, int a) { } }",
@@ -62,27 +63,28 @@ public sealed class ReorderEditExtractorTests
                 declarationTree,
                 callerTree]);
 
-        var tfmCompilation = new TfmCompilation(
+        var projectCompilation = ProjectCompilationFactory.Of(
             cSharpCompilation,
+            "/repo/Lib.csproj",
             new TargetFramework(
                 "net9.0"));
 
         var workspaceModel = new WorkspaceModel(
             [
-                tfmCompilation],
+                projectCompilation],
             FormattingScope: [
                 callerPath],
             Universe: [
                 callerPath,
                 declarationPath]);
 
-        var plan = WholeSetReorderPlanBuilder.Build(
+        var wholeSetReorderPlan = WholeSetReorderPlanBuilder.Build(
             [
-                tfmCompilation]);
+                projectCompilation]);
 
         var rewrites = ReorderEditExtractor.Extract(
             workspaceModel,
-            plan);
+            wholeSetReorderPlan);
 
         // The declaration's parameters are sorted (a before b); the caller's
         // arguments are permuted to match.

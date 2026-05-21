@@ -66,6 +66,16 @@ internal sealed class ReorderPlanner
     private readonly Dictionary<ISymbol, ISymbol> _familyRootOf = new(
         SymbolEqualityComparer.Default);
 
+    // Family keys of every method reached at an UNREWRITABLE reference position
+    // during the safety gate walk — a method group, `nameof`, dynamic dispatch,
+    // an unresolved invocation / object-creation, a collection-initializer Add.
+    // Includes LOCAL families (which then also block via `_blocked`) AND every
+    // metadata family the gate could not rewrite. The intersection builder uses
+    // this set to cross-(project, TFM) gate candidates THIS compilation does
+    // not own but references unrewritably.
+    private readonly HashSet<string> _unrewritableReferenceFamilyKeys = new(
+        StringComparer.Ordinal);
+
     public ReorderPlanner(
         CSharpCompilation compilation)
         => _compilation = compilation;
@@ -82,13 +92,25 @@ internal sealed class ReorderPlanner
 
         if (_candidates.Count == 0)
         {
+            // No source candidates here, but the gate still has to walk: a
+            // file in this compilation may reference a candidate that belongs
+            // to ANOTHER (project, TFM) compilation in an unrewritable shape.
+            // The intersection builder cross-references those references
+            // against the universal candidate set.
+            foreach (SyntaxTree tree in _compilation.SyntaxTrees)
+            {
+                ApplySafetyGate(
+                    tree);
+            }
+
             return new ReorderPlan(
                 consideredFamilyKeys,
                 FamilyKeyOf: new Dictionary<ISymbol, string>(
                     SymbolEqualityComparer.Default),
                 MemberByFamilyKey: new Dictionary<string, ISymbol>(
                     StringComparer.Ordinal),
-                Permutations: _candidates);
+                Permutations: _candidates,
+                UnrewritableReferenceFamilyKeys: _unrewritableReferenceFamilyKeys);
         }
 
         BlockHalfIncludedFamilies();
@@ -127,7 +149,8 @@ internal sealed class ReorderPlanner
             consideredFamilyKeys,
             FamilyKeyOf: familyKeyOf,
             MemberByFamilyKey: memberByFamilyKey,
-            Permutations: _candidates);
+            Permutations: _candidates,
+            UnrewritableReferenceFamilyKeys: _unrewritableReferenceFamilyKeys);
     }
 
     // --- Phase 1: candidate collection -------------------------------------------------
@@ -482,79 +505,6 @@ internal sealed class ReorderPlanner
         return keys;
     }
 
-    // --- Phase 1.5: family completeness ------------------------------------------------
-    // Scans every in-source method in the compilation. For each method whose
-    // family root matches a candidate's family root but which is NOT itself a
-    // candidate, the family was silently half-included (a per-member filter
-    // rejected the impl while accepting the interface, or vice versa). Block
-    // the family root; the existing post-gate sweep then drops every candidate
-    // in the family. Without this pass, an interface declaration can reorder
-    // alphabetically while its implicit class implementation does not — the
-    // impl no longer satisfies the interface and the build breaks.
-    private void BlockHalfIncludedFamilies()
-    {
-        var candidateFamilyRoots = new HashSet<ISymbol>(
-            _familyRootOf
-                .Values,
-            SymbolEqualityComparer.Default);
-
-        foreach (var namedTypeSymbol in InSourceNamedTypes())
-        {
-            foreach (var iMethodSymbol in namedTypeSymbol.GetMembers().OfType<IMethodSymbol>())
-            {
-                if (_candidates.ContainsKey(iMethodSymbol.OriginalDefinition))
-                {
-                    continue;
-                }
-
-                if (!IsFamilyMember(
-                    iMethodSymbol,
-                    candidateFamilyRoots,
-                    out var familyRoot))
-                {
-                    continue;
-                }
-
-                _blocked
-                    .Add(
-                        familyRoot);
-            }
-        }
-    }
-
-    // Every in-source named type the compilation reaches, walked top-down
-    // through nested types.
-    private IEnumerable<INamedTypeSymbol> InSourceNamedTypes()
-        => InSourceNamedTypesUnder(_compilation.GlobalNamespace);
-
-    private static IEnumerable<INamedTypeSymbol> InSourceNamedTypesUnder(
-        INamespaceOrTypeSymbol container)
-    {
-        foreach (var namedTypeSymbol in container.GetTypeMembers())
-        {
-            if (ParameterReorder.IsInSource(namedTypeSymbol))
-            {
-                yield return namedTypeSymbol;
-            }
-
-            foreach (var nestedType in InSourceNamedTypesUnder(namedTypeSymbol))
-            {
-                yield return nestedType;
-            }
-        }
-
-        if (container is INamespaceSymbol namespaceSymbol)
-        {
-            foreach (var nestedNamespace in namespaceSymbol.GetNamespaceMembers())
-            {
-                foreach (var nestedType in InSourceNamedTypesUnder(nestedNamespace))
-                {
-                    yield return nestedType;
-                }
-            }
-        }
-    }
-
     // --- Phase 2: safety gate ----------------------------------------------------------
     private void ApplySafetyGate(
         SyntaxTree tree)
@@ -670,6 +620,14 @@ internal sealed class ReorderPlanner
 
         var iSymbol = ReorderTargetOf(
             method);
+
+        // Always record the family key of the unrewritable reference; the
+        // intersection builder uses it for cross-(project, TFM) gating against
+        // candidates this compilation does not own.
+        _unrewritableReferenceFamilyKeys
+            .Add(
+                FamilyKey.Of(
+                iSymbol));
 
         if (_candidates.ContainsKey(iSymbol))
         {
@@ -812,6 +770,79 @@ internal sealed class ReorderPlanner
         }
 
         return false;
+    }
+
+    // --- Phase 1.5: family completeness ------------------------------------------------
+    // Scans every in-source method in the compilation. For each method whose
+    // family root matches a candidate's family root but which is NOT itself a
+    // candidate, the family was silently half-included (a per-member filter
+    // rejected the impl while accepting the interface, or vice versa). Block
+    // the family root; the existing post-gate sweep then drops every candidate
+    // in the family. Without this pass, an interface declaration can reorder
+    // alphabetically while its implicit class implementation does not — the
+    // impl no longer satisfies the interface and the build breaks.
+    private void BlockHalfIncludedFamilies()
+    {
+        var candidateFamilyRoots = new HashSet<ISymbol>(
+            _familyRootOf
+                .Values,
+            SymbolEqualityComparer.Default);
+
+        foreach (var namedTypeSymbol in InSourceNamedTypes())
+        {
+            foreach (var iMethodSymbol in namedTypeSymbol.GetMembers().OfType<IMethodSymbol>())
+            {
+                if (_candidates.ContainsKey(iMethodSymbol.OriginalDefinition))
+                {
+                    continue;
+                }
+
+                if (!IsFamilyMember(
+                    iMethodSymbol,
+                    candidateFamilyRoots,
+                    out var familyRoot))
+                {
+                    continue;
+                }
+
+                _blocked
+                    .Add(
+                        familyRoot);
+            }
+        }
+    }
+
+    // Every in-source named type the compilation reaches, walked top-down
+    // through nested types.
+    private IEnumerable<INamedTypeSymbol> InSourceNamedTypes()
+        => InSourceNamedTypesUnder(_compilation.GlobalNamespace);
+
+    private static IEnumerable<INamedTypeSymbol> InSourceNamedTypesUnder(
+        INamespaceOrTypeSymbol container)
+    {
+        foreach (var namedTypeSymbol in container.GetTypeMembers())
+        {
+            if (ParameterReorder.IsInSource(namedTypeSymbol))
+            {
+                yield return namedTypeSymbol;
+            }
+
+            foreach (var nestedType in InSourceNamedTypesUnder(namedTypeSymbol))
+            {
+                yield return nestedType;
+            }
+        }
+
+        if (container is INamespaceSymbol namespaceSymbol)
+        {
+            foreach (var nestedNamespace in namespaceSymbol.GetNamespaceMembers())
+            {
+                foreach (var nestedType in InSourceNamedTypesUnder(nestedNamespace))
+                {
+                    yield return nestedType;
+                }
+            }
+        }
     }
 
     // The forward (member -> family key) and reverse (family key -> one
