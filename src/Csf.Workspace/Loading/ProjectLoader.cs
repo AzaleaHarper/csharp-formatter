@@ -6,7 +6,9 @@ namespace Csf.Workspace.Loading;
 /// <summary>
 /// Orchestrates project loading: locates the file universe, parses each project,
 /// restores when stale, parses restore output, and builds one
-/// <see cref="TfmCompilation"/> per distinct target framework.
+/// <see cref="ProjectCompilation"/> per (project, target framework) pair —
+/// matching MSBuild's compilation model so global usings, namespace imports, and
+/// conditional defines do not cross project boundaries.
 /// <para>
 /// This class never throws — any failure to obtain a complete reference set returns a
 /// <see cref="LoadResult"/> whose <see cref="LoadResult.DisabledReason"/> is non-null,

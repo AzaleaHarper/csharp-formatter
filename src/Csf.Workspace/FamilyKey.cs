@@ -7,7 +7,7 @@ namespace Csf.Workspace;
 /// A stable, cross-compilation string identity for a signature-family root. Two
 /// <see cref="ISymbol"/>s from different <see cref="Microsoft.CodeAnalysis.Compilation"/>s
 /// cannot be compared by reference or <see cref="SymbolEqualityComparer"/>; the
-/// per-TFM intersection rule keys families on this string instead.
+/// per-(project, TFM) intersection rule keys families on this string instead.
 /// </summary>
 internal static class FamilyKey
 {

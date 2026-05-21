@@ -847,8 +847,9 @@ internal sealed class ReorderPlanner
 
     // The forward (member -> family key) and reverse (family key -> one
     // representative member) maps for surviving candidates, computed in one pass
-    // after the gate has pruned `_candidates`. The reverse map lets the per-TFM
-    // intersection look up a family's surviving permutation in O(1).
+    // after the gate has pruned `_candidates`. The reverse map lets the
+    // per-(project, TFM) intersection look up a family's surviving permutation
+    // in O(1).
     private (Dictionary<ISymbol, string> FamilyKeyOf, Dictionary<string, ISymbol> MemberByFamilyKey) SurvivorFamilyMaps()
     {
         var familyKeyOf = new Dictionary<ISymbol, string>(

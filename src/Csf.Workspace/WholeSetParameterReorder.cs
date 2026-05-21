@@ -112,8 +112,8 @@ public static class WholeSetParameterReorder
     /// Runs the whole-set parameter reorder over a loaded <paramref name="workspaceModel"/>
     /// and returns the rewritten text of every universe file it changed (the user's
     /// formatting scope AND out-of-scope caller files). A file absent from the result
-    /// was not changed. The reorder is applied per-TFM and intersected, so the output
-    /// compiles under every target framework.
+    /// was not changed. The reorder is applied per-(project, TFM) and intersected, so
+    /// the output compiles under every project and every target framework.
     /// </summary>
     /// <exception cref="ReorderConflictException">
     /// Reorder edits from two target frameworks overlapped irreconcilably — the caller
