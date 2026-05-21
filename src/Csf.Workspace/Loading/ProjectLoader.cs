@@ -485,17 +485,14 @@ public static class ProjectLoader
             loadedProject,
             targetFramework);
 
-        // Use the project's simple name (filename stem) as the assembly name,
-        // NOT a TFM-suffixed variant. [InternalsVisibleTo("X")] attributes are
-        // matched against the consuming compilation's assembly name; a suffix
-        // breaks IVT and any `internal` member becomes invisible from a test
-        // project — silently sabotaging cross-project call-site rewrites and
-        // semantic-rewriter type lookups.
+        // Prefer the MSBuild-resolved AssemblyName (from project.restore.projectName
+        // in assets.json — picks up <AssemblyName> overrides + SDK defaults like
+        // Directory.Build.props's `$(BaseNamespace).$(MSbuildProjectName)`) so
+        // [InternalsVisibleTo("X")] matches the actual consuming assembly. Fall
+        // back to the project's filename stem only when assets had no name (a
+        // weakly-restored project, or our own tests that fabricate assets).
         return CSharpCompilation.Create(
-            assemblyName: Path.GetFileNameWithoutExtension(
-                loadedProject
-                    .Project
-                    .ProjectFilePath),
+            assemblyName: loadedProject.Assets.AssemblyName ?? Path.GetFileNameWithoutExtension(loadedProject.Project.ProjectFilePath),
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary),
             references: references,
