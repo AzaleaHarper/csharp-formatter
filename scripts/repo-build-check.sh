@@ -30,7 +30,10 @@ dotnet restore "$BUILD_TARGET" -v quiet 2>&1 | tail -1 || true
 
 fingerprint_errors() {
   local log="$1"
-  grep -E ': error ' "$log" \
+  # `|| true` on grep: a clean baseline (0 errors) is the common case for
+  # external repos, and `set -o pipefail` would otherwise kill the script
+  # when grep matches nothing.
+  { grep -E ': error ' "$log" || true; } \
     | sed -E "s|$TARGET_REPO/||g; s|\\([0-9]+,[0-9]+\\)||; s| \[[^]]+\]$||" \
     | sort -u
 }

@@ -190,26 +190,32 @@ public static class CSharpDocBuilder
     /// </remarks>
     public static CompilationUnitSyntax Rewrite(
         CompilationUnitSyntax compilationUnit,
+        bool fileScopedNamespacesAllowed = true,
         SemanticModel? model = null)
-        => Rewrite(compilationUnit, model, out _);
+        => Rewrite(compilationUnit, model, out _, fileScopedNamespacesAllowed);
 
     /// <summary>
-    /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?)"/>, additionally
+    /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
     /// surfacing the non-fatal advisory <paramref name="warnings"/> the semantic
     /// pipeline collected (spec § 4.12) — e.g. a public member a naming rewriter
     /// declined to rename. The list is empty in file-only mode (no semantic pipeline).
+    /// <paramref name="fileScopedNamespacesAllowed"/> gates the block→file-scoped
+    /// namespace upgrade: false for a file whose project is below C# 10.
     /// </summary>
     public static CompilationUnitSyntax Rewrite(
         CompilationUnitSyntax compilationUnit,
         SemanticModel? model,
-        out IReadOnlyList<string> warnings)
+        out IReadOnlyList<string> warnings,
+        bool fileScopedNamespacesAllowed = true)
     {
+        var rewriterPipeline = RewriterPipeline.For(
+            fileScopedNamespacesAllowed);
+
         if (model is null)
         {
             warnings = [];
 
-            return RewriterPipeline
-                .Default
+            return rewriterPipeline
                 .Run(
                     compilationUnit);
         }
@@ -241,8 +247,7 @@ public static class CSharpDocBuilder
                 .Warnings;
 
         var syntacticallyRewritten
-            = RewriterPipeline
-                .Default
+            = rewriterPipeline
                 .Run(
                     semanticallyRewritten);
 

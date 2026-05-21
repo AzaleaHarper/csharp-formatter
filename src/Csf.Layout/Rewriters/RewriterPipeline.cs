@@ -27,7 +27,64 @@ public sealed class RewriterPipeline
     // embedded statement must be wrapped into a block first — otherwise the
     // local function is placed only on the next pass and formatting is not
     // idempotent.
-    public static RewriterPipeline Default { get; } = new([new AttributeListSplitterRewriter(), new SplitVariableDeclarationRewriter(), new RegionStripRewriter(), new NamespaceUsingsPreserveRewriter(), new FileScopedNamespaceRewriter(), new ExplicitAccessRewriter(), new ModifierOrderRewriter(), new AlphabetizeUsingsRewriter(), new AlphabetizeCallSiteRewriter(), new AlphabetizeSwitchCasesRewriter(), new MemberReorderRewriter(), new BareEmbeddedStatementBraceRewriter(), new CaseBodyBraceRewriter(), new LocalFunctionPlacementRewriter(), new CanonicalTodoRewriter(), new EmptyObjectInitializerRewriter(), new TrailingCommaRewriter(), ]);
+    public static RewriterPipeline Default { get; } = Build(fileScopedNamespacesAllowed: true);
+
+    // Same pipeline minus FileScopedNamespaceRewriter — for a file whose project
+    // targets a C# language version below 10, where `namespace X;` would not
+    // compile (CS8370). Selected via For(...).
+    private static readonly RewriterPipeline WithoutFileScopedNamespaces = Build(
+        fileScopedNamespacesAllowed: false);
+
+    /// <summary>
+    /// The pipeline to run for a file, applying the block→file-scoped namespace
+    /// upgrade only when <paramref name="fileScopedNamespacesAllowed"/> is true
+    /// (the file's project is C# 10+).
+    /// </summary>
+    public static RewriterPipeline For(
+        bool fileScopedNamespacesAllowed)
+        => fileScopedNamespacesAllowed
+            ? Default
+            : WithoutFileScopedNamespaces;
+
+    private static RewriterPipeline Build(
+        bool fileScopedNamespacesAllowed)
+        => new(
+            fileScopedNamespacesAllowed
+                ? [
+                    new AttributeListSplitterRewriter(),
+                    new SplitVariableDeclarationRewriter(),
+                    new RegionStripRewriter(),
+                    new NamespaceUsingsPreserveRewriter(),
+                    new FileScopedNamespaceRewriter(),
+                    new ExplicitAccessRewriter(),
+                    new ModifierOrderRewriter(),
+                    new AlphabetizeUsingsRewriter(),
+                    new AlphabetizeCallSiteRewriter(),
+                    new AlphabetizeSwitchCasesRewriter(),
+                    new MemberReorderRewriter(),
+                    new BareEmbeddedStatementBraceRewriter(),
+                    new CaseBodyBraceRewriter(),
+                    new LocalFunctionPlacementRewriter(),
+                    new CanonicalTodoRewriter(),
+                    new EmptyObjectInitializerRewriter(),
+                    new TrailingCommaRewriter(),]
+                : [
+                    new AttributeListSplitterRewriter(),
+                    new SplitVariableDeclarationRewriter(),
+                    new RegionStripRewriter(),
+                    new NamespaceUsingsPreserveRewriter(),
+                    new ExplicitAccessRewriter(),
+                    new ModifierOrderRewriter(),
+                    new AlphabetizeUsingsRewriter(),
+                    new AlphabetizeCallSiteRewriter(),
+                    new AlphabetizeSwitchCasesRewriter(),
+                    new MemberReorderRewriter(),
+                    new BareEmbeddedStatementBraceRewriter(),
+                    new CaseBodyBraceRewriter(),
+                    new LocalFunctionPlacementRewriter(),
+                    new CanonicalTodoRewriter(),
+                    new EmptyObjectInitializerRewriter(),
+                    new TrailingCommaRewriter(),]);
 
     public CompilationUnitSyntax Run(
         CompilationUnitSyntax compilationUnit)
