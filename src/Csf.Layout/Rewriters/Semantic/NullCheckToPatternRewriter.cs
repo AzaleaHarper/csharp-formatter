@@ -118,24 +118,66 @@ public sealed class NullCheckToPatternRewriter
                     lambda)
                 .ConvertedType;
 
-        // Conservative: when csf's compilation can't resolve the lambda's
-        // converted type (missing source-generator output, missing transitive
-        // ref, etc.), assume it MIGHT be an Expression tree and skip the
-        // rewrite. The cost is an unfired pattern conversion in some safe
-        // delegate position; the alternative is shipping CS8122 in the
-        // formatted output.
+        // The `is` pattern is legal only when the lambda becomes a REGULAR
+        // delegate (TypeKind.Delegate). An expression-tree target
+        // (Expression<TDelegate>) is a CLASS; an unresolved target is null /
+        // TypeKind.Error. Only allow the rewrite when the resolved target is
+        // PROVEN to be a delegate.
         if (iTypeSymbol is null
-            || iTypeSymbol.TypeKind == TypeKind.Error)
+            || iTypeSymbol.TypeKind != TypeKind.Delegate)
         {
             return true;
         }
 
-        for (
-            ITypeSymbol? typeSymbol = iTypeSymbol;
-            typeSymbol is not null;
-            typeSymbol = typeSymbol.BaseType)
+        // Even when csf RESOLVED the lambda to a delegate, the real compiler may
+        // pick a different overload: a method group with both `Foo(Predicate<T>)`
+        // and `Foo(Expression<Predicate<T>>)` (NSubstitute's `Arg.Is`, Moq's
+        // `It.Is`, …) can bind to either, and csf's per-project compilation has
+        // resolved it differently from the full build before. Treat the lambda
+        // as a possible expression tree whenever ANY overload of the invoked
+        // method accepts an Expression at the lambda's argument position.
+        return LambdaArgumentHasExpressionOverload(
+            lambda);
+    }
+
+    // True when `lambda` is an argument to an invocation that has at least one
+    // overload taking a System.Linq.Expressions.Expression-derived parameter at
+    // the lambda's position.
+    private bool LambdaArgumentHasExpressionOverload(
+        LambdaExpressionSyntax lambda)
+    {
+        if (lambda.Parent is not ArgumentSyntax argument
+            || argument.Parent is not ArgumentListSyntax argumentList
+            || argumentList.Parent is not InvocationExpressionSyntax invocation)
         {
-            if (typeSymbol is INamedTypeSymbol
+            return false;
+        }
+
+        var argumentIndex
+            = argumentList
+                .Arguments
+                .IndexOf(
+                    argument);
+
+        return _model
+            .GetMemberGroup(
+                invocation
+                .Expression)
+            .OfType<IMethodSymbol>()
+            .Any(overload => ParameterTypeAt(overload, argumentIndex)is { } parameterType && IsExpressionType(parameterType));
+    }
+
+    // System.Linq.Expressions.Expression or any generic instantiation /
+    // subclass of it (Expression<TDelegate>, LambdaExpression, …).
+    private static bool IsExpressionType(
+        ITypeSymbol type)
+    {
+        for (
+            ITypeSymbol? current = type;
+            current is not null;
+            current = current.BaseType)
+        {
+            if (current is INamedTypeSymbol
                 {
                     Name: "Expression",
                     ContainingNamespace:
@@ -223,6 +265,15 @@ public sealed class NullCheckToPatternRewriter
             MethodKind: MethodKind.BuiltinOperator
         };
     }
+
+    private static ITypeSymbol? ParameterTypeAt(
+        IMethodSymbol method,
+        int index)
+        => index >= 0 && index < method.Parameters.Length
+            ? method
+                .Parameters[index]
+                .Type
+            : null;
 
     public override SyntaxNode? VisitBinaryExpression(
         BinaryExpressionSyntax node)
