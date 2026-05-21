@@ -107,4 +107,30 @@ public class RoundTripCheckTests
             "structurally",
             reason!);
     }
+
+    [Fact]
+    public void Trailing_Whitespace_Inside_A_Comment_Does_Not_Fail_The_Check()
+    {
+        // Spec § 4.1: "Trailing whitespace - Always stripped, including from blank
+        // lines." The renderer applies this strip per-line and also INSIDE comment
+        // trivia, but Roslyn's NormalizeWhitespace preserves comment text verbatim,
+        // so a strict byte-equality on the two NormalizeWhitespace'd serializations
+        // rejects the strip the spec mandates. The check ignores per-line trailing
+        // whitespace before comparing.
+        const string src = "class C\n{\n    void M()\n    {\n        // Act  \n        var x = 1;\n    }\n}\n";
+
+        const string formatted = "class C\n{\n    void M()\n    {\n        // Act\n        var x = 1;\n    }\n}\n";
+
+        var safe = RoundTripCheck.IsSafe(
+            src,
+            formatted,
+            out var reason);
+
+        Assert.True(
+            safe,
+            reason);
+
+        Assert.Null(
+            reason);
+    }
 }

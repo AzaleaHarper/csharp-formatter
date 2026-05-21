@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Cli;
@@ -9,7 +10,7 @@ namespace Csf.Cli;
 /// trivia). If they differ, the formatter mangled the code and we MUST revert to the
 /// original input.
 /// </summary>
-public static class RoundTripCheck
+public static partial class RoundTripCheck
 {
     /// <summary>
     /// Returns <c>true</c> if <paramref name="formattedSource"/> parses without errors and
@@ -38,17 +39,17 @@ public static class RoundTripCheck
             return false;
         }
 
-        var originalNormalized
-            = originalTree
+        var originalNormalized = StripPerLineTrailingWhitespace(
+            originalTree
                 .GetRoot()
                 .NormalizeWhitespace()
-                .ToFullString();
+                .ToFullString());
 
-        var formattedNormalized
-            = syntaxTree
+        var formattedNormalized = StripPerLineTrailingWhitespace(
+            syntaxTree
                 .GetRoot()
                 .NormalizeWhitespace()
-                .ToFullString();
+                .ToFullString());
 
         if (originalNormalized != formattedNormalized)
         {
@@ -61,6 +62,22 @@ public static class RoundTripCheck
 
         return true;
     }
+
+    private static string StripPerLineTrailingWhitespace(
+        string text)
+        => PerLineTrailingWhitespace()
+            .Replace(
+                text,
+                string.Empty);
+
+    // Spec § 4.1 mandates per-line trailing-whitespace strip — the renderer
+    // applies it, including inside `//` comment trivia. Roslyn's
+    // NormalizeWhitespace preserves comment text verbatim, so a strict
+    // byte-equality compare rejects the spec-mandated strip. Strip per-line
+    // trailing [ \t]+ from BOTH normalized forms before comparing.
+    [GeneratedRegex(
+        @"[ \t]+(?=\r?\n|$)")]
+    private static partial Regex PerLineTrailingWhitespace();
 
     /// <summary>
     /// Convenience overload for callers that only have source text. Parses
