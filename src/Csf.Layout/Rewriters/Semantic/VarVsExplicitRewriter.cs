@@ -173,13 +173,21 @@ public sealed class VarVsExplicitRewriter
     /// Reports whether the initializer has no standalone type and only acquires one
     /// from the assignment target — so <c>var</c> would not compile. These are the
     /// <c>null</c> literal, <c>default</c> / target-typed <c>new()</c>, lambdas,
-    /// method groups and collection expressions.
+    /// method groups, collection expressions and <c>stackalloc</c> expressions.
     /// </summary>
+    /// <remarks>
+    /// <c>stackalloc int[N]</c> and <c>stackalloc[] { ... }</c> are target-typed:
+    /// assigned to <c>Span&lt;T&gt;</c> they become a span, but without a target
+    /// they fall back to <c>T*</c> — a pointer requires an <c>unsafe</c> context
+    /// (CS0214). Roslyn does report <c>T*</c> as the standalone type, and the
+    /// <see cref="IsInferableType"/> guard treats pointers as inferable, so we
+    /// must reject these syntactic forms explicitly.
+    /// </remarks>
     private static bool IsTargetTypedInitializer(
         ExpressionSyntax initializer)
         => initializer
             .IsKind(
-                SyntaxKind.NullLiteralExpression)
+                SyntaxKind.CollectionExpression)
             || initializer
                 .IsKind(
                     SyntaxKind.DefaultLiteralExpression)
@@ -188,13 +196,19 @@ public sealed class VarVsExplicitRewriter
                     SyntaxKind.ImplicitObjectCreationExpression)
             || initializer
                 .IsKind(
-                    SyntaxKind.SimpleLambdaExpression)
+                    SyntaxKind.ImplicitStackAllocArrayCreationExpression)
+            || initializer
+                .IsKind(
+                    SyntaxKind.NullLiteralExpression)
             || initializer
                 .IsKind(
                     SyntaxKind.ParenthesizedLambdaExpression)
             || initializer
                 .IsKind(
-                    SyntaxKind.CollectionExpression);
+                    SyntaxKind.SimpleLambdaExpression)
+            || initializer
+                .IsKind(
+                    SyntaxKind.StackAllocArrayCreationExpression);
 
     /// <summary>
     /// Reports whether the local declaration carries the <c>const</c> modifier.
