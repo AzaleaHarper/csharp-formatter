@@ -81,8 +81,8 @@ public class FormatPipelineBenchmarks
             syntaxTree);
 
         var rewrittenRoot = CSharpDocBuilder.Rewrite(
-            compilationUnit,
-            semanticModel);
+            compilationUnit: compilationUnit,
+            model: semanticModel);
 
         var renderModel = SemanticModelProvider.ForSingleTree(
             rewrittenRoot
@@ -146,8 +146,8 @@ public class FormatPipelineBenchmarks
             syntaxTree);
 
         _rewrittenRoot = CSharpDocBuilder.Rewrite(
-            _parsedRoot,
-            semanticModel);
+            compilationUnit: _parsedRoot,
+            model: semanticModel);
 
         var renderModel = SemanticModelProvider.ForSingleTree(
             _rewrittenRoot

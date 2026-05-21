@@ -485,9 +485,9 @@ internal sealed class ReorderPlanner
         // ((AuthorizationPolicy < object)) but S wins pos 1
         // ((IAuthorizationRequirement < object) via params element). At no
         // single call site can Roslyn pick a winner, so it raises CS0121.
-        bool anyMnewStrictlyBetter = false;
+        var anyMnewStrictlyBetter = false;
 
-        bool anySiblingStrictlyBetter = false;
+        var anySiblingStrictlyBetter = false;
 
         for (
             int index = 0;
@@ -505,46 +505,17 @@ internal sealed class ReorderPlanner
                 return false;
             }
 
-            if (IsStrictlyMoreSpecific(
-                reorderedTypes[index],
-                iTypeSymbol))
+            if (IsStrictlyMoreSpecific(iTypeSymbol, reorderedTypes[index]))
             {
                 anyMnewStrictlyBetter = true;
             }
-            else if (IsStrictlyMoreSpecific(
-                iTypeSymbol,
-                reorderedTypes[index]))
+            else if (IsStrictlyMoreSpecific(reorderedTypes[index], iTypeSymbol))
             {
                 anySiblingStrictlyBetter = true;
             }
         }
 
-        return anyMnewStrictlyBetter
-            && anySiblingStrictlyBetter;
-    }
-
-    // True when `candidate` is strictly more specific than `baseline` for the
-    // purposes of C# better-conversion: `candidate` is a proper subtype
-    // (subclass or interface implementation) of `baseline`, OR `baseline` is
-    // `object` and `candidate` isn't.
-    private static bool IsStrictlyMoreSpecific(
-        ITypeSymbol candidate,
-        ITypeSymbol baseline)
-    {
-        if (SymbolEqualityComparer.Default.Equals(candidate, baseline))
-        {
-            return false;
-        }
-
-        if (baseline.SpecialType == SpecialType.System_Object
-            && candidate.SpecialType != SpecialType.System_Object)
-        {
-            return true;
-        }
-
-        return IsBaseOrInterfaceOf(
-            candidate,
-            baseline);
+        return anyMnewStrictlyBetter && anySiblingStrictlyBetter;
     }
 
     private static ITypeSymbol? SiblingParamTypeAt(
@@ -641,6 +612,30 @@ internal sealed class ReorderPlanner
         }
 
         return false;
+    }
+
+    // True when `candidate` is strictly more specific than `baseline` for the
+    // purposes of C# better-conversion: `candidate` is a proper subtype
+    // (subclass or interface implementation) of `baseline`, OR `baseline` is
+    // `object` and `candidate` isn't.
+    private static bool IsStrictlyMoreSpecific(
+        ITypeSymbol baseline,
+        ITypeSymbol candidate)
+    {
+        if (SymbolEqualityComparer.Default.Equals(candidate, baseline))
+        {
+            return false;
+        }
+
+        if (baseline.SpecialType == SpecialType.System_Object
+            && candidate.SpecialType != SpecialType.System_Object)
+        {
+            return true;
+        }
+
+        return IsBaseOrInterfaceOf(
+            candidate,
+            baseline);
     }
 
     private void ConsiderIndexer(
