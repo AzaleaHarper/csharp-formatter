@@ -467,13 +467,27 @@ internal sealed class ReorderPlanner
 
         // For the ambiguity shape we care about, the sibling either has the
         // same arity OR ends in a `params` array that can absorb extras.
-        // Anything else can't match a hypothetical call with `reorderedTypes`
-        // arity.
         if (sibling.Parameters.Length != reorderedTypes.Length
             && !siblingIsParams)
         {
             return false;
         }
+
+        // CS0121 ambiguity arises when overload resolution finds both candidates
+        // applicable AND neither is uniformly "better." Two overloads with all
+        // shared types but one strictly more specific (e.g. (string) vs
+        // (object)) AREN'T ambiguous — the more specific one wins via
+        // better-conversion rule.
+        //
+        // Ambiguity requires MIXED better-conversion: M_new is more specific at
+        // some position AND S is more specific at SOME OTHER position. That's
+        // the canonical IsAuthorizedAsync shape: M_new wins pos 0
+        // ((AuthorizationPolicy < object)) but S wins pos 1
+        // ((IAuthorizationRequirement < object) via params element). At no
+        // single call site can Roslyn pick a winner, so it raises CS0121.
+        bool anyMnewStrictlyBetter = false;
+
+        bool anySiblingStrictlyBetter = false;
 
         for (
             int index = 0;
@@ -490,9 +504,47 @@ internal sealed class ReorderPlanner
             {
                 return false;
             }
+
+            if (IsStrictlyMoreSpecific(
+                reorderedTypes[index],
+                iTypeSymbol))
+            {
+                anyMnewStrictlyBetter = true;
+            }
+            else if (IsStrictlyMoreSpecific(
+                iTypeSymbol,
+                reorderedTypes[index]))
+            {
+                anySiblingStrictlyBetter = true;
+            }
         }
 
-        return true;
+        return anyMnewStrictlyBetter
+            && anySiblingStrictlyBetter;
+    }
+
+    // True when `candidate` is strictly more specific than `baseline` for the
+    // purposes of C# better-conversion: `candidate` is a proper subtype
+    // (subclass or interface implementation) of `baseline`, OR `baseline` is
+    // `object` and `candidate` isn't.
+    private static bool IsStrictlyMoreSpecific(
+        ITypeSymbol candidate,
+        ITypeSymbol baseline)
+    {
+        if (SymbolEqualityComparer.Default.Equals(candidate, baseline))
+        {
+            return false;
+        }
+
+        if (baseline.SpecialType == SpecialType.System_Object
+            && candidate.SpecialType != SpecialType.System_Object)
+        {
+            return true;
+        }
+
+        return IsBaseOrInterfaceOf(
+            candidate,
+            baseline);
     }
 
     private static ITypeSymbol? SiblingParamTypeAt(
