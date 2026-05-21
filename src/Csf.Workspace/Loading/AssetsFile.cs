@@ -10,13 +10,24 @@ public sealed record AssetsReference(
     TargetFramework TargetFramework);
 
 /// <summary>
+/// A framework reference (e.g. <c>Microsoft.AspNetCore.App</c>) declared by the project
+/// at a particular TFM, sourced from <c>project.frameworks.&lt;tfm&gt;.frameworkReferences</c>
+/// — the SDK-implied + explicit framework refs MSBuild has computed.
+/// </summary>
+public sealed record FrameworkReferenceUse(
+    string Name,
+    TargetFramework TargetFramework);
+
+/// <summary>
 /// Parses <c>obj/project.assets.json</c> — the <c>dotnet restore</c> output that carries
 /// the fully-resolved NuGet dependency graph — into a flat list of per-TFM reference DLL
-/// paths. NuGet has already done transitive resolution; this just reads the result.
+/// paths AND the per-TFM <see cref="FrameworkReferenceUse"/>s the SDK has computed.
+/// NuGet has already done transitive resolution; this just reads the result.
 /// <c>type: project</c> libraries are skipped: a referenced project's source is in the
 /// compilation directly, so it needs no metadata reference.
 /// </summary>
 public sealed record AssetsFile(
+    IReadOnlyList<FrameworkReferenceUse> FrameworkReferences,
     IReadOnlyList<AssetsReference> References)
 {
     private const string CompilePlaceholder = "_._";
@@ -43,7 +54,11 @@ public sealed record AssetsFile(
             packageFolders,
             jsonElement);
 
+        var frameworkReferences = CollectFrameworkReferences(
+            jsonElement);
+
         return new AssetsFile(
+            frameworkReferences,
             references);
     }
 
@@ -286,5 +301,53 @@ public sealed record AssetsFile(
             Path.Combine(
                 libraryRoot,
                 normalizedCompileKey));
+    }
+
+    // The SDK records every framework reference (explicit <FrameworkReference>
+    // PLUS implicit ones from the project SDK, e.g. Microsoft.NET.Sdk.Web
+    // implies Microsoft.AspNetCore.App) under
+    // `project.frameworks.<tfm>.frameworkReferences`. Without these csf cannot
+    // resolve IServiceCollection extensions (AspNetCore.App.Ref), worker hosting
+    // (Microsoft.Extensions.Hosting), Windows Forms, etc. — every chained
+    // `.AddInfrastructure(...)` call site stops binding and the pre-pass leaves
+    // them unrewritten.
+    private static List<FrameworkReferenceUse> CollectFrameworkReferences(
+        JsonElement root)
+    {
+        var frameworkReferences = new List<FrameworkReferenceUse>();
+
+        if (!root.TryGetProperty("project", out var project)
+            || !project.TryGetProperty("frameworks", out var frameworks))
+        {
+            return frameworkReferences;
+        }
+
+        foreach (var frameworkProperty in frameworks.EnumerateObject())
+        {
+            var targetFramework = new TargetFramework(
+                frameworkProperty
+                    .Name);
+
+            if (!frameworkProperty
+                .Value
+                .TryGetProperty(
+                    "frameworkReferences",
+                    out var refs))
+            {
+                continue;
+            }
+
+            foreach (var refProperty in refs.EnumerateObject())
+            {
+                frameworkReferences
+                    .Add(
+                        new FrameworkReferenceUse(
+                        refProperty
+                            .Name,
+                        targetFramework));
+            }
+        }
+
+        return frameworkReferences;
     }
 }

@@ -3,29 +3,42 @@
 namespace Csf.Workspace.Loading;
 
 /// <summary>
-/// Resolves the shared-framework ("BCL") reference assemblies for a target framework.
-/// The shared framework is absent from <c>project.assets.json</c>; its reference
-/// assemblies live in the SDK install under
-/// <c>packs/Microsoft.NETCore.App.Ref/&lt;version&gt;/ref/&lt;tfm&gt;</c>. When that pack
-/// cannot be located, the running runtime's trusted-platform-assemblies list is used —
-/// a superset that is accurate enough for symbol resolution.
+/// Resolves the shared-framework reference assemblies for a target framework. The
+/// shared-framework ref packs are absent from <c>project.assets.json</c>'s
+/// <c>targets</c> section (they're SDK-shipped, not NuGet packages); they live in
+/// the SDK install under <c>packs/&lt;Name&gt;.Ref/&lt;version&gt;/ref/&lt;tfm&gt;</c>.
 /// </summary>
+/// <remarks>
+/// Each <c>&lt;FrameworkReference&gt;</c> in a project (explicit OR implicit from
+/// the SDK type — e.g. <c>Microsoft.NET.Sdk.Web</c> implies
+/// <c>Microsoft.AspNetCore.App</c>) corresponds to one ref-pack name. csf reads
+/// the SDK-resolved list from <c>project.frameworks.&lt;tfm&gt;.frameworkReferences</c>
+/// in <c>project.assets.json</c> (see <see cref="AssetsFile.FrameworkReferences"/>).
+/// </remarks>
 public static class FrameworkReferences
 {
-    private const string RefPackName = "Microsoft.NETCore.App.Ref";
+    private const string DefaultRefPackName = "Microsoft.NETCore.App";
 
+    private const string RefPackSuffix = ".Ref";
+
+    /// <summary>
+    /// The BCL ref-pack assemblies (Microsoft.NETCore.App) for
+    /// <paramref name="targetFramework"/>. Equivalent to a project with only the
+    /// default framework reference and no explicit ones — back-compat shape that
+    /// callers without an <see cref="AssetsFile"/> can still use.
+    /// </summary>
     public static IReadOnlyList<string> RefAssemblies(
         TargetFramework targetFramework)
-    {
-        var refPackAssemblies = RefPackAssemblies(
-            targetFramework);
+        => RefAssembliesFor(DefaultRefPackName, targetFramework);
 
-        return refPackAssemblies.Count > 0
-            ? refPackAssemblies
-            : TrustedPlatformAssemblies();
-    }
-
-    private static List<string> RefPackAssemblies(
+    /// <summary>
+    /// The ref-pack assemblies for a specific shared-framework name (e.g.
+    /// <c>Microsoft.AspNetCore.App</c>) at <paramref name="targetFramework"/>.
+    /// Returns an empty list when the pack is not installed under any known
+    /// dotnet root.
+    /// </summary>
+    public static IReadOnlyList<string> RefAssembliesFor(
+        string frameworkReferenceName,
         TargetFramework targetFramework)
     {
         var version
@@ -34,61 +47,52 @@ public static class FrameworkReferences
 
         if (version is null)
         {
-            return [];
+            // For non-net{N}.{M} monikers (netstandard2.0, net48) only the TPA
+            // fallback is meaningful, and only for the BCL.
+            return frameworkReferenceName == DefaultRefPackName
+                ? TrustedPlatformAssemblies()
+                : [];
         }
 
-        var refPackRoot = Path.Combine(
-            DotnetRoot(),
-            "packs",
-            RefPackName);
+        var refPackName = $"{frameworkReferenceName}{RefPackSuffix}";
 
-        if (!Directory.Exists(
-            refPackRoot))
+        foreach (var dotnetRoot in DotnetRoots())
         {
-            return [];
+            var refPackRoot = Path.Combine(
+                dotnetRoot,
+                "packs",
+                refPackName);
+
+            if (!Directory.Exists(
+                refPackRoot))
+            {
+                continue;
+            }
+
+            var refDirectory = NewestRefDirectory(
+                version
+                    .Major,
+                targetFramework
+                    .BaseMoniker,
+                refPackRoot);
+
+            if (refDirectory is null)
+            {
+                continue;
+            }
+
+            return Directory
+                .EnumerateFiles(
+                    refDirectory,
+                    "*.dll")
+                .ToList();
         }
 
-        var refDirectory = NewestRefDirectory(
-            version
-                .Major,
-            targetFramework
-                .BaseMoniker,
-            refPackRoot);
-
-        if (refDirectory is null)
-        {
-            return [];
-        }
-
-        return Directory
-            .EnumerateFiles(
-                refDirectory,
-                "*.dll")
-            .ToList();
-    }
-
-    private static string DotnetRoot()
-    {
-        var dotnetRoot = Environment.GetEnvironmentVariable(
-            "DOTNET_ROOT");
-
-        if (!string.IsNullOrEmpty(
-            dotnetRoot))
-        {
-            return dotnetRoot;
-        }
-
-        var runtimeDirectory = RuntimeEnvironment.GetRuntimeDirectory();
-
-        var sharedVersion = Path.GetDirectoryName(
-            runtimeDirectory
-                .TrimEnd(
-                    Path.DirectorySeparatorChar));
-
-        var shared = Path.GetDirectoryName(
-            sharedVersion);
-
-        return Path.GetDirectoryName(shared) ?? runtimeDirectory;
+        // Last-resort fallback for the BCL: the TPA assemblies the host runtime
+        // has loaded. Useful for csf running outside a full SDK install.
+        return frameworkReferenceName == DefaultRefPackName
+            ? TrustedPlatformAssemblies()
+            : [];
     }
 
     private static List<string> TrustedPlatformAssemblies()
@@ -105,6 +109,68 @@ public static class FrameworkReferences
                 StringSplitOptions.RemoveEmptyEntries)
             .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) && File.Exists(path))
             .ToList();
+    }
+
+    // Every dotnet root we can probe, in priority order: the explicit env-var,
+    // the system root, and the user-local root. Real installations frequently
+    // split between the two — e.g. the SDK in /usr/share/dotnet but ref packs
+    // for newer frameworks (AspNetCore.App) under ~/.dotnet.
+    private static IEnumerable<string> DotnetRoots()
+    {
+        var seen = new HashSet<string>(
+            StringComparer.Ordinal);
+
+        var envRoot = Environment.GetEnvironmentVariable(
+            "DOTNET_ROOT");
+
+        if (!string.IsNullOrEmpty(envRoot)
+            && seen.Add(envRoot)
+            && Directory.Exists(envRoot))
+        {
+            yield return envRoot;
+        }
+
+        var runtimeRoot = RuntimeBasedDotnetRoot();
+
+        if (runtimeRoot is not null
+            && seen.Add(runtimeRoot)
+            && Directory.Exists(runtimeRoot))
+        {
+            yield return runtimeRoot;
+        }
+
+        var userHome = Environment.GetEnvironmentVariable("HOME") ?? Environment.GetEnvironmentVariable("USERPROFILE");
+
+        if (userHome is null)
+        {
+            yield break;
+        }
+
+        var userRoot = Path.Combine(
+            userHome,
+            ".dotnet");
+
+        if (seen.Add(userRoot)
+            && Directory.Exists(userRoot))
+        {
+            yield return userRoot;
+        }
+    }
+
+    private static string? RuntimeBasedDotnetRoot()
+    {
+        var runtimeDirectory = RuntimeEnvironment.GetRuntimeDirectory();
+
+        var sharedVersion = Path.GetDirectoryName(
+            runtimeDirectory
+                .TrimEnd(
+                    Path.DirectorySeparatorChar));
+
+        var shared = Path.GetDirectoryName(
+            sharedVersion);
+
+        return Path.GetDirectoryName(
+            shared);
     }
 
     private static bool MatchesMajor(
