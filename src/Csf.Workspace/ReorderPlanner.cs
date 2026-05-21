@@ -371,6 +371,11 @@ internal sealed class ReorderPlanner
             {
                 return true;
             }
+
+            if (ReorderCausesAmbiguityWith(reorderedTypes, sibling))
+            {
+                return true;
+            }
         }
 
         return false;
@@ -428,6 +433,142 @@ internal sealed class ReorderPlanner
         }
 
         return true;
+    }
+
+    // Detects subtle ambiguities the same-type-exactly check misses: an
+    // existing call to a `null` first arg + array second arg becomes
+    // ambiguous when reorder makes the method's first param a subtype of a
+    // sibling's first param (because `null` fits both, and the array fits
+    // both the sibling's `object` second param AND its `params T[]` second
+    // param via the "pass array directly" rule).
+    //
+    // Conservative shape match: BLOCK when the reordered method's params are
+    // pairwise applicable against the sibling (every reordered position has
+    // a type that's a subtype of the sibling's corresponding param, OR a
+    // params expansion covers it). This catches the canonical params-
+    // overload ambiguity that surfaced in ApiControllerBase.IsAuthorizedAsync
+    // (`(AuthorizationPolicy, object)` reorder ambiguous with sibling
+    // `(object, params IAuthorizationRequirement[])`) and any structurally
+    // similar shape across the corpus.
+    private static bool ReorderCausesAmbiguityWith(
+        ITypeSymbol[] reorderedTypes,
+        IMethodSymbol sibling)
+    {
+        if (sibling.Parameters.Length == 0
+            || reorderedTypes.Length == 0)
+        {
+            return false;
+        }
+
+        var siblingIsParams
+            = sibling
+                .Parameters[^1]
+                .IsParams;
+
+        // For the ambiguity shape we care about, the sibling either has the
+        // same arity OR ends in a `params` array that can absorb extras.
+        // Anything else can't match a hypothetical call with `reorderedTypes`
+        // arity.
+        if (sibling.Parameters.Length != reorderedTypes.Length
+            && !siblingIsParams)
+        {
+            return false;
+        }
+
+        for (
+            int index = 0;
+            index < reorderedTypes.Length;
+            index++)
+        {
+            var iTypeSymbol = SiblingParamTypeAt(
+                index,
+                sibling,
+                siblingIsParams);
+
+            if (iTypeSymbol is null
+                || !IsImplicitlyConvertibleOrBaseType(reorderedTypes[index], iTypeSymbol))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static ITypeSymbol? SiblingParamTypeAt(
+        int index,
+        IMethodSymbol sibling,
+        bool siblingIsParams)
+    {
+        if (index < sibling.Parameters.Length - 1
+            || !siblingIsParams && index < sibling.Parameters.Length)
+        {
+            return sibling
+                .Parameters[index]
+                .Type;
+        }
+
+        if (!siblingIsParams)
+        {
+            return null;
+        }
+
+        // Reorder is at/past the sibling's params position. The sibling
+        // accepts either the params-array-as-single-arg OR each remaining
+        // arg as a params element. Treat the params element type as the
+        // expected type for ambiguity-check purposes (either form fits when
+        // the reorder's type is convertible to either the element type or
+        // the array type).
+        if (sibling
+                .Parameters[^1]
+                .Type is not IArrayTypeSymbol arrayType)
+        {
+            return null;
+        }
+
+        return arrayType
+            .ElementType;
+    }
+
+    // True when `source` can flow to `target` via an implicit conversion that
+    // an overload-resolution candidate would accept: identity, reference
+    // upcast, or `object` everywhere. Approximation — Roslyn's actual rule
+    // is broader (e.g. user-defined conversions) — but this is the subset
+    // that matters for the ambiguity-with-sibling check.
+    private static bool IsImplicitlyConvertibleOrBaseType(
+        ITypeSymbol source,
+        ITypeSymbol target)
+    {
+        if (SymbolEqualityComparer.Default.Equals(source, target))
+        {
+            return true;
+        }
+
+        if (target.SpecialType == SpecialType.System_Object)
+        {
+            return true;
+        }
+
+        for (
+            INamedTypeSymbol? baseType = source.BaseType;
+            baseType is not null;
+            baseType = baseType.BaseType)
+        {
+            if (SymbolEqualityComparer.Default.Equals(baseType, target))
+            {
+                return true;
+            }
+        }
+
+        foreach (var iInterface in source.AllInterfaces)
+        {
+            if (SymbolEqualityComparer.Default.Equals(iInterface, target))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void ConsiderIndexer(
