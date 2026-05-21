@@ -1,146 +1,209 @@
 ﻿using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Workspace;
 
 /// <summary>
 /// Builds a <see cref="WholeSetReorderPlan"/> by running <see cref="ReorderPlanner"/>
-/// against every per-TFM compilation and intersecting: a signature family is kept
-/// only if it survived the gate in every TFM that considered it, with an identical
-/// permutation everywhere.
+/// against every (project, target framework) compilation in the workspace and
+/// intersecting: a signature family is kept only if it survived the gate everywhere
+/// it was considered, every surviving permutation agreed, AND no other compilation
+/// reported an unrewritable reference to it.
 /// </summary>
 internal static class WholeSetReorderPlanBuilder
 {
     public static WholeSetReorderPlan Build(
-        IReadOnlyList<TfmCompilation> compilations)
+        IReadOnlyList<ProjectCompilation> compilations)
     {
-        var perTfmPlans
+        var perCompilationPlans
             = compilations
-                .Select(tfmCompilation => (tfmCompilation.TargetFramework, Plan: new ReorderPlanner(tfmCompilation.Compilation).BuildPlan()))
+                .Select(
+                    projectCompilation =>
+                    new ReorderPlanner(
+                        projectCompilation
+                            .Compilation)
+                        .BuildPlan())
                 .ToList();
 
-        var keptFamilyKeys = KeptFamilyKeys(
-            perTfmPlans);
-
-        var byMoniker = new Dictionary<string, IReadOnlyDictionary<ISymbol, int[]>>(
-            StringComparer.Ordinal);
-
-        foreach (var(targetFramework, plan) in perTfmPlans)
-        {
-            byMoniker[targetFramework.Moniker] = FilterToKept(
-                keptFamilyKeys,
-                plan);
-        }
-
-        return new WholeSetReorderPlan(
-            byMoniker);
+        return BuildFromPerCompilationPlans(
+            perCompilationPlans);
     }
 
-    private static Dictionary<ISymbol, int[]> FilterToKept(
-        HashSet<string> keptFamilyKeys,
-        ReorderPlan plan)
-    {
-        var filtered = new Dictionary<ISymbol, int[]>(
-            SymbolEqualityComparer.Default);
+    /// <summary>
+    /// File-only fallback (no workspace). Wraps a single compilation as a one-element
+    /// plan list and reuses the intersection logic — degenerate case, no cross-
+    /// compilation gating applies, every surviving family becomes part of the plan.
+    /// </summary>
+    public static WholeSetReorderPlan BuildFromSingleCompilation(
+        CSharpCompilation compilation)
+        => BuildFromPerCompilationPlans([new ReorderPlanner(compilation).BuildPlan()]);
 
-        foreach (var(member, permutation) in plan.Permutations)
-        {
-            if (keptFamilyKeys.Contains(plan.FamilyKeyOf[member]))
-            {
-                filtered[member] = permutation;
-            }
-        }
-
-        return filtered;
-    }
-
-    private static bool IsSafeEverywhere(
+    // Records a family if it survived every compilation that considered it AND
+    // no other compilation cross-blocked it AND every surviving permutation
+    // agreed. Otherwise the family is silently dropped.
+    private static void AddIfKept(
+        HashSet<string> crossCompilationBlocked,
         string familyKey,
-        IReadOnlyList<(TargetFramework TargetFramework, ReorderPlan Plan)> perTfmPlans)
+        Dictionary<string, int[]> keptPermutations,
+        IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
-        int[]? agreedPermutation = null;
+        if (crossCompilationBlocked.Contains(familyKey))
+        {
+            return;
+        }
 
-        foreach (var(_, plan) in perTfmPlans)
+        if (!TryConsensusPermutation(
+            familyKey,
+            perCompilationPlans,
+            out var permutation))
+        {
+            return;
+        }
+
+        keptPermutations[familyKey] = permutation;
+    }
+
+    // Returns true with the consensus permutation when every compilation that
+    // considered `familyKey` kept it AND every surviving permutation is
+    // identical. Otherwise false; the family is dropped.
+    private static bool TryConsensusPermutation(
+        string familyKey,
+        IReadOnlyList<ReorderPlan> perCompilationPlans,
+        out int[] permutation)
+    {
+        int[]? agreed = null;
+
+        foreach (var plan in perCompilationPlans)
         {
             if (!plan
                 .ConsideredFamilyKeys
                 .Contains(
                     familyKey))
             {
-                // The family did not appear in this TFM — no constraint.
                 continue;
             }
 
-            var permutation = SurvivingPermutation(
-                familyKey,
-                plan);
-
-            if (permutation is null)
+            if (!plan
+                .MemberByFamilyKey
+                .TryGetValue(
+                    familyKey,
+                    out var member))
             {
-                // Considered here but blocked by the gate — drop it everywhere.
+                permutation = [];
+
                 return false;
             }
 
-            if (agreedPermutation is null)
+            var planPermutation = plan
+                .Permutations[member];
+
+            if (agreed is null)
             {
-                agreedPermutation = permutation;
+                agreed = planPermutation;
+
+                continue;
             }
-            else if (!agreedPermutation
+
+            if (!agreed
                 .SequenceEqual(
-                    permutation))
+                    planPermutation))
             {
-                // The family's signature differs across TFMs (e.g. a #if'd
-                // parameter) — a single rewrite cannot satisfy both. Drop it.
+                permutation = [];
+
                 return false;
             }
         }
 
-        return agreedPermutation is not null;
+        permutation = agreed ?? [];
+
+        return agreed is not null;
     }
 
-    // A family key is kept when, for every per-TFM plan that CONSIDERED it, the
-    // family survived the gate AND every surviving permutation is identical.
-    private static HashSet<string> KeptFamilyKeys(
-        IReadOnlyList<(TargetFramework TargetFramework, ReorderPlan Plan)> perTfmPlans)
+    private static WholeSetReorderPlan BuildFromPerCompilationPlans(
+        IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
-        var allConsidered
-            = perTfmPlans
-                .SelectMany(
-                    entry =>
-                    entry
-                        .Plan
-                        .ConsideredFamilyKeys)
-                .Distinct(
-                    StringComparer.Ordinal);
+        var universalConsidered = UniversalConsidered(
+            perCompilationPlans);
 
-        var kept = new HashSet<string>(
+        if (universalConsidered.Count == 0)
+        {
+            return WholeSetReorderPlan.Empty;
+        }
+
+        var crossCompilationBlocked = CrossCompilationBlocked(
+            perCompilationPlans,
+            universalConsidered);
+
+        var keptPermutations = new Dictionary<string, int[]>(
             StringComparer.Ordinal);
 
-        foreach (string familyKey in allConsidered)
+        foreach (string familyKey in universalConsidered)
         {
-            if (IsSafeEverywhere(familyKey, perTfmPlans))
+            AddIfKept(
+                crossCompilationBlocked,
+                familyKey,
+                keptPermutations,
+                perCompilationPlans);
+        }
+
+        return new WholeSetReorderPlan(
+            keptPermutations);
+    }
+
+    // The union of every compilation's considered family keys — the universe of
+    // candidate families before intersection.
+    private static HashSet<string> UniversalConsidered(
+        IReadOnlyList<ReorderPlan> perCompilationPlans)
+    {
+        var considered = new HashSet<string>(
+            StringComparer.Ordinal);
+
+        foreach (var plan in perCompilationPlans)
+        {
+            considered
+                .UnionWith(
+                    plan
+                    .ConsideredFamilyKeys);
+        }
+
+        return considered;
+    }
+
+    // Family keys an unrewritable reference touched in a compilation that does
+    // NOT itself own the family. A compilation that owns the family handles its
+    // own unrewritable references via the local gate (the family then fails the
+    // consensus check below); cross-compilation blocking is the only mechanism
+    // by which a non-owning compilation's reference can gate a family.
+    private static HashSet<string> CrossCompilationBlocked(
+        IReadOnlyList<ReorderPlan> perCompilationPlans,
+        HashSet<string> universalConsidered)
+    {
+        var blocked = new HashSet<string>(
+            StringComparer.Ordinal);
+
+        foreach (var plan in perCompilationPlans)
+        {
+            foreach (var familyKey in plan.UnrewritableReferenceFamilyKeys)
             {
-                kept
+                if (!universalConsidered
+                    .Contains(
+                        familyKey))
+                {
+                    continue;
+                }
+
+                if (plan.ConsideredFamilyKeys.Contains(familyKey))
+                {
+                    continue;
+                }
+
+                blocked
                     .Add(
                         familyKey);
             }
         }
 
-        return kept;
+        return blocked;
     }
-
-    // The permutation of a family that survived the gate in `plan`, or null when the
-    // family was blocked (no surviving member carries its key). O(1) via the plan's
-    // reverse family-key -> representative-member index.
-    private static int[]? SurvivingPermutation(
-        string familyKey,
-        ReorderPlan plan)
-        => plan
-            .MemberByFamilyKey
-            .TryGetValue(
-                familyKey,
-                out var member)
-            ? plan
-                .Permutations[member]
-            : null;
 }

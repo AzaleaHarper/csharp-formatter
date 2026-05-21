@@ -1,6 +1,6 @@
-﻿using System.Linq;
-using Csf.Workspace;
+﻿using Csf.Workspace;
 using Csf.Workspace.Loading;
+using Csf.Workspace.Tests.Loading;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -13,37 +13,25 @@ public sealed class WholeSetReorderPlanBuilderTests
     {
         // `M` is reorderable and safe under net8.0 but used via `nameof` under
         // net9.0. The intersection drops it from BOTH compilations.
-        var net8 = TfmCompilationOf(
+        var net8 = ProjectCompilationOf(
             "net8.0",
             "class C { void M(int b, int a) { } void Use() { M(1, 2); } }");
 
-        var net9 = TfmCompilationOf(
+        var net9 = ProjectCompilationOf(
             "net9.0",
             "class C { void M(int b, int a) { } string Use() => nameof(M); }");
 
-        var plan = WholeSetReorderPlanBuilder.Build(
+        var wholeSetReorderPlan = WholeSetReorderPlanBuilder.Build(
             [
                 net8,
                 net9]);
 
         Assert.True(
-            plan
+            wholeSetReorderPlan
                 .IsEmpty);
-
-        Assert.Empty(
-            plan
-                .ForTfm(
-                    new TargetFramework(
-                    "net8.0")));
-
-        Assert.Empty(
-            plan
-                .ForTfm(
-                    new TargetFramework(
-                    "net9.0")));
     }
 
-    private static TfmCompilation TfmCompilationOf(
+    private static ProjectCompilation ProjectCompilationOf(
         string moniker,
         string source)
     {
@@ -51,10 +39,11 @@ public sealed class WholeSetReorderPlanBuilderTests
             source,
             path: $"/repo/{moniker}.cs");
 
-        return new TfmCompilation(
+        return ProjectCompilationFactory.Of(
             FileSetCompilation.Create(
                 [
                     syntaxTree]),
+            $"/repo/Test.{moniker}.csproj",
             new TargetFramework(
                 moniker));
     }
@@ -62,22 +51,21 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Keeps_A_Family_Safe_In_The_Only_Tfm()
     {
-        var tfmCompilation = TfmCompilationOf(
+        var projectCompilation = ProjectCompilationOf(
             "net9.0",
             "class C { void M(int b, int a) { } void Use() { M(1, 2); } }");
 
-        var plan = WholeSetReorderPlanBuilder.Build(
+        var wholeSetReorderPlan = WholeSetReorderPlanBuilder.Build(
             [
-                tfmCompilation]);
+                projectCompilation]);
 
         Assert.False(
-            plan
+            wholeSetReorderPlan
                 .IsEmpty);
 
-        Assert.Single(
-            plan
-                .ForTfm(
-                    new TargetFramework(
-                    "net9.0")));
+        Assert.Equal(
+            1,
+            wholeSetReorderPlan
+                .Count);
     }
 }

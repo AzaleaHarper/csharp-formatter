@@ -91,120 +91,7 @@ public sealed class ProjectLoaderTests
     }
 
     [Fact]
-    public void Load_Builds_One_Compilation_Per_Tfm_When_Assets_Are_Present()
-    {
-        var directoryInfo = Directory.CreateTempSubdirectory();
-
-        try
-        {
-            WriteRestoredProject(
-                directoryInfo
-                    .FullName,
-                "App",
-                projectXml: """
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
-                </Project>
-                """);
-
-            var sourcePath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "Program.cs");
-
-            File.WriteAllText(
-                sourcePath,
-                "class Program { static void Main() { } }");
-
-            var loadResult = ProjectLoader.Load(
-                [
-                    sourcePath]);
-
-            Assert.True(
-                loadResult
-                    .ReorderEnabled,
-                loadResult
-                    .DisabledReason);
-
-            var workspaceModel = loadResult
-                .Model!;
-
-            Assert.Equal(
-                [
-                    new TargetFramework(
-                        "net9.0")],
-                workspaceModel
-                    .Compilations
-                    .Select(
-                        compilation =>
-                        compilation
-                            .TargetFramework));
-
-            Assert.Equal(
-                [
-                    sourcePath],
-                workspaceModel
-                    .FormattingScope);
-
-            Assert.Contains(
-                sourcePath,
-                workspaceModel
-                    .Universe);
-
-            Assert.Single(
-                workspaceModel
-                    .Compilations[0]
-                    .Compilation
-                    .SyntaxTrees);
-        }
-        finally
-        {
-            directoryInfo
-                .Delete(
-                    recursive: true);
-        }
-    }
-
-    // Writes a project plus a minimal non-stale obj/project.assets.json so the loader
-    // treats it as already restored.
-    private static void WriteRestoredProject(
-        string projectDirectory,
-        string projectName,
-        string projectXml)
-    {
-        var projectPath = Path.Combine(
-            projectDirectory,
-            $"{projectName}.csproj");
-
-        File.WriteAllText(
-            projectPath,
-            projectXml);
-
-        var directoryInfo = Directory.CreateDirectory(
-            Path.Combine(
-                projectDirectory,
-                "obj"));
-
-        var assetsPath = Path.Combine(
-            directoryInfo
-                .FullName,
-            "project.assets.json");
-
-        File.WriteAllText(
-            assetsPath,
-            """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
-
-        File.SetLastWriteTimeUtc(
-            assetsPath,
-            File
-                .GetLastWriteTimeUtc(
-                    projectPath)
-                .AddMinutes(
-                    1));
-    }
-
-    [Fact]
-    public void Load_Compiles_Two_Referenced_Projects_Into_One_Per_Tfm_Compilation()
+    public void Load_Builds_One_Compilation_Per_Project_With_In_Set_References_Resolved()
     {
         var directoryInfo = Directory.CreateTempSubdirectory();
 
@@ -272,17 +159,32 @@ public sealed class ProjectLoaderTests
                 loadResult
                     .DisabledReason);
 
-            var cSharpCompilation
+            // One compilation per project: App's and Lib's.
+            Assert.Equal(
+                2,
+                loadResult
+                    .Model!
+                    .Compilations
+                    .Count);
+
+            // Lib.Widget is resolvable from App's compilation via the in-set
+            // CompilationReference the loader installs.
+            var appCompilation
                 = loadResult
                     .Model!
                     .Compilations
-                    .Single()
+                    .Single(
+                        projectCompilation =>
+                        projectCompilation
+                            .Project
+                            .ProjectFilePath
+                            .EndsWith(
+                                "App.csproj",
+                                StringComparison.Ordinal))
                     .Compilation;
 
-            // Both projects' source trees share one compilation, so Lib.Widget resolves
-            // from source — no metadata reference needed for an in-set project.
             var iNamedTypeSymbol
-                = cSharpCompilation
+                = appCompilation
                     .GetTypeByMetadataName(
                         "Lib.Widget");
 
@@ -293,6 +195,119 @@ public sealed class ProjectLoaderTests
                 TypeKind.Error,
                 iNamedTypeSymbol!
                     .TypeKind);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    // Writes a project plus a minimal non-stale obj/project.assets.json so the loader
+    // treats it as already restored.
+    private static void WriteRestoredProject(
+        string projectDirectory,
+        string projectName,
+        string projectXml)
+    {
+        var projectPath = Path.Combine(
+            projectDirectory,
+            $"{projectName}.csproj");
+
+        File.WriteAllText(
+            projectPath,
+            projectXml);
+
+        var directoryInfo = Directory.CreateDirectory(
+            Path.Combine(
+                projectDirectory,
+                "obj"));
+
+        var assetsPath = Path.Combine(
+            directoryInfo
+                .FullName,
+            "project.assets.json");
+
+        File.WriteAllText(
+            assetsPath,
+            """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+        File.SetLastWriteTimeUtc(
+            assetsPath,
+            File
+                .GetLastWriteTimeUtc(
+                    projectPath)
+                .AddMinutes(
+                    1));
+    }
+
+    [Fact]
+    public void Load_Builds_One_Compilation_Per_Tfm_When_Assets_Are_Present()
+    {
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            WriteRestoredProject(
+                directoryInfo
+                    .FullName,
+                "App",
+                projectXml: """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                </Project>
+                """);
+
+            var sourcePath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "Program.cs");
+
+            File.WriteAllText(
+                sourcePath,
+                "class Program { static void Main() { } }");
+
+            var loadResult = ProjectLoader.Load(
+                [
+                    sourcePath]);
+
+            Assert.True(
+                loadResult
+                    .ReorderEnabled,
+                loadResult
+                    .DisabledReason);
+
+            var workspaceModel = loadResult
+                .Model!;
+
+            Assert.Equal(
+                [
+                    new TargetFramework(
+                        "net9.0")],
+                workspaceModel
+                    .Compilations
+                    .Select(
+                        compilation =>
+                        compilation
+                            .TargetFramework));
+
+            Assert.Equal(
+                [
+                    sourcePath],
+                workspaceModel
+                    .FormattingScope);
+
+            Assert.Contains(
+                sourcePath,
+                workspaceModel
+                    .Universe);
+
+            Assert.Single(
+                workspaceModel
+                    .Compilations[0]
+                    .Compilation
+                    .SyntaxTrees);
         }
         finally
         {
@@ -396,6 +411,139 @@ public sealed class ProjectLoaderTests
             Assert.NotNull(
                 loadResult
                     .DisabledReason);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Load_Isolates_Global_Using_Directives_Per_Project()
+    {
+        // Regression for B2: prior to per-(project, TFM) compilations the loader
+        // lumped every project's syntax trees into one FileSetCompilation per TFM,
+        // so a `global using X = Foo` declared in any project became visible from
+        // every file in every project at the same TFM. The whole-set parameter-
+        // reorder pass would then bind the bare name `X` at a call site to the
+        // foreign alias's target type rather than the file's lexically-imported
+        // type — silently corrupting cross-project rewrites.
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var libDirectory = Directory.CreateDirectory(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Lib"));
+
+            var sidecarDirectory = Directory.CreateDirectory(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Sidecar"));
+
+            // Lib defines its own Widget type and a Program that names it bare.
+            WriteRestoredProject(
+                libDirectory
+                    .FullName,
+                "Lib",
+                projectXml: """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                </Project>
+                """);
+
+            File.WriteAllText(
+                Path.Combine(
+                    libDirectory
+                        .FullName,
+                    "Widget.cs"),
+                "namespace Lib; public class Widget { }");
+
+            var libProgramSource = Path.Combine(
+                libDirectory
+                    .FullName,
+                "Program.cs");
+
+            File.WriteAllText(
+                libProgramSource,
+                "namespace Lib; class Program { static void M() { _ = new Widget(); } }");
+
+            // Sidecar is a PEER project Lib does NOT reference. Its global using
+            // aliases the bare name `Widget` to a foreign type. If the loader's
+            // compilations are properly per-project, Lib's compilation must not
+            // see this alias.
+            WriteRestoredProject(
+                sidecarDirectory
+                    .FullName,
+                "Sidecar",
+                projectXml: """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                </Project>
+                """);
+
+            File.WriteAllText(
+                Path.Combine(
+                    sidecarDirectory
+                        .FullName,
+                    "GlobalUsings.cs"),
+                "global using Widget = System.String;");
+
+            var loadResult = ProjectLoader.Load(
+                [
+                    libProgramSource]);
+
+            Assert.True(
+                loadResult
+                    .ReorderEnabled,
+                loadResult
+                    .DisabledReason);
+
+            var libCompilation
+                = loadResult
+                    .Model!
+                    .Compilations
+                    .Single(
+                        projectCompilation =>
+                        projectCompilation
+                            .Project
+                            .ProjectFilePath
+                            .EndsWith(
+                                "Lib.csproj",
+                                StringComparison.Ordinal))
+                    .Compilation;
+
+            var syntaxTree
+                = libCompilation
+                    .SyntaxTrees
+                    .Single(tree => tree.FilePath == libProgramSource);
+
+            var creationExpression
+                = syntaxTree
+                    .GetRoot()
+                    .DescendantNodes()
+                    .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ObjectCreationExpressionSyntax>()
+                    .Single();
+
+            var typeInfo
+                = libCompilation
+                    .GetSemanticModel(
+                        syntaxTree)
+                    .GetTypeInfo(
+                        creationExpression);
+
+            // The bare `Widget` MUST bind to Lib.Widget, not to System.String
+            // (the Sidecar's global-using alias target). Pre-refactor, it bound
+            // to System.String because the alias polluted Lib's compilation.
+            Assert.Equal(
+                "Lib.Widget",
+                typeInfo
+                    .Type?.ToDisplayString());
         }
         finally
         {

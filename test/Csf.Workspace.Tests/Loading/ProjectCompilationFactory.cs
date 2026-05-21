@@ -1,0 +1,30 @@
+using Csf.Workspace.Loading;
+using Microsoft.CodeAnalysis.CSharp;
+
+namespace Csf.Workspace.Tests.Loading;
+
+/// <summary>
+/// Test-only factory for <see cref="ProjectCompilation"/>. Production code
+/// always constructs <see cref="ProjectCompilation"/> through
+/// <see cref="ProjectLoader"/>, which carries the full <see cref="ProjectFile"/>
+/// parsed from disk; tests rarely need any project-file content, so this helper
+/// fills the irrelevant fields with empty values.
+/// </summary>
+internal static class ProjectCompilationFactory
+{
+    public static ProjectCompilation Of(
+        CSharpCompilation compilation,
+        string projectFilePath,
+        TargetFramework targetFramework)
+        => new(
+            compilation,
+            new ProjectFile(
+                CompileFiles: [],
+                ConditionalDefineConstants: [],
+                DefineConstants: [],
+                ProjectFilePath: projectFilePath,
+                ProjectReferencePaths: [],
+                TargetFrameworks: [
+                    targetFramework]),
+            targetFramework);
+}

@@ -68,6 +68,20 @@ public sealed partial record ProjectFile(
         var xDocument = XDocument.Load(
             fullProjectPath);
 
+        var targetFrameworks = TargetFrameworkValues(
+            xDocument);
+
+        if (targetFrameworks.Count == 0)
+        {
+            // The .csproj inherits TargetFramework from an ancestor
+            // Directory.Build.props (MSBuild's implicit-import rule). Walk up
+            // looking for the first one that declares one. Without this csf
+            // would silently skip every project whose TFM lives in a parent
+            // .props file (the typical layout in csf's own self-load case).
+            targetFrameworks = InheritedTargetFrameworks(
+                projectDirectory);
+        }
+
         return new ProjectFile(
             CompileFiles: CompileItems(
                 projectDirectory,
@@ -80,8 +94,32 @@ public sealed partial record ProjectFile(
             ProjectReferencePaths: ProjectReferences(
                 projectDirectory,
                 xDocument),
-            TargetFrameworks: TargetFrameworkValues(
-                xDocument));
+            TargetFrameworks: targetFrameworks);
+    }
+
+    private static List<TargetFramework> TargetFrameworkValues(
+        XDocument xDocument)
+    {
+        return ElementsNamed(
+            "TargetFramework",
+            xDocument)
+            .Concat(
+                ElementsNamed(
+                "TargetFrameworks",
+                xDocument))
+            .SelectMany(element => SplitList(element.Value))
+            .Select(moniker => new TargetFramework(moniker))
+            .Distinct()
+            .ToList();
+    }
+
+    private static IEnumerable<XElement> ElementsNamed(
+        string localName,
+        XDocument xDocument)
+    {
+        return xDocument
+            .Descendants()
+            .Where(element => element.Name.LocalName == localName);
     }
 
     // One ConditionalDefineConstants per DefineConstants element whose enclosing
@@ -118,15 +156,6 @@ public sealed partial record ProjectFile(
         return groups;
     }
 
-    private static IEnumerable<XElement> ElementsNamed(
-        string localName,
-        XDocument xDocument)
-    {
-        return xDocument
-            .Descendants()
-            .Where(element => element.Name.LocalName == localName);
-    }
-
     // The DefineConstants of every PropertyGroup that has no Condition, or whose
     // Condition is not a TFM equality. `$(...)`-valued tokens (e.g. the inherited
     // `$(DefineConstants)`) are MSBuild references, not literal symbols — dropped.
@@ -140,22 +169,6 @@ public sealed partial record ProjectFile(
             .Where(constant => !constant.StartsWith('$'))
             .Distinct()
             .ToList();
-
-    private static List<TargetFramework> TargetFrameworkValues(
-        XDocument xDocument)
-    {
-        return ElementsNamed(
-            "TargetFramework",
-            xDocument)
-            .Concat(
-                ElementsNamed(
-                "TargetFrameworks",
-                xDocument))
-            .SelectMany(element => SplitList(element.Value))
-            .Select(moniker => new TargetFramework(moniker))
-            .Distinct()
-            .ToList();
-    }
 
     private static void ApplyCompileElement(
         XElement compileElement,
@@ -298,6 +311,40 @@ public sealed partial record ProjectFile(
     [GeneratedRegex(
         @"'?\$\(TargetFramework\)'?\s*==\s*'([^']+)'")]
     private static partial Regex TargetFrameworkConditionRegex();
+
+    // Walks up from <paramref name="projectDirectory"/> reading the first
+    // Directory.Build.props that declares one or more TargetFramework(s). MSBuild
+    // imports the first Directory.Build.props it finds; csf adopts the same rule.
+    // Returns an empty list when no ancestor declares any.
+    private static List<TargetFramework> InheritedTargetFrameworks(
+        string projectDirectory)
+    {
+        foreach (var directory in DirectoryWalk.Ancestors(projectDirectory))
+        {
+            var propsPath = Path.Combine(
+                directory,
+                "Directory.Build.props");
+
+            if (!File.Exists(
+                propsPath))
+            {
+                continue;
+            }
+
+            var xDocument = XDocument.Load(
+                propsPath);
+
+            var targetFrameworks = TargetFrameworkValues(
+                xDocument);
+
+            if (targetFrameworks.Count > 0)
+            {
+                return targetFrameworks;
+            }
+        }
+
+        return [];
+    }
 
     private static bool IsInBuildDirectory(
         string path,

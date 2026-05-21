@@ -1,7 +1,4 @@
 ﻿using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
@@ -13,12 +10,14 @@ namespace Csf.Workspace;
 /// returns each changed file's rewritten text.
 /// </summary>
 /// <remarks>
-/// A file is parsed once per target framework that compiles it. For each parse the
-/// existing <see cref="CallSiteAndDeclarationRewriter"/> produces a rewritten tree;
-/// the difference is captured as <see cref="TextChange"/>s and unioned across the
-/// file's TFM parses. An identical edit from two parses dedupes; disjoint edits
-/// (call sites active under different <c>#if</c>s) coexist; an overlapping conflict
-/// throws <see cref="ReorderConflictException"/>.
+/// A file is parsed once per <see cref="ProjectCompilation"/> that compiles it
+/// (one entry per (project, TFM) the file participates in). For each parse the
+/// <see cref="CallSiteAndDeclarationRewriter"/> produces a rewritten tree; the
+/// difference is captured as <see cref="TextChange"/>s and unioned across the
+/// file's project-compilations. An identical edit from two parses dedupes;
+/// disjoint edits (call sites active under different <c>#if</c>s, or in
+/// different projects' compilations of the same linked file) coexist; an
+/// overlapping conflict throws <see cref="ReorderConflictException"/>.
 /// </remarks>
 internal static class ReorderEditExtractor
 {
@@ -26,13 +25,14 @@ internal static class ReorderEditExtractor
         WorkspaceModel workspaceModel,
         WholeSetReorderPlan wholeSetReorderPlan)
     {
-        // Files are independent: each parses its own per-TFM trees, builds its own
-        // SemanticModel, runs its own rewriter, and emits its own (path -> text)
-        // entry. Roslyn's SemanticModel.Compilation.GetSemanticModel is documented
-        // thread-safe; the lazy indexes on WorkspaceModel and TfmCompilation use
-        // LazyInitializer for safe publication. A ReorderConflictException raised
-        // inside a worker propagates out of Parallel.ForEach as an
-        // AggregateException; unwrap so callers keep seeing the original exception.
+        // Files are independent: each parses its own per-(project, TFM) trees,
+        // builds its own SemanticModel, runs its own rewriter, and emits its own
+        // (path -> text) entry. Roslyn's SemanticModel.Compilation.GetSemanticModel
+        // is documented thread-safe; the lazy indexes on WorkspaceModel and
+        // ProjectCompilation use LazyInitializer for safe publication. A
+        // ReorderConflictException raised inside a worker propagates out of
+        // Parallel.ForEach as an AggregateException; unwrap so callers keep
+        // seeing the original exception.
         var rewrites = new ConcurrentDictionary<string, string>(
             StringComparer.Ordinal);
 
@@ -52,75 +52,15 @@ internal static class ReorderEditExtractor
         return rewrites;
     }
 
-    private static void TryAddRewrite(
-        string filePath,
-        ConcurrentDictionary<string, string> rewrites,
-        WholeSetReorderPlan wholeSetReorderPlan,
-        WorkspaceModel workspaceModel)
-    {
-        var rewritten = RewriteFile(
-            filePath,
-            wholeSetReorderPlan,
-            workspaceModel);
-
-        if (!(rewritten is not null))
-        {
-            return;
-        }
-
-        rewrites[filePath] = rewritten;
-    }
-
-    private static string? RewriteFile(
-        string filePath,
-        WholeSetReorderPlan wholeSetReorderPlan,
-        WorkspaceModel workspaceModel)
-    {
-        var changes = new List<TextChange>();
-
-        SourceText? sourceText = null;
-
-        foreach (TfmCompilation tfmCompilation in workspaceModel.TfmCompilationsContaining(filePath))
-        {
-            CollectChanges(
-                changes,
-                filePath,
-                ref sourceText,
-                tfmCompilation,
-                wholeSetReorderPlan);
-        }
-
-        if (changes.Count == 0
-            || sourceText is null)
-        {
-            return null;
-        }
-
-        var rewritten
-            = sourceText
-                .WithChanges(
-                    MergeChanges(
-                    changes))
-                .ToString();
-
-        return string.Equals(
-            rewritten,
-            sourceText
-                .ToString(),
-            StringComparison.Ordinal)
-            ? null
-            : rewritten;
-    }
-
     private static void CollectChanges(
         List<TextChange> changes,
         string filePath,
         ref SourceText? originalText,
-        TfmCompilation tfmCompilation,
+        ProjectCompilation projectCompilation,
         WholeSetReorderPlan wholeSetReorderPlan)
     {
         var syntaxTree
-            = tfmCompilation
+            = projectCompilation
                 .SyntaxTreeFor(
                     filePath);
 
@@ -136,25 +76,19 @@ internal static class ReorderEditExtractor
             ??= syntaxTree
                 .GetText();
 
-        var perTfmPlan
-            = wholeSetReorderPlan
-                .ForTfm(
-                    tfmCompilation
-                    .TargetFramework);
-
-        if (perTfmPlan.Count == 0)
+        if (wholeSetReorderPlan.IsEmpty)
         {
             return;
         }
 
-        var rewriter = new CallSiteAndDeclarationRewriter(
-            tfmCompilation
+        var callSiteAndDeclarationRewriter = new CallSiteAndDeclarationRewriter(
+            projectCompilation
                 .Compilation
                 .GetSemanticModel(
                     syntaxTree),
-            perTfmPlan);
+            wholeSetReorderPlan);
 
-        var syntaxNode = rewriter
+        var syntaxNode = callSiteAndDeclarationRewriter
             .Visit(
                 syntaxTree
                 .GetRoot())!;
@@ -208,5 +142,65 @@ internal static class ReorderEditExtractor
         }
 
         return sorted;
+    }
+
+    private static string? RewriteFile(
+        string filePath,
+        WholeSetReorderPlan wholeSetReorderPlan,
+        WorkspaceModel workspaceModel)
+    {
+        var changes = new List<TextChange>();
+
+        SourceText? sourceText = null;
+
+        foreach (ProjectCompilation projectCompilation in workspaceModel.ProjectCompilationsContaining(filePath))
+        {
+            CollectChanges(
+                changes,
+                filePath,
+                ref sourceText,
+                projectCompilation,
+                wholeSetReorderPlan);
+        }
+
+        if (changes.Count == 0
+            || sourceText is null)
+        {
+            return null;
+        }
+
+        var rewritten
+            = sourceText
+                .WithChanges(
+                    MergeChanges(
+                    changes))
+                .ToString();
+
+        return string.Equals(
+            rewritten,
+            sourceText
+                .ToString(),
+            StringComparison.Ordinal)
+            ? null
+            : rewritten;
+    }
+
+    private static void TryAddRewrite(
+        string filePath,
+        ConcurrentDictionary<string, string> rewrites,
+        WholeSetReorderPlan wholeSetReorderPlan,
+        WorkspaceModel workspaceModel)
+    {
+        var rewritten = RewriteFile(
+            filePath,
+            wholeSetReorderPlan,
+            workspaceModel);
+
+        if (!(rewritten is not null))
+        {
+            return;
+        }
+
+        rewrites[filePath] = rewritten;
     }
 }

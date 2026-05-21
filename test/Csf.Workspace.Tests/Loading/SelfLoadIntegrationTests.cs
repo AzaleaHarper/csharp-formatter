@@ -35,11 +35,22 @@ public sealed class SelfLoadIntegrationTests
             loadResult
                 .DisabledReason);
 
+        // csf is a multi-project solution: every src/ and test/ project compiles
+        // independently after the per-(project, TFM) refactor. The file we asked
+        // to format lives in Csf.Workspace, so we resolve types from THAT project's
+        // compilation specifically.
         var compilation
             = loadResult
                 .Model!
                 .Compilations
-                .Single()
+                .Single(
+                    projectCompilation =>
+                    projectCompilation
+                        .Project
+                        .ProjectFilePath
+                        .EndsWith(
+                            "Csf.Workspace.csproj",
+                            StringComparison.Ordinal))
                 .Compilation;
 
         // CSharpCompilation is a Roslyn (NuGet package) type. Resolving it proves the

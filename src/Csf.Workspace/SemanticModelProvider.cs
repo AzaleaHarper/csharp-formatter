@@ -105,20 +105,23 @@ public static class SemanticModelProvider
             return null;
         }
 
-        var tfmCompilations
+        var projectCompilations
             = workspaceModel
-                .TfmCompilationsContaining(
+                .ProjectCompilationsContaining(
                     filePath);
 
-        if (tfmCompilations.Count == 0)
+        if (projectCompilations.Count == 0)
         {
             return null;
         }
 
-        var tfmCompilation = tfmCompilations[0];
+        // Deterministic by Compilations ordering. A file in a non-linked,
+        // single-targeting project has exactly one entry; multi-targeting or
+        // linked files take the first.
+        var projectCompilation = projectCompilations[0];
 
         var syntaxTree
-            = tfmCompilation
+            = projectCompilation
                 .SyntaxTreeFor(
                     filePath);
 
@@ -129,14 +132,14 @@ public static class SemanticModelProvider
 
         if (syntaxTree == tree)
         {
-            return tfmCompilation
+            return projectCompilation
                 .Compilation
                 .GetSemanticModel(
                     tree);
         }
 
         var cSharpCompilation
-            = tfmCompilation
+            = projectCompilation
                 .Compilation
                 .ReplaceSyntaxTree(
                     syntaxTree,

@@ -1,40 +1,79 @@
-﻿using Csf.Workspace.Loading;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 
 namespace Csf.Workspace;
 
 /// <summary>
-/// The intersected whole-set reorder plan: for each target framework, the
-/// <see cref="ISymbol"/> → permutation map to apply when rewriting that TFM's
-/// compilation. A signature family is present only if it survived the safety gate
-/// in every TFM in which it appeared (the intersection rule).
+/// The intersected whole-set reorder plan: each surviving signature family's
+/// canonical permutation, keyed by <see cref="FamilyKey"/>. A signature family is
+/// present only if it survived the safety gate in every project / TFM in which it
+/// appeared and every surviving permutation agreed (the intersection rule).
 /// </summary>
+/// <remarks>
+/// <para>
+/// The plan is keyed by <em>family key</em> (the cross-compilation-stable
+/// documentation-comment ID), NOT by <see cref="ISymbol"/>. This is the only key
+/// type that survives crossing compilation boundaries: a method's
+/// <c>IMethodSymbol</c> instance in its declaring project's
+/// <see cref="Microsoft.CodeAnalysis.CSharp.CSharpCompilation"/> is a different
+/// reference from the same logical method's metadata symbol in a referencing
+/// project's compilation, so an <c>ISymbol</c>-keyed map cannot serve both.
+/// </para>
+/// <para>
+/// <see cref="CallSiteAndDeclarationRewriter"/> looks up each method symbol it
+/// encounters by computing its family key on demand.
+/// </para>
+/// </remarks>
 internal sealed class WholeSetReorderPlan
 {
-    private static readonly IReadOnlyDictionary<ISymbol, int[]> EmptyPlan = new Dictionary<ISymbol, int[]>(
-        SymbolEqualityComparer.Default);
+    public static readonly WholeSetReorderPlan Empty = new(
+        new Dictionary<string, int[]>(
+            StringComparer.Ordinal));
 
-    // TFM moniker -> (member symbol -> permutation) for that TFM's compilation.
-    private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<ISymbol, int[]>> _byMoniker;
+    private readonly IReadOnlyDictionary<string, int[]> _byFamilyKey;
 
     public WholeSetReorderPlan(
-        IReadOnlyDictionary<string, IReadOnlyDictionary<ISymbol, int[]>> byMoniker)
-        => _byMoniker = byMoniker;
+        IReadOnlyDictionary<string, int[]> byFamilyKey)
+        => _byFamilyKey = byFamilyKey;
 
-    /// <summary>True when no family is reordered in any target framework.</summary>
+    /// <summary>The number of signature families this plan would reorder.</summary>
+    public int Count
+        => _byFamilyKey
+            .Count;
+
+    /// <summary>True when no family is reordered.</summary>
     public bool IsEmpty
-        => _byMoniker
-            .Values
-            .All(plan => plan.Count == 0);
+        => _byFamilyKey.Count == 0;
 
-    /// <summary>The member → permutation map for <paramref name="targetFramework"/>.</summary>
-    public IReadOnlyDictionary<ISymbol, int[]> ForTfm(
-        TargetFramework targetFramework)
-        => _byMoniker
+    /// <summary>
+    /// The permutation to apply to the family rooted at <paramref name="symbol"/>,
+    /// or <c>null</c> when the family is not in the plan. <paramref name="symbol"/>
+    /// is the symbol the rewriter sees at the call / declaration site; the lookup
+    /// resolves it to its family root before consulting the plan, so an
+    /// implementer / override / interface-declared member all hit the same entry.
+    /// </summary>
+    public int[]? PermutationFor(
+        ISymbol symbol)
+        => _byFamilyKey
             .TryGetValue(
-                targetFramework
-                .Moniker,
-                out var plan)
-            ? plan
-            : EmptyPlan;
+                FamilyKey.Of(
+                FamilyRootOrSelf(
+                    symbol)),
+                out var permutation)
+            ? permutation
+            : null;
+
+    // A method's reorder family root walks through every base / interface
+    // implementation; non-method symbols (e.g. an indexer) have no
+    // family-root walk and stay as themselves.
+    private static ISymbol FamilyRootOrSelf(
+        ISymbol symbol)
+        => symbol is IMethodSymbol method
+            ? Csf
+                .Layout
+                .Rewriters
+                .Semantic
+                .ParameterReorder
+                .FamilyRootOf(
+                    method)
+            : symbol;
 }
