@@ -19,6 +19,7 @@ public sealed partial record ProjectFile(
     IReadOnlyList<string> CompileFiles,
     IReadOnlyList<ConditionalDefineConstants> ConditionalDefineConstants,
     IReadOnlyList<string> DefineConstants,
+    string? LangVersion,
     string ProjectFilePath,
     IReadOnlyList<string> ProjectReferencePaths,
     IReadOnlyList<TargetFramework> TargetFrameworks)
@@ -28,6 +29,22 @@ public sealed partial record ProjectFile(
     // long-lived daemon/watch mode (which would need per-file invalidation).
     private static readonly ConcurrentDictionary<string, ProjectFile> ParseCache = new(
         StringComparer.Ordinal);
+
+    /// <summary>
+    /// Whether this project's effective C# language version is C# 10 or later —
+    /// the version that introduced file-scoped namespaces (<c>namespace X;</c>).
+    /// A formatter that upgrades block namespaces to file-scoped form MUST NOT
+    /// do so when this is false, or the output fails to compile (CS8370) under
+    /// the project's real language version. Determined from the explicit
+    /// <c>&lt;LangVersion&gt;</c> when present, else inferred from the SDK
+    /// default of the LOWEST target framework (a multi-targeting project must
+    /// compile every file under EVERY target, so the minimum wins).
+    /// </summary>
+    public bool AllowsFileScopedNamespaces
+        => LangVersion is not null
+            ? LangVersionAllowsFileScopedNamespaces(
+                LangVersion)
+            : TargetFrameworks.Count > 0 && TargetFrameworks.All(TargetFrameworkDefaultsToCSharp10OrLater);
 
     /// <summary>
     /// The preprocessor constants in effect for <paramref name="targetFramework"/>:
@@ -89,6 +106,8 @@ public sealed partial record ProjectFile(
             ConditionalDefineConstants: ConditionalDefineConstantValues(
                 xDocument),
             DefineConstants: DefineConstantValues(
+                xDocument),
+            LangVersion: LangVersionValue(
                 xDocument),
             ProjectFilePath: fullProjectPath,
             ProjectReferencePaths: ProjectReferences(
@@ -169,6 +188,23 @@ public sealed partial record ProjectFile(
             .Where(constant => !constant.StartsWith('$'))
             .Distinct()
             .ToList();
+
+    // The last <LangVersion> element value, or null when none is declared.
+    // "Last" mirrors MSBuild's last-write-wins property semantics; a shallow
+    // read is enough for the file-scoped-namespace gate, which only needs to
+    // distinguish "explicitly &lt; C# 10" from "&gt;= C# 10 or unset".
+    private static string? LangVersionValue(
+        XDocument xDocument)
+        => ElementsNamed(
+            "LangVersion",
+            xDocument)
+            .Select(
+                element =>
+                element
+                    .Value
+                    .Trim())
+            .Where(value => value.Length > 0)
+            .LastOrDefault();
 
     private static void ApplyCompileElement(
         XElement compileElement,
@@ -359,6 +395,40 @@ public sealed partial record ProjectFile(
         return relativePath.StartsWith($"obj{separator}", StringComparison.Ordinal) || relativePath.StartsWith($"bin{separator}", StringComparison.Ordinal);
     }
 
+    // Maps the explicit <LangVersion> string to "supports file-scoped
+    // namespaces". Numeric forms (10, 10.0, 11, 12, 13) compare against 10;
+    // the SDK aliases latest / latestMajor / preview always do; default and
+    // any unrecognized value fall back to "no" so the formatter stays
+    // conservative (never upgrade syntax the compiler might reject).
+    private static bool LangVersionAllowsFileScopedNamespaces(
+        string langVersion)
+    {
+        var normalized
+            = langVersion
+                .Trim()
+                .ToLowerInvariant();
+
+        if (normalized is "latest"
+            or "latestmajor"
+            or "preview")
+        {
+            return true;
+        }
+
+        return decimal.TryParse(
+            normalized,
+            System
+                .Globalization
+                .NumberStyles
+                .Number,
+            System
+                .Globalization
+                .CultureInfo
+                .InvariantCulture,
+            out var version)
+            && version >= 10m;
+    }
+
     private static List<string> ProjectReferences(
         string projectDirectory,
         XDocument xDocument)
@@ -381,4 +451,11 @@ public sealed partial record ProjectFile(
                 ';',
                 StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
+
+    // C# 10 (file-scoped namespaces) is the SDK default for net6.0 and later.
+    // Earlier .NET (net5.0 → C# 9), .NET Framework / netstandard (→ C# 7.3),
+    // and any moniker without a parseable net{N}.{M} version default lower.
+    private static bool TargetFrameworkDefaultsToCSharp10OrLater(
+        TargetFramework targetFramework)
+        => targetFramework.NetVersion is { Major: >= 6 };
 }

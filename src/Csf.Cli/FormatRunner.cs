@@ -158,10 +158,18 @@ public sealed class FormatRunner
                         syntaxTree)
                     : null;
 
+            // A file shared by a C# 10+ project and a pre-C#10 target (a
+            // multi-targeting library that also targets netstandard2.0 / net4xx)
+            // must keep block namespaces — upgrading to `namespace X;` fails with
+            // CS8370 under the lower language version. In single-file mode (no
+            // workspace) this returns true and csf keeps its default behaviour.
+            var fileScopedNamespacesAllowed = !useWorkspace || SemanticModelProvider.AllowsFileScopedNamespaces(path);
+
             var rewrittenRoot = CSharpDocBuilder.Rewrite(
                 root,
                 model,
-                out var warnings);
+                out var warnings,
+                fileScopedNamespacesAllowed);
 
             // The chain-chop layer (spec § 4.4) classifies each member-access link's
             // receiver as a type vs a value via a SemanticModel. The pre-format rewrites

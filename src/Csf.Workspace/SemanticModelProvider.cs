@@ -36,6 +36,26 @@ public static class SemanticModelProvider
     private static WorkspaceModel? _activeWorkspace;
 
     /// <summary>
+    /// Whether the active workspace permits upgrading <paramref name="filePath"/>'s
+    /// block namespaces to file-scoped form (effective C# language version ≥ 10
+    /// across every project that compiles it). Returns <c>true</c> when no
+    /// workspace is active (single-file mode) or the file is not in the loaded
+    /// set — the caller then keeps csf's default behaviour.
+    /// </summary>
+    public static bool AllowsFileScopedNamespaces(
+        string filePath)
+    {
+        var workspaceModel
+            = System
+                .Threading
+                .Volatile
+                .Read(
+                    ref _activeWorkspace);
+
+        return workspaceModel is null || workspaceModel.AllowsFileScopedNamespaces(filePath);
+    }
+
+    /// <summary>
     /// Builds a <see cref="SemanticModel"/> for a single tree. When a workspace
     /// has been published via <see cref="SetActiveWorkspace"/> and that
     /// workspace contains the tree's file, the returned model is bound against

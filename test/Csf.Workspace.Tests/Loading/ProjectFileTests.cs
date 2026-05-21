@@ -6,6 +6,73 @@ namespace Csf.Workspace.Tests.Loading;
 
 public sealed class ProjectFileTests
 {
+    [Theory]
+    [InlineData(
+        "<TargetFramework>net9.0</TargetFramework>",
+        true)]
+    [InlineData(
+        "<TargetFramework>net6.0</TargetFramework>",
+        true)]
+    [InlineData(
+        "<TargetFramework>net5.0</TargetFramework>",
+        false)]
+    [InlineData(
+        "<TargetFramework>netstandard2.0</TargetFramework>",
+        false)]
+    [InlineData(
+        "<TargetFramework>net472</TargetFramework>",
+        false)]
+    // A multi-target library that also targets an old framework: the minimum
+    // (netstandard2.0 → C# 7.3) wins, so file-scoped namespaces are unsafe.
+    [InlineData(
+        "<TargetFrameworks>net9.0;netstandard2.0</TargetFrameworks>",
+        false)]
+    // An explicit LangVersion overrides the TFM default in either direction.
+    [InlineData(
+        "<TargetFramework>netstandard2.0</TargetFramework><LangVersion>10</LangVersion>",
+        true)]
+    [InlineData(
+        """<TargetFramework>netstandard2.0</TargetFramework><LangVersion>latest</LangVersion>""",
+        true)]
+    [InlineData(
+        "<TargetFramework>net9.0</TargetFramework><LangVersion>7.3</LangVersion>",
+        false)]
+    public void AllowsFileScopedNamespaces_Honours_LangVersion_And_Tfm(
+        string propertyGroupBody,
+        bool expected)
+    {
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>{propertyGroupBody}</PropertyGroup>
+                </Project>
+                """);
+
+            Assert.Equal(
+                expected,
+                ProjectFile
+                    .Parse(
+                        projectPath)
+                    .AllowsFileScopedNamespaces);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
     [Fact]
     public void CompileFiles_Honours_Compile_Remove()
     {

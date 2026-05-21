@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 
 namespace Csf.Workspace.Loading;
 
@@ -20,6 +20,29 @@ public sealed record WorkspaceModel(
     // never invalidates. LazyInitializer.EnsureInitialized publishes the built
     // dictionary atomically so parallel reorder passes can call this concurrently.
     private Dictionary<string, IReadOnlyList<ProjectCompilation>>? _byFilePath;
+
+    /// <summary>
+    /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
+    /// allows file-scoped namespaces (effective C# language version ≥ 10). A file
+    /// shared by a C# 10+ project and a C# 7.3 project (a multi-targeting library
+    /// that also targets <c>netstandard2.0</c>/<c>net4xx</c>) must keep block
+    /// namespaces, so the formatter only upgrades when ALL owners agree. Returns
+    /// <c>true</c> when the file is not in the workspace (no constraint to honour).
+    /// </summary>
+    public bool AllowsFileScopedNamespaces(
+        string filePath)
+    {
+        var owners = ProjectCompilationsContaining(
+            filePath);
+
+        return owners.Count == 0
+            || owners
+                .All(
+                    projectCompilation =>
+                    projectCompilation
+                        .Project
+                        .AllowsFileScopedNamespaces);
+    }
 
     /// <summary>
     /// Every <see cref="ProjectCompilation"/> whose compilation has a syntax tree for
