@@ -56,6 +56,25 @@ public static class SemanticModelProvider
     }
 
     /// <summary>
+    /// Whether the active workspace permits converting strings in
+    /// <paramref name="filePath"/> to raw string literals (effective C#
+    /// language version ≥ 11 across every project that compiles it). Returns
+    /// <c>true</c> when no workspace is active or the file is not loaded.
+    /// </summary>
+    public static bool AllowsRawStringLiterals(
+        string filePath)
+    {
+        var workspaceModel
+            = System
+                .Threading
+                .Volatile
+                .Read(
+                    ref _activeWorkspace);
+
+        return workspaceModel is null || workspaceModel.AllowsRawStringLiterals(filePath);
+    }
+
+    /// <summary>
     /// Builds a <see cref="SemanticModel"/> for a single tree. When a workspace
     /// has been published via <see cref="SetActiveWorkspace"/> and that
     /// workspace contains the tree's file, the returned model is bound against

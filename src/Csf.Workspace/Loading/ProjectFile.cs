@@ -24,6 +24,10 @@ public sealed partial record ProjectFile(
     IReadOnlyList<string> ProjectReferencePaths,
     IReadOnlyList<TargetFramework> TargetFrameworks)
 {
+    // An effective C# major high enough to permit any feature csf emits, used
+    // for the <LangVersion> aliases latest / latestMajor / preview / default.
+    private const int UnboundedCSharpMajor = 999;
+
     // Lives for the whole process lifetime and is never invalidated — correct for a single
     // CLI run where project files do not change mid-run, but unsuitable for a future
     // long-lived daemon/watch mode (which would need per-file invalidation).
@@ -33,18 +37,35 @@ public sealed partial record ProjectFile(
     /// <summary>
     /// Whether this project's effective C# language version is C# 10 or later —
     /// the version that introduced file-scoped namespaces (<c>namespace X;</c>).
-    /// A formatter that upgrades block namespaces to file-scoped form MUST NOT
-    /// do so when this is false, or the output fails to compile (CS8370) under
-    /// the project's real language version. Determined from the explicit
-    /// <c>&lt;LangVersion&gt;</c> when present, else inferred from the SDK
-    /// default of the LOWEST target framework (a multi-targeting project must
-    /// compile every file under EVERY target, so the minimum wins).
+    /// Upgrading block namespaces when this is false fails with CS8370 under the
+    /// project's real language version.
     /// </summary>
     public bool AllowsFileScopedNamespaces
+        => EffectiveCSharpMajor >= 10;
+
+    /// <summary>
+    /// Whether this project's effective C# language version is C# 11 or later —
+    /// the version that introduced raw string literals (<c>"""…"""</c>).
+    /// Converting a long/escaped string to a raw literal when this is false
+    /// fails with CS8936 (CS8967 for the interpolated form).
+    /// </summary>
+    public bool AllowsRawStringLiterals
+        => EffectiveCSharpMajor >= 11;
+
+    // The project's effective C# major version: the explicit <LangVersion> when
+    // present, else the SDK default of the LOWEST target framework (a
+    // multi-targeting project compiles every file under EVERY target, so the
+    // minimum wins). Unknown / unparseable → 0, keeping the formatter
+    // conservative — it never emits syntax the compiler might reject.
+    private int EffectiveCSharpMajor
         => LangVersion is not null
-            ? LangVersionAllowsFileScopedNamespaces(
+            ? ExplicitLangVersionMajor(
                 LangVersion)
-            : TargetFrameworks.Count > 0 && TargetFrameworks.All(TargetFrameworkDefaultsToCSharp10OrLater);
+            : TargetFrameworks.Count == 0
+                ? 0
+                : TargetFrameworks
+                    .Min(
+                        TargetFrameworkDefaultCSharpMajor);
 
     /// <summary>
     /// The preprocessor constants in effect for <paramref name="targetFramework"/>:
@@ -348,6 +369,45 @@ public sealed partial record ProjectFile(
         @"'?\$\(TargetFramework\)'?\s*==\s*'([^']+)'")]
     private static partial Regex TargetFrameworkConditionRegex();
 
+    // Maps the explicit <LangVersion> string to "supports file-scoped
+    // namespaces". Numeric forms (10, 10.0, 11, 12, 13) compare against 10;
+    // the SDK aliases latest / latestMajor / preview always do; default and
+    // any unrecognized value fall back to "no" so the formatter stays
+    // conservative (never upgrade syntax the compiler might reject).
+    // The explicit <LangVersion>'s major: numeric forms (10, 10.0, 11) truncate
+    // to their integer part; latest / latestMajor / preview / default are
+    // unbounded; anything else → 0 (conservative).
+    private static int ExplicitLangVersionMajor(
+        string langVersion)
+    {
+        var normalized
+            = langVersion
+                .Trim()
+                .ToLowerInvariant();
+
+        if (normalized is "latest"
+            or "latestmajor"
+            or "preview"
+            or "default")
+        {
+            return UnboundedCSharpMajor;
+        }
+
+        return decimal.TryParse(
+            normalized,
+            System
+                .Globalization
+                .NumberStyles
+                .Number,
+            System
+                .Globalization
+                .CultureInfo
+                .InvariantCulture,
+            out var version)
+            ? (int)version
+            : 0;
+    }
+
     // Walks up from <paramref name="projectDirectory"/> reading the first
     // Directory.Build.props that declares one or more TargetFramework(s). MSBuild
     // imports the first Directory.Build.props it finds; csf adopts the same rule.
@@ -395,40 +455,6 @@ public sealed partial record ProjectFile(
         return relativePath.StartsWith($"obj{separator}", StringComparison.Ordinal) || relativePath.StartsWith($"bin{separator}", StringComparison.Ordinal);
     }
 
-    // Maps the explicit <LangVersion> string to "supports file-scoped
-    // namespaces". Numeric forms (10, 10.0, 11, 12, 13) compare against 10;
-    // the SDK aliases latest / latestMajor / preview always do; default and
-    // any unrecognized value fall back to "no" so the formatter stays
-    // conservative (never upgrade syntax the compiler might reject).
-    private static bool LangVersionAllowsFileScopedNamespaces(
-        string langVersion)
-    {
-        var normalized
-            = langVersion
-                .Trim()
-                .ToLowerInvariant();
-
-        if (normalized is "latest"
-            or "latestmajor"
-            or "preview")
-        {
-            return true;
-        }
-
-        return decimal.TryParse(
-            normalized,
-            System
-                .Globalization
-                .NumberStyles
-                .Number,
-            System
-                .Globalization
-                .CultureInfo
-                .InvariantCulture,
-            out var version)
-            && version >= 10m;
-    }
-
     private static List<string> ProjectReferences(
         string projectDirectory,
         XDocument xDocument)
@@ -452,10 +478,25 @@ public sealed partial record ProjectFile(
                 StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
-    // C# 10 (file-scoped namespaces) is the SDK default for net6.0 and later.
-    // Earlier .NET (net5.0 → C# 9), .NET Framework / netstandard (→ C# 7.3),
-    // and any moniker without a parseable net{N}.{M} version default lower.
-    private static bool TargetFrameworkDefaultsToCSharp10OrLater(
+    // The SDK default C# major per target framework: net6.0 → 10, net7.0 → 11,
+    // net8.0 → 12, net9.0 → 13 (major + 4 for net6+); net5.0 → 9; everything
+    // older or unparseable (netstandard*, net4xx) → 7 (below every gated
+    // feature, matching C# 7.3's default for those frameworks).
+    private static int TargetFrameworkDefaultCSharpMajor(
         TargetFramework targetFramework)
-        => targetFramework.NetVersion is { Major: >= 6 };
+    {
+        if (targetFramework
+                .NetVersion is not { } version)
+        {
+            return 7;
+        }
+
+        return version
+            .Major switch
+        {
+            >= 6 => version.Major + 4,
+            5 => 9,
+            _ => 7,
+        };
+    }
 }

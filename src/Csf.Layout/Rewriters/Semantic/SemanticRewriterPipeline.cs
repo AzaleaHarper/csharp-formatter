@@ -76,10 +76,21 @@ public sealed class SemanticRewriterPipeline
     /// <see cref="RunNewspaperOrder"/>.
     /// </remarks>
     public static SemanticRewriterPipeline Build(
-        SemanticModel model)
+        SemanticModel model,
+        bool rawStringLiteralsAllowed = true)
     {
         ArgumentNullException.ThrowIfNull(
             model);
+
+        // Raw string literals are a C# 11 feature; converting to them under an
+        // older language version fails with CS8936 / CS8967. The rewriter keeps
+        // its original pipeline position (after LinqQueryToMethod) when allowed,
+        // and is omitted entirely when the project's effective version is < 11.
+        Func<SemanticModel, CSharpSyntaxRewriter>[] longStringToRaw
+            = rawStringLiteralsAllowed
+                ? [
+                    _ => new LongStringToRawRewriter()]
+                : [];
 
         return new SemanticRewriterPipeline(
             model,
@@ -89,7 +100,7 @@ public sealed class SemanticRewriterPipeline
                 semanticModel => new ConcatToInterpolationRewriter(semanticModel),
                 semanticModel => new InvertIfRewriter(semanticModel),
                 semanticModel => new LinqQueryToMethodRewriter(semanticModel),
-                _ => new LongStringToRawRewriter(),
+                ..longStringToRaw,
                 semanticModel => new NullCheckToPatternRewriter(semanticModel),
                 semanticModel => new RenameLocalsRewriter(semanticModel),
                 semanticModel => new StripRedundantParensRewriter(semanticModel),
