@@ -498,7 +498,7 @@ public static class ProjectLoader
                     MetadataReferenceCache.Get)
                 .ToList();
 
-        foreach (var referencedProjectPath in loadedProject.Project.ProjectReferencePaths)
+        foreach (var referencedProjectPath in TransitiveProjectReferences(inSetByPath, loadedProject))
         {
             AddProjectReference(
                 alreadyBuilt,
@@ -522,6 +522,73 @@ public static class ProjectLoader
 
         return assetsReference
             .DllPath;
+    }
+
+    // The transitive closure of <paramref name="loadedProject"/>'s in-set
+    // ProjectReferences. MSBuild propagates ProjectReferences from a referenced
+    // project to its dependents by default (the referenced project's build
+    // output flows as a metadata reference), so a project that uses a type
+    // owned by a transitively-referenced project must see that project's types
+    // in its compilation. Without this walk, csf's per-(project, TFM)
+    // compilations would only see directly-referenced projects' types — a real
+    // call to a transitively-referenced type would return null SymbolInfo, the
+    // pre-pass planner would silently skip the call site as "unresolved", and
+    // the formatted output would call the reordered declaration with the
+    // pre-reorder argument order.
+    //
+    // Out-of-set transitive references are NOT walked: their resolution stops
+    // at the in-set boundary because we cannot parse their .csproj files
+    // safely (no assets, no preprocessor symbols). The
+    // ExternalProjectReferenceAssembly fallback handles the direct case via
+    // the build-output DLL the referrer's resolver already knows about.
+    private static List<string> TransitiveProjectReferences(
+        Dictionary<string, LoadedProject> inSetByPath,
+        LoadedProject loadedProject)
+    {
+        var visited = new HashSet<string>(
+            StringComparer.Ordinal);
+
+        var ordered = new List<string>();
+
+        var pending = new Queue<string>(
+            loadedProject
+                .Project
+                .ProjectReferencePaths);
+
+        while (pending.Count > 0)
+        {
+            var path
+                = pending
+                    .Dequeue();
+
+            if (!visited
+                .Add(
+                    path))
+            {
+                continue;
+            }
+
+            ordered
+                .Add(
+                    path);
+
+            if (!inSetByPath
+                .TryGetValue(
+                    path,
+                    out var referencedProject))
+            {
+                continue;
+            }
+
+            foreach (var transitivePath in referencedProject.Project.ProjectReferencePaths)
+            {
+                pending
+                    .Enqueue(
+                        transitivePath);
+            }
+        }
+
+        return ordered;
     }
 
     private static WorkspaceModel BuildModel(

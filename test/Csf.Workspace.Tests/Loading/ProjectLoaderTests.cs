@@ -552,4 +552,146 @@ public sealed class ProjectLoaderTests
                     recursive: true);
         }
     }
+
+    [Fact]
+    public void Load_Propagates_Transitive_Project_References_Through_The_In_Set_Graph()
+    {
+        // MSBuild propagates ProjectReferences transitively: Top references
+        // Middle, Middle references Bottom — Top's compilation sees Bottom's
+        // types via the metadata-reference flow. Without transitive walking,
+        // csf's per-(project, TFM) compilations would only see direct refs;
+        // a call from Top to a Bottom-owned type would return null SymbolInfo
+        // and the pre-pass would reorder declarations whose call sites it
+        // couldn't rewrite.
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var bottomDirectory = Directory.CreateDirectory(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Bottom"));
+
+            var middleDirectory = Directory.CreateDirectory(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Middle"));
+
+            var topDirectory = Directory.CreateDirectory(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Top"));
+
+            WriteRestoredProject(
+                bottomDirectory
+                    .FullName,
+                "Bottom",
+                projectXml: """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                </Project>
+                """);
+
+            File.WriteAllText(
+                Path.Combine(
+                    bottomDirectory
+                        .FullName,
+                    "Widget.cs"),
+                "namespace Bottom; public class Widget { }");
+
+            WriteRestoredProject(
+                middleDirectory
+                    .FullName,
+                "Middle",
+                projectXml: $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                  <ItemGroup><ProjectReference Include="{Path.Combine(
+                    bottomDirectory
+                        .FullName,
+                    "Bottom.csproj")}" /></ItemGroup>
+                </Project>
+                """);
+
+            File.WriteAllText(
+                Path.Combine(
+                    middleDirectory
+                        .FullName,
+                    "Bridge.cs"),
+                "namespace Middle; public class Bridge { }");
+
+            // Top references Middle DIRECTLY but Bottom TRANSITIVELY via Middle.
+            WriteRestoredProject(
+                topDirectory
+                    .FullName,
+                "Top",
+                projectXml: $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                  <ItemGroup><ProjectReference Include="{Path.Combine(
+                    middleDirectory
+                        .FullName,
+                    "Middle.csproj")}" /></ItemGroup>
+                </Project>
+                """);
+
+            var topSource = Path.Combine(
+                topDirectory
+                    .FullName,
+                "Program.cs");
+
+            File.WriteAllText(
+                topSource,
+                """class Program { static void Main() { _ = new Bottom.Widget(); _ = new Middle.Bridge(); } }""");
+
+            var loadResult = ProjectLoader.Load(
+                [
+                    topSource]);
+
+            Assert.True(
+                loadResult
+                    .ReorderEnabled,
+                loadResult
+                    .DisabledReason);
+
+            var topCompilation
+                = loadResult
+                    .Model!
+                    .Compilations
+                    .Single(
+                        projectCompilation =>
+                        projectCompilation
+                            .Project
+                            .ProjectFilePath
+                            .EndsWith(
+                                "Top.csproj",
+                                StringComparison.Ordinal))
+                    .Compilation;
+
+            // Both directly-referenced (Middle) AND transitively-referenced
+            // (Bottom) types must resolve from Top's compilation.
+            Assert.NotEqual(
+                TypeKind.Error,
+                topCompilation
+                    .GetTypeByMetadataName(
+                        "Middle.Bridge")!
+                    .TypeKind);
+
+            Assert.NotEqual(
+                TypeKind.Error,
+                topCompilation
+                    .GetTypeByMetadataName(
+                        "Bottom.Widget")!
+                    .TypeKind);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
 }
