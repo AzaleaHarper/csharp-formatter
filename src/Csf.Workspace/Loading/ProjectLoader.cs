@@ -421,6 +421,39 @@ public static class ProjectLoader
                 externalAssembly));
     }
 
+    // The reference list a single (project, TFM) compilation compiles against:
+    // BCL ref pack, the project's OWN NuGet assets (filtered to this TFM), then
+    // each ProjectReference resolved as either a CompilationReference (in-set,
+    // already built earlier in topological order) or a build-output metadata
+    // reference (out-of-set). Per-project ownership of the reference set is the
+    // correctness property the lumped FileSetCompilation lacked — it let one
+    // project's global usings, NuGet refs, and namespace imports leak into
+    // every other project at the same TFM.
+    // Every shared-framework name (e.g. Microsoft.AspNetCore.App) declared
+    // for THIS project at THIS TFM — explicitly via <FrameworkReference> or
+    // implicitly via the SDK type (Microsoft.NET.Sdk.Web implies the AspNetCore
+    // app ref). The default Microsoft.NETCore.App is filtered out: it's
+    // already loaded via FrameworkReferences.RefAssemblies above.
+    private static IEnumerable<string> AdditionalFrameworkReferences(
+        LoadedProject loadedProject,
+        TargetFramework targetFramework)
+    {
+        foreach (var frameworkReferenceUse in loadedProject.Assets.FrameworkReferences)
+        {
+            if (frameworkReferenceUse.TargetFramework != targetFramework)
+            {
+                continue;
+            }
+
+            if (frameworkReferenceUse.Name == "Microsoft.NETCore.App")
+            {
+                continue;
+            }
+
+            yield return frameworkReferenceUse.Name;
+        }
+    }
+
     private static CSharpCompilation BuildCompilation(
         ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
@@ -464,14 +497,6 @@ public static class ProjectLoader
             syntaxTrees: syntaxTrees);
     }
 
-    // The reference list a single (project, TFM) compilation compiles against:
-    // BCL ref pack, the project's OWN NuGet assets (filtered to this TFM), then
-    // each ProjectReference resolved as either a CompilationReference (in-set,
-    // already built earlier in topological order) or a build-output metadata
-    // reference (out-of-set). Per-project ownership of the reference set is the
-    // correctness property the lumped FileSetCompilation lacked — it let one
-    // project's global usings, NuGet refs, and namespace imports leak into
-    // every other project at the same TFM.
     private static List<MetadataReference> ReferencesFor(
         ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
@@ -487,6 +512,25 @@ public static class ProjectLoader
             dllCandidates
                 .Add(
                     refAssembly);
+        }
+
+        // Additional shared-framework ref packs the SDK resolved for this
+        // (project, TFM). Microsoft.NET.Sdk.Web implies Microsoft.AspNetCore.App;
+        // Microsoft.NET.Sdk.Worker implies Microsoft.Extensions.Hosting; an
+        // explicit <FrameworkReference> in the project adds whatever it names.
+        // Without these, IServiceCollection extensions, hosting builders, and
+        // similar SDK-shipped types stay unresolved — every chained call into
+        // them returns null SymbolInfo and the pre-pass leaves call sites
+        // unrewritten while still reordering the declarations (whose own
+        // compilations also need these ref packs).
+        foreach (var frameworkReferenceUse in AdditionalFrameworkReferences(loadedProject, targetFramework))
+        {
+            foreach (var refAssembly in FrameworkReferences.RefAssembliesFor(frameworkReferenceUse, targetFramework))
+            {
+                dllCandidates
+                    .Add(
+                        refAssembly);
+            }
         }
 
         foreach (var assetsReference in loadedProject.Assets.References)
