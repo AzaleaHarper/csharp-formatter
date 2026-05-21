@@ -87,12 +87,43 @@ internal static class InitializerVisitor
                 new DocIndent(
                     1,
                     BuildInnerBody(
-                        initializer,
-                        hasTrailingComma)),
+                        hasTrailingComma,
+                        initializer)),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
                     "}"),]);
+    }
+
+    // Element list followed by any comment stranded immediately before the close
+    // brace (e.g. `,\n// TODO: more entries\n}`). Without these comments the
+    // renderer drops trailing-of-initializer notes and the round-trip structural
+    // check fails on any initializer that ends with a comment instead of an
+    // element.
+    private static DocConcat BuildInnerBody(
+        bool hasTrailingComma,
+        InitializerExpressionSyntax initializer)
+    {
+        var docConcat = BuildElementList(
+            initializer
+                .Expressions,
+            hasTrailingComma);
+
+        var doc = CommentVisitor.BuildLeading(
+            initializer
+                .CloseBraceToken);
+
+        if (doc is DocEmpty)
+        {
+            return docConcat;
+        }
+
+        return new DocConcat(
+            [
+                docConcat,
+                new DocLine(
+                    LineMode.Hard),
+                doc,]);
     }
 
     private static DocConcat BuildElementList(
@@ -173,36 +204,5 @@ internal static class InitializerVisitor
 
         return CommentVisitor.BuildTrailing(
             expressions[index]);
-    }
-
-    // Element list followed by any comment stranded immediately before the close
-    // brace (e.g. `,\n// TODO: more entries\n}`). Without these comments the
-    // renderer drops trailing-of-initializer notes and the round-trip structural
-    // check fails on any initializer that ends with a comment instead of an
-    // element.
-    private static DocConcat BuildInnerBody(
-        InitializerExpressionSyntax initializer,
-        bool hasTrailingComma)
-    {
-        var docConcat = BuildElementList(
-            initializer
-                .Expressions,
-            hasTrailingComma);
-
-        var doc = CommentVisitor.BuildLeading(
-            initializer
-                .CloseBraceToken);
-
-        if (doc is DocEmpty)
-        {
-            return docConcat;
-        }
-
-        return new DocConcat(
-            [
-                docConcat,
-                new DocLine(
-                    LineMode.Hard),
-                doc,]);
     }
 }
