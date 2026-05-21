@@ -530,39 +530,59 @@ internal sealed class ReorderPlanner
             .ElementType;
     }
 
-    // True when `source` can flow to `target` via an implicit conversion that
-    // an overload-resolution candidate would accept: identity, reference
-    // upcast, or `object` everywhere. Approximation — Roslyn's actual rule
-    // is broader (e.g. user-defined conversions) — but this is the subset
-    // that matters for the ambiguity-with-sibling check.
+    // True when a SHARED concrete type could satisfy BOTH `a` and `b` at the
+    // same parameter position — i.e. some caller-supplied arg of that type
+    // would be applicable to overloads with either signature. This is the
+    // overload-ambiguity question, not the directional "is X assignable to Y"
+    // question. Shared type exists iff:
+    //   • types are identical (trivially shared)
+    //   • either is `object` (any reference fits)
+    //   • one is base / interface of the other (the more derived type is
+    //     shared — fits both via identity and via implicit upcast)
+    // The check is symmetric: the canonical bug shape (reordering to
+    // (AuthorizationPolicy, object) when a sibling is
+    // (object, params IAuthorizationRequirement[])) requires recognizing
+    // that pos 0 (AuthorizationPolicy, object) share a concrete
+    // AuthorizationPolicy via the symmetric subtype check.
     private static bool IsImplicitlyConvertibleOrBaseType(
-        ITypeSymbol source,
-        ITypeSymbol target)
+        ITypeSymbol a,
+        ITypeSymbol b)
     {
-        if (SymbolEqualityComparer.Default.Equals(source, target))
+        if (SymbolEqualityComparer.Default.Equals(a, b))
         {
             return true;
         }
 
-        if (target.SpecialType == SpecialType.System_Object)
+        if (a.SpecialType == SpecialType.System_Object
+            || b.SpecialType == SpecialType.System_Object)
         {
             return true;
         }
 
+        return IsBaseOrInterfaceOf(a, b) || IsBaseOrInterfaceOf(b, a);
+    }
+
+    // True when `parent` appears anywhere in `child`'s base-class chain or
+    // implemented-interface set — the directional half of the symmetric
+    // shared-type check.
+    private static bool IsBaseOrInterfaceOf(
+        ITypeSymbol child,
+        ITypeSymbol parent)
+    {
         for (
-            INamedTypeSymbol? baseType = source.BaseType;
+            INamedTypeSymbol? baseType = child.BaseType;
             baseType is not null;
             baseType = baseType.BaseType)
         {
-            if (SymbolEqualityComparer.Default.Equals(baseType, target))
+            if (SymbolEqualityComparer.Default.Equals(baseType, parent))
             {
                 return true;
             }
         }
 
-        foreach (var iInterface in source.AllInterfaces)
+        foreach (var iInterface in child.AllInterfaces)
         {
-            if (SymbolEqualityComparer.Default.Equals(iInterface, target))
+            if (SymbolEqualityComparer.Default.Equals(iInterface, parent))
             {
                 return true;
             }
