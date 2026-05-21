@@ -45,6 +45,49 @@ public sealed class VarVsExplicitRewriterTests
     }
 
     [Fact]
+    public void DoesNotConvertSpanInitializedByImplicitStackallocToVar()
+    {
+        // `stackalloc[] { 1, 2, 3 }` is target-typed: with `Span<int>` it is a Span;
+        // without a target it falls back to `int*`, which needs `unsafe`.
+        const string source = """
+            class C
+            {
+                void F()
+                {
+                    System.Span<int> spans = stackalloc[] { 1, 2, 3 };
+                }
+            }
+            """;
+
+        Assert.Contains(
+            "Span<int> spans =",
+            Rewrite(
+                source));
+    }
+
+    [Fact]
+    public void DoesNotConvertSpanInitializedByStackallocToVar()
+    {
+        // A bare `stackalloc int[N]` is target-typed: assigned to `Span<int>` it
+        // produces a Span; assigned to `var` it falls back to `int*`, which needs
+        // an `unsafe` context (CS0214).
+        const string source = """
+            class C
+            {
+                void F()
+                {
+                    System.Span<int> bytes = stackalloc int[10];
+                }
+            }
+            """;
+
+        Assert.Contains(
+            "Span<int> bytes =",
+            Rewrite(
+                source));
+    }
+
+    [Fact]
     public void Keeps_Explicit_Type_When_Widening_To_Interface()
     {
         // List<int> assigned to IEnumerable<int> — the widening is intentional.
