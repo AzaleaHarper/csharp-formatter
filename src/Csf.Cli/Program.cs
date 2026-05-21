@@ -106,12 +106,36 @@ internal static class Program
         // reorders parameters/members across the whole file set, and returns the
         // rewritten text split into in-scope files (fed to FormatRunner below) and
         // out-of-scope caller files (written/reported here).
+        var phaseTimings = string.Equals(
+            Environment.GetEnvironmentVariable(
+                "CSF_PHASE_TIMINGS"),
+            "1",
+            StringComparison.Ordinal);
+
+        var prePassStopwatch
+            = phaseTimings
+                ? System
+                    .Diagnostics
+                    .Stopwatch
+                    .StartNew()
+                : null;
+
         var prePassResult
             = commandLineOptions
                 .UseWorkspace
                 ? await ParameterReorderPrePass.RunAsync(
                     files)
                 : EmptyPrePassResult;
+
+        if (prePassStopwatch is not null)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"[phase] pre-pass: {prePassStopwatch
+                    .Elapsed
+                    .TotalSeconds:F2}s");
+        }
 
         if (prePassResult
                 .ReorderDisabledReason is not null)
@@ -126,6 +150,14 @@ internal static class Program
         var reorderedSources
             = prePassResult
                 .InScope;
+
+        var perFileStopwatch
+            = phaseTimings
+                ? System
+                    .Diagnostics
+                    .Stopwatch
+                    .StartNew()
+                : null;
 
         await Parallel.ForEachAsync(
             files,
@@ -189,6 +221,17 @@ internal static class Program
                     await ReportWarningsAsync(
                         result);
                 });
+
+        if (perFileStopwatch is not null)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"[phase] per-file format: {perFileStopwatch
+                    .Elapsed
+                    .TotalSeconds:F2}s over {files
+                    .Count} files");
+        }
 
         if (erroredCount > 0)
         {
