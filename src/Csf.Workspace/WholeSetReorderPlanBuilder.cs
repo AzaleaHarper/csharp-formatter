@@ -29,19 +29,69 @@ internal static class WholeSetReorderPlanBuilder
                 .Count,
             index => perCompilationPlans[index] = new ReorderPlanner(compilations[index].Compilation).BuildPlan());
 
-        return BuildFromPerCompilationPlans(
+        var wholeSetReorderPlan = BuildFromPerCompilationPlans(
             perCompilationPlans);
-        // PlanVerifier (shadow-compilation diagnostic diff) is available as
-        // an opt-in safety net for any reorder shape the static gates miss.
-        // It's NOT on the default path: per-project GetDiagnostics()
-        // round-trips Roslyn's full type-binding and adds minutes to a cold
-        // pre-pass on the id corpus. The canonical params-overload ambiguity
-        // shape that motivated it (IsAuthorizedAsync(AuthorizationPolicy, object)
-        // vs sibling (object, params IAuthorizationRequirement[])) is caught
-        // by the static gate ReorderPlanner.ReorderCausesAmbiguityWith. When
-        // a new bug shape evades the static gates, the right fix is to enrich
-        // them, not to ship a perf regression by default.
 
+        // PlanVerifier (shadow-compilation diagnostic diff) is the catch-all
+        // safety net for any reorder shape the static gates miss. It is
+        // OPT-IN (CSF_VERIFY_PLAN=1), NOT on the default path: per-project
+        // GetDiagnostics() round-trips Roslyn's full type-binding and adds
+        // minutes to a cold pre-pass on the id corpus. The canonical
+        // params-overload ambiguity shape that motivated it
+        // (IsAuthorizedAsync(AuthorizationPolicy, object) vs sibling
+        // (object, params IAuthorizationRequirement[])) is caught cheaply by
+        // the static gate ReorderPlanner.ReorderCausesAmbiguityWith. Enable
+        // the verifier in CI or when adopting csf on an unfamiliar codebase
+        // to prove no reorder breaks the build; when it flags something the
+        // static gates missed, enrich them and turn it back off.
+        if (!IsPlanVerificationRequested())
+        {
+            return wholeSetReorderPlan;
+        }
+
+        var blockedByVerifier = PlanVerifier.FamiliesIntroducingNewErrors(
+            compilations,
+            wholeSetReorderPlan);
+
+        return blockedByVerifier.Count == 0
+            ? wholeSetReorderPlan
+            : PrunePlanBy(
+                blockedByVerifier,
+                wholeSetReorderPlan);
+    }
+
+    private static bool IsPlanVerificationRequested()
+        => string.Equals(Environment.GetEnvironmentVariable("CSF_VERIFY_PLAN"), "1", StringComparison.Ordinal);
+
+    private static WholeSetReorderPlan PrunePlanBy(
+        HashSet<string> blockedFamilyKeys,
+        WholeSetReorderPlan plan)
+    {
+        var keptPermutations = new Dictionary<string, int[]>(
+            StringComparer.Ordinal);
+
+        foreach (var familyKey in plan.FamilyKeys)
+        {
+            if (blockedFamilyKeys.Contains(familyKey))
+            {
+                continue;
+            }
+
+            var permutation
+                = plan
+                    .PermutationForFamilyKey(
+                        familyKey);
+
+            if (permutation is null)
+            {
+                continue;
+            }
+
+            keptPermutations[familyKey] = permutation;
+        }
+
+        return new WholeSetReorderPlan(
+            keptPermutations);
     }
 
     /// <summary>
