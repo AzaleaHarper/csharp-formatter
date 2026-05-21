@@ -27,6 +27,7 @@ public sealed record FrameworkReferenceUse(
 /// compilation directly, so it needs no metadata reference.
 /// </summary>
 public sealed record AssetsFile(
+    string? AssemblyName,
     IReadOnlyList<FrameworkReferenceUse> FrameworkReferences,
     IReadOnlyList<AssetsReference> References)
 {
@@ -58,6 +59,8 @@ public sealed record AssetsFile(
             jsonElement);
 
         return new AssetsFile(
+            AssemblyName: AssemblyNameOrNull(
+                jsonElement),
             frameworkReferences,
             references);
     }
@@ -349,5 +352,25 @@ public sealed record AssetsFile(
         }
 
         return frameworkReferences;
+    }
+
+    // The fully-qualified assembly name MSBuild resolved for this project (e.g.
+    // `ExampleCorp.ExampleId.SampleEvaluator.Test`, not just the filename stem
+    // `SampleEvaluator.Test`). Lives at `project.restore.projectName` in
+    // assets.json. Used as the CSharpCompilation's assembly name so that
+    // [InternalsVisibleTo("X")] declarations match against the consuming
+    // compilation's actual MSBuild-resolved name.
+    private static string? AssemblyNameOrNull(
+        JsonElement root)
+    {
+        if (!root.TryGetProperty("project", out var project)
+            || !project.TryGetProperty("restore", out var restore)
+            || !restore.TryGetProperty("projectName", out var projectName))
+        {
+            return null;
+        }
+
+        return projectName
+            .GetString();
     }
 }
