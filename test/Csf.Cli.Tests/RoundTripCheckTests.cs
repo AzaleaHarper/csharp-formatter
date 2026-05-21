@@ -103,8 +103,11 @@ public class RoundTripCheckTests
         Assert.NotNull(
             reason);
 
+        // The new check reports "token #N changed: <kind>/<text>" when token
+        // streams diverge — semantically equivalent to "structurally different"
+        // but more precise.
         Assert.Contains(
-            "structurally",
+            "token",
             reason!);
     }
 
