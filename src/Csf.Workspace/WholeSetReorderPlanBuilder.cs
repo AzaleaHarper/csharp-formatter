@@ -29,60 +29,19 @@ internal static class WholeSetReorderPlanBuilder
                 .Count,
             index => perCompilationPlans[index] = new ReorderPlanner(compilations[index].Compilation).BuildPlan());
 
-        var wholeSetReorderPlan = BuildFromPerCompilationPlans(
+        return BuildFromPerCompilationPlans(
             perCompilationPlans);
+        // PlanVerifier (shadow-compilation diagnostic diff) is available as
+        // an opt-in safety net for any reorder shape the static gates miss.
+        // It's NOT on the default path: per-project GetDiagnostics()
+        // round-trips Roslyn's full type-binding and adds minutes to a cold
+        // pre-pass on the id corpus. The canonical params-overload ambiguity
+        // shape that motivated it (IsAuthorizedAsync(AuthorizationPolicy, object)
+        // vs sibling (object, params IAuthorizationRequirement[])) is caught
+        // by the static gate ReorderPlanner.ReorderCausesAmbiguityWith. When
+        // a new bug shape evades the static gates, the right fix is to enrich
+        // them, not to ship a perf regression by default.
 
-        // Final safety net: build a shadow compilation with every plan rewrite
-        // applied, compare its diagnostics to the unmodified compilation's,
-        // and drop any family whose reorder introduces a new compile error.
-        // The per-compilation + cross-compilation gates cover the local cases
-        // they can reason about; this verifier catches every other subtle
-        // interaction (e.g. ApiControllerBase.IsAuthorizedAsync's CS0121
-        // ambiguity between (AuthorizationPolicy, object) and (object,
-        // params IAuthorizationRequirement[])).
-        var blockedByVerifier = PlanVerifier.FamiliesIntroducingNewErrors(
-            compilations,
-            wholeSetReorderPlan);
-
-        if (blockedByVerifier.Count == 0)
-        {
-            return wholeSetReorderPlan;
-        }
-
-        return PrunePlanBy(
-            blockedByVerifier,
-            wholeSetReorderPlan);
-    }
-
-    private static WholeSetReorderPlan PrunePlanBy(
-        HashSet<string> blockedFamilyKeys,
-        WholeSetReorderPlan plan)
-    {
-        var keptPermutations = new Dictionary<string, int[]>(
-            StringComparer.Ordinal);
-
-        foreach (var familyKey in plan.FamilyKeys)
-        {
-            if (blockedFamilyKeys.Contains(familyKey))
-            {
-                continue;
-            }
-
-            var permutation
-                = plan
-                    .PermutationForFamilyKey(
-                        familyKey);
-
-            if (permutation is null)
-            {
-                continue;
-            }
-
-            keptPermutations[familyKey] = permutation;
-        }
-
-        return new WholeSetReorderPlan(
-            keptPermutations);
     }
 
     /// <summary>
