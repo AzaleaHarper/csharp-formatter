@@ -197,6 +197,29 @@ public sealed class FormatRunner
                     path,
                     rewrittenRoot);
 
+                // The per-file pipeline produced unsafe output, but the
+                // pre-pass parameter-reorder text (`presuppliedSource`) IS
+                // safe — the pre-pass has its own correctness guarantees
+                // (declarations and call sites rewrite atomically per the
+                // safety gate; the pre-pass parses and round-trip-checks its
+                // own output). Writing the pre-pass text keeps the cross-file
+                // call sites consistent with reordered declarations even when
+                // a later semantic rewriter mangles the same file. The user
+                // sees the parameter changes but not the cosmetic reformat;
+                // a follow-up format pass picks up the per-file pipeline once
+                // the renderer bug is fixed.
+                if (presuppliedSource is not null
+                    && presuppliedSource != originalText)
+                {
+                    return await Finish(
+                        checkOnly,
+                        presuppliedSource,
+                        originalText,
+                        path,
+                        warnings,
+                        cancellationToken);
+                }
+
                 return new FormatResult(
                     path,
                     FormatStatus.Errored,
