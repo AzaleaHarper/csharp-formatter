@@ -51,32 +51,48 @@ public static class WholeSetMemberReorder
             return files;
         }
 
-        var trees = new SyntaxTree[files.Count];
+        // The member reorder is two passes: a SYNTACTIC kind-grouping
+        // (MemberReorderRewriter) then a SEMANTIC newspaper pass
+        // (NewspaperOrderRewriter, which resolves family roots whole-set and
+        // so needs a SemanticModel bound to the post-kind-grouping tree).
+        //
+        // The naive shape rebuilds the compilation per file via
+        // ReplaceSyntaxTree — O(file count) each, O(file count²) overall, the
+        // dominant cold-start cost on a 6867-file set. Instead: run the
+        // syntactic pass over every tree FIRST, build ONE compilation from the
+        // already-kind-grouped trees, then bind each tree directly
+        // (GetSemanticModel, no ReplaceSyntaxTree) for the semantic pass.
+        var originalTrees = new SyntaxTree[files.Count];
+
+        var kindGroupedTrees = new SyntaxTree[files.Count];
 
         for (
             int index = 0;
             index < files.Count;
             index++)
         {
-            trees[index] = CSharpSyntaxTree.ParseText(
+            var syntaxTree = CSharpSyntaxTree.ParseText(
                 files[index]
                     .Source);
+
+            originalTrees[index] = syntaxTree;
+
+            kindGroupedTrees[index] = KindGroupedTreeOrOriginal(
+                syntaxTree);
         }
 
-        // A file with parse errors cannot be reordered soundly — exclude its tree
-        // from the compilation so the family resolution is not skewed by it.
-        SyntaxTree[] usableTrees
-            = trees
+        SyntaxTree[] usableKindGroupedTrees
+            = kindGroupedTrees
                 .Where(tree => !SyntaxTreeErrors.HasError(tree))
                 .ToArray();
 
-        if (usableTrees.Length == 0)
+        if (usableKindGroupedTrees.Length == 0)
         {
             return files;
         }
 
         var cSharpCompilation = FileSetCompilation.Create(
-            usableTrees);
+            usableKindGroupedTrees);
 
         var rewritten = new FileText[files.Count];
 
@@ -85,52 +101,57 @@ public static class WholeSetMemberReorder
             index < files.Count;
             index++)
         {
-            rewritten[index] = RewriteFile(
+            rewritten[index] = NewspaperRewriteFile(
+                cSharpCompilation,
                 files[index],
-                trees[index],
-                cSharpCompilation);
+                kindGroupedTrees[index],
+                originalTrees[index]);
         }
 
         return rewritten;
     }
 
-    private static FileText RewriteFile(
-        FileText original,
-        SyntaxTree tree,
-        CSharpCompilation compilation)
+    // The syntactic kind-grouping pass produces a fresh tree; a file that
+    // fails to parse is left at its original tree (the per-file pipeline
+    // reports the parse error and the file is excluded from the compilation).
+    private static SyntaxTree KindGroupedTreeOrOriginal(
+        SyntaxTree originalTree)
     {
-        if (SyntaxTreeErrors.HasError(tree))
+        if (SyntaxTreeErrors.HasError(originalTree))
+        {
+            return originalTree;
+        }
+
+        var compilationUnitSyntax = (CompilationUnitSyntax)new MemberReorderRewriter()
+            .Visit(
+                originalTree
+                .GetRoot())!;
+
+        return compilationUnitSyntax
+            .SyntaxTree;
+    }
+
+    private static FileText NewspaperRewriteFile(
+        CSharpCompilation compilation,
+        FileText original,
+        SyntaxTree kindGroupedTree,
+        SyntaxTree originalTree)
+    {
+        if (SyntaxTreeErrors.HasError(originalTree))
         {
             return original;
         }
 
-        // The syntactic kind-grouping pass first; it produces a fresh tree, so a
-        // model bound to the original would go stale — rebind before the
-        // semantic newspaper pass (which resolves family roots whole-set).
-        var compilationUnitSyntax = (CompilationUnitSyntax)new MemberReorderRewriter()
-            .Visit(
-                tree
-                .GetRoot())!;
-
-        var syntaxTree
-            = compilationUnitSyntax
-                .SyntaxTree;
-
-        var cSharpCompilation
-            = compilation
-                .ReplaceSyntaxTree(
-                    tree,
-                    syntaxTree);
-
         var semanticModel
-            = cSharpCompilation
+            = compilation
                 .GetSemanticModel(
-                    syntaxTree);
+                    kindGroupedTree);
 
         var syntaxNode = new NewspaperOrderRewriter(
             semanticModel)
             .Visit(
-                compilationUnitSyntax)!;
+                kindGroupedTree
+                .GetRoot())!;
 
         var rewrittenText
             = syntaxNode

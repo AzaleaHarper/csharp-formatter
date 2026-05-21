@@ -133,8 +133,32 @@ internal static class ParameterReorderPrePass
     private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites) ParameterReorder(
         IReadOnlyList<string> scope)
     {
+        var phaseTimings = string.Equals(
+            Environment.GetEnvironmentVariable(
+                "CSF_PHASE_TIMINGS"),
+            "1",
+            StringComparison.Ordinal);
+
+        var loadStopwatch
+            = phaseTimings
+                ? System
+                    .Diagnostics
+                    .Stopwatch
+                    .StartNew()
+                : null;
+
         var loadResult = ProjectLoader.Load(
             scope);
+
+        if (loadStopwatch is not null)
+        {
+            Console
+                .Error
+                .WriteLine(
+                    $"[phase]   project loader: {loadStopwatch
+                    .Elapsed
+                    .TotalSeconds:F2}s ({loadResult.Model?.Compilations.Count ?? 0} (project, TFM) compilations)");
+        }
 
         if (!loadResult
             .ReorderEnabled)
@@ -149,13 +173,34 @@ internal static class ParameterReorderPrePass
             loadResult
                 .Model);
 
+        var paramStopwatch
+            = phaseTimings
+                ? System
+                    .Diagnostics
+                    .Stopwatch
+                    .StartNew()
+                : null;
+
         try
         {
+            var paramRewrites = WholeSetParameterReorder.Run(
+                loadResult
+                    .Model!);
+
+            if (paramStopwatch is not null)
+            {
+                Console
+                    .Error
+                    .WriteLine(
+                        $"[phase]   parameter reorder: {paramStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s ({paramRewrites
+                        .Count} files rewritten)");
+            }
+
             return (
                 null,
-                WholeSetParameterReorder.Run(
-                    loadResult
-                        .Model!));
+                paramRewrites);
         }
         catch (ReorderConflictException reorderConflictException)
         {
