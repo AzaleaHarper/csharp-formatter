@@ -97,15 +97,30 @@ public class LambdaVisitorTests
     }
 
     [Fact]
-    public void Instance_Access_Body_Wraps()
+    public void Single_Deep_Instance_Access_Body_Stays_Inline()
     {
-        // `x => x.IsActive` — the body is an instance member access (the lambda param
-        // `x` is a value), so the `.IsActive` link chops and the lambda body wraps.
+        // `x => x.IsActive` — a 1-deep accessor reads fine on one line as a lambda body,
+        // so the lambda stays inline even though a standalone value-receiver link chops.
         var simpleLambdaExpressionSyntax = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
             """x => x.IsActive""");
 
         Assert.Equal(
-            "x =>\n    x\n        .IsActive",
+            "x => x.IsActive",
+            _renderer
+                .Render(
+                    LambdaVisitor.Build(
+                    simpleLambdaExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Single_Deep_Invocation_Body_Stays_Inline()
+    {
+        // `x => x.ToList()` — a 1-deep call is also inline as a lambda body.
+        var simpleLambdaExpressionSyntax = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
+            """x => x.ToList()""");
+
+        Assert.Equal(
+            "x => x.ToList()",
             _renderer
                 .Render(
                     LambdaVisitor.Build(

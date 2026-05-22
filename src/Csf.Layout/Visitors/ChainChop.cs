@@ -78,6 +78,29 @@ internal static class ChainChop
     /// <see cref="InvocationExpressionSyntax"/> or a
     /// <see cref="MemberAccessExpressionSyntax"/>.
     /// </summary>
+    /// <summary>
+    /// The number of <c>.</c>-links in the chain rooted at <paramref name="expression"/> —
+    /// 0 when it is not a member-access / invocation chain. A lone <c>x.Foo</c> or
+    /// <c>x.Foo()</c> is one link; <c>x.Foo().Bar()</c> is two. Counts links regardless of
+    /// whether they chop, so callers can apply their own depth threshold.
+    /// </summary>
+    public static int LinkCount(
+        ExpressionSyntax expression)
+    {
+        var linkCount = 0;
+
+        var expressionSyntax = expression;
+
+        while (TryExtractSegment(expressionSyntax, out var inner, out _))
+        {
+            linkCount++;
+
+            expressionSyntax = inner;
+        }
+
+        return linkCount;
+    }
+
     public static Doc? TryBuild(
         ExpressionSyntax expression)
     {
@@ -160,7 +183,8 @@ internal static class ChainChop
                             .ArgumentList,
                         ChainDotIndentText),
                 chainSegment
-                    .TrailingComment,]);
+                    .TrailingComment,
+            ]);
 
     private static DocConcat BuildInlineSegment(
         ChainSegment chainSegment)
@@ -182,7 +206,8 @@ internal static class ChainChop
                         chainSegment
                             .ArgumentList),
                 chainSegment
-                    .TrailingComment,]);
+                    .TrailingComment,
+            ]);
 
     /// <summary>
     /// Walks the left-spine of <paramref name="root"/>, collecting chain segments. The
