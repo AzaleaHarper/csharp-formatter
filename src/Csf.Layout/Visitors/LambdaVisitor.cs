@@ -83,12 +83,11 @@ internal static class LambdaVisitor
                     .Name} is not supported");
         }
 
-        // Plan 4 Task 24h: a lambda renders fully inline unless its body wraps under the
-        // unified rule — `x => x + 1`, `x => x.Value`, `item => item.ToString()`,
-        // `x => y => x + y` all stay inline. Only a 2+-call chain body, a 2+-operator
-        // binary body, a conditional / switch-expression body, or a block body makes the
-        // lambda wrap.
-        if (ExpressionWrapping.Wraps(expression))
+        // A lambda renders fully inline unless its body wraps as a lambda body —
+        // `x => x + 1`, `x => x.Value`, `item => item.ToString()`, `x => y => x + y` all
+        // stay inline. Only a 2+-link chain body, a 2+-operator binary body, a conditional /
+        // switch-expression body, or a block body makes the lambda wrap.
+        if (ExpressionWrapping.WrapsAsLambdaBody(expression))
         {
             return BuildExpressionBodied(
                 expression,
@@ -114,7 +113,8 @@ internal static class LambdaVisitor
                 new DocIndent(
                     1,
                     BlockVisitor.Build(
-                        block)),]);
+                        block)),
+            ]);
 
     private static DocConcat BuildExpressionBodied(
         ExpressionSyntax expression,
@@ -132,7 +132,9 @@ internal static class LambdaVisitor
                             new DocLine(
                                 LineMode.Hard),
                             ExpressionVisitor.Build(
-                                expression),])),]);
+                                expression),
+                        ])),
+            ]);
 
     private static DocText BuildInline(
         LambdaExpressionSyntax lambda)

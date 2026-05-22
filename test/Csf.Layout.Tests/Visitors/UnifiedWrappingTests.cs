@@ -79,10 +79,10 @@ public sealed class UnifiedWrappingTests
     }
 
     [Fact]
-    public void Lambda_With_Instance_Call_Body_Wraps()
+    public void Lambda_With_Single_Deep_Call_Body_Stays_Inline()
     {
-        // The lambda body `item.ToString()` has an instance receiver — the
-        // `.ToString` link chops, so the lambda body wraps below the `=>`.
+        // The lambda body `item.ToString()` is a 1-deep chain — it reads fine on one
+        // line, so the lambda stays inline rather than wrapping below the `=>`.
         const string source = """
             class C
             {
@@ -96,12 +96,8 @@ public sealed class UnifiedWrappingTests
         var formatted = Format(
             source);
 
-        Assert.DoesNotContain(
-            "item => item.ToString()",
-            formatted);
-
         Assert.Contains(
-            ".ToString()",
+            "item => item.ToString()",
             formatted);
     }
 
