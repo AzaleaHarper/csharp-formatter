@@ -15,20 +15,22 @@ namespace Csf.Layout.Tests.Visitors;
 public sealed class UnifiedWrappingTests
 {
     [Fact]
-    public void Const_Field_Declaration_With_Simple_Initializer_Stays_Inline()
+    public void Const_Field_Declaration_Breaks_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private const int Pi = 3;
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "    private const int Pi = 3;",
+            "    private const int Pi\n        = 3;",
             formatted);
     }
 
@@ -42,7 +44,8 @@ public sealed class UnifiedWrappingTests
     [Fact]
     public void Curried_Lambda_Stays_Inline()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -52,8 +55,9 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "x => y => x + y",
@@ -61,20 +65,22 @@ public sealed class UnifiedWrappingTests
     }
 
     [Fact]
-    public void Field_Declaration_With_Single_Operator_Binary_Initializer_Stays_Inline()
+    public void Field_Declaration_With_Single_Operator_Binary_Initializer_Breaks_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private int _sum = X + Y;
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "    private int _sum = X + Y;",
+            "    private int _sum\n        = X + Y;",
             formatted);
     }
 
@@ -83,7 +89,8 @@ public sealed class UnifiedWrappingTests
     {
         // The lambda body `item.ToString()` is a 1-deep chain — it reads fine on one
         // line, so the lambda stays inline rather than wrapping below the `=>`.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -93,8 +100,9 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "item => item.ToString()",
@@ -106,7 +114,8 @@ public sealed class UnifiedWrappingTests
     {
         // The lambda body `Status.Active` is a static member access (type receiver),
         // so no link chops and the lambda stays inline.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -116,8 +125,9 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "item => Status.Active",
@@ -127,7 +137,8 @@ public sealed class UnifiedWrappingTests
     [Fact]
     public void Lambda_With_Two_Call_Chain_Body_Wraps_After_Arrow()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -137,8 +148,9 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "item =>",
@@ -156,7 +168,8 @@ public sealed class UnifiedWrappingTests
     [Fact]
     public void Local_Declaration_With_Chain_Initializer_Wraps_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -166,8 +179,9 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "        var result\n",
@@ -187,9 +201,10 @@ public sealed class UnifiedWrappingTests
     }
 
     [Fact]
-    public void Local_Declaration_With_Simple_Initializer_Stays_Inline()
+    public void Local_Declaration_With_Simple_Initializer_Breaks_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -199,18 +214,20 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "        var single = 9;",
+            "        var single\n            = 9;",
             formatted);
     }
 
     [Fact]
     public void Local_Declaration_With_Two_Operator_Binary_Initializer_Wraps_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M(int x, int y, int z)
@@ -220,8 +237,9 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "        var sum\n",
@@ -244,7 +262,8 @@ public sealed class UnifiedWrappingTests
     public void Single_Instance_Member_Access_Initializer_Chops()
     {
         // Per-link rule: `sample` is an instance receiver, so the `._count` link chops.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M(Sample sample)
@@ -255,8 +274,9 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "sample\n",
@@ -276,15 +296,17 @@ public sealed class UnifiedWrappingTests
     {
         // `new Inner().Value` — the `.Value` link's receiver is the `new Inner()`
         // value, so the link chops.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M() => new Inner().Value;
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "new Inner()\n",
@@ -302,15 +324,17 @@ public sealed class UnifiedWrappingTests
     [Fact]
     public void Single_Operator_Binary_In_Expression_Body_Stays_Inline()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M(int x, int y) => x + y;
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "=> x + y;",
@@ -320,7 +344,8 @@ public sealed class UnifiedWrappingTests
     [Fact]
     public void Single_Operator_Binary_Return_Stays_Inline()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M(int x, int y)
@@ -330,8 +355,9 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "        return x + y;",
@@ -339,11 +365,12 @@ public sealed class UnifiedWrappingTests
     }
 
     [Fact]
-    public void Single_Static_Member_Access_Initializer_Stays_Inline()
+    public void Single_Static_Member_Access_Initializer_Breaks_Equals_But_Rhs_Inline()
     {
-        // Per-link rule: `Sample` is a type receiver, so the `._count` link stays
-        // inline and the whole declaration is one line.
-        const string source = """
+        // Per-link rule: `Sample` is a type receiver, so the `._count` link stays inline;
+        // the declaration's `=` still breaks onto its own continuation line.
+        const string source
+            = """
             class C
             {
                 int M()
@@ -354,18 +381,20 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "        var count = Sample._count;",
+            "        var count\n            = Sample._count;",
             formatted);
     }
 
     [Fact]
     public void Switch_Expression_Arm_With_Chain_Result_Wraps_After_Arrow()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 string M(int x) => x switch
@@ -376,8 +405,9 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "    0 =>\n",
@@ -399,7 +429,8 @@ public sealed class UnifiedWrappingTests
     [Fact]
     public void Switch_Expression_Arm_With_Simple_Result_Renders_Inline()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M(int x) => x switch
@@ -410,8 +441,9 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "    0 => 100,",
@@ -425,7 +457,8 @@ public sealed class UnifiedWrappingTests
     [Fact]
     public void Two_Operator_Binary_Return_Wraps_With_Operator_At_Line_Start()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M(int x, int y, int z)
@@ -435,8 +468,9 @@ public sealed class UnifiedWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "        return x\n",

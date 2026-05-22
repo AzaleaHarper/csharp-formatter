@@ -11,12 +11,14 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class ConstructorVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Ctor_With_Attribute_Renders_Attribute_On_Line_Above()
     {
-        var source = "public class Foo { [Test] public Foo() { } }";
+        var source
+            = "public class Foo { [Test] public Foo() { } }";
 
         Assert.Equal(
             "public class Foo\n{\n    [Test]\n    public Foo() { }\n}\n",
@@ -37,7 +39,8 @@ public class ConstructorVisitorTests
         // Spec § 4.5: `: base(x)` on its own line at +1 indent below the constructor
         // header. Param list also chops per § 4.3. Plan 4 Task 24f gap 3: the
         // initializer argument list chops one argument per line like any other.
-        var source = """public class Foo : Bar { public Foo(int x) : base(x) { } }""";
+        var source
+            = """public class Foo : Bar { public Foo(int x) : base(x) { } }""";
 
         Assert.Equal(
             "public class Foo\n    : Bar\n{\n    public Foo(\n        int x)\n        : base(\n            x) { }\n}\n",
@@ -48,7 +51,8 @@ public class ConstructorVisitorTests
     [Fact]
     public void Ctor_With_Parameters_Chops_The_Param_List()
     {
-        var source = "public class Foo { public Foo(int x, int y) { } }";
+        var source
+            = "public class Foo { public Foo(int x, int y) { } }";
 
         Assert.Equal(
             "public class Foo\n{\n    public Foo(\n        int x,\n        int y) { }\n}\n",
@@ -61,10 +65,11 @@ public class ConstructorVisitorTests
     {
         // Phase C / Task 11: ctor body with a single local declaration renders through
         // BlockVisitor at +1 indent.
-        var source = "public class Foo { public Foo() { var x = 1; } }";
+        var source
+            = "public class Foo { public Foo() { var x = 1; } }";
 
         Assert.Equal(
-            "public class Foo\n{\n    public Foo()\n    {\n        var x = 1;\n    }\n}\n",
+            "public class Foo\n{\n    public Foo()\n    {\n        var x\n            = 1;\n    }\n}\n",
             Render(
                 source));
     }
@@ -77,7 +82,8 @@ public class ConstructorVisitorTests
         // Task 12) orders constructors by ascending arity, so the parameterless
         // constructor renders first. Plan 4 Task 24f gap 2: a blank line separates
         // the two constructors.
-        var source = """public class Foo { public Foo(int x) : this() { } public Foo() { } }""";
+        var source
+            = """public class Foo { public Foo(int x) : this() { } public Foo() { } }""";
 
         Assert.Equal(
             "public class Foo\n{\n    public Foo() { }\n\n    public Foo(\n        int x)\n        : this() { }\n}\n",
@@ -88,7 +94,8 @@ public class ConstructorVisitorTests
     [Fact]
     public void Empty_Parameterless_Ctor_Renders_Inline_Header_With_Allman_Body()
     {
-        var source = "public class Foo { public Foo() { } }";
+        var source
+            = "public class Foo { public Foo() { } }";
 
         Assert.Equal(
             "public class Foo\n{\n    public Foo() { }\n}\n",
@@ -102,7 +109,8 @@ public class ConstructorVisitorTests
         // Spec § 4.6 eventually rewrites `=> expr;` to a block body (Plan 3 scope).
         // Until then, Plan 2 preserves the author's expression-body form verbatim.
         // Plan 4 Task 24f gap 2: a blank line separates the field from the ctor.
-        var source = """public class Foo { private int _x; public Foo(int x) => _x = x; }""";
+        var source
+            = """public class Foo { private int _x; public Foo(int x) => _x = x; }""";
 
         Assert.Equal(
             "public class Foo\n{\n    private int _x;\n\n    public Foo(\n        int x)\n        => _x = x;\n}\n",
