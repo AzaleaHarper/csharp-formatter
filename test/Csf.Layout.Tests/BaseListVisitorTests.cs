@@ -59,6 +59,24 @@ public class BaseListVisitorTests
     }
 
     [Fact]
+    public void Primary_Constructor_Base_Call_Always_Wraps()
+    {
+        // A base-type call passing arguments chops its argument list (chop_always),
+        // like every other argument list — even for a single argument. The base line
+        // sits at +4 and the argument a further +4 (aligned with the open paren's indent).
+        var classDeclarationSyntax = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
+            """class C(int a) : B(a) { }""")!;
+
+        Assert.Equal(
+            "\n    : B(\n        a)",
+            _renderer
+                .Render(
+                    BaseListVisitor.Build(
+                    classDeclarationSyntax
+                        .BaseList)));
+    }
+
+    [Fact]
     public void Single_Base_Type_Chops_To_Own_Line()
     {
         var classDeclarationSyntax = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
