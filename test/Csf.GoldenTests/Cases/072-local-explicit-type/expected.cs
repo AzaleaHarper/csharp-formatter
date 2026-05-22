@@ -2,6 +2,7 @@ public class C
 {
     public void M()
     {
-        var x = 0;
+        var x
+            = 0;
     }
 }

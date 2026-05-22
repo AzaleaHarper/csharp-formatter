@@ -18,7 +18,8 @@ public sealed class ExpressionWrappingTests
     {
         // Plan 4 Task 24f gap 1: the first operand stays on the `return` line; only
         // the 2nd-and-later operators wrap below.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M(int x, int y, int z)
@@ -28,8 +29,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "        return x\n",
@@ -54,7 +56,8 @@ public sealed class ExpressionWrappingTests
     [Fact]
     public void Chain_Lambda_Body_Wraps()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -64,8 +67,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "x =>",
@@ -81,11 +85,11 @@ public sealed class ExpressionWrappingTests
     }
 
     [Fact]
-    public void Lambda_Initialized_Declaration_Does_Not_Wrap_Equals()
+    public void Lambda_Initialized_Declaration_Breaks_Equals_With_Inline_Lambda()
     {
-        // Plan 4 Task 24f gap 5: a lambda initializer keeps the whole declaration on
-        // one line — the `=` does not wrap.
-        const string source = """
+        // The declaration's `=` always breaks; the lambda right-hand side stays inline.
+        const string source
+            = """
             class C
             {
                 void M()
@@ -95,18 +99,20 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "System.Func<int, int> f = x => x + 1;",
+            "System.Func<int, int> f\n            = x => x + 1;",
             formatted);
     }
 
     [Fact]
     public void Non_Chain_Lambda_Body_Stays_Inline_Even_With_Binary_Operator()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -116,8 +122,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "x => x + 1",
@@ -129,7 +136,8 @@ public sealed class ExpressionWrappingTests
     {
         // The lambda body `Status.Active` is a static member access (type receiver),
         // so no link chops and the lambda stays inline.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -139,8 +147,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "x => Status.Active",
@@ -152,7 +161,8 @@ public sealed class ExpressionWrappingTests
     {
         // A namespace-qualified name used as a TYPE (`QualifiedNameSyntax`) is not a
         // member-access expression and must never chop — even with 2+ dots.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 System.Collections.Generic.List<int> M(System.Collections.Generic.List<int> items)
@@ -162,8 +172,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "System.Collections.Generic.List<int> M(",
@@ -185,7 +196,8 @@ public sealed class ExpressionWrappingTests
         // TYPE name `Text.StringBuilder` split with the chain: `new Text` is the
         // receiver and `.StringBuilder()` outdents onto its own line beside
         // `.ToString()`, so every dot of the wrapped chain is uniform.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 string M()
@@ -196,8 +208,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "new Text\n",
@@ -219,7 +232,8 @@ public sealed class ExpressionWrappingTests
     [Fact]
     public void Return_Of_Simple_Expression_Stays_Inline()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M()
@@ -229,8 +243,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "        return 0;",
@@ -241,7 +256,8 @@ public sealed class ExpressionWrappingTests
     public void Return_Of_Single_Operator_Binary_Stays_Inline()
     {
         // Plan 4 Task 24h: a single-operator binary does not wrap.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M(int x, int y)
@@ -251,8 +267,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "        return x + y;",
@@ -264,7 +281,8 @@ public sealed class ExpressionWrappingTests
     {
         // Plan 4 Task 24f gap 6: a call whose only argument is a simple (non-chain)
         // lambda does not chop its argument list.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M(System.Collections.Generic.List<int> items)
@@ -274,8 +292,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             ".Where(item => item > 0)",
@@ -286,15 +305,17 @@ public sealed class ExpressionWrappingTests
     public void Single_Instance_Member_Access_Chops()
     {
         // Per-link rule: `d` is an instance receiver, so the single `.Value` link chops.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M(D d) => d.Value;
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.DoesNotContain(
             "=> d.Value;",
@@ -312,7 +333,8 @@ public sealed class ExpressionWrappingTests
     [Fact]
     public void Single_Invocation_Stays_Inline()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -322,8 +344,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "        Foo();",
@@ -334,15 +357,17 @@ public sealed class ExpressionWrappingTests
     public void Single_Operator_Binary_In_Expression_Body_Stays_Inline()
     {
         // Plan 4 Task 24h: a single-operator binary does not wrap.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M(int x, int y) => x + y;
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "=> x + y;",
@@ -353,15 +378,17 @@ public sealed class ExpressionWrappingTests
     public void Single_Static_Member_Access_Stays_Inline()
     {
         // Per-link rule: `D` is a type receiver, so the `.Value` link stays inline.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M() => D.Value;
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "=> D.Value;",
@@ -373,7 +400,8 @@ public sealed class ExpressionWrappingTests
     {
         // The user's real-corpus case: `return expected.ww.ww.ww;` must chop with
         // the receiver on the `return` line and each `.ww` on its own line.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 E M(E expected)
@@ -383,8 +411,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "        return expected\n",
@@ -402,7 +431,8 @@ public sealed class ExpressionWrappingTests
     [Fact]
     public void Three_Link_Invocation_Chain_Breaks_With_Dot_At_Line_Start()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -412,8 +442,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             ".Where()\n",
@@ -433,15 +464,17 @@ public sealed class ExpressionWrappingTests
     {
         // A bare property chain of two `.` operators chops just like an invocation
         // chain — receiver on its line, each `.accessor` on a continuation line.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M(D d) => d.Inner.Value;
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "=> d\n",
@@ -459,7 +492,8 @@ public sealed class ExpressionWrappingTests
     [Fact]
     public void Two_Link_Invocation_Chain_Breaks_With_Dot_At_Line_Start()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -469,8 +503,9 @@ public sealed class ExpressionWrappingTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "users\n",
@@ -489,15 +524,17 @@ public sealed class ExpressionWrappingTests
     public void Two_Operator_Binary_In_Expression_Body_Keeps_First_Operand_Inline()
     {
         // A 2+-operator binary wraps: the first operand stays on the `=>` line.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M(int x, int y, int z) => x + y + z;
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "=> x\n",

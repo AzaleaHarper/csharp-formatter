@@ -11,7 +11,8 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class LocalDeclarationVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Collection_Expression_Initializer_Renders_Block_Form()
@@ -19,7 +20,8 @@ public class LocalDeclarationVisitorTests
         // A collection-expression initializer value renders block form: the `=`
         // stays inline on the declaration line, `[` and `]` each take their own
         // line aligned with the statement, elements one level deeper.
-        var source = "public class C { public void M() { int[] x = [1, 2, 3]; } }";
+        var source
+            = "public class C { public void M() { int[] x = [1, 2, 3]; } }";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        int[] x =\n        [\n            1,\n            2,\n            3\n        ];\n    }\n}\n",
@@ -37,11 +39,12 @@ public class LocalDeclarationVisitorTests
     [Fact]
     public void Const_Local_Modifier_Is_Preserved()
     {
-        // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
-        var source = "public class C { public void M() { const int X = 1; } }";
+        // The `=` of a local declaration always breaks onto its own continuation line.
+        var source
+            = "public class C { public void M() { const int X = 1; } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        const int X = 1;\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        const int X\n            = 1;\n    }\n}\n",
             Render(
                 source));
     }
@@ -49,7 +52,8 @@ public class LocalDeclarationVisitorTests
     [Fact]
     public void Declaration_Without_Initializer_Is_Preserved()
     {
-        var source = "public class C { public void M() { int x; } }";
+        var source
+            = "public class C { public void M() { int x; } }";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        int x;\n    }\n}\n",
@@ -61,11 +65,11 @@ public class LocalDeclarationVisitorTests
     public void Explicit_Type_Is_Preserved()
     {
         // The author wrote `int`, not `var` — the formatter must not rewrite it.
-        // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
-        var source = "public class C { public void M() { int x = 0; } }";
+        var source
+            = "public class C { public void M() { int x = 0; } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        int x = 0;\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        int x\n            = 0;\n    }\n}\n",
             Render(
                 source));
     }
@@ -76,7 +80,8 @@ public class LocalDeclarationVisitorTests
         // Plan 4 / Task 24d: SplitVariableDeclarationRewriter splits a multi-variable
         // local declaration into one statement per variable, preserving source order.
         // Plan 4 Task 24i: the resulting statements breathe — a blank separates them.
-        var source = "public class C { public void M() { int a, b; } }";
+        var source
+            = "public class C { public void M() { int a, b; } }";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        int a;\n\n        int b;\n    }\n}\n",
@@ -87,11 +92,12 @@ public class LocalDeclarationVisitorTests
     [Fact]
     public void Var_Is_Preserved()
     {
-        // Plan 4 / Task 24h: a literal initializer does not wrap, so the `=` is inline.
-        var source = "public class C { public void M() { var x = 1; } }";
+        // The `=` of a local declaration always breaks onto its own continuation line.
+        var source
+            = "public class C { public void M() { var x = 1; } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x = 1;\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
             Render(
                 source));
     }

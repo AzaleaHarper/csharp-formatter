@@ -42,7 +42,8 @@ internal static class PropertyVisitor
                 BuildBody(
                     property),
                 CommentVisitor.BuildTrailing(
-                    property),]);
+                    property),
+            ]);
     }
 
     private static string HeaderText(
@@ -54,16 +55,18 @@ internal static class PropertyVisitor
                 ? ""
                 : string.Join(" ", property.Modifiers.Select(m => m.ValueText)) + """ """;
 
-        var type = TypeReferenceVisitor.Render(
-            property
-                .Type);
+        var type
+            = TypeReferenceVisitor.Render(
+                property
+                    .Type);
 
         // An explicitly-implemented interface member qualifies the name with the
         // interface: `string IPolicy.Name`. Dropping it silently changes the member
         // from an interface implementation to an ordinary property.
-        var explicitInterface = ExplicitInterfaceVisitor.Render(
-            property
-                .ExplicitInterfaceSpecifier);
+        var explicitInterface
+            = ExplicitInterfaceVisitor.Render(
+                property
+                    .ExplicitInterfaceSpecifier);
 
         var identifier
             = property
@@ -99,7 +102,8 @@ internal static class PropertyVisitor
                     property
                         .ExpressionBody!),
                 BuildInitializerSuffix(
-                    property),]);
+                    property),
+            ]);
     }
 
     private static Doc BuildInitializerSuffix(
@@ -119,8 +123,17 @@ internal static class PropertyVisitor
                 .ToFullString()
                 .Trim();
 
-        return new DocText(
-            $" {initializerText};");
+        // A property initializer's `=` breaks onto its own continuation line, like a
+        // field or local declaration's `=`:  `public int X { get; }` ⏎ `    = value;`.
+        return new DocIndent(
+            1,
+            new DocConcat(
+                [
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocText(
+                        $"{initializerText};"),
+                ]));
     }
 
     private static bool HasInitializer(
@@ -130,16 +143,19 @@ internal static class PropertyVisitor
     private static DocConcat BuildAccessorListBody(
         PropertyDeclarationSyntax property)
     {
-        var accessorListSyntax = property
-            .AccessorList!;
+        var accessorListSyntax
+            = property
+                .AccessorList!;
 
-        var doc = AccessorListVisitor.Build(
-            accessorListSyntax);
+        var doc
+            = AccessorListVisitor.Build(
+                accessorListSyntax);
 
         return new DocConcat(
             [
                 doc,
                 BuildInitializerSuffix(
-                    property)]);
+                    property)
+            ]);
     }
 }

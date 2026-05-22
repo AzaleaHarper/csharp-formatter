@@ -2,8 +2,9 @@ public class C
 {
     public void M()
     {
-        var t = (
-            1,
-            2);
+        var t
+            = (
+                1,
+                2);
     }
 }

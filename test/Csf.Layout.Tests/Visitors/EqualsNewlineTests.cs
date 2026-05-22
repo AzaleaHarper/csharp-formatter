@@ -5,25 +5,24 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// Plan 4 / Task 24h — the unified <c>=</c>-newline rule. When the <c>=</c> of a
-/// declaration or an assignment wraps it renders <c>target</c> on its line and
-/// <c>= value;</c> one indent level deeper. The <c>=</c> wraps iff its right-hand side
-/// wraps under the unified rule — there is no "declarations always wrap" special case:
+/// The <c>=</c>-newline rule. A declaration or assignment STATEMENT always renders
+/// <c>target</c> on its line and <c>= value;</c> one indent level deeper — even a short
+/// right-hand side:
 /// <list type="bullet">
-/// <item>a declaration / assignment with a simple right-hand side (literal, identifier,
-/// single member access, single-operator binary) stays fully inline;</item>
-/// <item>a declaration / assignment whose right-hand side wraps (a 2+-link chain, a
-/// 2+-operator binary) wraps the <c>=</c> onto its own continuation line;</item>
-/// <item>a deconstruction declaration always wraps (its left-hand side declares vars);</item>
-/// <item>a <c>Member = value</c> entry inside <c>{ }</c> initializer braces NEVER wraps.</item>
+/// <item>every initialized declaration / assignment statement (including compound
+/// operators) breaks the <c>=</c> onto its own continuation line;</item>
+/// <item>a list/collection initializer (<c>= [ … ]</c>) keeps <c>=</c> inline and opens the
+/// block below;</item>
+/// <item>a <c>Member = value</c> entry inside <c>{ }</c> initializer braces NEVER breaks.</item>
 /// </list>
 /// </summary>
 public sealed class EqualsNewlineTests
 {
     [Fact]
-    public void Assignment_In_Constructor_Body_With_Simple_Rhs_Stays_Inline()
+    public void Assignment_In_Constructor_Body_Breaks_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int _x;
@@ -34,11 +33,12 @@ public sealed class EqualsNewlineTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "        _x = x;",
+            "        _x\n            = x;",
             formatted);
     }
 
@@ -52,7 +52,8 @@ public sealed class EqualsNewlineTests
     [Fact]
     public void Assignment_Statement_With_Chained_Rhs_Wraps_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int _count;
@@ -63,8 +64,9 @@ public sealed class EqualsNewlineTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "        _count\n",
@@ -84,9 +86,10 @@ public sealed class EqualsNewlineTests
     }
 
     [Fact]
-    public void Assignment_Statement_With_Simple_Rhs_Stays_Inline()
+    public void Assignment_Statement_With_Simple_Rhs_Breaks_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int _count;
@@ -98,23 +101,26 @@ public sealed class EqualsNewlineTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "        _count = 0;",
+            "        _count\n            = 0;",
             formatted);
 
         Assert.Contains(
-            "        _count = x;",
+            "        _count\n            = x;",
             formatted);
     }
 
     [Fact]
-    public void Assignment_Statement_With_Single_Operator_Binary_Rhs_Stays_Inline()
+    public void Assignment_Statement_With_Single_Operator_Binary_Rhs_Breaks_Equals()
     {
-        // Plan 4 Task 24h: a single-operator binary does not wrap, so the `=` is inline.
-        const string source = """
+        // The `=` always breaks; the single-operator binary right-hand side itself stays
+        // on one line below.
+        const string source
+            = """
             class C
             {
                 int _count;
@@ -125,18 +131,20 @@ public sealed class EqualsNewlineTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "        _count = a + b;",
+            "        _count\n            = a + b;",
             formatted);
     }
 
     [Fact]
     public void Assignment_Statement_With_Two_Operator_Binary_Rhs_Wraps_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int _count;
@@ -147,8 +155,9 @@ public sealed class EqualsNewlineTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         // The binary's first operand stays on the `=` line; the later operators wrap.
         Assert.Contains(
@@ -169,27 +178,30 @@ public sealed class EqualsNewlineTests
     }
 
     [Fact]
-    public void Const_Field_Declaration_With_Simple_Initializer_Stays_Inline()
+    public void Const_Field_Declaration_Breaks_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private const int Pi = 3;
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "    private const int Pi = 3;",
+            "    private const int Pi\n        = 3;",
             formatted);
     }
 
     [Fact]
-    public void Const_Local_Declaration_With_Simple_Initializer_Stays_Inline()
+    public void Const_Local_Declaration_Breaks_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -199,38 +211,40 @@ public sealed class EqualsNewlineTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "        const int X = 1;",
+            "        const int X\n            = 1;",
             formatted);
     }
 
     [Fact]
-    public void Field_Declaration_With_Simple_Initializer_Stays_Inline()
+    public void Field_Declaration_Breaks_Equals()
     {
-        // Plan 4 Task 24h: a literal right-hand side does not wrap, so the `=` stays
-        // inline — there is no "declarations always wrap" special case.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private int _x = 9;
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "    private int _x = 9;",
+            "    private int _x\n        = 9;",
             formatted);
     }
 
     [Fact]
-    public void Local_Declaration_With_Simple_Initializer_Stays_Inline()
+    public void Local_Declaration_Breaks_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -240,18 +254,20 @@ public sealed class EqualsNewlineTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "        var single = 9;",
+            "        var single\n            = 9;",
             formatted);
     }
 
     [Fact]
     public void Object_Initializer_Member_Equals_Stays_Inline()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -261,8 +277,9 @@ public sealed class EqualsNewlineTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "X = 5",
@@ -278,9 +295,10 @@ public sealed class EqualsNewlineTests
     }
 
     [Fact]
-    public void Property_Set_Assignment_With_Value_Stays_Inline()
+    public void Property_Set_Assignment_Breaks_Equals()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int _count;
@@ -291,11 +309,12 @@ public sealed class EqualsNewlineTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
-            "_count = value;",
+            "_count\n                = value;",
             formatted);
     }
 
@@ -303,7 +322,8 @@ public sealed class EqualsNewlineTests
     public void Tuple_Of_Declarations_Wraps_Equals()
     {
         // Plan 4 Task 24g gap 4: `(var a, var b) = pair;` also declares variables.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M((int, int) pair)
@@ -313,8 +333,9 @@ public sealed class EqualsNewlineTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "\n            = pair;",
@@ -326,7 +347,8 @@ public sealed class EqualsNewlineTests
     {
         // Plan 4 Task 24g gap 4: `var (a, b) = pair;` declares variables, so the `=`
         // wraps onto its own continuation line like any declaration-with-initializer.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M((int, int) pair)
@@ -336,8 +358,9 @@ public sealed class EqualsNewlineTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "            b)\n            = pair;",
@@ -347,7 +370,8 @@ public sealed class EqualsNewlineTests
     [Fact]
     public void With_Initializer_Member_Equals_Stays_Inline()
     {
-        const string source = """
+        const string source
+            = """
             record R(int X)
             {
                 void M(R r)
@@ -357,8 +381,9 @@ public sealed class EqualsNewlineTests
             }
             """;
 
-        var formatted = Format(
-            source);
+        var formatted
+            = Format(
+                source);
 
         Assert.Contains(
             "X = 5",

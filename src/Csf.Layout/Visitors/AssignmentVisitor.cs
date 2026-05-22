@@ -38,7 +38,8 @@ internal static class AssignmentVisitor
                         .Text} "),
                 ExpressionVisitor.Build(
                     assignment
-                        .Right),]);
+                        .Right),
+            ]);
 
     /// <summary>
     /// Builds Doc IR for an assignment used as a statement. Plan 4 / Task 24h: the
@@ -49,34 +50,42 @@ internal static class AssignmentVisitor
     public static Doc BuildStatement(
         AssignmentExpressionSyntax assignment)
     {
-        var target = ExpressionVisitor.Build(
-            assignment
-                .Left);
+        var target
+            = ExpressionVisitor.Build(
+                assignment
+                    .Left);
 
-        var operatorText = OperatorText(
-            assignment);
+        var operatorText
+            = OperatorText(
+                assignment);
 
-        if (WrapsEquals(assignment))
+        // A list/collection initializer keeps `=` inline and opens `[ … ]` as a block
+        // below; every other assignment statement (including compound operators) puts the
+        // operator on its own continuation line.
+        if (assignment
+                .Right is CollectionExpressionSyntax
+            {
+                Elements.Count: > 0
+            } collectionExpression)
         {
-            // BuildBodyLevelInline so a binary right-hand side keeps its first operand
-            // on the `=` line; the wrapped binary is still the "wrapping RHS" that makes
-            // the `=` itself wrap.
-            var wrappedValue = ExpressionVisitor.BuildBodyLevelInline(
+            return EqualsClauseDoc.BuildInline(
+                operatorText,
+                target,
+                CollectionExpressionVisitor.BuildBlock(
+                    collectionExpression));
+        }
+
+        // BuildBodyLevelInline so a binary right-hand side keeps its first operand on the
+        // `=` line; later operators still wrap below.
+        var wrappedValue
+            = ExpressionVisitor.BuildBodyLevelInline(
                 assignment
                     .Right);
 
-            return EqualsClauseDoc.BuildWrapped(
-                operatorText,
-                target,
-                wrappedValue);
-        }
-
-        return EqualsClauseDoc.BuildInline(
+        return EqualsClauseDoc.BuildWrapped(
             operatorText,
             target,
-            ExpressionVisitor.Build(
-                assignment
-                    .Right));
+            wrappedValue);
     }
 
     private static string OperatorText(
@@ -84,28 +93,4 @@ internal static class AssignmentVisitor
         => assignment
             .OperatorToken
             .Text;
-
-    /// <summary>
-    /// True when the assignment's <c>=</c> moves onto its own continuation line: either
-    /// the right-hand side wraps under the unified rule (Plan 4 Task 24h), or the
-    /// assignment is a deconstruction DECLARATION (Plan 4 Task 24g gap 4) — its left-hand
-    /// side introduces variables, so it wraps like any declaration-with-initializer.
-    /// </summary>
-    private static bool WrapsEquals(
-        AssignmentExpressionSyntax assignment)
-        => ExpressionWrapping.Wraps(assignment.Right) || IsDeconstructionDeclaration(assignment);
-
-    /// <summary>
-    /// True when the assignment's left-hand side declares variables — <c>var (a, b)</c>
-    /// or <c>(var a, var b)</c>. Both contain a <see cref="DeclarationExpressionSyntax"/>;
-    /// detecting one anywhere on the left-hand side distinguishes a declaration from a
-    /// plain re-assignment.
-    /// </summary>
-    private static bool IsDeconstructionDeclaration(
-        AssignmentExpressionSyntax assignment)
-        => assignment
-            .Left
-            .DescendantNodesAndSelf()
-            .OfType<DeclarationExpressionSyntax>()
-            .Any();
 }

@@ -1,6 +1,8 @@
-﻿using System;
+using System;
 
-var greeter = new Greeter();
+var greeter
+    = new Greeter();
+
 greeter
     .Greet();
 

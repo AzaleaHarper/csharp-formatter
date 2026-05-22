@@ -25,7 +25,8 @@ public sealed class PerLinkChainChopTests
     public void All_Instance_Chain_Chops_Every_Link()
     {
         // `a.B.C` — every receiver is a value, so both `.B` and `.C` chop.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int M(A a)
@@ -45,8 +46,9 @@ public sealed class PerLinkChainChopTests
             }
             """;
 
-        var formatted = FormatWithModel(
-            source);
+        var formatted
+            = FormatWithModel(
+                source);
 
         Assert.Contains(
             "return a\n",
@@ -68,18 +70,22 @@ public sealed class PerLinkChainChopTests
     private static string FormatWithModel(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var root = (CompilationUnitSyntax)syntaxTree
-            .GetRoot();
+        var root
+            = (CompilationUnitSyntax)syntaxTree
+                .GetRoot();
 
-        var rewritten = CSharpDocBuilder.Rewrite(
-            root);
+        var rewritten
+            = CSharpDocBuilder.Rewrite(
+                root);
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            rewritten
-                .SyntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                rewritten
+                    .SyntaxTree);
 
         return new DocRenderer()
             .Render(
@@ -93,7 +99,8 @@ public sealed class PerLinkChainChopTests
     {
         // `Console.WriteLine(x)` — `Console` is a type, the link stays inline; the
         // argument list still chops per spec § 4.3.
-        const string source = """
+        const string source
+            = """
             using System;
 
             class C
@@ -105,8 +112,9 @@ public sealed class PerLinkChainChopTests
             }
             """;
 
-        var formatted = FormatWithModel(
-            source);
+        var formatted
+            = FormatWithModel(
+                source);
 
         Assert.Contains(
             "Console.WriteLine(\n",
@@ -122,8 +130,9 @@ public sealed class PerLinkChainChopTests
     {
         // No semantic model: the casing heuristic treats lower-case identifier
         // `order` as a value, so `.Name` chops.
-        var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-            """order.Name""");
+        var memberAccessExpressionSyntax
+            = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """order.Name""");
 
         Assert.Equal(
             "order\n    .Name",
@@ -142,8 +151,9 @@ public sealed class PerLinkChainChopTests
     {
         // `Console.Out.WriteLine()` with no model: 2 links beyond the `Console`
         // receiver — both chop, so all three names land on their own lines.
-        var invocationExpressionSyntax = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
-            """Console.Out.WriteLine()""");
+        var invocationExpressionSyntax
+            = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
+                """Console.Out.WriteLine()""");
 
         Assert.Equal(
             "Console\n    .Out\n    .WriteLine()",
@@ -163,8 +173,9 @@ public sealed class PerLinkChainChopTests
         // `Guid.NewGuid().ToString()` with no model: 2 links, so the chain-length
         // gate chops every link — even the leading static `.NewGuid` link — without
         // consulting the per-link static/instance test.
-        var invocationExpressionSyntax = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
-            """Guid.NewGuid().ToString()""");
+        var invocationExpressionSyntax
+            = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
+                """Guid.NewGuid().ToString()""");
 
         Assert.Equal(
             "Guid\n    .NewGuid()\n    .ToString()",
@@ -183,8 +194,9 @@ public sealed class PerLinkChainChopTests
     {
         // No semantic model: the casing heuristic treats upper-case identifier
         // `Guid` as a type, so `.NewGuid()` stays inline.
-        var invocationExpressionSyntax = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
-            """Guid.NewGuid()""");
+        var invocationExpressionSyntax
+            = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
+                """Guid.NewGuid()""");
 
         Assert.Equal(
             "Guid.NewGuid()",
@@ -203,7 +215,8 @@ public sealed class PerLinkChainChopTests
     {
         // `orderService.Process(order)` — receiver `orderService` is a local (a value),
         // so the single `.Process` link chops onto its own +4 continuation line.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M(OrderService orderService, Order order)
@@ -222,8 +235,9 @@ public sealed class PerLinkChainChopTests
             }
             """;
 
-        var formatted = FormatWithModel(
-            source);
+        var formatted
+            = FormatWithModel(
+                source);
 
         // The instance receiver makes the `.Process` link chop; the wrapping RHS in
         // turn moves below the `=`. The chain dot sits a flat +4 past the receiver.
@@ -245,7 +259,8 @@ public sealed class PerLinkChainChopTests
     {
         // `order.Name` — receiver `order` is a parameter (a value), so the single
         // `.Name` link chops.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 string M(Order order)
@@ -261,8 +276,9 @@ public sealed class PerLinkChainChopTests
             }
             """;
 
-        var formatted = FormatWithModel(
-            source);
+        var formatted
+            = FormatWithModel(
+                source);
 
         // The instance receiver makes the `.Name` link chop.
         Assert.Contains(
@@ -285,7 +301,8 @@ public sealed class PerLinkChainChopTests
         // type name `Outer.Builder` splits: `new Outer` is the receiver and the
         // `.Builder()` segment chops onto its own line alongside `.ToString()`,
         // so every dot in the wrapped chain is outdented uniformly.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 string M()
@@ -302,8 +319,9 @@ public sealed class PerLinkChainChopTests
             }
             """;
 
-        var formatted = FormatWithModel(
-            source);
+        var formatted
+            = FormatWithModel(
+                source);
 
         Assert.Contains(
             "return new Outer\n",
@@ -323,7 +341,8 @@ public sealed class PerLinkChainChopTests
     {
         // A dotted type name in type position is a QualifiedNameSyntax, not a
         // member-access expression — it must never chop.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 System.Collections.Generic.List<int> M(System.Collections.Generic.List<int> items)
@@ -333,8 +352,9 @@ public sealed class PerLinkChainChopTests
             }
             """;
 
-        var formatted = FormatWithModel(
-            source);
+        var formatted
+            = FormatWithModel(
+                source);
 
         Assert.Contains(
             "System.Collections.Generic.List<int> M(",
@@ -353,8 +373,9 @@ public sealed class PerLinkChainChopTests
     public void Static_Method_Call_One_Link_Stays_Inline()
     {
         // `Guid.NewGuid()` — receiver `Guid` is a type, so the `.NewGuid` link stays
-        // inline. The whole declaration stays on one line.
-        const string source = """
+        // inline; the declaration's `=` still breaks onto its own continuation line.
+        const string source
+            = """
             using System;
 
             class C
@@ -366,11 +387,12 @@ public sealed class PerLinkChainChopTests
             }
             """;
 
-        var formatted = FormatWithModel(
-            source);
+        var formatted
+            = FormatWithModel(
+                source);
 
         Assert.Contains(
-            "var id = Guid.NewGuid();",
+            "var id\n            = Guid.NewGuid();",
             formatted);
     }
 
@@ -379,7 +401,8 @@ public sealed class PerLinkChainChopTests
     {
         // `Task.CompletedTask` — receiver `Task` is a type, so the `.CompletedTask`
         // link stays inline.
-        const string source = """
+        const string source
+            = """
             using System.Threading.Tasks;
 
             class C
@@ -391,8 +414,9 @@ public sealed class PerLinkChainChopTests
             }
             """;
 
-        var formatted = FormatWithModel(
-            source);
+        var formatted
+            = FormatWithModel(
+                source);
 
         Assert.Contains(
             "return Task.CompletedTask;",
@@ -405,7 +429,8 @@ public sealed class PerLinkChainChopTests
         // `Guid.NewGuid().ToString()` — 2 links, so EVERY link chops, including the
         // leading static `.NewGuid` link. The 1-link static-stays-inline exception
         // no longer applies once the chain reaches 2+ links.
-        const string source = """
+        const string source
+            = """
             using System;
 
             class C
@@ -417,8 +442,9 @@ public sealed class PerLinkChainChopTests
             }
             """;
 
-        var formatted = FormatWithModel(
-            source);
+        var formatted
+            = FormatWithModel(
+                source);
 
         // `Guid` is alone on the receiver line; both `.NewGuid()` and `.ToString()`
         // chop onto their own continuation lines.

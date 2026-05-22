@@ -9,13 +9,15 @@ public class Classifier
         {
             case 1:
             {
-                label = "one";
+                label
+                    = "one";
 
                 return label;
             }
             case 2:
             {
-                label = "two";
+                label
+                    = "two";
 
                 return label;
             }
