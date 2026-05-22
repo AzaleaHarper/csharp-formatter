@@ -68,19 +68,35 @@ internal sealed class WholeSetReorderPlan
             : null;
 
     // A method's reorder family root walks through every base / interface
-    // implementation; non-method symbols (e.g. an indexer) have no
-    // family-root walk and stay as themselves.
+    // implementation; an indexer routes through its accessor's family root (the same
+    // key ConsiderIndexer files the candidate under, so an implementing/overriding
+    // indexer resolves to the interface/base root rather than missing the plan). Other
+    // symbols have no family-root walk and stay as themselves.
     private static ISymbol FamilyRootOrSelf(
         ISymbol symbol)
-        => symbol is IMethodSymbol method
-            ? Csf
-                .Layout
-                .Rewriters
-                .Semantic
-                .ParameterReorder
-                .FamilyRootOf(
-                    method)
-            : symbol;
+        => symbol switch
+        {
+            IMethodSymbol method =>
+                Csf
+                    .Layout
+                    .Rewriters
+                    .Semantic
+                    .ParameterReorder
+                    .FamilyRootOf(
+                        method),
+            IPropertySymbol
+            {
+                IsIndexer: true
+            } indexer =>
+                Csf
+                    .Layout
+                    .Rewriters
+                    .Semantic
+                    .ParameterReorder
+                    .IndexerFamilyRootOf(
+                        indexer),
+            _ => symbol,
+        };
 
     /// <summary>
     /// The permutation associated with <paramref name="familyKey"/>, or

@@ -700,6 +700,37 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void Rewrites_An_Abstract_Indexer_And_Its_Override_Together()
+    {
+        // The override branch of the same family-root walk: an abstract indexer and its
+        // override must reorder together or CS0115/CS0534 follows.
+        const string source = """
+            abstract class Base
+            {
+                public abstract string this[int row, string col] { get; }
+            }
+            class Derived : Base
+            {
+                public override string this[int zebra, string apple] => apple;
+            }
+            """;
+
+        var output = RunSingle(
+            source);
+
+        Assert.Contains(
+            "this[string col, int row]",
+            output);
+
+        Assert.Contains(
+            "this[string apple, int zebra]",
+            output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
     public void Rewrites_An_Attribute_Argument_List()
     {
         const string source = """
@@ -744,6 +775,40 @@ public sealed class WholeSetParameterReorderTests
 
         Assert.Contains(
             "this[2, 1]",
+            output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
+    public void Rewrites_An_Interface_Indexer_And_Its_Implementation_Together()
+    {
+        // An interface indexer and its implementation share one signature family;
+        // reordering one without the other is CS0535. The family-root walk must lift the
+        // implementing indexer to the interface's family key so both reorder together.
+        // The implementation's parameter names differ from the interface's, so an
+        // independent alphabetical sort would diverge — proving the family root is used.
+        const string source = """
+            interface IFoo
+            {
+                string this[int row, string col] { get; }
+            }
+            class Foo : IFoo
+            {
+                public string this[int zebra, string apple] => apple;
+            }
+            """;
+
+        var output = RunSingle(
+            source);
+
+        Assert.Contains(
+            "this[string col, int row]",
+            output);
+
+        Assert.Contains(
+            "this[string apple, int zebra]",
             output);
 
         AssertCompiles(

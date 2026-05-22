@@ -182,6 +182,29 @@ public static class ParameterReorder
     }
 
     /// <summary>
+    /// Walks up to the <em>family root</em> of an indexer — the canonical indexer whose
+    /// parameter order the whole signature family (an interface indexer + all its
+    /// implementations, a <c>virtual</c>/<c>abstract</c> indexer + all its overrides)
+    /// follows. Indexers carry no family-root walk of their own; their get/set accessor
+    /// methods do, so resolution routes through <see cref="FamilyRootOf"/> on the accessor
+    /// and back to that root accessor's owning indexer. Falls back to the indexer itself
+    /// when it has no accessor or the accessor root is not an indexer property.
+    /// </summary>
+    public static IPropertySymbol IndexerFamilyRootOf(
+        IPropertySymbol indexer)
+    {
+        var iMethodSymbol = indexer.GetMethod ?? indexer.SetMethod;
+
+        if (iMethodSymbol is null)
+        {
+            return indexer;
+        }
+
+        return FamilyRootOf(iMethodSymbol).AssociatedSymbol as IPropertySymbol
+            ?? indexer;
+    }
+
+    /// <summary>
     /// True when every base type and interface of <paramref name="type"/> resolved
     /// to a real symbol. The file-set compilation carries no project references, so a
     /// type from a NuGet package or framework assembly arrives as an unresolved
