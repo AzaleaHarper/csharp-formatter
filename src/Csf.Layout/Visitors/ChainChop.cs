@@ -80,11 +80,21 @@ internal static class ChainChop
     /// </summary>
     public static Doc? TryBuild(
         ExpressionSyntax expression)
-        => TryFlattenChain(
+    {
+        // Inside an interpolation hole that must stay on one line (a hole below C# 11),
+        // the chain may not chop — its hard-broken form would emit CS8967. Return null so
+        // the caller renders the fully inline chain; InterpolatedStringVisitor flattens it.
+        if (SemanticContext.InFlatInterpolationHole)
+        {
+            return null;
+        }
+
+        return TryFlattenChain(
             expression) is { } chainLayout
             ? BuildChain(
                 chainLayout)
             : null;
+    }
 
     private static DocConcat BuildChain(
         ChainLayout chainLayout)

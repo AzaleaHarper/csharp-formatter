@@ -1,5 +1,7 @@
 ﻿using Csf.Layout;
 using Csf.Render;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 
 namespace Csf.Layout.Tests;
@@ -76,6 +78,61 @@ public class CSharpDocBuilderTests
             _renderer
                 .Render(
                     doc));
+    }
+
+    // A non-verbatim interpolation hole that is wide enough to overflow the line
+    // budget would normally chop its chain across lines. Under a project below
+    // C# 11 that is CS8967 — newlines inside a non-verbatim interpolated string
+    // are a C# 11 feature. When newlinesInInterpolationsAllowed is false the hole
+    // must stay on one physical line regardless of width.
+    [Fact]
+    public void Long_Interpolation_Hole_Stays_Flat_When_Newlines_Disallowed()
+    {
+        var source = """class C { void M() { var s = $"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!"; } }""";
+
+        var compilationUnitSyntax = (CompilationUnitSyntax)CSharpSyntaxTree
+            .ParseText(
+                source)
+            .GetRoot();
+
+        var output
+            = _renderer
+                .Render(
+                    CSharpDocBuilder.Build(
+                    CSharpDocBuilder.Rewrite(
+                        compilationUnitSyntax),
+                    model: null,
+                    newlinesInInterpolationsAllowed: false));
+
+        Assert.Contains(
+            "$\"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!\"",
+            output);
+    }
+
+    // The gate is opt-in: with newlines allowed (the default, e.g. file-only mode or a
+    // C# 11+ project) a wide hole keeps csf's normal chain-chop behaviour and breaks.
+    [Fact]
+    public void Long_Interpolation_Hole_Still_Chops_When_Newlines_Allowed()
+    {
+        var source = """class C { void M() { var s = $"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!"; } }""";
+
+        var compilationUnitSyntax = (CompilationUnitSyntax)CSharpSyntaxTree
+            .ParseText(
+                source)
+            .GetRoot();
+
+        var output
+            = _renderer
+                .Render(
+                    CSharpDocBuilder.Build(
+                    CSharpDocBuilder.Rewrite(
+                        compilationUnitSyntax),
+                    model: null,
+                    newlinesInInterpolationsAllowed: true));
+
+        Assert.Contains(
+            "{someObject\n",
+            output);
     }
 
     [Fact]

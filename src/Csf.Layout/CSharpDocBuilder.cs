@@ -27,9 +27,23 @@ public static class CSharpDocBuilder
     public static Doc Build(
         CompilationUnitSyntax compilationUnit,
         SemanticModel? model)
+        => Build(compilationUnit, model, newlinesInInterpolationsAllowed: true);
+
+    /// <summary>
+    /// As <see cref="Build(CompilationUnitSyntax, SemanticModel?)"/>, additionally gating
+    /// newlines inside non-verbatim interpolation holes: when
+    /// <paramref name="newlinesInInterpolationsAllowed"/> is false (the file's project is
+    /// below C# 11) <see cref="InterpolatedStringVisitor"/> keeps each hole on one line so
+    /// the output does not emit CS8967.
+    /// </summary>
+    public static Doc Build(
+        CompilationUnitSyntax compilationUnit,
+        SemanticModel? model,
+        bool newlinesInInterpolationsAllowed)
     {
         using var scope = SemanticContext.Enter(
-            model);
+            model,
+            newlinesInInterpolationsAllowed);
 
         return Build(
             compilationUnit);

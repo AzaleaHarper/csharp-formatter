@@ -57,6 +57,16 @@ internal static class ArgumentListVisitor
                     .Arguments[0]);
         }
 
+        // Inside an interpolation hole that must stay on one line (a hole below C# 11),
+        // the chop_always rule would emit hard line breaks and produce CS8967. Render the
+        // arguments inline — `(a, b)` — so the hole keeps to a single physical line.
+        if (SemanticContext.InFlatInterpolationHole)
+        {
+            return BuildInlineArguments(
+                argumentList
+                    .Arguments);
+        }
+
         return BuildChopped(
             argumentList
                 .Arguments
@@ -157,6 +167,44 @@ internal static class ArgumentListVisitor
                     .ValueText} ";
 
         return $"{nameColon}{refKind}";
+    }
+
+    private static DocConcat BuildInlineArguments(
+        SeparatedSyntaxList<ArgumentSyntax> arguments)
+    {
+        var docList = new List<Doc>(
+            arguments.Count * 2 + 1)
+        {
+            new DocText(
+                "("),
+        };
+
+        for (
+            var index = 0;
+            index < arguments.Count;
+            index++)
+        {
+            if (index > 0)
+            {
+                docList
+                    .Add(
+                        new DocText(
+                        ", "));
+            }
+
+            docList
+                .Add(
+                    RenderArgument(
+                    arguments[index]));
+        }
+
+        docList
+            .Add(
+                new DocText(
+                ")"));
+
+        return new DocConcat(
+            docList);
     }
 
     /// <summary>

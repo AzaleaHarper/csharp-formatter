@@ -45,6 +45,14 @@ public sealed partial record ProjectFile(
 
     /// <summary>
     /// Whether this project's effective C# language version is C# 11 or later —
+    /// the version that introduced newlines inside non-verbatim interpolation holes.
+    /// Emitting a multi-line hole when this is false fails with CS8967.
+    /// </summary>
+    public bool AllowsNewlinesInInterpolations
+        => EffectiveCSharpMajor >= 11;
+
+    /// <summary>
+    /// Whether this project's effective C# language version is C# 11 or later —
     /// the version that introduced raw string literals (<c>"""…"""</c>).
     /// Converting a long/escaped string to a raw literal when this is false
     /// fails with CS8936 (CS8967 for the interpolated form).

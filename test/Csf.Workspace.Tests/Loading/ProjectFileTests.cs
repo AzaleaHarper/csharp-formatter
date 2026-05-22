@@ -73,6 +73,68 @@ public sealed class ProjectFileTests
         }
     }
 
+    [Theory]
+    // Newlines inside non-verbatim interpolation holes are a C# 11 feature, so the
+    // gate opens at net7.0 (C# 11) and stays shut for net6.0 (C# 10) and below.
+    [InlineData(
+        "<TargetFramework>net9.0</TargetFramework>",
+        true)]
+    [InlineData(
+        "<TargetFramework>net7.0</TargetFramework>",
+        true)]
+    [InlineData(
+        "<TargetFramework>net6.0</TargetFramework>",
+        false)]
+    [InlineData(
+        "<TargetFramework>netstandard2.0</TargetFramework>",
+        false)]
+    // The minimum target wins for a multi-target library.
+    [InlineData(
+        "<TargetFrameworks>net9.0;net6.0</TargetFrameworks>",
+        false)]
+    // An explicit LangVersion overrides the TFM default in either direction.
+    [InlineData(
+        "<TargetFramework>net6.0</TargetFramework><LangVersion>11</LangVersion>",
+        true)]
+    [InlineData(
+        "<TargetFramework>net9.0</TargetFramework><LangVersion>10</LangVersion>",
+        false)]
+    public void AllowsNewlinesInInterpolations_Honours_LangVersion_And_Tfm(
+        string propertyGroupBody,
+        bool expected)
+    {
+        var directoryInfo = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>{propertyGroupBody}</PropertyGroup>
+                </Project>
+                """);
+
+            Assert.Equal(
+                expected,
+                ProjectFile
+                    .Parse(
+                        projectPath)
+                    .AllowsNewlinesInInterpolations);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
     [Fact]
     public void CompileFiles_Honours_Compile_Remove()
     {
