@@ -100,7 +100,8 @@ internal static class ArgumentListVisitor
                 RenderArgument(
                     argument),
                 new DocText(
-                    ")"),]);
+                    ")"),
+            ]);
 
     private static Doc RenderArgument(
         ArgumentSyntax argument)
@@ -114,18 +115,21 @@ internal static class ArgumentListVisitor
         // An own-line comment above an argument (`// note\n2`) is parked in the
         // argument node's leading trivia — emit it on its own line(s) above the
         // argument so it survives the round-trip.
-        var leadingComment = CommentVisitor.BuildLeading(
-            argument);
+        var leadingComment
+            = CommentVisitor.BuildLeading(
+                argument);
 
-        var expressionDoc = ExpressionVisitor.Build(
-            expression);
+        var expressionDoc
+            = ExpressionVisitor.Build(
+                expression);
 
         if (prefix.Length == 0)
         {
             return new DocConcat(
                 [
                     leadingComment,
-                    expressionDoc]);
+                    expressionDoc
+                ]);
         }
 
         return new DocConcat(
@@ -133,7 +137,8 @@ internal static class ArgumentListVisitor
                 leadingComment,
                 new DocText(
                     prefix),
-                expressionDoc]);
+                expressionDoc
+            ]);
     }
 
     private static string ArgumentPrefix(
@@ -172,12 +177,13 @@ internal static class ArgumentListVisitor
     private static DocConcat BuildInlineArguments(
         SeparatedSyntaxList<ArgumentSyntax> arguments)
     {
-        var docList = new List<Doc>(
-            arguments.Count * 2 + 1)
-        {
-            new DocText(
-                "("),
-        };
+        var docList
+            = new List<Doc>(
+                arguments.Count * 2 + 1)
+            {
+                new DocText(
+                    "("),
+            };
 
         for (
             var index = 0;
@@ -189,19 +195,19 @@ internal static class ArgumentListVisitor
                 docList
                     .Add(
                         new DocText(
-                        ", "));
+                            ", "));
             }
 
             docList
                 .Add(
                     RenderArgument(
-                    arguments[index]));
+                        arguments[index]));
         }
 
         docList
             .Add(
                 new DocText(
-                ")"));
+                    ")"));
 
         return new DocConcat(
             docList);
@@ -219,7 +225,8 @@ internal static class ArgumentListVisitor
         SeparatedSyntaxList<TNode> nodes)
         where TNode : SyntaxNode
     {
-        var comments = new Doc[nodes.Count];
+        var comments
+            = new Doc[nodes.Count];
 
         for (
             var index = 0;
@@ -306,19 +313,20 @@ internal static class ArgumentListVisitor
         // `openParenTrailing` carries any same-line `// note` parked on the
         // OpenParenToken's trailing trivia: `new T( // label\n    arg)`. Without
         // emitting it the comment is silently dropped and round-trip fails.
-        var docList = new List<Doc>(
-            argumentDocs.Count * 3 + 2)
-        {
-            new DocText(
-                "("),
-            openParenTrailing,
-            new DocIndent(
-                1,
-                BuildChoppedItems(
-                    argumentDocs,
-                    linePrefix,
-                    separatorComments)),
-        };
+        var docList
+            = new List<Doc>(
+                argumentDocs.Count * 3 + 2)
+            {
+                new DocText(
+                    "("),
+                openParenTrailing,
+                new DocIndent(
+                    1,
+                    BuildChoppedItems(
+                        argumentDocs,
+                        linePrefix,
+                        separatorComments)),
+            };
 
         return new DocConcat(
             docList);
@@ -329,8 +337,9 @@ internal static class ArgumentListVisitor
         string linePrefix,
         IReadOnlyList<Doc> separatorComments)
     {
-        var docList = new List<Doc>(
-            argumentDocs.Count * 5 + 1);
+        var docList
+            = new List<Doc>(
+                argumentDocs.Count * 5 + 1);
 
         for (
             var index = 0;
@@ -344,23 +353,33 @@ internal static class ArgumentListVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             if (linePrefix.Length > 0)
             {
                 docList
                     .Add(
                         new DocText(
-                        linePrefix));
+                            linePrefix));
             }
 
+            // Inside a chain segment's argument list (linePrefix set), wrap the argument
+            // so its OWN wrapped continuation lines indent one level past the receiver —
+            // a `holder.Id` arg renders `holder` then `.Id` a further +4 in, not flush
+            // with the receiver. The linePrefix above still positions the receiver's
+            // first line; the indent only affects the argument's continuation lines.
             docList
                 .Add(
-                    argumentDocs[index]);
+                    linePrefix.Length > 0
+                        ? new DocIndent(
+                            1,
+                            argumentDocs[index])
+                        : argumentDocs[index]);
 
             if (isLast)
             {
-                var lastTrailing = separatorComments[index];
+                var lastTrailing
+                    = separatorComments[index];
 
                 // The last argument's own same-line trailing comment is emitted
                 // INSIDE the parens, after the arg, on the same line — and the
@@ -376,13 +395,13 @@ internal static class ArgumentListVisitor
                     docList
                         .Add(
                             new DocLine(
-                            LineMode.Hard));
+                                LineMode.Hard));
                 }
 
                 docList
                     .Add(
                         new DocText(
-                        ")"));
+                            ")"));
 
                 continue;
             }
@@ -390,7 +409,7 @@ internal static class ArgumentListVisitor
             docList
                 .Add(
                     new DocText(
-                    ","));
+                        ","));
 
             // A `// note` stranded after this argument's comma is parked on the
             // separator's trailing trivia — emit it after the `,` on the same line.
