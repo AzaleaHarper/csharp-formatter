@@ -87,7 +87,7 @@ internal static class InterpolatedStringVisitor
                     new string(
                         '{',
                         braceCount)),
-                ExpressionVisitor.Build(
+                HoleExpression(
                     interpolation
                         .Expression),
                 Clause(
@@ -100,6 +100,72 @@ internal static class InterpolatedStringVisitor
                     new string(
                         '}',
                         braceCount)),]);
+
+    private static Doc HoleExpression(
+        ExpressionSyntax expression)
+    {
+        // A newline inside a non-verbatim interpolation hole is a C# 11 feature
+        // (CS8967 below it). When the file's project is allowed newlines, build normally.
+        if (SemanticContext.NewlinesInInterpolationsAllowed)
+        {
+            return ExpressionVisitor.Build(
+                expression);
+        }
+
+        // Below C# 11 the hole must stay on one physical line. The flat-hole scope makes
+        // build-time breakers (the chain chopper) emit their inline form, then Flatten
+        // collapses any remaining width-driven group breaks. The source hole was
+        // single-line (it compiled), so the flattened result is always valid.
+        using var flatHoleScope = SemanticContext.EnterFlatInterpolationHole();
+
+        return Flatten(
+            ExpressionVisitor.Build(
+                expression));
+    }
+
+    /// <summary>
+    /// Rewrites <paramref name="doc"/> to an equivalent that the renderer can never break:
+    /// every <see cref="DocLine"/> takes its flat form, groups and indentation collapse,
+    /// and <see cref="DocIfBreak"/> takes its when-flat branch. Statements stay
+    /// <c>;</c>-terminated, so the single-line result is valid C#.
+    /// </summary>
+    private static Doc Flatten(
+        Doc doc)
+        => doc switch
+        {
+            DocBlankLine => DocEmpty.Instance,
+            DocConcat docConcat => new DocConcat(
+                docConcat
+                    .Items
+                    .Select(
+                        Flatten)
+                    .ToArray()),
+            DocGroup docGroup => Flatten(
+                docGroup
+                    .Inner),
+            DocIfBreak docIfBreak => Flatten(
+                docIfBreak
+                    .WhenFlat),
+            DocIndent docIndent => Flatten(
+                docIndent
+                    .Inner),
+            DocLine docLine =>
+                docLine
+                    .Mode switch
+                {
+                    // SoftLine is zero-width when flat; Soft and Hard collapse to a single
+                    // space so adjacent tokens stay separated on the one-line result.
+                    LineMode.SoftLine => DocEmpty.Instance,
+                    LineMode.Hard
+                    or LineMode.Soft => new DocText(
+                        " "),
+                    _ => throw new NotSupportedException($"Unknown line mode: {docLine.Mode}"),
+                },
+            DocOutdent docOutdent => Flatten(
+                docOutdent
+                    .Inner),
+            _ => doc,
+        };
 
     private static Doc Clause(
         SyntaxNode? clause)

@@ -35,6 +35,16 @@ public sealed record WorkspaceModel(
 
     /// <summary>
     /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
+    /// allows newlines inside non-verbatim interpolation holes (effective C# language
+    /// version ≥ 11). Same minimum-wins rule and not-in-workspace default as
+    /// <see cref="AllowsFileScopedNamespaces"/>.
+    /// </summary>
+    public bool AllowsNewlinesInInterpolations(
+        string filePath)
+        => EveryOwnerAllows(filePath, project => project.AllowsNewlinesInInterpolations);
+
+    /// <summary>
+    /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
     /// allows raw string literals (effective C# language version ≥ 11). Same
     /// minimum-wins rule and not-in-workspace default as
     /// <see cref="AllowsFileScopedNamespaces"/>.

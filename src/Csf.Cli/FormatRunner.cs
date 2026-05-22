@@ -167,6 +167,8 @@ public sealed class FormatRunner
             // both return true and csf keeps its default behaviour.
             var fileScopedNamespacesAllowed = !useWorkspace || SemanticModelProvider.AllowsFileScopedNamespaces(path);
 
+            var newlinesInInterpolationsAllowed = !useWorkspace || SemanticModelProvider.AllowsNewlinesInInterpolations(path);
+
             var rawStringLiteralsAllowed = !useWorkspace || SemanticModelProvider.AllowsRawStringLiterals(path);
 
             var rewrittenRoot = CSharpDocBuilder.Rewrite(
@@ -189,7 +191,8 @@ public sealed class FormatRunner
 
             var doc = CSharpDocBuilder.Build(
                 rewrittenRoot,
-                renderModel);
+                renderModel,
+                newlinesInInterpolationsAllowed);
 
             var formatted
                 = _renderer
