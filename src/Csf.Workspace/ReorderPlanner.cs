@@ -692,7 +692,11 @@ internal sealed class ReorderPlanner
         _candidates[indexerSymbol.OriginalDefinition] = permutation;
 
         // The indexer family's root is the root accessor's owning indexer.
-        _familyRootOf[indexerSymbol.OriginalDefinition] = (accessorRoot.AssociatedSymbol as IPropertySymbol)?.OriginalDefinition ?? indexerSymbol.OriginalDefinition;
+        _familyRootOf[indexerSymbol.OriginalDefinition]
+            = ParameterReorder
+                .IndexerFamilyRootOf(
+                    indexerSymbol)
+                .OriginalDefinition;
     }
 
     // Every considered family's key — including families the gate later blocks.
