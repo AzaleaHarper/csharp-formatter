@@ -21,8 +21,9 @@ namespace Csf.Layout.Visitors;
 /// Unlike the brace initializer, a collection expression does NOT emit a
 /// leading hard line — its surrounding context (an argument, an assignment
 /// RHS) controls placement. The chopped form is
-/// <c>[\n    e1,\n    e2,\n    eN]</c> — closing <c>]</c> glued to the last
-/// element's line, no trailing comma (parallel with argument lists).
+/// <c>[\n    e1,\n    e2,\n    eN\n]</c> — the closing <c>]</c> sits on its own
+/// line, aligned with the <c>[</c> (the same Allman shape as the block form,
+/// minus the leading hard line).
 /// </remarks>
 internal static class CollectionExpressionVisitor
 {
@@ -67,11 +68,13 @@ internal static class CollectionExpressionVisitor
                         [
                             new DocLine(
                                 LineMode.Hard),
-                            doc,])),
+                            doc,
+                        ])),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "]"),]);
+                    "]"),
+            ]);
     }
 
     private static DocConcat BuildChopped(
@@ -84,8 +87,11 @@ internal static class CollectionExpressionVisitor
                     1,
                     BuildElementList(
                         collection)),
+                new DocLine(
+                    LineMode.Hard),
                 new DocText(
-                    "]"),]);
+                    "]"),
+            ]);
 
     private static DocConcat BuildElementList(
         CollectionExpressionSyntax collection)
@@ -166,7 +172,8 @@ internal static class CollectionExpressionVisitor
                         ".."),
                     ExpressionVisitor.Build(
                         spread
-                            .Expression)]),
+                            .Expression)
+                ]),
             _ => throw new NotImplementedException($"collection element kind {element.GetType().Name} is not supported"),
         };
 
@@ -221,6 +228,7 @@ internal static class CollectionExpressionVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "]"),]);
+                    "]"),
+            ]);
     }
 }

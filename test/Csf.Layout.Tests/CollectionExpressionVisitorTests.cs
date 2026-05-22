@@ -69,7 +69,7 @@ public class CollectionExpressionVisitorTests
             """[1, 2, 3]""");
 
         Assert.Equal(
-            "[\n    1,\n    2,\n    3]",
+            "[\n    1,\n    2,\n    3\n]",
             _renderer
                 .Render(
                     CollectionExpressionVisitor.Build(
@@ -83,7 +83,7 @@ public class CollectionExpressionVisitorTests
             """[1]""");
 
         Assert.Equal(
-            "[\n    1]",
+            "[\n    1\n]",
             _renderer
                 .Render(
                     CollectionExpressionVisitor.Build(
@@ -97,7 +97,7 @@ public class CollectionExpressionVisitorTests
             """[..source]""");
 
         Assert.Equal(
-            "[\n    ..source]",
+            "[\n    ..source\n]",
             _renderer
                 .Render(
                     CollectionExpressionVisitor.Build(
