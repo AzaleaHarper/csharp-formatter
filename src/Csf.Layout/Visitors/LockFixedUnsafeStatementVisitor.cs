@@ -56,7 +56,8 @@ internal static class LockFixedUnsafeStatementVisitor
                     HeaderText(
                         statement)),
                 BuildBracedBody(
-                    body)]);
+                    body)
+            ]);
 
     private static string HeaderText(
         StatementSyntax statement)
@@ -65,7 +66,8 @@ internal static class LockFixedUnsafeStatementVisitor
         // LoopStatementVisitor.HeaderText — replacing the body with an empty block
         // isolates the header text without slicing through canonicalized body
         // content.
-        var blockSyntax = SyntaxFactory.Block();
+        var blockSyntax
+            = SyntaxFactory.Block();
 
         var statementSyntax
             = statement switch
@@ -99,14 +101,10 @@ internal static class LockFixedUnsafeStatementVisitor
     private static Doc BuildBracedBody(
         StatementSyntax body)
     {
-        if (body is not BlockSyntax block)
-        {
-            throw new NotImplementedException(
-                $"bare-body lock/fixed (e.g. `lock (x) DoIt();`) requires a syntax rewrite to add braces per spec § 4.5; the rewriter is Plan 3 rewriter scope");
-        }
-
-        return BlockVisitor.Build(
-            block);
+        // Normally braced upstream; a bare body survives only when it straddles a
+        // conditional directive, which EmbeddedStatementDoc renders bare.
+        return EmbeddedStatementDoc.Build(
+            body);
     }
 
     private static DocConcat BuildUnsafe(
@@ -119,7 +117,8 @@ internal static class LockFixedUnsafeStatementVisitor
                     "unsafe"),
                 BlockVisitor.Build(
                     @unsafe
-                        .Block)]);
+                        .Block)
+            ]);
 
     /// <summary>
     /// True for the three statement kinds this visitor handles. Used by

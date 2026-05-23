@@ -36,7 +36,8 @@ internal static class UsingStatementVisitor
                         @using)),
                 BuildBracedBody(
                     @using
-                        .Statement)]);
+                        .Statement)
+            ]);
 
     private static string BuildHeader(
         UsingStatementSyntax @using)
@@ -46,7 +47,8 @@ internal static class UsingStatementVisitor
         // for/foreach headers. This keeps spacing inside `(var x = expr)` canonical
         // and naturally handles both Declaration and Expression forms without us
         // branching on which one is set.
-        var blockSyntax = SyntaxFactory.Block();
+        var blockSyntax
+            = SyntaxFactory.Block();
 
         var fullText
             = @using
@@ -78,16 +80,13 @@ internal static class UsingStatementVisitor
                     new DocLine(
                         LineMode.Hard),
                     Build(
-                        chainedUsing)]);
+                        chainedUsing)
+                ]);
         }
 
-        if (body is not BlockSyntax block)
-        {
-            throw new NotImplementedException(
-                $"bare-body using (e.g. `using (x) DoIt();`) requires a syntax rewrite to add braces per spec § 4.5; the rewriter is BareEmbeddedStatementBraceRewriter scope");
-        }
-
-        return BlockVisitor.Build(
-            block);
+        // Normally braced upstream; a bare body survives only when it straddles a
+        // conditional directive, which EmbeddedStatementDoc renders bare.
+        return EmbeddedStatementDoc.Build(
+            body);
     }
 }

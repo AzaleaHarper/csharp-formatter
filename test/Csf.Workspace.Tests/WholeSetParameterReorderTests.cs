@@ -17,8 +17,9 @@ public sealed class WholeSetParameterReorderTests
     {
         get
         {
-            var trustedPlatformAssemblies = (string)AppContext.GetData(
-                "TRUSTED_PLATFORM_ASSEMBLIES")!;
+            var trustedPlatformAssemblies
+                = (string)AppContext.GetData(
+                    "TRUSTED_PLATFORM_ASSEMBLIES")!;
 
             return trustedPlatformAssemblies
                 .Split(
@@ -33,9 +34,11 @@ public sealed class WholeSetParameterReorderTests
     {
         // The whole-set gate sees the method-group use in the other file and skips F,
         // so even the plain call site is left untouched — correctness over coverage.
-        const string declaring = """public class C { public void F(int z, int a) { } }""";
+        const string declaring
+            = """public class C { public void F(int z, int a) { } }""";
 
-        const string usingFile = """
+        const string usingFile
+            = """
             using System;
             class D
             {
@@ -68,18 +71,20 @@ public sealed class WholeSetParameterReorderTests
         string first,
         string second)
     {
-        var input = new[]
-        {
-            new WholeSetParameterReorder.FileText(
-                "first.cs",
-                first),
-            new WholeSetParameterReorder.FileText(
-                "second.cs",
-                second),
-        };
+        var input
+            = new[]
+            {
+                new WholeSetParameterReorder.FileText(
+                    "first.cs",
+                    first),
+                new WholeSetParameterReorder.FileText(
+                    "second.cs",
+                    second),
+            };
 
-        IReadOnlyList<WholeSetParameterReorder.FileText> output = WholeSetParameterReorder.Run(
-            input);
+        IReadOnlyList<WholeSetParameterReorder.FileText> output
+            = WholeSetParameterReorder.Run(
+                input);
 
         return (
             output[0]
@@ -91,13 +96,14 @@ public sealed class WholeSetParameterReorderTests
     private static void AssertCompiles(
         params string[] sources)
     {
-        var cSharpCompilation = CSharpCompilation.Create(
-            "WholeSetParameterReorderTests",
-            sources
-                .Select(source => CSharpSyntaxTree.ParseText(source)),
-            PlatformReferences,
-            new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary));
+        var cSharpCompilation
+            = CSharpCompilation.Create(
+                "WholeSetParameterReorderTests",
+                sources
+                    .Select(source => CSharpSyntaxTree.ParseText(source)),
+                PlatformReferences,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         var errors
             = cSharpCompilation
@@ -115,8 +121,9 @@ public sealed class WholeSetParameterReorderTests
     {
         // The required group (z, a) and the optional group (q, p) are each sorted
         // alphabetically; the optional group stays after the required group.
-        var output = RunSingle(
-            """class C { void F(int z, int a, int q = 9, int p = 8) { } }""");
+        var output
+            = RunSingle(
+                """class C { void F(int z, int a, int q = 9, int p = 8) { } }""");
 
         Assert.Matches(
             @"F\(int a,\s*int z,\s*int p = 8,\s*int q = 9\)",
@@ -127,12 +134,13 @@ public sealed class WholeSetParameterReorderTests
     private static string RunSingle(
         string source)
     {
-        var input = new[]
-        {
-            new WholeSetParameterReorder.FileText(
-                "a.cs",
-                source)
-        };
+        var input
+            = new[]
+            {
+                new WholeSetParameterReorder.FileText(
+                    "a.cs",
+                    source)
+            };
 
         return WholeSetParameterReorder.Run(
             input)[0]
@@ -147,7 +155,8 @@ public sealed class WholeSetParameterReorderTests
         // this call site must stay consistent — both reordered or neither —
         // otherwise the declaration moves, the call does not, and the result will
         // not compile.
-        const string source = """
+        const string source
+            = """
             using System;
             class C
             {
@@ -156,8 +165,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         var declarationReordered
             = output
@@ -177,11 +187,106 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void Generic_Base_And_Concrete_Substituted_Override_Stay_Consistent()
+    {
+        // Serilog JsonValueFormatter: the override substitutes the base's type
+        // parameters with concrete types (Visitor<TextWriter, bool>). Its parameters
+        // must reorder together with the abstract base, or the override's signature
+        // desyncs from the reordered base (CS0115 / CS0534).
+        const string baseSource
+            = """
+            public abstract class Visitor<TState, TResult>
+            {
+                protected abstract TResult VisitValue(TState state, string data);
+            }
+            """;
+
+        const string derivedSource
+            = """
+            using System.IO;
+            public class Formatter : Visitor<TextWriter, bool>
+            {
+                protected override bool VisitValue(TextWriter state, string data) => true;
+            }
+            """;
+
+        (
+            string rewrittenBase,
+            string rewrittenDerived)
+            = RunTwo(
+                baseSource,
+                derivedSource);
+
+        AssertCompiles(
+            rewrittenBase,
+            rewrittenDerived);
+    }
+
+    [Fact]
+    public void Generic_Base_With_Two_Overrides_One_Substituted_Stay_Consistent()
+    {
+        // Exact Serilog shape: one abstract base, an override that fully substitutes
+        // the type parameters (JsonValueFormatter : Visitor<TextWriter, bool>) and a
+        // second override that keeps one type parameter open (Rewriter<TState>). All
+        // three must reorder together (CS0115 / CS0534 otherwise).
+        const string baseSource
+            = """
+            public class DictionaryValue { }
+            public class LogEventPropertyValue { }
+            public abstract class Visitor<TState, TResult>
+            {
+                protected abstract TResult VisitDictionaryValue(TState state, DictionaryValue dictionary);
+            }
+            """;
+
+        const string concreteOverride
+            = """
+            using System.IO;
+            public class JsonFormatter : Visitor<TextWriter, bool>
+            {
+                protected override bool VisitDictionaryValue(TextWriter state, DictionaryValue dictionary) => true;
+            }
+            """;
+
+        const string openOverride
+            = """
+            public abstract class Rewriter<TState> : Visitor<TState, LogEventPropertyValue>
+            {
+                protected override LogEventPropertyValue VisitDictionaryValue(TState state, DictionaryValue dictionary) => null;
+            }
+            """;
+
+        var output
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "base.cs",
+                        baseSource),
+                    new WholeSetParameterReorder.FileText(
+                        "concrete.cs",
+                        concreteOverride),
+                    new WholeSetParameterReorder.FileText(
+                        "open.cs",
+                        openOverride),
+                ]);
+
+        AssertCompiles(
+            output[0]
+                .Source,
+            output[1]
+                .Source,
+            output[2]
+                .Source);
+    }
+
+    [Fact]
     public void Interface_Member_And_Implementer_Stay_Consistent()
     {
-        const string interfaceSource = """public interface IFoo { void Bar(int z, int a); }""";
+        const string interfaceSource
+            = """public interface IFoo { void Bar(int z, int a); }""";
 
-        const string implementerSource = """public class C : IFoo { public void Bar(int z, int a) { } }""";
+        const string implementerSource
+            = """public class C : IFoo { public void Bar(int z, int a) { } }""";
 
         (
             string rewrittenInterface,
@@ -206,8 +311,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Keeps_This_Extension_Parameter_First()
     {
-        var output = RunSingle(
-            """static class C { public static void F(this int self, int z, int a) { } }""");
+        var output
+            = RunSingle(
+                """static class C { public static void F(this int self, int z, int a) { } }""");
 
         Assert.Matches(
             @"F\(this int self,\s*int a,\s*int z\)",
@@ -218,7 +324,8 @@ public sealed class WholeSetParameterReorderTests
     public void Leaves_A_Named_Argument_Call_Site_Untouched()
     {
         // Named binding is order-independent — the call needs no positional change.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(int z, int a) { }
@@ -226,8 +333,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "void F(int a, int z)",
@@ -246,7 +354,8 @@ public sealed class WholeSetParameterReorderTests
     {
         // The lone call `F(5)` binds `a`; after the reorder `a`'s new index is still 0,
         // so the argument may stay positional unchanged.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(int a, int z = 7) { }
@@ -254,8 +363,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "void F(int a, int z = 7)",
@@ -272,8 +382,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Leaves_Params_In_Place()
     {
-        var output = RunSingle(
-            """class C { void F(int z, int a, params int[] xs) { } }""");
+        var output
+            = RunSingle(
+                """class C { void F(int z, int a, params int[] xs) { } }""");
 
         Assert.Matches(
             @"F\(int a,\s*int z,\s*params int\[\] xs\)",
@@ -283,8 +394,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Leaves_Record_Primary_Constructor_Alone()
     {
-        var output = RunSingle(
-            "record R(int z, int a);");
+        var output
+            = RunSingle(
+                "record R(int z, int a);");
 
         Assert.Contains(
             "record R(int z, int a)",
@@ -294,13 +406,15 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Pins_CancellationToken_After_The_Optional_Group()
     {
-        const string source = """
+        const string source
+            = """
             using System.Threading;
             class C { void F(int z, int a, CancellationToken ct, int q = 9, int p = 8) { } }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Matches(
             @"F\(int a,\s*int z,\s*int p = 8,\s*int q = 9,\s*CancellationToken ct\)",
@@ -310,13 +424,15 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Pins_CancellationToken_Last_In_The_Required_Block()
     {
-        const string source = """
+        const string source
+            = """
             using System.Threading;
             class C { void F(CancellationToken ct, int b, int a) { } }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Matches(
             @"F\(int a,\s*int b,\s*CancellationToken ct\)",
@@ -331,9 +447,11 @@ public sealed class WholeSetParameterReorderTests
         // must reorder atomically — all members or none — otherwise the family
         // goes inconsistent and a second pass oscillates the parameter order
         // forever (format(format(x)) != format(x)).
-        const string interfaceSource = "public interface IFoo { void Bar(int zebra, int apple); }";
+        const string interfaceSource
+            = "public interface IFoo { void Bar(int zebra, int apple); }";
 
-        const string implementerSource = """
+        const string implementerSource
+            = """
             public class C : IFoo
             {
                 public void Bar(int zebra, int apple)
@@ -344,25 +462,29 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var passOne = WholeSetParameterReorder.Run(
-            [
-                new WholeSetParameterReorder.FileText(
-                    "i.cs",
-                    interfaceSource),
-                new WholeSetParameterReorder.FileText(
-                    "c.cs",
-                    implementerSource)]);
+        var passOne
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "i.cs",
+                        interfaceSource),
+                    new WholeSetParameterReorder.FileText(
+                        "c.cs",
+                        implementerSource)
+                ]);
 
-        var passTwo = WholeSetParameterReorder.Run(
-            [
-                new WholeSetParameterReorder.FileText(
-                    "i.cs",
-                    passOne[0]
-                        .Source),
-                new WholeSetParameterReorder.FileText(
-                    "c.cs",
-                    passOne[1]
-                        .Source)]);
+        var passTwo
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "i.cs",
+                        passOne[0]
+                            .Source),
+                    new WholeSetParameterReorder.FileText(
+                        "c.cs",
+                        passOne[1]
+                            .Source)
+                ]);
 
         Assert.Equal(
             passOne[0]
@@ -381,8 +503,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Reorders_A_Standalone_Methods_Required_Parameters()
     {
-        var output = RunSingle(
-            "class C { void F(int z, int a, int m) { } }");
+        var output
+            = RunSingle(
+                "class C { void F(int z, int a, int m) { } }");
 
         Assert.Matches(
             @"F\(int a,\s*int m,\s*int z\)",
@@ -392,8 +515,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Reorders_Constructor_Parameters()
     {
-        var output = RunSingle(
-            "class C { public C(int z, int a) { } }");
+        var output
+            = RunSingle(
+                "class C { public C(int z, int a) { } }");
 
         Assert.Matches(
             @"C\(int a,\s*int z\)",
@@ -403,7 +527,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Reorders_Local_Function_Parameters()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void M()
@@ -414,8 +539,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "void Inner(int a, int z)",
@@ -430,13 +556,15 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_A_Base_Constructor_Initializer()
     {
-        const string source = """
+        const string source
+            = """
             class B { public B(int z, int a) { } }
             class D : B { public D() : base(1, 2) { } }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "public B(int a, int z)",
@@ -453,9 +581,11 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_A_Call_Site_In_Another_File_Of_The_Set()
     {
-        const string declaring = """public class C { public void F(int z, int a) { } }""";
+        const string declaring
+            = """public class C { public void F(int z, int a) { } }""";
 
-        const string calling = "class D { void M(C c) { c.F(1, 2); } }";
+        const string calling
+            = "class D { void M(C c) { c.F(1, 2); } }";
 
         (
             string rewrittenDeclaring,
@@ -483,7 +613,8 @@ public sealed class WholeSetParameterReorderTests
         // The optional group (q, p) is alphabetised to (p, q). The call supplies `q`
         // but omits `p`, so a positional re-emit of `q`'s argument would bind to `p`
         // — the argument is converted to named form so it still binds `q`.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(int a, int q = 9, int p = 8) { }
@@ -491,8 +622,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "void F(int a, int p = 8, int q = 9)",
@@ -511,7 +643,8 @@ public sealed class WholeSetParameterReorderTests
     {
         // A mixed call is always safely rewritable: the positional `1` is converted
         // to its named form so it still binds to `z` after the reorder.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(int z, int a) { }
@@ -519,8 +652,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "void F(int a, int z)",
@@ -543,7 +677,8 @@ public sealed class WholeSetParameterReorderTests
     {
         // Public members are in scope: a public constructor is reordered and its
         // chained `: this(...)` initializer is rewritten to bind identically.
-        const string source = """
+        const string source
+            = """
             public class C
             {
                 public C(int value, int count) { }
@@ -551,8 +686,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "public C(int count, int value)",
@@ -569,13 +705,15 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_A_Reduced_Extension_Method_Call_Site()
     {
-        const string source = """
+        const string source
+            = """
             static class Ext { public static int F(this string self, int z, int a) => z + a; }
             class C { int M() => "x".F(1, 2); }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "F(this string self, int a, int z)",
@@ -596,15 +734,17 @@ public sealed class WholeSetParameterReorderTests
         // The optional constructor group (q, p) alphabetises to (p, q). The lone
         // attribute argument `5` binds `q`; a positional re-emit would rebind it to
         // `p`, so the argument must become named.
-        const string source = """
+        const string source
+            = """
             using System;
             sealed class MarkAttribute : Attribute { public MarkAttribute(int q = 9, int p = 8) { } }
             [Mark(5)]
             class C { }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "public MarkAttribute(int p = 8, int q = 9)",
@@ -624,7 +764,8 @@ public sealed class WholeSetParameterReorderTests
         // The optional group (q, p) is alphabetised to (p, q). The lone call `G(5)`
         // binds `q`; after the reorder `q`'s new index is 1, so a positional re-emit
         // would silently rebind `5` to `p`. The argument must become named.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void G(int q = 9, int p = 8) { }
@@ -632,8 +773,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "void G(int p = 8, int q = 9)",
@@ -650,7 +792,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_A_Target_Typed_New_Call_Site()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public C(int z, int a) { }
@@ -658,8 +801,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "public C(int a, int z)",
@@ -676,7 +820,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_A_This_Constructor_Initializer()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public C(int z, int a) { }
@@ -684,8 +829,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "public C(int a, int z)",
@@ -704,7 +850,8 @@ public sealed class WholeSetParameterReorderTests
     {
         // The override branch of the same family-root walk: an abstract indexer and its
         // override must reorder together or CS0115/CS0534 follows.
-        const string source = """
+        const string source
+            = """
             abstract class Base
             {
                 public abstract string this[int row, string col] { get; }
@@ -715,8 +862,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "this[string col, int row]",
@@ -733,15 +881,17 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_An_Attribute_Argument_List()
     {
-        const string source = """
+        const string source
+            = """
             using System;
             sealed class MarkAttribute : Attribute { public MarkAttribute(int z, int a) { } }
             [Mark(1, 2)]
             class C { }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "public MarkAttribute(int a, int z)",
@@ -758,7 +908,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_An_Indexer_And_Its_Element_Access()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public int this[int z, int a] => z + a;
@@ -766,8 +917,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "this[int a, int z]",
@@ -789,7 +941,8 @@ public sealed class WholeSetParameterReorderTests
         // implementing indexer to the interface's family key so both reorder together.
         // The implementation's parameter names differ from the interface's, so an
         // independent alphabetical sort would diverge — proving the family root is used.
-        const string source = """
+        const string source
+            = """
             interface IFoo
             {
                 string this[int row, string col] { get; }
@@ -800,8 +953,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "this[string col, int row]",
@@ -819,7 +973,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_An_Invocation_Call_Site()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(int z, int a) { }
@@ -827,8 +982,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "void F(int a, int z)",
@@ -842,7 +998,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_An_Object_Creation_Call_Site()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public C(int z, int a) { }
@@ -850,8 +1007,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "public C(int a, int z)",
@@ -869,38 +1027,49 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Run_Over_A_Workspace_Reorders_A_Declaration_And_Its_Cross_File_Caller()
     {
-        const string declarationPath = "/repo/Lib.cs";
+        const string declarationPath
+            = "/repo/Lib.cs";
 
-        const string callerPath = "/repo/App.cs";
+        const string callerPath
+            = "/repo/App.cs";
 
-        var declarationTree = CSharpSyntaxTree.ParseText(
-            "public class Lib { public static void M(int b, int a) { } }",
-            path: declarationPath);
+        var declarationTree
+            = CSharpSyntaxTree.ParseText(
+                "public class Lib { public static void M(int b, int a) { } }",
+                path: declarationPath);
 
-        var callerTree = CSharpSyntaxTree.ParseText(
-            "class App { void Use() { Lib.M(1, 2); } }",
-            path: callerPath);
+        var callerTree
+            = CSharpSyntaxTree.ParseText(
+                "class App { void Use() { Lib.M(1, 2); } }",
+                path: callerPath);
 
-        var projectCompilation = ProjectCompilationFactory.Of(
-            FileSetCompilation.Create(
+        var projectCompilation
+            = ProjectCompilationFactory.Of(
+                FileSetCompilation.Create(
+                    [
+                        declarationTree,
+                        callerTree
+                    ]),
+                "/repo/Lib.csproj",
+                new TargetFramework(
+                    "net9.0"));
+
+        var workspaceModel
+            = new WorkspaceModel(
                 [
-                    declarationTree,
-                    callerTree]),
-            "/repo/Lib.csproj",
-            new TargetFramework(
-                "net9.0"));
+                    projectCompilation
+                ],
+                FormattingScope: [
+                    callerPath
+                ],
+                Universe: [
+                    callerPath,
+                    declarationPath
+                ]);
 
-        var workspaceModel = new WorkspaceModel(
-            [
-                projectCompilation],
-            FormattingScope: [
-                callerPath],
-            Universe: [
-                callerPath,
-                declarationPath]);
-
-        var rewrites = WholeSetParameterReorder.Run(
-            workspaceModel);
+        var rewrites
+            = WholeSetParameterReorder.Run(
+                workspaceModel);
 
         Assert.Contains(
             "M(int a, int b)",
@@ -914,7 +1083,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Skips_A_Method_Named_By_Nameof()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(int z, int a) { }
@@ -922,8 +1092,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "void F(int z, int a)",
@@ -937,15 +1108,17 @@ public sealed class WholeSetParameterReorderTests
         // reference, so it arrives unresolved. csf cannot see whether M overrides
         // an external member — reordering it could desync an invisible family —
         // so it must leave M untouched.
-        const string source = """
+        const string source
+            = """
             class C : Some.External.Unreferenced.Base
             {
                 public override void M(int zebra, int apple) { }
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "M(int zebra, int apple)",
@@ -958,15 +1131,17 @@ public sealed class WholeSetParameterReorderTests
         // The interface is from an unreferenced assembly, so it arrives
         // unresolved. M might implement an external interface member; csf cannot
         // see that family and must not reorder M.
-        const string source = """
+        const string source
+            = """
             class C : Some.External.IUnresolved
             {
                 public void M(int zebra, int apple) { }
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "M(int zebra, int apple)",
@@ -977,10 +1152,12 @@ public sealed class WholeSetParameterReorderTests
     public void Skips_A_Method_Overriding_An_External_Base()
     {
         // object.Equals lives in metadata — its family root is not in source.
-        const string source = """class C { public override bool Equals(object x, object y) => false; }""";
+        const string source
+            = """class C { public override bool Equals(object x, object y) => false; }""";
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "Equals(object x, object y)",
@@ -993,7 +1170,8 @@ public sealed class WholeSetParameterReorderTests
     {
         // F is converted to an Action — a method group. Reordering its declaration
         // would not be matched by the conversion, so F is left entirely untouched.
-        const string source = """
+        const string source
+            = """
             using System;
             class C
             {
@@ -1002,8 +1180,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "void F(int z, int a)",
@@ -1013,7 +1192,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Skips_An_MSTest_DataRow_Method()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 [Microsoft.VisualStudio.TestTools.UnitTesting.DataRow("x", "y")]
@@ -1021,8 +1201,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "T(string b, string a)",
@@ -1032,7 +1213,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Skips_An_NUnit_TestCase_Method()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 [NUnit.Framework.TestCase("x", "y")]
@@ -1040,8 +1222,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "T(string b, string a)",
@@ -1052,15 +1235,17 @@ public sealed class WholeSetParameterReorderTests
     public void Skips_An_Operator_Method()
     {
         // An operator's parameter order is a positional contract.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public static C operator +(C zeta, C alpha) => zeta;
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "operator +(C zeta, C alpha)",
@@ -1073,7 +1258,8 @@ public sealed class WholeSetParameterReorderTests
         // [InlineData] binds its literals to parameters BY POSITION; reordering the
         // declaration would feed each literal to the wrong parameter. The method is a
         // positional contract and must keep its original parameter order.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 [Xunit.Theory]
@@ -1082,8 +1268,9 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "T(string b, string a)",
@@ -1093,10 +1280,12 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Skips_Deconstruct()
     {
-        const string source = """class C { public void Deconstruct(out int z, out int a) { z = 0; a = 0; } }""";
+        const string source
+            = """class C { public void Deconstruct(out int z, out int a) { z = 0; a = 0; } }""";
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.Contains(
             "Deconstruct(out int z, out int a)",
@@ -1108,7 +1297,8 @@ public sealed class WholeSetParameterReorderTests
     {
         // A small multi-file program exercising several call-site forms together: the
         // result must compile with no errors after the whole-set reorder.
-        const string fileA = """
+        const string fileA
+            = """
             public class Calc
             {
                 public Calc(int zeta, int alpha) { }
@@ -1116,7 +1306,8 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        const string fileB = """
+        const string fileB
+            = """
             class Program
             {
                 static int Main()
@@ -1143,9 +1334,11 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Virtual_And_Override_Get_The_Same_Permutation_Across_Files()
     {
-        const string baseSource = """public class B { public virtual void F(int z, int a) { } }""";
+        const string baseSource
+            = """public class B { public virtual void F(int z, int a) { } }""";
 
-        const string derivedSource = """public class D : B { public override void F(int beta, int alpha) { } }""";
+        const string derivedSource
+            = """public class D : B { public override void F(int beta, int alpha) { } }""";
 
         (
             string rewrittenBase,
