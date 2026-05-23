@@ -1,0 +1,49 @@
+﻿using System;
+
+namespace Csf.Workspace.Loading;
+
+/// <summary>
+/// A C# language feature whose emission csf gates on a project's effective language
+/// version — emitting it under an older version is a compile error (spec § 4.12).
+/// </summary>
+public enum LanguageFeature
+{
+    /// <summary>File-scoped namespaces (<c>namespace X;</c>) — C# 10, else CS8370.</summary>
+    FileScopedNamespaces,
+    /// <summary>Newlines inside non-verbatim interpolation holes — C# 11, else CS8967.</summary>
+    NewlinesInInterpolations,
+    /// <summary>The negated constant pattern (<c>is not null</c>) — C# 9, else CS8370.</summary>
+    NotPattern,
+    /// <summary>Raw string literals (<c>"""…"""</c>) — C# 11, else CS8936 / CS8967.</summary>
+    RawStringLiterals,
+}
+
+/// <summary>
+/// A project's effective C# language version, expressed as a value object that answers
+/// whether a given <see cref="LanguageFeature"/> may be emitted. Centralizing the
+/// feature → minimum-version mapping here means a new gate is one
+/// <see cref="LanguageFeature"/> member plus one arm in <see cref="MinimumMajorFor"/> —
+/// not a parallel boolean threaded through <c>ProjectFile</c>, <c>WorkspaceModel</c>,
+/// <c>SemanticModelProvider</c>, and the CLI.
+/// </summary>
+public readonly record struct CSharpVersion(
+    int Major)
+{
+    public bool Allows(
+        LanguageFeature feature)
+        => Major >= MinimumMajorFor(feature);
+
+    // A LanguageFeature with no mapping throws rather than silently gating to major 0.
+    // The Every_Feature_Has_A_Minimum_Version test exercises every enum member, so a new
+    // feature added without an arm here fails in CI rather than at format time.
+    private static int MinimumMajorFor(
+        LanguageFeature feature)
+        => feature switch
+        {
+            LanguageFeature.FileScopedNamespaces => 10,
+            LanguageFeature.NewlinesInInterpolations => 11,
+            LanguageFeature.NotPattern => 9,
+            LanguageFeature.RawStringLiterals => 11,
+            _ => throw new ArgumentOutOfRangeException(nameof(feature), feature, "No minimum C# version is mapped for this language feature."),
+        };
+}

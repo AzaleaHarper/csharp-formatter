@@ -32,45 +32,16 @@ public sealed record WorkspaceModel(
 
     /// <summary>
     /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
-    /// allows file-scoped namespaces (effective C# language version ≥ 10). A file
-    /// shared by a C# 10+ project and a C# 7.3 project (a multi-targeting library
-    /// that also targets <c>netstandard2.0</c>/<c>net4xx</c>) must keep block
-    /// namespaces, so the formatter only upgrades when ALL owners agree. Returns
-    /// <c>true</c> when the file is not in the workspace (no constraint to honour).
+    /// permits <paramref name="feature"/> — i.e. its effective C# version is high enough.
+    /// A file shared by a newer-C# project and an older one (a multi-targeting library
+    /// that also targets <c>netstandard2.0</c>/<c>net4xx</c>) must keep the conservative
+    /// form, so the formatter upgrades only when ALL owners agree. Returns <c>true</c>
+    /// when the file is not in the workspace (no constraint to honour).
     /// </summary>
-    public bool AllowsFileScopedNamespaces(
+    public bool Allows(
+        LanguageFeature feature,
         string filePath)
-        => EveryOwnerAllows(filePath, project => project.AllowsFileScopedNamespaces);
-
-    /// <summary>
-    /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
-    /// allows newlines inside non-verbatim interpolation holes (effective C# language
-    /// version ≥ 11). Same minimum-wins rule and not-in-workspace default as
-    /// <see cref="AllowsFileScopedNamespaces"/>.
-    /// </summary>
-    public bool AllowsNewlinesInInterpolations(
-        string filePath)
-        => EveryOwnerAllows(filePath, project => project.AllowsNewlinesInInterpolations);
-
-    /// <summary>
-    /// Whether EVERY project that declares <paramref name="filePath"/> allows the negated
-    /// constant pattern <c>is not null</c> (effective C# language version ≥ 9). Same
-    /// minimum-wins rule and not-in-workspace default as
-    /// <see cref="AllowsFileScopedNamespaces"/>.
-    /// </summary>
-    public bool AllowsNotPattern(
-        string filePath)
-        => EveryOwnerAllows(filePath, project => project.AllowsNotPattern);
-
-    /// <summary>
-    /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
-    /// allows raw string literals (effective C# language version ≥ 11). Same
-    /// minimum-wins rule and not-in-workspace default as
-    /// <see cref="AllowsFileScopedNamespaces"/>.
-    /// </summary>
-    public bool AllowsRawStringLiterals(
-        string filePath)
-        => EveryOwnerAllows(filePath, project => project.AllowsRawStringLiterals);
+        => EveryOwnerAllows(filePath, project => project.EffectiveCSharpVersion.Allows(feature));
 
     /// <summary>
     /// Every <see cref="ProjectCompilation"/> whose compilation has a syntax tree for

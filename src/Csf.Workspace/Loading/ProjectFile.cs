@@ -38,40 +38,6 @@ public sealed partial record ProjectFile(
         = new(
             StringComparer.Ordinal);
 
-    /// <summary>
-    /// Whether this project's effective C# language version is C# 10 or later —
-    /// the version that introduced file-scoped namespaces (<c>namespace X;</c>).
-    /// Upgrading block namespaces when this is false fails with CS8370 under the
-    /// project's real language version.
-    /// </summary>
-    public bool AllowsFileScopedNamespaces
-        => EffectiveCSharpMajor >= 10;
-
-    /// <summary>
-    /// Whether this project's effective C# language version is C# 11 or later —
-    /// the version that introduced newlines inside non-verbatim interpolation holes.
-    /// Emitting a multi-line hole when this is false fails with CS8967.
-    /// </summary>
-    public bool AllowsNewlinesInInterpolations
-        => EffectiveCSharpMajor >= 11;
-
-    /// <summary>
-    /// Whether this project's effective C# language version is C# 9 or later —
-    /// the version that introduced the negated constant pattern (<c>is not null</c>).
-    /// Emitting <c>x is not null</c> when this is false fails with CS8370.
-    /// </summary>
-    public bool AllowsNotPattern
-        => EffectiveCSharpMajor >= 9;
-
-    /// <summary>
-    /// Whether this project's effective C# language version is C# 11 or later —
-    /// the version that introduced raw string literals (<c>"""…"""</c>).
-    /// Converting a long/escaped string to a raw literal when this is false
-    /// fails with CS8936 (CS8967 for the interpolated form).
-    /// </summary>
-    public bool AllowsRawStringLiterals
-        => EffectiveCSharpMajor >= 11;
-
     // The project's effective C# major version: the explicit <LangVersion> when
     // present, else the SDK default of the LOWEST target framework (a
     // multi-targeting project compiles every file under EVERY target, so the
@@ -86,6 +52,17 @@ public sealed partial record ProjectFile(
                 : TargetFrameworks
                     .Min(
                         TargetFrameworkDefaultCSharpMajor);
+
+    /// <summary>
+    /// This project's effective C# language version as a value object. Query it with
+    /// <see cref="CSharpVersion.Allows"/> to gate a version-sensitive rewrite; the
+    /// per-feature minimum versions live on <see cref="CSharpVersion"/>. Emitting a
+    /// feature the version disallows fails to compile under the project's real version
+    /// (e.g. file-scoped namespaces need C# 10, else CS8370).
+    /// </summary>
+    public CSharpVersion EffectiveCSharpVersion
+        => new(
+            EffectiveCSharpMajor);
 
     /// <summary>
     /// The preprocessor constants in effect for <paramref name="targetFramework"/>:
