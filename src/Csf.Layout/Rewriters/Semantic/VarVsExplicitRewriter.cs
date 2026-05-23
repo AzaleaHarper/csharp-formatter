@@ -144,8 +144,13 @@ public sealed class VarVsExplicitRewriter
             return false;
         }
 
+        // IncludeNullability: a declared type whose nullable annotation differs
+        // from the initializer's (e.g. `IEnumerator<T>?[] xs = …` over a
+        // non-nullable initializer) must stay explicit — `var` infers the
+        // initializer's annotation and would drop the author's intent, so a later
+        // `xs[i] = null` no longer compiles (CS8625/CS8604).
         return SymbolEqualityComparer
-            .Default
+            .IncludeNullability
             .Equals(
                 declaredType,
                 initializerType);
