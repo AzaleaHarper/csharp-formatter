@@ -23,10 +23,6 @@ internal static class OperatorVisitor
     public static Doc Build(
         BaseMethodDeclarationSyntax @operator)
     {
-        MethodBodyDoc.RejectExpressionBody(
-            @operator,
-            "operators");
-
         return new DocConcat(
             [
                 CommentVisitor.BuildLeading(
