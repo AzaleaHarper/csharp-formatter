@@ -1,4 +1,4 @@
-﻿// =============================================================================
+// =============================================================================
 // COMPREHENSIVE CARDINALITY KITCHEN SINK
 // -----------------------------------------------------------------------------
 // Exercises every C# construct the formatter touches, at cardinality 0 / 1 / 2+.
@@ -9,7 +9,6 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,6 +16,9 @@ using static System.Math;
 using Text = System.Text;
 
 namespace Csf.Sample.Cardinality;
+
+// namespace-body using directive (own-line position)
+using System.Globalization;
 
 // =========================================================================
 // === DECLARATIONS: enum / delegate / interface / struct / record ===

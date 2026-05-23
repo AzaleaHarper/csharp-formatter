@@ -93,6 +93,32 @@ public sealed class VarVsExplicitRewriterTests
     }
 
     [Fact]
+    public void Does_Not_Convert_When_Nullable_Annotation_Differs_From_Initializer()
+    {
+        // The declared element type is nullable (`string?[]`) but the initializer's
+        // type is non-nullable (`string[]`). `var` would infer the non-nullable
+        // initializer type, dropping the author's deliberate nullable intent — a
+        // later `result[i] = null` would then fail (CS8625). Keep it explicit.
+        const string source
+            = """
+            #nullable enable
+            class C
+            {
+                string?[] F(string[] items)
+                {
+                    string?[] result = items;
+                    return result;
+                }
+            }
+            """;
+
+        Assert.Contains(
+            "string?[] result =",
+            Rewrite(
+                source));
+    }
+
+    [Fact]
     public void Keeps_Explicit_Type_When_Widening_To_Interface()
     {
         // List<int> assigned to IEnumerable<int> — the widening is intentional.

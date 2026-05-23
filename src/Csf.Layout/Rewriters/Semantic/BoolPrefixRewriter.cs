@@ -339,6 +339,41 @@ public sealed class BoolPrefixRewriter
         }
     }
 
+    // The new name for a simple-name reference — identifier or generic name — to a
+    // renamed member, or null. OriginalDefinition matches a constructed generic method
+    // to its declaration; the CandidateSymbols fallback catches a reference whose
+    // overload resolution failed because its surrounding context did not fully bind
+    // (same gap as AsyncSuffixRewriter). Both are no-ops for an ordinary fully-resolved
+    // reference — a field or property is its own original definition with no candidates.
+    private string? RenameFor(
+        SimpleNameSyntax node)
+    {
+        var symbolInfo
+            = _model
+                .GetSymbolInfo(
+                    node);
+
+        IEnumerable<ISymbol> referencedSymbols
+            = symbolInfo
+                .Symbol is { } resolved
+                ? new[]
+                {
+                    resolved
+                }
+                : symbolInfo
+                    .CandidateSymbols;
+
+        foreach (var symbol in referencedSymbols)
+        {
+            if (_renames.TryGetValue(symbol.OriginalDefinition, out string? newName))
+            {
+                return newName;
+            }
+        }
+
+        return null;
+    }
+
     private static SyntaxToken RenamedToken(
         string newName,
         SyntaxToken original)
@@ -373,6 +408,31 @@ public sealed class BoolPrefixRewriter
                 node);
     }
 
+    public override SyntaxNode? VisitGenericName(
+        GenericNameSyntax node)
+    {
+        var genericNameSyntax
+            = (GenericNameSyntax)base
+                .VisitGenericName(
+                    node)!;
+
+        // A renamed generic method called with explicit type arguments —
+        // `Ready<int>()` — is a generic name, not an identifier name. Renaming only the
+        // identifier token keeps the type-argument list intact.
+        if (RenameFor(
+                node) is { } newName)
+        {
+            return genericNameSyntax
+                .WithIdentifier(
+                    RenamedToken(
+                        newName,
+                        genericNameSyntax
+                            .Identifier));
+        }
+
+        return genericNameSyntax;
+    }
+
     public override SyntaxNode? VisitIdentifierName(
         IdentifierNameSyntax node)
     {
@@ -381,8 +441,8 @@ public sealed class BoolPrefixRewriter
                 .VisitIdentifierName(
                     node)!;
 
-        if (_model.GetSymbolInfo(node).Symbol is { } symbol
-            && _renames.TryGetValue(symbol, out string? newName))
+        if (RenameFor(
+                node) is { } newName)
         {
             return identifierNameSyntax
                 .WithIdentifier(

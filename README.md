@@ -2,7 +2,16 @@
 
 `csf` is a high-performance, zero-config formatter for C# (and Razor) source code. It applies a single, opinionated style to every file. There is no configuration. There are no flags that change formatting behavior.
 
-> **Status: Plan 1 (Foundation) — pre-alpha.** Currently formats only files containing usings + a file-scoped namespace + empty class declarations. The full v1 spec lands progressively across Plans 2-6. See `docs/formatting-spec.md` for the full spec and `docs/plans/` for the implementation roadmap.
+> **Status: C# formatting complete; corpus-hardening in progress.** `csf`
+> formats `.cs` / `.csx` files end-to-end — every rule in § 4 of the spec, the
+> semantic rewrites, whole-solution member/parameter reordering backed by a
+> project loader, and an incremental format cache. It builds as a NativeAOT
+> single binary. Razor (`.cshtml` / `.razor`) is **designed but not yet
+> implemented** (see the parked spec). Current work hardens the whole-set
+> reorder against real-world solutions. The numbered, citable spec is
+> `docs/formatting-spec.md`; the active plan
+> lives in `docs/plans/` and the completed roadmap in
+> `docs/plans/`.
 
 ## Quickstart
 
@@ -10,7 +19,7 @@
 # Build
 dotnet build
 
-# Format a file in place (Plan 1 only handles trivially small files)
+# Format a file in place
 dotnet run --project src/Csf.Cli -- path/to/file.cs
 
 # Check mode (CI-friendly): exits 1 if anything would change
@@ -72,7 +81,7 @@ run `csf --clear-cache .` or delete the `.csf-cache/` directory.
 
 ## Native binary
 
-After Plan 1, you can build a single-binary native version:
+Build a single-binary native version:
 
 ```bash
 dotnet publish src/Csf.Cli -c Release -r linux-x64 -p:PublishAot=true -o publish/linux-x64
@@ -109,7 +118,8 @@ test/
 ## Spec & plans
 
 - **Spec**: `docs/formatting-spec.md` — every formatting rule, numbered for citation.
-- **Plans**: `docs/plans/` — the path from "empty solution" to "v1 ship."
+- **Active plan**: `docs/plans/` — the in-flight work (the corpus reorder-hardening plan).
+- **Completed roadmap**: `docs/plans/` — the executed plans + their completion docs, from "empty solution" through the project loader.
 
 ## License
 
