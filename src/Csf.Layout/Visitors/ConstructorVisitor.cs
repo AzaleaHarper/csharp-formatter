@@ -21,10 +21,6 @@ internal static class ConstructorVisitor
     public static Doc Build(
         ConstructorDeclarationSyntax constructor)
     {
-        MethodBodyDoc.RejectExpressionBody(
-            constructor,
-            "constructors");
-
         return new DocConcat(
             [
                 CommentVisitor.BuildLeading(

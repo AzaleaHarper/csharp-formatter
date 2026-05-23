@@ -251,12 +251,19 @@ public sealed class FormatRunner
                 if (presuppliedSource is not null
                     && presuppliedSource != originalText)
                 {
+                    // Surface the downgrade: the file got the pre-pass's parameter
+                    // reorder but NOT the per-file reformat (the render failed its
+                    // round-trip check). Reporting it as a warning keeps a failed
+                    // render from looking like a clean reformat.
                     return await Finish(
                         checkOnly,
                         presuppliedSource,
                         originalText,
                         path,
-                        warnings,
+                        [
+                            ..warnings,
+                            $"round-trip check failed; wrote parameter-reorder output only, skipped reformat ({reason})"
+                        ],
                         cancellationToken);
                 }
 
