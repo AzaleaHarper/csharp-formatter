@@ -191,8 +191,13 @@ public sealed record WorkspaceModel(
             = OwningProjects(
                 filePath);
 
-        return owners.Count == 0
-            || owners
+        // Fail safe on an unowned file. Every gate routed here permits a NEWER-C#
+        // construct (file-scoped namespaces, raw strings, not-patterns, newlines in
+        // interpolations), so a file we cannot tie to a project must NOT receive the
+        // upgrade — emitting it could break the build under the project's real
+        // language version. Require at least one owner, and unanimity among them.
+        return owners.Count > 0
+            && owners
                 .All(
                     ownerAllows);
     }
