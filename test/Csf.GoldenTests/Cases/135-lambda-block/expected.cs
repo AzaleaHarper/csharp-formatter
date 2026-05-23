@@ -5,12 +5,12 @@
         list
             .ForEach(
                 x =>
-                {
-                    Log(
-                        x);
+                    {
+                        Log(
+                            x);
 
-                    Process(
-                        x);
-                });
+                        Process(
+                            x);
+                    });
     }
 }
