@@ -26,8 +26,9 @@ internal static class LambdaVisitor
     public static Doc Build(
         LambdaExpressionSyntax lambda)
     {
-        var headerText = HeaderText(
-            lambda);
+        var headerText
+            = HeaderText(
+                lambda);
 
         return BuildForBody(
             headerText,

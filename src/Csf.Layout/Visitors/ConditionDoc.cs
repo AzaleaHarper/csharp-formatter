@@ -45,7 +45,8 @@ internal static class ConditionDoc
                     BuildChoppedCondition(
                         condition),
                     new DocText(
-                        ")"),]);
+                        ")"),
+                ]);
         }
 
         if (condition is IsPatternExpressionSyntax)
@@ -63,7 +64,8 @@ internal static class ConditionDoc
                         ExpressionVisitor.Build(
                             condition)),
                     new DocText(
-                        ")"),]);
+                        ")"),
+                ]);
         }
 
         if (IsArrayTypeListPatternCondition(condition))
@@ -81,7 +83,8 @@ internal static class ConditionDoc
                         ExpressionVisitor.Build(
                             condition)),
                     new DocText(
-                        ")"),]);
+                        ")"),
+                ]);
         }
 
         if (condition is PrefixUnaryExpressionSyntax)
@@ -97,7 +100,8 @@ internal static class ConditionDoc
                     ExpressionVisitor.Build(
                         condition),
                     new DocText(
-                        ")"),]);
+                        ")"),
+                ]);
         }
 
         return new DocText(
@@ -120,17 +124,19 @@ internal static class ConditionDoc
         // operand starts a new hard line indented +1, with the operator at line start
         // (e.g. `&& b`, `|| c`). Spec § 4.3 chop_always — never flat, even for two
         // operands.
-        var operands = FlattenCompound(
-            condition);
+        var operands
+            = FlattenCompound(
+                condition);
 
-        var docList = new List<Doc>(
-            operands.Count * 3)
-        {
-            new DocText(
-                OperandText(
-                    operands[0]
-                        .Operand))
-        };
+        var docList
+            = new List<Doc>(
+                operands.Count * 3)
+            {
+                new DocText(
+                    OperandText(
+                        operands[0]
+                            .Operand))
+            };
 
         for (
             var index = 1;
@@ -140,15 +146,15 @@ internal static class ConditionDoc
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             docList
                 .Add(
                     new DocText(
-                    $"{operands[index]
-                        .Operator} {OperandText(
-                        operands[index]
-                            .Operand)}"));
+                        $"{operands[index]
+                            .Operator} {OperandText(
+                            operands[index]
+                                .Operand)}"));
         }
 
         return new DocIndent(
@@ -171,9 +177,11 @@ internal static class ConditionDoc
             = ((BinaryExpressionSyntax)condition)
                 .Kind();
 
-        var stack = new Stack<(string Operator, ExpressionSyntax Operand)>();
+        var stack
+            = new Stack<(string Operator, ExpressionSyntax Operand)>();
 
-        var expressionSyntax = condition;
+        var expressionSyntax
+            = condition;
 
         while (expressionSyntax is BinaryExpressionSyntax binary
             && binary.IsKind(syntaxKind))
@@ -181,24 +189,25 @@ internal static class ConditionDoc
             stack
                 .Push(
                     (
-                    binary
-                        .OperatorToken
-                        .ValueText,
-                    binary
-                        .Right));
+                        binary
+                            .OperatorToken
+                            .ValueText,
+                        binary
+                            .Right));
 
             expressionSyntax
                 = binary
                     .Left;
         }
 
-        var operands = new List<(string Operator, ExpressionSyntax Operand)>(
-            stack.Count + 1)
-        {
-            (
-                string.Empty,
-                expressionSyntax),
-        };
+        var operands
+            = new List<(string Operator, ExpressionSyntax Operand)>(
+                stack.Count + 1)
+            {
+                (
+                    string.Empty,
+                    expressionSyntax),
+            };
 
         operands
             .AddRange(

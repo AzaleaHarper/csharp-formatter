@@ -7,9 +7,11 @@ public class CommandLineTests
     [Fact]
     public void Cache_Flags_Default_Off()
     {
-        var commandLineOptions = CommandLineOptions.Parse(
-            [
-                "x.cs"]);
+        var commandLineOptions
+            = CommandLineOptions.Parse(
+                [
+                    "x.cs"
+                ]);
 
         Assert.False(
             commandLineOptions
@@ -28,9 +30,11 @@ public class CommandLineTests
     public void Check_Flag_Recognized(
         string flag)
     {
-        var commandLineOptions = CommandLineOptions.Parse(
-            [
-                flag]);
+        var commandLineOptions
+            = CommandLineOptions.Parse(
+                [
+                    flag
+                ]);
 
         Assert.True(
             commandLineOptions
@@ -44,16 +48,18 @@ public class CommandLineTests
             CommandLineOptions
                 .Parse(
                     [
-                    "--clear-cache",
-                    "x.cs"])
+                        "--clear-cache",
+                        "x.cs"
+                    ])
                 .ClearCache);
     }
 
     [Fact]
     public void Empty_Args_Is_Default_Options()
     {
-        var commandLineOptions = CommandLineOptions.Parse(
-            []);
+        var commandLineOptions
+            = CommandLineOptions.Parse(
+                []);
 
         Assert.False(
             commandLineOptions
@@ -82,9 +88,11 @@ public class CommandLineTests
     public void Help_Flag_Recognized(
         string flag)
     {
-        var commandLineOptions = CommandLineOptions.Parse(
-            [
-                flag]);
+        var commandLineOptions
+            = CommandLineOptions.Parse(
+                [
+                    flag
+                ]);
 
         Assert.True(
             commandLineOptions
@@ -94,11 +102,13 @@ public class CommandLineTests
     [Fact]
     public void Mixed_Args_And_Flags()
     {
-        var commandLineOptions = CommandLineOptions.Parse(
-            [
-                "a.cs",
-                "--check",
-                "b.cs"]);
+        var commandLineOptions
+            = CommandLineOptions.Parse(
+                [
+                    "a.cs",
+                    "--check",
+                    "b.cs"
+                ]);
 
         Assert.True(
             commandLineOptions
@@ -107,7 +117,8 @@ public class CommandLineTests
         Assert.Equal(
             [
                 "a.cs",
-                "b.cs"],
+                "b.cs"
+            ],
             commandLineOptions
                 .Paths);
     }
@@ -119,25 +130,29 @@ public class CommandLineTests
             CommandLineOptions
                 .Parse(
                     [
-                    "--no-cache",
-                    "x.cs"])
+                        "--no-cache",
+                        "x.cs"
+                    ])
                 .NoCache);
     }
 
     [Fact]
     public void Paths_Collected_In_Order()
     {
-        var commandLineOptions = CommandLineOptions.Parse(
-            [
-                "a.cs",
-                "b.cs",
-                "src/"]);
+        var commandLineOptions
+            = CommandLineOptions.Parse(
+                [
+                    "a.cs",
+                    "b.cs",
+                    "src/"
+                ]);
 
         Assert.Equal(
             [
                 "a.cs",
                 "b.cs",
-                "src/"],
+                "src/"
+            ],
             commandLineOptions
                 .Paths);
     }
@@ -156,9 +171,11 @@ public class CommandLineTests
     public void Version_Flag_Recognized(
         string flag)
     {
-        var commandLineOptions = CommandLineOptions.Parse(
-            [
-                flag]);
+        var commandLineOptions
+            = CommandLineOptions.Parse(
+                [
+                    flag
+                ]);
 
         Assert.True(
             commandLineOptions

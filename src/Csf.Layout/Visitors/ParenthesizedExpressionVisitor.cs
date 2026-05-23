@@ -21,5 +21,6 @@ internal static class ParenthesizedExpressionVisitor
                     parenthesized
                         .Expression),
                 new DocText(
-                    ")"),]);
+                    ")"),
+            ]);
 }

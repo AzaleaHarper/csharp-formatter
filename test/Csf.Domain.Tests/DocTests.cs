@@ -8,12 +8,14 @@ public class DocTests
     [Fact]
     public void DocConcat_Holds_Items()
     {
-        var docConcat = new DocConcat(
-            [
-                new DocText(
-                    "a"),
-                new DocText(
-                    "b")]);
+        var docConcat
+            = new DocConcat(
+                [
+                    new DocText(
+                        "a"),
+                    new DocText(
+                        "b")
+                ]);
 
         Assert.Equal(
             2,
@@ -33,9 +35,10 @@ public class DocTests
     [Fact]
     public void DocGroup_Default_Not_Forced_To_Break()
     {
-        var docGroup = new DocGroup(
-            new DocText(
-                "x"));
+        var docGroup
+            = new DocGroup(
+                new DocText(
+                    "x"));
 
         Assert.False(
             docGroup
@@ -45,10 +48,11 @@ public class DocTests
     [Fact]
     public void DocIndent_Carries_Levels()
     {
-        var docIndent = new DocIndent(
-            2,
-            new DocText(
-                "x"));
+        var docIndent
+            = new DocIndent(
+                2,
+                new DocText(
+                    "x"));
 
         Assert.Equal(
             2,
@@ -59,8 +63,9 @@ public class DocTests
     [Fact]
     public void DocLine_Default_Soft()
     {
-        var docLine = new DocLine(
-            LineMode.Soft);
+        var docLine
+            = new DocLine(
+                LineMode.Soft);
 
         Assert.Equal(
             LineMode.Soft,
@@ -71,8 +76,9 @@ public class DocTests
     [Fact]
     public void DocText_Holds_Value()
     {
-        var docText = new DocText(
-            "hello");
+        var docText
+            = new DocText(
+                "hello");
 
         Assert.Equal(
             "hello",

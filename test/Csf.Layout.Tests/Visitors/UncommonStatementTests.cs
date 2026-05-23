@@ -34,7 +34,7 @@ public sealed class UncommonStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "checked\n",
@@ -70,7 +70,7 @@ public sealed class UncommonStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "goto case 2;",
@@ -97,7 +97,7 @@ public sealed class UncommonStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "Retry:",
@@ -129,7 +129,7 @@ public sealed class UncommonStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "unchecked\n",
@@ -158,7 +158,7 @@ public sealed class UncommonStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         // Plan 4 Task 24f gap 2: a blank line follows the label.
         Assert.Contains(
@@ -187,7 +187,7 @@ public sealed class UncommonStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             ";\n",

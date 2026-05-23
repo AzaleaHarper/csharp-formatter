@@ -48,9 +48,10 @@ internal static class CollectionExpressionVisitor
     private static Doc BuildEmpty(
         CollectionExpressionSyntax collection)
     {
-        var doc = CommentVisitor.BuildLeading(
-            collection
-                .CloseBracketToken);
+        var doc
+            = CommentVisitor.BuildLeading(
+                collection
+                    .CloseBracketToken);
 
         if (doc is DocEmpty)
         {
@@ -104,8 +105,9 @@ internal static class CollectionExpressionVisitor
             = elements
                 .HasTrailingComma();
 
-        var docList = new List<Doc>(
-            elements.Count * 5 + 1);
+        var docList
+            = new List<Doc>(
+                elements.Count * 5 + 1);
 
         for (
             var index = 0;
@@ -119,7 +121,7 @@ internal static class CollectionExpressionVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             // An own-line comment above an element (`// note\n2`) is parked in the
             // element's leading trivia — emit it on its own line(s) above so it
@@ -127,12 +129,12 @@ internal static class CollectionExpressionVisitor
             docList
                 .Add(
                     CommentVisitor.BuildLeading(
-                    elements[index]));
+                        elements[index]));
 
             docList
                 .Add(
                     BuildElement(
-                    elements[index]));
+                        elements[index]));
 
             // Trailing comma preserved when the author wrote one (spec § 4.6:
             // "trailing comma required on every multi-element list"). Plan 3's
@@ -143,7 +145,7 @@ internal static class CollectionExpressionVisitor
                 docList
                     .Add(
                         new DocText(
-                        ","));
+                            ","));
             }
 
             // A `// note` stranded after this element's comma is parked on the
@@ -151,8 +153,8 @@ internal static class CollectionExpressionVisitor
             docList
                 .Add(
                     TrailingComment(
-                    elements,
-                    index));
+                        elements,
+                        index));
         }
 
         return new DocConcat(
@@ -183,10 +185,11 @@ internal static class CollectionExpressionVisitor
     {
         if (index < elements.SeparatorCount)
         {
-            var doc = CommentVisitor.BuildTrailing(
-                elements
-                    .GetSeparator(
-                        index));
+            var doc
+                = CommentVisitor.BuildTrailing(
+                    elements
+                        .GetSeparator(
+                            index));
 
             if (doc is not DocEmpty)
             {

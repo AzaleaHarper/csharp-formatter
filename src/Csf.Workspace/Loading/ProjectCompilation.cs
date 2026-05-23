@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -41,9 +41,10 @@ public sealed record ProjectCompilation(
     public SyntaxTree? SyntaxTreeFor(
         string filePath)
     {
-        var treesByPath = LazyInitializer.EnsureInitialized(
-            ref _treesByPath,
-            () => BuildTreesByPath(Compilation));
+        var treesByPath
+            = LazyInitializer.EnsureInitialized(
+                ref _treesByPath,
+                () => BuildTreesByPath(Compilation));
 
         return treesByPath
             .TryGetValue(
@@ -56,8 +57,9 @@ public sealed record ProjectCompilation(
     private static Dictionary<string, SyntaxTree> BuildTreesByPath(
         CSharpCompilation compilation)
     {
-        var treesByPath = new Dictionary<string, SyntaxTree>(
-            StringComparer.Ordinal);
+        var treesByPath
+            = new Dictionary<string, SyntaxTree>(
+                StringComparer.Ordinal);
 
         // First-match-wins matches the previous semantics — within a single
         // compilation each file is added once during loader parsing.
@@ -66,7 +68,7 @@ public sealed record ProjectCompilation(
             treesByPath
                 .TryAdd(
                     syntaxTree
-                    .FilePath,
+                        .FilePath,
                     syntaxTree);
         }
 

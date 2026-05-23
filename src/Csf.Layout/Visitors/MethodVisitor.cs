@@ -48,7 +48,8 @@ internal static class MethodVisitor
                 MethodBodyDoc.Build(
                     method),
                 CommentVisitor.BuildTrailing(
-                    method),]);
+                    method),
+            ]);
     }
 
     // A comment or directive stranded between a method's attribute lists and its
@@ -88,20 +89,23 @@ internal static class MethodVisitor
 
         // Return type + type parameter list go through the central renderers (Task 20)
         // so canonicalization (e.g. `int[,]` not `int[, ]`) stays consistent across visitors.
-        var returnType = TypeReferenceVisitor.Render(
-            method
-                .ReturnType);
+        var returnType
+            = TypeReferenceVisitor.Render(
+                method
+                    .ReturnType);
 
-        var typeParameters = TypeParameterVisitor.Render(
-            method
-                .TypeParameterList);
+        var typeParameters
+            = TypeParameterVisitor.Render(
+                method
+                    .TypeParameterList);
 
         // An explicitly-implemented interface member qualifies the name with the
         // interface: `void IDisposable.Dispose()`. Dropping it silently changes the
         // member from an interface implementation to an ordinary method.
-        var explicitInterface = ExplicitInterfaceVisitor.Render(
-            method
-                .ExplicitInterfaceSpecifier);
+        var explicitInterface
+            = ExplicitInterfaceVisitor.Render(
+                method
+                    .ExplicitInterfaceSpecifier);
 
         var identifier
             = method

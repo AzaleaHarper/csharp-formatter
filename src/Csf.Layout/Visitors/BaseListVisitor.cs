@@ -45,16 +45,17 @@ internal static class BaseListVisitor
             = baseList
                 .Types;
 
-        var items = new List<Doc>(
-            2 + (types.Count - 1) * 3)
-        {
-            new DocLine(
-                LineMode.Hard),
-            new DocText(
-                ": "),
-            BaseTypeDoc(
-                types[0]),
-        };
+        var items
+            = new List<Doc>(
+                2 + (types.Count - 1) * 3)
+            {
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    ": "),
+                BaseTypeDoc(
+                    types[0]),
+            };
 
         for (
             var typeIndex = 1;
@@ -64,17 +65,17 @@ internal static class BaseListVisitor
             items
                 .Add(
                     new DocText(
-                    ","));
+                        ","));
 
             items
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             items
                 .Add(
                     BaseTypeDoc(
-                    types[typeIndex]));
+                        types[typeIndex]));
         }
 
         return new DocConcat(
@@ -96,7 +97,8 @@ internal static class BaseListVisitor
                                 .Type)),
                     ArgumentListVisitor.Build(
                         primaryConstructorBaseType
-                            .ArgumentList),])
+                            .ArgumentList),
+                ])
             : new DocText(
                 TypeText(
                     baseType));

@@ -19,7 +19,8 @@ public sealed class RewriterPipeline
     public RewriterPipeline(
         IReadOnlyList<CSharpSyntaxRewriter> rewriters)
     {
-        _rewriters = rewriters;
+        _rewriters
+            = rewriters;
     }
 
     // LocalFunctionPlacementRewriter runs AFTER the two brace rewriters: it only
@@ -27,13 +28,15 @@ public sealed class RewriterPipeline
     // embedded statement must be wrapped into a block first — otherwise the
     // local function is placed only on the next pass and formatting is not
     // idempotent.
-    public static RewriterPipeline Default { get; } = Build(fileScopedNamespacesAllowed: true);
+    public static RewriterPipeline Default { get; }
+        = Build(fileScopedNamespacesAllowed: true);
 
     // Same pipeline minus FileScopedNamespaceRewriter — for a file whose project
     // targets a C# language version below 10, where `namespace X;` would not
     // compile (CS8370). Selected via For(...).
-    private static readonly RewriterPipeline WithoutFileScopedNamespaces = Build(
-        fileScopedNamespacesAllowed: false);
+    private static readonly RewriterPipeline WithoutFileScopedNamespaces
+        = Build(
+            fileScopedNamespacesAllowed: false);
 
     /// <summary>
     /// The pipeline to run for a file, applying the block→file-scoped namespace
@@ -67,7 +70,8 @@ public sealed class RewriterPipeline
                     new LocalFunctionPlacementRewriter(),
                     new CanonicalTodoRewriter(),
                     new EmptyObjectInitializerRewriter(),
-                    new TrailingCommaRewriter(),]
+                    new TrailingCommaRewriter(),
+                ]
                 : [
                     new AttributeListSplitterRewriter(),
                     new SplitVariableDeclarationRewriter(),
@@ -84,18 +88,21 @@ public sealed class RewriterPipeline
                     new LocalFunctionPlacementRewriter(),
                     new CanonicalTodoRewriter(),
                     new EmptyObjectInitializerRewriter(),
-                    new TrailingCommaRewriter(),]);
+                    new TrailingCommaRewriter(),
+                ]);
 
     public CompilationUnitSyntax Run(
         CompilationUnitSyntax compilationUnit)
     {
-        SyntaxNode syntaxNode = compilationUnit;
+        SyntaxNode syntaxNode
+            = compilationUnit;
 
         foreach (CSharpSyntaxRewriter rewriter in _rewriters)
         {
-            syntaxNode = rewriter
-                .Visit(
-                    syntaxNode)!;
+            syntaxNode
+                = rewriter
+                    .Visit(
+                        syntaxNode)!;
         }
 
         return (CompilationUnitSyntax)syntaxNode;

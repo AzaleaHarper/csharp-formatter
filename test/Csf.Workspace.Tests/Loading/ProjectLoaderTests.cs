@@ -11,41 +11,46 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void ExternalProjectReferenceAssembly_Finds_The_Build_Output_Dll_For_A_Tfm()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "Lib.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Lib.csproj");
 
             File.WriteAllText(
                 projectPath,
                 "<Project Sdk=\"Microsoft.NET.Sdk\" />");
 
             // A typical SDK build output layout: bin/<Config>/<TFM>/<AssemblyName>.dll.
-            var outputDir = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "bin",
-                    "Debug",
-                    "net9.0"));
+            var outputDir
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "bin",
+                        "Debug",
+                        "net9.0"));
 
-            var dllPath = Path.Combine(
-                outputDir
-                    .FullName,
-                "Lib.dll");
+            var dllPath
+                = Path.Combine(
+                    outputDir
+                        .FullName,
+                    "Lib.dll");
 
             File.WriteAllBytes(
                 dllPath,
                 []);
 
-            var resolved = ProjectLoader.ExternalProjectReferenceAssembly(
-                projectPath,
-                new TargetFramework(
-                    "net9.0"));
+            var resolved
+                = ProjectLoader.ExternalProjectReferenceAssembly(
+                    projectPath,
+                    new TargetFramework(
+                        "net9.0"));
 
             Assert.Equal(
                 Path.GetFullPath(
@@ -63,14 +68,16 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void ExternalProjectReferenceAssembly_Is_Null_When_No_Build_Output_Exists()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "Lib.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Lib.csproj");
 
             File.WriteAllText(
                 projectPath,
@@ -93,21 +100,24 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Builds_One_Compilation_Per_Project_With_In_Set_References_Resolved()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var libDirectory = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Lib"));
+            var libDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "Lib"));
 
-            var appDirectory = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "App"));
+            var appDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "App"));
 
             WriteRestoredProject(
                 libDirectory
@@ -140,18 +150,21 @@ public sealed class ProjectLoaderTests
                 </Project>
                 """);
 
-            var appSource = Path.Combine(
-                appDirectory
-                    .FullName,
-                "Program.cs");
+            var appSource
+                = Path.Combine(
+                    appDirectory
+                        .FullName,
+                    "Program.cs");
 
             File.WriteAllText(
                 appSource,
                 "class Program { static void Main() { _ = new Lib.Widget(); } }");
 
-            var loadResult = ProjectLoader.Load(
-                [
-                    appSource]);
+            var loadResult
+                = ProjectLoader.Load(
+                    [
+                        appSource
+                    ]);
 
             Assert.True(
                 loadResult
@@ -175,12 +188,12 @@ public sealed class ProjectLoaderTests
                     .Compilations
                     .Single(
                         projectCompilation =>
-                        projectCompilation
-                            .Project
-                            .ProjectFilePath
-                            .EndsWith(
-                                "App.csproj",
-                                StringComparison.Ordinal))
+                            projectCompilation
+                                .Project
+                                .ProjectFilePath
+                                .EndsWith(
+                                    "App.csproj",
+                                    StringComparison.Ordinal))
                     .Compilation;
 
             var iNamedTypeSymbol
@@ -211,23 +224,26 @@ public sealed class ProjectLoaderTests
         string projectName,
         string projectXml)
     {
-        var projectPath = Path.Combine(
-            projectDirectory,
-            $"{projectName}.csproj");
+        var projectPath
+            = Path.Combine(
+                projectDirectory,
+                $"{projectName}.csproj");
 
         File.WriteAllText(
             projectPath,
             projectXml);
 
-        var directoryInfo = Directory.CreateDirectory(
-            Path.Combine(
-                projectDirectory,
-                "obj"));
+        var directoryInfo
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    projectDirectory,
+                    "obj"));
 
-        var assetsPath = Path.Combine(
-            directoryInfo
-                .FullName,
-            "project.assets.json");
+        var assetsPath
+            = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "project.assets.json");
 
         File.WriteAllText(
             assetsPath,
@@ -245,7 +261,8 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Builds_One_Compilation_Per_Tfm_When_Assets_Are_Present()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
@@ -259,18 +276,21 @@ public sealed class ProjectLoaderTests
                 </Project>
                 """);
 
-            var sourcePath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "Program.cs");
+            var sourcePath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Program.cs");
 
             File.WriteAllText(
                 sourcePath,
                 "class Program { static void Main() { } }");
 
-            var loadResult = ProjectLoader.Load(
-                [
-                    sourcePath]);
+            var loadResult
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
 
             Assert.True(
                 loadResult
@@ -278,23 +298,23 @@ public sealed class ProjectLoaderTests
                 loadResult
                     .DisabledReason);
 
-            var workspaceModel = loadResult
-                .Model!;
+            var workspaceModel
+                = loadResult
+                    .Model!;
 
             Assert.Equal(
                 [
                     new TargetFramework(
-                        "net9.0")],
+                        "net9.0")
+                ],
                 workspaceModel
                     .Compilations
-                    .Select(
-                        compilation =>
-                        compilation
-                            .TargetFramework));
+                    .Select(compilation => compilation.TargetFramework));
 
             Assert.Equal(
                 [
-                    sourcePath],
+                    sourcePath
+                ],
                 workspaceModel
                     .FormattingScope);
 
@@ -320,7 +340,8 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Disables_Reorder_When_A_ProjectReference_Points_Outside_The_Loaded_Set()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
@@ -338,18 +359,21 @@ public sealed class ProjectLoaderTests
                 </Project>
                 """);
 
-            var sourcePath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "Program.cs");
+            var sourcePath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Program.cs");
 
             File.WriteAllText(
                 sourcePath,
                 "class Program { static void Main() { } }");
 
-            var loadResult = ProjectLoader.Load(
-                [
-                    sourcePath]);
+            var loadResult
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
 
             Assert.False(
                 loadResult
@@ -370,14 +394,16 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Disables_Reorder_When_A_Project_Has_No_Restore_Output()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "App.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
 
             // A reference to a package that does not exist makes `dotnet restore`
             // genuinely fail, so no project.assets.json is produced — the loader
@@ -391,18 +417,21 @@ public sealed class ProjectLoaderTests
                 </Project>
                 """);
 
-            var sourcePath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "Program.cs");
+            var sourcePath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Program.cs");
 
             File.WriteAllText(
                 sourcePath,
                 "class Program { }");
 
-            var loadResult = ProjectLoader.Load(
-                [
-                    sourcePath]);
+            var loadResult
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
 
             Assert.False(
                 loadResult
@@ -430,21 +459,24 @@ public sealed class ProjectLoaderTests
         // reorder pass would then bind the bare name `X` at a call site to the
         // foreign alias's target type rather than the file's lexically-imported
         // type — silently corrupting cross-project rewrites.
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var libDirectory = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Lib"));
+            var libDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "Lib"));
 
-            var sidecarDirectory = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Sidecar"));
+            var sidecarDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "Sidecar"));
 
             // Lib defines its own Widget type and a Program that names it bare.
             WriteRestoredProject(
@@ -464,10 +496,11 @@ public sealed class ProjectLoaderTests
                     "Widget.cs"),
                 "namespace Lib; public class Widget { }");
 
-            var libProgramSource = Path.Combine(
-                libDirectory
-                    .FullName,
-                "Program.cs");
+            var libProgramSource
+                = Path.Combine(
+                    libDirectory
+                        .FullName,
+                    "Program.cs");
 
             File.WriteAllText(
                 libProgramSource,
@@ -494,9 +527,11 @@ public sealed class ProjectLoaderTests
                     "GlobalUsings.cs"),
                 "global using Widget = System.String;");
 
-            var loadResult = ProjectLoader.Load(
-                [
-                    libProgramSource]);
+            var loadResult
+                = ProjectLoader.Load(
+                    [
+                        libProgramSource
+                    ]);
 
             Assert.True(
                 loadResult
@@ -510,12 +545,12 @@ public sealed class ProjectLoaderTests
                     .Compilations
                     .Single(
                         projectCompilation =>
-                        projectCompilation
-                            .Project
-                            .ProjectFilePath
-                            .EndsWith(
-                                "Lib.csproj",
-                                StringComparison.Ordinal))
+                            projectCompilation
+                                .Project
+                                .ProjectFilePath
+                                .EndsWith(
+                                    "Lib.csproj",
+                                    StringComparison.Ordinal))
                     .Compilation;
 
             var syntaxTree
@@ -563,27 +598,31 @@ public sealed class ProjectLoaderTests
         // a call from Top to a Bottom-owned type would return null SymbolInfo
         // and the pre-pass would reorder declarations whose call sites it
         // couldn't rewrite.
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var bottomDirectory = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Bottom"));
+            var bottomDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "Bottom"));
 
-            var middleDirectory = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Middle"));
+            var middleDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "Middle"));
 
-            var topDirectory = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Top"));
+            var topDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "Top"));
 
             WriteRestoredProject(
                 bottomDirectory
@@ -638,18 +677,21 @@ public sealed class ProjectLoaderTests
                 </Project>
                 """);
 
-            var topSource = Path.Combine(
-                topDirectory
-                    .FullName,
-                "Program.cs");
+            var topSource
+                = Path.Combine(
+                    topDirectory
+                        .FullName,
+                    "Program.cs");
 
             File.WriteAllText(
                 topSource,
                 """class Program { static void Main() { _ = new Bottom.Widget(); _ = new Middle.Bridge(); } }""");
 
-            var loadResult = ProjectLoader.Load(
-                [
-                    topSource]);
+            var loadResult
+                = ProjectLoader.Load(
+                    [
+                        topSource
+                    ]);
 
             Assert.True(
                 loadResult
@@ -663,12 +705,12 @@ public sealed class ProjectLoaderTests
                     .Compilations
                     .Single(
                         projectCompilation =>
-                        projectCompilation
-                            .Project
-                            .ProjectFilePath
-                            .EndsWith(
-                                "Top.csproj",
-                                StringComparison.Ordinal))
+                            projectCompilation
+                                .Project
+                                .ProjectFilePath
+                                .EndsWith(
+                                    "Top.csproj",
+                                    StringComparison.Ordinal))
                     .Compilation;
 
             // Both directly-referenced (Middle) AND transitively-referenced

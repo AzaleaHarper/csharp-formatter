@@ -72,7 +72,8 @@ public sealed class VarVsExplicitRewriter
         ArgumentNullException.ThrowIfNull(
             model);
 
-        _model = model;
+        _model
+            = model;
     }
 
     private static IdentifierNameSyntax BuildVarType(
@@ -100,8 +101,8 @@ public sealed class VarVsExplicitRewriter
         return visitedDeclaration
             .WithType(
                 BuildVarType(
-                visitedDeclaration
-                    .Type));
+                    visitedDeclaration
+                        .Type));
     }
 
     private bool InitializerTypeEqualsDeclaredType(
@@ -111,7 +112,7 @@ public sealed class VarVsExplicitRewriter
             = _model
                 .GetTypeInfo(
                     variableDeclaration
-                    .Type)
+                        .Type)
                 .Type;
 
         if (!IsInferableType(
@@ -259,9 +260,10 @@ public sealed class VarVsExplicitRewriter
     public override SyntaxNode? VisitVariableDeclaration(
         VariableDeclarationSyntax node)
     {
-        var variableDeclarationSyntax = (VariableDeclarationSyntax)base
-            .VisitVariableDeclaration(
-                node)!;
+        var variableDeclarationSyntax
+            = (VariableDeclarationSyntax)base
+                .VisitVariableDeclaration(
+                    node)!;
 
         if (!IsConvertibleLocalDeclaration(
             node))

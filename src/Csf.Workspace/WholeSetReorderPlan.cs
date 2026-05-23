@@ -25,9 +25,10 @@ namespace Csf.Workspace;
 /// </remarks>
 internal sealed class WholeSetReorderPlan
 {
-    public static readonly WholeSetReorderPlan Empty = new(
-        new Dictionary<string, int[]>(
-            StringComparer.Ordinal));
+    public static readonly WholeSetReorderPlan Empty
+        = new(
+            new Dictionary<string, int[]>(
+                StringComparer.Ordinal));
 
     private readonly IReadOnlyDictionary<string, int[]> _byFamilyKey;
 
@@ -61,8 +62,8 @@ internal sealed class WholeSetReorderPlan
         => _byFamilyKey
             .TryGetValue(
                 FamilyKey.Of(
-                FamilyRootOrSelf(
-                    symbol)),
+                    FamilyRootOrSelf(
+                        symbol)),
                 out var permutation)
             ? permutation
             : null;

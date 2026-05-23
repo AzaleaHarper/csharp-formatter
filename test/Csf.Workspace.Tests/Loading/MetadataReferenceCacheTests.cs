@@ -14,11 +14,13 @@ public sealed class MetadataReferenceCacheTests
                 .Assembly
                 .Location;
 
-        var first = MetadataReferenceCache.Get(
-            dllPath);
+        var first
+            = MetadataReferenceCache.Get(
+                dllPath);
 
-        var second = MetadataReferenceCache.Get(
-            dllPath);
+        var second
+            = MetadataReferenceCache.Get(
+                dllPath);
 
         Assert.Same(
             first,

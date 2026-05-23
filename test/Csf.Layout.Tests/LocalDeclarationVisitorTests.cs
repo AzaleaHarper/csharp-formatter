@@ -34,7 +34,7 @@ public class LocalDeclarationVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Const_Local_Modifier_Is_Preserved()

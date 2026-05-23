@@ -15,8 +15,9 @@ public sealed class ReorderPlannerDefenseInDepthTests
         // signature => same family root. Without the completeness pass, the impl
         // is reordered alone and the interface decl is left at (b, a). With the
         // pass, the whole family is dropped — plan is empty.
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            """
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                """
             namespace N;
 
             public interface IConsumer
@@ -36,9 +37,11 @@ public sealed class ReorderPlannerDefenseInDepthTests
             }
             """);
 
-        var cSharpCompilation = FileSetCompilation.Create(
-            [
-                syntaxTree]);
+        var cSharpCompilation
+            = FileSetCompilation.Create(
+                [
+                    syntaxTree
+                ]);
 
         var reorderPlan
             = new ReorderPlanner(
@@ -57,8 +60,9 @@ public sealed class ReorderPlannerDefenseInDepthTests
         // base method — OverriddenMethod is null. `BaseType` is `object` which is
         // fully resolved, so the existing inheritance-resolved gate does not catch
         // this case. The new IsOverride-OverriddenMethod-null gate must.
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            """
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                """
             namespace N;
             public class C
             {
@@ -66,9 +70,11 @@ public sealed class ReorderPlannerDefenseInDepthTests
             }
             """);
 
-        var cSharpCompilation = FileSetCompilation.Create(
-            [
-                syntaxTree]);
+        var cSharpCompilation
+            = FileSetCompilation.Create(
+                [
+                    syntaxTree
+                ]);
 
         var reorderPlan
             = new ReorderPlanner(

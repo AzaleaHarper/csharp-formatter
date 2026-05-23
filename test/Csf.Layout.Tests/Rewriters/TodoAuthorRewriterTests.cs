@@ -24,14 +24,16 @@ public class TodoAuthorRewriterTests
     public void All_Marker_Kinds_Are_Tagged(
         string marker)
     {
-        var source = $"class C\n{{\n    // {marker}: x\n}}\n";
+        var source
+            = $"class C\n{{\n    // {marker}: x\n}}\n";
 
-        var result = Rewrite(
-            new Dictionary<int, string?>
-            {
-                [3] = "azalea"
-            },
-            source);
+        var result
+            = Rewrite(
+                new Dictionary<int, string?>
+                {
+                    [3] = "azalea"
+                },
+                source);
 
         Assert.Contains(
             $"// {marker}(@azalea): x",
@@ -42,10 +44,11 @@ public class TodoAuthorRewriterTests
         IReadOnlyDictionary<int, string?> blame,
         string source)
     {
-        var compilationUnitSyntax = (CompilationUnitSyntax)CSharpSyntaxTree
-            .ParseText(
-                source)
-            .GetRoot();
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
 
         return new TodoAuthorRewriter(
             blame)
@@ -57,14 +60,16 @@ public class TodoAuthorRewriterTests
     [Fact]
     public void Already_Tagged_Marker_Is_Untouched()
     {
-        var source = "class C\n{\n    // TODO(@someone): fix it\n}\n";
+        var source
+            = "class C\n{\n    // TODO(@someone): fix it\n}\n";
 
-        var result = Rewrite(
-            new Dictionary<int, string?>
-            {
-                [3] = "azalea"
-            },
-            source);
+        var result
+            = Rewrite(
+                new Dictionary<int, string?>
+                {
+                    [3] = "azalea"
+                },
+                source);
 
         Assert.Contains(
             "// TODO(@someone): fix it",
@@ -78,14 +83,16 @@ public class TodoAuthorRewriterTests
     [Fact]
     public void Block_Comment_Marker_Is_Tagged()
     {
-        var source = "class C\n{\n    /* TODO: in a block */\n}\n";
+        var source
+            = "class C\n{\n    /* TODO: in a block */\n}\n";
 
-        var result = Rewrite(
-            new Dictionary<int, string?>
-            {
-                [3] = "azalea"
-            },
-            source);
+        var result
+            = Rewrite(
+                new Dictionary<int, string?>
+                {
+                    [3] = "azalea"
+                },
+                source);
 
         Assert.Contains(
             "/* TODO(@azalea): in a block */",
@@ -95,14 +102,16 @@ public class TodoAuthorRewriterTests
     [Fact]
     public void Doc_Comment_Marker_Is_Tagged()
     {
-        var source = "class C\n{\n    /// TODO: document this\n    void M()\n    {\n    }\n}\n";
+        var source
+            = "class C\n{\n    /// TODO: document this\n    void M()\n    {\n    }\n}\n";
 
-        var result = Rewrite(
-            new Dictionary<int, string?>
-            {
-                [3] = "azalea"
-            },
-            source);
+        var result
+            = Rewrite(
+                new Dictionary<int, string?>
+                {
+                    [3] = "azalea"
+                },
+                source);
 
         Assert.Contains(
             "/// TODO(@azalea): document this",
@@ -113,14 +122,16 @@ public class TodoAuthorRewriterTests
     public void Marker_With_A_Non_Author_Parenthetical_Is_Untouched()
     {
         // `(Task 20)` is an existing annotation, not an author tag — leave it.
-        var source = "class C\n{\n    // TODO(Task 20): later\n}\n";
+        var source
+            = "class C\n{\n    // TODO(Task 20): later\n}\n";
 
-        var result = Rewrite(
-            new Dictionary<int, string?>
-            {
-                [3] = "azalea"
-            },
-            source);
+        var result
+            = Rewrite(
+                new Dictionary<int, string?>
+                {
+                    [3] = "azalea"
+                },
+                source);
 
         Assert.Contains(
             "// TODO(Task 20): later",
@@ -136,14 +147,16 @@ public class TodoAuthorRewriterTests
     {
         // "TODO" used as an ordinary word — no `:` or `(` follows, so it is
         // not a task and must not be tagged.
-        var source = "class C\n{\n    // TODO author tagging is a feature\n}\n";
+        var source
+            = "class C\n{\n    // TODO author tagging is a feature\n}\n";
 
-        var result = Rewrite(
-            new Dictionary<int, string?>
-            {
-                [3] = "azalea"
-            },
-            source);
+        var result
+            = Rewrite(
+                new Dictionary<int, string?>
+                {
+                    [3] = "azalea"
+                },
+                source);
 
         Assert.Contains(
             "// TODO author tagging is a feature",
@@ -158,14 +171,16 @@ public class TodoAuthorRewriterTests
     public void Non_Marker_Comment_Is_Untouched()
     {
         // "todos" must not match as a marker (word-boundary rule).
-        var source = "class C\n{\n    // todos are fun\n}\n";
+        var source
+            = "class C\n{\n    // todos are fun\n}\n";
 
-        var result = Rewrite(
-            new Dictionary<int, string?>
-            {
-                [3] = "azalea"
-            },
-            source);
+        var result
+            = Rewrite(
+                new Dictionary<int, string?>
+                {
+                    [3] = "azalea"
+                },
+                source);
 
         Assert.Contains(
             "// todos are fun",
@@ -179,14 +194,16 @@ public class TodoAuthorRewriterTests
     [Fact]
     public void Uncommitted_Line_Null_Handle_Is_Untouched()
     {
-        var source = "class C\n{\n    // TODO: fix it\n}\n";
+        var source
+            = "class C\n{\n    // TODO: fix it\n}\n";
 
-        var result = Rewrite(
-            new Dictionary<int, string?>
-            {
-                [3] = null
-            },
-            source);
+        var result
+            = Rewrite(
+                new Dictionary<int, string?>
+                {
+                    [3] = null
+                },
+                source);
 
         Assert.Contains(
             "// TODO: fix it",
@@ -201,14 +218,16 @@ public class TodoAuthorRewriterTests
     public void Untagged_Marker_Gains_Handle()
     {
         // The `// TODO` comment is on line 3 (1-based).
-        var source = "class C\n{\n    // TODO: fix it\n}\n";
+        var source
+            = "class C\n{\n    // TODO: fix it\n}\n";
 
-        var result = Rewrite(
-            new Dictionary<int, string?>
-            {
-                [3] = "azalea"
-            },
-            source);
+        var result
+            = Rewrite(
+                new Dictionary<int, string?>
+                {
+                    [3] = "azalea"
+                },
+                source);
 
         Assert.Contains(
             "// TODO(@azalea): fix it",

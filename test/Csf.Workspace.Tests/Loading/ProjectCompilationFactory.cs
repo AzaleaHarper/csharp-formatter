@@ -1,4 +1,4 @@
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Workspace.Tests.Loading;
@@ -26,6 +26,7 @@ internal static class ProjectCompilationFactory
                 ProjectFilePath: projectFilePath,
                 ProjectReferencePaths: [],
                 TargetFrameworks: [
-                    targetFramework]),
+                    targetFramework
+                ]),
             targetFramework);
 }

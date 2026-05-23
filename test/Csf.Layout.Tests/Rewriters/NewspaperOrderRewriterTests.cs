@@ -17,7 +17,8 @@ public sealed class NewspaperOrderRewriterTests
         // caller A. Zed reaches no helper. Without detecting the type-qualified
         // call the helper would be dropped from the call graph and emitted as an
         // alphabetical orphan after Zed — a different member order.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public void Zed() { }
@@ -30,7 +31,8 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "A",
                 "Helper",
-                "Zed"],
+                "Zed"
+            ],
             MethodOrder(
                 Rewrite(
                     source)));
@@ -39,8 +41,9 @@ public sealed class NewspaperOrderRewriterTests
     private static string[] MethodOrder(
         string output)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            output);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                output);
 
         return syntaxTree
             .GetRoot()
@@ -48,26 +51,28 @@ public sealed class NewspaperOrderRewriterTests
             .OfType<MethodDeclarationSyntax>()
             .Select(
                 method =>
-                method
-                    .Identifier
-                    .ValueText)
+                    method
+                        .Identifier
+                        .ValueText)
             .ToArray();
     }
 
     private static string Rewrite(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new NewspaperOrderRewriter(
             semanticModel)
             .Visit(
                 syntaxTree
-                .GetRoot())!
+                    .GetRoot())!
             .ToFullString();
     }
 
@@ -76,7 +81,8 @@ public sealed class NewspaperOrderRewriterTests
     {
         // A's body calls Second before First — the helpers trail A in that
         // first-use order, not alphabetically.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public void A() { Second(); First(); }
@@ -89,7 +95,8 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "A",
                 "Second",
-                "First"],
+                "First"
+            ],
             MethodOrder(
                 Rewrite(
                     source)));
@@ -100,7 +107,8 @@ public sealed class NewspaperOrderRewriterTests
     {
         // A field initializer references a sibling — the syntactic
         // MemberReorderRewriter skips this type, and so must the newspaper pass.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private int _seed = Compute();
@@ -116,7 +124,8 @@ public sealed class NewspaperOrderRewriterTests
                 "A",
                 "B",
                 "Helper",
-                "Compute"],
+                "Compute"
+            ],
             MethodOrder(
                 Rewrite(
                     source)));
@@ -128,7 +137,8 @@ public sealed class NewspaperOrderRewriterTests
         // ToString overrides System.Object.ToString — the family root lives in
         // metadata, not the formatted set. The override is pinned to its
         // original method slot; only the freely-owned methods reorder around it.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public void Zed() { }
@@ -143,7 +153,8 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Abc",
                 "ToString",
-                "Zed"],
+                "Zed"
+            ],
             MethodOrder(
                 Rewrite(
                     source)));
@@ -152,7 +163,8 @@ public sealed class NewspaperOrderRewriterTests
     [Fact]
     public void Places_Orphan_Private_Helpers_Alphabetical_At_The_End()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public void A() { }
@@ -165,7 +177,8 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "A",
                 "Alpha",
-                "Zeta"],
+                "Zeta"
+            ],
             MethodOrder(
                 Rewrite(
                     source)));
@@ -177,7 +190,8 @@ public sealed class NewspaperOrderRewriterTests
         // Helper is called by both A and B — the newspaper rule emits a shared
         // helper under the FIRST (alphabetically-first) entry point that reaches
         // it, so it follows A, ahead of B.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public void A() { Helper(); }
@@ -190,7 +204,8 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "A",
                 "Helper",
-                "B"],
+                "B"
+            ],
             MethodOrder(
                 Rewrite(
                     source)));
@@ -201,7 +216,8 @@ public sealed class NewspaperOrderRewriterTests
     {
         // Helper is private and called only by A — newspaper rule puts it
         // right after A, ahead of the exposed method B.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public void A() { Helper(); }
@@ -214,7 +230,8 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "A",
                 "Helper",
-                "B"],
+                "B"
+            ],
             MethodOrder(
                 Rewrite(
                     source)));
@@ -223,7 +240,8 @@ public sealed class NewspaperOrderRewriterTests
     [Fact]
     public void Recursively_Places_A_Helpers_Own_Helper_After_It()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public void A() { First(); }
@@ -238,7 +256,8 @@ public sealed class NewspaperOrderRewriterTests
                 "A",
                 "First",
                 "Second",
-                "B"],
+                "B"
+            ],
             MethodOrder(
                 Rewrite(
                     source)));
@@ -249,7 +268,8 @@ public sealed class NewspaperOrderRewriterTests
     {
         // IFoo and its implementer C are both in the file — the family is fully
         // owned, so Bar participates in the newspaper ordering like any method.
-        const string source = """
+        const string source
+            = """
             interface IFoo { void Bar(); }
             class C : IFoo
             {
@@ -264,7 +284,8 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Bar",
                 "Bar",
-                "Zed"],
+                "Zed"
+            ],
             MethodOrder(
                 Rewrite(
                     source)));
@@ -275,7 +296,8 @@ public sealed class NewspaperOrderRewriterTests
     {
         // Even when the input order is Zed-then-Abc, the newspaper walk visits
         // the entry points alphabetically; a helper used only by Abc trails Abc.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public void Zed() { }
@@ -288,7 +310,8 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Abc",
                 "Helper",
-                "Zed"],
+                "Zed"
+            ],
             MethodOrder(
                 Rewrite(
                     source)));

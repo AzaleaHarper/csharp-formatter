@@ -34,7 +34,8 @@ internal static class SwitchExpressionVisitor
                 new DocText(
                     " switch"),
                 BuildArmsBlock(
-                    @switch),]);
+                    @switch),
+            ]);
 
     private static DocConcat BuildArmsBlock(
         SwitchExpressionSyntax @switch)
@@ -60,7 +61,8 @@ internal static class SwitchExpressionVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
 
     private static DocConcat BuildPopulatedArmsBlock(
         SwitchExpressionSyntax @switch)
@@ -78,11 +80,13 @@ internal static class SwitchExpressionVisitor
                                 @switch
                                     .Arms),
                             BuildCloseBraceComment(
-                                @switch)])),
+                                @switch)
+                        ])),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
 
     private static DocConcat BuildArmList(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
@@ -98,8 +102,9 @@ internal static class SwitchExpressionVisitor
             = arms
                 .HasTrailingComma();
 
-        var docList = new List<Doc>(
-            arms.Count * 4);
+        var docList
+            = new List<Doc>(
+                arms.Count * 4);
 
         for (
             var index = 0;
@@ -113,12 +118,12 @@ internal static class SwitchExpressionVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             docList
                 .Add(
                     BuildArm(
-                    arms[index]));
+                        arms[index]));
 
             if (!isLast
                 || hasTrailingComma)
@@ -126,14 +131,14 @@ internal static class SwitchExpressionVisitor
                 docList
                     .Add(
                         new DocText(
-                        ","));
+                            ","));
             }
 
             docList
                 .Add(
                     BuildArmTrailingComment(
-                    arms,
-                    index));
+                        arms,
+                        index));
         }
 
         return new DocConcat(
@@ -164,7 +169,8 @@ internal static class SwitchExpressionVisitor
                         .WhenClause),
                 BuildArmResult(
                     arm
-                        .Expression),]);
+                        .Expression),
+            ]);
 
     private static Doc BuildWhenClause(
         WhenClauseSyntax? whenClause)
@@ -200,7 +206,8 @@ internal static class SwitchExpressionVisitor
                     new DocText(
                         " => "),
                     ExpressionVisitor.Build(
-                        expression),]);
+                        expression),
+                ]);
         }
 
         return new DocConcat(
@@ -214,7 +221,9 @@ internal static class SwitchExpressionVisitor
                             new DocLine(
                                 LineMode.Hard),
                             ExpressionVisitor.BuildBodyLevel(
-                                expression),])),]);
+                                expression),
+                        ])),
+            ]);
     }
 
     private static Doc BuildArmTrailingComment(
@@ -229,10 +238,11 @@ internal static class SwitchExpressionVisitor
         // the `,` so the comment lands on the arm's line.
         if (index < arms.SeparatorCount)
         {
-            var doc = CommentVisitor.BuildTrailing(
-                arms
-                    .GetSeparator(
-                        index));
+            var doc
+                = CommentVisitor.BuildTrailing(
+                    arms
+                        .GetSeparator(
+                            index));
 
             if (doc is not DocEmpty)
             {

@@ -49,7 +49,8 @@ internal static class PlanVerifier
             return [];
         }
 
-        var blockedFamilyKeys = new ConcurrentBag<string>();
+        var blockedFamilyKeys
+            = new ConcurrentBag<string>();
 
         Parallel.ForEach(
             compilations,
@@ -64,8 +65,9 @@ internal static class PlanVerifier
         WholeSetReorderPlan plan,
         ProjectCompilation projectCompilation)
     {
-        var shadowTreeBySourcePath = new Dictionary<string, SyntaxTree>(
-            StringComparer.Ordinal);
+        var shadowTreeBySourcePath
+            = new Dictionary<string, SyntaxTree>(
+                StringComparer.Ordinal);
 
         var cSharpCompilation
             = projectCompilation
@@ -78,18 +80,19 @@ internal static class PlanVerifier
                 continue;
             }
 
-            var callSiteAndDeclarationRewriter = new CallSiteAndDeclarationRewriter(
-                projectCompilation
-                    .Compilation
-                    .GetSemanticModel(
-                        originalTree),
-                plan);
+            var callSiteAndDeclarationRewriter
+                = new CallSiteAndDeclarationRewriter(
+                    projectCompilation
+                        .Compilation
+                        .GetSemanticModel(
+                            originalTree),
+                    plan);
 
             var syntaxNode
                 = callSiteAndDeclarationRewriter
                     .Visit(
                         originalTree
-                        .GetRoot());
+                            .GetRoot());
 
             if (syntaxNode is null
                 || ReferenceEquals(syntaxNode, originalTree.GetRoot()))
@@ -102,7 +105,7 @@ internal static class PlanVerifier
                     .WithRootAndOptions(
                         syntaxNode,
                         originalTree
-                        .Options);
+                            .Options);
 
             cSharpCompilation
                 = cSharpCompilation
@@ -110,7 +113,8 @@ internal static class PlanVerifier
                         originalTree,
                         syntaxTree);
 
-            shadowTreeBySourcePath[originalTree.FilePath] = syntaxTree;
+            shadowTreeBySourcePath[originalTree.FilePath]
+                = syntaxTree;
         }
 
         return (
@@ -141,9 +145,10 @@ internal static class PlanVerifier
             return;
         }
 
-        var baselineErrors = ErrorFingerprints(
-            projectCompilation
-                .Compilation);
+        var baselineErrors
+            = ErrorFingerprints(
+                projectCompilation
+                    .Compilation);
 
         var introducedErrors
             = shadowCompilation
@@ -206,15 +211,16 @@ internal static class PlanVerifier
                 .GetRoot()
                 .FindNode(
                     location
-                    .SourceSpan,
+                        .SourceSpan,
                     getInnermostNodeForTie: true);
 
         // Walk UP to the outermost bindable enclosing node — for a CS0121 the
         // diagnostic span lands on the called identifier ("IsAuthorizedAsync"),
         // but the SymbolInfo we want is on the surrounding InvocationExpression
         // (which carries the candidate-overload list).
-        var bindingNode = OutermostBindable(
-            syntaxNode);
+        var bindingNode
+            = OutermostBindable(
+                syntaxNode);
 
         if (bindingNode is null)
         {
@@ -242,7 +248,8 @@ internal static class PlanVerifier
     private static SyntaxNode? OutermostBindable(
         SyntaxNode node)
     {
-        SyntaxNode? syntaxNode = null;
+        SyntaxNode? syntaxNode
+            = null;
 
         for (
             SyntaxNode? cursor = node;
@@ -251,7 +258,8 @@ internal static class PlanVerifier
         {
             if (IsBindable(cursor))
             {
-                syntaxNode = cursor;
+                syntaxNode
+                    = cursor;
             }
 
             if (cursor is StatementSyntax

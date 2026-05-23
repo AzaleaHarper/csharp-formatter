@@ -8,27 +8,32 @@ public sealed class PreprocessorSymbolsTests
     [Fact]
     public void For_A_Non_Net_Moniker_Yields_Only_The_DefineConstants()
     {
-        var symbols = PreprocessorSymbols.For(
-            defineConstants: [
-                "DEBUG"],
-            targetFramework: new TargetFramework(
-                "netstandard2.0"));
+        var symbols
+            = PreprocessorSymbols.For(
+                defineConstants: [
+                    "DEBUG"
+                ],
+                targetFramework: new TargetFramework(
+                    "netstandard2.0"));
 
         Assert.Equal(
             [
-                "DEBUG"],
+                "DEBUG"
+            ],
             symbols);
     }
 
     [Fact]
     public void For_Appends_The_Projects_DefineConstants()
     {
-        var symbols = PreprocessorSymbols.For(
-            defineConstants: [
-                "DEBUG",
-                "TRACE"],
-            targetFramework: new TargetFramework(
-                "net9.0"));
+        var symbols
+            = PreprocessorSymbols.For(
+                defineConstants: [
+                    "DEBUG",
+                    "TRACE"
+                ],
+                targetFramework: new TargetFramework(
+                    "net9.0"));
 
         Assert.Contains(
             "DEBUG",
@@ -42,10 +47,11 @@ public sealed class PreprocessorSymbolsTests
     [Fact]
     public void For_Net9_Includes_The_Exact_Symbol_And_The_OrGreater_Chain()
     {
-        var symbols = PreprocessorSymbols.For(
-            defineConstants: [],
-            targetFramework: new TargetFramework(
-                "net9.0"));
+        var symbols
+            = PreprocessorSymbols.For(
+                defineConstants: [],
+                targetFramework: new TargetFramework(
+                    "net9.0"));
 
         Assert.Contains(
             "NET",

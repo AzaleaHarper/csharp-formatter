@@ -13,15 +13,16 @@ public sealed class CaseBodyBraceRewriterTests
     {
         get
         {
-            var trustedPlatformAssemblies = (string)AppContext.GetData(
-                "TRUSTED_PLATFORM_ASSEMBLIES")!;
+            var trustedPlatformAssemblies
+                = (string)AppContext.GetData(
+                    "TRUSTED_PLATFORM_ASSEMBLIES")!;
 
             return trustedPlatformAssemblies
                 .Split(
                     System
-                    .IO
-                    .Path
-                    .PathSeparator)
+                        .IO
+                        .Path
+                        .PathSeparator)
                 .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
                 .ToList();
         }
@@ -35,7 +36,8 @@ public sealed class CaseBodyBraceRewriterTests
         // so it is HOISTABLE: the rewriter lifts `string msg;` above the switch,
         // rewrites the origin to an assignment, and braces every section. The
         // result must still compile (no CS0103).
-        const string input = """
+        const string input
+            = """
             class C
             {
                 string F(int n)
@@ -55,8 +57,9 @@ public sealed class CaseBodyBraceRewriterTests
             }
             """;
 
-        var syntaxNode = Rewrite(
-            input);
+        var syntaxNode
+            = Rewrite(
+                input);
 
         var switchStatementSyntax
             = syntaxNode
@@ -92,19 +95,20 @@ public sealed class CaseBodyBraceRewriterTests
             bodyStatements
                 .Count);
 
-        var hoisted = Assert.IsType<LocalDeclarationStatementSyntax>(
-            bodyStatements[0]);
+        var localDeclarationStatementSyntax
+            = Assert.IsType<LocalDeclarationStatementSyntax>(
+                bodyStatements[0]);
 
         Assert.Equal(
             "string",
-            hoisted
+            localDeclarationStatementSyntax
                 .Declaration
                 .Type
                 .ToString());
 
         Assert.Equal(
             "msg",
-            hoisted
+            localDeclarationStatementSyntax
                 .Declaration
                 .Variables
                 .Single()
@@ -112,7 +116,7 @@ public sealed class CaseBodyBraceRewriterTests
                 .ValueText);
 
         Assert.Null(
-            hoisted
+            localDeclarationStatementSyntax
                 .Declaration
                 .Variables
                 .Single()
@@ -122,16 +126,18 @@ public sealed class CaseBodyBraceRewriterTests
             bodyStatements[1]);
 
         // The origin declaration became a plain assignment `msg = "one";`.
-        var blockSyntax = (BlockSyntax)switchStatementSyntax
-            .Sections[0]
-            .Statements[0];
+        var blockSyntax
+            = (BlockSyntax)switchStatementSyntax
+                .Sections[0]
+                .Statements[0];
 
-        var assignment = Assert.IsType<ExpressionStatementSyntax>(
-            blockSyntax
-                .Statements[0]);
+        var expressionStatementSyntax
+            = Assert.IsType<ExpressionStatementSyntax>(
+                blockSyntax
+                    .Statements[0]);
 
         Assert.IsType<AssignmentExpressionSyntax>(
-            assignment
+            expressionStatementSyntax
                 .Expression);
 
         AssertCompiles(
@@ -150,16 +156,18 @@ public sealed class CaseBodyBraceRewriterTests
     private static void AssertCompiles(
         SyntaxNode root)
     {
-        var cSharpCompilation = CSharpCompilation.Create(
-            "CaseBodyBraceTests",
-            [
-                CSharpSyntaxTree.ParseText(
-                    root
-                        .NormalizeWhitespace()
-                        .ToFullString())],
-            PlatformReferences,
-            new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary));
+        var cSharpCompilation
+            = CSharpCompilation.Create(
+                "CaseBodyBraceTests",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        root
+                            .NormalizeWhitespace()
+                            .ToFullString())
+                ],
+                PlatformReferences,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         var errors
             = cSharpCompilation
@@ -175,7 +183,8 @@ public sealed class CaseBodyBraceRewriterTests
     [Fact]
     public void Leaves_Already_Braced_Case_Body_Alone()
     {
-        const string input = """
+        const string input
+            = """
             class C
             {
                 void F(int n)
@@ -191,8 +200,9 @@ public sealed class CaseBodyBraceRewriterTests
             }
             """;
 
-        var switchStatementSyntax = RewriteAndGetSwitch(
-            input);
+        var switchStatementSyntax
+            = RewriteAndGetSwitch(
+                input);
 
         Assert.Single(
             switchStatementSyntax
@@ -205,9 +215,10 @@ public sealed class CaseBodyBraceRewriterTests
                 .Statements[0]);
 
         // Not double-wrapped.
-        var blockSyntax = (BlockSyntax)switchStatementSyntax
-            .Sections[0]
-            .Statements[0];
+        var blockSyntax
+            = (BlockSyntax)switchStatementSyntax
+                .Sections[0]
+                .Statements[0];
 
         Assert.IsType<BreakStatementSyntax>(
             blockSyntax
@@ -228,7 +239,8 @@ public sealed class CaseBodyBraceRewriterTests
         // `acc` crosses sections but is declared with `var`, which is NOT
         // hoistable (a hoisted `var acc;` is illegal — no initializer to infer
         // from). The rewriter falls back to leaving the whole switch bare.
-        const string input = """
+        const string input
+            = """
             class C
             {
                 string F(int n)
@@ -248,8 +260,9 @@ public sealed class CaseBodyBraceRewriterTests
             }
             """;
 
-        var syntaxNode = Rewrite(
-            input);
+        var syntaxNode
+            = Rewrite(
+                input);
 
         var switchStatementSyntax
             = syntaxNode
@@ -292,7 +305,8 @@ public sealed class CaseBodyBraceRewriterTests
     [Fact]
     public void Wraps_Bare_Case_Body_In_Block()
     {
-        const string input = """
+        const string input
+            = """
             class C
             {
                 void F(int n)
@@ -310,8 +324,9 @@ public sealed class CaseBodyBraceRewriterTests
             }
             """;
 
-        var switchStatementSyntax = RewriteAndGetSwitch(
-            input);
+        var switchStatementSyntax
+            = RewriteAndGetSwitch(
+                input);
 
         foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {
@@ -329,7 +344,8 @@ public sealed class CaseBodyBraceRewriterTests
     public void Wraps_Switch_Whose_Locals_Stay_Within_Their_Section()
     {
         // A local declared and used only inside its own section is safe to wrap.
-        const string input = """
+        const string input
+            = """
             class C
             {
                 void F(int n)
@@ -350,8 +366,9 @@ public sealed class CaseBodyBraceRewriterTests
             }
             """;
 
-        var switchStatementSyntax = RewriteAndGetSwitch(
-            input);
+        var switchStatementSyntax
+            = RewriteAndGetSwitch(
+                input);
 
         foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {

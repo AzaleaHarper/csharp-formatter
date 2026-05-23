@@ -16,16 +16,17 @@ public sealed class RewriterPipelineTests
         // runs before the braces exist it can't see the case body as a block,
         // so the move only lands on the SECOND pass — formatting is then not
         // idempotent. The two passes below must produce identical text.
-        var source = $"class C {{ void M(int x) {{ switch (x) {{ case 1: int Helper() => 42; var a = 1; var b = Helper(); break; }} }} }}";
+        var source
+            = $"class C {{ void M(int x) {{ switch (x) {{ case 1: int Helper() => 42; var a = 1; var b = Helper(); break; }} }} }}";
 
         var firstPass
             = RewriterPipeline
                 .Default
                 .Run(
                     (CompilationUnitSyntax)CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot());
+                        .ParseText(
+                            source)
+                        .GetRoot());
 
         var secondPass
             = RewriterPipeline
@@ -43,10 +44,11 @@ public sealed class RewriterPipelineTests
     [Fact]
     public void Run_With_Default_Pipeline_Splits_Attributes()
     {
-        var compilationUnitSyntax = (CompilationUnitSyntax)CSharpSyntaxTree
-            .ParseText(
-                "[A, B] class C { }")
-            .GetRoot();
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    "[A, B] class C { }")
+                .GetRoot();
 
         var result
             = RewriterPipeline
@@ -54,8 +56,9 @@ public sealed class RewriterPipelineTests
                 .Run(
                     compilationUnitSyntax);
 
-        var classDeclarationSyntax = (ClassDeclarationSyntax)result
-            .Members[0];
+        var classDeclarationSyntax
+            = (ClassDeclarationSyntax)result
+                .Members[0];
 
         Assert.Equal(
             2,
@@ -67,13 +70,15 @@ public sealed class RewriterPipelineTests
     [Fact]
     public void Run_With_No_Rewriters_Is_Identity()
     {
-        var compilationUnitSyntax = (CompilationUnitSyntax)CSharpSyntaxTree
-            .ParseText(
-                "class C { }")
-            .GetRoot();
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    "class C { }")
+                .GetRoot();
 
-        RewriterPipeline rewriterPipeline = new(
-            Array.Empty<CSharpSyntaxRewriter>());
+        RewriterPipeline rewriterPipeline
+            = new(
+                Array.Empty<CSharpSyntaxRewriter>());
 
         var result
             = rewriterPipeline

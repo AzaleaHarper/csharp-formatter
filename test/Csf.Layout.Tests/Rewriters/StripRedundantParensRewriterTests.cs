@@ -20,17 +20,19 @@ public sealed class StripRedundantParensRewriterTests
     private static string Rewrite(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new StripRedundantParensRewriter(
             semanticModel)
             .Visit(
                 syntaxTree
-                .GetRoot())!
+                    .GetRoot())!
             .ToFullString();
     }
 

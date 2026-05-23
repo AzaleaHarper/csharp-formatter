@@ -21,7 +21,8 @@ internal static class WholeSetReorderPlanBuilder
         // cost dominates the pre-pass. Each ReorderPlanner is independent
         // (one compilation, isolated state) and CSharpCompilation.GetSemanticModel
         // is documented thread-safe, so run them in parallel.
-        var perCompilationPlans = new ReorderPlan[compilations.Count];
+        var perCompilationPlans
+            = new ReorderPlan[compilations.Count];
 
         Parallel.For(
             0,
@@ -29,8 +30,9 @@ internal static class WholeSetReorderPlanBuilder
                 .Count,
             index => perCompilationPlans[index] = new ReorderPlanner(compilations[index].Compilation).BuildPlan());
 
-        var wholeSetReorderPlan = BuildFromPerCompilationPlans(
-            perCompilationPlans);
+        var wholeSetReorderPlan
+            = BuildFromPerCompilationPlans(
+                perCompilationPlans);
 
         // PlanVerifier (shadow-compilation diagnostic diff) is the catch-all
         // safety net for any reorder shape the static gates miss. It is
@@ -49,9 +51,10 @@ internal static class WholeSetReorderPlanBuilder
             return wholeSetReorderPlan;
         }
 
-        var blockedByVerifier = PlanVerifier.FamiliesIntroducingNewErrors(
-            compilations,
-            wholeSetReorderPlan);
+        var blockedByVerifier
+            = PlanVerifier.FamiliesIntroducingNewErrors(
+                compilations,
+                wholeSetReorderPlan);
 
         return blockedByVerifier.Count == 0
             ? wholeSetReorderPlan
@@ -67,8 +70,9 @@ internal static class WholeSetReorderPlanBuilder
         HashSet<string> blockedFamilyKeys,
         WholeSetReorderPlan plan)
     {
-        var keptPermutations = new Dictionary<string, int[]>(
-            StringComparer.Ordinal);
+        var keptPermutations
+            = new Dictionary<string, int[]>(
+                StringComparer.Ordinal);
 
         foreach (var familyKey in plan.FamilyKeys)
         {
@@ -87,7 +91,8 @@ internal static class WholeSetReorderPlanBuilder
                 continue;
             }
 
-            keptPermutations[familyKey] = permutation;
+            keptPermutations[familyKey]
+                = permutation;
         }
 
         return new WholeSetReorderPlan(
@@ -125,7 +130,8 @@ internal static class WholeSetReorderPlanBuilder
             return;
         }
 
-        keptPermutations[familyKey] = permutation;
+        keptPermutations[familyKey]
+            = permutation;
     }
 
     // Returns true with the consensus permutation when every compilation that
@@ -136,7 +142,8 @@ internal static class WholeSetReorderPlanBuilder
         IReadOnlyList<ReorderPlan> perCompilationPlans,
         out int[] permutation)
     {
-        int[]? agreed = null;
+        int[]? agreed
+            = null;
 
         foreach (var plan in perCompilationPlans)
         {
@@ -154,17 +161,20 @@ internal static class WholeSetReorderPlanBuilder
                     familyKey,
                     out var member))
             {
-                permutation = [];
+                permutation
+                    = [];
 
                 return false;
             }
 
-            var planPermutation = plan
-                .Permutations[member];
+            var planPermutation
+                = plan
+                    .Permutations[member];
 
             if (agreed is null)
             {
-                agreed = planPermutation;
+                agreed
+                    = planPermutation;
 
                 continue;
             }
@@ -173,13 +183,15 @@ internal static class WholeSetReorderPlanBuilder
                 .SequenceEqual(
                     planPermutation))
             {
-                permutation = [];
+                permutation
+                    = [];
 
                 return false;
             }
         }
 
-        permutation = agreed ?? [];
+        permutation
+            = agreed ?? [];
 
         return agreed is not null;
     }
@@ -187,20 +199,23 @@ internal static class WholeSetReorderPlanBuilder
     private static WholeSetReorderPlan BuildFromPerCompilationPlans(
         IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
-        var universalConsidered = UniversalConsidered(
-            perCompilationPlans);
+        var universalConsidered
+            = UniversalConsidered(
+                perCompilationPlans);
 
         if (universalConsidered.Count == 0)
         {
             return WholeSetReorderPlan.Empty;
         }
 
-        var crossCompilationBlocked = CrossCompilationBlocked(
-            perCompilationPlans,
-            universalConsidered);
+        var crossCompilationBlocked
+            = CrossCompilationBlocked(
+                perCompilationPlans,
+                universalConsidered);
 
-        var keptPermutations = new Dictionary<string, int[]>(
-            StringComparer.Ordinal);
+        var keptPermutations
+            = new Dictionary<string, int[]>(
+                StringComparer.Ordinal);
 
         foreach (string familyKey in universalConsidered)
         {
@@ -220,15 +235,16 @@ internal static class WholeSetReorderPlanBuilder
     private static HashSet<string> UniversalConsidered(
         IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
-        var considered = new HashSet<string>(
-            StringComparer.Ordinal);
+        var considered
+            = new HashSet<string>(
+                StringComparer.Ordinal);
 
         foreach (var plan in perCompilationPlans)
         {
             considered
                 .UnionWith(
                     plan
-                    .ConsideredFamilyKeys);
+                        .ConsideredFamilyKeys);
         }
 
         return considered;
@@ -243,8 +259,9 @@ internal static class WholeSetReorderPlanBuilder
         IReadOnlyList<ReorderPlan> perCompilationPlans,
         HashSet<string> universalConsidered)
     {
-        var blocked = new HashSet<string>(
-            StringComparer.Ordinal);
+        var blocked
+            = new HashSet<string>(
+                StringComparer.Ordinal);
 
         foreach (var plan in perCompilationPlans)
         {

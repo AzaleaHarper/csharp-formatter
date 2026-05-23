@@ -16,7 +16,8 @@ namespace Csf.Io;
 /// </remarks>
 public static class GitBlameProvider
 {
-    private const int TimeoutMilliseconds = 10_000;
+    private const int TimeoutMilliseconds
+        = 10_000;
 
     /// <summary>
     /// Returns a 1-based <c>line → handle?</c> map for <paramref name="filePath"/>.
@@ -28,16 +29,18 @@ public static class GitBlameProvider
     {
         try
         {
-            var workingDirectory = Path.GetDirectoryName(
-                Path.GetFullPath(
-                    filePath));
+            var workingDirectory
+                = Path.GetDirectoryName(
+                    Path.GetFullPath(
+                        filePath));
 
-            var porcelain = RunGit(
-                workingDirectory,
-                "blame",
-                "--porcelain",
-                Path.GetFileName(
-                    filePath));
+            var porcelain
+                = RunGit(
+                    workingDirectory,
+                    "blame",
+                    "--porcelain",
+                    Path.GetFileName(
+                        filePath));
 
             if (porcelain is null)
             {
@@ -59,27 +62,34 @@ public static class GitBlameProvider
         string? currentUserHandle,
         string porcelain)
     {
-        var lineToHandle = new Dictionary<int, string?>();
+        var lineToHandle
+            = new Dictionary<int, string?>();
 
-        var shaToHandle = new Dictionary<string, string?>();
+        var shaToHandle
+            = new Dictionary<string, string?>();
 
-        var currentSha = "";
+        var currentSha
+            = "";
 
-        var currentFinalLine = 0;
+        var currentFinalLine
+            = 0;
 
         foreach (var rawLine in porcelain.Split('\n'))
         {
             if (IsHeaderLine(out var finalLine, rawLine, out var sha))
             {
-                currentSha = sha;
+                currentSha
+                    = sha;
 
-                currentFinalLine = finalLine;
+                currentFinalLine
+                    = finalLine;
 
                 // An all-zero sha marks a line not yet committed — attribute it
                 // to whoever is editing now rather than to no one.
                 if (sha.All(character => character == '0'))
                 {
-                    shaToHandle[sha] = currentUserHandle;
+                    shaToHandle[sha]
+                        = currentUserHandle;
                 }
 
                 continue;
@@ -93,8 +103,9 @@ public static class GitBlameProvider
                     .ContainsKey(
                         currentSha))
                 {
-                    shaToHandle[currentSha] = EmailLocalPart(
-                        rawLine["author-mail ".Length..]);
+                    shaToHandle[currentSha]
+                        = EmailLocalPart(
+                            rawLine["author-mail ".Length..]);
                 }
 
                 continue;
@@ -118,9 +129,11 @@ public static class GitBlameProvider
         string rawLine,
         out string sha)
     {
-        finalLine = 0;
+        finalLine
+            = 0;
 
-        sha = "";
+        sha
+            = "";
 
         var parts
             = rawLine
@@ -140,7 +153,8 @@ public static class GitBlameProvider
             return false;
         }
 
-        sha = parts[0];
+        sha
+            = parts[0];
 
         return true;
     }
@@ -170,10 +184,11 @@ public static class GitBlameProvider
     private static string? CurrentUserHandle(
         string? workingDirectory)
     {
-        var email = RunGit(
-            workingDirectory,
-            "config",
-            "user.email")?.Trim();
+        var email
+            = RunGit(
+                workingDirectory,
+                "config",
+                "user.email")?.Trim();
 
         return string.IsNullOrEmpty(
             email)
@@ -186,14 +201,15 @@ public static class GitBlameProvider
         string? workingDirectory,
         params string[] arguments)
     {
-        var processStartInfo = new ProcessStartInfo(
-            "git")
-        {
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            WorkingDirectory = workingDirectory,
-        };
+        var processStartInfo
+            = new ProcessStartInfo(
+                "git")
+            {
+                RedirectStandardError = true,
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                WorkingDirectory = workingDirectory,
+            };
 
         foreach (var argument in arguments)
         {
@@ -203,8 +219,9 @@ public static class GitBlameProvider
                     argument);
         }
 
-        using var process = Process.Start(
-            processStartInfo);
+        using var process
+            = Process.Start(
+                processStartInfo);
 
         if (process is null)
         {

@@ -67,7 +67,8 @@ public sealed record DocConcat(
 public sealed record DocEmpty
     : Doc
 {
-    public static readonly DocEmpty Instance = new();
+    public static readonly DocEmpty Instance
+        = new();
 }
 
 /// <summary>
@@ -84,5 +85,6 @@ public sealed record DocEmpty
 public sealed record DocBlankLine
     : Doc
 {
-    public static readonly DocBlankLine Instance = new();
+    public static readonly DocBlankLine Instance
+        = new();
 }

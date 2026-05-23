@@ -25,24 +25,25 @@ internal static class NamespaceVisitor
     private static DocConcat BuildFileScoped(
         FileScopedNamespaceDeclarationSyntax fileScoped)
     {
-        var items = new List<Doc>
-        {
-            CommentVisitor.BuildLeading(
-                fileScoped),
-            new DocText(
-                $"namespace {fileScoped
-                    .Name
-                    .ToString()};"),
-            new DocLine(
-                LineMode.Hard),
-        };
+        var items
+            = new List<Doc>
+            {
+                CommentVisitor.BuildLeading(
+                    fileScoped),
+                new DocText(
+                    $"namespace {fileScoped
+                        .Name
+                        .ToString()};"),
+                new DocLine(
+                    LineMode.Hard),
+            };
 
         if (fileScoped.Members.Count > 0)
         {
             items
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level
             // type declaration. Each member visitor already emits its own trailing
@@ -63,8 +64,8 @@ internal static class NamespaceVisitor
                 items
                     .Add(
                         BuildNamespaceMember(
-                        fileScoped
-                            .Members[index]));
+                            fileScoped
+                                .Members[index]));
             }
         }
 
@@ -88,29 +89,30 @@ internal static class NamespaceVisitor
     private static DocConcat BuildBlockScoped(
         NamespaceDeclarationSyntax ns)
     {
-        var items = new List<Doc>
-        {
-            CommentVisitor.BuildLeading(
-                ns),
-            new DocText(
-                $"namespace {ns
-                    .Name
-                    .ToString()}"),
-            new DocLine(
-                LineMode.Hard),
-            new DocText(
-                "{"),
-            new DocIndent(
-                1,
-                BuildIndentedMembers(
-                    ns)),
-            new DocLine(
-                LineMode.Hard),
-            new DocText(
-                "}"),
-            new DocLine(
-                LineMode.Hard),
-        };
+        var items
+            = new List<Doc>
+            {
+                CommentVisitor.BuildLeading(
+                    ns),
+                new DocText(
+                    $"namespace {ns
+                        .Name
+                        .ToString()}"),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "{"),
+                new DocIndent(
+                    1,
+                    BuildIndentedMembers(
+                        ns)),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "}"),
+                new DocLine(
+                    LineMode.Hard),
+            };
 
         return new DocConcat(
             items);
@@ -124,21 +126,22 @@ internal static class NamespaceVisitor
         // first hard line moves us off the open-brace line. The member visitors'
         // *AsMember entry points skip the trailing hard line that's reserved for
         // top-level members — otherwise we'd get a spurious blank line above `}`.
-        var items = new List<Doc>(
-            (ns.Usings.Count + ns.Members.Count) * 2);
+        var items
+            = new List<Doc>(
+                (ns.Usings.Count + ns.Members.Count) * 2);
 
         if (ns.Usings.Count > 0)
         {
             items
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             items
                 .Add(
                     UsingsVisitor.Build(
-                    ns
-                        .Usings));
+                        ns
+                            .Usings));
         }
 
         // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level type.
@@ -157,13 +160,13 @@ internal static class NamespaceVisitor
             items
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             items
                 .Add(
                     BuildNamespaceMemberAsBlock(
-                    ns
-                        .Members[index]));
+                        ns
+                            .Members[index]));
         }
 
         return new DocConcat(

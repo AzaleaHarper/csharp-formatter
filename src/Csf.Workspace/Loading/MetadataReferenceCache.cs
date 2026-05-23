@@ -11,8 +11,9 @@ namespace Csf.Workspace.Loading;
 /// </summary>
 public static class MetadataReferenceCache
 {
-    private static readonly ConcurrentDictionary<string, MetadataReference> Cache = new(
-        StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, MetadataReference> Cache
+        = new(
+            StringComparer.Ordinal);
 
     /// <summary>The cached metadata reference for <paramref name="dllPath"/>.</summary>
     public static MetadataReference Get(

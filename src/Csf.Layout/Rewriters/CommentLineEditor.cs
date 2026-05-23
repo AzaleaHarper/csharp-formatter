@@ -39,7 +39,7 @@ internal static class CommentLineEditor
         if (!CommentKinds
             .Contains(
                 trivia
-                .Kind()))
+                    .Kind()))
         {
             return trivia;
         }
@@ -57,25 +57,29 @@ internal static class CommentLineEditor
                 .Split(
                     '\n');
 
-        var changed = false;
+        var changed
+            = false;
 
         for (
             var index = 0;
             index < lines.Length;
             index++)
         {
-            var rewritten = tryRewriteLine(
-                triviaStartLine + index + 1,
-                lines[index]);
+            var rewritten
+                = tryRewriteLine(
+                    triviaStartLine + index + 1,
+                    lines[index]);
 
             if (rewritten is null)
             {
                 continue;
             }
 
-            lines[index] = rewritten;
+            lines[index]
+                = rewritten;
 
-            changed = true;
+            changed
+                = true;
         }
 
         if (!changed)
@@ -86,8 +90,8 @@ internal static class CommentLineEditor
         return SyntaxFactory
             .ParseLeadingTrivia(
                 string.Join(
-                '\n',
-                lines))
+                    '\n',
+                    lines))
             .First();
     }
 }

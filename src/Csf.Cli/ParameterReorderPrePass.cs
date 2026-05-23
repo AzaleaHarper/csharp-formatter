@@ -28,7 +28,8 @@ namespace Csf.Cli;
 /// </remarks>
 internal static class ParameterReorderPrePass
 {
-    private static readonly IReadOnlyDictionary<string, string> EmptyRewrites = new Dictionary<string, string>();
+    private static readonly IReadOnlyDictionary<string, string> EmptyRewrites
+        = new Dictionary<string, string>();
 
     public static async Task<PrePassResult> RunAsync(
         IReadOnlyList<string> files)
@@ -45,17 +46,20 @@ internal static class ParameterReorderPrePass
             = ParameterReorder(
                 scope);
 
-        var originalText = await ReadOriginalsAsync(
-            scope);
+        var originalText
+            = await ReadOriginalsAsync(
+                scope);
 
-        var inScope = MemberReorderInScope(
-            originalText,
-            paramRewrites,
-            scope);
+        var inScope
+            = MemberReorderInScope(
+                originalText,
+                paramRewrites,
+                scope);
 
-        var outOfScope = OutOfScopeRewrites(
-            paramRewrites,
-            scope);
+        var outOfScope
+            = OutOfScopeRewrites(
+                paramRewrites,
+                scope);
 
         return new PrePassResult(
             inScope,
@@ -75,11 +79,13 @@ internal static class ParameterReorderPrePass
                 .Select(file => new WholeSetMemberReorder.FileText(file, ScopeInput(file, originalText, paramRewrites)))
                 .ToList();
 
-        var afterMembers = WholeSetMemberReorder.Run(
-            memberInputs);
+        var afterMembers
+            = WholeSetMemberReorder.Run(
+                memberInputs);
 
-        var inScope = new Dictionary<string, string>(
-            StringComparer.Ordinal);
+        var inScope
+            = new Dictionary<string, string>(
+                StringComparer.Ordinal);
 
         foreach (WholeSetMemberReorder.FileText fileText in afterMembers)
         {
@@ -104,12 +110,14 @@ internal static class ParameterReorderPrePass
         IReadOnlyDictionary<string, string> paramRewrites,
         IReadOnlyList<string> scope)
     {
-        var scopeSet = new HashSet<string>(
-            scope,
-            StringComparer.Ordinal);
+        var scopeSet
+            = new HashSet<string>(
+                scope,
+                StringComparer.Ordinal);
 
-        var outOfScope = new Dictionary<string, string>(
-            StringComparer.Ordinal);
+        var outOfScope
+            = new Dictionary<string, string>(
+                StringComparer.Ordinal);
 
         foreach (var(path, text) in paramRewrites)
         {
@@ -117,7 +125,8 @@ internal static class ParameterReorderPrePass
                 .Contains(
                     path))
             {
-                outOfScope[path] = text;
+                outOfScope[path]
+                    = text;
             }
         }
 
@@ -133,11 +142,12 @@ internal static class ParameterReorderPrePass
     private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites) ParameterReorder(
         IReadOnlyList<string> scope)
     {
-        var phaseTimings = string.Equals(
-            Environment.GetEnvironmentVariable(
-                "CSF_PHASE_TIMINGS"),
-            "1",
-            StringComparison.Ordinal);
+        var phaseTimings
+            = string.Equals(
+                Environment.GetEnvironmentVariable(
+                    "CSF_PHASE_TIMINGS"),
+                "1",
+                StringComparison.Ordinal);
 
         var loadStopwatch
             = phaseTimings
@@ -147,8 +157,9 @@ internal static class ParameterReorderPrePass
                     .StartNew()
                 : null;
 
-        var loadResult = ProjectLoader.Load(
-            scope);
+        var loadResult
+            = ProjectLoader.Load(
+                scope);
 
         if (loadStopwatch is not null)
         {
@@ -156,8 +167,8 @@ internal static class ParameterReorderPrePass
                 .Error
                 .WriteLine(
                     $"[phase]   project loader: {loadStopwatch
-                    .Elapsed
-                    .TotalSeconds:F2}s ({loadResult.Model?.Compilations.Count ?? 0} (project, TFM) compilations)");
+                        .Elapsed
+                        .TotalSeconds:F2}s ({loadResult.Model?.Compilations.Count ?? 0} (project, TFM) compilations)");
         }
 
         if (!loadResult
@@ -183,9 +194,10 @@ internal static class ParameterReorderPrePass
 
         try
         {
-            var paramRewrites = WholeSetParameterReorder.Run(
-                loadResult
-                    .Model!);
+            var paramRewrites
+                = WholeSetParameterReorder.Run(
+                    loadResult
+                        .Model!);
 
             if (paramStopwatch is not null)
             {
@@ -193,9 +205,9 @@ internal static class ParameterReorderPrePass
                     .Error
                     .WriteLine(
                         $"[phase]   parameter reorder: {paramStopwatch
-                        .Elapsed
-                        .TotalSeconds:F2}s ({paramRewrites
-                        .Count} files rewritten)");
+                            .Elapsed
+                            .TotalSeconds:F2}s ({paramRewrites
+                            .Count} files rewritten)");
             }
 
             return (
@@ -214,13 +226,15 @@ internal static class ParameterReorderPrePass
     private static async Task<Dictionary<string, string>> ReadOriginalsAsync(
         IReadOnlyList<string> scope)
     {
-        var originalText = new Dictionary<string, string>(
-            StringComparer.Ordinal);
+        var originalText
+            = new Dictionary<string, string>(
+                StringComparer.Ordinal);
 
         foreach (string file in scope)
         {
-            var sourceFile = await SourceFileReader.ReadAsync(
-                file);
+            var sourceFile
+                = await SourceFileReader.ReadAsync(
+                    file);
 
             originalText[file]
                 = sourceFile

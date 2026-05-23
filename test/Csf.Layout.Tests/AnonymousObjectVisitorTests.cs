@@ -17,33 +17,36 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class AnonymousObjectVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Anonymous_Object_Aligns_Member_Braces_With_Caller()
     {
-        var anonymousObjectCreationExpressionSyntax = (AnonymousObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression(
-            """new { Name = "x", Count = 2 }""");
+        var anonymousObjectCreationExpressionSyntax
+            = (AnonymousObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression(
+                """new { Name = "x", Count = 2 }""");
 
         Assert.Equal(
             "new\n{\n    Name = \"x\",\n    Count = 2\n}",
             _renderer
                 .Render(
                     AnonymousObjectVisitor.Build(
-                    anonymousObjectCreationExpressionSyntax)));
+                        anonymousObjectCreationExpressionSyntax)));
     }
 
     [Fact]
     public void Anonymous_Object_Without_Name_Equals_Renders_Bare_Member()
     {
-        var anonymousObjectCreationExpressionSyntax = (AnonymousObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression(
-            """new { value, Count = 2 }""");
+        var anonymousObjectCreationExpressionSyntax
+            = (AnonymousObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression(
+                """new { value, Count = 2 }""");
 
         Assert.Equal(
             "new\n{\n    value,\n    Count = 2\n}",
             _renderer
                 .Render(
                     AnonymousObjectVisitor.Build(
-                    anonymousObjectCreationExpressionSyntax)));
+                        anonymousObjectCreationExpressionSyntax)));
     }
 }

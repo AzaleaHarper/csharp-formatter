@@ -26,5 +26,6 @@ internal static class CheckedExpressionVisitor
                     checkedExpression
                         .Expression),
                 new DocText(
-                    ")"),]);
+                    ")"),
+            ]);
 }

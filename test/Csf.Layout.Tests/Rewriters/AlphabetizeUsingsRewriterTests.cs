@@ -10,10 +10,12 @@ public sealed class AlphabetizeUsingsRewriterTests
     [Fact]
     public void Sorts_Aliases_Alphabetically()
     {
-        var input = "using Zed = System.Int32;\nusing Alpha = System.Object;\n\nclass C { }";
+        var input
+            = "using Zed = System.Int32;\nusing Alpha = System.Object;\n\nclass C { }";
 
-        var output = Rewrite(
-            input);
+        var output
+            = Rewrite(
+                input);
 
         Assert.True(
             output.IndexOf("Alpha", StringComparison.Ordinal) < output.IndexOf("""Zed""", StringComparison.Ordinal));
@@ -24,9 +26,9 @@ public sealed class AlphabetizeUsingsRewriterTests
         => new AlphabetizeUsingsRewriter()
             .Visit(
                 CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot())!
+                    .ParseText(
+                        source)
+                    .GetRoot())!
             .ToFullString();
 
     [Fact]
@@ -37,10 +39,12 @@ public sealed class AlphabetizeUsingsRewriterTests
         // a newline (char 10) sorts before any letter, so a wrapped using would
         // be shoved to the front — and once the formatter un-wraps it, the next
         // pass would sort it differently (non-idempotent).
-        var input = "using N.Apple;\nusing N.\n    Cherry;\nusing N.Banana;\n\nclass C { }";
+        var input
+            = "using N.Apple;\nusing N.\n    Cherry;\nusing N.Banana;\n\nclass C { }";
 
-        var output = Rewrite(
-            input);
+        var output
+            = Rewrite(
+                input);
 
         Assert.True(
             output.IndexOf("Apple", StringComparison.Ordinal) < output.IndexOf("Banana", StringComparison.Ordinal),
@@ -54,10 +58,12 @@ public sealed class AlphabetizeUsingsRewriterTests
     [Fact]
     public void Sorts_Using_Block_System_First()
     {
-        var input = "using Foo;\nusing System.Text;\nusing System;\n\nclass C { }";
+        var input
+            = "using Foo;\nusing System.Text;\nusing System;\n\nclass C { }";
 
-        var output = Rewrite(
-            input);
+        var output
+            = Rewrite(
+                input);
 
         var idxSystem
             = output

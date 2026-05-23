@@ -65,12 +65,7 @@ public static class FileDiscovery
     private static bool IsSupported(
         string path)
         => SupportedExtensions
-            .Any(
-                ext =>
-                path
-                    .EndsWith(
-                        ext,
-                        StringComparison.OrdinalIgnoreCase));
+            .Any(ext => path.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsUnderExcludedDirectory(
         string path)
@@ -78,12 +73,7 @@ public static class FileDiscovery
             .Split(
                 Path.DirectorySeparatorChar,
                 Path.AltDirectorySeparatorChar)
-            .Any(
-                segment =>
-                ExcludedDirectorySegments
-                    .Contains(
-                        segment,
-                        StringComparer.OrdinalIgnoreCase));
+            .Any(segment => ExcludedDirectorySegments.Contains(segment, StringComparer.OrdinalIgnoreCase));
 
     private static IEnumerable<string> SupportedFilesUnder(
         string directory)

@@ -42,7 +42,7 @@ public class AccessorListVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Auto_Property_Modifiers_On_Set_Accessor_Are_Preserved()

@@ -38,7 +38,8 @@ internal static class DestructorVisitor
                 MethodBodyDoc.Build(
                     destructor),
                 CommentVisitor.BuildTrailing(
-                    destructor),]);
+                    destructor),
+            ]);
     }
 
     private static string HeaderText(

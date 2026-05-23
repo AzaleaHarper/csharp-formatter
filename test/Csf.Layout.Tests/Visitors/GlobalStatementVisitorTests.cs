@@ -22,7 +22,7 @@ public sealed class GlobalStatementVisitorTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    "Run();"));
+                        "Run();"));
 
         Assert.Equal(
             "Run();\n",
@@ -47,7 +47,7 @@ public sealed class GlobalStatementVisitorTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "var greeter\n    = new Greeter();",
@@ -74,7 +74,7 @@ public sealed class GlobalStatementVisitorTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         var commentCount
             = formatted.Split("// greet the world").Length - 1;
@@ -97,7 +97,7 @@ public sealed class GlobalStatementVisitorTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         // The declaration's `=` breaks, making it multi-line — which earns a trailing
         // blank line before the next statement.

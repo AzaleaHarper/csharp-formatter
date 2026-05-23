@@ -9,12 +9,14 @@ public class RoundTripCheckTests
     [Fact]
     public void Identical_Sources_Are_Safe()
     {
-        var src = "namespace Foo;\n\npublic class Bar { }\n";
+        var src
+            = "namespace Foo;\n\npublic class Bar { }\n";
 
-        var safe = RoundTripCheck.IsSafe(
-            src,
-            src,
-            out var reason);
+        var safe
+            = RoundTripCheck.IsSafe(
+                src,
+                src,
+                out var reason);
 
         Assert.True(
             safe);
@@ -26,15 +28,18 @@ public class RoundTripCheckTests
     [Fact]
     public void IsSafe_With_Tree_Avoids_Reparsing()
     {
-        var source = "namespace Foo;\n\npublic class Bar { }\n";
+        var source
+            = "namespace Foo;\n\npublic class Bar { }\n";
 
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var safe = RoundTripCheck.IsSafe(
-            syntaxTree,
-            source,
-            out string? reason);
+        var safe
+            = RoundTripCheck.IsSafe(
+                syntaxTree,
+                source,
+                out string? reason);
 
         Assert.True(
             safe);
@@ -46,14 +51,17 @@ public class RoundTripCheckTests
     [Fact]
     public void Output_With_Parse_Error_Is_Unsafe()
     {
-        var src = "namespace Foo;\n\npublic class Bar { }\n";
+        var src
+            = "namespace Foo;\n\npublic class Bar { }\n";
 
-        var broken = "namespace Foo;\n\npublic class Bar { ;\n"; // unterminated brace
+        var broken
+            = "namespace Foo;\n\npublic class Bar { ;\n"; // unterminated brace
 
-        var safe = RoundTripCheck.IsSafe(
-            src,
-            broken,
-            out var reason);
+        var safe
+            = RoundTripCheck.IsSafe(
+                src,
+                broken,
+                out var reason);
 
         Assert.False(
             safe);
@@ -69,14 +77,17 @@ public class RoundTripCheckTests
     [Fact]
     public void Same_Tree_Different_Whitespace_Is_Safe()
     {
-        var src = "namespace Foo;\n\npublic class Bar { }\n";
+        var src
+            = "namespace Foo;\n\npublic class Bar { }\n";
 
-        var formatted = "namespace Foo;public class Bar{}"; // ugly but structurally equivalent
+        var formatted
+            = "namespace Foo;public class Bar{}"; // ugly but structurally equivalent
 
-        var safe = RoundTripCheck.IsSafe(
-            src,
-            formatted,
-            out var reason);
+        var safe
+            = RoundTripCheck.IsSafe(
+                src,
+                formatted,
+                out var reason);
 
         Assert.True(
             safe);
@@ -88,14 +99,17 @@ public class RoundTripCheckTests
     [Fact]
     public void Structurally_Different_Output_Is_Unsafe()
     {
-        var src = "namespace Foo;\n\npublic class Bar { }\n";
+        var src
+            = "namespace Foo;\n\npublic class Bar { }\n";
 
-        var different = "namespace Foo;\n\npublic class Quux { }\n"; // class renamed
+        var different
+            = "namespace Foo;\n\npublic class Quux { }\n"; // class renamed
 
-        var safe = RoundTripCheck.IsSafe(
-            src,
-            different,
-            out var reason);
+        var safe
+            = RoundTripCheck.IsSafe(
+                src,
+                different,
+                out var reason);
 
         Assert.False(
             safe);
@@ -120,14 +134,17 @@ public class RoundTripCheckTests
         // so a strict byte-equality on the two NormalizeWhitespace'd serializations
         // rejects the strip the spec mandates. The check ignores per-line trailing
         // whitespace before comparing.
-        const string src = "class C\n{\n    void M()\n    {\n        // Act  \n        var x = 1;\n    }\n}\n";
+        const string src
+            = "class C\n{\n    void M()\n    {\n        // Act  \n        var x = 1;\n    }\n}\n";
 
-        const string formatted = "class C\n{\n    void M()\n    {\n        // Act\n        var x = 1;\n    }\n}\n";
+        const string formatted
+            = "class C\n{\n    void M()\n    {\n        // Act\n        var x = 1;\n    }\n}\n";
 
-        var safe = RoundTripCheck.IsSafe(
-            src,
-            formatted,
-            out var reason);
+        var safe
+            = RoundTripCheck.IsSafe(
+                src,
+                formatted,
+                out var reason);
 
         Assert.True(
             safe,

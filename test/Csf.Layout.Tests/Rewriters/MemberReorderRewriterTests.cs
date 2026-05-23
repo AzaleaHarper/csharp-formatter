@@ -10,10 +10,12 @@ public sealed class MemberReorderRewriterTests
     [Fact]
     public void Alphabetizes_Within_Group()
     {
-        var source = """class C { public int Zed { get; } public int Alpha { get; } }""";
+        var source
+            = """class C { public int Zed { get; } public int Alpha { get; } }""";
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.True(
             output.IndexOf("Alpha", StringComparison.Ordinal) < output.IndexOf("""Zed""", StringComparison.Ordinal));
@@ -24,9 +26,9 @@ public sealed class MemberReorderRewriterTests
         => new MemberReorderRewriter()
             .Visit(
                 CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot())!
+                    .ParseText(
+                        source)
+                    .GetRoot())!
             .ToFullString();
 
     [Fact]
@@ -34,7 +36,8 @@ public sealed class MemberReorderRewriterTests
     {
         // A plain (non-readonly) static field belongs to the static-field group,
         // ahead of every instance field.
-        var source = """
+        var source
+            = """
             class C
             {
                 private int _instance;
@@ -42,8 +45,9 @@ public sealed class MemberReorderRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.True(
             output.IndexOf("_mutableStatic", StringComparison.Ordinal) < output.IndexOf("""_instance""", StringComparison.Ordinal));
@@ -52,7 +56,8 @@ public sealed class MemberReorderRewriterTests
     [Fact]
     public void Groups_By_Kind()
     {
-        var source = """
+        var source
+            = """
             class C
             {
                 public void F() { }
@@ -63,8 +68,9 @@ public sealed class MemberReorderRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         var idxConst
             = output
@@ -114,7 +120,8 @@ public sealed class MemberReorderRewriterTests
     {
         // const < static field < instance field < ctor < property/indexer <
         // event < method < nested type.
-        var source = """
+        var source
+            = """
             class C
             {
                 class Nested { }
@@ -128,8 +135,9 @@ public sealed class MemberReorderRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         var idxConst
             = output
@@ -211,7 +219,8 @@ public sealed class MemberReorderRewriterTests
     [Fact]
     public void Orders_Ctors_By_Arity()
     {
-        var source = """
+        var source
+            = """
             class C
             {
                 public C(int a, int b) { }
@@ -220,8 +229,9 @@ public sealed class MemberReorderRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         var idx0
             = output
@@ -250,10 +260,12 @@ public sealed class MemberReorderRewriterTests
     {
         // _b's initializer references sibling _a; reordering would change which
         // field initialiser runs first, so the whole type is left alone.
-        var source = "class C { private int _b = _a; private int _a = 1; }";
+        var source
+            = "class C { private int _b = _a; private int _a = 1; }";
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.True(
             output.IndexOf("_b", StringComparison.Ordinal) < output.IndexOf("_a", StringComparison.Ordinal));

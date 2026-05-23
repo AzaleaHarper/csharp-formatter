@@ -11,13 +11,15 @@ namespace Csf.Workspace.Loading;
 public static class PreprocessorSymbols
 {
     // The first .NET (post-Core) major version that defines a NET{N}_0 symbol.
-    private const int FirstNetMajor = 5;
+    private const int FirstNetMajor
+        = 5;
 
     public static IReadOnlyList<string> For(
         IReadOnlyList<string> defineConstants,
         TargetFramework targetFramework)
     {
-        var symbols = new List<string>();
+        var symbols
+            = new List<string>();
 
         AddFrameworkSymbols(
             symbols,
@@ -65,16 +67,16 @@ public static class PreprocessorSymbols
             symbols
                 .Add(
                     string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"NET{major}_0_OR_GREATER"));
+                        CultureInfo.InvariantCulture,
+                        $"NET{major}_0_OR_GREATER"));
         }
 
         symbols
             .Add(
                 string.Create(
-                CultureInfo.InvariantCulture,
-                $"NET{netVersion
-                    .Major}_{netVersion
-                    .Minor}"));
+                    CultureInfo.InvariantCulture,
+                    $"NET{netVersion
+                        .Major}_{netVersion
+                        .Minor}"));
     }
 }

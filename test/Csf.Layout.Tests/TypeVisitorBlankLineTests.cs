@@ -32,7 +32,7 @@ public class TypeVisitorBlankLineTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Bare_Field_And_Bare_Property_Are_Separated_By_A_Blank()

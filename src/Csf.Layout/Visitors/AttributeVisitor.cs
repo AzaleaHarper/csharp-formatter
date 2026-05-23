@@ -37,7 +37,8 @@ internal static class AttributeVisitor
             return DocEmpty.Instance;
         }
 
-        var docList = new List<Doc>();
+        var docList
+            = new List<Doc>();
 
         for (
             var index = 0;
@@ -54,7 +55,7 @@ internal static class AttributeVisitor
                 docList
                     .Add(
                         CommentVisitor.BuildLeading(
-                        attributeLists[index]));
+                            attributeLists[index]));
             }
 
             AppendAttributeList(
@@ -69,8 +70,8 @@ internal static class AttributeVisitor
         docList
             .Add(
                 CommentVisitor.BuildBetween(
-                attributeLists[^1]
-                    .CloseBracketToken));
+                    attributeLists[^1]
+                        .CloseBracketToken));
 
         return new DocConcat(
             docList);
@@ -80,9 +81,10 @@ internal static class AttributeVisitor
         AttributeListSyntax attributeList,
         List<Doc> docList)
     {
-        var target = TargetPrefix(
-            attributeList
-                .Target);
+        var target
+            = TargetPrefix(
+                attributeList
+                    .Target);
 
         var attributes
             = attributeList
@@ -96,8 +98,8 @@ internal static class AttributeVisitor
             docList
                 .Add(
                     BuildAttribute(
-                    attributes[index],
-                    target));
+                        attributes[index],
+                        target));
 
             // A same-line comment after the list's `]` (`[InlineData("42")] // note`)
             // is parked in the CloseBracketToken's trailing trivia; route it through
@@ -108,14 +110,14 @@ internal static class AttributeVisitor
                 docList
                     .Add(
                         CommentVisitor.BuildSameLineTrailing(
-                        attributeList
-                            .CloseBracketToken));
+                            attributeList
+                                .CloseBracketToken));
             }
 
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
         }
     }
 
@@ -141,12 +143,13 @@ internal static class AttributeVisitor
                 .ToFullString()
                 .Trim();
 
-        var docList = new List<Doc>(
-            3)
-        {
-            new DocText(
-                $"[{target}{nameText}")
-        };
+        var docList
+            = new List<Doc>(
+                3)
+            {
+                new DocText(
+                    $"[{target}{nameText}")
+            };
 
         AppendAttributeArguments(
             attribute
@@ -156,7 +159,7 @@ internal static class AttributeVisitor
         docList
             .Add(
                 new DocText(
-                "]"));
+                    "]"));
 
         return new DocConcat(
             docList);
@@ -174,6 +177,6 @@ internal static class AttributeVisitor
         docList
             .Add(
                 ArgumentListVisitor.Build(
-                argumentList));
+                    argumentList));
     }
 }

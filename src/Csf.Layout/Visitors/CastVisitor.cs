@@ -25,5 +25,6 @@ internal static class CastVisitor
                             .Type)})"),
                 ExpressionVisitor.Build(
                     cast
-                        .Expression),]);
+                        .Expression),
+            ]);
 }

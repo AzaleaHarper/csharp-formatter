@@ -40,5 +40,6 @@ internal static class ConditionalAccessVisitor
                         .WithoutTrivia()
                         .NormalizeWhitespace()
                         .ToFullString()
-                        .Trim()),]);
+                        .Trim()),
+            ]);
 }

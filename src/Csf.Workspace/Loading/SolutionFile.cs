@@ -12,14 +12,17 @@ public static partial class SolutionFile
     public static IReadOnlyList<string> ProjectPaths(
         string solutionPath)
     {
-        var directory = Path.GetDirectoryName(
-            Path.GetFullPath(
-                solutionPath))!;
+        var directory
+            = Path.GetDirectoryName(
+                Path.GetFullPath(
+                    solutionPath))!;
 
-        var content = File.ReadAllText(
-            solutionPath);
+        var content
+            = File.ReadAllText(
+                solutionPath);
 
-        var projectPaths = new List<string>();
+        var projectPaths
+            = new List<string>();
 
         foreach (Match match in ProjectLineRegex().Matches(content))
         {
@@ -64,8 +67,8 @@ public static partial class SolutionFile
         projectPaths
             .Add(
                 Path.GetFullPath(
-                Path.Combine(
-                    solutionDirectory,
-                    nativeRelativePath)));
+                    Path.Combine(
+                        solutionDirectory,
+                        nativeRelativePath)));
     }
 }

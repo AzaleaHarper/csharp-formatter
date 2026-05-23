@@ -11,7 +11,8 @@ public sealed class SelfLoadIntegrationTests
     [Fact]
     public void Load_Of_The_Csf_Repo_Produces_A_Compilation_That_Resolves_A_Roslyn_Type()
     {
-        var repoRoot = RepoRoot();
+        var repoRoot
+            = RepoRoot();
 
         if (repoRoot is null)
         {
@@ -19,15 +20,18 @@ public sealed class SelfLoadIntegrationTests
             return;
         }
 
-        var aFormattedFile = Path.Combine(
-            repoRoot,
-            "src",
-            "Csf.Workspace",
-            "FileSetCompilation.cs");
+        var aFormattedFile
+            = Path.Combine(
+                repoRoot,
+                "src",
+                "Csf.Workspace",
+                "FileSetCompilation.cs");
 
-        var loadResult = ProjectLoader.Load(
-            [
-                aFormattedFile]);
+        var loadResult
+            = ProjectLoader.Load(
+                [
+                    aFormattedFile
+                ]);
 
         Assert.True(
             loadResult
@@ -45,12 +49,12 @@ public sealed class SelfLoadIntegrationTests
                 .Compilations
                 .Single(
                     projectCompilation =>
-                    projectCompilation
-                        .Project
-                        .ProjectFilePath
-                        .EndsWith(
-                            "Csf.Workspace.csproj",
-                            StringComparison.Ordinal))
+                        projectCompilation
+                            .Project
+                            .ProjectFilePath
+                            .EndsWith(
+                                "Csf.Workspace.csproj",
+                                StringComparison.Ordinal))
                 .Compilation;
 
         // CSharpCompilation is a Roslyn (NuGet package) type. Resolving it proves the
@@ -72,10 +76,11 @@ public sealed class SelfLoadIntegrationTests
     // Walks up from the test assembly looking for the repo's Csf.sln.
     private static string? RepoRoot()
     {
-        var startDirectory = Path.GetDirectoryName(
-            typeof(SelfLoadIntegrationTests)
-                .Assembly
-                .Location);
+        var startDirectory
+            = Path.GetDirectoryName(
+                typeof(SelfLoadIntegrationTests)
+                    .Assembly
+                    .Location);
 
         if (startDirectory is null)
         {

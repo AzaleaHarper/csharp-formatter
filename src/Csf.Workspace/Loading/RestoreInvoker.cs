@@ -23,8 +23,9 @@ public static class RestoreInvoker
     // ancestors * 3 prop files = many redundant lstats per run). The cache lives for
     // the whole run — correct for a single CLI invocation, unsuitable for a daemon.
     // A null value means the file did not exist when first probed.
-    private static readonly ConcurrentDictionary<string, DateTime?> StatCache = new(
-        StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, DateTime?> StatCache
+        = new(
+            StringComparer.Ordinal);
 
     /// <summary>The conventional assets-file location for a project.</summary>
     public static string AssetsPathFor(
@@ -38,12 +39,14 @@ public static class RestoreInvoker
     public static bool IsAssetsStale(
         string projectPath)
     {
-        var fullProjectPath = Path.GetFullPath(
-            projectPath);
+        var fullProjectPath
+            = Path.GetFullPath(
+                projectPath);
 
-        var assetsTime = CachedLastWriteTimeUtc(
-            AssetsPathFor(
-                fullProjectPath));
+        var assetsTime
+            = CachedLastWriteTimeUtc(
+                AssetsPathFor(
+                    fullProjectPath));
 
         if (assetsTime is null)
         {
@@ -52,8 +55,9 @@ public static class RestoreInvoker
 
         foreach (string inputFile in InputFiles(fullProjectPath))
         {
-            var inputTime = CachedLastWriteTimeUtc(
-                inputFile);
+            var inputTime
+                = CachedLastWriteTimeUtc(
+                    inputFile);
 
             if (inputTime is { } time
                 && time > assetsTime)
@@ -73,11 +77,11 @@ public static class RestoreInvoker
             .GetOrAdd(
                 filePath,
                 static path =>
-                File.Exists(
-                    path)
-                    ? File.GetLastWriteTimeUtc(
+                    File.Exists(
                         path)
-                    : null);
+                        ? File.GetLastWriteTimeUtc(
+                            path)
+                        : null);
 
     /// <summary>
     /// Runs <c>dotnet restore</c> on <paramref name="targetPath"/> (a <c>.sln</c> or
@@ -86,14 +90,15 @@ public static class RestoreInvoker
     public static bool Restore(
         string targetPath)
     {
-        var processStartInfo = new ProcessStartInfo(
-            "dotnet")
-        {
-            CreateNoWindow = true,
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-        };
+        var processStartInfo
+            = new ProcessStartInfo(
+                "dotnet")
+            {
+                CreateNoWindow = true,
+                RedirectStandardError = true,
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+            };
 
         processStartInfo
             .ArgumentList
@@ -107,8 +112,9 @@ public static class RestoreInvoker
 
         try
         {
-            using var process = Process.Start(
-                processStartInfo);
+            using var process
+                = Process.Start(
+                    processStartInfo);
 
             if (process is null)
             {
@@ -153,8 +159,9 @@ public static class RestoreInvoker
     {
         yield return fullProjectPath;
 
-        var projectDirectory = Path.GetDirectoryName(
-            fullProjectPath);
+        var projectDirectory
+            = Path.GetDirectoryName(
+                fullProjectPath);
 
         if (projectDirectory is null)
         {

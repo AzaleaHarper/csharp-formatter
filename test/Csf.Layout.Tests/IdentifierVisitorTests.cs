@@ -12,7 +12,8 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class IdentifierVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Theory]
     [InlineData(
@@ -26,14 +27,15 @@ public class IdentifierVisitorTests
     public void Identifier_Renders_Verbatim(
         string source)
     {
-        var identifierNameSyntax = (IdentifierNameSyntax)SyntaxFactory.ParseExpression(
-            source);
+        var identifierNameSyntax
+            = (IdentifierNameSyntax)SyntaxFactory.ParseExpression(
+                source);
 
         Assert.Equal(
             source,
             _renderer
                 .Render(
                     IdentifierVisitor.Build(
-                    identifierNameSyntax)));
+                        identifierNameSyntax)));
     }
 }

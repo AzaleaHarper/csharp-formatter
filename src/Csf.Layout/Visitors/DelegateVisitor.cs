@@ -27,7 +27,8 @@ internal static class DelegateVisitor
                 BuildAsMember(
                     @delegate),
                 new DocLine(
-                    LineMode.Hard)]);
+                    LineMode.Hard)
+            ]);
 
     public static Doc BuildAsMember(
         DelegateDeclarationSyntax @delegate)
@@ -50,7 +51,8 @@ internal static class DelegateVisitor
                 new DocText(
                     ";"),
                 CommentVisitor.BuildTrailing(
-                    @delegate),]);
+                    @delegate),
+            ]);
 
     private static string HeaderText(
         DelegateDeclarationSyntax @delegate)
@@ -61,18 +63,20 @@ internal static class DelegateVisitor
                 ? ""
                 : string.Join(" ", @delegate.Modifiers.Select(m => m.ValueText)) + """ """;
 
-        var returnType = TypeReferenceVisitor.Render(
-            @delegate
-                .ReturnType);
+        var returnType
+            = TypeReferenceVisitor.Render(
+                @delegate
+                    .ReturnType);
 
         var identifier
             = @delegate
                 .Identifier
                 .ValueText;
 
-        var typeParameters = TypeParameterVisitor.Render(
-            @delegate
-                .TypeParameterList);
+        var typeParameters
+            = TypeParameterVisitor.Render(
+                @delegate
+                    .TypeParameterList);
 
         return $"{modifiers}delegate {returnType} {identifier}{typeParameters}";
     }

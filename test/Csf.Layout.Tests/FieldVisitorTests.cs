@@ -32,7 +32,7 @@ public class FieldVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Const_Field_Initializer_Breaks_Equals()

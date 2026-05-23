@@ -13,7 +13,8 @@ public sealed record CommandLineOptions(
     IReadOnlyList<string> Paths,
     bool UseWorkspace)
 {
-    public const string HelpText = """
+    public const string HelpText
+        = """
         csf — opinionated C# formatter
 
         USAGE:
@@ -36,19 +37,26 @@ public sealed record CommandLineOptions(
     public static CommandLineOptions Parse(
         string[] args)
     {
-        var checkOnly = false;
+        var checkOnly
+            = false;
 
-        var clearCache = false;
+        var clearCache
+            = false;
 
-        var noCache = false;
+        var noCache
+            = false;
 
-        var showHelp = false;
+        var showHelp
+            = false;
 
-        var showVersion = false;
+        var showVersion
+            = false;
 
-        var useWorkspace = true;
+        var useWorkspace
+            = true;
 
-        var paths = new List<string>();
+        var paths
+            = new List<string>();
 
         foreach (var arg in args)
         {
@@ -57,13 +65,15 @@ public sealed record CommandLineOptions(
                 case "--check":
                 case "-c":
                 {
-                    checkOnly = true;
+                    checkOnly
+                        = true;
 
                     break;
                 }
                 case "--clear-cache":
                 {
-                    clearCache = true;
+                    clearCache
+                        = true;
 
                     break;
                 }
@@ -71,32 +81,37 @@ public sealed record CommandLineOptions(
                 case "-h":
                 case "-?":
                 {
-                    showHelp = true;
+                    showHelp
+                        = true;
 
                     break;
                 }
                 case "--no-cache":
                 {
-                    noCache = true;
+                    noCache
+                        = true;
 
                     break;
                 }
                 case "--no-workspace":
                 {
-                    useWorkspace = false;
+                    useWorkspace
+                        = false;
 
                     break;
                 }
                 case "--version":
                 case "-V":
                 {
-                    showVersion = true;
+                    showVersion
+                        = true;
 
                     break;
                 }
                 case "--workspace":
                 {
-                    useWorkspace = true;
+                    useWorkspace
+                        = true;
 
                     break;
                 }

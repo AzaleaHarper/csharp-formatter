@@ -57,23 +57,26 @@ public static class ParameterReorder
             return elements;
         }
 
-        var reordered = new T[elements.Count];
+        var reordered
+            = new T[elements.Count];
 
         for (
             int oldIndex = 0;
             oldIndex < elements.Count;
             oldIndex++)
         {
-            reordered[permutation[oldIndex]] = elements[oldIndex];
+            reordered[permutation[oldIndex]]
+                = elements[oldIndex];
         }
 
         var syntaxNodeOrTokenList
             = elements
                 .GetWithSeparators();
 
-        var rebuilt = new List<SyntaxNodeOrToken>(
-            syntaxNodeOrTokenList
-                .Count);
+        var rebuilt
+            = new List<SyntaxNodeOrToken>(
+                syntaxNodeOrTokenList
+                    .Count);
 
         for (
             int slot = 0;
@@ -84,8 +87,8 @@ public static class ParameterReorder
             rebuilt
                 .Add(
                     slot % 2 == 0
-                    ? reordered[slot / 2]
-                    : syntaxNodeOrTokenList[slot]);
+                        ? reordered[slot / 2]
+                        : syntaxNodeOrTokenList[slot]);
         }
 
         return SyntaxFactory.SeparatedList<T>(
@@ -99,23 +102,27 @@ public static class ParameterReorder
     public static IMethodSymbol FamilyRootOf(
         IMethodSymbol methodSymbol)
     {
-        var visited = new HashSet<IMethodSymbol>(
-            SymbolEqualityComparer.Default);
+        var visited
+            = new HashSet<IMethodSymbol>(
+                SymbolEqualityComparer.Default);
 
-        var root = methodSymbol;
+        var root
+            = methodSymbol;
 
         while (visited.Add(root))
         {
-            var lifted = InterfaceMemberOf(
-                TopmostOverridden(
-                    root));
+            var lifted
+                = InterfaceMemberOf(
+                    TopmostOverridden(
+                        root));
 
             if (SymbolEqualityComparer.Default.Equals(lifted, root))
             {
                 return root;
             }
 
-            root = lifted;
+            root
+                = lifted;
         }
 
         return root;
@@ -134,9 +141,10 @@ public static class ParameterReorder
             type is not null;
             type = type.BaseType)
         {
-            var iMethodSymbol = InterfaceMemberImplementedBy(
-                type,
-                methodSymbol);
+            var iMethodSymbol
+                = InterfaceMemberImplementedBy(
+                    type,
+                    methodSymbol);
 
             if (iMethodSymbol is not null)
             {
@@ -154,28 +162,30 @@ public static class ParameterReorder
             .AllInterfaces
             .SelectMany(
                 interfaceType =>
-                interfaceType
-                    .GetMembers()
-                    .OfType<IMethodSymbol>())
+                    interfaceType
+                        .GetMembers()
+                        .OfType<IMethodSymbol>())
             .FirstOrDefault(
                 interfaceMethod =>
-                SymbolEqualityComparer
-                    .Default
-                    .Equals(
-                        implementingType
-                        .FindImplementationForInterfaceMember(
-                            interfaceMethod),
-                        methodSymbol));
+                    SymbolEqualityComparer
+                        .Default
+                        .Equals(
+                            implementingType
+                                .FindImplementationForInterfaceMember(
+                                    interfaceMethod),
+                            methodSymbol));
 
     private static IMethodSymbol TopmostOverridden(
         IMethodSymbol methodSymbol)
     {
-        var iMethodSymbol = methodSymbol;
+        var iMethodSymbol
+            = methodSymbol;
 
         while (iMethodSymbol
                 .OverriddenMethod is { } overridden)
         {
-            iMethodSymbol = overridden;
+            iMethodSymbol
+                = overridden;
         }
 
         return iMethodSymbol;
@@ -193,7 +203,8 @@ public static class ParameterReorder
     public static IPropertySymbol IndexerFamilyRootOf(
         IPropertySymbol indexer)
     {
-        var iMethodSymbol = indexer.GetMethod ?? indexer.SetMethod;
+        var iMethodSymbol
+            = indexer.GetMethod ?? indexer.SetMethod;
 
         if (iMethodSymbol is null)
         {
@@ -259,10 +270,7 @@ public static class ParameterReorder
         ISymbol symbol)
         => symbol
             .Locations
-            .Any(
-                location =>
-                location
-                    .IsInSource);
+            .Any(location => location.IsInSource);
 
     /// <summary>
     /// Computes the old-index → new-index permutation for <paramref name="rootMethod"/>'s
@@ -280,14 +288,16 @@ public static class ParameterReorder
                 .Parameters
                 .Length;
 
-        var permutation = new int[count];
+        var permutation
+            = new int[count];
 
         for (
             int index = 0;
             index < count;
             index++)
         {
-            permutation[index] = index;
+            permutation[index]
+                = index;
         }
 
         if (count < 2)
@@ -313,10 +323,7 @@ public static class ParameterReorder
                     end - start)
                 .OrderBy(oldIndex => GroupRank(rootMethod.Parameters[oldIndex]))
                 .ThenBy(
-                    oldIndex =>
-                    rootMethod
-                        .Parameters[oldIndex]
-                        .Name,
+                    oldIndex => rootMethod.Parameters[oldIndex].Name,
                     StringComparer.Ordinal)
                 .ToArray();
 
@@ -325,7 +332,8 @@ public static class ParameterReorder
             offset < orderedOldIndices.Length;
             offset++)
         {
-            permutation[orderedOldIndices[offset]] = start + offset;
+            permutation[orderedOldIndices[offset]]
+                = start + offset;
         }
 
         return permutation;

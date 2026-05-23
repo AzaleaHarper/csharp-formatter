@@ -63,7 +63,8 @@ internal static class InitializerVisitor
         => new DocConcat(
             [
                 new DocText(
-                    " { }")]);
+                    " { }")
+            ]);
 
     private static DocConcat BuildPopulated(
         InitializerExpressionSyntax initializer)
@@ -92,7 +93,8 @@ internal static class InitializerVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
     }
 
     // Element list followed by any comment stranded immediately before the close
@@ -104,14 +106,16 @@ internal static class InitializerVisitor
         bool hasTrailingComma,
         InitializerExpressionSyntax initializer)
     {
-        var docConcat = BuildElementList(
-            initializer
-                .Expressions,
-            hasTrailingComma);
+        var docConcat
+            = BuildElementList(
+                initializer
+                    .Expressions,
+                hasTrailingComma);
 
-        var doc = CommentVisitor.BuildLeading(
-            initializer
-                .CloseBraceToken);
+        var doc
+            = CommentVisitor.BuildLeading(
+                initializer
+                    .CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -123,15 +127,17 @@ internal static class InitializerVisitor
                 docConcat,
                 new DocLine(
                     LineMode.Hard),
-                doc,]);
+                doc,
+            ]);
     }
 
     private static DocConcat BuildElementList(
         Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions,
         bool hasTrailingComma)
     {
-        var docList = new List<Doc>(
-            expressions.Count * 5);
+        var docList
+            = new List<Doc>(
+                expressions.Count * 5);
 
         for (
             var index = 0;
@@ -145,7 +151,7 @@ internal static class InitializerVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             // An own-line comment above a member (`// note\nB = 1`) is parked in the
             // member expression's leading trivia — emit it on its own line(s) above
@@ -153,12 +159,12 @@ internal static class InitializerVisitor
             docList
                 .Add(
                     CommentVisitor.BuildLeading(
-                    expressions[index]));
+                        expressions[index]));
 
             docList
                 .Add(
                     ExpressionVisitor.Build(
-                    expressions[index]));
+                        expressions[index]));
 
             if (!isLast
                 || hasTrailingComma)
@@ -166,7 +172,7 @@ internal static class InitializerVisitor
                 docList
                     .Add(
                         new DocText(
-                        ","));
+                            ","));
             }
 
             // Trailing same-line comments on each entry (e.g. `A = 1, // note`).
@@ -177,8 +183,8 @@ internal static class InitializerVisitor
             docList
                 .Add(
                     TrailingComment(
-                    expressions,
-                    index));
+                        expressions,
+                        index));
         }
 
         return new DocConcat(
@@ -191,10 +197,11 @@ internal static class InitializerVisitor
     {
         if (index < expressions.SeparatorCount)
         {
-            var doc = CommentVisitor.BuildTrailing(
-                expressions
-                    .GetSeparator(
-                        index));
+            var doc
+                = CommentVisitor.BuildTrailing(
+                    expressions
+                        .GetSeparator(
+                            index));
 
             if (doc is not DocEmpty)
             {

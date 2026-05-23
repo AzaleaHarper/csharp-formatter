@@ -58,8 +58,9 @@ internal static class DeclarationExpressionVisitor
                 .ToFullString()
                 .Trim();
 
-        var parenthesizedVariableDesignationSyntax = (ParenthesizedVariableDesignationSyntax)declaration
-            .Designation;
+        var parenthesizedVariableDesignationSyntax
+            = (ParenthesizedVariableDesignationSyntax)declaration
+                .Designation;
 
         var designatorDocs
             = parenthesizedVariableDesignationSyntax
@@ -75,7 +76,8 @@ internal static class DeclarationExpressionVisitor
                 new DocIndent(
                     1,
                     BuildChoppedItems(
-                        designatorDocs)),]);
+                        designatorDocs)),
+            ]);
     }
 
     private static DocText BuildInline(
@@ -90,8 +92,9 @@ internal static class DeclarationExpressionVisitor
     private static DocConcat BuildChoppedItems(
         List<Doc> designatorDocs)
     {
-        var docList = new List<Doc>(
-            designatorDocs.Count * 3 + 1);
+        var docList
+            = new List<Doc>(
+                designatorDocs.Count * 3 + 1);
 
         for (
             var index = 0;
@@ -105,7 +108,7 @@ internal static class DeclarationExpressionVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             docList
                 .Add(
@@ -114,9 +117,9 @@ internal static class DeclarationExpressionVisitor
             docList
                 .Add(
                     new DocText(
-                    isLast
-                        ? ")"
-                        : ","));
+                        isLast
+                            ? ")"
+                            : ","));
         }
 
         return new DocConcat(

@@ -37,7 +37,8 @@ namespace Csf.Workspace;
 /// </remarks>
 public static class WholeSetParameterReorder
 {
-    private static readonly IReadOnlyDictionary<string, string> EmptyRewrites = new Dictionary<string, string>();
+    private static readonly IReadOnlyDictionary<string, string> EmptyRewrites
+        = new Dictionary<string, string>();
 
     /// <summary>
     /// Runs the whole-set parameter reorder over <paramref name="files"/> and returns
@@ -56,16 +57,18 @@ public static class WholeSetParameterReorder
             return files;
         }
 
-        var trees = new SyntaxTree[files.Count];
+        var trees
+            = new SyntaxTree[files.Count];
 
         for (
             int index = 0;
             index < files.Count;
             index++)
         {
-            trees[index] = CSharpSyntaxTree.ParseText(
-                files[index]
-                    .Source);
+            trees[index]
+                = CSharpSyntaxTree.ParseText(
+                    files[index]
+                        .Source);
         }
 
         // A file with parse errors cannot be reordered soundly — exclude its tree from
@@ -80,29 +83,33 @@ public static class WholeSetParameterReorder
             return files;
         }
 
-        var cSharpCompilation = FileSetCompilation.Create(
-            usableTrees);
+        var cSharpCompilation
+            = FileSetCompilation.Create(
+                usableTrees);
 
-        var wholeSetReorderPlan = WholeSetReorderPlanBuilder.BuildFromSingleCompilation(
-            cSharpCompilation);
+        var wholeSetReorderPlan
+            = WholeSetReorderPlanBuilder.BuildFromSingleCompilation(
+                cSharpCompilation);
 
         if (wholeSetReorderPlan.IsEmpty)
         {
             return files;
         }
 
-        var rewritten = new FileText[files.Count];
+        var rewritten
+            = new FileText[files.Count];
 
         for (
             int index = 0;
             index < files.Count;
             index++)
         {
-            rewritten[index] = RewriteFile(
-                files[index],
-                trees[index],
-                cSharpCompilation,
-                wholeSetReorderPlan);
+            rewritten[index]
+                = RewriteFile(
+                    files[index],
+                    trees[index],
+                    cSharpCompilation,
+                    wholeSetReorderPlan);
         }
 
         return rewritten;
@@ -125,9 +132,10 @@ public static class WholeSetParameterReorder
         ArgumentNullException.ThrowIfNull(
             workspaceModel);
 
-        var wholeSetReorderPlan = WholeSetReorderPlanBuilder.Build(
-            workspaceModel
-                .Compilations);
+        var wholeSetReorderPlan
+            = WholeSetReorderPlanBuilder.Build(
+                workspaceModel
+                    .Compilations);
 
         if (wholeSetReorderPlan.IsEmpty)
         {
@@ -155,14 +163,16 @@ public static class WholeSetParameterReorder
                 .GetSemanticModel(
                     tree);
 
-        var callSiteAndDeclarationRewriter = new CallSiteAndDeclarationRewriter(
-            semanticModel,
-            plan);
+        var callSiteAndDeclarationRewriter
+            = new CallSiteAndDeclarationRewriter(
+                semanticModel,
+                plan);
 
-        var syntaxNode = callSiteAndDeclarationRewriter
-            .Visit(
-                tree
-                .GetRoot())!;
+        var syntaxNode
+            = callSiteAndDeclarationRewriter
+                .Visit(
+                    tree
+                        .GetRoot())!;
 
         var rewrittenText
             = syntaxNode

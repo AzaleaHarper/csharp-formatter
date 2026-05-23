@@ -51,7 +51,7 @@ public sealed class ExpressionWrappingTests
         => new DocRenderer()
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Chain_Lambda_Body_Wraps()

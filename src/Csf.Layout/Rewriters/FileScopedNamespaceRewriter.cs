@@ -24,38 +24,38 @@ public sealed class FileScopedNamespaceRewriter
         => SyntaxFactory
             .FileScopedNamespaceDeclaration(
                 source
-                .Name
-                .WithoutTrailingTrivia())
+                    .Name
+                    .WithoutTrailingTrivia())
             .WithNamespaceKeyword(
                 SyntaxFactory
-                .Token(
-                    SyntaxKind.NamespaceKeyword)
-                .WithTrailingTrivia(
-                    SyntaxFactory.Space))
+                    .Token(
+                        SyntaxKind.NamespaceKeyword)
+                    .WithTrailingTrivia(
+                        SyntaxFactory.Space))
             .WithAttributeLists(
                 source
-                .AttributeLists)
+                    .AttributeLists)
             .WithExterns(
                 source
-                .Externs)
+                    .Externs)
             .WithMembers(
                 source
-                .Members)
+                    .Members)
             .WithModifiers(
                 source
-                .Modifiers)
+                    .Modifiers)
             .WithSemicolonToken(
                 SyntaxFactory
-                .Token(
-                    SyntaxKind.SemicolonToken)
-                .WithTrailingTrivia(
-                    SyntaxFactory.LineFeed))
+                    .Token(
+                        SyntaxKind.SemicolonToken)
+                    .WithTrailingTrivia(
+                        SyntaxFactory.LineFeed))
             .WithUsings(
                 source
-                .Usings)
+                    .Usings)
             .WithLeadingTrivia(
                 source
-                .GetLeadingTrivia());
+                    .GetLeadingTrivia());
 
     public override SyntaxNode? VisitCompilationUnit(
         CompilationUnitSyntax node)
@@ -72,7 +72,7 @@ public sealed class FileScopedNamespaceRewriter
         return node
             .WithMembers(
                 SyntaxFactory.SingletonList<MemberDeclarationSyntax>(
-                BuildFileScoped(
-                    namespaceDecl!)));
+                    BuildFileScoped(
+                        namespaceDecl!)));
     }
 }
