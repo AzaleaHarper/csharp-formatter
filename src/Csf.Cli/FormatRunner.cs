@@ -3,6 +3,7 @@ using Csf.Layout;
 using Csf.Layout.Rewriters;
 using Csf.Render;
 using Csf.Workspace;
+using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -174,16 +175,16 @@ public sealed class FormatRunner
             // file under the LOWEST version. In single-file mode (no workspace)
             // both return true and csf keeps its default behaviour.
             var fileScopedNamespacesAllowed
-                = !useWorkspace || SemanticModelProvider.AllowsFileScopedNamespaces(path);
+                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.FileScopedNamespaces, path);
 
             var newlinesInInterpolationsAllowed
-                = !useWorkspace || SemanticModelProvider.AllowsNewlinesInInterpolations(path);
+                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.NewlinesInInterpolations, path);
 
             var notPatternAllowed
-                = !useWorkspace || SemanticModelProvider.AllowsNotPattern(path);
+                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.NotPattern, path);
 
             var rawStringLiteralsAllowed
-                = !useWorkspace || SemanticModelProvider.AllowsRawStringLiterals(path);
+                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.RawStringLiterals, path);
 
             var rewrittenRoot
                 = CSharpDocBuilder.Rewrite(

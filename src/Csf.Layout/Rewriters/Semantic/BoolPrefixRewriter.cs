@@ -1,8 +1,6 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Rewriters.Semantic;
@@ -12,19 +10,18 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <see cref="bool"/> members — fields, properties and parameterless methods
 /// (spec § 4.12). The declaration and every in-file reference are renamed.
 /// Public members are not rewritten (renaming a public member is an API break);
-/// they are recorded on <see cref="Warnings"/> instead.
+/// they are recorded on <see cref="MemberRenameRewriter.Warnings"/> instead.
 /// </summary>
 /// <remarks>
-/// CORRECTNESS GUARDS. A member is renamed only when provably safe within this
-/// file: it is non-public; it is not an <c>override</c>, <c>virtual</c> or
-/// <c>abstract</c> member, and does not implement an interface member; it does
-/// not already start with one of the four prefixes; and the prefixed name is not
-/// already taken in the same type. The new name preserves a private field's
-/// leading underscore (<c>_ready</c> → <c>_isReady</c>).
+/// CORRECTNESS GUARDS. A member is renamed only when provably safe within this file: it
+/// is non-public; it does not already start with one of the four prefixes; the prefixed
+/// name is not already taken in the same type; and
+/// <see cref="MemberRenameRewriter.RenameWouldDesynchronize"/> clears it (not an
+/// override / interface implementation / partial-type member). The new name preserves a
+/// private field's leading underscore (<c>_ready</c> → <c>_isReady</c>).
 /// </remarks>
 public sealed class BoolPrefixRewriter
-    : CSharpSyntaxRewriter,
-    IWarningSource
+    : MemberRenameRewriter
 {
     private static readonly string[] BoolPrefixes =
     [
@@ -34,31 +31,42 @@ public sealed class BoolPrefixRewriter
         """Should"""
     ];
 
-    private DisabledTextGuard _disabledTextGuard
-        = DisabledTextGuard.None;
-
-    private readonly SemanticModel _model;
-
-    private readonly Dictionary<ISymbol, string> _renames
-        = new(
-            SymbolEqualityComparer.Default);
-
-    private readonly List<string> _warnings
-        = [];
-
     public BoolPrefixRewriter(
         SemanticModel model)
+        : base(
+            model) { }
+
+    protected override void PlanRenames(
+        CompilationUnitSyntax compilationUnit)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        // A single tree traversal — the tree is materialized once, not walked three
+        // times. The three member kinds (property / parameterless method / field
+        // declarator) are dispatched in kind order so the public-bool Warnings list keeps
+        // its properties-then-methods-then-fields ordering (a diagnostic side-channel —
+        // output is unaffected either way).
+        var nodes
+            = compilationUnit
+                .DescendantNodes()
+                .ToList();
 
-        _model
-            = model;
+        foreach (PropertyDeclarationSyntax property in nodes.OfType<PropertyDeclarationSyntax>())
+        {
+            ConsiderDeclarationNode(
+                property);
+        }
+
+        foreach (MethodDeclarationSyntax method in nodes.OfType<MethodDeclarationSyntax>())
+        {
+            ConsiderDeclarationNode(
+                method);
+        }
+
+        foreach (FieldDeclarationSyntax field in nodes.OfType<FieldDeclarationSyntax>())
+        {
+            ConsiderDeclarationNode(
+                field);
+        }
     }
-
-    /// <summary>Public bool members that the spec says to warn about.</summary>
-    public IReadOnlyList<string> Warnings
-        => _warnings;
 
     private void ConsiderDeclarationNode(
         SyntaxNode node)
@@ -66,7 +74,7 @@ public sealed class BoolPrefixRewriter
         if (node is PropertyDeclarationSyntax property)
         {
             ConsiderSymbol(
-                _model
+                Model
                     .GetDeclaredSymbol(
                         property));
 
@@ -79,14 +87,14 @@ public sealed class BoolPrefixRewriter
             } method)
         {
             ConsiderSymbol(
-                _model
+                Model
                     .GetDeclaredSymbol(
                         method));
 
             return;
         }
 
-        if (!(node is FieldDeclarationSyntax field))
+        if (node is not FieldDeclarationSyntax field)
         {
             return;
         }
@@ -117,13 +125,12 @@ public sealed class BoolPrefixRewriter
 
         if (IsExternallyReferenceable(symbol))
         {
-            _warnings
-                .Add(
-                    $"{symbol
-                        .DeclaredAccessibility
-                        .ToString()
-                        .ToLowerInvariant()} bool member '{symbol
-                        .Name}' should be Is/Has/Can/Should-prefixed (not auto-rewritten — would break callers)");
+            Warn(
+                $"{symbol
+                    .DeclaredAccessibility
+                    .ToString()
+                    .ToLowerInvariant()} bool member '{symbol
+                    .Name}' should be Is/Has/Can/Should-prefixed (not auto-rewritten — would break callers)");
 
             return;
         }
@@ -134,13 +141,13 @@ public sealed class BoolPrefixRewriter
             return;
         }
 
-        if (_disabledTextGuard.MightReference(symbol.Name))
+        if (MightAppearInDisabledText(symbol.Name))
         {
             // A reference may be hidden in an inactive #if branch (see DisabledTextGuard).
             return;
         }
 
-        _renames
+        Renames
             .Add(
                 symbol,
                 PrefixedName(
@@ -183,8 +190,8 @@ public sealed class BoolPrefixRewriter
             .Any(prefix => StartsWithPrefixWord(bareName, prefix));
     }
 
-    // A prefix only counts when it is a whole leading word — `Issuer` is not
-    // `Is`-prefixed. The next character must start a new word (upper, digit, end).
+    // A prefix only counts when it is a whole leading word — `Issuer` is not `Is`-prefixed.
+    // The next character must start a new word (upper, digit, end).
     private static bool StartsWithPrefixWord(
         string name,
         string prefix)
@@ -208,77 +215,15 @@ public sealed class BoolPrefixRewriter
         return char.IsUpper(next) || char.IsDigit(next);
     }
 
-    // Any member that can be referenced from ANOTHER file — anything not `private`. The
-    // per-file rewriter renames a declaration and its in-file references only, so renaming
-    // an internal/protected/public member (whose callers may be in other files of the same
-    // assembly, or in derived types) leaves those callers dangling (CS1061 / CS0117). Only
-    // a private member is provably file-local (the partial-type case is excluded by
-    // IsSafeToRename). Externally-referenceable members are warned about, not renamed.
-    private static bool IsExternallyReferenceable(
-        ISymbol symbol)
-        => symbol.DeclaredAccessibility != Accessibility.Private;
-
     private static bool IsSafeToRename(
         ISymbol symbol)
-    {
-        if (symbol.IsOverride
-            || symbol.IsVirtual
-            || symbol.IsAbstract)
-        {
-            return false;
-        }
-
-        if (ImplementsInterfaceMember(symbol))
-        {
-            return false;
-        }
-
-        if (DeclaredInPartialType(symbol))
-        {
-            // A partial-class member's declaration and its callers may live in
-            // different files. The per-file rewriter only sees ONE fragment at
-            // a time, so it renames the declaration in fragment A but leaves the
-            // callers in fragment B unrenamed → CS0103. Until the rewriter can
-            // coordinate across fragments, skip partial-type members.
-            return false;
-        }
-
-        return symbol.ContainingType?.GetMembers(PrefixedName(symbol.Name)).Length == 0;
-    }
-
-    private static bool ImplementsInterfaceMember(
-        ISymbol symbol)
-    {
-        var iNamedTypeSymbol
-            = symbol
-                .ContainingType;
-
-        // Only an interface member of the SAME NAME can be implicitly implemented
-        // by this member — pre-filtering on the cheap name check avoids the costly
-        // FindImplementationForInterfaceMember call for unrelated members.
-        foreach (INamedTypeSymbol @interface in iNamedTypeSymbol.AllInterfaces)
-        {
-            foreach (ISymbol interfaceMember in @interface.GetMembers(symbol.Name))
-            {
-                if (SymbolEqualityComparer.Default.Equals(iNamedTypeSymbol.FindImplementationForInterfaceMember(interfaceMember), symbol))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private static bool DeclaredInPartialType(
-        ISymbol symbol)
-        => symbol
-            .ContainingType is { } iNamedTypeSymbol
-            && iNamedTypeSymbol.DeclaringSyntaxReferences.Length > 1;
+        => !RenameWouldDesynchronize(
+            symbol)
+            && symbol.ContainingType?.GetMembers(PrefixedName(symbol.Name)).Length == 0;
 
     /// <summary>
-    /// Builds the prefixed name, preserving a leading underscore so a private
-    /// field stays <c>_camelCase</c> (<c>_ready</c> → <c>_isReady</c>).
+    /// Builds the prefixed name, preserving a leading underscore so a private field stays
+    /// <c>_camelCase</c> (<c>_ready</c> → <c>_isReady</c>).
     /// </summary>
     private static string PrefixedName(
         string currentName)
@@ -297,162 +242,10 @@ public sealed class BoolPrefixRewriter
         foreach (VariableDeclaratorSyntax declarator in field.Declaration.Variables)
         {
             ConsiderSymbol(
-                _model
+                Model
                     .GetDeclaredSymbol(
                         declarator));
         }
-    }
-
-    private void PlanRenames(
-        CompilationUnitSyntax compilationUnit)
-    {
-        // A single tree traversal — the tree is materialized once, not walked
-        // three times. The three member kinds (property / parameterless method /
-        // field declarator) are then dispatched in kind order so the public-bool
-        // Warnings list keeps its original properties-then-methods-then-fields
-        // ordering (a diagnostic side-channel — output is unaffected either way).
-        _disabledTextGuard
-            = DisabledTextGuard.ForNode(
-                compilationUnit);
-
-        var nodes
-            = compilationUnit
-                .DescendantNodes()
-                .ToList();
-
-        foreach (PropertyDeclarationSyntax property in nodes.OfType<PropertyDeclarationSyntax>())
-        {
-            ConsiderDeclarationNode(
-                property);
-        }
-
-        foreach (MethodDeclarationSyntax method in nodes.OfType<MethodDeclarationSyntax>())
-        {
-            ConsiderDeclarationNode(
-                method);
-        }
-
-        foreach (FieldDeclarationSyntax field in nodes.OfType<FieldDeclarationSyntax>())
-        {
-            ConsiderDeclarationNode(
-                field);
-        }
-    }
-
-    // The new name for a simple-name reference — identifier or generic name — to a
-    // renamed member, or null. OriginalDefinition matches a constructed generic method
-    // to its declaration; the CandidateSymbols fallback catches a reference whose
-    // overload resolution failed because its surrounding context did not fully bind
-    // (same gap as AsyncSuffixRewriter). Both are no-ops for an ordinary fully-resolved
-    // reference — a field or property is its own original definition with no candidates.
-    private string? RenameFor(
-        SimpleNameSyntax node)
-    {
-        var symbolInfo
-            = _model
-                .GetSymbolInfo(
-                    node);
-
-        IEnumerable<ISymbol> referencedSymbols
-            = symbolInfo
-                .Symbol is { } resolved
-                ? new[]
-                {
-                    resolved
-                }
-                : symbolInfo
-                    .CandidateSymbols;
-
-        foreach (var symbol in referencedSymbols)
-        {
-            if (_renames.TryGetValue(symbol.OriginalDefinition, out string? newName))
-            {
-                return newName;
-            }
-        }
-
-        return null;
-    }
-
-    private static SyntaxToken RenamedToken(
-        string newName,
-        SyntaxToken original)
-        => SyntaxFactory
-            .Identifier(
-                newName)
-            .WithLeadingTrivia(
-                original
-                    .LeadingTrivia)
-            .WithTrailingTrivia(
-                original
-                    .TrailingTrivia);
-
-    public override SyntaxNode? Visit(
-        SyntaxNode? node)
-    {
-        if (node is CompilationUnitSyntax compilationUnit)
-        {
-            PlanRenames(
-                compilationUnit);
-
-            // Fast path: with nothing to rename, skip the whole traversal — the
-            // per-identifier GetSymbolInfo lookups would be pure overhead.
-            if (_renames.Count == 0)
-            {
-                return node;
-            }
-        }
-
-        return base
-            .Visit(
-                node);
-    }
-
-    public override SyntaxNode? VisitGenericName(
-        GenericNameSyntax node)
-    {
-        var genericNameSyntax
-            = (GenericNameSyntax)base
-                .VisitGenericName(
-                    node)!;
-
-        // A renamed generic method called with explicit type arguments —
-        // `Ready<int>()` — is a generic name, not an identifier name. Renaming only the
-        // identifier token keeps the type-argument list intact.
-        if (RenameFor(
-                node) is { } newName)
-        {
-            return genericNameSyntax
-                .WithIdentifier(
-                    RenamedToken(
-                        newName,
-                        genericNameSyntax
-                            .Identifier));
-        }
-
-        return genericNameSyntax;
-    }
-
-    public override SyntaxNode? VisitIdentifierName(
-        IdentifierNameSyntax node)
-    {
-        var identifierNameSyntax
-            = (IdentifierNameSyntax)base
-                .VisitIdentifierName(
-                    node)!;
-
-        if (RenameFor(
-                node) is { } newName)
-        {
-            return identifierNameSyntax
-                .WithIdentifier(
-                    RenamedToken(
-                        newName,
-                        identifierNameSyntax
-                            .Identifier));
-        }
-
-        return identifierNameSyntax;
     }
 
     public override SyntaxNode? VisitMethodDeclaration(
@@ -463,18 +256,14 @@ public sealed class BoolPrefixRewriter
                 .VisitMethodDeclaration(
                     node)!;
 
-        if (_model.GetDeclaredSymbol(node)is { } symbol
-            && _renames.TryGetValue(symbol, out string? newName))
-        {
-            return methodDeclarationSyntax
-                .WithIdentifier(
-                    RenamedToken(
-                        newName,
-                        methodDeclarationSyntax
-                            .Identifier));
-        }
-
-        return methodDeclarationSyntax;
+        return methodDeclarationSyntax
+            .WithIdentifier(
+                RenamedDeclaration(
+                    Model
+                        .GetDeclaredSymbol(
+                            node),
+                    methodDeclarationSyntax
+                        .Identifier));
     }
 
     public override SyntaxNode? VisitPropertyDeclaration(
@@ -485,18 +274,14 @@ public sealed class BoolPrefixRewriter
                 .VisitPropertyDeclaration(
                     node)!;
 
-        if (_model.GetDeclaredSymbol(node)is { } symbol
-            && _renames.TryGetValue(symbol, out string? newName))
-        {
-            return propertyDeclarationSyntax
-                .WithIdentifier(
-                    RenamedToken(
-                        newName,
-                        propertyDeclarationSyntax
-                            .Identifier));
-        }
-
-        return propertyDeclarationSyntax;
+        return propertyDeclarationSyntax
+            .WithIdentifier(
+                RenamedDeclaration(
+                    Model
+                        .GetDeclaredSymbol(
+                            node),
+                    propertyDeclarationSyntax
+                        .Identifier));
     }
 
     public override SyntaxNode? VisitVariableDeclarator(
@@ -507,18 +292,20 @@ public sealed class BoolPrefixRewriter
                 .VisitVariableDeclarator(
                     node)!;
 
-        if (node.Parent?.Parent is FieldDeclarationSyntax
-            && _model.GetDeclaredSymbol(node)is { } symbol
-            && _renames.TryGetValue(symbol, out string? newName))
+        // Only a field's declarator is a renamable member; a local variable's is not.
+        if (node
+                .Parent?.Parent is not FieldDeclarationSyntax)
         {
-            return variableDeclaratorSyntax
-                .WithIdentifier(
-                    RenamedToken(
-                        newName,
-                        variableDeclaratorSyntax
-                            .Identifier));
+            return variableDeclaratorSyntax;
         }
 
-        return variableDeclaratorSyntax;
+        return variableDeclaratorSyntax
+            .WithIdentifier(
+                RenamedDeclaration(
+                    Model
+                        .GetDeclaredSymbol(
+                            node),
+                    variableDeclaratorSyntax
+                        .Identifier));
     }
 }
