@@ -26,8 +26,9 @@ public static class SemanticModelProvider
     /// concurrent callers (e.g. the CLI's parallel formatting loop) share the base
     /// compilation with no data race.
     /// </remarks>
-    private static readonly Lazy<CSharpCompilation> SharedCompilation = new(
-        FileSetCompilation.CreateEmpty);
+    private static readonly Lazy<CSharpCompilation> SharedCompilation
+        = new(
+            FileSetCompilation.CreateEmpty);
 
     // The currently-loaded WorkspaceModel for the run. Set once by the CLI when
     // the pre-pass loads the workspace; left null when running file-only (no
@@ -75,6 +76,25 @@ public static class SemanticModelProvider
     }
 
     /// <summary>
+    /// Whether the active workspace permits the negated constant pattern <c>is not null</c>
+    /// in <paramref name="filePath"/> (effective C# language version ≥ 9 across every
+    /// project that declares it). Returns <c>true</c> when no workspace is active or the
+    /// file is not loaded.
+    /// </summary>
+    public static bool AllowsNotPattern(
+        string filePath)
+    {
+        var workspaceModel
+            = System
+                .Threading
+                .Volatile
+                .Read(
+                    ref _activeWorkspace);
+
+        return workspaceModel is null || workspaceModel.AllowsNotPattern(filePath);
+    }
+
+    /// <summary>
     /// Whether the active workspace permits converting strings in
     /// <paramref name="filePath"/> to raw string literals (effective C#
     /// language version ≥ 11 across every project that compiles it). Returns
@@ -113,8 +133,9 @@ public static class SemanticModelProvider
     public static SemanticModel ForSingleTree(
         SyntaxTree tree)
     {
-        var semanticModel = TryWorkspaceModel(
-            tree);
+        var semanticModel
+            = TryWorkspaceModel(
+                tree);
 
         if (semanticModel is not null)
         {
@@ -176,7 +197,8 @@ public static class SemanticModelProvider
         // Deterministic by Compilations ordering. A file in a non-linked,
         // single-targeting project has exactly one entry; multi-targeting or
         // linked files take the first.
-        var projectCompilation = projectCompilations[0];
+        var projectCompilation
+            = projectCompilations[0];
 
         var syntaxTree
             = projectCompilation

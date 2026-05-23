@@ -8,10 +8,46 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class NullCheckToPatternRewriterTests
 {
     [Fact]
+    public void Equals_Null_Still_Converts_When_Not_Pattern_Disallowed()
+    {
+        // `is null` is the constant pattern (C# 7) — always emitted, even below C# 9.
+        Assert.Contains(
+            "s is null",
+            Rewrite(
+                notPatternAllowed: false,
+                source: "class C { bool F(string s) { return s == null; } }"),
+            System
+                .StringComparison
+                .Ordinal);
+    }
+
+    private static string Rewrite(
+        bool notPatternAllowed,
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
+
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
+
+        return new NullCheckToPatternRewriter(
+            semanticModel,
+            notPatternAllowed)
+            .Visit(
+                syntaxTree
+                    .GetRoot())!
+            .ToFullString();
+    }
+
+    [Fact]
     public void Leaves_User_Defined_Equality_Operator_Alone()
     {
         // O overloads `operator ==`; `o == null` calls it — NOT a null pattern.
-        const string source = """
+        const string source
+            = """
             class O
             {
                 public static bool operator ==(O a, O b) => false;
@@ -33,19 +69,21 @@ public sealed class NullCheckToPatternRewriterTests
 
     private static string Rewrite(
         string source)
+        => Rewrite(notPatternAllowed: true, source: source);
+
+    [Fact]
+    public void Not_Equals_Null_Stays_When_Not_Pattern_Disallowed()
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
-
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
-
-        return new NullCheckToPatternRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree
-                .GetRoot())!
-            .ToFullString();
+        // `x is not null` needs the C# 9 negated pattern (CS8370 below it); the `!=`
+        // comparison is left untouched when not-pattern is disallowed.
+        Assert.Contains(
+            "s != null",
+            Rewrite(
+                notPatternAllowed: false,
+                source: "class C { bool F(string s) { return s != null; } }"),
+            System
+                .StringComparison
+                .Ordinal);
     }
 
     [Fact]

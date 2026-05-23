@@ -35,7 +35,8 @@ public sealed class SemanticRewriterPipeline
     /// </summary>
     private readonly IReadOnlyList<Func<SemanticModel, CSharpSyntaxRewriter>> _rewriterFactories;
 
-    private readonly List<string> _warnings = [];
+    private readonly List<string> _warnings
+        = [];
 
     public SemanticRewriterPipeline(
         SemanticModel initialModel,
@@ -47,9 +48,11 @@ public sealed class SemanticRewriterPipeline
         ArgumentNullException.ThrowIfNull(
             rewriterFactories);
 
-        _initialModel = initialModel;
+        _initialModel
+            = initialModel;
 
-        _rewriterFactories = rewriterFactories;
+        _rewriterFactories
+            = rewriterFactories;
     }
 
     /// <summary>
@@ -77,6 +80,7 @@ public sealed class SemanticRewriterPipeline
     /// </remarks>
     public static SemanticRewriterPipeline Build(
         SemanticModel model,
+        bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true)
     {
         ArgumentNullException.ThrowIfNull(
@@ -89,7 +93,8 @@ public sealed class SemanticRewriterPipeline
         Func<SemanticModel, CSharpSyntaxRewriter>[] longStringToRaw
             = rawStringLiteralsAllowed
                 ? [
-                    _ => new LongStringToRawRewriter()]
+                    _ => new LongStringToRawRewriter()
+                ]
                 : [];
 
         return new SemanticRewriterPipeline(
@@ -101,33 +106,39 @@ public sealed class SemanticRewriterPipeline
                 semanticModel => new InvertIfRewriter(semanticModel),
                 semanticModel => new LinqQueryToMethodRewriter(semanticModel),
                 ..longStringToRaw,
-                semanticModel => new NullCheckToPatternRewriter(semanticModel),
+                semanticModel => new NullCheckToPatternRewriter(semanticModel, notPatternAllowed),
                 semanticModel => new RenameLocalsRewriter(semanticModel),
                 semanticModel => new StripRedundantParensRewriter(semanticModel),
                 semanticModel => new SwitchToExpressionRewriter(semanticModel),
                 semanticModel => new ThisQualifierStripRewriter(semanticModel),
-                semanticModel => new VarVsExplicitRewriter(semanticModel),]);
+                semanticModel => new VarVsExplicitRewriter(semanticModel),
+            ]);
     }
 
     public CompilationUnitSyntax Run(
         CompilationUnitSyntax compilationUnit)
     {
-        SyntaxNode syntaxNode = compilationUnit;
+        SyntaxNode syntaxNode
+            = compilationUnit;
 
-        var semanticModel = _initialModel;
+        var semanticModel
+            = _initialModel;
 
         foreach (Func<SemanticModel, CSharpSyntaxRewriter> rewriterFactory in _rewriterFactories)
         {
-            semanticModel = Rebind(
-                syntaxNode,
-                semanticModel);
+            semanticModel
+                = Rebind(
+                    syntaxNode,
+                    semanticModel);
 
-            CSharpSyntaxRewriter cSharpSyntaxRewriter = rewriterFactory(
-                semanticModel);
+            CSharpSyntaxRewriter cSharpSyntaxRewriter
+                = rewriterFactory(
+                    semanticModel);
 
-            syntaxNode = cSharpSyntaxRewriter
-                .Visit(
-                    syntaxNode)!;
+            syntaxNode
+                = cSharpSyntaxRewriter
+                    .Visit(
+                        syntaxNode)!;
 
             CollectWarnings(
                 cSharpSyntaxRewriter);
@@ -182,7 +193,7 @@ public sealed class SemanticRewriterPipeline
         _warnings
             .AddRange(
                 warningSource
-                .Warnings);
+                    .Warnings);
     }
 
     /// <summary>
@@ -212,9 +223,10 @@ public sealed class SemanticRewriterPipeline
             return syntacticallyRewritten;
         }
 
-        var semanticModel = Rebind(
-            syntacticallyRewritten,
-            modelForOriginalTree);
+        var semanticModel
+            = Rebind(
+                syntacticallyRewritten,
+                modelForOriginalTree);
 
         return (CompilationUnitSyntax)new NewspaperOrderRewriter(
             semanticModel)
@@ -271,9 +283,10 @@ public sealed class SemanticRewriterPipeline
             return syntacticallyRewritten;
         }
 
-        var semanticModel = Rebind(
-            syntacticallyRewritten,
-            modelForOriginalTree);
+        var semanticModel
+            = Rebind(
+                syntacticallyRewritten,
+                modelForOriginalTree);
 
         return (CompilationUnitSyntax)new VarVsExplicitRewriter(
             semanticModel)

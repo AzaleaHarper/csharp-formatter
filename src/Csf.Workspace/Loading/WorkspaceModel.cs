@@ -11,15 +11,24 @@ namespace Csf.Workspace.Loading;
 public sealed record WorkspaceModel(
     IReadOnlyList<ProjectCompilation> Compilations,
     IReadOnlyList<string> FormattingScope,
-    IReadOnlyList<string> Universe)
+    IReadOnlyList<string> Universe,
+    IReadOnlyList<ProjectFile>? DeclaredProjects = null)
 {
-    private static readonly IReadOnlyList<ProjectCompilation> Empty = Array.Empty<ProjectCompilation>();
+    private static readonly IReadOnlyList<ProjectCompilation> Empty
+        = Array.Empty<ProjectCompilation>();
 
     // file path -> every ProjectCompilation that parses that file, in Compilations order.
     // Built lazily on first lookup; the compilation list is immutable so the index
     // never invalidates. LazyInitializer.EnsureInitialized publishes the built
     // dictionary atomically so parallel reorder passes can call this concurrently.
     private Dictionary<string, IReadOnlyList<ProjectCompilation>>? _byFilePath;
+
+    // file path -> the DECLARED projects whose compile items include that file. Built from
+    // every parsed .csproj, INCLUDING projects whose compilation could not be built (a
+    // multi-target whose netstandard/net4xx TFMs lack ref packs). Version gates need a
+    // file's declared C# version even when no compilation exists, or they default permissive
+    // and emit syntax that breaks the project's lowest target (CS8370/CS8400).
+    private Dictionary<string, IReadOnlyList<ProjectFile>>? _ownersByFile;
 
     /// <summary>
     /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
@@ -44,6 +53,16 @@ public sealed record WorkspaceModel(
         => EveryOwnerAllows(filePath, project => project.AllowsNewlinesInInterpolations);
 
     /// <summary>
+    /// Whether EVERY project that declares <paramref name="filePath"/> allows the negated
+    /// constant pattern <c>is not null</c> (effective C# language version ≥ 9). Same
+    /// minimum-wins rule and not-in-workspace default as
+    /// <see cref="AllowsFileScopedNamespaces"/>.
+    /// </summary>
+    public bool AllowsNotPattern(
+        string filePath)
+        => EveryOwnerAllows(filePath, project => project.AllowsNotPattern);
+
+    /// <summary>
     /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
     /// allows raw string literals (effective C# language version ≥ 11). Same
     /// minimum-wins rule and not-in-workspace default as
@@ -66,9 +85,10 @@ public sealed record WorkspaceModel(
     public IReadOnlyList<ProjectCompilation> ProjectCompilationsContaining(
         string filePath)
     {
-        var byFilePath = LazyInitializer.EnsureInitialized(
-            ref _byFilePath,
-            () => BuildByFilePath(Compilations));
+        var byFilePath
+            = LazyInitializer.EnsureInitialized(
+                ref _byFilePath,
+                () => BuildByFilePath(Compilations));
 
         return byFilePath
             .TryGetValue(
@@ -81,8 +101,9 @@ public sealed record WorkspaceModel(
     private static Dictionary<string, IReadOnlyList<ProjectCompilation>> BuildByFilePath(
         IReadOnlyList<ProjectCompilation> compilations)
     {
-        var lists = new Dictionary<string, List<ProjectCompilation>>(
-            StringComparer.Ordinal);
+        var lists
+            = new Dictionary<string, List<ProjectCompilation>>(
+                StringComparer.Ordinal);
 
         // Iterate compilations in order so each file's list preserves Compilations
         // iteration order.
@@ -93,12 +114,14 @@ public sealed record WorkspaceModel(
                 if (!lists
                     .TryGetValue(
                         syntaxTree
-                        .FilePath,
+                            .FilePath,
                         out var list))
                 {
-                    list = new List<ProjectCompilation>();
+                    list
+                        = new List<ProjectCompilation>();
 
-                    lists[syntaxTree.FilePath] = list;
+                    lists[syntaxTree.FilePath]
+                        = list;
                 }
 
                 list
@@ -107,28 +130,111 @@ public sealed record WorkspaceModel(
             }
         }
 
-        var byFilePath = new Dictionary<string, IReadOnlyList<ProjectCompilation>>(
-            StringComparer.Ordinal);
+        var byFilePath
+            = new Dictionary<string, IReadOnlyList<ProjectCompilation>>(
+                StringComparer.Ordinal);
 
         foreach (var(filePath, list) in lists)
         {
-            byFilePath[filePath] = list;
+            byFilePath[filePath]
+                = list;
         }
 
         return byFilePath;
+    }
+
+    private static Dictionary<string, IReadOnlyList<ProjectFile>> BuildOwnersByFile(
+        IReadOnlyList<ProjectFile> declaredProjects)
+    {
+        var byFile
+            = new Dictionary<string, List<ProjectFile>>(
+                StringComparer.Ordinal);
+
+        foreach (var projectFile in declaredProjects)
+        {
+            foreach (var compileFile in projectFile.CompileFiles)
+            {
+                var key
+                    = Normalize(
+                        compileFile);
+
+                if (!byFile
+                    .TryGetValue(
+                        key,
+                        out var list))
+                {
+                    list
+                        = new List<ProjectFile>();
+
+                    byFile[key]
+                        = list;
+                }
+
+                list
+                    .Add(
+                        projectFile);
+            }
+        }
+
+        return byFile
+            .ToDictionary(
+                pair => pair.Key,
+                pair => (IReadOnlyList<ProjectFile>)pair.Value,
+                StringComparer.Ordinal);
     }
 
     private bool EveryOwnerAllows(
         string filePath,
         Func<ProjectFile, bool> ownerAllows)
     {
-        var owners = ProjectCompilationsContaining(
-            filePath);
+        var owners
+            = OwningProjects(
+                filePath);
 
         return owners.Count == 0
             || owners
-                .All(projectCompilation => ownerAllows(projectCompilation.Project));
+                .All(
+                    ownerAllows);
     }
+
+    // The declared projects that compile <paramref name="filePath"/>. Prefers the
+    // DeclaredProjects index (covers projects with no built compilation, e.g. a multi-target
+    // whose netstandard/net4xx TFMs csf cannot resolve ref packs for); falls back to the
+    // built compilations' projects when DeclaredProjects was not supplied (unit-test
+    // fixtures that construct a WorkspaceModel directly). An empty result means no declared
+    // project claims the file (a loose file) — version gates then stay permissive.
+    private IReadOnlyList<ProjectFile> OwningProjects(
+        string filePath)
+    {
+        if (DeclaredProjects is
+            {
+                Count: > 0
+            })
+        {
+            var ownersByFile
+                = LazyInitializer.EnsureInitialized(
+                    ref _ownersByFile,
+                    () => BuildOwnersByFile(DeclaredProjects));
+
+            return ownersByFile
+                .TryGetValue(
+                    Normalize(
+                        filePath),
+                    out var owners)
+                ? owners
+                : Array.Empty<ProjectFile>();
+        }
+
+        return ProjectCompilationsContaining(
+            filePath)
+            .Select(projectCompilation => projectCompilation.Project)
+            .Distinct()
+            .ToList();
+    }
+
+    private static string Normalize(
+        string path)
+        => Path.GetFullPath(path);
 }
 
 /// <summary>

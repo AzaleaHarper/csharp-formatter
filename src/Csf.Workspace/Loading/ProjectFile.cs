@@ -26,13 +26,15 @@ public sealed partial record ProjectFile(
 {
     // An effective C# major high enough to permit any feature csf emits, used
     // for the <LangVersion> aliases latest / latestMajor / preview / default.
-    private const int UnboundedCSharpMajor = 999;
+    private const int UnboundedCSharpMajor
+        = 999;
 
     // Lives for the whole process lifetime and is never invalidated — correct for a single
     // CLI run where project files do not change mid-run, but unsuitable for a future
     // long-lived daemon/watch mode (which would need per-file invalidation).
-    private static readonly ConcurrentDictionary<string, ProjectFile> ParseCache = new(
-        StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, ProjectFile> ParseCache
+        = new(
+            StringComparer.Ordinal);
 
     /// <summary>
     /// Whether this project's effective C# language version is C# 10 or later —
@@ -50,6 +52,14 @@ public sealed partial record ProjectFile(
     /// </summary>
     public bool AllowsNewlinesInInterpolations
         => EffectiveCSharpMajor >= 11;
+
+    /// <summary>
+    /// Whether this project's effective C# language version is C# 9 or later —
+    /// the version that introduced the negated constant pattern (<c>is not null</c>).
+    /// Emitting <c>x is not null</c> when this is false fails with CS8370.
+    /// </summary>
+    public bool AllowsNotPattern
+        => EffectiveCSharpMajor >= 9;
 
     /// <summary>
     /// Whether this project's effective C# language version is C# 11 or later —
@@ -85,19 +95,17 @@ public sealed partial record ProjectFile(
         => DefineConstants
             .Concat(
                 ConditionalDefineConstants
-                .Where(group => group.TargetFramework == targetFramework)
-                .SelectMany(
-                    group =>
-                    group
-                        .Constants))
+                    .Where(group => group.TargetFramework == targetFramework)
+                    .SelectMany(group => group.Constants))
             .Distinct()
             .ToList();
 
     public static ProjectFile Parse(
         string projectPath)
     {
-        var fullProjectPath = Path.GetFullPath(
-            projectPath);
+        var fullProjectPath
+            = Path.GetFullPath(
+                projectPath);
 
         return ParseCache
             .GetOrAdd(
@@ -108,14 +116,17 @@ public sealed partial record ProjectFile(
     private static ProjectFile ParseUncached(
         string fullProjectPath)
     {
-        var projectDirectory = Path.GetDirectoryName(
-            fullProjectPath)!;
+        var projectDirectory
+            = Path.GetDirectoryName(
+                fullProjectPath)!;
 
-        var xDocument = XDocument.Load(
-            fullProjectPath);
+        var xDocument
+            = XDocument.Load(
+                fullProjectPath);
 
-        var targetFrameworks = TargetFrameworkValues(
-            xDocument);
+        var targetFrameworks
+            = TargetFrameworkValues(
+                xDocument);
 
         if (targetFrameworks.Count == 0)
         {
@@ -124,8 +135,9 @@ public sealed partial record ProjectFile(
             // looking for the first one that declares one. Without this csf
             // would silently skip every project whose TFM lives in a parent
             // .props file (the typical layout in csf's own self-load case).
-            targetFrameworks = InheritedTargetFrameworks(
-                projectDirectory);
+            targetFrameworks
+                = InheritedTargetFrameworks(
+                    projectDirectory);
         }
 
         return new ProjectFile(
@@ -153,8 +165,8 @@ public sealed partial record ProjectFile(
             xDocument)
             .Concat(
                 ElementsNamed(
-                "TargetFrameworks",
-                xDocument))
+                    "TargetFrameworks",
+                    xDocument))
             .SelectMany(element => SplitList(element.Value))
             .Select(moniker => new TargetFramework(moniker))
             .Distinct()
@@ -176,12 +188,14 @@ public sealed partial record ProjectFile(
     private static List<ConditionalDefineConstants> ConditionalDefineConstantValues(
         XDocument xDocument)
     {
-        var groups = new List<ConditionalDefineConstants>();
+        var groups
+            = new List<ConditionalDefineConstants>();
 
         foreach (var element in ElementsNamed("DefineConstants", xDocument))
         {
-            var conditionTargetFramework = ConditionTargetFramework(
-                element);
+            var conditionTargetFramework
+                = ConditionTargetFramework(
+                    element);
 
             if (conditionTargetFramework is null)
             {
@@ -191,14 +205,14 @@ public sealed partial record ProjectFile(
             groups
                 .Add(
                     new ConditionalDefineConstants(
-                    SplitList(
-                        element
-                            .Value)
-                        .Where(constant => !constant.StartsWith('$'))
-                        .Distinct()
-                        .ToList(),
-                    new TargetFramework(
-                        conditionTargetFramework)));
+                        SplitList(
+                            element
+                                .Value)
+                            .Where(constant => !constant.StartsWith('$'))
+                            .Distinct()
+                            .ToList(),
+                        new TargetFramework(
+                            conditionTargetFramework)));
         }
 
         return groups;
@@ -229,9 +243,9 @@ public sealed partial record ProjectFile(
             xDocument)
             .Select(
                 element =>
-                element
-                    .Value
-                    .Trim())
+                    element
+                        .Value
+                        .Trim())
             .Where(value => value.Length > 0)
             .LastOrDefault();
 
@@ -240,9 +254,10 @@ public sealed partial record ProjectFile(
         HashSet<string> compileFiles,
         string projectDirectory)
     {
-        var include = compileElement
-            .Attribute(
-                "Include")?.Value;
+        var include
+            = compileElement
+                .Attribute(
+                    "Include")?.Value;
 
         if (!string.IsNullOrEmpty(
             include))
@@ -250,13 +265,14 @@ public sealed partial record ProjectFile(
             compileFiles
                 .Add(
                     ResolveRelative(
-                    projectDirectory,
-                    include));
+                        projectDirectory,
+                        include));
         }
 
-        var remove = compileElement
-            .Attribute(
-                "Remove")?.Value;
+        var remove
+            = compileElement
+                .Attribute(
+                    "Remove")?.Value;
 
         if (!string.IsNullOrEmpty(
             remove))
@@ -264,8 +280,8 @@ public sealed partial record ProjectFile(
             compileFiles
                 .Remove(
                     ResolveRelative(
-                    projectDirectory,
-                    remove));
+                        projectDirectory,
+                        remove));
         }
     }
 
@@ -316,11 +332,11 @@ public sealed partial record ProjectFile(
             xDocument)
             .Any(
                 element =>
-                element
-                    .Value
-                    .Equals(
-                        "false",
-                        StringComparison.OrdinalIgnoreCase));
+                    element
+                        .Value
+                        .Equals(
+                            "false",
+                            StringComparison.OrdinalIgnoreCase));
     }
 
     private static HashSet<string> DefaultCompileGlob(
@@ -350,7 +366,8 @@ public sealed partial record ProjectFile(
     defineConstantsElement.Parent,
 })
         {
-            var condition = candidate?.Attribute("Condition")?.Value;
+            var condition
+                = candidate?.Attribute("Condition")?.Value;
 
             if (condition is null)
             {
@@ -425,9 +442,10 @@ public sealed partial record ProjectFile(
     {
         foreach (var directory in DirectoryWalk.Ancestors(projectDirectory))
         {
-            var propsPath = Path.Combine(
-                directory,
-                "Directory.Build.props");
+            var propsPath
+                = Path.Combine(
+                    directory,
+                    "Directory.Build.props");
 
             if (!File.Exists(
                 propsPath))
@@ -435,11 +453,13 @@ public sealed partial record ProjectFile(
                 continue;
             }
 
-            var xDocument = XDocument.Load(
-                propsPath);
+            var xDocument
+                = XDocument.Load(
+                    propsPath);
 
-            var targetFrameworks = TargetFrameworkValues(
-                xDocument);
+            var targetFrameworks
+                = TargetFrameworkValues(
+                    xDocument);
 
             if (targetFrameworks.Count > 0)
             {
@@ -454,11 +474,13 @@ public sealed partial record ProjectFile(
         string path,
         string projectDirectory)
     {
-        var separator = Path.DirectorySeparatorChar;
+        var separator
+            = Path.DirectorySeparatorChar;
 
-        var relativePath = Path.GetRelativePath(
-            projectDirectory,
-            path);
+        var relativePath
+            = Path.GetRelativePath(
+                projectDirectory,
+                path);
 
         return relativePath.StartsWith($"obj{separator}", StringComparison.Ordinal) || relativePath.StartsWith($"bin{separator}", StringComparison.Ordinal);
     }

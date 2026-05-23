@@ -41,9 +41,10 @@ public static class CSharpDocBuilder
         SemanticModel? model,
         bool newlinesInInterpolationsAllowed)
     {
-        using var scope = SemanticContext.Enter(
-            model,
-            newlinesInInterpolationsAllowed);
+        using var scope
+            = SemanticContext.Enter(
+                model,
+                newlinesInInterpolationsAllowed);
 
         return Build(
             compilationUnit);
@@ -52,11 +53,13 @@ public static class CSharpDocBuilder
     public static Doc Build(
         CompilationUnitSyntax compilationUnit)
     {
-        var sections = new List<Doc>();
+        var sections
+            = new List<Doc>();
 
-        var doc = UsingsVisitor.Build(
-            compilationUnit
-                .Usings);
+        var doc
+            = UsingsVisitor.Build(
+                compilationUnit
+                    .Usings);
 
         if (doc is not DocEmpty)
         {
@@ -70,7 +73,7 @@ public static class CSharpDocBuilder
                 sections
                     .Add(
                         new DocLine(
-                        LineMode.Hard));
+                            LineMode.Hard));
             }
         }
 
@@ -82,20 +85,21 @@ public static class CSharpDocBuilder
             sections
                 .Add(
                     AttributeVisitor.Build(
-                    compilationUnit
-                        .AttributeLists,
-                    includeFirstListLeadingComment: true));
+                        compilationUnit
+                            .AttributeLists,
+                        includeFirstListLeadingComment: true));
 
             if (compilationUnit.Members.Count > 0)
             {
                 sections
                     .Add(
                         new DocLine(
-                        LineMode.Hard));
+                            LineMode.Hard));
             }
         }
 
-        MemberDeclarationSyntax? memberDeclarationSyntax = null;
+        MemberDeclarationSyntax? memberDeclarationSyntax
+            = null;
 
         foreach (var member in compilationUnit.Members)
         {
@@ -109,9 +113,10 @@ public static class CSharpDocBuilder
             sections
                 .Add(
                     BuildTopLevelMember(
-                    member));
+                        member));
 
-            memberDeclarationSyntax = member;
+            memberDeclarationSyntax
+                = member;
         }
 
         // A trailing `#pragma` / comment with no newline after it (`#pragma warning
@@ -120,8 +125,8 @@ public static class CSharpDocBuilder
         sections
             .Add(
                 CommentVisitor.BuildLeading(
-                compilationUnit
-                    .EndOfFileToken));
+                    compilationUnit
+                        .EndOfFileToken));
 
         // Plan 2 / Task 23: final pass collapses any adjacent DocBlankLines to one,
         // implementing spec § 4.8's "max one consecutive blank line" rule.
@@ -179,11 +184,13 @@ public static class CSharpDocBuilder
     public static Doc BuildFromSource(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var compilationUnitSyntax = (CompilationUnitSyntax)syntaxTree
-            .GetRoot();
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)syntaxTree
+                .GetRoot();
 
         return Build(
             Rewrite(
@@ -206,8 +213,9 @@ public static class CSharpDocBuilder
         CompilationUnitSyntax compilationUnit,
         bool fileScopedNamespacesAllowed = true,
         SemanticModel? model = null,
+        bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true)
-        => Rewrite(compilationUnit, model, out _, fileScopedNamespacesAllowed, rawStringLiteralsAllowed);
+        => Rewrite(compilationUnit, model, out _, fileScopedNamespacesAllowed, notPatternAllowed, rawStringLiteralsAllowed);
 
     /// <summary>
     /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
@@ -222,14 +230,17 @@ public static class CSharpDocBuilder
         SemanticModel? model,
         out IReadOnlyList<string> warnings,
         bool fileScopedNamespacesAllowed = true,
+        bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true)
     {
-        var rewriterPipeline = RewriterPipeline.For(
-            fileScopedNamespacesAllowed);
+        var rewriterPipeline
+            = RewriterPipeline.For(
+                fileScopedNamespacesAllowed);
 
         if (model is null)
         {
-            warnings = [];
+            warnings
+                = [];
 
             return rewriterPipeline
                 .Run(
@@ -246,13 +257,16 @@ public static class CSharpDocBuilder
         // convert them, so format(format(x)) != format(x). Pre-splitting makes the
         // semantic pipeline always observe one variable per declaration. The pass is
         // idempotent, so RewriterPipeline.Default re-running it later is a no-op.
-        var normalizedForSemantics = (CompilationUnitSyntax)new SplitVariableDeclarationRewriter()
-            .Visit(
-                compilationUnit)!;
+        var normalizedForSemantics
+            = (CompilationUnitSyntax)new SplitVariableDeclarationRewriter()
+                .Visit(
+                    compilationUnit)!;
 
-        var semanticRewriterPipeline = SemanticRewriterPipeline.Build(
-            model,
-            rawStringLiteralsAllowed);
+        var semanticRewriterPipeline
+            = SemanticRewriterPipeline.Build(
+                model,
+                notPatternAllowed,
+                rawStringLiteralsAllowed);
 
         var semanticallyRewritten
             = semanticRewriterPipeline
@@ -272,9 +286,10 @@ public static class CSharpDocBuilder
         // just braced out of a switch section — see RunVarVsExplicitSettlePass. Without
         // this re-pass a switch-section local stays explicit on the first format pass
         // but converts to `var` on the second.
-        var settledVarVsExplicit = SemanticRewriterPipeline.RunVarVsExplicitSettlePass(
-            model,
-            syntacticallyRewritten);
+        var settledVarVsExplicit
+            = SemanticRewriterPipeline.RunVarVsExplicitSettlePass(
+                model,
+                syntacticallyRewritten);
 
         // The § 4.7-step-3 newspaper member ordering runs LAST: it refines the
         // methods section after the syntactic MemberReorderRewriter has done the
