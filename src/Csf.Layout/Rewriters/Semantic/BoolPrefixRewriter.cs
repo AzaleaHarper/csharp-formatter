@@ -36,10 +36,12 @@ public sealed class BoolPrefixRewriter
 
     private readonly SemanticModel _model;
 
-    private readonly Dictionary<ISymbol, string> _renames = new(
-        SymbolEqualityComparer.Default);
+    private readonly Dictionary<ISymbol, string> _renames
+        = new(
+            SymbolEqualityComparer.Default);
 
-    private readonly List<string> _warnings = [];
+    private readonly List<string> _warnings
+        = [];
 
     public BoolPrefixRewriter(
         SemanticModel model)
@@ -47,7 +49,8 @@ public sealed class BoolPrefixRewriter
         ArgumentNullException.ThrowIfNull(
             model);
 
-        _model = model;
+        _model
+            = model;
     }
 
     /// <summary>Public bool members that the spec says to warn about.</summary>
@@ -109,12 +112,15 @@ public sealed class BoolPrefixRewriter
             return;
         }
 
-        if (IsPublic(symbol))
+        if (IsExternallyReferenceable(symbol))
         {
             _warnings
                 .Add(
-                    $"public bool member '{symbol
-                    .Name}' should be Is/Has/Can/Should-prefixed (not auto-rewritten — would break callers)");
+                    $"{symbol
+                        .DeclaredAccessibility
+                        .ToString()
+                        .ToLowerInvariant()} bool member '{symbol
+                        .Name}' should be Is/Has/Can/Should-prefixed (not auto-rewritten — would break callers)");
 
             return;
         }
@@ -129,8 +135,8 @@ public sealed class BoolPrefixRewriter
             .Add(
                 symbol,
                 PrefixedName(
-                symbol
-                    .Name));
+                    symbol
+                        .Name));
     }
 
     private static bool IsBoolean(
@@ -187,14 +193,21 @@ public sealed class BoolPrefixRewriter
             return true;
         }
 
-        var next = name[prefix.Length];
+        var next
+            = name[prefix.Length];
 
         return char.IsUpper(next) || char.IsDigit(next);
     }
 
-    private static bool IsPublic(
+    // Any member that can be referenced from ANOTHER file — anything not `private`. The
+    // per-file rewriter renames a declaration and its in-file references only, so renaming
+    // an internal/protected/public member (whose callers may be in other files of the same
+    // assembly, or in derived types) leaves those callers dangling (CS1061 / CS0117). Only
+    // a private member is provably file-local (the partial-type case is excluded by
+    // IsSafeToRename). Externally-referenceable members are warned about, not renamed.
+    private static bool IsExternallyReferenceable(
         ISymbol symbol)
-        => symbol.DeclaredAccessibility is Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal;
+        => symbol.DeclaredAccessibility != Accessibility.Private;
 
     private static bool IsSafeToRename(
         ISymbol symbol)
@@ -321,10 +334,10 @@ public sealed class BoolPrefixRewriter
                 newName)
             .WithLeadingTrivia(
                 original
-                .LeadingTrivia)
+                    .LeadingTrivia)
             .WithTrailingTrivia(
                 original
-                .TrailingTrivia);
+                    .TrailingTrivia);
 
     public override SyntaxNode? Visit(
         SyntaxNode? node)
@@ -350,9 +363,10 @@ public sealed class BoolPrefixRewriter
     public override SyntaxNode? VisitIdentifierName(
         IdentifierNameSyntax node)
     {
-        var identifierNameSyntax = (IdentifierNameSyntax)base
-            .VisitIdentifierName(
-                node)!;
+        var identifierNameSyntax
+            = (IdentifierNameSyntax)base
+                .VisitIdentifierName(
+                    node)!;
 
         if (_model.GetSymbolInfo(node).Symbol is { } symbol
             && _renames.TryGetValue(symbol, out string? newName))
@@ -360,9 +374,9 @@ public sealed class BoolPrefixRewriter
             return identifierNameSyntax
                 .WithIdentifier(
                     RenamedToken(
-                    newName,
-                    identifierNameSyntax
-                        .Identifier));
+                        newName,
+                        identifierNameSyntax
+                            .Identifier));
         }
 
         return identifierNameSyntax;
@@ -371,9 +385,10 @@ public sealed class BoolPrefixRewriter
     public override SyntaxNode? VisitMethodDeclaration(
         MethodDeclarationSyntax node)
     {
-        var methodDeclarationSyntax = (MethodDeclarationSyntax)base
-            .VisitMethodDeclaration(
-                node)!;
+        var methodDeclarationSyntax
+            = (MethodDeclarationSyntax)base
+                .VisitMethodDeclaration(
+                    node)!;
 
         if (_model.GetDeclaredSymbol(node)is { } symbol
             && _renames.TryGetValue(symbol, out string? newName))
@@ -381,9 +396,9 @@ public sealed class BoolPrefixRewriter
             return methodDeclarationSyntax
                 .WithIdentifier(
                     RenamedToken(
-                    newName,
-                    methodDeclarationSyntax
-                        .Identifier));
+                        newName,
+                        methodDeclarationSyntax
+                            .Identifier));
         }
 
         return methodDeclarationSyntax;
@@ -392,9 +407,10 @@ public sealed class BoolPrefixRewriter
     public override SyntaxNode? VisitPropertyDeclaration(
         PropertyDeclarationSyntax node)
     {
-        var propertyDeclarationSyntax = (PropertyDeclarationSyntax)base
-            .VisitPropertyDeclaration(
-                node)!;
+        var propertyDeclarationSyntax
+            = (PropertyDeclarationSyntax)base
+                .VisitPropertyDeclaration(
+                    node)!;
 
         if (_model.GetDeclaredSymbol(node)is { } symbol
             && _renames.TryGetValue(symbol, out string? newName))
@@ -402,9 +418,9 @@ public sealed class BoolPrefixRewriter
             return propertyDeclarationSyntax
                 .WithIdentifier(
                     RenamedToken(
-                    newName,
-                    propertyDeclarationSyntax
-                        .Identifier));
+                        newName,
+                        propertyDeclarationSyntax
+                            .Identifier));
         }
 
         return propertyDeclarationSyntax;
@@ -413,9 +429,10 @@ public sealed class BoolPrefixRewriter
     public override SyntaxNode? VisitVariableDeclarator(
         VariableDeclaratorSyntax node)
     {
-        var variableDeclaratorSyntax = (VariableDeclaratorSyntax)base
-            .VisitVariableDeclarator(
-                node)!;
+        var variableDeclaratorSyntax
+            = (VariableDeclaratorSyntax)base
+                .VisitVariableDeclarator(
+                    node)!;
 
         if (node.Parent?.Parent is FieldDeclarationSyntax
             && _model.GetDeclaredSymbol(node)is { } symbol
@@ -424,9 +441,9 @@ public sealed class BoolPrefixRewriter
             return variableDeclaratorSyntax
                 .WithIdentifier(
                     RenamedToken(
-                    newName,
-                    variableDeclaratorSyntax
-                        .Identifier));
+                        newName,
+                        variableDeclaratorSyntax
+                            .Identifier));
         }
 
         return variableDeclaratorSyntax;

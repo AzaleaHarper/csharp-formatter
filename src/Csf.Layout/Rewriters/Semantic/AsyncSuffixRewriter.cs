@@ -29,14 +29,17 @@ public sealed class AsyncSuffixRewriter
     : CSharpSyntaxRewriter,
     IWarningSource
 {
-    private const string AsyncSuffix = "Async";
+    private const string AsyncSuffix
+        = "Async";
 
     private readonly SemanticModel _model;
 
-    private readonly Dictionary<IMethodSymbol, string> _renames = new(
-        SymbolEqualityComparer.Default);
+    private readonly Dictionary<IMethodSymbol, string> _renames
+        = new(
+            SymbolEqualityComparer.Default);
 
-    private readonly List<string> _warnings = [];
+    private readonly List<string> _warnings
+        = [];
 
     public AsyncSuffixRewriter(
         SemanticModel model)
@@ -44,7 +47,8 @@ public sealed class AsyncSuffixRewriter
         ArgumentNullException.ThrowIfNull(
             model);
 
-        _model = model;
+        _model
+            = model;
     }
 
     /// <summary>Public Task-returning methods that the spec says to warn about.</summary>
@@ -72,12 +76,15 @@ public sealed class AsyncSuffixRewriter
             return;
         }
 
-        if (IsPublic(symbol))
+        if (IsExternallyReferenceable(symbol))
         {
             _warnings
                 .Add(
-                    $"public Task-returning method '{symbol
-                    .Name}' should be suffixed 'Async' (not auto-rewritten — would break callers)");
+                    $"{symbol
+                        .DeclaredAccessibility
+                        .ToString()
+                        .ToLowerInvariant()} Task-returning method '{symbol
+                        .Name}' should be suffixed 'Async' (not auto-rewritten — would break callers)");
 
             return;
         }
@@ -92,7 +99,7 @@ public sealed class AsyncSuffixRewriter
             .Add(
                 symbol,
                 $"{symbol
-                .Name}{AsyncSuffix}");
+                    .Name}{AsyncSuffix}");
     }
 
     private static bool ReturnsAwaitable(
@@ -150,9 +157,13 @@ public sealed class AsyncSuffixRewriter
             && iNamespaceSymbol.ToDisplayString() == expected;
     }
 
-    private static bool IsPublic(
+    // Any method referenceable from another file — anything not `private`. The per-file
+    // rewriter renames a declaration and its in-file call sites only, so renaming an
+    // internal/protected/public method leaves cross-file callers dangling (CS1061). Only a
+    // private method is provably file-local (partials excluded by IsSafeToRename).
+    private static bool IsExternallyReferenceable(
         IMethodSymbol symbol)
-        => symbol.DeclaredAccessibility is Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal;
+        => symbol.DeclaredAccessibility != Accessibility.Private;
 
     /// <summary>
     /// Reports whether renaming the method cannot break a contract or collide.
@@ -220,8 +231,9 @@ public sealed class AsyncSuffixRewriter
     private static bool NameIsTaken(
         IMethodSymbol symbol)
     {
-        var targetName = $"{symbol
-            .Name}{AsyncSuffix}";
+        var targetName
+            = $"{symbol
+                .Name}{AsyncSuffix}";
 
         return symbol.ContainingType.GetMembers(targetName).Length > 0;
     }
@@ -244,10 +256,10 @@ public sealed class AsyncSuffixRewriter
                 newName)
             .WithLeadingTrivia(
                 original
-                .LeadingTrivia)
+                    .LeadingTrivia)
             .WithTrailingTrivia(
                 original
-                .TrailingTrivia);
+                    .TrailingTrivia);
 
     public override SyntaxNode? Visit(
         SyntaxNode? node)
@@ -273,9 +285,10 @@ public sealed class AsyncSuffixRewriter
     public override SyntaxNode? VisitIdentifierName(
         IdentifierNameSyntax node)
     {
-        var identifierNameSyntax = (IdentifierNameSyntax)base
-            .VisitIdentifierName(
-                node)!;
+        var identifierNameSyntax
+            = (IdentifierNameSyntax)base
+                .VisitIdentifierName(
+                    node)!;
 
         if (_model.GetSymbolInfo(node).Symbol is IMethodSymbol symbol
             && _renames.TryGetValue(symbol, out string? newName))
@@ -283,9 +296,9 @@ public sealed class AsyncSuffixRewriter
             return identifierNameSyntax
                 .WithIdentifier(
                     RenamedToken(
-                    newName,
-                    identifierNameSyntax
-                        .Identifier));
+                        newName,
+                        identifierNameSyntax
+                            .Identifier));
         }
 
         return identifierNameSyntax;
@@ -294,9 +307,10 @@ public sealed class AsyncSuffixRewriter
     public override SyntaxNode? VisitMethodDeclaration(
         MethodDeclarationSyntax node)
     {
-        var methodDeclarationSyntax = (MethodDeclarationSyntax)base
-            .VisitMethodDeclaration(
-                node)!;
+        var methodDeclarationSyntax
+            = (MethodDeclarationSyntax)base
+                .VisitMethodDeclaration(
+                    node)!;
 
         if (_model.GetDeclaredSymbol(node)is IMethodSymbol symbol
             && _renames.TryGetValue(symbol, out string? newName))
@@ -304,9 +318,9 @@ public sealed class AsyncSuffixRewriter
             return methodDeclarationSyntax
                 .WithIdentifier(
                     RenamedToken(
-                    newName,
-                    methodDeclarationSyntax
-                        .Identifier));
+                        newName,
+                        methodDeclarationSyntax
+                            .Identifier));
         }
 
         return methodDeclarationSyntax;
