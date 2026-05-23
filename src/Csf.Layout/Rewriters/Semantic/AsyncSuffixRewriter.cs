@@ -261,6 +261,50 @@ public sealed class AsyncSuffixRewriter
         }
     }
 
+    // The new name for a simple-name reference — identifier or generic name — to a
+    // renamed method, or null.
+    //
+    // OriginalDefinition: a call to a generic method binds to the CONSTRUCTED symbol
+    // (type args inferred), not the declared definition _renames is keyed by — so a
+    // generic method's declaration would rename while its call sites did not (CS0103).
+    //
+    // CandidateSymbols fallback: csf's per-file compilation can fail overload
+    // resolution on a call whose surrounding context does not fully bind — e.g. a
+    // nested lambda whose delegate type depends on other inferred types — leaving
+    // Symbol null with the intended method still in CandidateSymbols (MediatR's
+    // NextWrapper, CS0103/CS1662). The candidate identifies the method, so the
+    // reference renames in step with its (renamed) declaration. Both are no-ops for an
+    // ordinary fully-resolved, non-generic call.
+    private string? RenameFor(
+        SimpleNameSyntax node)
+    {
+        var symbolInfo
+            = _model
+                .GetSymbolInfo(
+                    node);
+
+        var referencedMethods
+            = symbolInfo
+                .Symbol is IMethodSymbol resolved
+                ? new[]
+                {
+                    resolved
+                }
+                : symbolInfo
+                    .CandidateSymbols
+                    .OfType<IMethodSymbol>();
+
+        foreach (var method in referencedMethods)
+        {
+            if (_renames.TryGetValue(method.OriginalDefinition, out string? newName))
+            {
+                return newName;
+            }
+        }
+
+        return null;
+    }
+
     private static SyntaxToken RenamedToken(
         string newName,
         SyntaxToken original)
@@ -295,6 +339,32 @@ public sealed class AsyncSuffixRewriter
                 node);
     }
 
+    public override SyntaxNode? VisitGenericName(
+        GenericNameSyntax node)
+    {
+        var genericNameSyntax
+            = (GenericNameSyntax)base
+                .VisitGenericName(
+                    node)!;
+
+        // A renamed generic method called with explicit type arguments — `Wrap<int>(x)`
+        // — is a generic name, not an identifier name (the inferred form `Wrap(x)` is an
+        // identifier name handled by VisitIdentifierName). Renaming only the identifier
+        // token keeps the type-argument list intact.
+        if (RenameFor(
+                node) is { } newName)
+        {
+            return genericNameSyntax
+                .WithIdentifier(
+                    RenamedToken(
+                        newName,
+                        genericNameSyntax
+                            .Identifier));
+        }
+
+        return genericNameSyntax;
+    }
+
     public override SyntaxNode? VisitIdentifierName(
         IdentifierNameSyntax node)
     {
@@ -303,8 +373,8 @@ public sealed class AsyncSuffixRewriter
                 .VisitIdentifierName(
                     node)!;
 
-        if (_model.GetSymbolInfo(node).Symbol is IMethodSymbol symbol
-            && _renames.TryGetValue(symbol, out string? newName))
+        if (RenameFor(
+                node) is { } newName)
         {
             return identifierNameSyntax
                 .WithIdentifier(
