@@ -55,18 +55,18 @@ public sealed class BareEmbeddedStatementBraceRewriter
                 body));
     }
 
-    // A bare body whose own trivia carries a conditional directive
-    // (#if/#elif/#else/#endif) cannot be safely braced: csf parses one symbol
+    // A bare body that carries a conditional directive (#if/#elif/#else/#endif)
+    // anywhere in its span cannot be safely braced: csf parses one symbol
     // configuration, so a synthetic brace can land inside a branch that is
     // disabled under a *different* configuration, unbalancing the build there
-    // (Serilog JsonValueFormatter, CS1513). Leave such a body bare.
+    // (Serilog JsonValueFormatter, CS1513). DescendantTrivia covers the directive
+    // wherever it sits — the body's leading/trailing boundary OR inside a
+    // sub-expression — matching AlphabetizeSwitchCasesRewriter's guard. Leave such
+    // a body bare.
     private static bool StraddlesConditionalDirective(
         StatementSyntax body)
         => body
-            .GetLeadingTrivia()
-            .Concat(
-                body
-                    .GetTrailingTrivia())
+            .DescendantTrivia()
             .Any(
                 IsConditionalDirective);
 
