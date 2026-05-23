@@ -12,11 +12,11 @@ namespace Csf.Layout.Visitors;
 /// here, since the separator is emitted at the block level).
 /// </summary>
 /// <remarks>
-/// A bare-body if (<c>if (x) DoIt();</c>) is a SYNTAX rewrite — adding braces
-/// changes the syntax tree and breaks the spec § 8 round-trip equivalence check.
-/// Per the Plan 2 / Plan 3 split (mirrored by <see cref="MethodBodyDoc"/>'s rejection
-/// of expression bodies), Plan 2 throws on bare-body ifs and the Plan 3 rewriter
-/// will convert them to <c>{ stmt; }</c> upstream of layout. Roslyn's
+/// A bare-body if (<c>if (x) DoIt();</c>) is braced upstream by
+/// <see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/>, so the body normally
+/// arrives as a block. The one bare body that survives — one straddling a conditional
+/// <c>#if</c>/<c>#else</c>/<c>#endif</c>, which cannot be braced safely — is rendered
+/// bare by <see cref="EmbeddedStatementDoc"/>. Roslyn's
 /// <see cref="ElseClauseSyntax"/> models <c>else if</c> as <c>else</c> whose
 /// <c>Statement</c> is itself an <see cref="IfStatementSyntax"/>; that case is
 /// detected and rendered as a flowing <c>else if (cond)</c> chain rather than
@@ -27,15 +27,16 @@ internal static class IfStatementVisitor
     public static Doc Build(
         IfStatementSyntax @if)
     {
-        var docList = new List<Doc>(
-            4)
-        {
-            BuildHeader(
-                @if),
-            BuildBody(
-                @if
-                    .Statement),
-        };
+        var docList
+            = new List<Doc>(
+                4)
+            {
+                BuildHeader(
+                    @if),
+                BuildBody(
+                    @if
+                        .Statement),
+            };
 
         AppendElseClause(
             docList,
@@ -55,23 +56,15 @@ internal static class IfStatementVisitor
                     "if "),
                 ConditionDoc.Build(
                     @if
-                        .Condition)]);
+                        .Condition)
+            ]);
 
     private static Doc BuildBody(
         StatementSyntax body)
-    {
         // Allman: hard line, then `{ ... }` with body at +1 indent. BlockVisitor.Build
-        // already emits the leading hard line. Bare-body ifs are deferred to Plan 3
-        // (see class remarks) — the syntax rewrite would break the round-trip check.
-        if (body is not BlockSyntax block)
-        {
-            throw new NotImplementedException(
-                $"bare-body if/else (no braces) requires a syntax rewrite to add braces per spec § 4.5; the rewriter is Plan 3 scope");
-        }
-
-        return BlockVisitor.Build(
-            block);
-    }
+        // already emits the leading hard line. A bare body survives only when it
+        // straddles a conditional directive (EmbeddedStatementDoc renders it bare).
+        => EmbeddedStatementDoc.Build(body);
 
     private static void AppendElseClause(
         List<Doc> docList,
@@ -90,22 +83,22 @@ internal static class IfStatementVisitor
         docList
             .Add(
                 CommentVisitor.BuildPreceding(
-                @if
-                    .Statement
-                    .GetLastToken()));
+                    @if
+                        .Statement
+                        .GetLastToken()));
 
         docList
             .Add(
                 CommentVisitor.BuildLeadingAsPreceding(
-                @if
-                    .Else
-                    .ElseKeyword));
+                    @if
+                        .Else
+                        .ElseKeyword));
 
         docList
             .Add(
                 BuildElseClause(
-                @if
-                    .Else));
+                    @if
+                        .Else));
     }
 
     private static DocConcat BuildElseClause(
@@ -123,7 +116,8 @@ internal static class IfStatementVisitor
                     new DocText(
                         "else "),
                     Build(
-                        nestedIf),]);
+                        nestedIf),
+                ]);
         }
 
         // Plain `else { ... }` — Allman: `else` on its own line above the body.
@@ -135,6 +129,7 @@ internal static class IfStatementVisitor
                     "else"),
                 BuildBody(
                     @else
-                        .Statement),]);
+                        .Statement),
+            ]);
     }
 }

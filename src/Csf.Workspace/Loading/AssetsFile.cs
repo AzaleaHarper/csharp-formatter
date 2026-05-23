@@ -1,0 +1,394 @@
+﻿using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+
+namespace Csf.Workspace.Loading;
+
+/// <summary>One reference DLL a project compiles against, for one target framework.</summary>
+public sealed record AssetsReference(
+    string DllPath,
+    TargetFramework TargetFramework);
+
+/// <summary>
+/// A framework reference (e.g. <c>Microsoft.AspNetCore.App</c>) declared by the project
+/// at a particular TFM, sourced from <c>project.frameworks.&lt;tfm&gt;.frameworkReferences</c>
+/// — the SDK-implied + explicit framework refs MSBuild has computed.
+/// </summary>
+public sealed record FrameworkReferenceUse(
+    string Name,
+    TargetFramework TargetFramework);
+
+/// <summary>
+/// Parses <c>obj/project.assets.json</c> — the <c>dotnet restore</c> output that carries
+/// the fully-resolved NuGet dependency graph — into a flat list of per-TFM reference DLL
+/// paths AND the per-TFM <see cref="FrameworkReferenceUse"/>s the SDK has computed.
+/// NuGet has already done transitive resolution; this just reads the result.
+/// <c>type: project</c> libraries are skipped: a referenced project's source is in the
+/// compilation directly, so it needs no metadata reference.
+/// </summary>
+public sealed record AssetsFile(
+    string? AssemblyName,
+    IReadOnlyList<FrameworkReferenceUse> FrameworkReferences,
+    IReadOnlyList<AssetsReference> References)
+{
+    private const string CompilePlaceholder
+        = "_._";
+
+    public static AssetsFile Parse(
+        string assetsJsonPath)
+    {
+        using var jsonDocument
+            = JsonDocument.Parse(
+                File.ReadAllBytes(
+                    assetsJsonPath));
+
+        var jsonElement
+            = jsonDocument
+                .RootElement;
+
+        var packageFolders
+            = PackageFolders(
+                jsonElement);
+
+        var libraryPaths
+            = LibraryPaths(
+                jsonElement);
+
+        var references
+            = CollectReferences(
+                libraryPaths,
+                packageFolders,
+                jsonElement);
+
+        var frameworkReferences
+            = CollectFrameworkReferences(
+                jsonElement);
+
+        return new AssetsFile(
+            AssemblyName: AssemblyNameOrNull(
+                jsonElement),
+            frameworkReferences,
+            references);
+    }
+
+    // Every packageFolders entry, in declaration order. A package can be restored
+    // into any of them (the global cache, an offline fallback feed); the first
+    // folder under which the DLL actually exists wins (see ResolveAbsolutePath).
+    private static List<string> PackageFolders(
+        JsonElement root)
+    {
+        var folders
+            = new List<string>();
+
+        if (!root
+            .TryGetProperty(
+                "packageFolders",
+                out var packageFolders))
+        {
+            return folders;
+        }
+
+        foreach (var folder in packageFolders.EnumerateObject())
+        {
+            folders
+                .Add(
+                    folder
+                        .Name);
+        }
+
+        return folders;
+    }
+
+    private static Dictionary<string, string> LibraryPaths(
+        JsonElement root)
+    {
+        var paths
+            = new Dictionary<string, string>(
+                StringComparer.Ordinal);
+
+        if (!root
+            .TryGetProperty(
+                "libraries",
+                out var libraries))
+        {
+            return paths;
+        }
+
+        foreach (var libraryProperty in libraries.EnumerateObject())
+        {
+            if (!libraryProperty
+                .Value
+                .TryGetProperty(
+                    "path",
+                    out var path))
+            {
+                continue;
+            }
+
+            paths[libraryProperty.Name]
+                = path.GetString() ?? string.Empty;
+        }
+
+        return paths;
+    }
+
+    private static List<AssetsReference> CollectReferences(
+        Dictionary<string, string> libraryPaths,
+        IReadOnlyList<string> packageFolders,
+        JsonElement root)
+    {
+        var references
+            = new List<AssetsReference>();
+
+        if (!root
+            .TryGetProperty(
+                "targets",
+                out var targets))
+        {
+            return references;
+        }
+
+        foreach (var targetProperty in targets.EnumerateObject())
+        {
+            var targetFramework
+                = new TargetFramework(
+                    targetProperty
+                        .Name);
+
+            CollectTargetReferences(
+                libraryPaths,
+                packageFolders,
+                references,
+                targetProperty
+                    .Value,
+                targetFramework);
+        }
+
+        return references;
+    }
+
+    private static void CollectTargetReferences(
+        Dictionary<string, string> libraryPaths,
+        IReadOnlyList<string> packageFolders,
+        List<AssetsReference> references,
+        JsonElement targetElement,
+        TargetFramework targetFramework)
+    {
+        foreach (var libraryProperty in targetElement.EnumerateObject())
+        {
+            if (!IsPackageLibrary(
+                libraryProperty
+                    .Value))
+            {
+                continue;
+            }
+
+            if (!libraryPaths
+                .TryGetValue(
+                    libraryProperty
+                        .Name,
+                    out var libraryPath))
+            {
+                continue;
+            }
+
+            if (!libraryProperty
+                .Value
+                .TryGetProperty(
+                    "compile",
+                    out var compile))
+            {
+                continue;
+            }
+
+            CollectCompileReferences(
+                compile,
+                libraryPath,
+                packageFolders,
+                references,
+                targetFramework);
+        }
+    }
+
+    private static bool IsPackageLibrary(
+        JsonElement libraryElement)
+        => libraryElement.TryGetProperty("type", out var type) && type.ValueEquals("package");
+
+    private static void CollectCompileReferences(
+        JsonElement compile,
+        string libraryPath,
+        IReadOnlyList<string> packageFolders,
+        List<AssetsReference> references,
+        TargetFramework targetFramework)
+    {
+        if (compile.ValueKind != System.Text.Json.JsonValueKind.Object)
+        {
+            return;
+        }
+
+        // Resolve the library's home folder once per library — every DLL inside lives
+        // under the same root. Without this hoist the loader would Stat (packageFolders
+        // × dllCount) times per library; with it, exactly packageFolders times.
+        var libraryRoot
+            = LibraryRoot(
+                libraryPath,
+                packageFolders);
+
+        foreach (var compileProperty in compile.EnumerateObject())
+        {
+            if (IsPlaceholder(compileProperty.Name))
+            {
+                continue;
+            }
+
+            var dllPath
+                = ResolveDllPath(
+                    compileProperty
+                        .Name,
+                    libraryRoot);
+
+            references
+                .Add(
+                    new AssetsReference(
+                        dllPath,
+                        targetFramework));
+        }
+    }
+
+    // The absolute path of the package folder under which this library is restored —
+    // checked once per library, not once per DLL. When no folder contains the library
+    // directory, the first folder's candidate is returned so ProjectLoader's
+    // File.Exists filter drops any DLL paths derived from it cleanly.
+    private static string LibraryRoot(
+        string libraryPath,
+        IReadOnlyList<string> packageFolders)
+    {
+        var normalizedLibraryPath
+            = libraryPath
+                .Replace(
+                    '/',
+                    Path.DirectorySeparatorChar);
+
+        string? firstCandidate
+            = null;
+
+        foreach (string packageFolder in packageFolders)
+        {
+            var candidate
+                = Path.GetFullPath(
+                    Path.Combine(
+                        packageFolder,
+                        normalizedLibraryPath));
+
+            firstCandidate
+                ??= candidate;
+
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return firstCandidate ?? string.Empty;
+    }
+
+    private static bool IsPlaceholder(
+        string compileKey)
+        => compileKey
+            .EndsWith(
+                CompilePlaceholder,
+                System
+                    .StringComparison
+                    .Ordinal);
+
+    private static string ResolveDllPath(
+        string compileKey,
+        string libraryRoot)
+    {
+        if (libraryRoot.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var normalizedCompileKey
+            = compileKey
+                .Replace(
+                    '/',
+                    Path.DirectorySeparatorChar);
+
+        return Path.GetFullPath(
+            Path.Combine(
+                libraryRoot,
+                normalizedCompileKey));
+    }
+
+    // The SDK records every framework reference (explicit <FrameworkReference>
+    // PLUS implicit ones from the project SDK, e.g. Microsoft.NET.Sdk.Web
+    // implies Microsoft.AspNetCore.App) under
+    // `project.frameworks.<tfm>.frameworkReferences`. Without these csf cannot
+    // resolve IServiceCollection extensions (AspNetCore.App.Ref), worker hosting
+    // (Microsoft.Extensions.Hosting), Windows Forms, etc. — every chained
+    // `.AddInfrastructure(...)` call site stops binding and the pre-pass leaves
+    // them unrewritten.
+    private static List<FrameworkReferenceUse> CollectFrameworkReferences(
+        JsonElement root)
+    {
+        var frameworkReferences
+            = new List<FrameworkReferenceUse>();
+
+        if (!root.TryGetProperty("project", out var project)
+            || !project.TryGetProperty("frameworks", out var frameworks))
+        {
+            return frameworkReferences;
+        }
+
+        foreach (var frameworkProperty in frameworks.EnumerateObject())
+        {
+            var targetFramework
+                = new TargetFramework(
+                    frameworkProperty
+                        .Name);
+
+            if (!frameworkProperty
+                .Value
+                .TryGetProperty(
+                    "frameworkReferences",
+                    out var refs))
+            {
+                continue;
+            }
+
+            foreach (var refProperty in refs.EnumerateObject())
+            {
+                frameworkReferences
+                    .Add(
+                        new FrameworkReferenceUse(
+                            refProperty
+                                .Name,
+                            targetFramework));
+            }
+        }
+
+        return frameworkReferences;
+    }
+
+    // The fully-qualified assembly name MSBuild resolved for this project (e.g.
+    // `ExampleCorp.ExampleId.SampleEvaluator.Test`, not just the filename stem
+    // `SampleEvaluator.Test`). Lives at `project.restore.projectName` in
+    // assets.json. Used as the CSharpCompilation's assembly name so that
+    // [InternalsVisibleTo("X")] declarations match against the consuming
+    // compilation's actual MSBuild-resolved name.
+    private static string? AssemblyNameOrNull(
+        JsonElement root)
+    {
+        if (!root.TryGetProperty("project", out var project)
+            || !project.TryGetProperty("restore", out var restore)
+            || !restore.TryGetProperty("projectName", out var projectName))
+        {
+            return null;
+        }
+
+        return projectName
+            .GetString();
+    }
+}

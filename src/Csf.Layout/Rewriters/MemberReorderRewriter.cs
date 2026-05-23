@@ -69,36 +69,27 @@ public sealed class MemberReorderRewriter
         SyntaxKind modifier)
         => field
             .Modifiers
-            .Any(
-                token =>
-                token
-                    .IsKind(
-                        modifier));
+            .Any(token => token.IsKind(modifier));
 
     private static bool HasCrossReferencingInitializer(
         SyntaxList<MemberDeclarationSyntax> members)
     {
-        var siblingNames = new HashSet<string>(
-            members
-                .SelectMany(
-                    MemberNames),
-            StringComparer.Ordinal);
+        var siblingNames
+            = new HashSet<string>(
+                members
+                    .SelectMany(
+                        MemberNames),
+                StringComparer.Ordinal);
 
         return members
             .SelectMany(
                 InitializersOf)
             .SelectMany(
                 initializer =>
-                initializer
-                    .DescendantNodesAndSelf()
-                    .OfType<IdentifierNameSyntax>())
-            .Any(
-                identifier =>
-                siblingNames
-                    .Contains(
-                        identifier
-                        .Identifier
-                        .ValueText));
+                    initializer
+                        .DescendantNodesAndSelf()
+                        .OfType<IdentifierNameSyntax>())
+            .Any(identifier => siblingNames.Contains(identifier.Identifier.ValueText));
     }
 
     private static IEnumerable<ExpressionSyntax> InitializersOf(
@@ -110,18 +101,15 @@ public sealed class MemberReorderRewriter
                     .Declaration
                     .Variables
                     .Where(variable => variable.Initializer is not null)
-                    .Select(
-                        variable =>
-                        variable
-                            .Initializer!
-                            .Value),
+                    .Select(variable => variable.Initializer!.Value),
             PropertyDeclarationSyntax
             {
                 Initializer: not null
             } property => [
                 property
                     .Initializer
-                    .Value],
+                    .Value
+            ],
             _ => [],
         };
 
@@ -135,38 +123,43 @@ public sealed class MemberReorderRewriter
                     .Variables
                     .Select(
                         v =>
-                        v
-                            .Identifier
-                            .ValueText),
+                            v
+                                .Identifier
+                                .ValueText),
             EventFieldDeclarationSyntax e =>
                 e
                     .Declaration
                     .Variables
                     .Select(
                         v =>
-                        v
-                            .Identifier
-                            .ValueText),
+                            v
+                                .Identifier
+                                .ValueText),
             EventDeclarationSyntax e => [
                 e
                     .Identifier
-                    .ValueText],
+                    .ValueText
+            ],
             PropertyDeclarationSyntax property => [
                 property
                     .Identifier
-                    .ValueText],
+                    .ValueText
+            ],
             MethodDeclarationSyntax method => [
                 method
                     .Identifier
-                    .ValueText],
+                    .ValueText
+            ],
             BaseTypeDeclarationSyntax type => [
                 type
                     .Identifier
-                    .ValueText],
+                    .ValueText
+            ],
             DelegateDeclarationSyntax @delegate => [
                 @delegate
                     .Identifier
-                    .ValueText],
+                    .ValueText
+            ],
             _ => [],
         };
 
@@ -220,6 +213,14 @@ public sealed class MemberReorderRewriter
             return members;
         }
 
+        if (PreprocessorTrivia.AnyMemberCarriesDirective(members))
+        {
+            // A `#region` / `#endregion` (or `#if`/`#endif`) pair lives in the
+            // leading/trailing trivia of the members it brackets. Reordering would
+            // separate the pair and orphan the directives; we leave the type alone.
+            return members;
+        }
+
         // OrderBy is stable, so members tying on group/arity/name keep source order.
         return SyntaxFactory.List(
             members
@@ -235,56 +236,60 @@ public sealed class MemberReorderRewriter
     public override SyntaxNode? VisitClassDeclaration(
         ClassDeclarationSyntax node)
     {
-        node = (ClassDeclarationSyntax)base
-            .VisitClassDeclaration(
-                node)!;
+        node
+            = (ClassDeclarationSyntax)base
+                .VisitClassDeclaration(
+                    node)!;
 
         return node
             .WithMembers(
                 ReorderMembers(
-                node
-                    .Members));
+                    node
+                        .Members));
     }
 
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
     {
-        node = (InterfaceDeclarationSyntax)base
-            .VisitInterfaceDeclaration(
-                node)!;
+        node
+            = (InterfaceDeclarationSyntax)base
+                .VisitInterfaceDeclaration(
+                    node)!;
 
         return node
             .WithMembers(
                 ReorderMembers(
-                node
-                    .Members));
+                    node
+                        .Members));
     }
 
     public override SyntaxNode? VisitRecordDeclaration(
         RecordDeclarationSyntax node)
     {
-        node = (RecordDeclarationSyntax)base
-            .VisitRecordDeclaration(
-                node)!;
+        node
+            = (RecordDeclarationSyntax)base
+                .VisitRecordDeclaration(
+                    node)!;
 
         return node
             .WithMembers(
                 ReorderMembers(
-                node
-                    .Members));
+                    node
+                        .Members));
     }
 
     public override SyntaxNode? VisitStructDeclaration(
         StructDeclarationSyntax node)
     {
-        node = (StructDeclarationSyntax)base
-            .VisitStructDeclaration(
-                node)!;
+        node
+            = (StructDeclarationSyntax)base
+                .VisitStructDeclaration(
+                    node)!;
 
         return node
             .WithMembers(
                 ReorderMembers(
-                node
-                    .Members));
+                    node
+                        .Members));
     }
 }

@@ -31,7 +31,8 @@ internal static class TypeVisitor
                 BuildAsMember(
                     type),
                 new DocLine(
-                    LineMode.Hard)]);
+                    LineMode.Hard)
+            ]);
 
     /// <summary>
     /// Variant of <see cref="Build"/> that does NOT emit the trailing hard line, for use
@@ -96,7 +97,8 @@ internal static class TypeVisitor
                     type
                         .ConstraintClauses),
                 new DocText(
-                    ";"),]);
+                    ";"),
+            ]);
 
     /// <summary>
     /// A comment stranded between a type's attribute lists and its keyword
@@ -135,8 +137,9 @@ internal static class TypeVisitor
                 ? ""
                 : string.Join(" ", type.Modifiers.Select(m => m.ValueText)) + """ """;
 
-        var keyword = KeywordText(
-            type);
+        var keyword
+            = KeywordText(
+                type);
 
         var name
             = type
@@ -146,9 +149,10 @@ internal static class TypeVisitor
         // TypeParameterList renders inline via the central renderer — typically fits.
         // Base list is owned by BaseListVisitor (Task 20) so it can chop onto its own
         // line(s).
-        var typeParameters = TypeParameterVisitor.Render(
-            type
-                .TypeParameterList);
+        var typeParameters
+            = TypeParameterVisitor.Render(
+                type
+                    .TypeParameterList);
 
         return $"{modifiers}{keyword} {name}{typeParameters}";
     }
@@ -164,7 +168,8 @@ internal static class TypeVisitor
                 .ValueText;
         }
 
-        var recordDeclarationSyntax = (RecordDeclarationSyntax)type;
+        var recordDeclarationSyntax
+            = (RecordDeclarationSyntax)type;
 
         return $"{recordDeclarationSyntax
             .Keyword
@@ -225,7 +230,8 @@ internal static class TypeVisitor
                     type
                         .ConstraintClauses),
                 new DocText(
-                    " { }"),]);
+                    " { }"),
+            ]);
     }
 
     private static bool BodyHasComments(
@@ -266,12 +272,16 @@ internal static class TypeVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
 
     private static DocConcat BuildTypeWithMembers(
         TypeDeclarationSyntax type)
-        // Leading trivia of CloseBraceToken catches directives like `#endregion` that
-        // sit between the last member and the class's closing `}`.
+        // Leading trivia of OpenBraceToken catches a pragma or comment stranded
+        // between the type header and the opening `{` (e.g.
+        // `class Foo : IBar\n#pragma warning restore CA1812\n{`).
+        // Leading trivia of CloseBraceToken catches the same between the last
+        // member and the closing `}` — e.g. `#endregion`.
         => new DocConcat(
             [
                 CommentVisitor.BuildLeading(
@@ -294,6 +304,9 @@ internal static class TypeVisitor
                         .ConstraintClauses),
                 new DocLine(
                     LineMode.Hard),
+                CommentVisitor.BuildLeading(
+                    type
+                        .OpenBraceToken),
                 new DocText(
                     "{"),
                 new DocIndent(
@@ -307,15 +320,18 @@ internal static class TypeVisitor
                     type
                         .CloseBraceToken),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
 
     private static DocConcat BuildMemberList(
         SyntaxList<MemberDeclarationSyntax> members)
     {
-        var docList = new List<Doc>(
-            members.Count * 3);
+        var docList
+            = new List<Doc>(
+                members.Count * 3);
 
-        MemberDeclarationSyntax? memberDeclarationSyntax = null;
+        MemberDeclarationSyntax? memberDeclarationSyntax
+            = null;
 
         foreach (var member in members)
         {
@@ -326,9 +342,10 @@ internal static class TypeVisitor
             docList
                 .Add(
                     BuildMember(
-                    member));
+                        member));
 
-            memberDeclarationSyntax = member;
+            memberDeclarationSyntax
+                = member;
         }
 
         return new DocConcat(
@@ -353,7 +370,7 @@ internal static class TypeVisitor
         docList
             .Add(
                 new DocLine(
-                LineMode.Hard));
+                    LineMode.Hard));
     }
 
     private static Doc BuildMember(

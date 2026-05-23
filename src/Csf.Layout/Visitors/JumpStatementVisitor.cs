@@ -28,10 +28,12 @@ namespace Csf.Layout.Visitors;
 internal static class JumpStatementVisitor
 {
     // The `return ` keyword always renders inline before the returned expression.
-    private const string ReturnKeyword = "return ";
+    private const string ReturnKeyword
+        = "return ";
 
     // The `throw ` keyword always renders inline before the thrown expression.
-    private const string ThrowKeyword = "throw ";
+    private const string ThrowKeyword
+        = "throw ";
 
     public static Doc Build(
         StatementSyntax statement)
@@ -86,8 +88,9 @@ internal static class JumpStatementVisitor
         // Plan 4 Task 24f gap 1: a `return` of a binary expression keeps the first
         // operand on the `return` line; only the 2nd-and-later operators wrap below.
         // Every other expression keeps the inline `return <expr>;` form.
-        var expressionSyntax = @return
-            .Expression!;
+        var expressionSyntax
+            = @return
+                .Expression!;
 
         return new DocConcat(
             [
@@ -96,7 +99,8 @@ internal static class JumpStatementVisitor
                 ExpressionVisitor.BuildBodyLevelInline(
                     expressionSyntax),
                 new DocText(
-                    ";"),]);
+                    ";"),
+            ]);
     }
 
     private static DocConcat BuildThrowWithExpression(
@@ -105,8 +109,9 @@ internal static class JumpStatementVisitor
         // Plan 4 Task 24g gap 1: the thrown expression routes through the dispatcher
         // so an object creation (`throw new X(args)`) chops its argument list and a
         // binary expression keeps its first operand on the `throw` line.
-        var expressionSyntax = @throw
-            .Expression!;
+        var expressionSyntax
+            = @throw
+                .Expression!;
 
         return new DocConcat(
             [
@@ -115,7 +120,8 @@ internal static class JumpStatementVisitor
                 ExpressionVisitor.BuildBodyLevelInline(
                     expressionSyntax),
                 new DocText(
-                    ";"),]);
+                    ";"),
+            ]);
     }
 
     /// <summary>

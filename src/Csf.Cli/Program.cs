@@ -2,9 +2,14 @@
 
 internal static class Program
 {
-    private const string Version = "0.0.1";
+    private const string Version
+        = "0.0.1";
 
-    private static readonly IReadOnlyDictionary<string, string> EmptyReorderedSources = new Dictionary<string, string>();
+    private static readonly ParameterReorderPrePass.PrePassResult EmptyPrePassResult
+        = new(
+            InScope: new Dictionary<string, string>(),
+            OutOfScope: new Dictionary<string, string>(),
+            ReorderDisabledReason: null);
 
     public static async Task<int> Main(
         string[] args)
@@ -13,8 +18,9 @@ internal static class Program
 
         try
         {
-            commandLineOptions = CommandLineOptions.Parse(
-                args);
+            commandLineOptions
+                = CommandLineOptions.Parse(
+                    args);
         }
         catch (ArgumentException ex)
         {
@@ -22,7 +28,7 @@ internal static class Program
                 .Error
                 .WriteLineAsync(
                     ex
-                    .Message);
+                        .Message);
 
             return 3;
         }
@@ -65,7 +71,7 @@ internal static class Program
                 = FileDiscovery
                     .Discover(
                         commandLineOptions
-                        .Paths)
+                            .Paths)
                     .ToList();
         }
         catch (Exception ex)
@@ -74,7 +80,7 @@ internal static class Program
                 .Error
                 .WriteLineAsync(
                     ex
-                    .Message);
+                        .Message);
 
             return 3;
         }
@@ -89,26 +95,76 @@ internal static class Program
             return 0;
         }
 
-        var formatRunner = new FormatRunner(
-            commandLineOptions
-                .NoCache
-                ? null
-                : new Csf.Io.FormatCache());
+        var formatRunner
+            = new FormatRunner(
+                commandLineOptions
+                    .NoCache
+                    ? null
+                    : new Csf.Io.FormatCache());
 
-        var changedCount = 0;
+        var changedCount
+            = 0;
 
-        var erroredCount = 0;
+        var erroredCount
+            = 0;
 
-        // Whole-set parameter-reorder pre-pass (workspace mode only): runs ONCE over
-        // every target file before the per-file pipeline so a reordered method's call
-        // sites in other files are rewritten in the same run. Its rewritten text is
-        // handed to FormatRunner per file; --check never writes it to disk.
-        IReadOnlyDictionary<string, string> reorderedSources
+        // Whole-set pre-pass (workspace mode only): loads the enclosing solution,
+        // reorders parameters/members across the whole file set, and returns the
+        // rewritten text split into in-scope files (fed to FormatRunner below) and
+        // out-of-scope caller files (written/reported here).
+        var phaseTimings
+            = string.Equals(
+                Environment.GetEnvironmentVariable(
+                    "CSF_PHASE_TIMINGS"),
+                "1",
+                StringComparison.Ordinal);
+
+        var prePassStopwatch
+            = phaseTimings
+                ? System
+                    .Diagnostics
+                    .Stopwatch
+                    .StartNew()
+                : null;
+
+        var prePassResult
             = commandLineOptions
                 .UseWorkspace
                 ? await ParameterReorderPrePass.RunAsync(
                     files)
-                : EmptyReorderedSources;
+                : EmptyPrePassResult;
+
+        if (prePassStopwatch is not null)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"[phase] pre-pass: {prePassStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s");
+        }
+
+        if (prePassResult
+                .ReorderDisabledReason is not null)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"reorder skipped: {prePassResult
+                        .ReorderDisabledReason}");
+        }
+
+        var reorderedSources
+            = prePassResult
+                .InScope;
+
+        var perFileStopwatch
+            = phaseTimings
+                ? System
+                    .Diagnostics
+                    .Stopwatch
+                    .StartNew()
+                : null;
 
         await Parallel.ForEachAsync(
             files,
@@ -123,15 +179,16 @@ internal static class Program
                             file,
                             out string? reorderedSource);
 
-                    var result = await formatRunner
-                        .FormatAsync(
-                            cancellationToken: ct,
-                            checkOnly: commandLineOptions
-                            .CheckOnly,
-                            path: file,
-                            presuppliedSource: reorderedSource,
-                            useWorkspace: commandLineOptions
-                            .UseWorkspace);
+                    var result
+                        = await formatRunner
+                            .FormatAsync(
+                                cancellationToken: ct,
+                                checkOnly: commandLineOptions
+                                    .CheckOnly,
+                                path: file,
+                                presuppliedSource: reorderedSource,
+                                useWorkspace: commandLineOptions
+                                    .UseWorkspace);
 
                     // Each switch arm is 2 statements (Interlocked.Increment + console write).
                     // Extracting the Increment into the helper is blocked by ref-across-await
@@ -173,17 +230,79 @@ internal static class Program
                         result);
                 });
 
+        if (perFileStopwatch is not null)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"[phase] per-file format: {perFileStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s over {files
+                        .Count} files");
+        }
+
         if (erroredCount > 0)
         {
             return 2;
         }
 
-        if (CheckModeFoundChanges(changedCount, commandLineOptions.CheckOnly))
+        var outOfScopeCount
+            = await ApplyOutOfScopeRewritesAsync(
+                commandLineOptions
+                    .CheckOnly,
+                prePassResult
+                    .OutOfScope);
+
+        if (CheckModeFoundChanges(changedCount + outOfScopeCount, commandLineOptions.CheckOnly))
         {
             return 1;
         }
 
         return 0;
+    }
+
+    private static async Task ApplyOutOfScopeRewriteAsync(
+        bool checkOnly,
+        string path,
+        string text)
+    {
+        if (checkOnly)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"would rewrite caller: {path}");
+
+            return;
+        }
+
+        await Csf
+            .Io
+            .SourceFileWriter
+            .WriteAsync(
+                path,
+                text);
+
+        Console.WriteLine(
+            $"rewrote caller: {path}");
+    }
+
+    // Writes (or, under --check, reports) the out-of-scope caller files the reorder
+    // had to rewrite. Returns the count, which feeds the --check exit code.
+    private static async Task<int> ApplyOutOfScopeRewritesAsync(
+        bool checkOnly,
+        IReadOnlyDictionary<string, string> outOfScope)
+    {
+        foreach (var(path, text) in outOfScope)
+        {
+            await ApplyOutOfScopeRewriteAsync(
+                checkOnly,
+                path,
+                text);
+        }
+
+        return outOfScope
+            .Count;
     }
 
     // 1c: extracted exit-code condition per rule 2.
@@ -219,8 +338,8 @@ internal static class Program
             .Error
             .WriteLineAsync(
                 $"error: {result
-                .Path}: {result
-                .ErrorMessage}");
+                    .Path}: {result
+                    .ErrorMessage}");
 
     // 1d: non-fatal naming advisories (spec § 4.12) go to stderr, like errors,
     // so they never pollute the formatter's stdout output.
@@ -233,7 +352,7 @@ internal static class Program
                 .Error
                 .WriteLineAsync(
                     $"warning: {result
-                    .Path}: {warning}");
+                        .Path}: {warning}");
         }
     }
 }

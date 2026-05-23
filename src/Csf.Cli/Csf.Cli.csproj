@@ -18,6 +18,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The opt-in corpus idempotency test drives the full CLI via Program.Main. -->
+    <InternalsVisibleTo Include="Csf.Cli.Tests" />
     <InternalsVisibleTo Include="Csf.CorpusTests" />
   </ItemGroup>
   <ItemGroup>

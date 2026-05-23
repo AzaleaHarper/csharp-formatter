@@ -30,7 +30,8 @@ public sealed class TrailingCommaRewriter
         // The comma must sit directly against the last element, before that
         // element's trailing trivia — otherwise "C }" becomes "C ,}". Move the
         // element's trailing trivia onto the new comma instead.
-        var lastElement = list[^1];
+        var lastElement
+            = list[^1];
 
         var syntaxToken
             = SyntaxFactory
@@ -38,14 +39,14 @@ public sealed class TrailingCommaRewriter
                     SyntaxKind.CommaToken)
                 .WithTrailingTrivia(
                     lastElement
-                    .GetTrailingTrivia());
+                        .GetTrailingTrivia());
 
         var syntaxNodeOrTokenList
             = list
                 .Replace(
                     lastElement,
                     lastElement
-                    .WithTrailingTrivia())
+                        .WithTrailingTrivia())
                 .GetWithSeparators()
                 .Add(
                     syntaxToken);
@@ -57,37 +58,40 @@ public sealed class TrailingCommaRewriter
     public override SyntaxNode? VisitAnonymousObjectCreationExpression(
         AnonymousObjectCreationExpressionSyntax node)
     {
-        node = (AnonymousObjectCreationExpressionSyntax)base
-            .VisitAnonymousObjectCreationExpression(
-                node)!;
+        node
+            = (AnonymousObjectCreationExpressionSyntax)base
+                .VisitAnonymousObjectCreationExpression(
+                    node)!;
 
         return node
             .WithInitializers(
                 EnsureTrailingComma(
-                node
-                    .Initializers));
+                    node
+                        .Initializers));
     }
 
     public override SyntaxNode? VisitEnumDeclaration(
         EnumDeclarationSyntax node)
     {
-        node = (EnumDeclarationSyntax)base
-            .VisitEnumDeclaration(
-                node)!;
+        node
+            = (EnumDeclarationSyntax)base
+                .VisitEnumDeclaration(
+                    node)!;
 
         return node
             .WithMembers(
                 EnsureTrailingComma(
-                node
-                    .Members));
+                    node
+                        .Members));
     }
 
     public override SyntaxNode? VisitInitializerExpression(
         InitializerExpressionSyntax node)
     {
-        node = (InitializerExpressionSyntax)base
-            .VisitInitializerExpression(
-                node)!;
+        node
+            = (InitializerExpressionSyntax)base
+                .VisitInitializerExpression(
+                    node)!;
 
         // A ComplexElementInitializerExpression is the `{ key, value }` pair form of a
         // dictionary initializer. C# forbids a trailing comma between its expressions
@@ -101,21 +105,22 @@ public sealed class TrailingCommaRewriter
         return node
             .WithExpressions(
                 EnsureTrailingComma(
-                node
-                    .Expressions));
+                    node
+                        .Expressions));
     }
 
     public override SyntaxNode? VisitSwitchExpression(
         SwitchExpressionSyntax node)
     {
-        node = (SwitchExpressionSyntax)base
-            .VisitSwitchExpression(
-                node)!;
+        node
+            = (SwitchExpressionSyntax)base
+                .VisitSwitchExpression(
+                    node)!;
 
         return node
             .WithArms(
                 EnsureTrailingComma(
-                node
-                    .Arms));
+                    node
+                        .Arms));
     }
 }

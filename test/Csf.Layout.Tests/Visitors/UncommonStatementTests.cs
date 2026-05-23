@@ -16,7 +16,8 @@ public sealed class UncommonStatementTests
     [Fact]
     public void Formats_Checked_Statement()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -33,22 +34,23 @@ public sealed class UncommonStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "checked\n",
             formatted);
 
-        // Plan 4 Task 24h: a single member-access initializer does not wrap.
+        // The declaration's `=` always breaks; the static member-access value stays inline.
         Assert.Contains(
-            "int x = int.MaxValue;",
+            "int x\n                = int.MaxValue;",
             formatted);
     }
 
     [Fact]
     public void Formats_Goto_Case()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(int n)
@@ -68,7 +70,7 @@ public sealed class UncommonStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "goto case 2;",
@@ -78,7 +80,8 @@ public sealed class UncommonStatementTests
     [Fact]
     public void Formats_Labeled_Statement()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -94,7 +97,7 @@ public sealed class UncommonStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "Retry:",
@@ -108,7 +111,8 @@ public sealed class UncommonStatementTests
     [Fact]
     public void Formats_Unchecked_Statement()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -125,7 +129,7 @@ public sealed class UncommonStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "unchecked\n",
@@ -138,7 +142,8 @@ public sealed class UncommonStatementTests
         // Plan 4 Task 24e rule 6: a label renders one indent level OUT from the
         // statements around it — here the statements sit at +2 (8 spaces) and the
         // `Retry:` label at +1 (4 spaces), aligned with the method's open brace.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -153,7 +158,7 @@ public sealed class UncommonStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         // Plan 4 Task 24f gap 2: a blank line follows the label.
         Assert.Contains(
@@ -166,7 +171,8 @@ public sealed class UncommonStatementTests
     {
         // A bare `;` is an EmptyStatementSyntax node; NormalizeWhitespace does not
         // collapse it, so the visitor must emit a literal `;` to preserve the tree.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -181,7 +187,7 @@ public sealed class UncommonStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             ";\n",

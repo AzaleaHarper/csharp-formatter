@@ -59,7 +59,8 @@ public sealed class StripRedundantParensRewriter
         ArgumentNullException.ThrowIfNull(
             model);
 
-        _model = model;
+        _model
+            = model;
     }
 
     /// <summary>
@@ -122,13 +123,15 @@ public sealed class StripRedundantParensRewriter
             return false;
         }
 
-        var innerPrecedence = BinaryPrecedence(
-            innerBinary
-                .Kind());
+        var innerPrecedence
+            = BinaryPrecedence(
+                innerBinary
+                    .Kind());
 
-        var parentPrecedence = BinaryPrecedence(
-            parentBinary
-                .Kind());
+        var parentPrecedence
+            = BinaryPrecedence(
+                parentBinary
+                    .Kind());
 
         return innerPrecedence > parentPrecedence;
     }
@@ -222,9 +225,10 @@ public sealed class StripRedundantParensRewriter
     public override SyntaxNode? VisitParenthesizedExpression(
         ParenthesizedExpressionSyntax node)
     {
-        var parenthesizedExpressionSyntax = (ParenthesizedExpressionSyntax)base
-            .VisitParenthesizedExpression(
-                node)!;
+        var parenthesizedExpressionSyntax
+            = (ParenthesizedExpressionSyntax)base
+                .VisitParenthesizedExpression(
+                    node)!;
 
         if (!ParensAreRedundant(
             node,

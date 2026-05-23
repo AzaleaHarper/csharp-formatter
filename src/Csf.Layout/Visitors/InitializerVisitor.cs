@@ -63,7 +63,8 @@ internal static class InitializerVisitor
         => new DocConcat(
             [
                 new DocText(
-                    " { }")]);
+                    " { }")
+            ]);
 
     private static DocConcat BuildPopulated(
         InitializerExpressionSyntax initializer)
@@ -86,22 +87,57 @@ internal static class InitializerVisitor
                     "{"),
                 new DocIndent(
                     1,
-                    BuildElementList(
-                        initializer
-                            .Expressions,
-                        hasTrailingComma)),
+                    BuildInnerBody(
+                        hasTrailingComma,
+                        initializer)),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
+    }
+
+    // Element list followed by any comment stranded immediately before the close
+    // brace (e.g. `,\n// TODO: more entries\n}`). Without these comments the
+    // renderer drops trailing-of-initializer notes and the round-trip structural
+    // check fails on any initializer that ends with a comment instead of an
+    // element.
+    private static DocConcat BuildInnerBody(
+        bool hasTrailingComma,
+        InitializerExpressionSyntax initializer)
+    {
+        var docConcat
+            = BuildElementList(
+                initializer
+                    .Expressions,
+                hasTrailingComma);
+
+        var doc
+            = CommentVisitor.BuildLeading(
+                initializer
+                    .CloseBraceToken);
+
+        if (doc is DocEmpty)
+        {
+            return docConcat;
+        }
+
+        return new DocConcat(
+            [
+                docConcat,
+                new DocLine(
+                    LineMode.Hard),
+                doc,
+            ]);
     }
 
     private static DocConcat BuildElementList(
         Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions,
         bool hasTrailingComma)
     {
-        var docList = new List<Doc>(
-            expressions.Count * 5);
+        var docList
+            = new List<Doc>(
+                expressions.Count * 5);
 
         for (
             var index = 0;
@@ -115,7 +151,7 @@ internal static class InitializerVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             // An own-line comment above a member (`// note\nB = 1`) is parked in the
             // member expression's leading trivia — emit it on its own line(s) above
@@ -123,12 +159,12 @@ internal static class InitializerVisitor
             docList
                 .Add(
                     CommentVisitor.BuildLeading(
-                    expressions[index]));
+                        expressions[index]));
 
             docList
                 .Add(
                     ExpressionVisitor.Build(
-                    expressions[index]));
+                        expressions[index]));
 
             if (!isLast
                 || hasTrailingComma)
@@ -136,7 +172,7 @@ internal static class InitializerVisitor
                 docList
                     .Add(
                         new DocText(
-                        ","));
+                            ","));
             }
 
             // Trailing same-line comments on each entry (e.g. `A = 1, // note`).
@@ -147,8 +183,8 @@ internal static class InitializerVisitor
             docList
                 .Add(
                     TrailingComment(
-                    expressions,
-                    index));
+                        expressions,
+                        index));
         }
 
         return new DocConcat(
@@ -161,10 +197,11 @@ internal static class InitializerVisitor
     {
         if (index < expressions.SeparatorCount)
         {
-            var doc = CommentVisitor.BuildTrailing(
-                expressions
-                    .GetSeparator(
-                        index));
+            var doc
+                = CommentVisitor.BuildTrailing(
+                    expressions
+                        .GetSeparator(
+                            index));
 
             if (doc is not DocEmpty)
             {

@@ -12,7 +12,8 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class IndentMultipleOfFourTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Theory]
     [InlineData(
@@ -56,7 +57,7 @@ public class IndentMultipleOfFourTests
             = _renderer
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         foreach (var line in rendered.Split('\n'))
         {
@@ -69,7 +70,8 @@ public class IndentMultipleOfFourTests
     private static int LeadingSpaces(
         string line)
     {
-        var count = 0;
+        var count
+            = 0;
 
         while (count < line.Length
             && line[count] == ' ')

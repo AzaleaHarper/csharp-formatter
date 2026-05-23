@@ -1,4 +1,4 @@
-﻿public class C
+public class C
 {
     public int M(
         int n)
@@ -7,7 +7,8 @@
         {
             case 1:
             {
-                var doubled = n * 2;
+                var doubled
+                    = n * 2;
 
                 return doubled;
             }

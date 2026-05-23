@@ -11,19 +11,21 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class BaseExpressionVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Base_Renders_As_Keyword()
     {
-        var baseExpressionSyntax = (BaseExpressionSyntax)SyntaxFactory.ParseExpression(
-            """base""");
+        var baseExpressionSyntax
+            = (BaseExpressionSyntax)SyntaxFactory.ParseExpression(
+                """base""");
 
         Assert.Equal(
             "base",
             _renderer
                 .Render(
                     BaseExpressionVisitor.Build(
-                    baseExpressionSyntax)));
+                        baseExpressionSyntax)));
     }
 }

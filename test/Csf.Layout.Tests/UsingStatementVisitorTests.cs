@@ -17,13 +17,15 @@ namespace Csf.Layout.Tests;
 /// </remarks>
 public class UsingStatementVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Await_Using_Block_Renders()
     {
         // `await using (resource) { ... }` — async-disposable variant.
-        var source = """public class C { public async System.Threading.Tasks.Task M() { await using (var s = GetStream()) { Use(s); } } }""";
+        var source
+            = """public class C { public async System.Threading.Tasks.Task M() { await using (var s = GetStream()) { Use(s); } } }""";
 
         Assert.Equal(
             "public class C\n{\n    public async System.Threading.Tasks.Task M()\n    {\n        await using (var s = GetStream())\n        {\n            Use(\n                s);\n        }\n    }\n}\n",
@@ -36,7 +38,7 @@ public class UsingStatementVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Bare_Body_Using_Is_Wrapped_In_Allman_Braces()
@@ -44,7 +46,8 @@ public class UsingStatementVisitorTests
         // Spec § 4.5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
         // the single-statement body in a block; UsingStatementVisitor then renders it
         // identically to the explicitly-braced form.
-        var source = """public class C { public void M() { using (var s = GetStream()) Use(s); } }""";
+        var source
+            = """public class C { public void M() { using (var s = GetStream()) Use(s); } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        using (var s = GetStream())\n        {\n            Use(\n                s);\n        }\n    }\n}\n",
@@ -58,7 +61,8 @@ public class UsingStatementVisitorTests
         // `using (a) using (b) { ... }` — Roslyn models the inner using as the outer
         // using's body. The chain stays flat: each header on its own line, one set of
         // braces at the end.
-        var source = """public class C { public void M(System.IDisposable a, System.IDisposable b) { using (a) using (b) { Use(a); } } }""";
+        var source
+            = """public class C { public void M(System.IDisposable a, System.IDisposable b) { using (a) using (b) { Use(a); } } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M(\n        System.IDisposable a,\n        System.IDisposable b)\n    {\n        using (a)\n        using (b)\n        {\n            Use(\n                a);\n        }\n    }\n}\n",
@@ -70,7 +74,8 @@ public class UsingStatementVisitorTests
     public void Using_Block_With_Declaration_Renders_Allman()
     {
         // The common case: using-block declaring its own resource variable.
-        var source = """public class C { public void M() { using (var s = GetStream()) { Use(s); } } }""";
+        var source
+            = """public class C { public void M() { using (var s = GetStream()) { Use(s); } } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        using (var s = GetStream())\n        {\n            Use(\n                s);\n        }\n    }\n}\n",
@@ -85,10 +90,11 @@ public class UsingStatementVisitorTests
         // is supplied via UsingStatementSyntax.Expression rather than .Declaration.
         // Local variable so the parameter-list chop_always rule doesn't clutter the
         // expected string. Spec § 4.8 inserts a blank line before the using.
-        var source = """public class C { public void M() { System.IDisposable d = GetDisposable(); using (d) { Use(d); } } }""";
+        var source
+            = """public class C { public void M() { System.IDisposable d = GetDisposable(); using (d) { Use(d); } } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        System.IDisposable d = GetDisposable();\n\n        using (d)\n        {\n            Use(\n                d);\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        System.IDisposable d\n            = GetDisposable();\n\n        using (d)\n        {\n            Use(\n                d);\n        }\n    }\n}\n",
             Render(
                 source));
     }
@@ -101,10 +107,11 @@ public class UsingStatementVisitorTests
         // Smoke-test that the declaration form still renders cleanly so we know the
         // existing arm covers it (no duplicate visitor needed). Plan 4 Task 24i: the
         // two body statements breathe — a blank line separates them.
-        var source = """public class C { public void M() { using var s = GetStream(); Use(s); } }""";
+        var source
+            = """public class C { public void M() { using var s = GetStream(); Use(s); } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        using var s = GetStream();\n\n        Use(\n            s);\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        using var s\n            = GetStream();\n\n        Use(\n            s);\n    }\n}\n",
             Render(
                 source));
     }

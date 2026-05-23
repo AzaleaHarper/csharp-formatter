@@ -45,17 +45,17 @@ internal static class BaseListVisitor
             = baseList
                 .Types;
 
-        var items = new List<Doc>(
-            2 + (types.Count - 1) * 3)
-        {
-            new DocLine(
-                LineMode.Hard),
-            new DocText(
-                ": "),
-            new DocText(
-                TypeText(
-                    types[0])),
-        };
+        var items
+            = new List<Doc>(
+                2 + (types.Count - 1) * 3)
+            {
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    ": "),
+                BaseTypeDoc(
+                    types[0]),
+            };
 
         for (
             var typeIndex = 1;
@@ -65,29 +65,48 @@ internal static class BaseListVisitor
             items
                 .Add(
                     new DocText(
-                    ","));
+                        ","));
 
             items
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             items
                 .Add(
-                    new DocText(
-                    TypeText(
-                        types[typeIndex])));
+                    BaseTypeDoc(
+                        types[typeIndex]));
         }
 
         return new DocConcat(
             items);
     }
 
+    private static Doc BaseTypeDoc(
+        BaseTypeSyntax baseType)
+        // A base-type call that passes arguments (a record or primary-constructor class
+        // forwarding to its base) chops the argument list like every other argument list —
+        // chop_always, even for a single argument. A plain base type renders its
+        // canonicalized name inline.
+        => baseType is PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType
+            ? new DocConcat(
+                [
+                    new DocText(
+                        TypeReferenceVisitor.Render(
+                            primaryConstructorBaseType
+                                .Type)),
+                    ArgumentListVisitor.Build(
+                        primaryConstructorBaseType
+                            .ArgumentList),
+                ])
+            : new DocText(
+                TypeText(
+                    baseType));
+
     private static string TypeText(
         BaseTypeSyntax baseType)
-        // BaseTypeSyntax wraps a TypeSyntax (plus optional primary-ctor args for
-        // records); strip the wrapper so the central type renderer canonicalizes the
-        // inner type uniformly.
+        // BaseTypeSyntax wraps a TypeSyntax; strip the wrapper so the central type
+        // renderer canonicalizes the inner type uniformly.
         => baseType is SimpleBaseTypeSyntax simple
             ? TypeReferenceVisitor.Render(
                 simple

@@ -77,20 +77,22 @@ internal static class AccessorListVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
 
     private static DocConcat BuildAccessorList(
         SyntaxList<AccessorDeclarationSyntax> accessors)
     {
-        var docList = new List<Doc>(
-            accessors.Count * 3);
+        var docList
+            = new List<Doc>(
+                accessors.Count * 3);
 
         foreach (var accessor in accessors)
         {
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             // Plan 4 Task 24e rule 5: an accessor-level attribute renders on the
             // line ABOVE the keyword. AttributeVisitor.Build emits each attribute
@@ -98,13 +100,13 @@ internal static class AccessorListVisitor
             docList
                 .Add(
                     AttributeVisitor.Build(
-                    accessor
-                        .AttributeLists));
+                        accessor
+                            .AttributeLists));
 
             docList
                 .Add(
                     BuildAccessor(
-                    accessor));
+                        accessor));
         }
 
         return new DocConcat(
@@ -114,8 +116,9 @@ internal static class AccessorListVisitor
     private static DocConcat BuildAccessor(
         AccessorDeclarationSyntax accessor)
     {
-        var prefix = AccessorPrefix(
-            accessor);
+        var prefix
+            = AccessorPrefix(
+                accessor);
 
         if (HasExpressionBody(accessor))
         {
@@ -163,7 +166,8 @@ internal static class AccessorListVisitor
                     prefix),
                 ExpressionBodyDoc.IndentedArrowLine(
                     accessor
-                        .ExpressionBody!),]);
+                        .ExpressionBody!),
+            ]);
     }
 
     private static bool IsAutoAccessor(
@@ -177,7 +181,8 @@ internal static class AccessorListVisitor
         => new DocConcat(
             [
                 new DocText(
-                    $"{prefix};")]);
+                    $"{prefix};")
+            ]);
 
     private static DocConcat BuildBlockBodiedAccessor(
         AccessorDeclarationSyntax accessor,
@@ -192,5 +197,6 @@ internal static class AccessorListVisitor
                     prefix),
                 BlockVisitor.Build(
                     accessor
-                        .Body!),]);
+                        .Body!),
+            ]);
 }

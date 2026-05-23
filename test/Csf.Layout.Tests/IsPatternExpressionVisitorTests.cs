@@ -13,48 +13,52 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class IsPatternExpressionVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Is_Constant_Pattern_Renders_Inline()
     {
-        var isPatternExpressionSyntax = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
-            """x is 42""");
+        var isPatternExpressionSyntax
+            = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
+                """x is 42""");
 
         Assert.Equal(
             "x is 42",
             _renderer
                 .Render(
                     IsPatternExpressionVisitor.Build(
-                    isPatternExpressionSyntax)));
+                        isPatternExpressionSyntax)));
     }
 
     [Fact]
     public void Is_Not_Null_Renders_Inline_With_Spaces()
     {
-        var isPatternExpressionSyntax = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
-            """x is not null""");
+        var isPatternExpressionSyntax
+            = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
+                """x is not null""");
 
         Assert.Equal(
             "x is not null",
             _renderer
                 .Render(
                     IsPatternExpressionVisitor.Build(
-                    isPatternExpressionSyntax)));
+                        isPatternExpressionSyntax)));
     }
 
     [Fact]
     public void Is_Null_Pattern_Renders_Inline()
     {
-        var isPatternExpressionSyntax = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
-            """x is null""");
+        var isPatternExpressionSyntax
+            = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
+                """x is null""");
 
         Assert.Equal(
             "x is null",
             _renderer
                 .Render(
                     IsPatternExpressionVisitor.Build(
-                    isPatternExpressionSyntax)));
+                        isPatternExpressionSyntax)));
     }
 
     [Fact]
@@ -62,14 +66,15 @@ public class IsPatternExpressionVisitorTests
     {
         // Author wrote no trailing comma → Plan 2 preserves that choice (Plan 3
         // rewriter is responsible for adding trailing commas).
-        var isPatternExpressionSyntax = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
-            """x is { Y: 1 }""");
+        var isPatternExpressionSyntax
+            = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
+                """x is { Y: 1 }""");
 
         Assert.Equal(
             "x is\n{\n    Y: 1\n}",
             _renderer
                 .Render(
                     IsPatternExpressionVisitor.Build(
-                    isPatternExpressionSyntax)));
+                        isPatternExpressionSyntax)));
     }
 }

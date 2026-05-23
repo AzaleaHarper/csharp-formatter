@@ -96,8 +96,25 @@ internal static class ExpressionWrapping
             .Body switch
         {
             BlockSyntax => true,
-            ExpressionSyntax expression => Wraps(
+            ExpressionSyntax expression => WrapsAsLambdaBody(
                 expression),
             _ => false,
+        };
+
+    /// <summary>
+    /// Whether <paramref name="body"/> wraps when it is a lambda's expression body. A lambda
+    /// body has a looser chain rule than the unified <see cref="Wraps"/>: a single 1-deep
+    /// accessor / chain (<c>x =&gt; x.Id</c>, <c>x =&gt; x.ToList()</c>) reads fine on one
+    /// line and stays inline, even though a standalone value-receiver link chops elsewhere.
+    /// Only a 2+-link chain wraps; every other expression kind follows the unified rule.
+    /// </summary>
+    public static bool WrapsAsLambdaBody(
+        ExpressionSyntax body)
+        => body switch
+        {
+            InvocationExpressionSyntax
+            or MemberAccessExpressionSyntax => ChainChop.LinkCount(body) >= 2,
+            _ => Wraps(
+                body),
         };
 }

@@ -14,9 +14,9 @@ public class SourceFileReaderTests
                 .GetPreamble()
                 .Concat(
                     Encoding
-                    .BigEndianUnicode
-                    .GetBytes(
-                        "hi"))
+                        .BigEndianUnicode
+                        .GetBytes(
+                            "hi"))
                 .ToArray();
 
         var (
@@ -43,9 +43,9 @@ public class SourceFileReaderTests
                 .GetPreamble()
                 .Concat(
                     Encoding
-                    .Unicode
-                    .GetBytes(
-                        "hi"))
+                        .Unicode
+                        .GetBytes(
+                            "hi"))
                 .ToArray();
 
         var (
@@ -75,9 +75,9 @@ public class SourceFileReaderTests
             }
                 .Concat(
                     Encoding
-                    .UTF8
-                    .GetBytes(
-                        "hello"))
+                        .UTF8
+                        .GetBytes(
+                            "hello"))
                 .ToArray();
 
         var (
@@ -122,9 +122,10 @@ public class SourceFileReaderTests
     [Fact]
     public void Encode_Adds_Final_Newline_When_Missing()
     {
-        var bytes = SourceFileWriter.EncodeForExtension(
-            "/tmp/x.txt",
-            """no-newline""");
+        var bytes
+            = SourceFileWriter.EncodeForExtension(
+                "/tmp/x.txt",
+                """no-newline""");
 
         var text
             = Encoding
@@ -140,9 +141,10 @@ public class SourceFileReaderTests
     [Fact]
     public void Encode_For_Cs_Adds_Bom()
     {
-        var bytes = SourceFileWriter.EncodeForExtension(
-            "/tmp/x.cs",
-            "hello");
+        var bytes
+            = SourceFileWriter.EncodeForExtension(
+                "/tmp/x.cs",
+                "hello");
 
         Assert.Equal(
             0xEF,
@@ -165,19 +167,20 @@ public class SourceFileReaderTests
         // come into play when we write back a file we read as UTF-16 LE.
         // Given Csf.Io's current shape, this asserts the *helper* that the
         // refactor introduces, via a new test entry point.
-        byte[] result = SourceFileWriter.PrependBytes(
-            new byte[]
-            {
-                0xFF,
-                0xFE,
-            },
-            new byte[]
-            {
-                0x68,
-                0x00,
-                0x69,
-                0x00,
-            });
+        var result
+            = SourceFileWriter.PrependBytes(
+                new byte[]
+                {
+                    0xFF,
+                    0xFE,
+                },
+                new byte[]
+                {
+                    0x68,
+                    0x00,
+                    0x69,
+                    0x00,
+                });
 
         Assert.Equal(
             new byte[]
@@ -195,9 +198,10 @@ public class SourceFileReaderTests
     [Fact]
     public void Encode_For_Json_Has_No_Bom()
     {
-        var bytes = SourceFileWriter.EncodeForExtension(
-            "/tmp/x.json",
-            "{}");
+        var bytes
+            = SourceFileWriter.EncodeForExtension(
+                "/tmp/x.json",
+                "{}");
 
         Assert.NotEqual(
             0xEF,
@@ -207,9 +211,10 @@ public class SourceFileReaderTests
     [Fact]
     public void Encode_Normalizes_Crlf_To_Lf()
     {
-        var bytes = SourceFileWriter.EncodeForExtension(
-            "/tmp/x.txt",
-            "a\r\nb");
+        var bytes
+            = SourceFileWriter.EncodeForExtension(
+                "/tmp/x.txt",
+                "a\r\nb");
 
         var text
             = Encoding
@@ -263,16 +268,18 @@ public class SourceFileReaderTests
     [Fact]
     public void PrependBytes_Empty_Body_Returns_Prefix()
     {
-        var prefix = new byte[]
-        {
-            0xEF,
-            0xBB,
-            0xBF,
-        };
+        var prefix
+            = new byte[]
+            {
+                0xEF,
+                0xBB,
+                0xBF,
+            };
 
-        byte[] result = SourceFileWriter.PrependBytes(
-            prefix,
-            Array.Empty<byte>());
+        var result
+            = SourceFileWriter.PrependBytes(
+                prefix,
+                Array.Empty<byte>());
 
         Assert.Equal(
             prefix,
@@ -282,16 +289,18 @@ public class SourceFileReaderTests
     [Fact]
     public void PrependBytes_Empty_Prefix_Returns_Body()
     {
-        var body = new byte[]
-        {
-            1,
-            2,
-            3,
-        };
+        var body
+            = new byte[]
+            {
+                1,
+                2,
+                3,
+            };
 
-        byte[] result = SourceFileWriter.PrependBytes(
-            Array.Empty<byte>(),
-            body);
+        var result
+            = SourceFileWriter.PrependBytes(
+                Array.Empty<byte>(),
+                body);
 
         Assert.Equal(
             body,

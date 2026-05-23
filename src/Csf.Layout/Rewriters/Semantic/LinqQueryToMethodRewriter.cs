@@ -39,7 +39,8 @@ public sealed class LinqQueryToMethodRewriter
         ArgumentNullException.ThrowIfNull(
             model);
 
-        _model = model;
+        _model
+            = model;
     }
 
     private static ExpressionSyntax AppendOrderBy(
@@ -47,23 +48,27 @@ public sealed class LinqQueryToMethodRewriter
         SyntaxToken rangeVariable,
         ExpressionSyntax receiver)
     {
-        var expressionSyntax = receiver;
+        var expressionSyntax
+            = receiver;
 
-        var isFirstKey = true;
+        var isFirstKey
+            = true;
 
         foreach (OrderingSyntax ordering in orderByClause.Orderings)
         {
-            expressionSyntax = FluentCall(
-                Lambda(
-                    ordering
-                        .Expression,
-                    rangeVariable),
-                OrderingMethodName(
-                    isFirstKey,
-                    ordering),
-                expressionSyntax);
+            expressionSyntax
+                = FluentCall(
+                    Lambda(
+                        ordering
+                            .Expression,
+                        rangeVariable),
+                    OrderingMethodName(
+                        isFirstKey,
+                        ordering),
+                    expressionSyntax);
 
-            isFirstKey = false;
+            isFirstKey
+                = false;
         }
 
         return expressionSyntax;
@@ -164,8 +169,8 @@ public sealed class LinqQueryToMethodRewriter
         if (_model
                 .GetSymbolInfo(
                     queryExpression
-                    .FromClause
-                    .Expression)
+                        .FromClause
+                        .Expression)
                 .Symbol is null)
         {
             // The from-clause expression must at least resolve to something.
@@ -188,10 +193,11 @@ public sealed class LinqQueryToMethodRewriter
                 .FromClause
                 .Identifier;
 
-        var expressionSyntax = Parenthesizable(
-            queryExpression
-                .FromClause
-                .Expression);
+        var expressionSyntax
+            = Parenthesizable(
+                queryExpression
+                    .FromClause
+                    .Expression);
 
         foreach (QueryClauseSyntax clause in queryExpression.Body.Clauses)
         {
@@ -210,9 +216,10 @@ public sealed class LinqQueryToMethodRewriter
                 };
         }
 
-        var selectClauseSyntax = (SelectClauseSyntax)queryExpression
-            .Body
-            .SelectOrGroup;
+        var selectClauseSyntax
+            = (SelectClauseSyntax)queryExpression
+                .Body
+                .SelectOrGroup;
 
         return AppendSelect(
             syntaxToken,
@@ -304,9 +311,10 @@ public sealed class LinqQueryToMethodRewriter
     public override SyntaxNode? VisitQueryExpression(
         QueryExpressionSyntax node)
     {
-        var queryExpressionSyntax = (QueryExpressionSyntax)base
-            .VisitQueryExpression(
-                node)!;
+        var queryExpressionSyntax
+            = (QueryExpressionSyntax)base
+                .VisitQueryExpression(
+                    node)!;
 
         if (!IsMechanicallyTranslatable(
             queryExpressionSyntax))
@@ -318,9 +326,9 @@ public sealed class LinqQueryToMethodRewriter
             queryExpressionSyntax)
             .WithLeadingTrivia(
                 queryExpressionSyntax
-                .GetLeadingTrivia())
+                    .GetLeadingTrivia())
             .WithTrailingTrivia(
                 queryExpressionSyntax
-                .GetTrailingTrivia());
+                    .GetTrailingTrivia());
     }
 }

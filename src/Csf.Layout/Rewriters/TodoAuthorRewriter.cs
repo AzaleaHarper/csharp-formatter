@@ -32,13 +32,15 @@ public sealed class TodoAuthorRewriter
     // ` * `, `/* `), the marker, an optional already-present `(…)`, then the
     // rest. The marker counts as a real task only when an `(…)` follows it or
     // the rest begins with `:` — see TryTagLine.
-    private static readonly Regex MarkerLineRegex = new(
-        @"^(?<prefix>[/*\s]*)(?<marker>todo|fixme|hack|xxx)(?<existing>\([^)]*\))?(?<rest>.*)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex MarkerLineRegex
+        = new(
+            @"^(?<prefix>[/*\s]*)(?<marker>todo|fixme|hack|xxx)(?<existing>\([^)]*\))?(?<rest>.*)$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    private static readonly Regex WordMarkerRegex = new(
-        @"\b(todo|fixme|hack|xxx)\b",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex WordMarkerRegex
+        = new(
+            @"\b(todo|fixme|hack|xxx)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private readonly IReadOnlyDictionary<int, string?> _lineToHandle;
 

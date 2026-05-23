@@ -1,9 +1,11 @@
-﻿public class C
+public class C
 {
     public void M()
     {
-        var a = 1;
+        var a
+            = 1;
 
-        var b = 2;
+        var b
+            = 2;
     }
 }

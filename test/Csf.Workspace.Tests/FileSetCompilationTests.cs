@@ -1,4 +1,7 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System;
+using System.IO;
+using System.Linq;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -10,14 +13,51 @@ public sealed class FileSetCompilationTests
     [Fact]
     public void Compilation_Has_No_Missing_Reference_Errors_For_Bcl_Code()
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            """class C { System.Text.StringBuilder _b; }""");
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                """class C { System.Text.StringBuilder _b; }""");
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         Assert.NotNull(
             semanticModel);
+    }
+
+    [Fact]
+    public void Create_Reuses_The_Process_Wide_MetadataReference_Cache()
+    {
+        // A trusted-platform-assembly path resolved through the cache must be the SAME
+        // MetadataReference instance the compilation carries — proof FileSetCompilation
+        // no longer decodes BCL assemblies on a path of its own.
+        var trustedPlatformAssemblies
+            = (string)AppContext.GetData(
+                "TRUSTED_PLATFORM_ASSEMBLIES")!;
+
+        var firstDll
+            = trustedPlatformAssemblies
+                .Split(
+                    Path.PathSeparator,
+                    StringSplitOptions.RemoveEmptyEntries)
+                .First(
+                    File.Exists);
+
+        var metadataReference
+            = Csf
+                .Workspace
+                .Loading
+                .MetadataReferenceCache
+                .Get(
+                    firstDll);
+
+        var cSharpCompilation
+            = FileSetCompilation.CreateEmpty();
+
+        Assert.Contains(
+            metadataReference,
+            cSharpCompilation
+                .References);
     }
 
     [Fact]
@@ -25,17 +65,21 @@ public sealed class FileSetCompilationTests
     {
         // Successive requests with different trees must each bind only their own
         // symbols — the shared compilation must not retain the prior file's tree.
-        var firstTree = CSharpSyntaxTree.ParseText(
-            "class Alpha { }");
+        var firstTree
+            = CSharpSyntaxTree.ParseText(
+                "class Alpha { }");
 
-        var firstModel = SemanticModelProvider.ForSingleTree(
-            firstTree);
+        var firstModel
+            = SemanticModelProvider.ForSingleTree(
+                firstTree);
 
-        var secondTree = CSharpSyntaxTree.ParseText(
-            "class Beta { }");
+        var secondTree
+            = CSharpSyntaxTree.ParseText(
+                "class Beta { }");
 
-        var secondModel = SemanticModelProvider.ForSingleTree(
-            secondTree);
+        var secondModel
+            = SemanticModelProvider.ForSingleTree(
+                secondTree);
 
         // The second model sees Beta but not Alpha.
         Assert.Single(
@@ -57,7 +101,7 @@ public sealed class FileSetCompilationTests
 
         // The first model — captured before the swap — still binds its own tree's
         // class via its own compilation snapshot.
-        var alphaDecl
+        var classDeclarationSyntax
             = firstTree
                 .GetRoot()
                 .DescendantNodes()
@@ -68,20 +112,22 @@ public sealed class FileSetCompilationTests
             "Alpha",
             firstModel
                 .GetDeclaredSymbol(
-                    alphaDecl)!
+                    classDeclarationSyntax)!
                 .Name);
     }
 
     [Fact]
     public void ForSingleTree_Resolves_A_Bcl_Symbol_To_System_String()
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            "class C { string Field; }");
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                "class C { string Field; }");
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
-        var fieldType
+        var typeSyntax
             = syntaxTree
                 .GetRoot()
                 .DescendantNodes()
@@ -93,7 +139,7 @@ public sealed class FileSetCompilationTests
         var typeInfo
             = semanticModel
                 .GetTypeInfo(
-                    fieldType);
+                    typeSyntax);
 
         // Resolving the BCL `string` to System.String proves the platform
         // references are decoded and wired into the shared compilation.
@@ -110,37 +156,40 @@ public sealed class FileSetCompilationTests
     [Fact]
     public void ForSingleTree_Resolves_The_Files_Own_Declared_Symbol()
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            "class Widget { }");
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                "class Widget { }");
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
-        var classDecl
+        var classDeclarationSyntax
             = syntaxTree
                 .GetRoot()
                 .DescendantNodes()
                 .OfType<ClassDeclarationSyntax>()
                 .Single();
 
-        var symbol
+        var iNamedTypeSymbol
             = semanticModel
                 .GetDeclaredSymbol(
-                    classDecl);
+                    classDeclarationSyntax);
 
         Assert.NotNull(
-            symbol);
+            iNamedTypeSymbol);
 
         Assert.Equal(
             "Widget",
-            symbol!
+            iNamedTypeSymbol!
                 .Name);
     }
 
     [Fact]
     public void Produces_A_SemanticModel_That_Resolves_BCL_Types()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int F()
@@ -151,26 +200,28 @@ public sealed class FileSetCompilationTests
             }
             """;
 
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         // The local `x` resolves to System.Int32 — proof the BCL reference is wired.
-        var localDecl
+        var variableDeclaratorSyntax
             = syntaxTree
                 .GetRoot()
                 .DescendantNodes()
                 .OfType<VariableDeclaratorSyntax>()
                 .Single();
 
-        var symbol
+        var iSymbol
             = semanticModel
                 .GetDeclaredSymbol(
-                    localDecl);
+                    variableDeclaratorSyntax);
 
         Assert.NotNull(
-            symbol);
+            iSymbol);
     }
 }

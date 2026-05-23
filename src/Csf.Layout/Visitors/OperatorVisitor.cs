@@ -43,7 +43,8 @@ internal static class OperatorVisitor
                 MethodBodyDoc.Build(
                     @operator),
                 CommentVisitor.BuildTrailing(
-                    @operator),]);
+                    @operator),
+            ]);
     }
 
     private static string HeaderText(
@@ -61,18 +62,20 @@ internal static class OperatorVisitor
         ConversionOperatorDeclarationSyntax @operator)
     {
         // Header: `[modifiers] [implicit|explicit] operator [target-type]`.
-        var modifiers = ModifierPrefix(
-            @operator
-                .Modifiers);
+        var modifiers
+            = ModifierPrefix(
+                @operator
+                    .Modifiers);
 
         var implicitOrExplicit
             = @operator
                 .ImplicitOrExplicitKeyword
                 .ValueText;
 
-        var targetType = TypeReferenceVisitor.Render(
-            @operator
-                .Type);
+        var targetType
+            = TypeReferenceVisitor.Render(
+                @operator
+                    .Type);
 
         return $"{modifiers}{implicitOrExplicit} operator {targetType}";
     }
@@ -87,13 +90,15 @@ internal static class OperatorVisitor
         OperatorDeclarationSyntax @operator)
     {
         // Header: `[modifiers] [return-type] operator [op-token]`.
-        var modifiers = ModifierPrefix(
-            @operator
-                .Modifiers);
+        var modifiers
+            = ModifierPrefix(
+                @operator
+                    .Modifiers);
 
-        var returnType = TypeReferenceVisitor.Render(
-            @operator
-                .ReturnType);
+        var returnType
+            = TypeReferenceVisitor.Render(
+                @operator
+                    .ReturnType);
 
         var operatorToken
             = @operator

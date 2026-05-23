@@ -79,7 +79,8 @@ internal static class PatternVisitor
                         .Text} "),
                 Build(
                     binary
-                        .Right),]);
+                        .Right),
+            ]);
 
     private static DocText BuildInline(
         SyntaxNode pattern)
@@ -126,7 +127,8 @@ internal static class PatternVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    $"]{designationText}"),]);
+                    $"]{designationText}"),
+            ]);
     }
 
     private static DocConcat BuildListElements(
@@ -137,8 +139,9 @@ internal static class PatternVisitor
                 .Patterns
                 .HasTrailingComma();
 
-        var docList = new List<Doc>(
-            list.Patterns.Count * 3);
+        var docList
+            = new List<Doc>(
+                list.Patterns.Count * 3);
 
         for (
             var index = 0;
@@ -152,13 +155,13 @@ internal static class PatternVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             docList
                 .Add(
                     Build(
-                    list
-                        .Patterns[index]));
+                        list
+                            .Patterns[index]));
 
             if (!isLast
                 || hasTrailingComma)
@@ -166,7 +169,7 @@ internal static class PatternVisitor
                 docList
                     .Add(
                         new DocText(
-                        ","));
+                            ","));
             }
         }
 
@@ -188,7 +191,8 @@ internal static class PatternVisitor
                         ".."),
                     Build(
                         slice
-                            .Pattern)]);
+                            .Pattern)
+                ]);
 
     private static DocConcat BuildParenthesized(
         ParenthesizedPatternSyntax parenthesized)
@@ -202,7 +206,8 @@ internal static class PatternVisitor
                     parenthesized
                         .Pattern),
                 new DocText(
-                    ")"),]);
+                    ")"),
+            ]);
 
     private static Doc BuildRecursive(
         RecursivePatternSyntax recursive)
@@ -210,8 +215,9 @@ internal static class PatternVisitor
         // Header is `[Type][PositionalPatternClause]` joined inline — these
         // appear before the property `{ … }` block when present (e.g. `Foo(1, 2) { X: 3 }`,
         // though that combination is rare).
-        var headerText = BuildRecursiveHeaderText(
-            recursive);
+        var headerText
+            = BuildRecursiveHeaderText(
+                recursive);
 
         var propertyPatternClauseSyntax
             = recursive
@@ -239,9 +245,11 @@ internal static class PatternVisitor
         // `Type` and/or `(positional)` rendered as plain text — both are inline
         // forms even when the recursive pattern has properties that chop. A
         // standalone `{ … }` (no Type, no positional) yields an empty header.
-        var typeText = recursive.Type?.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim() ?? "";
+        var typeText
+            = recursive.Type?.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim() ?? "";
 
-        var positionalText = recursive.PositionalPatternClause?.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim() ?? "";
+        var positionalText
+            = recursive.PositionalPatternClause?.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim() ?? "";
 
         return $"{typeText}{positionalText}";
     }
@@ -283,21 +291,23 @@ internal static class PatternVisitor
                     .ToFullString()
                     .Trim()}";
 
-        var docConcat = new DocConcat(
-            [
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    "{"),
-                new DocIndent(
-                    1,
-                    BuildSubpatternList(
-                        subpatternDocs,
-                        hasTrailingComma)),
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    $"}}{designationText}"),]);
+        var docConcat
+            = new DocConcat(
+                [
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocText(
+                        "{"),
+                    new DocIndent(
+                        1,
+                        BuildSubpatternList(
+                            subpatternDocs,
+                            hasTrailingComma)),
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocText(
+                        $"}}{designationText}"),
+                ]);
 
         var doc
             = headerText.Length == 0
@@ -308,7 +318,8 @@ internal static class PatternVisitor
         return new DocConcat(
             [
                 doc,
-                docConcat]);
+                docConcat
+            ]);
     }
 
     private static DocConcat BuildUnary(
@@ -323,7 +334,8 @@ internal static class PatternVisitor
                         .Text} "),
                 Build(
                     unary
-                        .Pattern),]);
+                        .Pattern),
+            ]);
 
     private static Doc BuildSubpattern(
         SubpatternSyntax subpattern)
@@ -332,12 +344,14 @@ internal static class PatternVisitor
         // The expression-colon form `Body.IsValid: true` uses ExpressionColon, the
         // identifier form `X: true` uses NameColon. Both render the same: text
         // before `:` from NormalizeWhitespace, then space, then recursive pattern.
-        var labelText = SubpatternLabelText(
-            subpattern);
+        var labelText
+            = SubpatternLabelText(
+                subpattern);
 
-        var doc = Build(
-            subpattern
-                .Pattern);
+        var doc
+            = Build(
+                subpattern
+                    .Pattern);
 
         if (labelText.Length == 0)
         {
@@ -348,7 +362,8 @@ internal static class PatternVisitor
             [
                 new DocText(
                     labelText),
-                doc]);
+                doc
+            ]);
     }
 
     private static string SubpatternLabelText(
@@ -387,8 +402,9 @@ internal static class PatternVisitor
         List<Doc> subpatternDocs,
         bool hasTrailingComma)
     {
-        var docList = new List<Doc>(
-            subpatternDocs.Count * 3);
+        var docList
+            = new List<Doc>(
+                subpatternDocs.Count * 3);
 
         for (
             var index = 0;
@@ -402,7 +418,7 @@ internal static class PatternVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             docList
                 .Add(
@@ -414,7 +430,7 @@ internal static class PatternVisitor
                 docList
                     .Add(
                         new DocText(
-                        ","));
+                            ","));
             }
         }
 

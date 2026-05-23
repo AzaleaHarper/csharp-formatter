@@ -44,7 +44,8 @@ internal static class ConstructorVisitor
                 MethodBodyDoc.Build(
                     constructor),
                 CommentVisitor.BuildTrailing(
-                    constructor),]);
+                    constructor),
+            ]);
     }
 
     private static string HeaderText(
@@ -91,6 +92,7 @@ internal static class ConstructorVisitor
                         $": {keyword}"),
                     ArgumentListVisitor.Build(
                         initializer
-                            .ArgumentList),]));
+                            .ArgumentList),
+                ]));
     }
 }

@@ -40,7 +40,8 @@ public sealed class AlphabetizeUsingsRewriter
     private static bool IsSystemNamespace(
         UsingDirectiveSyntax usingDirective)
     {
-        var name = usingDirective.Name?.ToString() ?? string.Empty;
+        var name
+            = usingDirective.Name?.ToString() ?? string.Empty;
 
         return name == "System"
             || name
@@ -54,9 +55,10 @@ public sealed class AlphabetizeUsingsRewriter
     {
         // System.* sorts first only in the global-using and plain-using blocks;
         // the static and alias blocks are pure alphabetical (spec § 4.6).
-        var systemFirst = block
-            .Key is 0
-        or 1;
+        var systemFirst
+            = block
+                .Key is 0
+            or 1;
 
         return block
             .OrderByDescending(usingDirective => systemFirst && IsSystemNamespace(usingDirective))
@@ -97,10 +99,7 @@ public sealed class AlphabetizeUsingsRewriter
             = usings
                 .GroupBy(
                     BlockKindOf)
-                .OrderBy(
-                    group =>
-                    group
-                        .Key)
+                .OrderBy(group => group.Key)
                 .SelectMany(
                     SortBlock)
                 .ToArray();
@@ -112,9 +111,10 @@ public sealed class AlphabetizeUsingsRewriter
             sorted[0],
             usings[0]))
         {
-            var oldFirstIndex = Array.IndexOf(
-                sorted,
-                usings[0]);
+            var oldFirstIndex
+                = Array.IndexOf(
+                    sorted,
+                    usings[0]);
 
             var syntaxTriviaList
                 = usings[0]
@@ -124,7 +124,7 @@ public sealed class AlphabetizeUsingsRewriter
                 = usings[0]
                     .WithLeadingTrivia(
                         sorted[0]
-                        .GetLeadingTrivia());
+                            .GetLeadingTrivia());
 
             sorted[0]
                 = sorted[0]
@@ -141,28 +141,28 @@ public sealed class AlphabetizeUsingsRewriter
         => base
             .VisitCompilationUnit(
                 node
-                .WithUsings(
-                    SortUsings(
-                    node
-                        .Usings)));
+                    .WithUsings(
+                        SortUsings(
+                            node
+                                .Usings)));
 
     public override SyntaxNode? VisitFileScopedNamespaceDeclaration(
         FileScopedNamespaceDeclarationSyntax node)
         => base
             .VisitFileScopedNamespaceDeclaration(
                 node
-                .WithUsings(
-                    SortUsings(
-                    node
-                        .Usings)));
+                    .WithUsings(
+                        SortUsings(
+                            node
+                                .Usings)));
 
     public override SyntaxNode? VisitNamespaceDeclaration(
         NamespaceDeclarationSyntax node)
         => base
             .VisitNamespaceDeclaration(
                 node
-                .WithUsings(
-                    SortUsings(
-                    node
-                        .Usings)));
+                    .WithUsings(
+                        SortUsings(
+                            node
+                                .Usings)));
 }

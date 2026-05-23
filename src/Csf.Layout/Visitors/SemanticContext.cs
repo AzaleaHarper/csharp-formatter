@@ -3,11 +3,12 @@
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// An ambient holder for the <see cref="SemanticModel"/> of the tree currently being
-/// rendered. The layout visitors are all <c>static</c> and threading a model through
-/// every <c>Build</c> signature would touch the whole visitor surface; instead
-/// <see cref="CSharpDocBuilder.Build(Microsoft.CodeAnalysis.CSharp.Syntax.CompilationUnitSyntax, SemanticModel?)"/>
-/// opens a scope for the duration of one render and the chain-chop layer reads it.
+/// An ambient holder for the render-scoped state of the tree currently being rendered:
+/// its <see cref="SemanticModel"/> and the language-version gates the layout visitors
+/// need. The layout visitors are all <c>static</c> and threading this state through every
+/// <c>Build</c> signature would touch the whole visitor surface; instead
+/// <see cref="CSharpDocBuilder.Build(Microsoft.CodeAnalysis.CSharp.Syntax.CompilationUnitSyntax, SemanticModel?, bool)"/>
+/// opens a scope for the duration of one render and the visitors that need it read it.
 /// </summary>
 /// <remarks>
 /// The model — when present — is bound to the <em>rewritten</em> tree the renderer
@@ -16,13 +17,23 @@ namespace Csf.Layout.Visitors;
 /// direct visitor unit test) <see cref="Current"/> is null and the chain-chop layer
 /// falls back to the identifier-casing heuristic.
 /// <para>
-/// The slot is <see cref="System.Threading.AsyncLocal{T}"/>-backed so the CLI's parallel
-/// per-file formatting loop keeps each file's model isolated to its own async flow.
+/// The slots are <see cref="System.Threading.AsyncLocal{T}"/>-backed so the CLI's parallel
+/// per-file formatting loop keeps each file's state isolated to its own async flow.
 /// </para>
 /// </remarks>
 internal static class SemanticContext
 {
-    private static readonly AsyncLocal<SemanticModel?> Slot = new();
+    // Stored inverted (default false = "allowed") because AsyncLocal<bool> defaults to
+    // false: an unentered scope (file-only mode, direct visitor unit tests) must leave
+    // newlines-in-interpolations ALLOWED so csf's default behaviour is unchanged.
+    private static readonly AsyncLocal<bool> ForbidNewlinesInInterpolationsSlot
+        = new();
+
+    private static readonly AsyncLocal<bool> InFlatInterpolationHoleSlot
+        = new();
+
+    private static readonly AsyncLocal<SemanticModel?> Slot
+        = new();
 
     /// <summary>The model for the tree currently being rendered, or null.</summary>
     public static SemanticModel? Current
@@ -30,32 +41,102 @@ internal static class SemanticContext
             .Value;
 
     /// <summary>
-    /// Opens a render scope binding <paramref name="model"/> as the ambient model.
-    /// Disposing the returned scope restores the previous value, so nested renders and
+    /// True while the layout is building the expression of an interpolation hole that must
+    /// stay on one line (a hole below C# 11). Breakers that commit to a multi-line shape at
+    /// build time — chiefly the chain chopper, which hard-breaks a ≥2-link chain regardless
+    /// of width — consult this and fall back to their inline form so the hole never wraps.
+    /// </summary>
+    public static bool InFlatInterpolationHole
+        => InFlatInterpolationHoleSlot
+            .Value;
+
+    /// <summary>
+    /// Whether the tree currently being rendered may carry a newline inside a non-verbatim
+    /// interpolated-string hole (a C# 11 feature). False for a file whose project is below
+    /// C# 11 — <see cref="InterpolatedStringVisitor"/> then keeps each hole on one line to
+    /// avoid CS8967. True when no scope is entered.
+    /// </summary>
+    public static bool NewlinesInInterpolationsAllowed
+        => !ForbidNewlinesInInterpolationsSlot.Value;
+
+    /// <summary>
+    /// Opens a render scope binding <paramref name="model"/> as the ambient model and
+    /// <paramref name="newlinesInInterpolationsAllowed"/> as the interpolation gate.
+    /// Disposing the returned scope restores the previous values, so nested renders and
     /// the no-model case both behave.
     /// </summary>
     public static Scope Enter(
-        SemanticModel? model)
+        SemanticModel? model,
+        bool newlinesInInterpolationsAllowed = true)
         => new(
-            model);
+            model,
+            newlinesInInterpolationsAllowed);
+
+    /// <summary>
+    /// Opens a scope in which <see cref="InFlatInterpolationHole"/> is true, around the
+    /// build of one flat-only interpolation hole's expression. Disposing restores the
+    /// previous value so nested holes behave.
+    /// </summary>
+    public static FlatHoleScope EnterFlatInterpolationHole()
+        => new();
+
+    internal readonly struct FlatHoleScope
+        : IDisposable
+    {
+        private readonly bool _isPrevious;
+
+        public FlatHoleScope()
+        {
+            _isPrevious
+                = InFlatInterpolationHoleSlot
+                    .Value;
+
+            InFlatInterpolationHoleSlot
+                .Value
+                = true;
+        }
+
+        public void Dispose()
+            => InFlatInterpolationHoleSlot.Value = _isPrevious;
+    }
 
     internal readonly struct Scope
         : IDisposable
     {
-        private readonly SemanticModel? _previous;
+        private readonly bool _isPreviousForbidNewlines;
+
+        private readonly SemanticModel? _previousModel;
 
         public Scope(
-            SemanticModel? model)
+            SemanticModel? model,
+            bool newlinesInInterpolationsAllowed)
         {
-            _previous
+            _isPreviousForbidNewlines
+                = ForbidNewlinesInInterpolationsSlot
+                    .Value;
+
+            _previousModel
                 = Slot
                     .Value;
 
+            ForbidNewlinesInInterpolationsSlot
+                .Value
+                = !newlinesInInterpolationsAllowed;
+
             Slot
-                .Value = model;
+                .Value
+                = model;
         }
 
         public void Dispose()
-            => Slot.Value = _previous;
+        {
+            ForbidNewlinesInInterpolationsSlot
+                .Value
+                = _isPreviousForbidNewlines;
+
+            Slot
+                .Value
+                = _previousModel;
+        }
     }
 }

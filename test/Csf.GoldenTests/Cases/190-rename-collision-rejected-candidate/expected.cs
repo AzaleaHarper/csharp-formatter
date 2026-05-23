@@ -1,13 +1,15 @@
-﻿public class Apple { }
+public class Apple { }
 public class A { }
 public class C
 {
     public void M(
         Apple apple)
     {
-        var a = new Apple();
+        var a
+            = new Apple();
 
-        var x = new A();
+        var x
+            = new A();
 
         System
             .Console

@@ -33,12 +33,12 @@ public sealed class LocalFunctionPlacementRewriter
             .OfType<IdentifierNameSyntax>()
             .Select(
                 identifier =>
-                identifier
-                    .Identifier
-                    .ValueText)
+                    identifier
+                        .Identifier
+                        .ValueText)
             .Where(
                 candidates
-                .Contains)
+                    .Contains)
             .Distinct();
 
     private static Dictionary<string, int> ComputeSlots(
@@ -50,9 +50,9 @@ public sealed class LocalFunctionPlacementRewriter
             = localFunctions
                 .ToDictionary(
                     localFunction =>
-                    localFunction
-                        .Identifier
-                        .ValueText,
+                        localFunction
+                            .Identifier
+                            .ValueText,
                     localFunction => FirstUseSlot(localFunction.Identifier.ValueText, otherStatements),
                     StringComparer.Ordinal);
 
@@ -63,11 +63,13 @@ public sealed class LocalFunctionPlacementRewriter
             changed;
             )
         {
-            changed = false;
+            changed
+                = false;
 
             foreach (LocalFunctionStatementSyntax caller in localFunctions)
             {
-                var callerSlot = slot[caller.Identifier.ValueText];
+                var callerSlot
+                    = slot[caller.Identifier.ValueText];
 
                 foreach (string callee in CalleesOf(caller, localFunctionNames))
                 {
@@ -76,9 +78,11 @@ public sealed class LocalFunctionPlacementRewriter
                         continue;
                     }
 
-                    slot[callee] = callerSlot;
+                    slot[callee]
+                        = callerSlot;
 
-                    changed = true;
+                    changed
+                        = true;
                 }
             }
         }
@@ -122,27 +126,27 @@ public sealed class LocalFunctionPlacementRewriter
         [
             ..slot
                 .Where(entry => entry.Value == anchorSlot)
-                .Select(
-                    entry =>
-                    entry
-                        .Key)
+                .Select(entry => entry.Key)
                 .OrderBy(
                     name => name,
                     StringComparer.Ordinal),
         ];
 
         // Emit a callee before its caller; alphabetical otherwise and for cycles.
-        var ordered = new List<string>(
-            group
-                .Count);
+        var ordered
+            = new List<string>(
+                group
+                    .Count);
 
-        var remaining = new HashSet<string>(
-            group,
-            StringComparer.Ordinal);
+        var remaining
+            = new HashSet<string>(
+                group,
+                StringComparer.Ordinal);
 
         while (remaining.Count > 0)
         {
-            var next = group.FirstOrDefault(name => remaining.Contains(name) && !CalleesOf(byName[name], localFunctionNames).Any(callee => callee != name && remaining.Contains(callee))) ?? group.First(remaining.Contains);
+            var next
+                = group.FirstOrDefault(name => remaining.Contains(name) && !CalleesOf(byName[name], localFunctionNames).Any(callee => callee != name && remaining.Contains(callee))) ?? group.First(remaining.Contains);
 
             ordered
                 .Add(
@@ -181,28 +185,30 @@ public sealed class LocalFunctionPlacementRewriter
             ..localFunctions
                 .Select(
                     localFunction =>
-                    localFunction
-                        .Identifier
-                        .ValueText)
+                        localFunction
+                            .Identifier
+                            .ValueText)
         ];
 
         var byName
             = localFunctions
                 .ToDictionary(
                     localFunction =>
-                    localFunction
-                        .Identifier
-                        .ValueText,
+                        localFunction
+                            .Identifier
+                            .ValueText,
                     StringComparer.Ordinal);
 
-        var slot = ComputeSlots(
-            names,
-            localFunctions,
-            otherStatements);
+        var slot
+            = ComputeSlots(
+                names,
+                localFunctions,
+                otherStatements);
 
-        var result = new List<StatementSyntax>(
-            statements
-                .Count);
+        var result
+            = new List<StatementSyntax>(
+                statements
+                    .Count);
 
         for (
             int index = 0;
@@ -236,14 +242,15 @@ public sealed class LocalFunctionPlacementRewriter
     public override SyntaxNode? VisitBlock(
         BlockSyntax node)
     {
-        node = (BlockSyntax)base
-            .VisitBlock(
-                node)!;
+        node
+            = (BlockSyntax)base
+                .VisitBlock(
+                    node)!;
 
         return node
             .WithStatements(
                 PlaceLocalFunctions(
-                node
-                    .Statements));
+                    node
+                        .Statements));
     }
 }

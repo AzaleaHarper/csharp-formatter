@@ -1,12 +1,15 @@
 ﻿using Csf.Layout;
 using Csf.Render;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 
 namespace Csf.Layout.Tests;
 
 public class CSharpDocBuilderTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Block_Namespace_Is_Rewritten_To_File_Scoped()
@@ -14,34 +17,37 @@ public class CSharpDocBuilderTests
         // Plan 2 / Task 22 added block-scoped namespace support; Plan 3 Task 5's
         // FileScopedNamespaceRewriter rewrites a sole block-scoped namespace to
         // file-scoped form per spec § 4.6.
-        var source = "namespace Foo { public class Bar { } }";
+        var source
+            = "namespace Foo { public class Bar { } }";
 
         Assert.Equal(
             "namespace Foo;\n\npublic class Bar { }\n",
             _renderer
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source)));
+                        source)));
     }
 
     [Fact]
     public void Delegate_Inside_File_Scoped_Namespace()
     {
-        var source = "namespace Foo;\n\npublic delegate void D();\n";
+        var source
+            = "namespace Foo;\n\npublic delegate void D();\n";
 
         Assert.Equal(
             "namespace Foo;\n\npublic delegate void D();\n",
             _renderer
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source)));
+                        source)));
     }
 
     [Fact]
     public void Empty_File_Produces_Empty_Output()
     {
-        var doc = CSharpDocBuilder.BuildFromSource(
-            "");
+        var doc
+            = CSharpDocBuilder.BuildFromSource(
+                "");
 
         Assert.Equal(
             "",
@@ -53,23 +59,26 @@ public class CSharpDocBuilderTests
     [Fact]
     public void Enum_Inside_File_Scoped_Namespace()
     {
-        var source = "namespace Foo;\n\npublic enum Color { Red, }\n";
+        var source
+            = "namespace Foo;\n\npublic enum Color { Red, }\n";
 
         Assert.Equal(
             "namespace Foo;\n\npublic enum Color\n{\n    Red,\n}\n",
             _renderer
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source)));
+                        source)));
     }
 
     [Fact]
     public void File_Scoped_Namespace_With_Empty_Class()
     {
-        var source = "namespace Foo;\n\npublic class Bar { }\n";
+        var source
+            = "namespace Foo;\n\npublic class Bar { }\n";
 
-        var doc = CSharpDocBuilder.BuildFromSource(
-            source);
+        var doc
+            = CSharpDocBuilder.BuildFromSource(
+                source);
 
         Assert.Equal(
             "namespace Foo;\n\npublic class Bar { }\n",
@@ -78,11 +87,71 @@ public class CSharpDocBuilderTests
                     doc));
     }
 
+    // A non-verbatim interpolation hole that is wide enough to overflow the line
+    // budget would normally chop its chain across lines. Under a project below
+    // C# 11 that is CS8967 — newlines inside a non-verbatim interpolated string
+    // are a C# 11 feature. When newlinesInInterpolationsAllowed is false the hole
+    // must stay on one physical line regardless of width.
+    [Fact]
+    public void Long_Interpolation_Hole_Stays_Flat_When_Newlines_Disallowed()
+    {
+        var source
+            = """class C { void M() { var s = $"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!"; } }""";
+
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        var output
+            = _renderer
+                .Render(
+                    CSharpDocBuilder.Build(
+                        CSharpDocBuilder.Rewrite(
+                            compilationUnitSyntax),
+                        model: null,
+                        newlinesInInterpolationsAllowed: false));
+
+        Assert.Contains(
+            "$\"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!\"",
+            output);
+    }
+
+    // The gate is opt-in: with newlines allowed (the default, e.g. file-only mode or a
+    // C# 11+ project) a wide hole keeps csf's normal chain-chop behaviour and breaks.
+    [Fact]
+    public void Long_Interpolation_Hole_Still_Chops_When_Newlines_Allowed()
+    {
+        var source
+            = """class C { void M() { var s = $"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!"; } }""";
+
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        var output
+            = _renderer
+                .Render(
+                    CSharpDocBuilder.Build(
+                        CSharpDocBuilder.Rewrite(
+                            compilationUnitSyntax),
+                        model: null,
+                        newlinesInInterpolationsAllowed: true));
+
+        Assert.Contains(
+            "{someObject\n",
+            output);
+    }
+
     [Fact]
     public void Single_Using_Renders_With_Hard_Line_After()
     {
-        var doc = CSharpDocBuilder.BuildFromSource(
-            "using System;");
+        var doc
+            = CSharpDocBuilder.BuildFromSource(
+                "using System;");
 
         Assert.Equal(
             "using System;\n",
@@ -94,33 +163,36 @@ public class CSharpDocBuilderTests
     [Fact]
     public void Top_Level_Delegate_Dispatches_Through_Builder()
     {
-        var source = "public delegate void D();";
+        var source
+            = "public delegate void D();";
 
         Assert.Equal(
             "public delegate void D();\n",
             _renderer
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source)));
+                        source)));
     }
 
     [Fact]
     public void Top_Level_Enum_Dispatches_Through_Builder()
     {
-        var source = "public enum Color { Red, }";
+        var source
+            = "public enum Color { Red, }";
 
         Assert.Equal(
             "public enum Color\n{\n    Red,\n}\n",
             _renderer
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source)));
+                        source)));
     }
 
     [Fact]
     public void Using_Plus_File_Scoped_Namespace_Plus_Class()
     {
-        var source = """
+        var source
+            = """
             using System;
 
             namespace Foo;
@@ -129,13 +201,41 @@ public class CSharpDocBuilderTests
 
             """;
 
-        var doc = CSharpDocBuilder.BuildFromSource(
-            source);
+        var doc
+            = CSharpDocBuilder.BuildFromSource(
+                source);
 
         Assert.Equal(
             "using System;\n\nnamespace Foo;\n\npublic class Bar { }\n",
             _renderer
                 .Render(
                     doc));
+    }
+
+    [Fact]
+    public void Wrapped_Chain_Argument_Indents_Its_Continuation_Past_The_Receiver()
+    {
+        // A chain argument that wraps (`holder.Id`) inside another chain segment's
+        // argument list indents its `.Id` continuation one level past the receiver,
+        // rather than flush with it.
+        var source
+            = """public class C { int M(System.Collections.Generic.Dictionary<int, int> map, Holder holder) { return map.TryGetValue(holder.Id, out var v) ? v : 0; } }""";
+
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        var output
+            = _renderer
+                .Render(
+                    CSharpDocBuilder.Build(
+                        CSharpDocBuilder.Rewrite(
+                            compilationUnitSyntax)));
+
+        Assert.Contains(
+            "                holder\n                    .Id,",
+            output);
     }
 }

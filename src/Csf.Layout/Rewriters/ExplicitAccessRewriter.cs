@@ -37,15 +37,20 @@ public sealed class ExplicitAccessRewriter
                 .GetLastToken()
                 .GetNextToken();
 
+    // A `file`-local type cannot carry an accessibility modifier (CS9052), and a `partial`
+    // type may declare its accessibility on a sibling declaration in another file — adding
+    // one here risks conflicting with that sibling (CS0262). csf processes files
+    // independently, so it cannot coordinate partials; in both cases leave the access slot
+    // implicit.
+    private static bool ForbidsExplicitAccess(
+        SyntaxTokenList modifiers)
+        => modifiers
+            .Any(t => t.IsKind(SyntaxKind.FileKeyword) || t.IsKind(SyntaxKind.PartialKeyword));
+
     private static bool HasAccessModifier(
         SyntaxTokenList modifiers)
         => modifiers
-            .Any(
-                t =>
-                AccessKinds
-                    .Contains(
-                        t
-                        .Kind()));
+            .Any(t => AccessKinds.Contains(t.Kind()));
 
     private static bool HasExplicitInterfaceSpec(
         MemberDeclarationSyntax member)
@@ -65,19 +70,15 @@ public sealed class ExplicitAccessRewriter
     private static bool HasStaticModifier(
         SyntaxTokenList modifiers)
         => modifiers
-            .Any(
-                t =>
-                t
-                    .IsKind(
-                        SyntaxKind.StaticKeyword));
+            .Any(t => t.IsKind(SyntaxKind.StaticKeyword));
 
     public override SyntaxNode? VisitClassDeclaration(
         ClassDeclarationSyntax node)
         => base
             .VisitClassDeclaration(
                 WithExplicitAccess(
-                SyntaxKind.InternalKeyword,
-                node));
+                    SyntaxKind.InternalKeyword,
+                    node));
 
     public override SyntaxNode? VisitConstructorDeclaration(
         ConstructorDeclarationSyntax node)
@@ -90,8 +91,8 @@ public sealed class ExplicitAccessRewriter
             : base
                 .VisitConstructorDeclaration(
                     WithExplicitAccess(
-                    SyntaxKind.PrivateKeyword,
-                    node));
+                        SyntaxKind.PrivateKeyword,
+                        node));
 
     public override SyntaxNode? VisitConversionOperatorDeclaration(
         ConversionOperatorDeclarationSyntax node)
@@ -123,24 +124,24 @@ public sealed class ExplicitAccessRewriter
             : base
                 .VisitEventDeclaration(
                     WithExplicitAccess(
-                    SyntaxKind.PrivateKeyword,
-                    node));
+                        SyntaxKind.PrivateKeyword,
+                        node));
 
     public override SyntaxNode? VisitEventFieldDeclaration(
         EventFieldDeclarationSyntax node)
         => base
             .VisitEventFieldDeclaration(
                 WithExplicitAccess(
-                SyntaxKind.PrivateKeyword,
-                node));
+                    SyntaxKind.PrivateKeyword,
+                    node));
 
     public override SyntaxNode? VisitFieldDeclaration(
         FieldDeclarationSyntax node)
         => base
             .VisitFieldDeclaration(
                 WithExplicitAccess(
-                SyntaxKind.PrivateKeyword,
-                node));
+                    SyntaxKind.PrivateKeyword,
+                    node));
 
     public override SyntaxNode? VisitIndexerDeclaration(
         IndexerDeclarationSyntax node)
@@ -152,8 +153,8 @@ public sealed class ExplicitAccessRewriter
             : base
                 .VisitIndexerDeclaration(
                     WithExplicitAccess(
-                    SyntaxKind.PrivateKeyword,
-                    node));
+                        SyntaxKind.PrivateKeyword,
+                        node));
 
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
@@ -171,8 +172,8 @@ public sealed class ExplicitAccessRewriter
             : base
                 .VisitMethodDeclaration(
                     WithExplicitAccess(
-                    SyntaxKind.PrivateKeyword,
-                    node));
+                        SyntaxKind.PrivateKeyword,
+                        node));
 
     public override SyntaxNode? VisitOperatorDeclaration(
         OperatorDeclarationSyntax node)
@@ -190,31 +191,32 @@ public sealed class ExplicitAccessRewriter
             : base
                 .VisitPropertyDeclaration(
                     WithExplicitAccess(
-                    SyntaxKind.PrivateKeyword,
-                    node));
+                        SyntaxKind.PrivateKeyword,
+                        node));
 
     public override SyntaxNode? VisitRecordDeclaration(
         RecordDeclarationSyntax node)
         => base
             .VisitRecordDeclaration(
                 WithExplicitAccess(
-                SyntaxKind.InternalKeyword,
-                node));
+                    SyntaxKind.InternalKeyword,
+                    node));
 
     public override SyntaxNode? VisitStructDeclaration(
         StructDeclarationSyntax node)
         => base
             .VisitStructDeclaration(
                 WithExplicitAccess(
-                SyntaxKind.InternalKeyword,
-                node));
+                    SyntaxKind.InternalKeyword,
+                    node));
 
     private static T WithExplicitAccess<T>(
         SyntaxKind accessKind,
         T node)
         where T : MemberDeclarationSyntax
     {
-        if (HasAccessModifier(node.Modifiers))
+        if (HasAccessModifier(node.Modifiers)
+            || ForbidsExplicitAccess(node.Modifiers))
         {
             return node;
         }
@@ -222,8 +224,9 @@ public sealed class ExplicitAccessRewriter
         // Move the anchor token's leading trivia (indentation, blank lines, doc
         // comments) onto the new access keyword and clear it from its old home
         // so it is never duplicated.
-        var anchorToken = FirstNonAttributeToken(
-            node);
+        var anchorToken
+            = FirstNonAttributeToken(
+                node);
 
         var accessToken
             = SyntaxFactory
@@ -231,7 +234,7 @@ public sealed class ExplicitAccessRewriter
                     accessKind)
                 .WithLeadingTrivia(
                     anchorToken
-                    .LeadingTrivia)
+                        .LeadingTrivia)
                 .WithTrailingTrivia(
                     SyntaxFactory.Space);
 
@@ -240,14 +243,14 @@ public sealed class ExplicitAccessRewriter
                 .ReplaceToken(
                     anchorToken,
                     anchorToken
-                    .WithLeadingTrivia());
+                        .WithLeadingTrivia());
 
         return (T)node
             .WithModifiers(
                 node
-                .Modifiers
-                .Insert(
-                    0,
-                    accessToken));
+                    .Modifiers
+                    .Insert(
+                        0,
+                        accessToken));
     }
 }

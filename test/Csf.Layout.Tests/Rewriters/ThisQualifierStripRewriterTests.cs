@@ -11,7 +11,8 @@ public sealed class ThisQualifierStripRewriterTests
     public void Keeps_This_When_Local_Shadows_The_Field()
     {
         // The local `value` shadows the field; `this.value` is required.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private int value;
@@ -28,17 +29,19 @@ public sealed class ThisQualifierStripRewriterTests
     private static string Rewrite(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new ThisQualifierStripRewriter(
             semanticModel)
             .Visit(
                 syntaxTree
-                .GetRoot())!
+                    .GetRoot())!
             .ToFullString();
     }
 
@@ -46,7 +49,8 @@ public sealed class ThisQualifierStripRewriterTests
     public void Keeps_This_When_Parameter_Shadows_The_Field()
     {
         // The ctor parameter `_x` shadows the field; `this._x` is required.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private int _x;
@@ -64,7 +68,8 @@ public sealed class ThisQualifierStripRewriterTests
     public void Leaves_This_Indexer_Access_Alone()
     {
         // `this[0]` is element access, not a redundant member qualifier.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int this[int i] => i;
@@ -82,7 +87,8 @@ public sealed class ThisQualifierStripRewriterTests
     public void Leaves_This_Passed_As_Argument_Alone()
     {
         // Bare `this` (not a member access) must never be touched.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void Use(C c) { }
@@ -99,7 +105,8 @@ public sealed class ThisQualifierStripRewriterTests
     [Fact]
     public void Strips_Redundant_This()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private int _x;
@@ -107,8 +114,9 @@ public sealed class ThisQualifierStripRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "return _x;",
@@ -122,7 +130,8 @@ public sealed class ThisQualifierStripRewriterTests
     [Fact]
     public void Strips_Redundant_This_On_Method_Call()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void Helper() { }
@@ -130,8 +139,9 @@ public sealed class ThisQualifierStripRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "Helper();",
@@ -145,7 +155,8 @@ public sealed class ThisQualifierStripRewriterTests
     [Fact]
     public void Strips_Redundant_This_On_Property()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int Value { get; set; }
@@ -153,8 +164,9 @@ public sealed class ThisQualifierStripRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "return Value;",

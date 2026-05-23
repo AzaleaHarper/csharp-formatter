@@ -12,7 +12,8 @@ public sealed class RenameLocalsRewriterTests
     {
         // A parameter named `stringBuilder` already occupies the target name —
         // skip the rename rather than shadow it.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(System.Text.StringBuilder stringBuilder)
@@ -23,8 +24,9 @@ public sealed class RenameLocalsRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "var sb = ",
@@ -34,18 +36,56 @@ public sealed class RenameLocalsRewriterTests
     private static string Rewrite(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new RenameLocalsRewriter(
             semanticModel)
             .Visit(
                 syntaxTree
-                .GetRoot())!
+                    .GetRoot())!
             .ToFullString();
+    }
+
+    [Fact]
+    public void Does_Not_Rename_Local_Referenced_In_Disabled_Branch()
+    {
+        // A reference inside an inactive #if is DisabledTextTrivia — invisible to the
+        // per-file walk. Renaming the local updates the active references but not the
+        // hidden one, so the build breaks under the symbol set that activates that branch
+        // (Serilog MessageTemplateTextFormatter, CS0103). Leave the local alone.
+        const string source
+            = """
+            class Widget { public int Value; }
+            class C
+            {
+                void F(object token)
+                {
+                    var w = (Widget)token;
+                    System.Console.WriteLine(w.Value);
+            #if FEATURE
+                    System.Console.WriteLine(w.Value);
+            #endif
+                }
+            }
+            """;
+
+        var output
+            = Rewrite(
+                source);
+
+        Assert.Contains(
+            "var w = ",
+            output);
+
+        Assert.DoesNotContain(
+            "widget",
+            output);
     }
 
     [Fact]
@@ -56,7 +96,8 @@ public sealed class RenameLocalsRewriterTests
         // `A x` wants to rename to `a`. Because `a` is still occupied (its own
         // rename was rejected), `x` must NOT rename onto it — that would create
         // two locals named `a` in the same scope (uncompilable).
-        const string source = """
+        const string source
+            = """
             class Apple { }
             class A { }
             class C
@@ -72,8 +113,9 @@ public sealed class RenameLocalsRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         // `x` must keep its name — renaming to `a` would collide with the
         // still-present local `a`.
@@ -90,7 +132,8 @@ public sealed class RenameLocalsRewriterTests
     [Fact]
     public void Leaves_Local_Already_Correctly_Named_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int F()
@@ -101,8 +144,9 @@ public sealed class RenameLocalsRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "var stringBuilder = ",
@@ -114,7 +158,8 @@ public sealed class RenameLocalsRewriterTests
     {
         // Parameters are not locals — RenameLocalsRewriter only touches
         // local-declaration statements.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int F(System.Text.StringBuilder b)
@@ -124,8 +169,9 @@ public sealed class RenameLocalsRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "System.Text.StringBuilder b",
@@ -139,7 +185,8 @@ public sealed class RenameLocalsRewriterTests
     [Fact]
     public void Renames_Local_To_CamelCase_Of_Type()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int F()
@@ -151,8 +198,9 @@ public sealed class RenameLocalsRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "var stringBuilder = new System.Text.StringBuilder();",
@@ -176,7 +224,8 @@ public sealed class RenameLocalsRewriterTests
     {
         // Two StringBuilders in one method — renaming both to `stringBuilder`
         // would collide, so the author's role-qualified names are kept.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -188,8 +237,9 @@ public sealed class RenameLocalsRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "var source = ",

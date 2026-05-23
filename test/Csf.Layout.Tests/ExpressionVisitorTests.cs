@@ -13,22 +13,24 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class ExpressionVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Dispatcher_Fallback_Uses_NormalizeWhitespace_For_Unsupported_Kind()
     {
         // InvocationExpression has no dedicated visitor yet — Task 17 adds it.
         // The fallback arm should still produce a sensible canonical rendering.
-        var expressionSyntax = SyntaxFactory.ParseExpression(
-            "Foo()");
+        var expressionSyntax
+            = SyntaxFactory.ParseExpression(
+                "Foo()");
 
         Assert.Equal(
             "Foo()",
             _renderer
                 .Render(
                     ExpressionVisitor.Build(
-                    expressionSyntax)));
+                        expressionSyntax)));
     }
 
     [Theory]
@@ -61,15 +63,16 @@ public class ExpressionVisitorTests
     public void Dispatcher_Routes_Each_Supported_Kind(
         string source)
     {
-        var expressionSyntax = SyntaxFactory.ParseExpression(
-            source);
+        var expressionSyntax
+            = SyntaxFactory.ParseExpression(
+                source);
 
         Assert.Equal(
             source,
             _renderer
                 .Render(
                     ExpressionVisitor.Build(
-                    expressionSyntax)));
+                        expressionSyntax)));
     }
 
     [Fact]
@@ -77,14 +80,15 @@ public class ExpressionVisitorTests
     {
         // Task 16 ternary arm: spec § 4.3 forces the three-line shape regardless of
         // input length.
-        var expressionSyntax = SyntaxFactory.ParseExpression(
-            "a ? b : c");
+        var expressionSyntax
+            = SyntaxFactory.ParseExpression(
+                "a ? b : c");
 
         Assert.Equal(
             "a\n    ? b\n    : c",
             _renderer
                 .Render(
                     ExpressionVisitor.Build(
-                    expressionSyntax)));
+                        expressionSyntax)));
     }
 }

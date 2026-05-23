@@ -30,5 +30,6 @@ internal static class WithExpressionVisitor
                     " with"),
                 InitializerVisitor.Build(
                     with
-                        .Initializer),]);
+                        .Initializer),
+            ]);
 }

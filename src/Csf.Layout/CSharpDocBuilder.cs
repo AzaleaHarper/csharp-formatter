@@ -27,9 +27,24 @@ public static class CSharpDocBuilder
     public static Doc Build(
         CompilationUnitSyntax compilationUnit,
         SemanticModel? model)
+        => Build(compilationUnit, model, newlinesInInterpolationsAllowed: true);
+
+    /// <summary>
+    /// As <see cref="Build(CompilationUnitSyntax, SemanticModel?)"/>, additionally gating
+    /// newlines inside non-verbatim interpolation holes: when
+    /// <paramref name="newlinesInInterpolationsAllowed"/> is false (the file's project is
+    /// below C# 11) <see cref="InterpolatedStringVisitor"/> keeps each hole on one line so
+    /// the output does not emit CS8967.
+    /// </summary>
+    public static Doc Build(
+        CompilationUnitSyntax compilationUnit,
+        SemanticModel? model,
+        bool newlinesInInterpolationsAllowed)
     {
-        using var scope = SemanticContext.Enter(
-            model);
+        using var scope
+            = SemanticContext.Enter(
+                model,
+                newlinesInInterpolationsAllowed);
 
         return Build(
             compilationUnit);
@@ -38,11 +53,13 @@ public static class CSharpDocBuilder
     public static Doc Build(
         CompilationUnitSyntax compilationUnit)
     {
-        var sections = new List<Doc>();
+        var sections
+            = new List<Doc>();
 
-        var doc = UsingsVisitor.Build(
-            compilationUnit
-                .Usings);
+        var doc
+            = UsingsVisitor.Build(
+                compilationUnit
+                    .Usings);
 
         if (doc is not DocEmpty)
         {
@@ -56,7 +73,7 @@ public static class CSharpDocBuilder
                 sections
                     .Add(
                         new DocLine(
-                        LineMode.Hard));
+                            LineMode.Hard));
             }
         }
 
@@ -68,20 +85,21 @@ public static class CSharpDocBuilder
             sections
                 .Add(
                     AttributeVisitor.Build(
-                    compilationUnit
-                        .AttributeLists,
-                    includeFirstListLeadingComment: true));
+                        compilationUnit
+                            .AttributeLists,
+                        includeFirstListLeadingComment: true));
 
             if (compilationUnit.Members.Count > 0)
             {
                 sections
                     .Add(
                         new DocLine(
-                        LineMode.Hard));
+                            LineMode.Hard));
             }
         }
 
-        MemberDeclarationSyntax? memberDeclarationSyntax = null;
+        MemberDeclarationSyntax? memberDeclarationSyntax
+            = null;
 
         foreach (var member in compilationUnit.Members)
         {
@@ -95,9 +113,10 @@ public static class CSharpDocBuilder
             sections
                 .Add(
                     BuildTopLevelMember(
-                    member));
+                        member));
 
-            memberDeclarationSyntax = member;
+            memberDeclarationSyntax
+                = member;
         }
 
         // A trailing `#pragma` / comment with no newline after it (`#pragma warning
@@ -106,8 +125,8 @@ public static class CSharpDocBuilder
         sections
             .Add(
                 CommentVisitor.BuildLeading(
-                compilationUnit
-                    .EndOfFileToken));
+                    compilationUnit
+                        .EndOfFileToken));
 
         // Plan 2 / Task 23: final pass collapses any adjacent DocBlankLines to one,
         // implementing spec § 4.8's "max one consecutive blank line" rule.
@@ -165,11 +184,13 @@ public static class CSharpDocBuilder
     public static Doc BuildFromSource(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var compilationUnitSyntax = (CompilationUnitSyntax)syntaxTree
-            .GetRoot();
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)syntaxTree
+                .GetRoot();
 
         return Build(
             Rewrite(
@@ -190,26 +211,38 @@ public static class CSharpDocBuilder
     /// </remarks>
     public static CompilationUnitSyntax Rewrite(
         CompilationUnitSyntax compilationUnit,
-        SemanticModel? model = null)
-        => Rewrite(compilationUnit, model, out _);
+        bool fileScopedNamespacesAllowed = true,
+        SemanticModel? model = null,
+        bool notPatternAllowed = true,
+        bool rawStringLiteralsAllowed = true)
+        => Rewrite(compilationUnit, model, out _, fileScopedNamespacesAllowed, notPatternAllowed, rawStringLiteralsAllowed);
 
     /// <summary>
-    /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?)"/>, additionally
+    /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
     /// surfacing the non-fatal advisory <paramref name="warnings"/> the semantic
     /// pipeline collected (spec § 4.12) — e.g. a public member a naming rewriter
     /// declined to rename. The list is empty in file-only mode (no semantic pipeline).
+    /// <paramref name="fileScopedNamespacesAllowed"/> gates the block→file-scoped
+    /// namespace upgrade: false for a file whose project is below C# 10.
     /// </summary>
     public static CompilationUnitSyntax Rewrite(
         CompilationUnitSyntax compilationUnit,
         SemanticModel? model,
-        out IReadOnlyList<string> warnings)
+        out IReadOnlyList<string> warnings,
+        bool fileScopedNamespacesAllowed = true,
+        bool notPatternAllowed = true,
+        bool rawStringLiteralsAllowed = true)
     {
+        var rewriterPipeline
+            = RewriterPipeline.For(
+                fileScopedNamespacesAllowed);
+
         if (model is null)
         {
-            warnings = [];
+            warnings
+                = [];
 
-            return RewriterPipeline
-                .Default
+            return rewriterPipeline
                 .Run(
                     compilationUnit);
         }
@@ -224,12 +257,16 @@ public static class CSharpDocBuilder
         // convert them, so format(format(x)) != format(x). Pre-splitting makes the
         // semantic pipeline always observe one variable per declaration. The pass is
         // idempotent, so RewriterPipeline.Default re-running it later is a no-op.
-        var normalizedForSemantics = (CompilationUnitSyntax)new SplitVariableDeclarationRewriter()
-            .Visit(
-                compilationUnit)!;
+        var normalizedForSemantics
+            = (CompilationUnitSyntax)new SplitVariableDeclarationRewriter()
+                .Visit(
+                    compilationUnit)!;
 
-        var semanticRewriterPipeline = SemanticRewriterPipeline.Build(
-            model);
+        var semanticRewriterPipeline
+            = SemanticRewriterPipeline.Build(
+                model,
+                notPatternAllowed,
+                rawStringLiteralsAllowed);
 
         var semanticallyRewritten
             = semanticRewriterPipeline
@@ -241,8 +278,7 @@ public static class CSharpDocBuilder
                 .Warnings;
 
         var syntacticallyRewritten
-            = RewriterPipeline
-                .Default
+            = rewriterPipeline
                 .Run(
                     semanticallyRewritten);
 
@@ -250,9 +286,10 @@ public static class CSharpDocBuilder
         // just braced out of a switch section — see RunVarVsExplicitSettlePass. Without
         // this re-pass a switch-section local stays explicit on the first format pass
         // but converts to `var` on the second.
-        var settledVarVsExplicit = SemanticRewriterPipeline.RunVarVsExplicitSettlePass(
-            model,
-            syntacticallyRewritten);
+        var settledVarVsExplicit
+            = SemanticRewriterPipeline.RunVarVsExplicitSettlePass(
+                model,
+                syntacticallyRewritten);
 
         // The § 4.7-step-3 newspaper member ordering runs LAST: it refines the
         // methods section after the syntactic MemberReorderRewriter has done the

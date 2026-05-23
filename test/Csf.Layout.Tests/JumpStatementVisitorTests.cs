@@ -11,12 +11,14 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class JumpStatementVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Return_With_Expression_Is_Preserved()
     {
-        var source = "public class C { public int M() { return 42; } }";
+        var source
+            = "public class C { public int M() { return 42; } }";
 
         Assert.Equal(
             "public class C\n{\n    public int M()\n    {\n        return 42;\n    }\n}\n",
@@ -29,12 +31,13 @@ public class JumpStatementVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Return_Without_Expression_Is_Preserved()
     {
-        var source = "public class C { public void M() { return; } }";
+        var source
+            = "public class C { public void M() { return; } }";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        return;\n    }\n}\n",
@@ -47,7 +50,8 @@ public class JumpStatementVisitorTests
     {
         // Plan 4 Task 24g gap 1: a thrown object creation chops its argument list
         // one argument per line, just like a regular invocation.
-        var source = """public class C { public void M() { throw new System.ArgumentException("a", "b"); } }""";
+        var source
+            = """public class C { public void M() { throw new System.ArgumentException("a", "b"); } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        throw new System.ArgumentException(\n            \"a\",\n            \"b\");\n    }\n}\n",
@@ -58,7 +62,8 @@ public class JumpStatementVisitorTests
     [Fact]
     public void Throw_With_Expression_Renders_New_Exception()
     {
-        var source = """public class C { public void M() { throw new System.Exception(); } }""";
+        var source
+            = """public class C { public void M() { throw new System.Exception(); } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        throw new System.Exception();\n    }\n}\n",
@@ -71,7 +76,8 @@ public class JumpStatementVisitorTests
     {
         // Bare `throw;` rethrow form. Only legal in a catch block (which itself is
         // Task 14 scope), but Roslyn parses it anywhere; the visitor should not crash.
-        var source = "public class C { public void M() { throw; } }";
+        var source
+            = "public class C { public void M() { throw; } }";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        throw;\n    }\n}\n",
@@ -82,7 +88,8 @@ public class JumpStatementVisitorTests
     [Fact]
     public void Yield_Break_Is_Preserved()
     {
-        var source = """public class C { public System.Collections.Generic.IEnumerable<int> M() { yield break; } }""";
+        var source
+            = """public class C { public System.Collections.Generic.IEnumerable<int> M() { yield break; } }""";
 
         Assert.Equal(
             "public class C\n{\n    public System.Collections.Generic.IEnumerable<int> M()\n    {\n        yield break;\n    }\n}\n",
@@ -93,7 +100,8 @@ public class JumpStatementVisitorTests
     [Fact]
     public void Yield_Return_Is_Preserved()
     {
-        var source = """public class C { public System.Collections.Generic.IEnumerable<int> M() { yield return 1; } }""";
+        var source
+            = """public class C { public System.Collections.Generic.IEnumerable<int> M() { yield return 1; } }""";
 
         Assert.Equal(
             "public class C\n{\n    public System.Collections.Generic.IEnumerable<int> M()\n    {\n        yield return 1;\n    }\n}\n",

@@ -60,16 +60,10 @@ internal static class EqualsClauseDoc
                     collectionExpression));
         }
 
-        if (!ExpressionWrapping.Wraps(
-            value))
-        {
-            return BuildInline(
-                operatorText,
-                target,
-                ExpressionVisitor.Build(
-                    value));
-        }
-
+        // Every initialized declaration / assignment statement puts `=` on its own
+        // continuation line — even a short right-hand side. The only inline `=`s are a
+        // list/collection initializer (handled above) and a property set inside `{ }`
+        // initializer braces, which never reaches this helper.
         return BuildWrapped(
             operatorText,
             target,
@@ -86,7 +80,8 @@ internal static class EqualsClauseDoc
                 target,
                 new DocText(
                     $" {operatorText} "),
-                value,]);
+                value,
+            ]);
 
     /// <summary>
     /// Broken form: <c>target</c> on its line, <c>= value</c> one indent level deeper.
@@ -106,7 +101,9 @@ internal static class EqualsClauseDoc
                                 LineMode.Hard),
                             new DocText(
                                 $"{operatorText} "),
-                            value,])),]);
+                            value,
+                        ])),
+            ]);
 
     /// <summary>
     /// Broken form for an initialized declaration. Plan 4 Task 24f gap 1: a binary

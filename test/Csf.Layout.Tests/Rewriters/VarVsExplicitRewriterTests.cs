@@ -10,7 +10,8 @@ public sealed class VarVsExplicitRewriterTests
     [Fact]
     public void Converts_Explicit_Generic_Type_That_Matches()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -30,25 +31,73 @@ public sealed class VarVsExplicitRewriterTests
     private static string Rewrite(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new VarVsExplicitRewriter(
             semanticModel)
             .Visit(
                 syntaxTree
-                .GetRoot())!
+                    .GetRoot())!
             .ToFullString();
+    }
+
+    [Fact]
+    public void DoesNotConvertSpanInitializedByImplicitStackallocToVar()
+    {
+        // `stackalloc[] { 1, 2, 3 }` is target-typed: with `Span<int>` it is a Span;
+        // without a target it falls back to `int*`, which needs `unsafe`.
+        const string source
+            = """
+            class C
+            {
+                void F()
+                {
+                    System.Span<int> spans = stackalloc[] { 1, 2, 3 };
+                }
+            }
+            """;
+
+        Assert.Contains(
+            "Span<int> spans =",
+            Rewrite(
+                source));
+    }
+
+    [Fact]
+    public void DoesNotConvertSpanInitializedByStackallocToVar()
+    {
+        // A bare `stackalloc int[N]` is target-typed: assigned to `Span<int>` it
+        // produces a Span; assigned to `var` it falls back to `int*`, which needs
+        // an `unsafe` context (CS0214).
+        const string source
+            = """
+            class C
+            {
+                void F()
+                {
+                    System.Span<int> bytes = stackalloc int[10];
+                }
+            }
+            """;
+
+        Assert.Contains(
+            "Span<int> bytes =",
+            Rewrite(
+                source));
     }
 
     [Fact]
     public void Keeps_Explicit_Type_When_Widening_To_Interface()
     {
         // List<int> assigned to IEnumerable<int> — the widening is intentional.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -128,7 +177,8 @@ public sealed class VarVsExplicitRewriterTests
     {
         // A local declared directly in a switch section must stay explicit so the
         // brace-and-hoist pass can still hoist it; `var` cannot be hoist-split.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 string F(int n)

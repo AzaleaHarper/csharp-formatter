@@ -20,9 +20,11 @@ public sealed class KitchenSink<TValue, TError>
     where TValue : notnull
     where TError : Exception
 {
-    private const int MaxAttempts = 3;
+    private const int MaxAttempts
+        = 3;
 
-    private static readonly Guid Marker = Guid.NewGuid();
+    private static readonly Guid Marker
+        = Guid.NewGuid();
 
     private readonly int _count;
 
@@ -38,9 +40,11 @@ public sealed class KitchenSink<TValue, TError>
         int count,
         TValue value)
     {
-        _value = value;
+        _value
+            = value;
 
-        _count = count;
+        _count
+            = count;
     }
 
     public Guid Id { get; init; }
@@ -63,28 +67,36 @@ public sealed class KitchenSink<TValue, TError>
             return 0;
         }
 
-        var sum = x + y;
+        var sum
+            = x + y;
 
-        var labels = new[]
-        {
-            "a",
-            "b",
-            "c",
-        };
+        var labels
+            = new[]
+            {
+                "a",
+                "b",
+                "c",
+            };
 
-        var span = labels[1..^1];
+        var span
+            = labels[1..^1];
 
-        var range = 0..sum;
+        var range
+            = 0..sum;
 
-        var checkedValue = checked(x + y);
+        var checkedValue
+            = checked(x + y);
 
-        var greeting = $"hello {x}, {y:N2}";
+        var greeting
+            = $"hello {x}, {y:N2}";
 
-        var lambda = (int a, int b) => a + b;
+        var lambda
+            = (int a, int b) => a + b;
 
-        var tuple = (
-            X: x,
-            Y: y);
+        var tuple
+            = (
+                X: x,
+                Y: y);
 
         var category
             = sum switch
@@ -94,8 +106,9 @@ public sealed class KitchenSink<TValue, TError>
                 _ => "large",
             };
 
-        var matched = sum is > 0
-        and < 100;
+        var matched
+            = sum is > 0
+            and < 100;
 
         foreach (var label in labels)
         {
@@ -107,7 +120,8 @@ public sealed class KitchenSink<TValue, TError>
             i < MaxAttempts;
             i++)
         {
-            sum += i;
+            sum
+                += i;
         }
 
         while (sum > 0)
@@ -125,7 +139,8 @@ public sealed class KitchenSink<TValue, TError>
         }
         finally
         {
-            sum = 0;
+            sum
+                = 0;
         }
 
         using (var cts = new CancellationTokenSource())

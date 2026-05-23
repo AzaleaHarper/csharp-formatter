@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -36,6 +37,9 @@ namespace Csf.Workspace;
 /// </remarks>
 public static class WholeSetParameterReorder
 {
+    private static readonly IReadOnlyDictionary<string, string> EmptyRewrites
+        = new Dictionary<string, string>();
+
     /// <summary>
     /// Runs the whole-set parameter reorder over <paramref name="files"/> and returns
     /// every file's (possibly rewritten) text. Files whose text is unchanged carry
@@ -53,23 +57,25 @@ public static class WholeSetParameterReorder
             return files;
         }
 
-        var trees = new SyntaxTree[files.Count];
+        var trees
+            = new SyntaxTree[files.Count];
 
         for (
             int index = 0;
             index < files.Count;
             index++)
         {
-            trees[index] = CSharpSyntaxTree.ParseText(
-                files[index]
-                    .Source);
+            trees[index]
+                = CSharpSyntaxTree.ParseText(
+                    files[index]
+                        .Source);
         }
 
         // A file with parse errors cannot be reordered soundly — exclude its tree from
         // the compilation and return it untouched.
         var usableTrees
             = trees
-                .Where(tree => !HasParseError(tree))
+                .Where(tree => !SyntaxTreeErrors.HasError(tree))
                 .ToImmutableArray();
 
         if (usableTrees.Length == 0)
@@ -77,51 +83,77 @@ public static class WholeSetParameterReorder
             return files;
         }
 
-        var cSharpCompilation = FileSetCompilation.Create(
-            usableTrees);
+        var cSharpCompilation
+            = FileSetCompilation.Create(
+                usableTrees);
 
-        var planner = new ReorderPlanner(
-            cSharpCompilation);
+        var wholeSetReorderPlan
+            = WholeSetReorderPlanBuilder.BuildFromSingleCompilation(
+                cSharpCompilation);
 
-        IReadOnlyDictionary<ISymbol, int[]> plan
-            = planner
-                .BuildPlan();
-
-        if (plan.Count == 0)
+        if (wholeSetReorderPlan.IsEmpty)
         {
             return files;
         }
 
-        var rewritten = new FileText[files.Count];
+        var rewritten
+            = new FileText[files.Count];
 
         for (
             int index = 0;
             index < files.Count;
             index++)
         {
-            rewritten[index] = RewriteFile(
-                files[index],
-                trees[index],
-                cSharpCompilation,
-                plan);
+            rewritten[index]
+                = RewriteFile(
+                    files[index],
+                    trees[index],
+                    cSharpCompilation,
+                    wholeSetReorderPlan);
         }
 
         return rewritten;
     }
 
-    private static bool HasParseError(
-        SyntaxTree tree)
-        => tree
-            .GetDiagnostics()
-            .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    /// <summary>
+    /// Runs the whole-set parameter reorder over a loaded <paramref name="workspaceModel"/>
+    /// and returns the rewritten text of every universe file it changed (the user's
+    /// formatting scope AND out-of-scope caller files). A file absent from the result
+    /// was not changed. The reorder is applied per-(project, TFM) and intersected, so
+    /// the output compiles under every project and every target framework.
+    /// </summary>
+    /// <exception cref="ReorderConflictException">
+    /// Reorder edits from two target frameworks overlapped irreconcilably — the caller
+    /// disables the reorder for the whole run.
+    /// </exception>
+    public static IReadOnlyDictionary<string, string> Run(
+        WorkspaceModel workspaceModel)
+    {
+        ArgumentNullException.ThrowIfNull(
+            workspaceModel);
+
+        var wholeSetReorderPlan
+            = WholeSetReorderPlanBuilder.Build(
+                workspaceModel
+                    .Compilations);
+
+        if (wholeSetReorderPlan.IsEmpty)
+        {
+            return EmptyRewrites;
+        }
+
+        return ReorderEditExtractor.Extract(
+            workspaceModel,
+            wholeSetReorderPlan);
+    }
 
     private static FileText RewriteFile(
         FileText original,
         SyntaxTree tree,
         CSharpCompilation compilation,
-        IReadOnlyDictionary<ISymbol, int[]> plan)
+        WholeSetReorderPlan plan)
     {
-        if (HasParseError(tree))
+        if (SyntaxTreeErrors.HasError(tree))
         {
             return original;
         }
@@ -131,14 +163,16 @@ public static class WholeSetParameterReorder
                 .GetSemanticModel(
                     tree);
 
-        var rewriter = new CallSiteAndDeclarationRewriter(
-            semanticModel,
-            plan);
+        var callSiteAndDeclarationRewriter
+            = new CallSiteAndDeclarationRewriter(
+                semanticModel,
+                plan);
 
-        var syntaxNode = rewriter
-            .Visit(
-                tree
-                .GetRoot())!;
+        var syntaxNode
+            = callSiteAndDeclarationRewriter
+                .Visit(
+                    tree
+                        .GetRoot())!;
 
         var rewrittenText
             = syntaxNode

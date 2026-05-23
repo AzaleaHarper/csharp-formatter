@@ -10,7 +10,8 @@ public sealed class SwitchToExpressionRewriterTests
     [Fact]
     public void Carries_When_Guards_Onto_Arms()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 string F(int n)
@@ -24,8 +25,9 @@ public sealed class SwitchToExpressionRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "=>",
@@ -39,24 +41,27 @@ public sealed class SwitchToExpressionRewriterTests
     private static string Rewrite(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new SwitchToExpressionRewriter(
             semanticModel)
             .Visit(
                 syntaxTree
-                .GetRoot())!
+                    .GetRoot())!
             .ToFullString();
     }
 
     [Fact]
     public void Leaves_Assignment_Switch_With_Different_Lvalues_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int F(int n)
@@ -82,7 +87,8 @@ public sealed class SwitchToExpressionRewriterTests
     [Fact]
     public void Leaves_Non_Exhaustive_Switch_Without_Default_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 string F(int n)
@@ -106,7 +112,8 @@ public sealed class SwitchToExpressionRewriterTests
     [Fact]
     public void Leaves_Section_With_Multiple_Case_Labels_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 string F(int n)
@@ -131,7 +138,8 @@ public sealed class SwitchToExpressionRewriterTests
     [Fact]
     public void Leaves_Switch_With_Goto_Case_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 string F(int n)
@@ -155,7 +163,8 @@ public sealed class SwitchToExpressionRewriterTests
     [Fact]
     public void Leaves_Switch_With_Multi_Statement_Body_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(int n)
@@ -182,7 +191,8 @@ public sealed class SwitchToExpressionRewriterTests
     [Fact]
     public void Rewrites_Exhaustive_Enum_Switch_Without_Default()
     {
-        const string source = """
+        const string source
+            = """
             enum Color { Red, Green, Blue }
             class C
             {
@@ -208,7 +218,8 @@ public sealed class SwitchToExpressionRewriterTests
     [Fact]
     public void Rewrites_Return_Only_Switch_To_Expression()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 string F(int n)
@@ -223,8 +234,9 @@ public sealed class SwitchToExpressionRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "switch",
@@ -242,7 +254,8 @@ public sealed class SwitchToExpressionRewriterTests
     [Fact]
     public void Rewrites_Same_Lvalue_Assignment_Switch_To_Expression()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int F(int n)
@@ -259,8 +272,9 @@ public sealed class SwitchToExpressionRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "result = n switch",

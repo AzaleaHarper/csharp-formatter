@@ -40,7 +40,8 @@ internal static class CommentVisitor
     private static Doc BuildFromTriviaList(
         IEnumerable<SyntaxTrivia> triviaList)
     {
-        var items = new List<Doc>();
+        var items
+            = new List<Doc>();
 
         foreach (var trivia in triviaList)
         {
@@ -79,7 +80,8 @@ internal static class CommentVisitor
     private static IEnumerable<SyntaxTrivia> SkipSameLineTrailingComment(
         SyntaxTriviaList triviaList)
     {
-        var seenEndOfLine = false;
+        var seenEndOfLine
+            = false;
 
         foreach (var trivia in triviaList)
         {
@@ -92,7 +94,8 @@ internal static class CommentVisitor
 
             if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
             {
-                seenEndOfLine = true;
+                seenEndOfLine
+                    = true;
             }
         }
     }
@@ -109,18 +112,19 @@ internal static class CommentVisitor
     public static Doc BuildGapBefore(
         SyntaxToken token)
     {
-        var triviaList = new List<SyntaxTrivia>();
+        var triviaList
+            = new List<SyntaxTrivia>();
 
         triviaList
             .AddRange(
                 token
-                .GetPreviousToken()
-                .TrailingTrivia);
+                    .GetPreviousToken()
+                    .TrailingTrivia);
 
         triviaList
             .AddRange(
                 token
-                .LeadingTrivia);
+                    .LeadingTrivia);
 
         return BuildFromTriviaList(
             triviaList);
@@ -147,7 +151,8 @@ internal static class CommentVisitor
                         new DocText(
                             trivia
                                 .ToFullString()
-                                .Trim())]);
+                                .Trim())
+                    ]);
             }
         }
 
@@ -174,9 +179,10 @@ internal static class CommentVisitor
     public static Doc BuildLeadingAsPreceding(
         SyntaxToken token)
     {
-        var doc = BuildFromTriviaList(
-            token
-                .LeadingTrivia);
+        var doc
+            = BuildFromTriviaList(
+                token
+                    .LeadingTrivia);
 
         if (doc is DocEmpty)
         {
@@ -188,7 +194,8 @@ internal static class CommentVisitor
                 new DocLine(
                     LineMode.Hard),
                 TrimTrailingHardLine(
-                    doc)]);
+                    doc)
+            ]);
     }
 
     private static Doc TrimTrailingHardLine(
@@ -228,9 +235,10 @@ internal static class CommentVisitor
     public static Doc BuildPreceding(
         SyntaxToken precedingToken)
     {
-        var doc = BuildFromTriviaList(
-            precedingToken
-                .TrailingTrivia);
+        var doc
+            = BuildFromTriviaList(
+                precedingToken
+                    .TrailingTrivia);
 
         if (doc is DocEmpty)
         {
@@ -245,7 +253,8 @@ internal static class CommentVisitor
                 new DocLine(
                     LineMode.Hard),
                 TrimTrailingHardLine(
-                    doc)]);
+                    doc)
+            ]);
     }
 
     /// <summary>
@@ -275,7 +284,10 @@ internal static class CommentVisitor
                         new DocText(
                             trivia
                                 .ToFullString()
-                                .TrimEnd())]);
+                                .TrimEnd(
+                                    '\r',
+                                    '\n'))
+                    ]);
             }
         }
 
@@ -321,7 +333,10 @@ internal static class CommentVisitor
                         new DocText(
                             trivia
                                 .ToFullString()
-                                .TrimEnd())]);
+                                .TrimEnd(
+                                    '\r',
+                                    '\n'))
+                    ]);
             }
         }
 
@@ -354,7 +369,8 @@ internal static class CommentVisitor
         //                     then literal text with absolute column baked in
         //     ///  comments:  DocLine + DocText(trimmed) — reflow at current indent
         //   trailing:         DocLine(Hard) — transition back to caller's indent for next content
-        var isBlockComment = trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
+        var isBlockComment
+            = trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
 
         var commentText
             = trivia
@@ -386,8 +402,8 @@ internal static class CommentVisitor
                 items
                     .Add(
                         new DocText(
-                        line
-                            .TrimStart()));
+                            line
+                                .TrimStart()));
 
                 continue;
             }
@@ -397,13 +413,14 @@ internal static class CommentVisitor
                 items
                     .Add(
                         new DocOutdent(
-                        1024,
-                        new DocConcat(
-                            [
-                                new DocLine(
-                                    LineMode.Hard),
-                                new DocText(
-                                    line),])));
+                            1024,
+                            new DocConcat(
+                                [
+                                    new DocLine(
+                                        LineMode.Hard),
+                                    new DocText(
+                                        line),
+                                ])));
 
                 continue;
             }
@@ -411,19 +428,19 @@ internal static class CommentVisitor
             items
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             items
                 .Add(
                     new DocText(
-                    line
-                        .TrimStart()));
+                        line
+                            .TrimStart()));
         }
 
         items
             .Add(
                 new DocLine(
-                LineMode.Hard));
+                    LineMode.Hard));
     }
 
     private static void AppendDirective(
@@ -444,19 +461,19 @@ internal static class CommentVisitor
         items
             .Add(
                 new DocOutdent(
-                1024,
-                new DocLine(
-                    LineMode.Hard)));
+                    1024,
+                    new DocLine(
+                        LineMode.Hard)));
 
         items
             .Add(
                 new DocText(
-                directiveText));
+                    directiveText));
 
         items
             .Add(
                 new DocLine(
-                LineMode.Hard));
+                    LineMode.Hard));
     }
 
     private static void AppendDisabledText(
@@ -496,20 +513,20 @@ internal static class CommentVisitor
             items
                 .Add(
                     new DocOutdent(
-                    1024,
-                    new DocLine(
-                        LineMode.Hard)));
+                        1024,
+                        new DocLine(
+                            LineMode.Hard)));
 
             items
                 .Add(
                     new DocText(
-                    line));
+                        line));
         }
 
         items
             .Add(
                 new DocLine(
-                LineMode.Hard));
+                    LineMode.Hard));
     }
 
     private static bool IsDirective(

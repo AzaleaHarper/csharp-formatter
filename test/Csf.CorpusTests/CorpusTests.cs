@@ -29,9 +29,11 @@ public class CorpusTests
     // formats 4289/4289 (100%) on ~/projects/id. The 95% bar is kept as a
     // coarse regression floor; the exact exit gate is the zero-error assertion
     // below (every Errored file is a regression — see FormatsCorpusAtAcceptanceRate).
-    private const double MinimumPassRate = 0.95;
+    private const double MinimumPassRate
+        = 0.95;
 
-    private const int PerformanceBudgetSeconds = 30;
+    private const int PerformanceBudgetSeconds
+        = 30;
 
     private readonly ITestOutputHelper _output;
 
@@ -51,7 +53,8 @@ public class CorpusTests
             return;
         }
 
-        var corpusRoot = ResolveCorpusRoot();
+        var corpusRoot
+            = ResolveCorpusRoot();
 
         if (!Directory.Exists(
             corpusRoot))
@@ -63,8 +66,9 @@ public class CorpusTests
             return;
         }
 
-        var files = DiscoverFiles(
-            corpusRoot);
+        var files
+            = DiscoverFiles(
+                corpusRoot);
 
         _output
             .WriteLine(
@@ -73,49 +77,53 @@ public class CorpusTests
         _output
             .WriteLine(
                 $"file count: {files
-                .Count}");
+                    .Count}");
 
-        var stopwatch = Stopwatch.StartNew();
+        var stopwatch
+            = Stopwatch.StartNew();
 
-        var result = await FormatAllAsync(
-            files);
+        var result
+            = await FormatAllAsync(
+                files);
 
         stopwatch
             .Stop();
 
-        var passRate = (double)result.Passed / files.Count;
+        var passRate
+            = (double)result.Passed / files.Count;
 
         _output
             .WriteLine(
                 $"passed: {result
-                .Passed}/{files
-                .Count} ({passRate:P1})");
+                    .Passed}/{files
+                    .Count} ({passRate:P1})");
 
         _output
             .WriteLine(
                 $"failed: {result
-                .Failed
-                .Count}");
+                    .Failed
+                    .Count}");
 
         _output
             .WriteLine(
                 $"elapsed: {stopwatch
-                .Elapsed
-                .TotalSeconds:F1} s");
+                    .Elapsed
+                    .TotalSeconds:F1} s");
 
         for (
             var failureIndex = 0;
             failureIndex < Math.Min(20, result.Failed.Count);
             failureIndex++)
         {
-            var failure = result
-                .Failed[failureIndex];
+            var failure
+                = result
+                    .Failed[failureIndex];
 
             _output
                 .WriteLine(
                     $"  - {failure
-                    .Path}: {failure
-                    .Reason}");
+                        .Path}: {failure
+                        .Reason}");
         }
 
         Assert.True(
@@ -141,8 +149,9 @@ public class CorpusTests
 
     private static string ResolveCorpusRoot()
     {
-        var overrideRoot = Environment.GetEnvironmentVariable(
-            "CSF_CORPUS_ROOT");
+        var overrideRoot
+            = Environment.GetEnvironmentVariable(
+                "CSF_CORPUS_ROOT");
 
         if (!string.IsNullOrEmpty(
             overrideRoot))
@@ -157,12 +166,13 @@ public class CorpusTests
 
         // The corpus sits beside this repo under ~/nas/projects; fall back to the
         // plain ~/projects layout for hosts without the nas mount.
-        var nasRoot = Path.Combine(
-            home,
-            "nas",
-            "projects",
-            "id",
-            "src");
+        var nasRoot
+            = Path.Combine(
+                home,
+                "nas",
+                "projects",
+                "id",
+                "src");
 
         return Directory.Exists(
             nasRoot)
@@ -183,14 +193,17 @@ public class CorpusTests
     private static async Task<CorpusResult> FormatAllAsync(
         IReadOnlyList<string> files)
     {
-        var formatRunner = new FormatRunner();
+        var formatRunner
+            = new FormatRunner();
 
-        var passed = 0;
+        var passed
+            = 0;
 
         // Written from multiple threads — the formatter is thread-safe (the shared
         // base compilation in SemanticModelProvider is immutable), so the corpus
         // run mirrors the CLI's parallel formatting loop in Csf.Cli/Program.cs.
-        var failed = new ConcurrentBag<CorpusFailure>();
+        var failed
+            = new ConcurrentBag<CorpusFailure>();
 
         await Parallel.ForEachAsync(
             files,
@@ -200,9 +213,10 @@ public class CorpusTests
             },
             async (path, ct) =>
                 {
-                    var tempPath = Path.Combine(
-                        Path.GetTempPath(),
-                        $"csf-corpus-{Guid.NewGuid():N}.cs");
+                    var tempPath
+                        = Path.Combine(
+                            Path.GetTempPath(),
+                            $"csf-corpus-{Guid.NewGuid():N}.cs");
 
                     try
                     {
@@ -211,19 +225,20 @@ public class CorpusTests
                             tempPath,
                             overwrite: true);
 
-                        var result = await formatRunner
-                            .FormatAsync(
-                                cancellationToken: ct,
-                                checkOnly: false,
-                                path: tempPath);
+                        var result
+                            = await formatRunner
+                                .FormatAsync(
+                                    cancellationToken: ct,
+                                    checkOnly: false,
+                                    path: tempPath);
 
                         if (result.Status == FormatStatus.Errored)
                         {
                             failed
                                 .Add(
                                     new CorpusFailure(
-                                    path,
-                                    result.ErrorMessage ?? """unknown"""));
+                                        path,
+                                        result.ErrorMessage ?? """unknown"""));
 
                             return;
                         }
@@ -236,11 +251,11 @@ public class CorpusTests
                         failed
                             .Add(
                                 new CorpusFailure(
-                                path,
-                                $"exception: {ex
-                                    .GetType()
-                                    .Name}: {ex
-                                    .Message}"));
+                                    path,
+                                    $"exception: {ex
+                                        .GetType()
+                                        .Name}: {ex
+                                        .Message}"));
                     }
                     finally
                     {
@@ -255,7 +270,8 @@ public class CorpusTests
         return new CorpusResult(
             passed,
             [
-                ..failed]);
+                ..failed
+            ]);
     }
 
     /// <summary>
@@ -277,7 +293,8 @@ public class CorpusTests
             return;
         }
 
-        var corpusRoot = ResolveCorpusRoot();
+        var corpusRoot
+            = ResolveCorpusRoot();
 
         if (!Directory.Exists(
             corpusRoot))
@@ -289,10 +306,11 @@ public class CorpusTests
             return;
         }
 
-        var repoRoot = RunGit(
-            corpusRoot,
-            "rev-parse",
-            "--show-toplevel")?.Trim();
+        var repoRoot
+            = RunGit(
+                corpusRoot,
+                "rev-parse",
+                "--show-toplevel")?.Trim();
 
         if (repoRoot is null)
         {
@@ -304,13 +322,15 @@ public class CorpusTests
         }
 
         // The corpus subtree relative to the repo root (e.g. "src").
-        var corpusSubpath = Path.GetRelativePath(
-            repoRoot,
-            corpusRoot);
+        var corpusSubpath
+            = Path.GetRelativePath(
+                repoRoot,
+                corpusRoot);
 
-        var worktree = Path.Combine(
-            Path.GetTempPath(),
-            "csf-idempotency-" + Guid.NewGuid().ToString("N"));
+        var worktree
+            = Path.Combine(
+                Path.GetTempPath(),
+                "csf-idempotency-" + Guid.NewGuid().ToString("N"));
 
         try
         {
@@ -331,9 +351,10 @@ public class CorpusTests
                 return;
             }
 
-            var worktreeCorpus = Path.Combine(
-                worktree,
-                corpusSubpath);
+            var worktreeCorpus
+                = Path.Combine(
+                    worktree,
+                    corpusSubpath);
 
             // Pass 1: format, then commit the result as the idempotency
             // baseline. --no-cache is REQUIRED — with the cache on, pass 2 would
@@ -342,7 +363,8 @@ public class CorpusTests
             await Program.Main(
                 [
                     "--no-cache",
-                    worktreeCorpus]);
+                    worktreeCorpus
+                ]);
 
             RunGit(
                 worktree,
@@ -360,9 +382,11 @@ public class CorpusTests
             await Program.Main(
                 [
                     "--no-cache",
-                    worktreeCorpus]);
+                    worktreeCorpus
+                ]);
 
-            var residualDiff = RunGit(worktree, "status", "--porcelain") ?? "";
+            var residualDiff
+                = RunGit(worktree, "status", "--porcelain") ?? "";
 
             Assert.True(
                 residualDiff.Length == 0,
@@ -388,14 +412,15 @@ public class CorpusTests
         string workingDirectory,
         params string[] arguments)
     {
-        var processStartInfo = new ProcessStartInfo(
-            "git")
-        {
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            WorkingDirectory = workingDirectory,
-        };
+        var processStartInfo
+            = new ProcessStartInfo(
+                "git")
+            {
+                RedirectStandardError = true,
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                WorkingDirectory = workingDirectory,
+            };
 
         foreach (var argument in arguments)
         {
@@ -405,8 +430,9 @@ public class CorpusTests
                     argument);
         }
 
-        using var process = Process.Start(
-            processStartInfo);
+        using var process
+            = Process.Start(
+                processStartInfo);
 
         if (process is null)
         {

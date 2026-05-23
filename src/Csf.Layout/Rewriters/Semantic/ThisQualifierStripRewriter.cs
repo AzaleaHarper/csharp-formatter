@@ -42,7 +42,8 @@ public sealed class ThisQualifierStripRewriter
         ArgumentNullException.ThrowIfNull(
             model);
 
-        _model = model;
+        _model
+            = model;
     }
 
     /// <summary>
@@ -76,7 +77,7 @@ public sealed class ThisQualifierStripRewriter
             = _model
                 .LookupSymbols(
                     memberAccessExpression
-                    .SpanStart,
+                        .SpanStart,
                     name: memberName);
 
         if (bareNameSymbols.Length != 1)
@@ -114,17 +115,18 @@ public sealed class ThisQualifierStripRewriter
             .Name
             .WithLeadingTrivia(
                 memberAccessExpression
-                .GetLeadingTrivia())
+                    .GetLeadingTrivia())
             .WithTrailingTrivia(
                 memberAccessExpression
-                .GetTrailingTrivia());
+                    .GetTrailingTrivia());
 
     public override SyntaxNode? VisitMemberAccessExpression(
         MemberAccessExpressionSyntax node)
     {
-        var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)base
-            .VisitMemberAccessExpression(
-                node)!;
+        var memberAccessExpressionSyntax
+            = (MemberAccessExpressionSyntax)base
+                .VisitMemberAccessExpression(
+                    node)!;
 
         if (!IsRedundantThisQualifier(
             node))

@@ -8,17 +8,21 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class AlphabetizeCallSiteRewriterTests
 {
     [Fact]
-    public void Keeps_A_Positional_Argument_Pinned_When_Sorting_Named_Around_It()
+    public void Does_Not_Sort_When_A_Positional_Follows_A_Named_Argument()
     {
-        // The positional `y` sits at slot 1; named arguments fill slots 0 and 2 and
-        // are sorted into those slots without displacing `y` (which binds by index).
-        var source = $"class C {{ void F(object x, object y, object z) {{ M(c: z, y, a: x); }} void M(int p, int q, int r) {{ }} }}";
+        // `M(beta: 1, alpha: 2, gamma, delta: 4)` — the positional `gamma` is legal
+        // only because every named argument before it sits in its natural position.
+        // Sorting the named args would strand `gamma` after an out-of-position named
+        // argument (CS8323, NSubstitute CastleDynamicProxyFactory). Leave it untouched.
+        var source
+            = "class C { void F() { M(beta: 1, alpha: 2, gamma, delta: 4); } }";
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
-            "M(a: x, y, c: z)",
+            "M(beta: 1, alpha: 2, gamma, delta: 4)",
             output);
     }
 
@@ -27,18 +31,38 @@ public sealed class AlphabetizeCallSiteRewriterTests
         => new AlphabetizeCallSiteRewriter()
             .Visit(
                 CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot())!
+                    .ParseText(
+                        source)
+                    .GetRoot())!
             .ToFullString();
+
+    [Fact]
+    public void Keeps_A_Leading_Positional_Pinned_When_Sorting_The_Named_Tail()
+    {
+        // The positional `y` leads at slot 0 (binds by index); the named tail sorts
+        // alphabetically after it. A positional may precede named arguments, so sorting
+        // the named tail is safe — only a positional FOLLOWING a named one is not.
+        var source
+            = $"class C {{ void F(object x, object y, object z) {{ M(y, c: z, a: x); }} void M(int p, int q, int r) {{ }} }}";
+
+        var output
+            = Rewrite(
+                source);
+
+        Assert.Contains(
+            "M(y, a: x, c: z)",
+            output);
+    }
 
     [Fact]
     public void Sorts_All_Named_Args()
     {
-        var source = """class C { void F() { G(z: 1, a: 2, m: 3); } void G(int a, int m, int z) { } }""";
+        var source
+            = """class C { void F() { G(z: 1, a: 2, m: 3); } void G(int a, int m, int z) { } }""";
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Matches(
             @"G\(a:\s*2,\s*m:\s*3,\s*z:\s*1\)",
@@ -48,10 +72,12 @@ public sealed class AlphabetizeCallSiteRewriterTests
     [Fact]
     public void Sorts_Attribute_Named_Args()
     {
-        var source = "[A(Z = 1, A = 2)] class C { }";
+        var source
+            = "[A(Z = 1, A = 2)] class C { }";
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.True(
             output.IndexOf("A = 2", StringComparison.Ordinal) < output.IndexOf("""Z = 1""", StringComparison.Ordinal));
@@ -60,10 +86,12 @@ public sealed class AlphabetizeCallSiteRewriterTests
     [Fact]
     public void Sorts_Object_Initializer_Members()
     {
-        var source = """class C { void F() { var o = new O { Z = 1, A = 2 }; } }""";
+        var source
+            = """class C { void F() { var o = new O { Z = 1, A = 2 }; } }""";
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.True(
             output.IndexOf("A = 2", StringComparison.Ordinal) < output.IndexOf("""Z = 1""", StringComparison.Ordinal));
@@ -76,10 +104,12 @@ public sealed class AlphabetizeCallSiteRewriterTests
         // arguments are alphabetised among the remaining slots. Pinning each
         // positional argument's slot index keeps binding by position intact, so
         // the rewrite is sound without a semantic model.
-        var source = """class C { void F() { G(1, z: 2, a: 3); } void G(int x, int a, int z) { } }""";
+        var source
+            = """class C { void F() { G(1, z: 2, a: 3); } void G(int x, int a, int z) { } }""";
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "G(1, a: 3, z: 2)",
