@@ -1023,6 +1023,33 @@ public sealed class WholeSetParameterReorderTests
             output);
     }
 
+    [Fact]
+    public void Rewrites_Interface_Call_With_Out_Argument_And_This_Receiver()
+    {
+        // CsvHelper TypeConverterCache: a call through an interface variable
+        // `factory.Create(type, this, out typeConverter)` whose declaration is reordered
+        // must have its arguments rewritten too, or the positional `type`/`this` bind to
+        // the swapped parameters (CS1503).
+        const string source
+            = """
+            using System;
+            public interface IFactory { bool Create(Type type, Cache cache, out Conv typeConverter); }
+            public class Conv { }
+            public class Cache
+            {
+                public bool M(IFactory factory, Type type, out Conv typeConverter)
+                    => factory.Create(type, this, out typeConverter);
+            }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        AssertCompiles(
+            output);
+    }
+
     // --- workspace overload ------------------------------------------------------------
     [Fact]
     public void Run_Over_A_Workspace_Reorders_A_Declaration_And_Its_Cross_File_Caller()
