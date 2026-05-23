@@ -41,14 +41,16 @@ public sealed class ProjectFileTests
         string propertyGroupBody,
         bool expected)
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "App.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
 
             File.WriteAllText(
                 projectPath,
@@ -103,14 +105,16 @@ public sealed class ProjectFileTests
         string propertyGroupBody,
         bool expected)
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "App.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
 
             File.WriteAllText(
                 projectPath,
@@ -138,7 +142,8 @@ public sealed class ProjectFileTests
     [Fact]
     public void CompileFiles_Honours_Compile_Remove()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
@@ -156,10 +161,11 @@ public sealed class ProjectFileTests
                     "Dropped.cs"),
                 "class Dropped { }");
 
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "App.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
 
             File.WriteAllText(
                 projectPath,
@@ -199,9 +205,87 @@ public sealed class ProjectFileTests
     }
 
     [Fact]
+    public void CompileFiles_Honours_Compile_Remove_Glob()
+    {
+        // A globbed `<Compile Remove="Fixtures\**\*.cs" />` (the shape the GoldenTests
+        // project uses for its Cases fixtures) must exclude every matching file, not be
+        // treated as one literal path that matches nothing. Otherwise the test fixtures
+        // land in the compilation and the reorder pre-pass tries to rewrite them.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Kept.cs"),
+                "class Kept { }");
+
+            var fixtureDir
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "Fixtures",
+                        "Case1"));
+
+            var fixtureFile
+                = Path.Combine(
+                    fixtureDir
+                        .FullName,
+                    "input.cs");
+
+            File.WriteAllText(
+                fixtureFile,
+                "class A { }");
+
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                  <ItemGroup><Compile Remove="Fixtures\**\*.cs" /></ItemGroup>
+                </Project>
+                """);
+
+            var compileFiles
+                = ProjectFile
+                    .Parse(
+                        projectPath)
+                    .CompileFiles;
+
+            Assert.Contains(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Kept.cs"),
+                compileFiles);
+
+            Assert.DoesNotContain(
+                fixtureFile,
+                compileFiles);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
     public void CompileFiles_Is_Empty_When_Default_Compile_Items_Are_Disabled()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
@@ -212,10 +296,11 @@ public sealed class ProjectFileTests
                     "Ignored.cs"),
                 "class Ignored { }");
 
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "App.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
 
             File.WriteAllText(
                 projectPath,
@@ -245,14 +330,16 @@ public sealed class ProjectFileTests
     [Fact]
     public void DefineConstantsFor_Excludes_Constants_From_A_Non_Matching_Tfm_Condition()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "App.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
 
             File.WriteAllText(
                 projectPath,
@@ -268,25 +355,28 @@ public sealed class ProjectFileTests
                 </Project>
                 """);
 
-            var projectFile = ProjectFile.Parse(
-                projectPath);
+            var projectFile
+                = ProjectFile.Parse(
+                    projectPath);
 
             Assert.Equal(
                 [
                     "ALWAYS",
-                    "LEGACY"],
+                    "LEGACY"
+                ],
                 projectFile
                     .DefineConstantsFor(
                         new TargetFramework(
-                        "net8.0")));
+                            "net8.0")));
 
             Assert.Equal(
                 [
-                    "ALWAYS"],
+                    "ALWAYS"
+                ],
                 projectFile
                     .DefineConstantsFor(
                         new TargetFramework(
-                        "net9.0")));
+                            "net9.0")));
         }
         finally
         {
@@ -299,14 +389,16 @@ public sealed class ProjectFileTests
     [Fact]
     public void Parse_Reads_Multiple_TargetFrameworks_And_ProjectReferences()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "Lib.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Lib.csproj");
 
             File.WriteAllText(
                 projectPath,
@@ -321,29 +413,33 @@ public sealed class ProjectFileTests
                 </Project>
                 """);
 
-            var projectFile = ProjectFile.Parse(
-                projectPath);
+            var projectFile
+                = ProjectFile.Parse(
+                    projectPath);
 
             Assert.Equal(
                 [
                     new TargetFramework(
                         "net8.0"),
                     new TargetFramework(
-                        "net9.0")],
+                        "net9.0")
+                ],
                 projectFile
                     .TargetFrameworks);
 
-            var expectedReference = Path.GetFullPath(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "..",
-                    "Other",
-                    "Other.csproj"));
+            var expectedReference
+                = Path.GetFullPath(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "..",
+                        "Other",
+                        "Other.csproj"));
 
             Assert.Equal(
                 [
-                    expectedReference],
+                    expectedReference
+                ],
                 projectFile
                     .ProjectReferencePaths);
         }
@@ -358,14 +454,16 @@ public sealed class ProjectFileTests
     [Fact]
     public void Parse_Reads_Single_TargetFramework_And_DefaultCompileItems()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "App.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
 
             File.WriteAllText(
                 projectPath,
@@ -399,20 +497,23 @@ public sealed class ProjectFileTests
                     "Generated.cs"),
                 "class Generated { }");
 
-            var projectFile = ProjectFile.Parse(
-                projectPath);
+            var projectFile
+                = ProjectFile.Parse(
+                    projectPath);
 
             Assert.Equal(
                 [
                     new TargetFramework(
-                        "net9.0")],
+                        "net9.0")
+                ],
                 projectFile
                     .TargetFrameworks);
 
             Assert.Equal(
                 [
                     "DEBUG",
-                    "CUSTOM"],
+                    "CUSTOM"
+                ],
                 projectFile
                     .DefineConstants);
 
@@ -427,10 +528,7 @@ public sealed class ProjectFileTests
             Assert.DoesNotContain(
                 projectFile
                     .CompileFiles,
-                file =>
-                    file
-                        .Contains(
-                            $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
+                file => file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
         }
         finally
         {
