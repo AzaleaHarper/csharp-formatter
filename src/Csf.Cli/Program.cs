@@ -95,6 +95,29 @@ internal static class Program
             return 0;
         }
 
+        // Namespace the format cache by the identity of every assembly that
+        // shapes formatted output, so a change to any of them invalidates it.
+        // (FormatCache's own MVID does not move when only Csf.Layout/Workspace
+        // change under a deterministic build.)
+        Csf
+            .Io
+            .FormatCache
+            .UseBuildIdentity(
+                Csf
+                    .Io
+                    .FormatCache
+                    .BuildIdentityOf(
+                        typeof(Csf.Domain.Doc)
+                            .Assembly,
+                        typeof(Csf.Layout.CSharpDocBuilder)
+                            .Assembly,
+                        typeof(Csf.Render.DocRenderer)
+                            .Assembly,
+                        typeof(Csf.Workspace.Loading.WorkspaceModel)
+                            .Assembly,
+                        typeof(FormatRunner)
+                            .Assembly));
+
         var formatRunner
             = new FormatRunner(
                 commandLineOptions

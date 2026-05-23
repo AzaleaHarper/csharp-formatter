@@ -1,4 +1,6 @@
 ﻿using System.Collections.Concurrent;
+using System.Linq;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -13,19 +15,72 @@ namespace Csf.Io;
 /// </summary>
 public sealed class FormatCache
 {
-    // The csf build identity — the assembly's module version id. Under
-    // deterministic builds it is content-derived; either way it changes when
-    // the build changes, so a formatter change invalidates the cache.
-    private static readonly Guid BuildId
+    // The csf build identity that namespaces the cache key and the on-disk entry
+    // directory. It MUST change whenever ANY assembly that affects formatted
+    // output changes, or stale output is served. Csf.Io cannot see the higher
+    // formatting assemblies (Csf.Layout / Csf.Render / Csf.Workspace), and a
+    // deterministic build leaves Csf.Io's own MVID unchanged when only those
+    // change — so the composition root sets the real identity once at startup via
+    // UseBuildIdentity(BuildIdentityOf(...)). The default below (this assembly's
+    // MVID) is the fallback for unit tests and simple callers.
+    private static Guid _buildId
         = typeof(FormatCache)
             .Assembly
             .ManifestModule
             .ModuleVersionId;
 
-    private static readonly string BuildIdText
-        = BuildId
+    private static string _buildIdText
+        = _buildId
             .ToString(
                 "N");
+
+    /// <summary>
+    /// Records the running csf build's identity, computed by the composition root
+    /// from <see cref="BuildIdentityOf"/> over every formatting assembly. Must be
+    /// called once at startup, before any cache operation — not safe to change
+    /// concurrently with formatting.
+    /// </summary>
+    public static void UseBuildIdentity(
+        Guid identity)
+    {
+        _buildId
+            = identity;
+
+        _buildIdText
+            = identity
+                .ToString(
+                    "N");
+    }
+
+    /// <summary>
+    /// A single identity derived from the module-version ids of <paramref
+    /// name="formattingAssemblies"/>. Order-independent; stable for a given built
+    /// set and different when any assembly is rebuilt with changed content
+    /// (deterministic builds make the MVID content-derived).
+    /// </summary>
+    public static Guid BuildIdentityOf(
+        params Assembly[] formattingAssemblies)
+    {
+        using var incrementalHash
+            = IncrementalHash.CreateHash(
+                HashAlgorithmName.SHA1);
+
+        foreach (var moduleVersionId in formattingAssemblies.Select(assembly => assembly.ManifestModule.ModuleVersionId).OrderBy(guid => guid))
+        {
+            incrementalHash
+                .AppendData(
+                    moduleVersionId
+                        .ToByteArray());
+        }
+
+        // The leading 16 bytes of the SHA-1 digest form the identity Guid.
+        return new Guid(
+            incrementalHash
+                .GetHashAndReset()
+                .AsSpan(
+                    0,
+                    16));
+    }
 
     private readonly ConcurrentDictionary<string, bool> _preparedRepoRoots
         = new();
@@ -42,7 +97,7 @@ public sealed class FormatCache
     public static string ComputeKey(
         string inputText,
         bool useWorkspace)
-        => Sha1Hex(BuildId.ToByteArray(), [useWorkspace ? (byte)1 : (byte)0], Encoding.UTF8.GetBytes(inputText));
+        => Sha1Hex(_buildId.ToByteArray(), [useWorkspace ? (byte)1 : (byte)0], Encoding.UTF8.GetBytes(inputText));
 
     /// <summary>The 40-char lowercase-hex SHA-1 of the concatenated segments.</summary>
     private static string Sha1Hex(
@@ -242,7 +297,7 @@ public sealed class FormatCache
         return Path.Combine(
             repoRoot,
             ".csf-cache",
-            BuildIdText,
+            _buildIdText,
             Sha1Hex(
                 Encoding
                     .UTF8
@@ -261,7 +316,7 @@ public sealed class FormatCache
         Directory.CreateDirectory(
             Path.Combine(
                 cacheDirectory,
-                BuildIdText));
+                _buildIdText));
 
         var gitignore
             = Path.Combine(
@@ -282,7 +337,7 @@ public sealed class FormatCache
             if (!string.Equals(
                 Path.GetFileName(
                     versionDirectory),
-                BuildIdText,
+                _buildIdText,
                 StringComparison.Ordinal))
             {
                 Directory.Delete(
