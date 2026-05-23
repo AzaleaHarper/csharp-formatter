@@ -11,6 +11,34 @@ public class DocRendererTests
             maxLineLength: 80);
 
     [Fact]
+    public void ColumnZeroLine_Drops_To_Column_Zero_Ignoring_Indent()
+    {
+        // A directive renders flush at column 0 even when nested under an indent —
+        // contrast Indent_Adds_Spaces_After_Hard_Line, where a normal hard line picks
+        // up the surrounding indent.
+        var docConcat
+            = new DocConcat(
+                [
+                    new DocText(
+                        "a"),
+                    new DocIndent(
+                        2,
+                        new DocConcat(
+                            [
+                                DocColumnZeroLine.Instance,
+                                new DocText(
+                                    "#pragma warning disable"),
+                            ])),
+                ]);
+
+        Assert.Equal(
+            "a\n#pragma warning disable",
+            _renderer
+                .Render(
+                    docConcat));
+    }
+
+    [Fact]
     public void Concat_Renders_In_Order()
     {
         var docConcat

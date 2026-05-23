@@ -53,7 +53,14 @@ public sealed class DocRenderer
             }
             case DocBlankLine:
             {
-                EmitBlankLine(
+                EmitNewlineAtColumnZero(
+                    renderState);
+
+                return;
+            }
+            case DocColumnZeroLine:
+            {
+                EmitNewlineAtColumnZero(
                     renderState);
 
                 return;
@@ -168,13 +175,13 @@ public sealed class DocRenderer
         }
     }
 
-    private static void EmitBlankLine(
+    private static void EmitNewlineAtColumnZero(
         RenderState renderState)
     {
-        // A blank line emits one newline at clamped-zero indent. Combined with the
-        // surrounding context's own hard line break, this produces one visually blank
-        // line in the output. The cursor lands at column 0; the next DocLine in
-        // sequence re-applies the appropriate indent.
+        // Emit one newline and drop the cursor to column 0 WITHOUT writing indent —
+        // shared by DocBlankLine and DocColumnZeroLine. After a blank line the next
+        // DocLine re-applies the indent; after a column-zero line the directive or
+        // disabled text that follows is written flush at column 0 (spec § 4.14).
         renderState
             .Output
             .Append(
@@ -294,6 +301,11 @@ public sealed class DocRenderer
             case DocBlankLine:
             {
                 // A blank line forces a break — never fits flat.
+                return false;
+            }
+            case DocColumnZeroLine:
+            {
+                // A column-zero line forces a break — never fits flat.
                 return false;
             }
             case DocText docText:
