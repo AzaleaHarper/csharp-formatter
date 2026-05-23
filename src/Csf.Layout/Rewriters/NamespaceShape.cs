@@ -4,11 +4,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Shared predicates describing the namespace shape that <see
-/// cref="FileScopedNamespaceRewriter"/> converts to file-scoped form. Both that
-/// rewriter and <see cref="NamespaceUsingsPreserveRewriter"/> must agree on this
-/// shape: hoisting body-level usings is only safe for the exact same files that
-/// become file-scoped, otherwise a using's resolution scope can silently change.
+/// Shared predicate describing the namespace shape that <see
+/// cref="FileScopedNamespaceRewriter"/> converts to file-scoped form: a sole
+/// top-level block namespace that does not itself nest another namespace. Usings
+/// are never relocated across the conversion — they stay scoped to the namespace
+/// (the renderer emits them after <c>namespace X;</c>), so a body using's
+/// resolution is preserved.
 /// </summary>
 internal static class NamespaceShape
 {
