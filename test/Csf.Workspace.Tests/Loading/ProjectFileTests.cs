@@ -73,7 +73,9 @@ public sealed class ProjectFileTests
                 ProjectFile
                     .Parse(
                         projectPath)
-                    .AllowsFileScopedNamespaces);
+                    .EffectiveCSharpVersion
+                    .Allows(
+                        LanguageFeature.FileScopedNamespaces));
         }
         finally
         {
@@ -137,7 +139,9 @@ public sealed class ProjectFileTests
                 ProjectFile
                     .Parse(
                         projectPath)
-                    .AllowsNewlinesInInterpolations);
+                    .EffectiveCSharpVersion
+                    .Allows(
+                        LanguageFeature.NewlinesInInterpolations));
         }
         finally
         {
