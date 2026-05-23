@@ -37,13 +37,14 @@ public static class SemanticModelProvider
     private static WorkspaceModel? _activeWorkspace;
 
     /// <summary>
-    /// Whether the active workspace permits upgrading <paramref name="filePath"/>'s
-    /// block namespaces to file-scoped form (effective C# language version ≥ 10
-    /// across every project that compiles it). Returns <c>true</c> when no
-    /// workspace is active (single-file mode) or the file is not in the loaded
-    /// set — the caller then keeps csf's default behaviour.
+    /// Whether the active workspace permits <paramref name="feature"/> in
+    /// <paramref name="filePath"/> — its effective C# version is high enough across
+    /// every project that compiles it. Returns <c>true</c> when no workspace is active
+    /// (single-file mode) or the file is not in the loaded set, so the caller keeps
+    /// csf's default behaviour.
     /// </summary>
-    public static bool AllowsFileScopedNamespaces(
+    public static bool Allows(
+        LanguageFeature feature,
         string filePath)
     {
         var workspaceModel
@@ -53,64 +54,7 @@ public static class SemanticModelProvider
                 .Read(
                     ref _activeWorkspace);
 
-        return workspaceModel is null || workspaceModel.AllowsFileScopedNamespaces(filePath);
-    }
-
-    /// <summary>
-    /// Whether the active workspace permits emitting newlines inside non-verbatim
-    /// interpolation holes in <paramref name="filePath"/> (effective C# language
-    /// version ≥ 11 across every project that compiles it). Returns <c>true</c> when
-    /// no workspace is active or the file is not loaded.
-    /// </summary>
-    public static bool AllowsNewlinesInInterpolations(
-        string filePath)
-    {
-        var workspaceModel
-            = System
-                .Threading
-                .Volatile
-                .Read(
-                    ref _activeWorkspace);
-
-        return workspaceModel is null || workspaceModel.AllowsNewlinesInInterpolations(filePath);
-    }
-
-    /// <summary>
-    /// Whether the active workspace permits the negated constant pattern <c>is not null</c>
-    /// in <paramref name="filePath"/> (effective C# language version ≥ 9 across every
-    /// project that declares it). Returns <c>true</c> when no workspace is active or the
-    /// file is not loaded.
-    /// </summary>
-    public static bool AllowsNotPattern(
-        string filePath)
-    {
-        var workspaceModel
-            = System
-                .Threading
-                .Volatile
-                .Read(
-                    ref _activeWorkspace);
-
-        return workspaceModel is null || workspaceModel.AllowsNotPattern(filePath);
-    }
-
-    /// <summary>
-    /// Whether the active workspace permits converting strings in
-    /// <paramref name="filePath"/> to raw string literals (effective C#
-    /// language version ≥ 11 across every project that compiles it). Returns
-    /// <c>true</c> when no workspace is active or the file is not loaded.
-    /// </summary>
-    public static bool AllowsRawStringLiterals(
-        string filePath)
-    {
-        var workspaceModel
-            = System
-                .Threading
-                .Volatile
-                .Read(
-                    ref _activeWorkspace);
-
-        return workspaceModel is null || workspaceModel.AllowsRawStringLiterals(filePath);
+        return workspaceModel is null || workspaceModel.Allows(feature, filePath);
     }
 
     /// <summary>
