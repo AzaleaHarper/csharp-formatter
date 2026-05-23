@@ -27,7 +27,8 @@ public sealed record FormatResult(
     string? ErrorMessage = null,
     IReadOnlyList<string>? Warnings = null)
 {
-    public IReadOnlyList<string> Warnings { get; init; } = Warnings ?? [];
+    public IReadOnlyList<string> Warnings { get; init; }
+        = Warnings ?? [];
 }
 
 /// <summary>
@@ -38,7 +39,8 @@ public sealed class FormatRunner
 {
     private readonly FormatCache? _cache;
 
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     /// <summary>
     /// <paramref name="cache"/> is the incremental format cache, or null to disable
@@ -65,15 +67,17 @@ public sealed class FormatRunner
     {
         try
         {
-            var sourceFile = await SourceFileReader.ReadAsync(
-                path,
-                cancellationToken);
+            var sourceFile
+                = await SourceFileReader.ReadAsync(
+                    path,
+                    cancellationToken);
 
             string originalText
                 = sourceFile
                     .Text;
 
-            var inputText = presuppliedSource ?? originalText;
+            var inputText
+                = presuppliedSource ?? originalText;
 
             // Incremental cache. A marker-bearing file's output depends on git
             // blame (TODO author tagging), which the key does not capture, so
@@ -101,10 +105,11 @@ public sealed class FormatRunner
             // tree to the workspace's per-file compilation (full project graph) instead
             // of falling back to the BCL-only model. Without a FilePath, the workspace
             // lookup keys nothing and rewriters see no project references.
-            var syntaxTree = CSharpSyntaxTree.ParseText(
-                inputText,
-                cancellationToken: cancellationToken,
-                path: path);
+            var syntaxTree
+                = CSharpSyntaxTree.ParseText(
+                    inputText,
+                    cancellationToken: cancellationToken,
+                    path: path);
 
             var parseErrors
                 = syntaxTree
@@ -121,9 +126,10 @@ public sealed class FormatRunner
                     $"parse error: {parseErrors[0]}");
             }
 
-            var root = (CompilationUnitSyntax)syntaxTree
-                .GetRoot(
-                    cancellationToken);
+            var root
+                = (CompilationUnitSyntax)syntaxTree
+                    .GetRoot(
+                        cancellationToken);
 
             // Author-tag TODO-family markers (spec § 4.12) — this pass runs
             // FIRST, on the freshly parsed tree, so each comment's line number
@@ -133,15 +139,17 @@ public sealed class FormatRunner
             if (presuppliedSource is null
                 && TodoAuthorRewriter.ContainsMarker(inputText))
             {
-                var blame = GitBlameProvider.Blame(
-                    path);
+                var blame
+                    = GitBlameProvider.Blame(
+                        path);
 
                 if (blame is not null)
                 {
-                    root = (CompilationUnitSyntax)new TodoAuthorRewriter(
-                        blame)
-                        .Visit(
-                            root)!;
+                    root
+                        = (CompilationUnitSyntax)new TodoAuthorRewriter(
+                            blame)
+                            .Visit(
+                                root)!;
 
                     syntaxTree
                         = root
@@ -165,18 +173,26 @@ public sealed class FormatRunner
             // library that also targets netstandard2.0 / net4xx compiles every
             // file under the LOWEST version. In single-file mode (no workspace)
             // both return true and csf keeps its default behaviour.
-            var fileScopedNamespacesAllowed = !useWorkspace || SemanticModelProvider.AllowsFileScopedNamespaces(path);
+            var fileScopedNamespacesAllowed
+                = !useWorkspace || SemanticModelProvider.AllowsFileScopedNamespaces(path);
 
-            var newlinesInInterpolationsAllowed = !useWorkspace || SemanticModelProvider.AllowsNewlinesInInterpolations(path);
+            var newlinesInInterpolationsAllowed
+                = !useWorkspace || SemanticModelProvider.AllowsNewlinesInInterpolations(path);
 
-            var rawStringLiteralsAllowed = !useWorkspace || SemanticModelProvider.AllowsRawStringLiterals(path);
+            var notPatternAllowed
+                = !useWorkspace || SemanticModelProvider.AllowsNotPattern(path);
 
-            var rewrittenRoot = CSharpDocBuilder.Rewrite(
-                root,
-                model,
-                out var warnings,
-                fileScopedNamespacesAllowed,
-                rawStringLiteralsAllowed);
+            var rawStringLiteralsAllowed
+                = !useWorkspace || SemanticModelProvider.AllowsRawStringLiterals(path);
+
+            var rewrittenRoot
+                = CSharpDocBuilder.Rewrite(
+                    root,
+                    model,
+                    out var warnings,
+                    fileScopedNamespacesAllowed,
+                    notPatternAllowed,
+                    rawStringLiteralsAllowed);
 
             // The chain-chop layer (spec § 4.4) classifies each member-access link's
             // receiver as a type vs a value via a SemanticModel. The pre-format rewrites
@@ -189,10 +205,11 @@ public sealed class FormatRunner
                             .SyntaxTree)
                     : null;
 
-            var doc = CSharpDocBuilder.Build(
-                rewrittenRoot,
-                renderModel,
-                newlinesInInterpolationsAllowed);
+            var doc
+                = CSharpDocBuilder.Build(
+                    rewrittenRoot,
+                    renderModel,
+                    newlinesInInterpolationsAllowed);
 
             var formatted
                 = _renderer

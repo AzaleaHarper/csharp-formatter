@@ -33,10 +33,12 @@ public static class ProjectLoader
     public static List<string> DeduplicateBySimpleAssemblyName(
         IReadOnlyList<string> dllPaths)
     {
-        var seenSimpleNames = new HashSet<string>(
-            StringComparer.OrdinalIgnoreCase);
+        var seenSimpleNames
+            = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase);
 
-        var deduped = new List<string>();
+        var deduped
+            = new List<string>();
 
         foreach (string dllPath in dllPaths)
         {
@@ -66,11 +68,12 @@ public static class ProjectLoader
         string projectPath,
         TargetFramework targetFramework)
     {
-        var binDirectory = Path.Combine(
-            Path.GetDirectoryName(
-                Path.GetFullPath(
-                    projectPath))!,
-            "bin");
+        var binDirectory
+            = Path.Combine(
+                Path.GetDirectoryName(
+                    Path.GetFullPath(
+                        projectPath))!,
+                "bin");
 
         if (!Directory.Exists(
             binDirectory))
@@ -78,7 +81,8 @@ public static class ProjectLoader
             return null;
         }
 
-        var assemblyFileName = Path.GetFileNameWithoutExtension(projectPath) + ".dll";
+        var assemblyFileName
+            = Path.GetFileNameWithoutExtension(projectPath) + ".dll";
 
         return Directory
             .EnumerateFiles(
@@ -86,12 +90,7 @@ public static class ProjectLoader
                 assemblyFileName,
                 SearchOption.AllDirectories)
             .Where(dll => TfmDirectoryMatches(dll, targetFramework))
-            .OrderByDescending(
-                dll =>
-                dll
-                    .Contains(
-                        $"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}",
-                        StringComparison.Ordinal))
+            .OrderByDescending(dll => dll.Contains($"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Select(
                 Path.GetFullPath)
             .FirstOrDefault();
@@ -121,8 +120,9 @@ public static class ProjectLoader
     private static LoadResult LoadCore(
         IReadOnlyList<string> formattingScope)
     {
-        var solutionScope = SolutionLocator.Locate(
-            formattingScope);
+        var solutionScope
+            = SolutionLocator.Locate(
+                formattingScope);
 
         if (solutionScope.ProjectPaths.Count == 0)
         {
@@ -130,9 +130,10 @@ public static class ProjectLoader
                 "no project found for the formatted files");
         }
 
-        var missingProject = MissingProject(
-            solutionScope
-                .ProjectPaths);
+        var missingProject
+            = MissingProject(
+                solutionScope
+                    .ProjectPaths);
 
         if (missingProject is not null)
         {
@@ -140,8 +141,9 @@ public static class ProjectLoader
                 $"project not found: {missingProject}");
         }
 
-        var restoreFailure = RestoreOnceIfAnyStale(
-            solutionScope);
+        var restoreFailure
+            = RestoreOnceIfAnyStale(
+                solutionScope);
 
         if (restoreFailure is not null)
         {
@@ -149,13 +151,15 @@ public static class ProjectLoader
                 restoreFailure);
         }
 
-        var loadedProjects = new List<LoadedProject>();
+        var loadedProjects
+            = new List<LoadedProject>();
 
         foreach (string projectPath in solutionScope.ProjectPaths)
         {
-            var loadReason = LoadOneProject(
-                loadedProjects,
-                projectPath);
+            var loadReason
+                = LoadOneProject(
+                    loadedProjects,
+                    projectPath);
 
             if (loadReason is not null)
             {
@@ -164,8 +168,9 @@ public static class ProjectLoader
             }
         }
 
-        var topologicalLevels = TopologicalLevels(
-            loadedProjects);
+        var topologicalLevels
+            = TopologicalLevels(
+                loadedProjects);
 
         if (topologicalLevels is null)
         {
@@ -173,8 +178,9 @@ public static class ProjectLoader
                 "project graph has a cycle");
         }
 
-        var unresolvableExternalRef = UnresolvableExternalReference(
-            loadedProjects);
+        var unresolvableExternalRef
+            = UnresolvableExternalReference(
+                loadedProjects);
 
         if (unresolvableExternalRef is not null)
         {
@@ -222,7 +228,8 @@ public static class ProjectLoader
             return null;
         }
 
-        var restoreTarget = solutionScope.SolutionPath ?? solutionScope.ProjectPaths[0];
+        var restoreTarget
+            = solutionScope.SolutionPath ?? solutionScope.ProjectPaths[0];
 
         return RestoreInvoker.Restore(
             restoreTarget)
@@ -248,8 +255,9 @@ public static class ProjectLoader
         List<LoadedProject> loadedProjects,
         string projectPath)
     {
-        var assetsPath = RestoreInvoker.AssetsPathFor(
-            projectPath);
+        var assetsPath
+            = RestoreInvoker.AssetsPathFor(
+                projectPath);
 
         if (!File.Exists(
             assetsPath))
@@ -260,10 +268,10 @@ public static class ProjectLoader
         loadedProjects
             .Add(
                 new LoadedProject(
-                AssetsFile.Parse(
-                    assetsPath),
-                ProjectFile.Parse(
-                    projectPath)));
+                    AssetsFile.Parse(
+                        assetsPath),
+                    ProjectFile.Parse(
+                        projectPath)));
 
         return null;
     }
@@ -281,22 +289,26 @@ public static class ProjectLoader
             = loadedProjects
                 .ToDictionary(
                     loadedProject =>
-                    loadedProject
-                        .Project
-                        .ProjectFilePath,
+                        loadedProject
+                            .Project
+                            .ProjectFilePath,
                     StringComparer.Ordinal);
 
-        var indegree = new Dictionary<string, int>(
-            StringComparer.Ordinal);
+        var indegree
+            = new Dictionary<string, int>(
+                StringComparer.Ordinal);
 
-        var dependents = new Dictionary<string, List<string>>(
-            StringComparer.Ordinal);
+        var dependents
+            = new Dictionary<string, List<string>>(
+                StringComparer.Ordinal);
 
         foreach (var loadedProject in loadedProjects)
         {
-            indegree[loadedProject.Project.ProjectFilePath] = 0;
+            indegree[loadedProject.Project.ProjectFilePath]
+                = 0;
 
-            dependents[loadedProject.Project.ProjectFilePath] = new List<string>();
+            dependents[loadedProject.Project.ProjectFilePath]
+                = new List<string>();
         }
 
         foreach (var loadedProject in loadedProjects)
@@ -314,8 +326,8 @@ public static class ProjectLoader
                 dependents[referencedProjectPath]
                     .Add(
                         loadedProject
-                        .Project
-                        .ProjectFilePath);
+                            .Project
+                            .ProjectFilePath);
 
                 indegree[loadedProject.Project.ProjectFilePath]++;
             }
@@ -326,28 +338,31 @@ public static class ProjectLoader
                 .Where(loadedProject => indegree[loadedProject.Project.ProjectFilePath] == 0)
                 .Select(
                     loadedProject =>
-                    loadedProject
-                        .Project
-                        .ProjectFilePath)
+                        loadedProject
+                            .Project
+                            .ProjectFilePath)
                 .ToList();
 
-        var levels = new List<List<LoadedProject>>();
+        var levels
+            = new List<List<LoadedProject>>();
 
-        var processedCount = 0;
+        var processedCount
+            = 0;
 
         while (currentLevel.Count > 0)
         {
             levels
                 .Add(
                     currentLevel
-                    .Select(path => byPath[path])
-                    .ToList());
+                        .Select(path => byPath[path])
+                        .ToList());
 
             processedCount
                 += currentLevel
                     .Count;
 
-            var nextLevel = new List<string>();
+            var nextLevel
+                = new List<string>();
 
             foreach (var path in currentLevel)
             {
@@ -362,7 +377,8 @@ public static class ProjectLoader
                 }
             }
 
-            currentLevel = nextLevel;
+            currentLevel
+                = nextLevel;
         }
 
         if (processedCount != loadedProjects.Count)
@@ -390,9 +406,10 @@ public static class ProjectLoader
     {
         if (inSetByPath.TryGetValue(referencedProjectPath, out var referencedProject))
         {
-            var matched = MatchedTargetFramework(
-                referencedProject,
-                targetFramework);
+            var matched
+                = MatchedTargetFramework(
+                    referencedProject,
+                    targetFramework);
 
             if (matched is { } matchedTargetFramework
                 && alreadyBuilt.TryGetValue((referencedProjectPath, matchedTargetFramework.Moniker), out var referencedCompilation))
@@ -400,15 +417,16 @@ public static class ProjectLoader
                 references
                     .Add(
                         referencedCompilation
-                        .ToMetadataReference());
+                            .ToMetadataReference());
             }
 
             return;
         }
 
-        var externalAssembly = ExternalProjectReferenceAssembly(
-            referencedProjectPath,
-            targetFramework);
+        var externalAssembly
+            = ExternalProjectReferenceAssembly(
+                referencedProjectPath,
+                targetFramework);
 
         if (externalAssembly is null)
         {
@@ -418,7 +436,7 @@ public static class ProjectLoader
         references
             .Add(
                 MetadataReferenceCache.Get(
-                externalAssembly));
+                    externalAssembly));
     }
 
     // The reference list a single (project, TFM) compilation compiles against:
@@ -464,11 +482,11 @@ public static class ProjectLoader
             = new CSharpParseOptions()
                 .WithPreprocessorSymbols(
                     PreprocessorSymbols.For(
-                    loadedProject
-                        .Project
-                        .DefineConstantsFor(
-                            targetFramework),
-                    targetFramework));
+                        loadedProject
+                            .Project
+                            .DefineConstantsFor(
+                                targetFramework),
+                        targetFramework));
 
         var syntaxTrees
             = loadedProject
@@ -479,11 +497,12 @@ public static class ProjectLoader
                 .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), cSharpParseOptions, file))
                 .ToList();
 
-        var references = ReferencesFor(
-            alreadyBuilt,
-            inSetByPath,
-            loadedProject,
-            targetFramework);
+        var references
+            = ReferencesFor(
+                alreadyBuilt,
+                inSetByPath,
+                loadedProject,
+                targetFramework);
 
         // Prefer the MSBuild-resolved AssemblyName (from project.restore.projectName
         // in assets.json — picks up <AssemblyName> overrides + SDK defaults like
@@ -505,7 +524,8 @@ public static class ProjectLoader
         LoadedProject loadedProject,
         TargetFramework targetFramework)
     {
-        var dllCandidates = new List<string>();
+        var dllCandidates
+            = new List<string>();
 
         // Ref-pack BCL first so it wins the dedup race against any NuGet facade
         // that ships a same-name netstandard DLL.
@@ -537,9 +557,10 @@ public static class ProjectLoader
 
         foreach (var assetsReference in loadedProject.Assets.References)
         {
-            var packageReferencePath = PackageReferencePathOrNull(
-                assetsReference,
-                targetFramework);
+            var packageReferencePath
+                = PackageReferencePathOrNull(
+                    assetsReference,
+                    targetFramework);
 
             if (packageReferencePath is not null)
             {
@@ -605,15 +626,18 @@ public static class ProjectLoader
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject)
     {
-        var visited = new HashSet<string>(
-            StringComparer.Ordinal);
+        var visited
+            = new HashSet<string>(
+                StringComparer.Ordinal);
 
-        var ordered = new List<string>();
+        var ordered
+            = new List<string>();
 
-        var pending = new Queue<string>(
-            loadedProject
-                .Project
-                .ProjectReferencePaths);
+        var pending
+            = new Queue<string>(
+                loadedProject
+                    .Project
+                    .ProjectReferencePaths);
 
         while (pending.Count > 0)
         {
@@ -659,21 +683,23 @@ public static class ProjectLoader
     {
         foreach (var targetFramework in OrderedTargetFrameworks(loadedProject.Project))
         {
-            var cSharpCompilation = BuildCompilation(
-                alreadyBuilt,
-                inSetByPath,
-                loadedProject,
-                targetFramework);
+            var cSharpCompilation
+                = BuildCompilation(
+                    alreadyBuilt,
+                    inSetByPath,
+                    loadedProject,
+                    targetFramework);
 
-            alreadyBuilt[(loadedProject.Project.ProjectFilePath, targetFramework.Moniker)] = cSharpCompilation;
+            alreadyBuilt[(loadedProject.Project.ProjectFilePath, targetFramework.Moniker)]
+                = cSharpCompilation;
 
             projectCompilations
                 .Add(
                     new ProjectCompilation(
-                    cSharpCompilation,
-                    loadedProject
-                        .Project,
-                    targetFramework));
+                        cSharpCompilation,
+                        loadedProject
+                            .Project,
+                        targetFramework));
         }
     }
 
@@ -682,9 +708,7 @@ public static class ProjectLoader
         => projectFile
             .TargetFrameworks
             .OrderBy(
-                targetFramework =>
-                targetFramework
-                    .Moniker,
+                targetFramework => targetFramework.Moniker,
                 StringComparer.Ordinal);
 
     private static WorkspaceModel BuildModel(
@@ -700,9 +724,9 @@ public static class ProjectLoader
             = allProjects
                 .SelectMany(
                     loadedProject =>
-                    loadedProject
-                        .Project
-                        .CompileFiles)
+                        loadedProject
+                            .Project
+                            .CompileFiles)
                 .Distinct(
                     StringComparer.Ordinal)
                 .OrderBy(
@@ -714,9 +738,9 @@ public static class ProjectLoader
             = allProjects
                 .ToDictionary(
                     loadedProject =>
-                    loadedProject
-                        .Project
-                        .ProjectFilePath,
+                        loadedProject
+                            .Project
+                            .ProjectFilePath,
                     StringComparer.Ordinal);
 
         // Build per-(project, TFM) compilations level-by-level. Within a
@@ -726,9 +750,11 @@ public static class ProjectLoader
         // thread-safe; MetadataReferenceCache.Get is already documented
         // thread-safe. Cross-level dependencies are honoured by the outer
         // sequential loop.
-        var alreadyBuilt = new ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation>();
+        var alreadyBuilt
+            = new ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation>();
 
-        var projectCompilations = new ConcurrentBag<ProjectCompilation>();
+        var projectCompilations
+            = new ConcurrentBag<ProjectCompilation>();
 
         foreach (var level in topologicalLevels)
         {
@@ -744,19 +770,25 @@ public static class ProjectLoader
             projectCompilations
                 .OrderBy(
                     projectCompilation =>
-                    projectCompilation
-                        .Project
-                        .ProjectFilePath,
+                        projectCompilation
+                            .Project
+                            .ProjectFilePath,
                     StringComparer.Ordinal)
                 .ThenBy(
                     projectCompilation =>
-                    projectCompilation
-                        .TargetFramework
-                        .Moniker,
+                        projectCompilation
+                            .TargetFramework
+                            .Moniker,
                     StringComparer.Ordinal)
                 .ToList(),
             formattingScope,
-            universe);
+            universe,
+            // Every parsed project — INCLUDING ones whose compilation could not be built
+            // (multi-target with unresolvable netstandard/net4xx ref packs) — so version
+            // gates can read a file's declared C# version even with no compilation.
+            DeclaredProjects: allProjects
+                .Select(loadedProject => loadedProject.Project)
+                .ToList());
     }
 
     // The referenced project's TFM that best matches `targetFramework`: exact
@@ -809,9 +841,10 @@ public static class ProjectLoader
         string dllPath,
         TargetFramework targetFramework)
     {
-        var parentName = Path.GetFileName(
-            Path.GetDirectoryName(
-                dllPath));
+        var parentName
+            = Path.GetFileName(
+                Path.GetDirectoryName(
+                    dllPath));
 
         return parentName == targetFramework.Moniker
             || parentName == targetFramework.BaseMoniker;
@@ -830,9 +863,9 @@ public static class ProjectLoader
             = loadedProjects
                 .Select(
                     loadedProject =>
-                    loadedProject
-                        .Project
-                        .ProjectFilePath)
+                        loadedProject
+                            .Project
+                            .ProjectFilePath)
                 .ToHashSet(
                     StringComparer.Ordinal);
 

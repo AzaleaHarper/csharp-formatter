@@ -30,15 +30,22 @@ namespace Csf.Layout.Rewriters.Semantic;
 public sealed class NullCheckToPatternRewriter
     : CSharpSyntaxRewriter
 {
+    private readonly bool _isNotPatternAllowed;
+
     private readonly SemanticModel _model;
 
     public NullCheckToPatternRewriter(
-        SemanticModel model)
+        SemanticModel model,
+        bool notPatternAllowed = true)
     {
         ArgumentNullException.ThrowIfNull(
             model);
 
-        _model = model;
+        _model
+            = model;
+
+        _isNotPatternAllowed
+            = notPatternAllowed;
     }
 
     private static IsPatternExpressionSyntax BuildNullPattern(
@@ -53,10 +60,11 @@ public sealed class NullCheckToPatternRewriter
                 : binaryExpression
                     .Left;
 
-        var patternSyntax = BuildPattern(
-            negated: binaryExpression
-                .IsKind(
-                    SyntaxKind.NotEqualsExpression));
+        var patternSyntax
+            = BuildPattern(
+                negated: binaryExpression
+                    .IsKind(
+                        SyntaxKind.NotEqualsExpression));
 
         var syntaxToken
             = Token(
@@ -73,10 +81,10 @@ public sealed class NullCheckToPatternRewriter
             patternSyntax)
             .WithLeadingTrivia(
                 binaryExpression
-                .GetLeadingTrivia())
+                    .GetLeadingTrivia())
             .WithTrailingTrivia(
                 binaryExpression
-                .GetTrailingTrivia());
+                    .GetTrailingTrivia());
     }
 
     private static bool IsNullLiteral(
@@ -88,9 +96,10 @@ public sealed class NullCheckToPatternRewriter
     private static PatternSyntax BuildPattern(
         bool negated)
     {
-        var constantPatternSyntax = ConstantPattern(
-            LiteralExpression(
-                SyntaxKind.NullLiteralExpression));
+        var constantPatternSyntax
+            = ConstantPattern(
+                LiteralExpression(
+                    SyntaxKind.NullLiteralExpression));
 
         if (!negated)
         {
@@ -162,7 +171,7 @@ public sealed class NullCheckToPatternRewriter
         return _model
             .GetMemberGroup(
                 invocation
-                .Expression)
+                    .Expression)
             .OfType<IMethodSymbol>()
             .Any(overload => ParameterTypeAt(overload, argumentIndex)is { } parameterType && IsExpressionType(parameterType));
     }
@@ -278,12 +287,22 @@ public sealed class NullCheckToPatternRewriter
     public override SyntaxNode? VisitBinaryExpression(
         BinaryExpressionSyntax node)
     {
-        var binaryExpressionSyntax = (BinaryExpressionSyntax)base
-            .VisitBinaryExpression(
-                node)!;
+        var binaryExpressionSyntax
+            = (BinaryExpressionSyntax)base
+                .VisitBinaryExpression(
+                    node)!;
 
         if (!IsRewritableNullComparison(
             node))
+        {
+            return binaryExpressionSyntax;
+        }
+
+        // `x != null` → `x is not null` uses the negated constant pattern (C# 9). Below
+        // C# 9 it fails with CS8370, so leave the `!=` comparison as-is; `x == null` →
+        // `x is null` (the constant pattern, C# 7) is always emitted.
+        if (node.IsKind(SyntaxKind.NotEqualsExpression)
+            && !_isNotPatternAllowed)
         {
             return binaryExpressionSyntax;
         }
