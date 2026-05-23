@@ -16,11 +16,11 @@ namespace Csf.Layout.Visitors;
 /// <see cref="BlockVisitor"/>, not here).
 /// </summary>
 /// <remarks>
-/// A bare-body loop (e.g. <c>while (x) DoIt();</c>) is a SYNTAX rewrite — adding
-/// braces changes the syntax tree and breaks the spec § 8 round-trip equivalence
-/// check. Plan 2 throws on bare-body loops; the Plan 3 rewriter will convert them to
-/// <c>{ stmt; }</c> upstream of layout. Same precedent as
-/// <see cref="IfStatementVisitor"/>'s bare-body handling.
+/// A bare-body loop (e.g. <c>while (x) DoIt();</c>) is braced upstream by
+/// <see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/>; the one bare body that
+/// survives — one straddling a conditional <c>#if</c>/<c>#else</c>/<c>#endif</c> — is
+/// rendered bare by <see cref="EmbeddedStatementDoc"/>. Same handling as
+/// <see cref="IfStatementVisitor"/>'s bare-body case.
 /// <para>
 /// A <c>for</c> header chops into its three clauses — initializer, condition,
 /// incrementor — each on its own line at +1 indent (Plan 4 Task 24e rule 2). A

@@ -34,6 +34,9 @@ public sealed class BoolPrefixRewriter
         """Should"""
     ];
 
+    private DisabledTextGuard _disabledTextGuard
+        = DisabledTextGuard.None;
+
     private readonly SemanticModel _model;
 
     private readonly Dictionary<ISymbol, string> _renames
@@ -128,6 +131,12 @@ public sealed class BoolPrefixRewriter
         if (!IsSafeToRename(
             symbol))
         {
+            return;
+        }
+
+        if (_disabledTextGuard.MightReference(symbol.Name))
+        {
+            // A reference may be hidden in an inactive #if branch (see DisabledTextGuard).
             return;
         }
 
@@ -302,6 +311,10 @@ public sealed class BoolPrefixRewriter
         // field declarator) are then dispatched in kind order so the public-bool
         // Warnings list keeps its original properties-then-methods-then-fields
         // ordering (a diagnostic side-channel — output is unaffected either way).
+        _disabledTextGuard
+            = DisabledTextGuard.ForNode(
+                compilationUnit);
+
         var nodes
             = compilationUnit
                 .DescendantNodes()
