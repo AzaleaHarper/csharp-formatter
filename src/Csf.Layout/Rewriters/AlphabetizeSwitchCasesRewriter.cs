@@ -146,16 +146,6 @@ public sealed class AlphabetizeSwitchCasesRewriter
             .ToList();
     }
 
-    // A switch whose arms/sections straddle a conditional #if/#else/#endif directive
-    // cannot be reordered: csf parses one branch, so reordering the arms it sees
-    // corrupts the directive and the OTHER branch's arms produce a duplicate or
-    // unreachable pattern (Polly RetryHelper, CS8510). Leave such a switch alone.
-    private static bool SpansConditionalDirective(
-        SyntaxNode node)
-        => node
-            .DescendantTrivia()
-            .Any(trivia => trivia.Kind()is SyntaxKind.IfDirectiveTrivia or SyntaxKind.ElifDirectiveTrivia or SyntaxKind.ElseDirectiveTrivia or SyntaxKind.EndIfDirectiveTrivia);
-
     public override SyntaxNode? VisitSwitchExpression(
         SwitchExpressionSyntax node)
     {
@@ -164,7 +154,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
                 .VisitSwitchExpression(
                     node)!;
 
-        return CanReorderArms(node.Arms) && !SpansConditionalDirective(node)
+        return CanReorderArms(node.Arms) && !ConditionalDirectives.Spans(node)
             ? node
                 .WithArms(
                     SortArms(
@@ -181,7 +171,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
                 .VisitSwitchStatement(
                     node)!;
 
-        return CanReorderSections(node.Sections) && !SpansConditionalDirective(node)
+        return CanReorderSections(node.Sections) && !ConditionalDirectives.Spans(node)
             ? node
                 .WithSections(
                     SyntaxFactory.List(

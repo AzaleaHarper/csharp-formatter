@@ -55,6 +55,44 @@ public sealed class AlphabetizeCallSiteRewriterTests
     }
 
     [Fact]
+    public void Leaves_Initializer_Straddling_A_Conditional_Directive_Alone()
+    {
+        // An initializer entry inside a #if block must not be hoisted out of its
+        // guard by the alphabetical sort, or it compiles unconditionally and breaks
+        // under the configuration that excludes it (Spectre.Console
+        // TypeConverterHelper's `#if !NETSTANDARD2_0` map entries, CS0246).
+        const string source
+            = """
+            class C
+            {
+                Foo M()
+                    => new Foo
+                    {
+                        C = 3,
+            #if BAR
+                        A = 1,
+            #endif
+                        B = 2,
+                    };
+            }
+            """;
+
+        var result
+            = Rewrite(
+                source);
+
+        // The sort is skipped, so the #if guard survives and the entries keep their
+        // source order (C before B) rather than alphabetising to A, B, C.
+        Assert.Contains(
+            "#if BAR",
+            result);
+
+        Assert.True(
+            result.IndexOf("C =", System.StringComparison.Ordinal) < result.IndexOf("B =", System.StringComparison.Ordinal),
+            result);
+    }
+
+    [Fact]
     public void Sorts_All_Named_Args()
     {
         var source
