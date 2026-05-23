@@ -46,8 +46,9 @@ public sealed class AsyncSuffixRewriter
     private void ConsiderMethod(
         MethodDeclarationSyntax method)
     {
-        if (Model.GetDeclaredSymbol(
-                method) is not IMethodSymbol symbol)
+        if (Model
+                .GetDeclaredSymbol(
+                    method) is not IMethodSymbol symbol)
         {
             return;
         }
@@ -87,10 +88,11 @@ public sealed class AsyncSuffixRewriter
             return;
         }
 
-        Renames.Add(
-            symbol,
-            $"{symbol
-                .Name}{AsyncSuffix}");
+        Renames
+            .Add(
+                symbol,
+                $"{symbol
+                    .Name}{AsyncSuffix}");
     }
 
     private static bool ReturnsAwaitable(
@@ -173,8 +175,9 @@ public sealed class AsyncSuffixRewriter
         return methodDeclarationSyntax
             .WithIdentifier(
                 RenamedDeclaration(
-                    Model.GetDeclaredSymbol(
-                        node),
+                    Model
+                        .GetDeclaredSymbol(
+                            node),
                     methodDeclarationSyntax
                         .Identifier));
     }

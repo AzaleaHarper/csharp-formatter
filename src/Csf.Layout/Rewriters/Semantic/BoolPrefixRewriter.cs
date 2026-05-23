@@ -74,8 +74,9 @@ public sealed class BoolPrefixRewriter
         if (node is PropertyDeclarationSyntax property)
         {
             ConsiderSymbol(
-                Model.GetDeclaredSymbol(
-                    property));
+                Model
+                    .GetDeclaredSymbol(
+                        property));
 
             return;
         }
@@ -86,8 +87,9 @@ public sealed class BoolPrefixRewriter
             } method)
         {
             ConsiderSymbol(
-                Model.GetDeclaredSymbol(
-                    method));
+                Model
+                    .GetDeclaredSymbol(
+                        method));
 
             return;
         }
@@ -145,11 +147,12 @@ public sealed class BoolPrefixRewriter
             return;
         }
 
-        Renames.Add(
-            symbol,
-            PrefixedName(
-                symbol
-                    .Name));
+        Renames
+            .Add(
+                symbol,
+                PrefixedName(
+                    symbol
+                        .Name));
     }
 
     private static bool IsBoolean(
@@ -239,8 +242,9 @@ public sealed class BoolPrefixRewriter
         foreach (VariableDeclaratorSyntax declarator in field.Declaration.Variables)
         {
             ConsiderSymbol(
-                Model.GetDeclaredSymbol(
-                    declarator));
+                Model
+                    .GetDeclaredSymbol(
+                        declarator));
         }
     }
 
@@ -255,8 +259,9 @@ public sealed class BoolPrefixRewriter
         return methodDeclarationSyntax
             .WithIdentifier(
                 RenamedDeclaration(
-                    Model.GetDeclaredSymbol(
-                        node),
+                    Model
+                        .GetDeclaredSymbol(
+                            node),
                     methodDeclarationSyntax
                         .Identifier));
     }
@@ -272,8 +277,9 @@ public sealed class BoolPrefixRewriter
         return propertyDeclarationSyntax
             .WithIdentifier(
                 RenamedDeclaration(
-                    Model.GetDeclaredSymbol(
-                        node),
+                    Model
+                        .GetDeclaredSymbol(
+                            node),
                     propertyDeclarationSyntax
                         .Identifier));
     }
@@ -296,8 +302,9 @@ public sealed class BoolPrefixRewriter
         return variableDeclaratorSyntax
             .WithIdentifier(
                 RenamedDeclaration(
-                    Model.GetDeclaredSymbol(
-                        node),
+                    Model
+                        .GetDeclaredSymbol(
+                            node),
                     variableDeclaratorSyntax
                         .Identifier));
     }
