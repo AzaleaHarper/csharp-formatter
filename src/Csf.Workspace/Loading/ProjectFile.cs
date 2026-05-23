@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -277,11 +278,10 @@ public sealed partial record ProjectFile(
         if (!string.IsNullOrEmpty(
             remove))
         {
-            compileFiles
-                .Remove(
-                    ResolveRelative(
-                        projectDirectory,
-                        remove));
+            RemoveCompileItems(
+                compileFiles,
+                remove,
+                projectDirectory);
         }
     }
 
@@ -296,6 +296,105 @@ public sealed partial record ProjectFile(
                     .Replace(
                         '\\',
                         Path.DirectorySeparatorChar)));
+    }
+
+    // `<Compile Remove="..." />` may name one file OR a glob (`Cases\**\*.cs` — the
+    // shape a test project uses to exclude fixture sources). A glob was previously
+    // treated as one literal path that matched nothing, so the excluded files stayed in
+    // the compilation and the reorder pre-pass tried to rewrite them. Expand a glob and
+    // drop every matching file.
+    private static void RemoveCompileItems(
+        HashSet<string> compileFiles,
+        string pattern,
+        string projectDirectory)
+    {
+        if (!ContainsGlob(
+            pattern))
+        {
+            compileFiles
+                .Remove(
+                    ResolveRelative(
+                        projectDirectory,
+                        pattern));
+
+            return;
+        }
+
+        var regex
+            = GlobToRegex(
+                ResolveRelative(
+                    projectDirectory,
+                    pattern));
+
+        compileFiles
+            .RemoveWhere(
+                regex
+                    .IsMatch);
+    }
+
+    private static bool ContainsGlob(
+        string pattern)
+        => pattern.Contains('*') || pattern.Contains('?');
+
+    // Translates an MSBuild file glob (already rooted to an absolute path) into an
+    // anchored regex: `**` spans directories, `*` matches within a path segment, `?`
+    // matches one non-separator character; every other character is literal.
+    private static Regex GlobToRegex(
+        string rootedPattern)
+    {
+        var stringBuilder
+            = new StringBuilder(
+                "^");
+
+        for (
+            int index = 0;
+            index < rootedPattern.Length;
+            index++)
+        {
+            var character
+                = rootedPattern[index];
+
+            if (character == '*')
+            {
+                if (index + 1 < rootedPattern.Length
+                    && rootedPattern[index + 1] == '*')
+                {
+                    stringBuilder
+                        .Append(
+                            ".*");
+
+                    index++;
+                }
+                else
+                {
+                    stringBuilder
+                        .Append(
+                            "[^/\\\\]*");
+                }
+            }
+            else if (character == '?')
+            {
+                stringBuilder
+                    .Append(
+                        "[^/\\\\]");
+            }
+            else
+            {
+                stringBuilder
+                    .Append(
+                        Regex.Escape(
+                            character
+                                .ToString()));
+            }
+        }
+
+        stringBuilder
+            .Append(
+                '$');
+
+        return new Regex(
+            stringBuilder
+                .ToString());
     }
 
     private static List<string> CompileItems(

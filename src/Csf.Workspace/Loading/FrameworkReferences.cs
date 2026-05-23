@@ -17,9 +17,11 @@ namespace Csf.Workspace.Loading;
 /// </remarks>
 public static class FrameworkReferences
 {
-    private const string DefaultRefPackName = "Microsoft.NETCore.App";
+    private const string DefaultRefPackName
+        = "Microsoft.NETCore.App";
 
-    private const string RefPackSuffix = ".Ref";
+    private const string RefPackSuffix
+        = ".Ref";
 
     /// <summary>
     /// The BCL ref-pack assemblies (Microsoft.NETCore.App) for
@@ -54,14 +56,16 @@ public static class FrameworkReferences
                 : [];
         }
 
-        var refPackName = $"{frameworkReferenceName}{RefPackSuffix}";
+        var refPackName
+            = $"{frameworkReferenceName}{RefPackSuffix}";
 
         foreach (var dotnetRoot in DotnetRoots())
         {
-            var refPackRoot = Path.Combine(
-                dotnetRoot,
-                "packs",
-                refPackName);
+            var refPackRoot
+                = Path.Combine(
+                    dotnetRoot,
+                    "packs",
+                    refPackName);
 
             if (!Directory.Exists(
                 refPackRoot))
@@ -69,22 +73,31 @@ public static class FrameworkReferences
                 continue;
             }
 
-            var refDirectory = NewestRefDirectory(
-                version
-                    .Major,
-                targetFramework
-                    .BaseMoniker,
-                refPackRoot);
+            var refDirectory
+                = NewestRefDirectory(
+                    version
+                        .Major,
+                    targetFramework
+                        .BaseMoniker,
+                    refPackRoot);
 
             if (refDirectory is null)
             {
                 continue;
             }
 
+            // Sort by path: Directory.EnumerateFiles returns filesystem order, which
+            // varies between runs. An unstable reference ORDER makes Roslyn resolve some
+            // ambiguous symbols differently from one run to the next, flipping a semantic
+            // rewriter's output — a non-deterministic format (see the workspace
+            // correctness notes). A deterministic order keeps the formatter idempotent.
             return Directory
                 .EnumerateFiles(
                     refDirectory,
                     "*.dll")
+                .OrderBy(
+                    path => path,
+                    StringComparer.Ordinal)
                 .ToList();
         }
 
@@ -117,11 +130,13 @@ public static class FrameworkReferences
     // for newer frameworks (AspNetCore.App) under ~/.dotnet.
     private static IEnumerable<string> DotnetRoots()
     {
-        var seen = new HashSet<string>(
-            StringComparer.Ordinal);
+        var seen
+            = new HashSet<string>(
+                StringComparer.Ordinal);
 
-        var envRoot = Environment.GetEnvironmentVariable(
-            "DOTNET_ROOT");
+        var envRoot
+            = Environment.GetEnvironmentVariable(
+                "DOTNET_ROOT");
 
         if (!string.IsNullOrEmpty(envRoot)
             && seen.Add(envRoot)
@@ -130,7 +145,8 @@ public static class FrameworkReferences
             yield return envRoot;
         }
 
-        var runtimeRoot = RuntimeBasedDotnetRoot();
+        var runtimeRoot
+            = RuntimeBasedDotnetRoot();
 
         if (runtimeRoot is not null
             && seen.Add(runtimeRoot)
@@ -139,16 +155,18 @@ public static class FrameworkReferences
             yield return runtimeRoot;
         }
 
-        var userHome = Environment.GetEnvironmentVariable("HOME") ?? Environment.GetEnvironmentVariable("USERPROFILE");
+        var userHome
+            = Environment.GetEnvironmentVariable("HOME") ?? Environment.GetEnvironmentVariable("USERPROFILE");
 
         if (userHome is null)
         {
             yield break;
         }
 
-        var userRoot = Path.Combine(
-            userHome,
-            ".dotnet");
+        var userRoot
+            = Path.Combine(
+                userHome,
+                ".dotnet");
 
         if (seen.Add(userRoot)
             && Directory.Exists(userRoot))
@@ -159,15 +177,18 @@ public static class FrameworkReferences
 
     private static string? RuntimeBasedDotnetRoot()
     {
-        var runtimeDirectory = RuntimeEnvironment.GetRuntimeDirectory();
+        var runtimeDirectory
+            = RuntimeEnvironment.GetRuntimeDirectory();
 
-        var sharedVersion = Path.GetDirectoryName(
-            runtimeDirectory
-                .TrimEnd(
-                    Path.DirectorySeparatorChar));
+        var sharedVersion
+            = Path.GetDirectoryName(
+                runtimeDirectory
+                    .TrimEnd(
+                        Path.DirectorySeparatorChar));
 
-        var shared = Path.GetDirectoryName(
-            sharedVersion);
+        var shared
+            = Path.GetDirectoryName(
+                sharedVersion);
 
         return Path.GetDirectoryName(
             shared);
@@ -183,8 +204,9 @@ public static class FrameworkReferences
     private static Version? ParsedVersion(
         string versionDirectory)
     {
-        var name = Path.GetFileName(
-            versionDirectory);
+        var name
+            = Path.GetFileName(
+                versionDirectory);
 
         return Version.TryParse(
             name,

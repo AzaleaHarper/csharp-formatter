@@ -211,10 +211,17 @@ public sealed class FormatRunner
                     renderModel,
                     newlinesInInterpolationsAllowed);
 
+            // Roslyn's NormalizeWhitespace() — spliced in by several visitors to render
+            // a node's header/expression — defaults to \r\n regardless of OS, while the
+            // Doc renderer emits \n. That mix leaks CRLF into otherwise-LF output, so the
+            // --check comparison (byte-exact) sees a difference the writer would erase
+            // (SourceFileWriter normalizes newlines on write) — a phantom non-idempotency.
+            // Normalize here so the comparison matches what gets written.
             var formatted
-                = _renderer
-                    .Render(
-                        doc);
+                = NormalizeNewlines(
+                    _renderer
+                        .Render(
+                            doc));
 
             // Round-trip compares the formatter's output to the REWRITTEN tree, not the
             // original parse: the rewrite (e.g. attribute-list splitting) is part of the
@@ -298,6 +305,23 @@ public sealed class FormatRunner
     }
 
     /// <summary>
+    /// Shared tail for both the cache-hit and freshly-formatted paths: reports
+    /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
+    /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
+    /// </summary>
+    // Collapse \r\n and bare \r to \n, matching SourceFileWriter's write-time
+    // normalization. Keeps the in-memory comparison consistent with what is written.
+    private static string NormalizeNewlines(
+        string text)
+        => text
+            .Replace(
+                "\r\n",
+                "\n")
+            .Replace(
+                "\r",
+                "\n");
+
+    /// <summary>
     /// When the diagnostic flag <c>CSF_DEBUG_DUMP_BROKEN=1</c> is set, writes four
     /// artifacts next to the source file so a round-trip-check failure can be
     /// triaged offline:
@@ -347,11 +371,6 @@ public sealed class FormatRunner
                 .ToFullString());
     }
 
-    /// <summary>
-    /// Shared tail for both the cache-hit and freshly-formatted paths: reports
-    /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
-    /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
-    /// </summary>
     private static async Task<FormatResult> Finish(
         bool checkOnly,
         string formatted,
