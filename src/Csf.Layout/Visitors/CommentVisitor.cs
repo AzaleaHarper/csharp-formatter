@@ -365,7 +365,7 @@ internal static class CommentVisitor
         // Emission shape:
         //   line 0:           DocText(line, trimmed) — emits at the caller's current indent
         //   continuations:
-        //     block comments: DocOutdent(DocLine + DocText) — clamped-0 newline,
+        //     block comments: DocColumnZeroLine + DocText — column-0 newline,
         //                     then literal text with absolute column baked in
         //     ///  comments:  DocLine + DocText(trimmed) — reflow at current indent
         //   trailing:         DocLine(Hard) — transition back to caller's indent for next content
@@ -412,15 +412,12 @@ internal static class CommentVisitor
             {
                 items
                     .Add(
-                        new DocOutdent(
-                            1024,
-                            new DocConcat(
-                                [
-                                    new DocLine(
-                                        LineMode.Hard),
-                                    new DocText(
-                                        line),
-                                ])));
+                        new DocConcat(
+                            [
+                                DocColumnZeroLine.Instance,
+                                new DocText(
+                                    line),
+                            ]));
 
                 continue;
             }
@@ -449,10 +446,9 @@ internal static class CommentVisitor
     {
         // Preprocessor directives (`#if`, `#endif`, `#region`, `#endregion`, `#nullable`,
         // `#pragma`, `#define`, `#undef`, `#warning`, `#error`, `#line`) render at column 0
-        // per spec § 4.14, regardless of the surrounding indent. The outdent-by-1024 trick
-        // (mirroring LayoutConstants.BlankLine) clamps the indent for the directive's
-        // leading hard line to zero; the trailing hard line then returns to the current
-        // indent for whatever follows.
+        // per spec § 4.14, regardless of the surrounding indent. DocColumnZeroLine emits
+        // the directive's leading line flush at column 0; the trailing hard line then
+        // returns to the current indent for whatever follows.
         var directiveText
             = trivia
                 .ToFullString()
@@ -460,10 +456,7 @@ internal static class CommentVisitor
 
         items
             .Add(
-                new DocOutdent(
-                    1024,
-                    new DocLine(
-                        LineMode.Hard)));
+                DocColumnZeroLine.Instance);
 
         items
             .Add(
@@ -484,7 +477,7 @@ internal static class CommentVisitor
         // and into DisabledTextTrivia. Per the Plan 2 "active-branch-only" strategy
         // (spec § 4.14), we preserve disabled text verbatim at the author's original
         // indent. The literal leading whitespace is baked into the trivia text, so
-        // emitting each line at clamped-zero indent reproduces the source byte-for-byte.
+        // emitting each line at column zero (DocColumnZeroLine) reproduces it byte-for-byte.
         var disabledText
             = trivia
                 .ToFullString();
@@ -512,10 +505,7 @@ internal static class CommentVisitor
 
             items
                 .Add(
-                    new DocOutdent(
-                        1024,
-                        new DocLine(
-                            LineMode.Hard)));
+                    DocColumnZeroLine.Instance);
 
             items
                 .Add(

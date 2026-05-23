@@ -88,3 +88,24 @@ public sealed record DocBlankLine
     public static readonly DocBlankLine Instance
         = new();
 }
+
+/// <summary>
+/// A hard line break after which the cursor sits at column 0, ignoring the current
+/// indent. Used for lines that must begin in column 0 regardless of nesting:
+/// preprocessor directives (spec § 4.14), block-comment continuations, and disabled
+/// text whose original indent is baked into its own literal text.
+/// </summary>
+/// <remarks>
+/// Renders identically to <see cref="DocBlankLine"/> (a newline that resets the column
+/// to zero without emitting indent), but is a <em>distinct</em> kind so that
+/// <c>BlankLineNormalizer</c> does not mistake a column-zero directive line for a
+/// collapsible blank line. Replaces the <c>DocOutdent(1024, DocLine(Hard))</c> trick
+/// that drove the indent hugely negative to exploit the renderer's zero-clamp — the
+/// same workaround <see cref="DocBlankLine"/> retired for blank lines.
+/// </remarks>
+public sealed record DocColumnZeroLine
+    : Doc
+{
+    public static readonly DocColumnZeroLine Instance
+        = new();
+}
