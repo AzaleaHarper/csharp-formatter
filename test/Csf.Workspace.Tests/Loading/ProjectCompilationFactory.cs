@@ -22,6 +22,7 @@ internal static class ProjectCompilationFactory
                 CompileFiles: [],
                 ConditionalDefineConstants: [],
                 DefineConstants: [],
+                ImplicitUsingsEnabled: false,
                 LangVersion: null,
                 ProjectFilePath: projectFilePath,
                 ProjectReferencePaths: [],

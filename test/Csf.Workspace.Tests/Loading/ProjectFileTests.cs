@@ -37,6 +37,14 @@ public sealed class ProjectFileTests
     [InlineData(
         "<TargetFramework>net9.0</TargetFramework><LangVersion>7.3</LangVersion>",
         false)]
+    // <LangVersion>default</LangVersion> is the TFM's default version, NOT "latest":
+    // netstandard2.0 stays C# 7.3, net9.0 is C# 10+.
+    [InlineData(
+        """<TargetFramework>netstandard2.0</TargetFramework><LangVersion>default</LangVersion>""",
+        false)]
+    [InlineData(
+        "<TargetFramework>net9.0</TargetFramework><LangVersion>default</LangVersion>",
+        true)]
     public void AllowsFileScopedNamespaces_Honours_LangVersion_And_Tfm(
         string propertyGroupBody,
         bool expected)
@@ -377,6 +385,64 @@ public sealed class ProjectFileTests
                     .DefineConstantsFor(
                         new TargetFramework(
                             "net9.0")));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(
+        "<ImplicitUsings>enable</ImplicitUsings>",
+        true)]
+    [InlineData(
+        "<ImplicitUsings>true</ImplicitUsings>",
+        true)]
+    // MSBuild compares property values case-insensitively.
+    [InlineData(
+        "<ImplicitUsings>Enable</ImplicitUsings>",
+        true)]
+    [InlineData(
+        "<ImplicitUsings>disable</ImplicitUsings>",
+        false)]
+    [InlineData(
+        "<ImplicitUsings>false</ImplicitUsings>",
+        false)]
+    [InlineData(
+        "",
+        false)]
+    public void ImplicitUsingsEnabled_Honours_The_Property(
+        string propertyGroupBody,
+        bool expected)
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework>{propertyGroupBody}</PropertyGroup>
+                </Project>
+                """);
+
+            Assert.Equal(
+                expected,
+                ProjectFile
+                    .Parse(
+                        projectPath)
+                    .ImplicitUsingsEnabled);
         }
         finally
         {

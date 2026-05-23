@@ -20,6 +20,7 @@ public sealed partial record ProjectFile(
     IReadOnlyList<string> CompileFiles,
     IReadOnlyList<ConditionalDefineConstants> ConditionalDefineConstants,
     IReadOnlyList<string> DefineConstants,
+    bool ImplicitUsingsEnabled,
     string? LangVersion,
     string ProjectFilePath,
     IReadOnlyList<string> ProjectReferencePaths,
@@ -77,9 +78,9 @@ public sealed partial record ProjectFile(
     // minimum wins). Unknown / unparseable → 0, keeping the formatter
     // conservative — it never emits syntax the compiler might reject.
     private int EffectiveCSharpMajor
-        => LangVersion is not null
+        => LangVersion is { } langVersion && !IsDefaultLangVersion(langVersion)
             ? ExplicitLangVersionMajor(
-                LangVersion)
+                langVersion)
             : TargetFrameworks.Count == 0
                 ? 0
                 : TargetFrameworks
@@ -148,6 +149,8 @@ public sealed partial record ProjectFile(
             ConditionalDefineConstants: ConditionalDefineConstantValues(
                 xDocument),
             DefineConstants: DefineConstantValues(
+                xDocument),
+            ImplicitUsingsEnabled: ImplicitUsingsEnabledValue(
                 xDocument),
             LangVersion: LangVersionValue(
                 xDocument),
@@ -232,6 +235,27 @@ public sealed partial record ProjectFile(
             .Where(constant => !constant.StartsWith('$'))
             .Distinct()
             .ToList();
+
+    // `<ImplicitUsings>` is enable | disable | true | false (MSBuild compares it
+    // case-insensitively); last-wins mirrors MSBuild property semantics. When on,
+    // the SDK adds a fixed `global using` set to every file's scope, which csf
+    // must replicate or files relying on it fail to bind.
+    private static bool ImplicitUsingsEnabledValue(
+        XDocument xDocument)
+    {
+        var value
+            = ElementsNamed(
+                "ImplicitUsings",
+                xDocument)
+                .Select(
+                    element =>
+                        element
+                            .Value
+                            .Trim())
+                .LastOrDefault();
+
+        return value is not null && (value.Equals("enable", StringComparison.OrdinalIgnoreCase) || value.Equals("true", StringComparison.OrdinalIgnoreCase));
+    }
 
     // The last <LangVersion> element value, or null when none is declared.
     // "Last" mirrors MSBuild's last-write-wins property semantics; a shallow
@@ -509,10 +533,11 @@ public sealed partial record ProjectFile(
                 .Trim()
                 .ToLowerInvariant();
 
+        // "default" is intentionally absent: it means the TFM's default version and
+        // is handled as an unset LangVersion by EffectiveCSharpMajor / IsDefaultLangVersion.
         if (normalized is "latest"
             or "latestmajor"
-            or "preview"
-            or "default")
+            or "preview")
         {
             return UnboundedCSharpMajor;
         }
@@ -568,6 +593,17 @@ public sealed partial record ProjectFile(
 
         return [];
     }
+
+    // <LangVersion>default</LangVersion> means "the compiler's default for the
+    // target framework" (e.g. C# 7.3 for netstandard2.0 under a modern SDK), NOT
+    // the latest — so it falls through to the per-TFM default like an unset value.
+    private static bool IsDefaultLangVersion(
+        string langVersion)
+        => langVersion
+            .Trim()
+            .Equals(
+                "default",
+                StringComparison.OrdinalIgnoreCase);
 
     private static bool IsInBuildDirectory(
         string path,
