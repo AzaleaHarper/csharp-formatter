@@ -32,12 +32,47 @@ public sealed class AlphabetizeCallSiteRewriter
             .Left
             .ToString();
 
+    // A positional argument that FOLLOWS a named one is legal only because every named
+    // argument before it sits in its natural position; binding by slot still lands it on
+    // the right parameter. Sorting the named args destroys that in-position property, so
+    // the trailing positional ends up after an out-of-position named argument — CS8323.
+    // When any positional follows a named element, the list is left untouched.
+    private static bool PositionalFollowsNamed<T>(
+        Func<T, string?> keyOf,
+        T[] nodes)
+        where T : SyntaxNode
+    {
+        var seenNamed
+            = false;
+
+        foreach (T node in nodes)
+        {
+            if (keyOf(
+                    node) is not null)
+            {
+                seenNamed
+                    = true;
+
+                continue;
+            }
+
+            if (seenNamed)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Sorts the name-bound elements of <paramref name="elements"/> while pinning every
     /// positional element to its original slot. <paramref name="keyOf"/> returns the
     /// sort key of a name-bound element, or <c>null</c> for a positional one. A
     /// positional element binds by slot index, so leaving it in place keeps binding
-    /// intact; the named elements bind by name and are reordered freely.
+    /// intact; the named elements bind by name and are reordered freely. The list is
+    /// left untouched when a positional element follows a named one (see
+    /// <see cref="PositionalFollowsNamed"/>).
     /// </summary>
     private static SeparatedSyntaxList<T> SortNamedAroundPositionals<T>(
         SeparatedSyntaxList<T> elements,
@@ -49,7 +84,13 @@ public sealed class AlphabetizeCallSiteRewriter
             ..elements
         ];
 
-        var namedSlots = new List<int>();
+        if (PositionalFollowsNamed(keyOf, nodes))
+        {
+            return elements;
+        }
+
+        var namedSlots
+            = new List<int>();
 
         for (
             int index = 0;
@@ -78,15 +119,17 @@ public sealed class AlphabetizeCallSiteRewriter
                     StringComparer.Ordinal)
                 .ToArray();
 
-        var reordered = (T[])nodes
-            .Clone();
+        var reordered
+            = (T[])nodes
+                .Clone();
 
         for (
             int order = 0;
             order < namedSlots.Count;
             order++)
         {
-            reordered[namedSlots[order]] = sortedNamed[order];
+            reordered[namedSlots[order]]
+                = sortedNamed[order];
         }
 
         // Keep every separator (and its trivia) at its original slot; swap only
@@ -95,9 +138,10 @@ public sealed class AlphabetizeCallSiteRewriter
             = elements
                 .GetWithSeparators();
 
-        var rebuilt = new List<SyntaxNodeOrToken>(
-            syntaxNodeOrTokenList
-                .Count);
+        var rebuilt
+            = new List<SyntaxNodeOrToken>(
+                syntaxNodeOrTokenList
+                    .Count);
 
         for (
             int slot = 0;
@@ -107,8 +151,8 @@ public sealed class AlphabetizeCallSiteRewriter
             rebuilt
                 .Add(
                     slot % 2 == 0
-                    ? reordered[slot / 2]
-                    : syntaxNodeOrTokenList[slot]);
+                        ? reordered[slot / 2]
+                        : syntaxNodeOrTokenList[slot]);
         }
 
         return SyntaxFactory.SeparatedList<T>(
@@ -118,9 +162,10 @@ public sealed class AlphabetizeCallSiteRewriter
     public override SyntaxNode? VisitArgumentList(
         ArgumentListSyntax node)
     {
-        node = (ArgumentListSyntax)base
-            .VisitArgumentList(
-                node)!;
+        node
+            = (ArgumentListSyntax)base
+                .VisitArgumentList(
+                    node)!;
 
         if (node.Arguments.Count < 2)
         {
@@ -130,17 +175,18 @@ public sealed class AlphabetizeCallSiteRewriter
         return node
             .WithArguments(
                 SortNamedAroundPositionals(
-                node
-                    .Arguments,
-                argument => argument.NameColon?.Name.ToString()));
+                    node
+                        .Arguments,
+                    argument => argument.NameColon?.Name.ToString()));
     }
 
     public override SyntaxNode? VisitAttributeArgumentList(
         AttributeArgumentListSyntax node)
     {
-        node = (AttributeArgumentListSyntax)base
-            .VisitAttributeArgumentList(
-                node)!;
+        node
+            = (AttributeArgumentListSyntax)base
+                .VisitAttributeArgumentList(
+                    node)!;
 
         if (node.Arguments.Count < 2)
         {
@@ -150,17 +196,18 @@ public sealed class AlphabetizeCallSiteRewriter
         return node
             .WithArguments(
                 SortNamedAroundPositionals(
-                node
-                    .Arguments,
-                AttributeArgumentKey));
+                    node
+                        .Arguments,
+                    AttributeArgumentKey));
     }
 
     public override SyntaxNode? VisitInitializerExpression(
         InitializerExpressionSyntax node)
     {
-        node = (InitializerExpressionSyntax)base
-            .VisitInitializerExpression(
-                node)!;
+        node
+            = (InitializerExpressionSyntax)base
+                .VisitInitializerExpression(
+                    node)!;
 
         if (!node.IsKind(SyntaxKind.ObjectInitializerExpression)
             && !node.IsKind(SyntaxKind.WithInitializerExpression))
@@ -183,8 +230,8 @@ public sealed class AlphabetizeCallSiteRewriter
         return node
             .WithExpressions(
                 SortNamedAroundPositionals(
-                node
-                    .Expressions,
-                InitializerKey));
+                    node
+                        .Expressions,
+                    InitializerKey));
     }
 }
