@@ -40,6 +40,27 @@ public sealed class ConcatToInterpolationRewriterTests
     }
 
     [Fact]
+    public void Leaves_All_Literal_Concatenation_Alone()
+    {
+        // A concat of only string literals has no interpolation holes; converting it
+        // to $"..." gains nothing and yields a CONSTANT interpolated string (a C# 10
+        // feature) that fails to compile in a constant context (attribute / const)
+        // under an older language version (CS8370). Regression for Stateless's
+        // [assembly: InternalsVisibleTo("..." + "...")].
+        var output
+            = Rewrite(
+                "class C { const string S = \"a\" + \"b\" + \"c\"; }");
+
+        Assert.DoesNotContain(
+            "$\"",
+            output);
+
+        Assert.Contains(
+            "\"a\" + \"b\" + \"c\"",
+            output);
+    }
+
+    [Fact]
     public void Leaves_Already_Interpolated_Operand_Alone()
     {
         // An operand that is itself an interpolated string is left untouched.

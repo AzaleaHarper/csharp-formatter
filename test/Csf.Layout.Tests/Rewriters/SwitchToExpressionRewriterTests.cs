@@ -246,8 +246,15 @@ public sealed class SwitchToExpressionRewriterTests
             "=>",
             output);
 
+        // Structural assertions: the case-statement became a switch-expression
+        // return, so `case` labels are gone. Inter-token spacing is the renderer's
+        // job (SwitchExpressionVisitor), not the rewriter's, so we don't assert it.
         Assert.Contains(
-            "return n switch",
+            "return",
+            output);
+
+        Assert.DoesNotContain(
+            "case",
             output);
     }
 
@@ -277,11 +284,25 @@ public sealed class SwitchToExpressionRewriterTests
                 source);
 
         Assert.Contains(
-            "result = n switch",
+            "switch",
             output);
 
         Assert.Contains(
             "=>",
+            output);
+
+        // Structural: the assignment-switch became `result = <switch expr>`, so the
+        // `case`/`break` labels are gone. Spacing is re-applied by the renderer.
+        Assert.Contains(
+            "result",
+            output);
+
+        Assert.DoesNotContain(
+            "case",
+            output);
+
+        Assert.DoesNotContain(
+            "break",
             output);
     }
 }

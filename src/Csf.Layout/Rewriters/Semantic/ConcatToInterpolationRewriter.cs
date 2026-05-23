@@ -306,6 +306,21 @@ public sealed class ConcatToInterpolationRewriter
         BinaryExpressionSyntax chainRoot)
         => _model.GetTypeInfo(chainRoot).Type is { SpecialType: SpecialType.System_String };
 
+    private static bool HasNonLiteralOperand(
+        ExpressionSyntax expression)
+    {
+        if (expression is BinaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.AddExpression
+            } addExpression)
+        {
+            return HasNonLiteralOperand(addExpression.Left) || HasNonLiteralOperand(addExpression.Right);
+        }
+
+        return !IsStringLiteral(
+            expression);
+    }
+
     private static bool IsInsideAnotherConcatChain(
         BinaryExpressionSyntax binaryExpression)
         => binaryExpression.IsKind(SyntaxKind.AddExpression) && binaryExpression.Parent is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression };
@@ -326,7 +341,18 @@ public sealed class ConcatToInterpolationRewriter
             return false;
         }
 
-        return AllOperatorsAndOperandsAreSafe(
+        if (!AllOperatorsAndOperandsAreSafe(
+            chainRoot))
+        {
+            return false;
+        }
+
+        // A chain of only string literals has no interpolation holes: converting it
+        // to $"..." gains nothing and produces a CONSTANT interpolated string (a C# 10
+        // feature) that fails in a constant context — attribute argument / const
+        // initializer — under an older language version (CS8370, Stateless's
+        // InternalsVisibleTo). Convert only a chain with a real hole.
+        return HasNonLiteralOperand(
             chainRoot);
     }
 
