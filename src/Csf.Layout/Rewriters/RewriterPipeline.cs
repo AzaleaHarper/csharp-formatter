@@ -49,34 +49,31 @@ public sealed class RewriterPipeline
             ? Default
             : WithoutFileScopedNamespaces;
 
+    // The pipeline is a single ordered list. `FileScopedNamespaceRewriter` is the
+    // only stage gated on the project's C# version (file-scoped namespaces need
+    // C# 10), so it is the only conditional element — inserted at its fixed slot
+    // (after region stripping, before the access/modifier passes) when allowed.
     private static RewriterPipeline Build(
         bool fileScopedNamespacesAllowed)
-        => new(
-            fileScopedNamespacesAllowed
-                ? [
-                    new AttributeListSplitterRewriter(),
-                    new SplitVariableDeclarationRewriter(),
-                    new RegionStripRewriter(),
-                    new NamespaceUsingsPreserveRewriter(),
-                    new FileScopedNamespaceRewriter(),
-                    new ExplicitAccessRewriter(),
-                    new ModifierOrderRewriter(),
-                    new AlphabetizeUsingsRewriter(),
-                    new AlphabetizeCallSiteRewriter(),
-                    new AlphabetizeSwitchCasesRewriter(),
-                    new MemberReorderRewriter(),
-                    new BareEmbeddedStatementBraceRewriter(),
-                    new CaseBodyBraceRewriter(),
-                    new LocalFunctionPlacementRewriter(),
-                    new CanonicalTodoRewriter(),
-                    new EmptyObjectInitializerRewriter(),
-                    new TrailingCommaRewriter(),
-                ]
-                : [
-                    new AttributeListSplitterRewriter(),
-                    new SplitVariableDeclarationRewriter(),
-                    new RegionStripRewriter(),
-                    new NamespaceUsingsPreserveRewriter(),
+    {
+        var rewriters
+            = new List<CSharpSyntaxRewriter>
+            {
+                new AttributeListSplitterRewriter(),
+                new SplitVariableDeclarationRewriter(),
+                new RegionStripRewriter(),
+            };
+
+        if (fileScopedNamespacesAllowed)
+        {
+            rewriters
+                .Add(
+                    new FileScopedNamespaceRewriter());
+        }
+
+        rewriters
+            .AddRange(
+                [
                     new ExplicitAccessRewriter(),
                     new ModifierOrderRewriter(),
                     new AlphabetizeUsingsRewriter(),
@@ -90,6 +87,10 @@ public sealed class RewriterPipeline
                     new EmptyObjectInitializerRewriter(),
                     new TrailingCommaRewriter(),
                 ]);
+
+        return new RewriterPipeline(
+            rewriters);
+    }
 
     public CompilationUnitSyntax Run(
         CompilationUnitSyntax compilationUnit)
