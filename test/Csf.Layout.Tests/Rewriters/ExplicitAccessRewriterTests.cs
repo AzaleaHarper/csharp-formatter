@@ -20,9 +20,9 @@ public sealed class ExplicitAccessRewriterTests
         => new ExplicitAccessRewriter()
             .Visit(
                 CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot())!
+                    .ParseText(
+                        source)
+                    .GetRoot())!
             .ToFullString();
 
     [Fact]
@@ -60,7 +60,8 @@ public sealed class ExplicitAccessRewriterTests
         // The access keyword is inserted after the attribute list, so its
         // leading trivia must come from the first non-attribute token — never
         // from the attribute's `[`, which would drag the doc comment past it.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 /// <summary>doc</summary>
@@ -69,36 +70,58 @@ public sealed class ExplicitAccessRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         var doc
             = output
                 .IndexOf(
                     "<summary>",
                     System
-                    .StringComparison
-                    .Ordinal);
+                        .StringComparison
+                        .Ordinal);
 
         var attr
             = output
                 .IndexOf(
                     "[System.Obsolete]",
                     System
-                    .StringComparison
-                    .Ordinal);
+                        .StringComparison
+                        .Ordinal);
 
         var priv
             = output
                 .IndexOf(
                     "private void F",
                     System
-                    .StringComparison
-                    .Ordinal);
+                        .StringComparison
+                        .Ordinal);
 
         Assert.True(
             doc < attr && attr < priv,
             $"expected doc < attr < private:\n{output}");
+    }
+
+    [Fact]
+    public void Does_Not_Add_Internal_To_File_Local_Type()
+    {
+        // A `file`-local type cannot carry an accessibility modifier (CS9052).
+        Assert.DoesNotContain(
+            "internal",
+            Rewrite(
+                "file sealed class C { }"));
+    }
+
+    [Fact]
+    public void Does_Not_Add_Internal_To_Partial_Type()
+    {
+        // A partial type may declare its accessibility on another partial in another
+        // file; adding `internal` here risks conflicting with a `public` sibling (CS0262).
+        Assert.DoesNotContain(
+            "internal",
+            Rewrite(
+                "static partial class C { }"));
     }
 
     [Fact]
@@ -113,10 +136,12 @@ public sealed class ExplicitAccessRewriterTests
     [Fact]
     public void Does_Not_Touch_Interface_Members()
     {
-        var source = "interface I { void F(); int X { get; } }";
+        var source
+            = "interface I { void F(); int X { get; } }";
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.DoesNotContain(
             "private void F",
