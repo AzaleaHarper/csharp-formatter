@@ -47,9 +47,9 @@ public sealed class AlphabetizeSwitchCasesRewriter
         => group
             .Any(
                 section =>
-                section
-                    .Labels
-                    .Any(label => label is DefaultSwitchLabelSyntax));
+                    section
+                        .Labels
+                        .Any(label => label is DefaultSwitchLabelSyntax));
 
     private static string SectionSortKey(
         SwitchSectionSyntax section)
@@ -68,9 +68,9 @@ public sealed class AlphabetizeSwitchCasesRewriter
                 .OrderBy(arm => arm.Pattern is DiscardPatternSyntax)
                 .ThenBy(
                     arm =>
-                    arm
-                        .Pattern
-                        .ToString(),
+                        arm
+                            .Pattern
+                            .ToString(),
                     StringComparer.Ordinal)
                 .ToArray();
 
@@ -80,9 +80,10 @@ public sealed class AlphabetizeSwitchCasesRewriter
             = arms
                 .GetWithSeparators();
 
-        var rebuilt = new List<SyntaxNodeOrToken>(
-            syntaxNodeOrTokenList
-                .Count);
+        var rebuilt
+            = new List<SyntaxNodeOrToken>(
+                syntaxNodeOrTokenList
+                    .Count);
 
         for (
             int slot = 0;
@@ -92,8 +93,8 @@ public sealed class AlphabetizeSwitchCasesRewriter
             rebuilt
                 .Add(
                     slot % 2 == 0
-                    ? sorted[slot / 2]
-                    : syntaxNodeOrTokenList[slot]);
+                        ? sorted[slot / 2]
+                        : syntaxNodeOrTokenList[slot]);
         }
 
         return SyntaxFactory.SeparatedList<SwitchExpressionArmSyntax>(
@@ -105,9 +106,11 @@ public sealed class AlphabetizeSwitchCasesRewriter
     {
         // An empty-body section falls through to the next, so consecutive empty
         // sections plus their terminating section move together as one group.
-        var groups = new List<List<SwitchSectionSyntax>>();
+        var groups
+            = new List<List<SwitchSectionSyntax>>();
 
-        var current = new List<SwitchSectionSyntax>();
+        var current
+            = new List<SwitchSectionSyntax>();
 
         foreach (SwitchSectionSyntax section in sections)
         {
@@ -121,7 +124,8 @@ public sealed class AlphabetizeSwitchCasesRewriter
                     .Add(
                         current);
 
-                current = [];
+                current
+                    = [];
             }
         }
 
@@ -142,40 +146,48 @@ public sealed class AlphabetizeSwitchCasesRewriter
             .ToList();
     }
 
+    // A switch whose arms/sections straddle a conditional #if/#else/#endif directive
+    // cannot be reordered: csf parses one branch, so reordering the arms it sees
+    // corrupts the directive and the OTHER branch's arms produce a duplicate or
+    // unreachable pattern (Polly RetryHelper, CS8510). Leave such a switch alone.
+    private static bool SpansConditionalDirective(
+        SyntaxNode node)
+        => node
+            .DescendantTrivia()
+            .Any(trivia => trivia.Kind()is SyntaxKind.IfDirectiveTrivia or SyntaxKind.ElifDirectiveTrivia or SyntaxKind.ElseDirectiveTrivia or SyntaxKind.EndIfDirectiveTrivia);
+
     public override SyntaxNode? VisitSwitchExpression(
         SwitchExpressionSyntax node)
     {
-        node = (SwitchExpressionSyntax)base
-            .VisitSwitchExpression(
-                node)!;
+        node
+            = (SwitchExpressionSyntax)base
+                .VisitSwitchExpression(
+                    node)!;
 
-        return CanReorderArms(
-            node
-                .Arms)
+        return CanReorderArms(node.Arms) && !SpansConditionalDirective(node)
             ? node
                 .WithArms(
                     SortArms(
-                    node
-                        .Arms))
+                        node
+                            .Arms))
             : node;
     }
 
     public override SyntaxNode? VisitSwitchStatement(
         SwitchStatementSyntax node)
     {
-        node = (SwitchStatementSyntax)base
-            .VisitSwitchStatement(
-                node)!;
+        node
+            = (SwitchStatementSyntax)base
+                .VisitSwitchStatement(
+                    node)!;
 
-        return CanReorderSections(
-            node
-                .Sections)
+        return CanReorderSections(node.Sections) && !SpansConditionalDirective(node)
             ? node
                 .WithSections(
                     SyntaxFactory.List(
-                    SortSections(
-                        node
-                            .Sections)))
+                        SortSections(
+                            node
+                                .Sections)))
             : node;
     }
 }
