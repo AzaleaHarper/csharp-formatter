@@ -1,9 +1,8 @@
-﻿// Full-language kitchen sink — exercises every C# construct group and every
+// Full-language kitchen sink — exercises every C# construct group and every
 // cardinality (0 / 1 / 2+) the formatter must handle. Deliberately unformatted.
 #nullable enable
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,6 +10,8 @@ using static System.Math;
 using Text = System.Text;
 
 namespace Csf.Sample.Kitchen;
+
+using System.Globalization;
 
 [Flags]
 public enum Mode
