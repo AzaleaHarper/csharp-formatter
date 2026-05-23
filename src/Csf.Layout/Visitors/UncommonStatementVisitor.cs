@@ -48,7 +48,8 @@ internal static class UncommonStatementVisitor
                         .ValueText),
                 BlockVisitor.Build(
                     @checked
-                        .Block),]);
+                        .Block),
+            ]);
 
     private static DocText BuildGoto(
         GotoStatementSyntax @goto)
@@ -78,7 +79,8 @@ internal static class UncommonStatementVisitor
                     LineMode.Hard),
                 BlockVisitor.BuildTopLevelStatement(
                     labeled
-                        .Statement),]);
+                        .Statement),
+            ]);
 
     /// <summary>
     /// True for the four statement kinds this visitor handles. Used by

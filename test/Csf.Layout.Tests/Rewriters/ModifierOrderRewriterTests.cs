@@ -27,7 +27,8 @@ public sealed class ModifierOrderRewriterTests
         string memberInput,
         string memberExpected)
     {
-        var source = $"class C {{ {memberInput} }}";
+        var source
+            = $"class C {{ {memberInput} }}";
 
         Assert.Contains(
             memberExpected,
@@ -40,15 +41,16 @@ public sealed class ModifierOrderRewriterTests
         => new ModifierOrderRewriter()
             .Visit(
                 CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot())!
+                    .ParseText(
+                        source)
+                    .GetRoot())!
             .ToFullString();
 
     [Fact]
     public void Reorders_Modifiers_On_Type_Declaration()
     {
-        const string input = "sealed public class C { }";
+        const string input
+            = "sealed public class C { }";
 
         Assert.Contains(
             "public sealed class C",

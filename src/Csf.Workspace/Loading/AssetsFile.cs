@@ -31,32 +31,38 @@ public sealed record AssetsFile(
     IReadOnlyList<FrameworkReferenceUse> FrameworkReferences,
     IReadOnlyList<AssetsReference> References)
 {
-    private const string CompilePlaceholder = "_._";
+    private const string CompilePlaceholder
+        = "_._";
 
     public static AssetsFile Parse(
         string assetsJsonPath)
     {
-        using var jsonDocument = JsonDocument.Parse(
-            File.ReadAllBytes(
-                assetsJsonPath));
+        using var jsonDocument
+            = JsonDocument.Parse(
+                File.ReadAllBytes(
+                    assetsJsonPath));
 
         var jsonElement
             = jsonDocument
                 .RootElement;
 
-        var packageFolders = PackageFolders(
-            jsonElement);
+        var packageFolders
+            = PackageFolders(
+                jsonElement);
 
-        var libraryPaths = LibraryPaths(
-            jsonElement);
+        var libraryPaths
+            = LibraryPaths(
+                jsonElement);
 
-        var references = CollectReferences(
-            libraryPaths,
-            packageFolders,
-            jsonElement);
+        var references
+            = CollectReferences(
+                libraryPaths,
+                packageFolders,
+                jsonElement);
 
-        var frameworkReferences = CollectFrameworkReferences(
-            jsonElement);
+        var frameworkReferences
+            = CollectFrameworkReferences(
+                jsonElement);
 
         return new AssetsFile(
             AssemblyName: AssemblyNameOrNull(
@@ -71,7 +77,8 @@ public sealed record AssetsFile(
     private static List<string> PackageFolders(
         JsonElement root)
     {
-        var folders = new List<string>();
+        var folders
+            = new List<string>();
 
         if (!root
             .TryGetProperty(
@@ -86,7 +93,7 @@ public sealed record AssetsFile(
             folders
                 .Add(
                     folder
-                    .Name);
+                        .Name);
         }
 
         return folders;
@@ -95,8 +102,9 @@ public sealed record AssetsFile(
     private static Dictionary<string, string> LibraryPaths(
         JsonElement root)
     {
-        var paths = new Dictionary<string, string>(
-            StringComparer.Ordinal);
+        var paths
+            = new Dictionary<string, string>(
+                StringComparer.Ordinal);
 
         if (!root
             .TryGetProperty(
@@ -117,7 +125,8 @@ public sealed record AssetsFile(
                 continue;
             }
 
-            paths[libraryProperty.Name] = path.GetString() ?? string.Empty;
+            paths[libraryProperty.Name]
+                = path.GetString() ?? string.Empty;
         }
 
         return paths;
@@ -128,7 +137,8 @@ public sealed record AssetsFile(
         IReadOnlyList<string> packageFolders,
         JsonElement root)
     {
-        var references = new List<AssetsReference>();
+        var references
+            = new List<AssetsReference>();
 
         if (!root
             .TryGetProperty(
@@ -140,9 +150,10 @@ public sealed record AssetsFile(
 
         foreach (var targetProperty in targets.EnumerateObject())
         {
-            var targetFramework = new TargetFramework(
-                targetProperty
-                    .Name);
+            var targetFramework
+                = new TargetFramework(
+                    targetProperty
+                        .Name);
 
             CollectTargetReferences(
                 libraryPaths,
@@ -175,7 +186,7 @@ public sealed record AssetsFile(
             if (!libraryPaths
                 .TryGetValue(
                     libraryProperty
-                    .Name,
+                        .Name,
                     out var libraryPath))
             {
                 continue;
@@ -218,9 +229,10 @@ public sealed record AssetsFile(
         // Resolve the library's home folder once per library — every DLL inside lives
         // under the same root. Without this hoist the loader would Stat (packageFolders
         // × dllCount) times per library; with it, exactly packageFolders times.
-        var libraryRoot = LibraryRoot(
-            libraryPath,
-            packageFolders);
+        var libraryRoot
+            = LibraryRoot(
+                libraryPath,
+                packageFolders);
 
         foreach (var compileProperty in compile.EnumerateObject())
         {
@@ -229,16 +241,17 @@ public sealed record AssetsFile(
                 continue;
             }
 
-            var dllPath = ResolveDllPath(
-                compileProperty
-                    .Name,
-                libraryRoot);
+            var dllPath
+                = ResolveDllPath(
+                    compileProperty
+                        .Name,
+                    libraryRoot);
 
             references
                 .Add(
                     new AssetsReference(
-                    dllPath,
-                    targetFramework));
+                        dllPath,
+                        targetFramework));
         }
     }
 
@@ -256,16 +269,19 @@ public sealed record AssetsFile(
                     '/',
                     Path.DirectorySeparatorChar);
 
-        string? firstCandidate = null;
+        string? firstCandidate
+            = null;
 
         foreach (string packageFolder in packageFolders)
         {
-            var candidate = Path.GetFullPath(
-                Path.Combine(
-                    packageFolder,
-                    normalizedLibraryPath));
+            var candidate
+                = Path.GetFullPath(
+                    Path.Combine(
+                        packageFolder,
+                        normalizedLibraryPath));
 
-            firstCandidate ??= candidate;
+            firstCandidate
+                ??= candidate;
 
             if (Directory.Exists(candidate))
             {
@@ -282,8 +298,8 @@ public sealed record AssetsFile(
             .EndsWith(
                 CompilePlaceholder,
                 System
-                .StringComparison
-                .Ordinal);
+                    .StringComparison
+                    .Ordinal);
 
     private static string ResolveDllPath(
         string compileKey,
@@ -317,7 +333,8 @@ public sealed record AssetsFile(
     private static List<FrameworkReferenceUse> CollectFrameworkReferences(
         JsonElement root)
     {
-        var frameworkReferences = new List<FrameworkReferenceUse>();
+        var frameworkReferences
+            = new List<FrameworkReferenceUse>();
 
         if (!root.TryGetProperty("project", out var project)
             || !project.TryGetProperty("frameworks", out var frameworks))
@@ -327,9 +344,10 @@ public sealed record AssetsFile(
 
         foreach (var frameworkProperty in frameworks.EnumerateObject())
         {
-            var targetFramework = new TargetFramework(
-                frameworkProperty
-                    .Name);
+            var targetFramework
+                = new TargetFramework(
+                    frameworkProperty
+                        .Name);
 
             if (!frameworkProperty
                 .Value
@@ -345,9 +363,9 @@ public sealed record AssetsFile(
                 frameworkReferences
                     .Add(
                         new FrameworkReferenceUse(
-                        refProperty
-                            .Name,
-                        targetFramework));
+                            refProperty
+                                .Name,
+                            targetFramework));
             }
         }
 

@@ -12,12 +12,14 @@ public static class SourceFileWriter
         string path,
         string text)
     {
-        var normalized = NormalizeNewlines(
-            text);
+        var normalized
+            = NormalizeNewlines(
+                text);
 
-        var sourceEncoding = SourceEncodingPolicy.CanonicalForExtension(
-            Path.GetExtension(
-                path));
+        var sourceEncoding
+            = SourceEncodingPolicy.CanonicalForExtension(
+                Path.GetExtension(
+                    path));
 
         return sourceEncoding switch
         {
@@ -73,7 +75,8 @@ public static class SourceFileWriter
             .EndsWith(
                 '\n'))
         {
-            lf += "\n";
+            lf
+                += "\n";
         }
 
         return lf;
@@ -88,7 +91,8 @@ public static class SourceFileWriter
             return body;
         }
 
-        var result = new byte[prefix.Length + body.Length];
+        var result
+            = new byte[prefix.Length + body.Length];
 
         Buffer.BlockCopy(
             prefix,
@@ -114,9 +118,10 @@ public static class SourceFileWriter
         string path,
         string text)
     {
-        var bytes = EncodeForExtension(
-            path,
-            text);
+        var bytes
+            = EncodeForExtension(
+                path,
+                text);
 
         File.WriteAllBytes(
             path,
@@ -128,9 +133,10 @@ public static class SourceFileWriter
         string text,
         CancellationToken cancellationToken = default)
     {
-        var bytes = EncodeForExtension(
-            path,
-            text);
+        var bytes
+            = EncodeForExtension(
+                path,
+                text);
 
         await File.WriteAllBytesAsync(
             path,

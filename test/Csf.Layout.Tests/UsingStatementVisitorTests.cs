@@ -38,7 +38,7 @@ public class UsingStatementVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Bare_Body_Using_Is_Wrapped_In_Allman_Braces()

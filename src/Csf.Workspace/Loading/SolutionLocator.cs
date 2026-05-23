@@ -17,8 +17,9 @@ public static class SolutionLocator
     public static SolutionScope Locate(
         IReadOnlyList<string> formattedFiles)
     {
-        var solutionPath = NearestSolution(
-            formattedFiles);
+        var solutionPath
+            = NearestSolution(
+                formattedFiles);
 
         if (solutionPath is not null)
         {
@@ -47,10 +48,12 @@ public static class SolutionLocator
     private static List<string> ReachableProjectGraph(
         IReadOnlyList<string> formattedFiles)
     {
-        var graph = new HashSet<string>(
-            StringComparer.Ordinal);
+        var graph
+            = new HashSet<string>(
+                StringComparer.Ordinal);
 
-        var pending = new Queue<string>();
+        var pending
+            = new Queue<string>();
 
         foreach (string file in formattedFiles)
         {
@@ -74,10 +77,11 @@ public static class SolutionLocator
         string file,
         Queue<string> pending)
     {
-        var owningProject = OwningProject(
-            Path.GetDirectoryName(
-                Path.GetFullPath(
-                    file)));
+        var owningProject
+            = OwningProject(
+                Path.GetDirectoryName(
+                    Path.GetFullPath(
+                        file)));
 
         if (owningProject is null)
         {

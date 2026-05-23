@@ -10,31 +10,36 @@ public sealed class SolutionLocatorTests
     [Fact]
     public void Locate_Falls_Back_To_The_Owning_Project_When_No_Sln_Exists()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "Lib.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Lib.csproj");
 
             File.WriteAllText(
                 projectPath,
                 "<Project />");
 
-            var sourcePath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "Thing.cs");
+            var sourcePath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Thing.cs");
 
             File.WriteAllText(
                 sourcePath,
                 "class Thing { }");
 
-            var solutionScope = SolutionLocator.Locate(
-                [
-                    sourcePath]);
+            var solutionScope
+                = SolutionLocator.Locate(
+                    [
+                        sourcePath
+                    ]);
 
             Assert.Null(
                 solutionScope
@@ -43,7 +48,8 @@ public sealed class SolutionLocatorTests
             Assert.Equal(
                 [
                     Path.GetFullPath(
-                        projectPath)],
+                        projectPath)
+                ],
                 solutionScope
                     .ProjectPaths);
         }
@@ -58,29 +64,33 @@ public sealed class SolutionLocatorTests
     [Fact]
     public void Locate_Finds_The_Enclosing_Sln_And_Its_Projects()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectDirectory = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "App"));
+            var projectDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "App"));
 
-            var projectPath = Path.Combine(
-                projectDirectory
-                    .FullName,
-                "App.csproj");
+            var projectPath
+                = Path.Combine(
+                    projectDirectory
+                        .FullName,
+                    "App.csproj");
 
             File.WriteAllText(
                 projectPath,
                 "<Project />");
 
-            var sourcePath = Path.Combine(
-                projectDirectory
-                    .FullName,
-                "Program.cs");
+            var sourcePath
+                = Path.Combine(
+                    projectDirectory
+                        .FullName,
+                    "Program.cs");
 
             File.WriteAllText(
                 sourcePath,
@@ -96,9 +106,11 @@ public sealed class SolutionLocatorTests
                 EndProject
                 """);
 
-            var solutionScope = SolutionLocator.Locate(
-                [
-                    sourcePath]);
+            var solutionScope
+                = SolutionLocator.Locate(
+                    [
+                        sourcePath
+                    ]);
 
             Assert.EndsWith(
                 "Demo.sln",
@@ -108,7 +120,8 @@ public sealed class SolutionLocatorTests
             Assert.Equal(
                 [
                     Path.GetFullPath(
-                        projectPath)],
+                        projectPath)
+                ],
                 solutionScope
                     .ProjectPaths);
         }

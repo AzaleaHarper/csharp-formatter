@@ -12,7 +12,8 @@ public sealed class MemberReorderPreprocessorTests
     {
         // Z then A — alphabetical reorder would swap them. The #region pair
         // would break if the swap proceeded.
-        const string source = """
+        const string source
+            = """
             namespace N;
             public class C
             {
@@ -23,14 +24,15 @@ public sealed class MemberReorderPreprocessorTests
             }
             """;
 
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var rewritten
             = new MemberReorderRewriter()
                 .Visit(
                     syntaxTree
-                    .GetRoot())!
+                        .GetRoot())!
                 .ToFullString();
 
         // Source order is preserved: Z still appears before A.

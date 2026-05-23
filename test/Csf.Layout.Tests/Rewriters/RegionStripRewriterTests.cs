@@ -10,15 +10,17 @@ public sealed class RegionStripRewriterTests
     [Fact]
     public void Preserves_Other_Preprocessor_Directives()
     {
-        const string input = """
+        const string input
+            = """
             #nullable enable
             #if DEBUG
             class C { }
             #endif
             """;
 
-        var compilationUnitSyntax = Rewrite(
-            input);
+        var compilationUnitSyntax
+            = Rewrite(
+                input);
 
         var output
             = compilationUnitSyntax
@@ -40,10 +42,11 @@ public sealed class RegionStripRewriterTests
     private static CompilationUnitSyntax Rewrite(
         string source)
     {
-        var compilationUnitSyntax = (CompilationUnitSyntax)CSharpSyntaxTree
-            .ParseText(
-                source)
-            .GetRoot();
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
 
         return (CompilationUnitSyntax)new RegionStripRewriter()
             .Visit(
@@ -53,7 +56,8 @@ public sealed class RegionStripRewriterTests
     [Fact]
     public void Removes_Region_And_Endregion_Directives()
     {
-        const string input = """
+        const string input
+            = """
             class C
             {
                 #region Helpers
@@ -62,8 +66,9 @@ public sealed class RegionStripRewriterTests
             }
             """;
 
-        var compilationUnitSyntax = Rewrite(
-            input);
+        var compilationUnitSyntax
+            = Rewrite(
+                input);
 
         var output
             = compilationUnitSyntax

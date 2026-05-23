@@ -9,7 +9,8 @@ public sealed class IsPatternSpacingTests
     [Fact]
     public void Keeps_Space_After_Is_Before_Typed_Recursive_Pattern()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 bool F(object model)
@@ -22,7 +23,7 @@ public sealed class IsPatternSpacingTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.DoesNotContain(
             "isINullableEncryptedModel",
@@ -38,7 +39,8 @@ public sealed class IsPatternSpacingTests
     {
         // Plan 4 Task 24g gap 3: `value is int[] [1, 2, ..]` — a list pattern in a
         // typed position — chops its element list one element per line.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 bool F(object value)
@@ -56,7 +58,7 @@ public sealed class IsPatternSpacingTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "is int[]\n",
@@ -70,7 +72,8 @@ public sealed class IsPatternSpacingTests
     [Fact]
     public void Untyped_Recursive_Pattern_Still_Chops_Without_Trailing_Space()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 bool F(object model)
@@ -82,7 +85,7 @@ public sealed class IsPatternSpacingTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         // The chopping pattern leads with a newline — `is` must NOT have a dangling
         // trailing space on the previous line.

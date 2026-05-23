@@ -41,7 +41,7 @@ public class SwitchStatementVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Default_Label_With_Braced_Body_Renders()

@@ -32,7 +32,7 @@ public class DestructorVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Empty_Destructor_Renders_With_Allman_Body()

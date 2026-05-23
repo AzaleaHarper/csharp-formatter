@@ -9,7 +9,8 @@ internal sealed class RenderState
 
     public int CurrentIndentLevel { get; set; }
 
-    public StringBuilder Output { get; } = new();
+    public StringBuilder Output { get; }
+        = new();
 
     public static string IndentString(
         int indentWidth,

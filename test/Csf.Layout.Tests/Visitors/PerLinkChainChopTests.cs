@@ -90,8 +90,8 @@ public sealed class PerLinkChainChopTests
         return new DocRenderer()
             .Render(
                 CSharpDocBuilder.Build(
-                rewritten,
-                semanticModel));
+                    rewritten,
+                    semanticModel));
     }
 
     [Fact]
@@ -139,11 +139,11 @@ public sealed class PerLinkChainChopTests
             new DocRenderer()
                 .Render(
                     Csf
-                    .Layout
-                    .Visitors
-                    .MemberAccessVisitor
-                    .Build(
-                        memberAccessExpressionSyntax)));
+                        .Layout
+                        .Visitors
+                        .MemberAccessVisitor
+                        .Build(
+                            memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -160,11 +160,11 @@ public sealed class PerLinkChainChopTests
             new DocRenderer()
                 .Render(
                     Csf
-                    .Layout
-                    .Visitors
-                    .InvocationVisitor
-                    .Build(
-                        invocationExpressionSyntax)));
+                        .Layout
+                        .Visitors
+                        .InvocationVisitor
+                        .Build(
+                            invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -182,11 +182,11 @@ public sealed class PerLinkChainChopTests
             new DocRenderer()
                 .Render(
                     Csf
-                    .Layout
-                    .Visitors
-                    .InvocationVisitor
-                    .Build(
-                        invocationExpressionSyntax)));
+                        .Layout
+                        .Visitors
+                        .InvocationVisitor
+                        .Build(
+                            invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -203,11 +203,11 @@ public sealed class PerLinkChainChopTests
             new DocRenderer()
                 .Render(
                     Csf
-                    .Layout
-                    .Visitors
-                    .InvocationVisitor
-                    .Build(
-                        invocationExpressionSyntax)));
+                        .Layout
+                        .Visitors
+                        .InvocationVisitor
+                        .Build(
+                            invocationExpressionSyntax)));
     }
 
     [Fact]

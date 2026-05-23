@@ -5,21 +5,24 @@ namespace Csf.Render.Tests;
 
 public class DocRendererTests
 {
-    private readonly DocRenderer _renderer = new(
-        indentWidth: 4,
-        maxLineLength: 80);
+    private readonly DocRenderer _renderer
+        = new(
+            indentWidth: 4,
+            maxLineLength: 80);
 
     [Fact]
     public void Concat_Renders_In_Order()
     {
-        var docConcat = new DocConcat(
-            [
-                new DocText(
-                    "a"),
-                new DocText(
-                    "b"),
-                new DocText(
-                    """c""")]);
+        var docConcat
+            = new DocConcat(
+                [
+                    new DocText(
+                        "a"),
+                    new DocText(
+                        "b"),
+                    new DocText(
+                        """c""")
+                ]);
 
         Assert.Equal(
             "abc",
@@ -41,19 +44,22 @@ public class DocRendererTests
     [Fact]
     public void Group_Breaks_When_It_Doesnt_Fit()
     {
-        var docText = new DocText(
-            new string(
-                'x',
-                90));
+        var docText
+            = new DocText(
+                new string(
+                    'x',
+                    90));
 
-        var docGroup = new DocGroup(
-            new DocConcat(
-                [
-                    docText,
-                    new DocLine(
-                        LineMode.Soft),
-                    new DocText(
-                        """b""")]));
+        var docGroup
+            = new DocGroup(
+                new DocConcat(
+                    [
+                        docText,
+                        new DocLine(
+                            LineMode.Soft),
+                        new DocText(
+                            """b""")
+                    ]));
 
         // 90 chars then a soft line - doesn't fit, must break
         Assert.Equal(
@@ -69,15 +75,17 @@ public class DocRendererTests
     public void Group_Stays_Flat_When_It_Fits()
     {
         // 2 chars; far under 80
-        var docGroup = new DocGroup(
-            new DocConcat(
-                [
-                    new DocText(
-                        "a"),
-                    new DocLine(
-                        LineMode.Soft),
-                    new DocText(
-                        """b""")]));
+        var docGroup
+            = new DocGroup(
+                new DocConcat(
+                    [
+                        new DocText(
+                            "a"),
+                        new DocLine(
+                            LineMode.Soft),
+                        new DocText(
+                            """b""")
+                    ]));
 
         Assert.Equal(
             "a b",
@@ -89,14 +97,16 @@ public class DocRendererTests
     [Fact]
     public void Hard_Line_Always_Breaks()
     {
-        var docConcat = new DocConcat(
-            [
-                new DocText(
-                    "a"),
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    """b""")]);
+        var docConcat
+            = new DocConcat(
+                [
+                    new DocText(
+                        "a"),
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocText(
+                        """b""")
+                ]);
 
         Assert.Equal(
             "a\nb",
@@ -108,24 +118,26 @@ public class DocRendererTests
     [Fact]
     public void IfBreak_Picks_WhenBroken_When_Group_Breaks()
     {
-        var docGroup = new DocGroup(
-            new DocConcat(
-                [
-                    new DocText(
-                        "["),
-                    new DocLine(
-                        LineMode.SoftLine),
-                    new DocText(
-                        "1"),
-                    new DocIfBreak(
-                        WhenBroken: new DocText(
-                            ","),
-                        WhenFlat: DocEmpty.Instance),
-                    new DocLine(
-                        LineMode.SoftLine),
-                    new DocText(
-                        "]"),]),
-            ShouldBreak: true);
+        var docGroup
+            = new DocGroup(
+                new DocConcat(
+                    [
+                        new DocText(
+                            "["),
+                        new DocLine(
+                            LineMode.SoftLine),
+                        new DocText(
+                            "1"),
+                        new DocIfBreak(
+                            WhenBroken: new DocText(
+                                ","),
+                            WhenFlat: DocEmpty.Instance),
+                        new DocLine(
+                            LineMode.SoftLine),
+                        new DocText(
+                            "]"),
+                    ]),
+                ShouldBreak: true);
 
         Assert.Equal(
             "[\n1,\n]",
@@ -137,19 +149,21 @@ public class DocRendererTests
     [Fact]
     public void IfBreak_Picks_WhenFlat_When_Group_Stays_Flat()
     {
-        var docGroup = new DocGroup(
-            new DocConcat(
-                [
-                    new DocText(
-                        "["),
-                    new DocText(
-                        "1"),
-                    new DocIfBreak(
-                        WhenBroken: new DocText(
-                            ","),
-                        WhenFlat: DocEmpty.Instance),
-                    new DocText(
-                        "]"),]));
+        var docGroup
+            = new DocGroup(
+                new DocConcat(
+                    [
+                        new DocText(
+                            "["),
+                        new DocText(
+                            "1"),
+                        new DocIfBreak(
+                            WhenBroken: new DocText(
+                                ","),
+                            WhenFlat: DocEmpty.Instance),
+                        new DocText(
+                            "]"),
+                    ]));
 
         Assert.Equal(
             "[1]",
@@ -161,18 +175,21 @@ public class DocRendererTests
     [Fact]
     public void Indent_Adds_Spaces_After_Hard_Line()
     {
-        var docConcat = new DocConcat(
-            [
-                new DocText(
-                    "a"),
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        [
-                            new DocLine(
-                                LineMode.Hard),
-                            new DocText(
-                                """b""")])),]);
+        var docConcat
+            = new DocConcat(
+                [
+                    new DocText(
+                        "a"),
+                    new DocIndent(
+                        1,
+                        new DocConcat(
+                            [
+                                new DocLine(
+                                    LineMode.Hard),
+                                new DocText(
+                                    """b""")
+                            ])),
+                ]);
 
         Assert.Equal(
             "a\n    b",
@@ -185,24 +202,28 @@ public class DocRendererTests
     public void Nested_Group_Stays_Flat_Inside_Flat_Outer()
     {
         // outer fits flat → inner must stay flat regardless of its own measurement
-        var inner = new DocGroup(
-            new DocConcat(
-                [
-                    new DocText(
-                        "("),
-                    new DocLine(
-                        LineMode.Soft),
-                    new DocText(
-                        ")"),]));
+        var inner
+            = new DocGroup(
+                new DocConcat(
+                    [
+                        new DocText(
+                            "("),
+                        new DocLine(
+                            LineMode.Soft),
+                        new DocText(
+                            ")"),
+                    ]));
 
-        var outer = new DocGroup(
-            new DocConcat(
-                [
-                    new DocText(
-                        "a"),
-                    new DocText(
-                        " "),
-                    inner,]));
+        var outer
+            = new DocGroup(
+                new DocConcat(
+                    [
+                        new DocText(
+                            "a"),
+                        new DocText(
+                            " "),
+                        inner,
+                    ]));
 
         // The whole thing fits in 80 cols, so outer goes flat. Inner must also be flat.
         // If the bug is present, inner could independently decide to break and we'd get a newline.
@@ -216,26 +237,30 @@ public class DocRendererTests
     [Fact]
     public void Outdent_Subtracts_From_Indent()
     {
-        var docConcat = new DocConcat(
-            [
-                new DocText(
-                    "a"),
-                new DocIndent(
-                    2,
-                    new DocConcat(
-                        [
-                            new DocLine(
-                                LineMode.Hard),
-                            new DocText(
-                                "b"),
-                            new DocOutdent(
-                                1,
-                                new DocConcat(
-                                    [
-                                        new DocLine(
-                                            LineMode.Hard),
-                                        new DocText(
-                                            """c""")])),])),]);
+        var docConcat
+            = new DocConcat(
+                [
+                    new DocText(
+                        "a"),
+                    new DocIndent(
+                        2,
+                        new DocConcat(
+                            [
+                                new DocLine(
+                                    LineMode.Hard),
+                                new DocText(
+                                    "b"),
+                                new DocOutdent(
+                                    1,
+                                    new DocConcat(
+                                        [
+                                            new DocLine(
+                                                LineMode.Hard),
+                                            new DocText(
+                                                """c""")
+                                        ])),
+                            ])),
+                ]);
 
         // a, then indent 2, then b at col 8, then outdent 1 (so net indent 1) then c at col 4
         Assert.Equal(
@@ -248,16 +273,18 @@ public class DocRendererTests
     [Fact]
     public void ShouldBreak_Forces_Break_Even_If_It_Fits()
     {
-        var docGroup = new DocGroup(
-            new DocConcat(
-                [
-                    new DocText(
-                        "a"),
-                    new DocLine(
-                        LineMode.Soft),
-                    new DocText(
-                        """b""")]),
-            ShouldBreak: true);
+        var docGroup
+            = new DocGroup(
+                new DocConcat(
+                    [
+                        new DocText(
+                            "a"),
+                        new DocLine(
+                            LineMode.Soft),
+                        new DocText(
+                            """b""")
+                    ]),
+                ShouldBreak: true);
 
         Assert.Equal(
             "a\nb",
@@ -274,6 +301,6 @@ public class DocRendererTests
             _renderer
                 .Render(
                     new DocText(
-                    "hello")));
+                        "hello")));
     }
 }

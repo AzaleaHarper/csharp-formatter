@@ -11,7 +11,8 @@ public sealed class NamespaceUsingsPreserveRewriterTests
     [Fact]
     public void Hoists_Namespace_Body_Usings_To_Compilation_Unit()
     {
-        const string input = """
+        const string input
+            = """
             namespace X
             {
                 using System.Text;
@@ -21,8 +22,9 @@ public sealed class NamespaceUsingsPreserveRewriterTests
             }
             """;
 
-        var compilationUnitSyntax = Rewrite(
-            input);
+        var compilationUnitSyntax
+            = Rewrite(
+                input);
 
         // The two usings now sit on the compilation unit...
         Assert.Equal(
@@ -32,8 +34,9 @@ public sealed class NamespaceUsingsPreserveRewriterTests
                 .Count);
 
         // ...and the block namespace no longer carries them.
-        var namespaceDeclarationSyntax = (NamespaceDeclarationSyntax)compilationUnitSyntax
-            .Members[0];
+        var namespaceDeclarationSyntax
+            = (NamespaceDeclarationSyntax)compilationUnitSyntax
+                .Members[0];
 
         Assert.Empty(
             namespaceDeclarationSyntax
@@ -47,10 +50,12 @@ public sealed class NamespaceUsingsPreserveRewriterTests
     [Fact]
     public void Leaves_File_With_No_Namespace_Body_Usings_Alone()
     {
-        const string input = "namespace X { class C { } }";
+        const string input
+            = "namespace X { class C { } }";
 
-        var compilationUnitSyntax = Rewrite(
-            input);
+        var compilationUnitSyntax
+            = Rewrite(
+                input);
 
         Assert.Empty(
             compilationUnitSyntax
@@ -65,7 +70,8 @@ public sealed class NamespaceUsingsPreserveRewriterTests
         // compilation unit would change its scope to global and break
         // compilation (CS0246). FileScopedNamespaceRewriter also declines this
         // shape, so the usings must stay put.
-        const string input = """
+        const string input
+            = """
             namespace Outer.A
             {
                 using B;
@@ -76,8 +82,9 @@ public sealed class NamespaceUsingsPreserveRewriterTests
             }
             """;
 
-        var compilationUnitSyntax = Rewrite(
-            input);
+        var compilationUnitSyntax
+            = Rewrite(
+                input);
 
         // No usings hoisted onto the compilation unit...
         Assert.Empty(
@@ -85,8 +92,9 @@ public sealed class NamespaceUsingsPreserveRewriterTests
                 .Usings);
 
         // ...and the namespace keeps its body-level using.
-        var namespaceDeclarationSyntax = (NamespaceDeclarationSyntax)compilationUnitSyntax
-            .Members[0];
+        var namespaceDeclarationSyntax
+            = (NamespaceDeclarationSyntax)compilationUnitSyntax
+                .Members[0];
 
         Assert.Single(
             namespaceDeclarationSyntax
@@ -98,7 +106,8 @@ public sealed class NamespaceUsingsPreserveRewriterTests
     {
         // The Plan-3 bug: 75 .Designer.cs files dropped the namespace-body usings
         // and failed the round-trip check. Run BOTH rewriters in pipeline order.
-        const string input = """
+        const string input
+            = """
             namespace X
             {
                 using System.Text;
@@ -107,16 +116,18 @@ public sealed class NamespaceUsingsPreserveRewriterTests
             }
             """;
 
-        var hoisted = new NamespaceUsingsPreserveRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                .ParseText(
-                    input)
-                .GetRoot())!;
+        var hoisted
+            = new NamespaceUsingsPreserveRewriter()
+                .Visit(
+                    CSharpSyntaxTree
+                        .ParseText(
+                            input)
+                        .GetRoot())!;
 
-        var fileScoped = new FileScopedNamespaceRewriter()
-            .Visit(
-                hoisted)!;
+        var fileScoped
+            = new FileScopedNamespaceRewriter()
+                .Visit(
+                    hoisted)!;
 
         Assert.Contains(
             "using System.Text;",

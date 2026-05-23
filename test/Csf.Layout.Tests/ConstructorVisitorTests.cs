@@ -31,7 +31,7 @@ public class ConstructorVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Ctor_With_Base_Initializer_Renders_On_Own_Indented_Line()

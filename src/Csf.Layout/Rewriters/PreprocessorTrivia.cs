@@ -22,8 +22,8 @@ internal static class PreprocessorTrivia
             .GetLeadingTrivia()
             .Concat(
                 member
-                .GetTrailingTrivia())
+                    .GetTrailingTrivia())
             .Any(
                 trivia =>
-                trivia.HasStructure && trivia.GetStructure() is DirectiveTriviaSyntax);
+                    trivia.HasStructure && trivia.GetStructure() is DirectiveTriviaSyntax);
 }

@@ -12,22 +12,24 @@ public sealed class ReorderPlannerTests
     {
         // `nameof(M)` is a non-rewritable use — the gate blocks the family, but it
         // was still CONSIDERED, so the intersection must still see it.
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            "class C { void M(int b, int a) { } string Use() => nameof(M); }");
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                "class C { void M(int b, int a) { } string Use() => nameof(M); }");
 
-        var plan
+        var reorderPlan
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree]))
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
         Assert.Empty(
-            plan
+            reorderPlan
                 .Permutations);
 
         Assert.Single(
-            plan
+            reorderPlan
                 .ConsideredFamilyKeys);
     }
 
@@ -36,30 +38,32 @@ public sealed class ReorderPlannerTests
     {
         // `M(int b, int a)` has a non-identity canonical order and a plain call —
         // it survives the gate.
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            "class C { void M(int b, int a) { } void Use() { M(1, 2); } }");
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                "class C { void M(int b, int a) { } void Use() { M(1, 2); } }");
 
-        var plan
+        var reorderPlan
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree]))
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
         Assert.Single(
-            plan
+            reorderPlan
                 .Permutations);
 
         Assert.Single(
-            plan
+            reorderPlan
                 .FamilyKeyOf);
 
         Assert.Contains(
-            plan
+            reorderPlan
                 .FamilyKeyOf
                 .Values
                 .Single(),
-            plan
+            reorderPlan
                 .ConsideredFamilyKeys);
     }
 }

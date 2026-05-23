@@ -59,7 +59,8 @@ internal static class TupleExpressionVisitor
     {
         // A `// note` stranded between a tuple element's `,` and the next element
         // (`_, // StepLifetime`) is parked on the separator comma's trailing trivia.
-        var comments = new Doc[arguments.Count];
+        var comments
+            = new Doc[arguments.Count];
 
         for (
             var index = 0;
@@ -94,9 +95,10 @@ internal static class TupleExpressionVisitor
                     .Identifier
                     .ValueText}: ";
 
-        var doc = ExpressionVisitor.Build(
-            argument
-                .Expression);
+        var doc
+            = ExpressionVisitor.Build(
+                argument
+                    .Expression);
 
         if (prefix.Length == 0)
         {
@@ -107,7 +109,8 @@ internal static class TupleExpressionVisitor
             [
                 new DocText(
                     prefix),
-                doc]);
+                doc
+            ]);
     }
 
     private static DocConcat BuildChopped(
@@ -121,14 +124,16 @@ internal static class TupleExpressionVisitor
                     1,
                     BuildChoppedItems(
                         argumentDocs,
-                        separatorComments)),]);
+                        separatorComments)),
+            ]);
 
     private static DocConcat BuildChoppedItems(
         List<Doc> argumentDocs,
         IReadOnlyList<Doc> separatorComments)
     {
-        var docList = new List<Doc>(
-            argumentDocs.Count * 4 + 1);
+        var docList
+            = new List<Doc>(
+                argumentDocs.Count * 4 + 1);
 
         for (
             var index = 0;
@@ -142,7 +147,7 @@ internal static class TupleExpressionVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             docList
                 .Add(
@@ -151,9 +156,9 @@ internal static class TupleExpressionVisitor
             docList
                 .Add(
                     new DocText(
-                    isLast
-                        ? ")"
-                        : ","));
+                        isLast
+                            ? ")"
+                            : ","));
 
             docList
                 .Add(

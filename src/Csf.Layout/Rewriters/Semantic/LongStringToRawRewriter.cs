@@ -72,10 +72,12 @@ public sealed class LongStringToRawRewriter
     /// a candidate. Measured against the literal alone — never its column position —
     /// so the decision is stable under reformatting (see the idempotency note above).
     /// </summary>
-    private const int ColumnBudget = 80;
+    private const int ColumnBudget
+        = 80;
 
     /// <summary>The shortest legal raw-string fence.</summary>
-    private const int MinimumFenceLength = 3;
+    private const int MinimumFenceLength
+        = 3;
 
     private static SyntaxToken BuildRawStringToken(
         SyntaxToken token)
@@ -84,12 +86,14 @@ public sealed class LongStringToRawRewriter
             = token
                 .ValueText;
 
-        string fence = new(
-            '"',
-            FenceLengthFor(
-                value));
+        string fence
+            = new(
+                '"',
+                FenceLengthFor(
+                    value));
 
-        var rawText = $"{fence}{value}{fence}";
+        var rawText
+            = $"{fence}{value}{fence}";
 
         return Token(
             token
@@ -112,9 +116,11 @@ public sealed class LongStringToRawRewriter
     private static int LongestQuoteRun(
         string value)
     {
-        var longest = 0;
+        var longest
+            = 0;
 
-        var current = 0;
+        var current
+            = 0;
 
         foreach (char character in value)
         {
@@ -123,9 +129,10 @@ public sealed class LongStringToRawRewriter
                     ? current + 1
                     : 0;
 
-            longest = Math.Max(
-                longest,
-                current);
+            longest
+                = Math.Max(
+                    longest,
+                    current);
         }
 
         return longest;
@@ -226,7 +233,7 @@ public sealed class LongStringToRawRewriter
         return node
             .WithToken(
                 BuildRawStringToken(
-                node
-                    .Token));
+                    node
+                        .Token));
     }
 }

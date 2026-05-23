@@ -12,34 +12,37 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class AwaitVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Await_Identifier_Has_Single_Space()
     {
-        var awaitExpressionSyntax = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression(
-            """await task""");
+        var awaitExpressionSyntax
+            = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression(
+                """await task""");
 
         Assert.Equal(
             "await task",
             _renderer
                 .Render(
                     AwaitVisitor.Build(
-                    awaitExpressionSyntax)));
+                        awaitExpressionSyntax)));
     }
 
     [Fact]
     public void Await_Invocation_Recurses_Through_Dispatcher()
     {
-        var awaitExpressionSyntax = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression(
-            """await FetchAsync()""");
+        var awaitExpressionSyntax
+            = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression(
+                """await FetchAsync()""");
 
         Assert.Equal(
             "await FetchAsync()",
             _renderer
                 .Render(
                     AwaitVisitor.Build(
-                    awaitExpressionSyntax)));
+                        awaitExpressionSyntax)));
     }
 
     [Fact]
@@ -48,14 +51,15 @@ public class AwaitVisitorTests
         // `Client` is an upper-case identifier — treated as a type by the casing
         // heuristic, so the `.GetAsync` link stays inline and the test isolates the
         // await dispatcher wiring.
-        var awaitExpressionSyntax = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression(
-            """await Client.GetAsync()""");
+        var awaitExpressionSyntax
+            = (AwaitExpressionSyntax)SyntaxFactory.ParseExpression(
+                """await Client.GetAsync()""");
 
         Assert.Equal(
             "await Client.GetAsync()",
             _renderer
                 .Render(
                     AwaitVisitor.Build(
-                    awaitExpressionSyntax)));
+                        awaitExpressionSyntax)));
     }
 }

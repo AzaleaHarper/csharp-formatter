@@ -15,78 +15,84 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class SwitchExpressionVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Authored_Trailing_Comma_Is_Preserved()
     {
         // When the author wrote `..., _ => 0,}` we keep the comma after the
         // last arm — this is the shape Plan 3 will produce.
-        var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
-            "x switch { 1 => 10, _ => 0, }");
+        var switchExpressionSyntax
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                "x switch { 1 => 10, _ => 0, }");
 
         Assert.Equal(
             "x switch\n{\n    1 => 10,\n    _ => 0,\n}",
             _renderer
                 .Render(
                     SwitchExpressionVisitor.Build(
-                    switchExpressionSyntax)));
+                        switchExpressionSyntax)));
     }
 
     [Fact]
     public void Empty_Switch_Expression_Renders_Empty_Brace_Block()
     {
-        var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
-            """x switch { }""");
+        var switchExpressionSyntax
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                """x switch { }""");
 
         Assert.Equal(
             "x switch\n{\n}",
             _renderer
                 .Render(
                     SwitchExpressionVisitor.Build(
-                    switchExpressionSyntax)));
+                        switchExpressionSyntax)));
     }
 
     [Fact]
     public void Single_Arm_With_Simple_Result_Renders_Inline()
     {
-        var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
-            """x switch { 1 => 2 }""");
+        var switchExpressionSyntax
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                """x switch { 1 => 2 }""");
 
         Assert.Equal(
             "x switch\n{\n    1 => 2\n}",
             _renderer
                 .Render(
                     SwitchExpressionVisitor.Build(
-                    switchExpressionSyntax)));
+                        switchExpressionSyntax)));
     }
 
     [Fact]
     public void Three_Arms_Each_On_Own_Line_Without_Authored_Trailing_Comma()
     {
-        var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
-            "x switch { 1 => 10, 2 => 20, _ => 0 }");
+        var switchExpressionSyntax
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                "x switch { 1 => 10, 2 => 20, _ => 0 }");
 
         Assert.Equal(
             "x switch\n{\n    1 => 10,\n    2 => 20,\n    _ => 0\n}",
             _renderer
                 .Render(
                     SwitchExpressionVisitor.Build(
-                    switchExpressionSyntax)));
+                        switchExpressionSyntax)));
     }
 
     [Fact]
     public void Throw_Expression_In_Arm_Renders_Inline()
     {
-        var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
-            "x switch { _ => throw new InvalidOperationException() }");
+        var switchExpressionSyntax
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                "x switch { _ => throw new InvalidOperationException() }");
 
         Assert.Equal(
             "x switch\n{\n    _ => throw new InvalidOperationException()\n}",
             _renderer
                 .Render(
                     SwitchExpressionVisitor.Build(
-                    switchExpressionSyntax)));
+                        switchExpressionSyntax)));
     }
 
     [Fact]
@@ -94,14 +100,15 @@ public class SwitchExpressionVisitorTests
     {
         // The when filter sits on the pattern line before `=>`; only the result
         // expression wraps below.
-        var switchExpressionSyntax = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
-            "x switch { > 0 when y > 0 => 1, _ => 0 }");
+        var switchExpressionSyntax
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                "x switch { > 0 when y > 0 => 1, _ => 0 }");
 
         Assert.Equal(
             "x switch\n{\n    > 0 when y > 0 => 1,\n    _ => 0\n}",
             _renderer
                 .Render(
                     SwitchExpressionVisitor.Build(
-                    switchExpressionSyntax)));
+                        switchExpressionSyntax)));
     }
 }

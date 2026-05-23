@@ -20,7 +20,8 @@ public sealed class NonStatementCommentTests
     {
         // Sub-case 1: a `//` comment between an expression-bodied member's `)`
         // and its `=>` arrow is parked in the arrow token's leading trivia.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int F(int n) // a note
@@ -33,7 +34,7 @@ public sealed class NonStatementCommentTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "// a note",
@@ -49,7 +50,8 @@ public sealed class NonStatementCommentTests
     {
         // Sub-case 3: a `//` comment after an argument's comma is parked on the
         // separator comma's trailing trivia.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -65,7 +67,7 @@ public sealed class NonStatementCommentTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "// the first arg",
@@ -77,7 +79,8 @@ public sealed class NonStatementCommentTests
     {
         // Sub-case 2: a `//` comment between `.Foo()` and the next `.Bar()` is
         // parked in the `.` (member-access operator) token's leading trivia.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -93,7 +96,7 @@ public sealed class NonStatementCommentTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "// why we do this",
@@ -105,7 +108,8 @@ public sealed class NonStatementCommentTests
     {
         // Sub-case 5: a `//` comment after an enum member's comma is parked on the
         // separator comma's trailing trivia.
-        const string source = """
+        const string source
+            = """
             enum E
             {
                 A,
@@ -118,7 +122,7 @@ public sealed class NonStatementCommentTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "// the b",
@@ -130,7 +134,8 @@ public sealed class NonStatementCommentTests
     {
         // Sub-case 4: a `//` comment after an object-initializer entry's comma is
         // parked on the separator comma's trailing trivia.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -148,7 +153,7 @@ public sealed class NonStatementCommentTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "// the x",
@@ -160,7 +165,8 @@ public sealed class NonStatementCommentTests
     {
         // Sub-case 3 (discard variant): a `//` comment after a `_,` discard in a
         // tuple deconstruction LHS is parked on the separator comma's trailing trivia.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -177,7 +183,7 @@ public sealed class NonStatementCommentTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "// skipped",
@@ -205,7 +211,7 @@ public sealed class NonStatementCommentTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             expectedComment,
@@ -217,7 +223,8 @@ public sealed class NonStatementCommentTests
     {
         // Sub-case 6: a file-header `//` comment before the first `[assembly:]`
         // attribute list is parked in that list's leading trivia.
-        const string source = """
+        const string source
+            = """
             using System;
 
             // file header comment
@@ -228,7 +235,7 @@ public sealed class NonStatementCommentTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "// file header comment",
@@ -238,7 +245,8 @@ public sealed class NonStatementCommentTests
     [Fact]
     public void Pragma_At_End_Of_File_Survives()
     {
-        const string source = """
+        const string source
+            = """
             class C { }
             #pragma warning restore CS0168
             """;
@@ -247,7 +255,7 @@ public sealed class NonStatementCommentTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "#pragma warning restore CS0168",

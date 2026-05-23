@@ -12,33 +12,36 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class CheckedExpressionVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Checked_Wraps_Expression_Without_Spaces_Inside_Parens()
     {
-        var checkedExpressionSyntax = (CheckedExpressionSyntax)SyntaxFactory.ParseExpression(
-            """checked(a + b)""");
+        var checkedExpressionSyntax
+            = (CheckedExpressionSyntax)SyntaxFactory.ParseExpression(
+                """checked(a + b)""");
 
         Assert.Equal(
             "checked(a + b)",
             _renderer
                 .Render(
                     CheckedExpressionVisitor.Build(
-                    checkedExpressionSyntax)));
+                        checkedExpressionSyntax)));
     }
 
     [Fact]
     public void Unchecked_Wraps_Expression_Without_Spaces_Inside_Parens()
     {
-        var checkedExpressionSyntax = (CheckedExpressionSyntax)SyntaxFactory.ParseExpression(
-            """unchecked(a * b)""");
+        var checkedExpressionSyntax
+            = (CheckedExpressionSyntax)SyntaxFactory.ParseExpression(
+                """unchecked(a * b)""");
 
         Assert.Equal(
             "unchecked(a * b)",
             _renderer
                 .Render(
                     CheckedExpressionVisitor.Build(
-                    checkedExpressionSyntax)));
+                        checkedExpressionSyntax)));
     }
 }

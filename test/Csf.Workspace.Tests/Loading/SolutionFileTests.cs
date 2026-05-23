@@ -9,14 +9,16 @@ public sealed class SolutionFileTests
     [Fact]
     public void ProjectPaths_Returns_Absolute_Csproj_Paths_From_The_Sln()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var solutionPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "Demo.sln");
+            var solutionPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Demo.sln");
 
             File.WriteAllText(
                 solutionPath,
@@ -28,19 +30,22 @@ public sealed class SolutionFileTests
                 EndGlobal
                 """);
 
-            var projectPaths = SolutionFile.ProjectPaths(
-                solutionPath);
+            var projectPaths
+                = SolutionFile.ProjectPaths(
+                    solutionPath);
 
-            var expected = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "src",
-                "App",
-                "App.csproj");
+            var expected
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "src",
+                    "App",
+                    "App.csproj");
 
             Assert.Equal(
                 [
-                    expected],
+                    expected
+                ],
                 projectPaths);
         }
         finally
@@ -54,14 +59,16 @@ public sealed class SolutionFileTests
     [Fact]
     public void ProjectPaths_Skips_Solution_Folders_And_Non_Csproj_Entries()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var solutionPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "Demo.sln");
+            var solutionPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Demo.sln");
 
             File.WriteAllText(
                 solutionPath,

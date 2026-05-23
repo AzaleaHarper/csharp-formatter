@@ -10,7 +10,8 @@ public sealed class LinqQueryToMethodRewriterTests
     [Fact]
     public void Leaves_Group_By_Query_Alone()
     {
-        const string source = """
+        const string source
+            = """
             using System.Linq;
             using System.Collections.Generic;
 
@@ -32,24 +33,27 @@ public sealed class LinqQueryToMethodRewriterTests
     private static string Rewrite(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new LinqQueryToMethodRewriter(
             semanticModel)
             .Visit(
                 syntaxTree
-                .GetRoot())!
+                    .GetRoot())!
             .ToFullString();
     }
 
     [Fact]
     public void Leaves_Query_With_Into_Continuation_Alone()
     {
-        const string source = """
+        const string source
+            = """
             using System.Linq;
             using System.Collections.Generic;
 
@@ -71,7 +75,8 @@ public sealed class LinqQueryToMethodRewriterTests
     [Fact]
     public void Leaves_Query_With_Join_Alone()
     {
-        const string source = """
+        const string source
+            = """
             using System.Linq;
             using System.Collections.Generic;
 
@@ -93,7 +98,8 @@ public sealed class LinqQueryToMethodRewriterTests
     [Fact]
     public void Leaves_Query_With_Let_Clause_Alone()
     {
-        const string source = """
+        const string source
+            = """
             using System.Linq;
             using System.Collections.Generic;
 
@@ -115,7 +121,8 @@ public sealed class LinqQueryToMethodRewriterTests
     [Fact]
     public void Leaves_Query_With_Second_From_Alone()
     {
-        const string source = """
+        const string source
+            = """
             using System.Linq;
             using System.Collections.Generic;
 
@@ -137,7 +144,8 @@ public sealed class LinqQueryToMethodRewriterTests
     [Fact]
     public void Omits_Select_When_Projection_Is_Identity()
     {
-        const string source = """
+        const string source
+            = """
             using System.Linq;
             using System.Collections.Generic;
 
@@ -150,8 +158,9 @@ public sealed class LinqQueryToMethodRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             ".Where(",
@@ -165,7 +174,8 @@ public sealed class LinqQueryToMethodRewriterTests
     [Fact]
     public void Rewrites_OrderBy_With_Multiple_Keys()
     {
-        const string source = """
+        const string source
+            = """
             using System.Linq;
             using System.Collections.Generic;
 
@@ -178,8 +188,9 @@ public sealed class LinqQueryToMethodRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             ".OrderBy(",
@@ -197,7 +208,8 @@ public sealed class LinqQueryToMethodRewriterTests
     [Fact]
     public void Rewrites_Simple_Where_Select_Query()
     {
-        const string source = """
+        const string source
+            = """
             using System.Linq;
             using System.Collections.Generic;
 
@@ -210,8 +222,9 @@ public sealed class LinqQueryToMethodRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             ".Where(",

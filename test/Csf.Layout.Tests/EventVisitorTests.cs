@@ -35,7 +35,7 @@ public class EventVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Event_With_Attribute_Renders_Attribute_On_Line_Above()

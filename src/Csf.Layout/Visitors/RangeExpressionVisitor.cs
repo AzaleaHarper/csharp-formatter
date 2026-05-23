@@ -25,7 +25,8 @@ internal static class RangeExpressionVisitor
                         .Text),
                 Operand(
                     rangeExpression
-                        .RightOperand),]);
+                        .RightOperand),
+            ]);
 
     private static Doc Operand(
         ExpressionSyntax? operand)

@@ -57,7 +57,8 @@ public sealed class ConcatToInterpolationRewriter
         ArgumentNullException.ThrowIfNull(
             model);
 
-        _model = model;
+        _model
+            = model;
     }
 
     private bool AllOperatorsAndOperandsAreSafe(
@@ -175,8 +176,8 @@ public sealed class ConcatToInterpolationRewriter
         contents
             .Add(
                 Interpolation(
-                operand
-                    .WithoutTrivia()));
+                    operand
+                        .WithoutTrivia()));
     }
 
     /// <summary>
@@ -187,30 +188,34 @@ public sealed class ConcatToInterpolationRewriter
         List<InterpolatedStringContentSyntax> contents,
         LiteralExpressionSyntax stringLiteral)
     {
-        var text = EscapeForInterpolatedText(
-            stringLiteral
-                .Token
-                .ValueText);
+        var text
+            = EscapeForInterpolatedText(
+                stringLiteral
+                    .Token
+                    .ValueText);
 
         if (contents is [
                 ..,
                 InterpolatedStringTextSyntax previousText
             ])
         {
-            var mergedText = $"{previousText
-                .TextToken
-                .Text}{text}";
+            var mergedText
+                = $"{previousText
+                    .TextToken
+                    .Text}{text}";
 
-            var mergedValue = $"{previousText
-                .TextToken
-                .ValueText}{stringLiteral
-                .Token
-                .ValueText}";
+            var mergedValue
+                = $"{previousText
+                    .TextToken
+                    .ValueText}{stringLiteral
+                    .Token
+                    .ValueText}";
 
-            contents[^1] = InterpolatedStringText(
-                InterpolatedTextToken(
-                    mergedText,
-                    mergedValue));
+            contents[^1]
+                = InterpolatedStringText(
+                    InterpolatedTextToken(
+                        mergedText,
+                        mergedValue));
 
             return;
         }
@@ -218,11 +223,11 @@ public sealed class ConcatToInterpolationRewriter
         contents
             .Add(
                 InterpolatedStringText(
-                InterpolatedTextToken(
-                    text,
-                    stringLiteral
-                        .Token
-                        .ValueText)));
+                    InterpolatedTextToken(
+                        text,
+                        stringLiteral
+                            .Token
+                            .ValueText)));
     }
 
     /// <summary>
@@ -233,16 +238,17 @@ public sealed class ConcatToInterpolationRewriter
     private static string EscapeForInterpolatedText(
         string value)
     {
-        StringBuilder stringBuilder = new(
-            value
-                .Length);
+        StringBuilder stringBuilder
+            = new(
+                value
+                    .Length);
 
         foreach (char character in value)
         {
             stringBuilder
                 .Append(
                     EscapeCharacter(
-                    character));
+                        character));
         }
 
         return stringBuilder
@@ -274,7 +280,8 @@ public sealed class ConcatToInterpolationRewriter
     private static InterpolatedStringExpressionSyntax BuildInterpolatedString(
         BinaryExpressionSyntax chainRoot)
     {
-        List<InterpolatedStringContentSyntax> contents = [];
+        List<InterpolatedStringContentSyntax> contents
+            = [];
 
         AppendChain(
             contents,
@@ -289,10 +296,10 @@ public sealed class ConcatToInterpolationRewriter
                 SyntaxKind.InterpolatedStringEndToken))
             .WithLeadingTrivia(
                 chainRoot
-                .GetLeadingTrivia())
+                    .GetLeadingTrivia())
             .WithTrailingTrivia(
                 chainRoot
-                .GetTrailingTrivia());
+                    .GetTrailingTrivia());
     }
 
     private bool ChainIsStringTyped(

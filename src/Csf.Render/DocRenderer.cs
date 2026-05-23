@@ -16,15 +16,18 @@ public sealed class DocRenderer
         int indentWidth = SpecConstants.IndentWidthCSharp,
         int maxLineLength = SpecConstants.MaxLineLength)
     {
-        _indentWidth = indentWidth;
+        _indentWidth
+            = indentWidth;
 
-        _maxLineLength = maxLineLength;
+        _maxLineLength
+            = maxLineLength;
     }
 
     public string Render(
         Doc doc)
     {
-        var renderState = new RenderState();
+        var renderState
+            = new RenderState();
 
         Walk(
             doc,
@@ -61,7 +64,7 @@ public sealed class DocRenderer
                     .Output
                     .Append(
                         docText
-                        .Value);
+                            .Value);
 
                 renderState
                     .CurrentColumn
@@ -178,7 +181,8 @@ public sealed class DocRenderer
                 '\n');
 
         renderState
-            .CurrentColumn = 0;
+            .CurrentColumn
+            = 0;
     }
 
     private void EmitLine(
@@ -208,10 +212,11 @@ public sealed class DocRenderer
             .Append(
                 '\n');
 
-        var indentString = RenderState.IndentString(
-            _indentWidth,
-            renderState
-                .CurrentIndentLevel);
+        var indentString
+            = RenderState.IndentString(
+                _indentWidth,
+                renderState
+                    .CurrentIndentLevel);
 
         renderState
             .Output
@@ -263,7 +268,8 @@ public sealed class DocRenderer
         Doc doc,
         int startColumn)
     {
-        var budget = _maxLineLength - startColumn;
+        var budget
+            = _maxLineLength - startColumn;
 
         return MeasureFlat(
             doc,
@@ -308,7 +314,8 @@ public sealed class DocRenderer
 
                 if (docLine.Mode == LineMode.Soft)
                 {
-                    budget -= 1;
+                    budget
+                        -= 1;
                 }
 
                 return budget >= 0;
@@ -362,6 +369,10 @@ public sealed class DocRenderer
         }
     }
 
+    private static string PostProcess(
+        string source)
+        => CollapseBlanksAroundDirectives(CollapseExcessBlankLines(StripTrailingSpacesPerLine(source)));
+
     private static string CollapseBlanksAroundDirectives(
         string source)
     {
@@ -383,24 +394,28 @@ public sealed class DocRenderer
                 .Split(
                     '\n');
 
-        var output = new List<string>(
-            lines
-                .Length);
+        var output
+            = new List<string>(
+                lines
+                    .Length);
 
         for (
             var lineIndex = 0;
             lineIndex < lines.Length;
             lineIndex++)
         {
-            var line = lines[lineIndex];
+            var line
+                = lines[lineIndex];
 
             if (line.Length == 0
                 && lineIndex > 0
                 && lineIndex < lines.Length - 1)
             {
-                var previousLine = lines[lineIndex - 1];
+                var previousLine
+                    = lines[lineIndex - 1];
 
-                var nextLine = lines[lineIndex + 1];
+                var nextLine
+                    = lines[lineIndex + 1];
 
                 if (StartsDirective(previousLine)
                     || StartsDirective(nextLine))
@@ -439,11 +454,13 @@ public sealed class DocRenderer
             return source;
         }
 
-        var stringBuilder = new System.Text.StringBuilder(
-            source
-                .Length);
+        var stringBuilder
+            = new System.Text.StringBuilder(
+                source
+                    .Length);
 
-        var consecutiveNewlines = 0;
+        var consecutiveNewlines
+            = 0;
 
         foreach (var character in source)
         {
@@ -461,7 +478,8 @@ public sealed class DocRenderer
                 continue;
             }
 
-            consecutiveNewlines = 0;
+            consecutiveNewlines
+                = 0;
 
             stringBuilder
                 .Append(
@@ -471,10 +489,6 @@ public sealed class DocRenderer
         return stringBuilder
             .ToString();
     }
-
-    private static string PostProcess(
-        string source)
-        => CollapseBlanksAroundDirectives(CollapseExcessBlankLines(StripTrailingSpacesPerLine(source)));
 
     private static string StripTrailingSpacesPerLine(
         string source)

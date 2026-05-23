@@ -10,7 +10,8 @@ public sealed class LocalFunctionPlacementRewriterTests
     [Fact]
     public void Multiple_Helpers_In_First_Use_Order()
     {
-        var source = """
+        var source
+            = """
             class C
             {
                 void F()
@@ -23,8 +24,9 @@ public sealed class LocalFunctionPlacementRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.True(
             output.IndexOf("void B()", StringComparison.Ordinal) < output.IndexOf("""B();""", StringComparison.Ordinal));
@@ -38,15 +40,16 @@ public sealed class LocalFunctionPlacementRewriterTests
         => new LocalFunctionPlacementRewriter()
             .Visit(
                 CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot())!
+                    .ParseText(
+                        source)
+                    .GetRoot())!
             .ToFullString();
 
     [Fact]
     public void Places_Local_Function_Before_First_Use()
     {
-        var source = """
+        var source
+            = """
             class C
             {
                 void F()
@@ -57,8 +60,9 @@ public sealed class LocalFunctionPlacementRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.True(
             output.IndexOf("void Helper()", StringComparison.Ordinal) < output.IndexOf("""Helper();""", StringComparison.Ordinal));
@@ -67,7 +71,8 @@ public sealed class LocalFunctionPlacementRewriterTests
     [Fact]
     public void Unreferenced_Local_Function_At_Tail()
     {
-        var source = """
+        var source
+            = """
             class C
             {
                 void F()
@@ -78,8 +83,9 @@ public sealed class LocalFunctionPlacementRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.True(
             output.IndexOf("int x = 1", StringComparison.Ordinal) < output.IndexOf("""void Dead()""", StringComparison.Ordinal));

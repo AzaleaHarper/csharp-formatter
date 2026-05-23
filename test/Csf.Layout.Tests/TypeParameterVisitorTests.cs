@@ -37,8 +37,9 @@ public class TypeParameterVisitorTests
     public void Renders_Canonical_Inline_Form(
         string source)
     {
-        var typeParameterListSyntax = ParseListFromClass(
-            source);
+        var typeParameterListSyntax
+            = ParseListFromClass(
+                source);
 
         Assert.Equal(
             source,
@@ -49,8 +50,9 @@ public class TypeParameterVisitorTests
     private static TypeParameterListSyntax ParseListFromClass(
         string typeParameters)
     {
-        var classDeclarationSyntax = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
-            $"class C{typeParameters} {{ }}")!;
+        var classDeclarationSyntax
+            = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
+                $"class C{typeParameters} {{ }}")!;
 
         return classDeclarationSyntax
             .TypeParameterList!;

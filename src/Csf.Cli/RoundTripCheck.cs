@@ -55,8 +55,9 @@ public static partial class RoundTripCheck
         string formattedSource,
         out string? failureReason)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            formattedSource);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                formattedSource);
 
         if (HasParseErrors(out failureReason, syntaxTree))
         {
@@ -79,7 +80,8 @@ public static partial class RoundTripCheck
             return false;
         }
 
-        failureReason = null;
+        failureReason
+            = null;
 
         return true;
     }
@@ -96,13 +98,15 @@ public static partial class RoundTripCheck
 
         if (diagnostics.Count == 0)
         {
-            failureReason = null;
+            failureReason
+                = null;
 
             return false;
         }
 
-        failureReason = $"output has {diagnostics
-            .Count} parse errors; first: {diagnostics[0]}";
+        failureReason
+            = $"output has {diagnostics
+                .Count} parse errors; first: {diagnostics[0]}";
 
         return true;
     }
@@ -116,17 +120,20 @@ public static partial class RoundTripCheck
         SyntaxTree formattedTree,
         SyntaxTree originalTree)
     {
-        var originalTokens = SignificantTokens(
-            originalTree);
+        var originalTokens
+            = SignificantTokens(
+                originalTree);
 
-        var formattedTokens = SignificantTokens(
-            formattedTree);
+        var formattedTokens
+            = SignificantTokens(
+                formattedTree);
 
         if (originalTokens.Count != formattedTokens.Count)
         {
-            failureReason = $"token count changed: {originalTokens
-                .Count} → {formattedTokens
-                .Count}";
+            failureReason
+                = $"token count changed: {originalTokens
+                    .Count} → {formattedTokens
+                    .Count}";
 
             return false;
         }
@@ -136,24 +143,28 @@ public static partial class RoundTripCheck
             index < originalTokens.Count;
             index++)
         {
-            var originalToken = originalTokens[index];
+            var originalToken
+                = originalTokens[index];
 
-            var formattedToken = formattedTokens[index];
+            var formattedToken
+                = formattedTokens[index];
 
             if (!formattedToken.IsKind(originalToken.Kind())
                 || originalToken.Text != formattedToken.Text)
             {
-                failureReason = $"token #{index} changed: {originalToken
-                    .Kind()}/'{originalToken
-                    .Text}' → {formattedToken
-                    .Kind()}/'{formattedToken
-                    .Text}'";
+                failureReason
+                    = $"token #{index} changed: {originalToken
+                        .Kind()}/'{originalToken
+                        .Text}' → {formattedToken
+                        .Kind()}/'{formattedToken
+                        .Text}'";
 
                 return false;
             }
         }
 
-        failureReason = null;
+        failureReason
+            = null;
 
         return true;
     }
@@ -177,17 +188,20 @@ public static partial class RoundTripCheck
         SyntaxTree formattedTree,
         SyntaxTree originalTree)
     {
-        var originalBodies = SignificantTriviaBodies(
-            originalTree);
+        var originalBodies
+            = SignificantTriviaBodies(
+                originalTree);
 
-        var formattedBodies = SignificantTriviaBodies(
-            formattedTree);
+        var formattedBodies
+            = SignificantTriviaBodies(
+                formattedTree);
 
         if (originalBodies.Count != formattedBodies.Count)
         {
-            failureReason = $"trivia count changed: {originalBodies
-                .Count} → {formattedBodies
-                .Count}";
+            failureReason
+                = $"trivia count changed: {originalBodies
+                    .Count} → {formattedBodies
+                    .Count}";
 
             return false;
         }
@@ -199,13 +213,15 @@ public static partial class RoundTripCheck
         {
             if (originalBodies[index] != formattedBodies[index])
             {
-                failureReason = $"trivia body changed: '{originalBodies[index]}' → '{formattedBodies[index]}'";
+                failureReason
+                    = $"trivia body changed: '{originalBodies[index]}' → '{formattedBodies[index]}'";
 
                 return false;
             }
         }
 
-        failureReason = null;
+        failureReason
+            = null;
 
         return true;
     }

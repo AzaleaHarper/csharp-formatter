@@ -22,8 +22,9 @@ internal static class ParameterListVisitor
     public static Doc Build(
         BaseParameterListSyntax parameterList)
     {
-        var brackets = BracketsFor(
-            parameterList);
+        var brackets
+            = BracketsFor(
+                parameterList);
 
         if (parameterList.Parameters.Count == 0)
         {
@@ -44,7 +45,8 @@ internal static class ParameterListVisitor
                         brackets
                             .Close,
                         parameterList
-                            .Parameters)),]);
+                            .Parameters)),
+            ]);
     }
 
     private static (string Open, string Close) BracketsFor(
@@ -64,8 +66,9 @@ internal static class ParameterListVisitor
         string closingBracket,
         SeparatedSyntaxList<ParameterSyntax> parameters)
     {
-        var docList = new List<Doc>(
-            parameters.Count * 2);
+        var docList
+            = new List<Doc>(
+                parameters.Count * 2);
 
         for (
             var index = 0;
@@ -79,15 +82,15 @@ internal static class ParameterListVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             docList
                 .Add(
                     new DocText(
-                    ParameterText(
-                        closingBracket,
-                        isLastParameter,
-                        parameters[index])));
+                        ParameterText(
+                            closingBracket,
+                            isLastParameter,
+                            parameters[index])));
         }
 
         return new DocConcat(

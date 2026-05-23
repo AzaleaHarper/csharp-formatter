@@ -26,5 +26,6 @@ internal static class GlobalStatementVisitor
                     globalStatement
                         .Statement),
                 new DocLine(
-                    LineMode.Hard),]);
+                    LineMode.Hard),
+            ]);
 }

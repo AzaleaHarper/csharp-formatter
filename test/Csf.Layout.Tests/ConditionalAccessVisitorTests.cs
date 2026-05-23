@@ -12,33 +12,36 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class ConditionalAccessVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Conditional_Element_Access_Renders_Inline()
     {
-        var conditionalAccessExpressionSyntax = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-            """a?[0]""");
+        var conditionalAccessExpressionSyntax
+            = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """a?[0]""");
 
         Assert.Equal(
             "a?[0]",
             _renderer
                 .Render(
                     ConditionalAccessVisitor.Build(
-                    conditionalAccessExpressionSyntax)));
+                        conditionalAccessExpressionSyntax)));
     }
 
     [Fact]
     public void Single_Conditional_Member_Access_Renders_Inline()
     {
-        var conditionalAccessExpressionSyntax = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-            """s?.Length""");
+        var conditionalAccessExpressionSyntax
+            = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """s?.Length""");
 
         Assert.Equal(
             "s?.Length",
             _renderer
                 .Render(
                     ConditionalAccessVisitor.Build(
-                    conditionalAccessExpressionSyntax)));
+                        conditionalAccessExpressionSyntax)));
     }
 }

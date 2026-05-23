@@ -10,14 +10,17 @@ public sealed class LongStringToRawRewriterTests
     [Fact]
     public void Leaves_Already_Raw_String_Alone()
     {
-        var longText = new string(
-            'x',
-            100);
+        var longText
+            = new string(
+                'x',
+                100);
 
-        var source = $"class C {{ string S = \"\"\"{longText}\"\"\"; }}";
+        var source
+            = $"class C {{ string S = \"\"\"{longText}\"\"\"; }}";
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         // The raw literal stays exactly one fence — no double rewrite.
         Assert.Equal(
@@ -30,20 +33,22 @@ public sealed class LongStringToRawRewriterTests
         => new LongStringToRawRewriter()
             .Visit(
                 CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot())!
+                    .ParseText(
+                        source)
+                    .GetRoot())!
             .ToFullString();
 
     [Fact]
     public void Leaves_Interpolated_String_Alone()
     {
-        var longText = new string(
-            'x',
-            100);
+        var longText
+            = new string(
+                'x',
+                100);
 
-        var output = Rewrite(
-            $"class C {{ string F(int n) {{ return $\"{longText}{{n}}\"; }} }}");
+        var output
+            = Rewrite(
+                $"class C {{ string F(int n) {{ return $\"{longText}{{n}}\"; }} }}");
 
         Assert.DoesNotContain(
             "\"\"\"",
@@ -55,14 +60,17 @@ public sealed class LongStringToRawRewriterTests
     {
         // A long string whose value contains a newline cannot become a single-line
         // raw literal without indentation reasoning — left as-is.
-        var longText = new string(
-            'x',
-            100);
+        var longText
+            = new string(
+                'x',
+                100);
 
-        var source = $"class C {{ string S = \"{longText}\\n\"; }}";
+        var source
+            = $"class C {{ string S = \"{longText}\\n\"; }}";
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.DoesNotContain(
             "\"\"\"",
@@ -92,11 +100,13 @@ public sealed class LongStringToRawRewriterTests
         // sits far past column 80 on a minified input line, yet it is a SHORT string
         // and must NOT be converted — converting it would make `format` non-idempotent,
         // since a second pass over the reflowed (short) line would not convert it.
-        var padding = new string(
-            'x',
-            120);
+        var padding
+            = new string(
+                'x',
+                120);
 
-        var source = $"class C {{ void M() {{ var {padding} = string.Empty; var s = \"a\"; }} }}";
+        var source
+            = $"class C {{ void M() {{ var {padding} = string.Empty; var s = \"a\"; }} }}";
 
         Assert.DoesNotContain(
             "\"\"\"",
@@ -107,12 +117,14 @@ public sealed class LongStringToRawRewriterTests
     [Fact]
     public void Leaves_Verbatim_String_Alone()
     {
-        var longText = new string(
-            'x',
-            100);
+        var longText
+            = new string(
+                'x',
+                100);
 
-        var output = Rewrite(
-            $"class C {{ string S = @\"{longText}\"; }}");
+        var output
+            = Rewrite(
+                $"class C {{ string S = @\"{longText}\"; }}");
 
         Assert.DoesNotContain(
             "\"\"\"",
@@ -127,22 +139,27 @@ public sealed class LongStringToRawRewriterTests
     public void Picks_A_Fence_Longer_Than_Any_Inner_Quote_Run()
     {
         // 90 'a's then a run of three double quotes inside the value.
-        var longText = new string ('a', 90) + "\\\"\\\"\\\"end";
+        var longText
+            = new string ('a', 90) + "\\\"\\\"\\\"end";
 
-        var source = $"class C {{ string S = \"{longText}\"; }}";
+        var source
+            = $"class C {{ string S = \"{longText}\"; }}";
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "\"\"\"\"",
             output); // fence is at least 4 quotes
 
-        var rewrittenTree = CSharpSyntaxTree.ParseText(
-            output);
+        var rewrittenTree
+            = CSharpSyntaxTree.ParseText(
+                output);
 
-        var originalTree = CSharpSyntaxTree.ParseText(
-            source);
+        var originalTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         Assert.Empty(
             rewrittenTree
@@ -164,7 +181,7 @@ public sealed class LongStringToRawRewriterTests
                 .DescendantTokens()
                 .First(
                     t =>
-                    t.IsKind(SyntaxKind.StringLiteralToken) || t.IsKind(SyntaxKind.SingleLineRawStringLiteralToken) || t.IsKind(SyntaxKind.MultiLineRawStringLiteralToken));
+                        t.IsKind(SyntaxKind.StringLiteralToken) || t.IsKind(SyntaxKind.SingleLineRawStringLiteralToken) || t.IsKind(SyntaxKind.MultiLineRawStringLiteralToken));
 
         return (string)literal
             .Value!;
@@ -174,19 +191,24 @@ public sealed class LongStringToRawRewriterTests
     public void Raw_Literal_Preserves_The_Exact_Value()
     {
         // A long escape-heavy string: the raw form must hold the same value.
-        var longText = new string ('a', 90) + "\\t\\\"quoted\\\"";
+        var longText
+            = new string ('a', 90) + "\\t\\\"quoted\\\"";
 
-        var source = $"class C {{ string S = \"{longText}\"; }}";
+        var source
+            = $"class C {{ string S = \"{longText}\"; }}";
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         // Round-trip: re-parse the rewritten code and compare the literal value.
-        var rewrittenTree = CSharpSyntaxTree.ParseText(
-            output);
+        var rewrittenTree
+            = CSharpSyntaxTree.ParseText(
+                output);
 
-        var originalTree = CSharpSyntaxTree.ParseText(
-            source);
+        var originalTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         Assert.Equal(
             LiteralValue(
@@ -198,12 +220,14 @@ public sealed class LongStringToRawRewriterTests
     [Fact]
     public void Rewrites_Over_Length_String_To_Raw_Literal()
     {
-        var longText = new string(
-            'x',
-            100);
+        var longText
+            = new string(
+                'x',
+                100);
 
-        var output = Rewrite(
-            $"class C {{ string S = \"{longText}\"; }}");
+        var output
+            = Rewrite(
+                $"class C {{ string S = \"{longText}\"; }}");
 
         Assert.Contains(
             "\"\"\"",

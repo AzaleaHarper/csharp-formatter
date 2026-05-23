@@ -26,11 +26,14 @@ internal static class SemanticContext
     // Stored inverted (default false = "allowed") because AsyncLocal<bool> defaults to
     // false: an unentered scope (file-only mode, direct visitor unit tests) must leave
     // newlines-in-interpolations ALLOWED so csf's default behaviour is unchanged.
-    private static readonly AsyncLocal<bool> ForbidNewlinesInInterpolationsSlot = new();
+    private static readonly AsyncLocal<bool> ForbidNewlinesInInterpolationsSlot
+        = new();
 
-    private static readonly AsyncLocal<bool> InFlatInterpolationHoleSlot = new();
+    private static readonly AsyncLocal<bool> InFlatInterpolationHoleSlot
+        = new();
 
-    private static readonly AsyncLocal<SemanticModel?> Slot = new();
+    private static readonly AsyncLocal<SemanticModel?> Slot
+        = new();
 
     /// <summary>The model for the tree currently being rendered, or null.</summary>
     public static SemanticModel? Current
@@ -89,7 +92,8 @@ internal static class SemanticContext
                     .Value;
 
             InFlatInterpolationHoleSlot
-                .Value = true;
+                .Value
+                = true;
         }
 
         public void Dispose()
@@ -116,19 +120,23 @@ internal static class SemanticContext
                     .Value;
 
             ForbidNewlinesInInterpolationsSlot
-                .Value = !newlinesInInterpolationsAllowed;
+                .Value
+                = !newlinesInInterpolationsAllowed;
 
             Slot
-                .Value = model;
+                .Value
+                = model;
         }
 
         public void Dispose()
         {
             ForbidNewlinesInInterpolationsSlot
-                .Value = _isPreviousForbidNewlines;
+                .Value
+                = _isPreviousForbidNewlines;
 
             Slot
-                .Value = _previousModel;
+                .Value
+                = _previousModel;
         }
     }
 }

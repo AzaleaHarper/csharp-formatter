@@ -5,15 +5,17 @@ namespace Csf.Cli.Tests;
 public class FormatRunnerTests
     : IDisposable
 {
-    private readonly FormatRunner _runner = new();
+    private readonly FormatRunner _runner
+        = new();
 
     private readonly string _tempDir;
 
     public FormatRunnerTests()
     {
-        _tempDir = Path.Combine(
-            Path.GetTempPath(),
-            $"csf-test-{Guid.NewGuid():N}");
+        _tempDir
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-test-{Guid.NewGuid():N}");
 
         Directory.CreateDirectory(
             _tempDir);
@@ -22,14 +24,16 @@ public class FormatRunnerTests
     [Fact]
     public async Task Already_Formatted_Empty_Class_Is_NoChange()
     {
-        var path = Write(
-            "namespace Foo;\n\npublic class Bar { }\n",
-            "X.cs");
+        var path
+            = Write(
+                "namespace Foo;\n\npublic class Bar { }\n",
+                "X.cs");
 
-        var formatResult = await _runner
-            .FormatAsync(
-                checkOnly: false,
-                path: path);
+        var formatResult
+            = await _runner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: path);
 
         Assert.Equal(
             FormatStatus.NoChange,
@@ -41,9 +45,10 @@ public class FormatRunnerTests
         string content,
         string name)
     {
-        var path = Path.Combine(
-            _tempDir,
-            name);
+        var path
+            = Path.Combine(
+                _tempDir,
+                name);
 
         File.WriteAllText(
             path,
@@ -59,14 +64,16 @@ public class FormatRunnerTests
         // out of scope and surface a graceful NotImplementedException error.
         // BareEmbeddedStatementBraceRewriter now wraps the embedded statement in
         // `{ }` (spec § 4.5), so the file formats cleanly rather than erroring.
-        var path = Write(
-            "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        lock (this) Console.WriteLine();\n    }\n}\n",
-            """X.cs""");
+        var path
+            = Write(
+                "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        lock (this) Console.WriteLine();\n    }\n}\n",
+                """X.cs""");
 
-        var formatResult = await _runner
-            .FormatAsync(
-                checkOnly: false,
-                path: path);
+        var formatResult
+            = await _runner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: path);
 
         Assert.NotEqual(
             FormatStatus.Errored,
@@ -87,16 +94,19 @@ public class FormatRunnerTests
     [Fact]
     public async Task CheckOnly_Does_Not_Write()
     {
-        const string original = "namespace Foo;public class Bar{}";
+        const string original
+            = "namespace Foo;public class Bar{}";
 
-        var path = Write(
-            original,
-            "X.cs");
+        var path
+            = Write(
+                original,
+                "X.cs");
 
-        var formatResult = await _runner
-            .FormatAsync(
-                checkOnly: true,
-                path: path);
+        var formatResult
+            = await _runner
+                .FormatAsync(
+                    checkOnly: true,
+                    path: path);
 
         Assert.Equal(
             FormatStatus.Changed,
@@ -125,22 +135,25 @@ public class FormatRunnerTests
     [Fact]
     public async Task Misformatted_Empty_Class_Is_Changed()
     {
-        var path = Write(
-            "namespace Foo;public class Bar{}",
-            "X.cs");
+        var path
+            = Write(
+                "namespace Foo;public class Bar{}",
+                "X.cs");
 
-        var formatResult = await _runner
-            .FormatAsync(
-                checkOnly: false,
-                path: path);
+        var formatResult
+            = await _runner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: path);
 
         Assert.Equal(
             FormatStatus.Changed,
             formatResult
                 .Status);
 
-        var afterFormat = await File.ReadAllTextAsync(
-            path);
+        var afterFormat
+            = await File.ReadAllTextAsync(
+                path);
 
         // Account for the BOM the writer adds:
         var withoutBom
@@ -156,14 +169,16 @@ public class FormatRunnerTests
     [Fact]
     public async Task Parse_Error_Is_Errored()
     {
-        var path = Write(
-            "namespace Foo;\npublic class { ;\n",
-            "X.cs");
+        var path
+            = Write(
+                "namespace Foo;\npublic class { ;\n",
+                "X.cs");
 
-        var formatResult = await _runner
-            .FormatAsync(
-                checkOnly: false,
-                path: path);
+        var formatResult
+            = await _runner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: path);
 
         Assert.Equal(
             FormatStatus.Errored,
@@ -183,15 +198,17 @@ public class FormatRunnerTests
         // `Async` suffix is NOT auto-renamed (that would break callers) — instead the
         // AsyncSuffixRewriter records an advisory warning, which must reach the user
         // through FormatResult. A public bool member missing a prefix warns likewise.
-        var path = Write(
-            "namespace Foo;\n\npublic class Bar\n{\n    public bool Ready { get; set; }\n\n    public System.Threading.Tasks.Task Load() => System.Threading.Tasks.Task.CompletedTask;\n}\n",
-            "X.cs");
+        var path
+            = Write(
+                "namespace Foo;\n\npublic class Bar\n{\n    public bool Ready { get; set; }\n\n    public System.Threading.Tasks.Task Load() => System.Threading.Tasks.Task.CompletedTask;\n}\n",
+                "X.cs");
 
-        var formatResult = await _runner
-            .FormatAsync(
-                checkOnly: true,
-                path: path,
-                useWorkspace: true);
+        var formatResult
+            = await _runner
+                .FormatAsync(
+                    checkOnly: true,
+                    path: path,
+                    useWorkspace: true);
 
         Assert.NotEqual(
             FormatStatus.Errored,
@@ -206,10 +223,7 @@ public class FormatRunnerTests
         Assert.Contains(
             formatResult
                 .Warnings,
-            w =>
-                w
-                    .Contains(
-                        "Ready"));
+            w => w.Contains("Ready"));
     }
 
     [Fact]
@@ -219,14 +233,16 @@ public class FormatRunnerTests
         // NormalizeWhitespace does NOT collapse. If the formatter drops it, the
         // output is structurally different from the input and the round-trip check
         // fails, leaving the file unformatted. The `;` must survive verbatim.
-        var path = Write(
-            "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        ;\n        System.Console.WriteLine();\n    }\n}\n",
-            "X.cs");
+        var path
+            = Write(
+                "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        ;\n        System.Console.WriteLine();\n    }\n}\n",
+                "X.cs");
 
-        var formatResult = await _runner
-            .FormatAsync(
-                checkOnly: false,
-                path: path);
+        var formatResult
+            = await _runner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: path);
 
         Assert.NotEqual(
             FormatStatus.Errored,

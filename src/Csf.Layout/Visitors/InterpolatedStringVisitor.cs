@@ -38,26 +38,30 @@ internal static class InterpolatedStringVisitor
                 .StringStartToken
                 .Text;
 
-        var items = new Doc[contents.Count + 2];
+        var items
+            = new Doc[contents.Count + 2];
 
-        items[0] = new DocText(
-            startTokenText);
+        items[0]
+            = new DocText(
+                startTokenText);
 
         for (
             var contentIndex = 0;
             contentIndex < contents.Count;
             contentIndex++)
         {
-            items[contentIndex + 1] = Content(
-                InterpolationBraceCount(
-                    startTokenText),
-                contents[contentIndex]);
+            items[contentIndex + 1]
+                = Content(
+                    InterpolationBraceCount(
+                        startTokenText),
+                    contents[contentIndex]);
         }
 
-        items[^1] = new DocText(
-            interpolatedString
-                .StringEndToken
-                .Text);
+        items[^1]
+            = new DocText(
+                interpolatedString
+                    .StringEndToken
+                    .Text);
 
         return new DocConcat(
             items);
@@ -99,7 +103,8 @@ internal static class InterpolatedStringVisitor
                 new DocText(
                     new string(
                         '}',
-                        braceCount)),]);
+                        braceCount)),
+            ]);
 
     private static Doc HoleExpression(
         ExpressionSyntax expression)
@@ -116,7 +121,8 @@ internal static class InterpolatedStringVisitor
         // build-time breakers (the chain chopper) emit their inline form, then Flatten
         // collapses any remaining width-driven group breaks. The source hole was
         // single-line (it compiled), so the flattened result is always valid.
-        using var flatHoleScope = SemanticContext.EnterFlatInterpolationHole();
+        using var flatHoleScope
+            = SemanticContext.EnterFlatInterpolationHole();
 
         return Flatten(
             ExpressionVisitor.Build(
@@ -185,7 +191,8 @@ internal static class InterpolatedStringVisitor
     private static int InterpolationBraceCount(
         string startTokenText)
     {
-        var dollarCount = 0;
+        var dollarCount
+            = 0;
 
         while (dollarCount < startTokenText.Length
             && startTokenText[dollarCount] == '$')

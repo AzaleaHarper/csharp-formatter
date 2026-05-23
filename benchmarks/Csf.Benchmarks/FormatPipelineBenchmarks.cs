@@ -23,17 +23,22 @@ namespace Csf.Benchmarks;
 [MemoryDiagnoser]
 public class FormatPipelineBenchmarks
 {
-    private Doc _builtDoc = null!;
+    private Doc _builtDoc
+        = null!;
 
-    private readonly DocRenderer _docRenderer = new();
+    private readonly DocRenderer _docRenderer
+        = new();
 
     // Pre-parsed / pre-rewritten artefacts so the breakdown benchmarks measure only
     // their own stage and not the work of the stages before them.
-    private CompilationUnitSyntax _parsedRoot = null!;
+    private CompilationUnitSyntax _parsedRoot
+        = null!;
 
-    private CompilationUnitSyntax _rewrittenRoot = null!;
+    private CompilationUnitSyntax _rewrittenRoot
+        = null!;
 
-    private string _source = null!;
+    private string _source
+        = null!;
 
     /// <summary>
     /// The three input scales. BenchmarkDotNet runs every <c>[Benchmark]</c> once per
@@ -52,9 +57,10 @@ public class FormatPipelineBenchmarks
     [Benchmark]
     public Doc BuildDoc()
     {
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            _rewrittenRoot
-                .SyntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                _rewrittenRoot
+                    .SyntaxTree);
 
         return CSharpDocBuilder.Build(
             _rewrittenRoot,
@@ -71,26 +77,32 @@ public class FormatPipelineBenchmarks
         Baseline = true)]
     public string FormatEndToEnd()
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            _source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                _source);
 
-        var compilationUnit = (CompilationUnitSyntax)syntaxTree
-            .GetRoot();
+        var compilationUnit
+            = (CompilationUnitSyntax)syntaxTree
+                .GetRoot();
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
-        var rewrittenRoot = CSharpDocBuilder.Rewrite(
-            compilationUnit: compilationUnit,
-            model: semanticModel);
+        var rewrittenRoot
+            = CSharpDocBuilder.Rewrite(
+                compilationUnit: compilationUnit,
+                model: semanticModel);
 
-        var renderModel = SemanticModelProvider.ForSingleTree(
-            rewrittenRoot
-                .SyntaxTree);
+        var renderModel
+            = SemanticModelProvider.ForSingleTree(
+                rewrittenRoot
+                    .SyntaxTree);
 
-        var doc = CSharpDocBuilder.Build(
-            rewrittenRoot,
-            renderModel);
+        var doc
+            = CSharpDocBuilder.Build(
+                rewrittenRoot,
+                renderModel);
 
         return _docRenderer
             .Render(
@@ -119,9 +131,10 @@ public class FormatPipelineBenchmarks
     [Benchmark]
     public CompilationUnitSyntax SemanticRewriters()
     {
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            _parsedRoot
-                .SyntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                _parsedRoot
+                    .SyntaxTree);
 
         return SemanticRewriterPipeline
             .Build(
@@ -133,29 +146,36 @@ public class FormatPipelineBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        _source = SourceFor(
-            Size);
+        _source
+            = SourceFor(
+                Size);
 
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            _source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                _source);
 
-        _parsedRoot = (CompilationUnitSyntax)syntaxTree
-            .GetRoot();
+        _parsedRoot
+            = (CompilationUnitSyntax)syntaxTree
+                .GetRoot();
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
-        _rewrittenRoot = CSharpDocBuilder.Rewrite(
-            compilationUnit: _parsedRoot,
-            model: semanticModel);
+        _rewrittenRoot
+            = CSharpDocBuilder.Rewrite(
+                compilationUnit: _parsedRoot,
+                model: semanticModel);
 
-        var renderModel = SemanticModelProvider.ForSingleTree(
-            _rewrittenRoot
-                .SyntaxTree);
+        var renderModel
+            = SemanticModelProvider.ForSingleTree(
+                _rewrittenRoot
+                    .SyntaxTree);
 
-        _builtDoc = CSharpDocBuilder.Build(
-            _rewrittenRoot,
-            renderModel);
+        _builtDoc
+            = CSharpDocBuilder.Build(
+                _rewrittenRoot,
+                renderModel);
     }
 
     private static string SourceFor(

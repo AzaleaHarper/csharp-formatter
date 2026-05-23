@@ -36,6 +36,7 @@ internal static class ForEachVariableStatementVisitor
                     $"foreach ({variable} in {collection})"),
                 LoopStatementVisitor.BuildBracedBody(
                     statement
-                        .Statement),]);
+                        .Statement),
+            ]);
     }
 }

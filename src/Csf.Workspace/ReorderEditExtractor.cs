@@ -33,8 +33,9 @@ internal static class ReorderEditExtractor
         // ReorderConflictException raised inside a worker propagates out of
         // Parallel.ForEach as an AggregateException; unwrap so callers keep
         // seeing the original exception.
-        var rewrites = new ConcurrentDictionary<string, string>(
-            StringComparer.Ordinal);
+        var rewrites
+            = new ConcurrentDictionary<string, string>(
+                StringComparer.Ordinal);
 
         try
         {
@@ -81,30 +82,32 @@ internal static class ReorderEditExtractor
             return;
         }
 
-        var callSiteAndDeclarationRewriter = new CallSiteAndDeclarationRewriter(
-            projectCompilation
-                .Compilation
-                .GetSemanticModel(
-                    syntaxTree),
-            wholeSetReorderPlan);
+        var callSiteAndDeclarationRewriter
+            = new CallSiteAndDeclarationRewriter(
+                projectCompilation
+                    .Compilation
+                    .GetSemanticModel(
+                        syntaxTree),
+                wholeSetReorderPlan);
 
-        var syntaxNode = callSiteAndDeclarationRewriter
-            .Visit(
-                syntaxTree
-                .GetRoot())!;
+        var syntaxNode
+            = callSiteAndDeclarationRewriter
+                .Visit(
+                    syntaxTree
+                        .GetRoot())!;
 
         var rewrittenTree
             = syntaxTree
                 .WithRootAndOptions(
                     syntaxNode,
                     syntaxTree
-                    .Options);
+                        .Options);
 
         changes
             .AddRange(
                 rewrittenTree
-                .GetChanges(
-                    syntaxTree));
+                    .GetChanges(
+                        syntaxTree));
     }
 
     // Sorts the unioned edits, deduplicates identical ones, and rejects an
@@ -118,14 +121,14 @@ internal static class ReorderEditExtractor
                 .Distinct()
                 .OrderBy(
                     change =>
-                    change
-                        .Span
-                        .Start)
+                        change
+                            .Span
+                            .Start)
                 .ThenBy(
                     change =>
-                    change
-                        .Span
-                        .End)
+                        change
+                            .Span
+                            .End)
                 .ToList();
 
         for (
@@ -149,9 +152,11 @@ internal static class ReorderEditExtractor
         WholeSetReorderPlan wholeSetReorderPlan,
         WorkspaceModel workspaceModel)
     {
-        var changes = new List<TextChange>();
+        var changes
+            = new List<TextChange>();
 
-        SourceText? sourceText = null;
+        SourceText? sourceText
+            = null;
 
         foreach (ProjectCompilation projectCompilation in workspaceModel.ProjectCompilationsContaining(filePath))
         {
@@ -173,7 +178,7 @@ internal static class ReorderEditExtractor
             = sourceText
                 .WithChanges(
                     MergeChanges(
-                    changes))
+                        changes))
                 .ToString();
 
         return string.Equals(
@@ -191,16 +196,18 @@ internal static class ReorderEditExtractor
         WholeSetReorderPlan wholeSetReorderPlan,
         WorkspaceModel workspaceModel)
     {
-        var rewritten = RewriteFile(
-            filePath,
-            wholeSetReorderPlan,
-            workspaceModel);
+        var rewritten
+            = RewriteFile(
+                filePath,
+                wholeSetReorderPlan,
+                workspaceModel);
 
         if (!(rewritten is not null))
         {
             return;
         }
 
-        rewrites[filePath] = rewritten;
+        rewrites[filePath]
+            = rewritten;
     }
 }

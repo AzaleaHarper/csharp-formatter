@@ -77,8 +77,9 @@ public static class SourceFileReader
     public static SourceFile Read(
         string path)
     {
-        var bytes = File.ReadAllBytes(
-            path);
+        var bytes
+            = File.ReadAllBytes(
+                path);
 
         var (
             encoding,
@@ -96,9 +97,10 @@ public static class SourceFileReader
         string path,
         CancellationToken cancellationToken = default)
     {
-        var bytes = await File.ReadAllBytesAsync(
-            path,
-            cancellationToken);
+        var bytes
+            = await File.ReadAllBytesAsync(
+                path,
+                cancellationToken);
 
         var (
             encoding,

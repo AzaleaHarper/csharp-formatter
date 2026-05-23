@@ -18,25 +18,29 @@ namespace Csf.Layout.Tests;
 /// </remarks>
 public class BlankLineNormalizerTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Adjacent_Blank_Lines_Collapse_To_One()
     {
-        var docConcat = new DocConcat(
-            [
-                new DocText(
-                    "a"),
-                DocBlankLine.Instance,
-                DocBlankLine.Instance,
-                DocBlankLine.Instance,
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    "b"),]);
+        var docConcat
+            = new DocConcat(
+                [
+                    new DocText(
+                        "a"),
+                    DocBlankLine.Instance,
+                    DocBlankLine.Instance,
+                    DocBlankLine.Instance,
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocText(
+                        "b"),
+                ]);
 
-        var doc = BlankLineNormalizer.Normalize(
-            docConcat);
+        var doc
+            = BlankLineNormalizer.Normalize(
+                docConcat);
 
         Assert.Equal(
             "a\n\nb",
@@ -48,23 +52,26 @@ public class BlankLineNormalizerTests
     [Fact]
     public void Blanks_Separated_By_Real_Content_Both_Survive()
     {
-        var docConcat = new DocConcat(
-            [
-                new DocText(
-                    "a"),
-                DocBlankLine.Instance,
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    "b"),
-                DocBlankLine.Instance,
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    "c"),]);
+        var docConcat
+            = new DocConcat(
+                [
+                    new DocText(
+                        "a"),
+                    DocBlankLine.Instance,
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocText(
+                        "b"),
+                    DocBlankLine.Instance,
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocText(
+                        "c"),
+                ]);
 
-        var doc = BlankLineNormalizer.Normalize(
-            docConcat);
+        var doc
+            = BlankLineNormalizer.Normalize(
+                docConcat);
 
         Assert.Equal(
             "a\n\nb\n\nc",
@@ -76,20 +83,23 @@ public class BlankLineNormalizerTests
     [Fact]
     public void Empties_Between_Blanks_Do_Not_Reset_Collapse()
     {
-        var docConcat = new DocConcat(
-            [
-                new DocText(
-                    "a"),
-                DocBlankLine.Instance,
-                DocEmpty.Instance,
-                DocBlankLine.Instance,
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    "b"),]);
+        var docConcat
+            = new DocConcat(
+                [
+                    new DocText(
+                        "a"),
+                    DocBlankLine.Instance,
+                    DocEmpty.Instance,
+                    DocBlankLine.Instance,
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocText(
+                        "b"),
+                ]);
 
-        var doc = BlankLineNormalizer.Normalize(
-            docConcat);
+        var doc
+            = BlankLineNormalizer.Normalize(
+                docConcat);
 
         Assert.Equal(
             "a\n\nb",
@@ -101,21 +111,24 @@ public class BlankLineNormalizerTests
     [Fact]
     public void Recurses_Into_Indent()
     {
-        var docIndent = new DocIndent(
-            1,
-            new DocConcat(
-                [
-                    new DocText(
-                        "a"),
-                    DocBlankLine.Instance,
-                    DocBlankLine.Instance,
-                    new DocLine(
-                        LineMode.Hard),
-                    new DocText(
-                        "b"),]));
+        var docIndent
+            = new DocIndent(
+                1,
+                new DocConcat(
+                    [
+                        new DocText(
+                            "a"),
+                        DocBlankLine.Instance,
+                        DocBlankLine.Instance,
+                        new DocLine(
+                            LineMode.Hard),
+                        new DocText(
+                            "b"),
+                    ]));
 
-        var doc = BlankLineNormalizer.Normalize(
-            docIndent);
+        var doc
+            = BlankLineNormalizer.Normalize(
+                docIndent);
 
         Assert.Equal(
             "a\n\n    b",
@@ -127,18 +140,21 @@ public class BlankLineNormalizerTests
     [Fact]
     public void Single_Blank_Line_Survives()
     {
-        var docConcat = new DocConcat(
-            [
-                new DocText(
-                    "a"),
-                DocBlankLine.Instance,
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    "b"),]);
+        var docConcat
+            = new DocConcat(
+                [
+                    new DocText(
+                        "a"),
+                    DocBlankLine.Instance,
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocText(
+                        "b"),
+                ]);
 
-        var doc = BlankLineNormalizer.Normalize(
-            docConcat);
+        var doc
+            = BlankLineNormalizer.Normalize(
+                docConcat);
 
         Assert.Equal(
             "a\n\nb",

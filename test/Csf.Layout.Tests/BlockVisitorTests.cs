@@ -32,7 +32,7 @@ public class BlockVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Blank_Line_Inserted_Before_If_Following_Local_Declaration()

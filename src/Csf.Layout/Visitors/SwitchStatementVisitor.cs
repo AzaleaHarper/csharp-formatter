@@ -46,7 +46,8 @@ internal static class SwitchStatementVisitor
                             .Expression)})"),
                 BuildBody(
                     @switch
-                        .Sections),]);
+                        .Sections),
+            ]);
 
     private static string HeaderExpressionText(
         ExpressionSyntax expression)
@@ -79,7 +80,8 @@ internal static class SwitchStatementVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
 
     private static DocConcat BuildPopulatedBody(
         SyntaxList<SwitchSectionSyntax> sections)
@@ -96,21 +98,23 @@ internal static class SwitchStatementVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
 
     private static DocConcat BuildSectionList(
         SyntaxList<SwitchSectionSyntax> sections)
     {
-        var docList = new List<Doc>(
-            sections
-                .Count);
+        var docList
+            = new List<Doc>(
+                sections
+                    .Count);
 
         foreach (var section in sections)
         {
             docList
                 .Add(
                     BuildSection(
-                    section));
+                        section));
         }
 
         return new DocConcat(
@@ -121,27 +125,28 @@ internal static class SwitchStatementVisitor
         SwitchSectionSyntax section)
     {
         // Each label on its own line, then the (single, required) braced body.
-        var docList = new List<Doc>(
-            section.Labels.Count + 1);
+        var docList
+            = new List<Doc>(
+                section.Labels.Count + 1);
 
         foreach (var label in section.Labels)
         {
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             docList
                 .Add(
                     new DocText(
-                    LabelText(
-                        label)));
+                        LabelText(
+                            label)));
         }
 
         docList
             .Add(
                 BuildSectionBody(
-                section));
+                    section));
 
         return new DocConcat(
             docList);

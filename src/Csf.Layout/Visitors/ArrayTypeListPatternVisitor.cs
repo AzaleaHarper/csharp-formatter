@@ -25,22 +25,26 @@ internal static class ArrayTypeListPatternVisitor
     {
         // The leading rank specifiers are the plain `[]` of the element type and stay
         // inline; the final rank specifier carries the list-pattern elements and chops.
-        var headerText = TypeReferenceVisitor.Render(
-            array
-                .ElementType);
+        var headerText
+            = TypeReferenceVisitor.Render(
+                array
+                    .ElementType);
 
-        var inlineRankCount = array.RankSpecifiers.Count - 1;
+        var inlineRankCount
+            = array.RankSpecifiers.Count - 1;
 
         for (
             var index = 0;
             index < inlineRankCount;
             index++)
         {
-            headerText += "[]";
+            headerText
+                += "[]";
         }
 
-        var arrayRankSpecifierSyntax = array
-            .RankSpecifiers[^1];
+        var arrayRankSpecifierSyntax
+            = array
+                .RankSpecifiers[^1];
 
         return new DocConcat(
             [
@@ -57,14 +61,16 @@ internal static class ArrayTypeListPatternVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "]"),]);
+                    "]"),
+            ]);
     }
 
     private static DocConcat BuildElements(
         ArrayRankSpecifierSyntax listRank)
     {
-        var docList = new List<Doc>(
-            listRank.Sizes.Count * 3);
+        var docList
+            = new List<Doc>(
+                listRank.Sizes.Count * 3);
 
         for (
             var index = 0;
@@ -78,20 +84,20 @@ internal static class ArrayTypeListPatternVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             docList
                 .Add(
                     ExpressionVisitor.Build(
-                    listRank
-                        .Sizes[index]));
+                        listRank
+                            .Sizes[index]));
 
             if (!isLast)
             {
                 docList
                     .Add(
                         new DocText(
-                        ","));
+                            ","));
             }
         }
 

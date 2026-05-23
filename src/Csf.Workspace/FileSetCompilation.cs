@@ -25,14 +25,16 @@ namespace Csf.Workspace;
 /// </remarks>
 public static class FileSetCompilation
 {
-    private const string AssemblyName = "Csf.Workspace.FileSet";
+    private const string AssemblyName
+        = "Csf.Workspace.FileSet";
 
     /// <summary>
     /// The trusted-platform-assemblies reference set. It never changes within a process
     /// run, so it is built once and reused.
     /// </summary>
-    private static readonly Lazy<ImmutableArray<MetadataReference>> PlatformReferences = new(
-        LoadPlatformReferences);
+    private static readonly Lazy<ImmutableArray<MetadataReference>> PlatformReferences
+        = new(
+            LoadPlatformReferences);
 
     /// <summary>Builds a compilation containing exactly the given syntax trees.</summary>
     public static CSharpCompilation Create(
@@ -57,7 +59,8 @@ public static class FileSetCompilation
             return [];
         }
 
-        var references = ImmutableArray.CreateBuilder<MetadataReference>();
+        var references
+            = ImmutableArray.CreateBuilder<MetadataReference>();
 
         foreach (var path in trustedPlatformAssemblies.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
@@ -83,8 +86,8 @@ public static class FileSetCompilation
         references
             .Add(
                 Loading
-                .MetadataReferenceCache
-                .Get(
-                    path));
+                    .MetadataReferenceCache
+                    .Get(
+                        path));
     }
 }

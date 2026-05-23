@@ -18,19 +18,22 @@ public class FormatRunnerCacheTests
     [Fact]
     public async Task A_Cache_Hit_Skips_The_Pipeline_And_Serves_The_Stored_Output()
     {
-        var repo = NewRepoDir();
+        var repo
+            = NewRepoDir();
 
         try
         {
-            var file = Path.Combine(
-                repo,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    repo,
+                    "a.cs");
 
             File.WriteAllText(
                 file,
                 "class C { }\n");
 
-            var formatCache = new FormatCache();
+            var formatCache
+                = new FormatCache();
 
             // Pre-poison the cache entry for this exact input. If FormatRunner
             // consults the cache it serves the sentinel and skips the pipeline
@@ -40,8 +43,8 @@ public class FormatRunnerCacheTests
                     file,
                     "SENTINEL\n",
                     FormatCache.ComputeKey(
-                    "class C { }\n",
-                    useWorkspace: false));
+                        "class C { }\n",
+                        useWorkspace: false));
 
             await new FormatRunner(
                 formatCache)
@@ -65,9 +68,10 @@ public class FormatRunnerCacheTests
 
     private static string NewRepoDir()
     {
-        var dir = Path.Combine(
-            Path.GetTempPath(),
-            "csf-runner-cache-" + Guid.NewGuid().ToString("N"));
+        var dir
+            = Path.Combine(
+                Path.GetTempPath(),
+                "csf-runner-cache-" + Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(
             Path.Combine(
@@ -80,21 +84,25 @@ public class FormatRunnerCacheTests
     [Fact]
     public async Task A_File_With_A_Todo_Marker_Bypasses_The_Cache()
     {
-        var repo = NewRepoDir();
+        var repo
+            = NewRepoDir();
 
         try
         {
-            var file = Path.Combine(
-                repo,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    repo,
+                    "a.cs");
 
-            const string source = "// TODO: later\nclass C { }\n";
+            const string source
+                = "// TODO: later\nclass C { }\n";
 
             File.WriteAllText(
                 file,
                 source);
 
-            var formatCache = new FormatCache();
+            var formatCache
+                = new FormatCache();
 
             // Poison the entry for this input. A marker-bearing file must
             // bypass the cache (its output depends on git blame), so the
@@ -104,8 +112,8 @@ public class FormatRunnerCacheTests
                     file,
                     "SENTINEL\n",
                     FormatCache.ComputeKey(
-                    source,
-                    useWorkspace: false));
+                        source,
+                        useWorkspace: false));
 
             await new FormatRunner(
                 formatCache)
@@ -130,24 +138,27 @@ public class FormatRunnerCacheTests
     [Fact]
     public async Task With_No_Cache_The_Pipeline_Always_Runs()
     {
-        var repo = NewRepoDir();
+        var repo
+            = NewRepoDir();
 
         try
         {
-            var file = Path.Combine(
-                repo,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    repo,
+                    "a.cs");
 
             File.WriteAllText(
                 file,
                 "class C { }\n");
 
             // new FormatRunner() — no cache.
-            var formatResult = await new FormatRunner()
-                .FormatAsync(
-                    checkOnly: false,
-                    path: file,
-                    useWorkspace: false);
+            var formatResult
+                = await new FormatRunner()
+                    .FormatAsync(
+                        checkOnly: false,
+                        path: file,
+                        useWorkspace: false);
 
             Assert.NotEqual(
                 FormatStatus.Errored,

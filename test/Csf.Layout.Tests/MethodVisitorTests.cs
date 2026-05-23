@@ -34,7 +34,7 @@ public class MethodVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Expression_Bodied_Method_Renders_Verbatim()
@@ -50,7 +50,7 @@ public class MethodVisitorTests
             _renderer
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source)));
+                        source)));
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class MethodVisitorTests
             _renderer
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source)));
+                        source)));
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public class MethodVisitorTests
             _renderer
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source)));
+                        source)));
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class MethodVisitorTests
             _renderer
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source)));
+                        source)));
     }
 
     [Fact]

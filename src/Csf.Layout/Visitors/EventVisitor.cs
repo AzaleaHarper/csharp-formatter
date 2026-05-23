@@ -38,7 +38,8 @@ internal static class EventVisitor
                     eventDecl
                         .AccessorList!),
                 CommentVisitor.BuildTrailing(
-                    eventDecl),]);
+                    eventDecl),
+            ]);
     }
 
     private static string HeaderText(
@@ -50,16 +51,18 @@ internal static class EventVisitor
                 ? ""
                 : string.Join(" ", eventDecl.Modifiers.Select(m => m.ValueText)) + """ """;
 
-        var type = TypeReferenceVisitor.Render(
-            eventDecl
-                .Type);
+        var type
+            = TypeReferenceVisitor.Render(
+                eventDecl
+                    .Type);
 
         // An explicitly-implemented interface event qualifies the name with the
         // interface: `event Action ISink.Done`. Dropping it silently changes the
         // member from an interface implementation to an ordinary event.
-        var explicitInterface = ExplicitInterfaceVisitor.Render(
-            eventDecl
-                .ExplicitInterfaceSpecifier);
+        var explicitInterface
+            = ExplicitInterfaceVisitor.Render(
+                eventDecl
+                    .ExplicitInterfaceSpecifier);
 
         var identifier
             = eventDecl

@@ -30,5 +30,6 @@ internal static class ElementAccessVisitor
                         .WithoutTrivia()
                         .NormalizeWhitespace()
                         .ToFullString()
-                        .Trim()),]);
+                        .Trim()),
+            ]);
 }

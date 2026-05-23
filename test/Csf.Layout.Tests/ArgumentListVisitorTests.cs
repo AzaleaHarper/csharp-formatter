@@ -14,21 +14,23 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class ArgumentListVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Attribute_Argument_With_NameColon_Renders_With_Colon_Prefix()
     {
         // `[Attr(name: "x")]` — NameColon is the positional-name form.
-        var attributeArgumentListSyntax = ParseAttributeArgumentList(
-            """(name: "x")""");
+        var attributeArgumentListSyntax
+            = ParseAttributeArgumentList(
+                """(name: "x")""");
 
         Assert.Equal(
             "(\n    name: \"x\")",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                    attributeArgumentListSyntax)));
+                        attributeArgumentListSyntax)));
     }
 
     private static AttributeArgumentListSyntax ParseAttributeArgumentList(
@@ -36,15 +38,18 @@ public class ArgumentListVisitorTests
     {
         // Parse a class declaration with `[A(args)]` and pluck out the attribute's
         // argument list — SyntaxFactory has no direct parser for AttributeList.
-        var compilationUnitSyntax = SyntaxFactory.ParseCompilationUnit(
-            $"[A{source}] class C {{ }}");
+        var compilationUnitSyntax
+            = SyntaxFactory.ParseCompilationUnit(
+                $"[A{source}] class C {{ }}");
 
-        var classDeclarationSyntax = (ClassDeclarationSyntax)compilationUnitSyntax
-            .Members[0];
+        var classDeclarationSyntax
+            = (ClassDeclarationSyntax)compilationUnitSyntax
+                .Members[0];
 
-        var attributeSyntax = classDeclarationSyntax
-            .AttributeLists[0]
-            .Attributes[0];
+        var attributeSyntax
+            = classDeclarationSyntax
+                .AttributeLists[0]
+                .Attributes[0];
 
         return attributeSyntax
             .ArgumentList!;
@@ -54,15 +59,16 @@ public class ArgumentListVisitorTests
     public void Attribute_Argument_With_NameEquals_Renders_With_Equals_Prefix()
     {
         // `[Attr(Skip = "x")]` — NameEquals is the property/field assignment form.
-        var attributeArgumentListSyntax = ParseAttributeArgumentList(
-            """(Skip = "x")""");
+        var attributeArgumentListSyntax
+            = ParseAttributeArgumentList(
+                """(Skip = "x")""");
 
         Assert.Equal(
             "(\n    Skip = \"x\")",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                    attributeArgumentListSyntax)));
+                        attributeArgumentListSyntax)));
     }
 
     [Fact]
@@ -71,36 +77,39 @@ public class ArgumentListVisitorTests
         // The May-9 spec lock-in: AttributeArgumentList chops chop_always like
         // ArgumentList. `[Test("x", Skip = "y", Reason = "z")]` chops to one
         // argument per line.
-        var attributeArgumentListSyntax = ParseAttributeArgumentList(
-            """("x", Skip = "y", Reason = "z")""");
+        var attributeArgumentListSyntax
+            = ParseAttributeArgumentList(
+                """("x", Skip = "y", Reason = "z")""");
 
         Assert.Equal(
             "(\n    \"x\",\n    Skip = \"y\",\n    Reason = \"z\")",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                    attributeArgumentListSyntax)));
+                        attributeArgumentListSyntax)));
     }
 
     [Fact]
     public void Empty_Argument_List_Renders_Inline()
     {
-        var argumentListSyntax = ParseArgumentList(
-            "()");
+        var argumentListSyntax
+            = ParseArgumentList(
+                "()");
 
         Assert.Equal(
             "()",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                    argumentListSyntax)));
+                        argumentListSyntax)));
     }
 
     private static ArgumentListSyntax ParseArgumentList(
         string source)
     {
-        var invocationExpressionSyntax = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
-            $"f{source}");
+        var invocationExpressionSyntax
+            = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
+                $"f{source}");
 
         return invocationExpressionSyntax
             .ArgumentList;
@@ -109,43 +118,46 @@ public class ArgumentListVisitorTests
     [Fact]
     public void Empty_Attribute_Argument_List_Renders_Inline()
     {
-        var attributeArgumentListSyntax = ParseAttributeArgumentList(
-            "()");
+        var attributeArgumentListSyntax
+            = ParseAttributeArgumentList(
+                "()");
 
         Assert.Equal(
             "()",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                    attributeArgumentListSyntax)));
+                        attributeArgumentListSyntax)));
     }
 
     [Fact]
     public void Multiple_Arguments_Chop_With_Comma_Per_Line_No_Trailing_Comma()
     {
-        var argumentListSyntax = ParseArgumentList(
-            "(x, y, z)");
+        var argumentListSyntax
+            = ParseArgumentList(
+                "(x, y, z)");
 
         Assert.Equal(
             "(\n    x,\n    y,\n    z)",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                    argumentListSyntax)));
+                        argumentListSyntax)));
     }
 
     [Fact]
     public void Named_Argument_Renders_With_Colon_Prefix()
     {
-        var argumentListSyntax = ParseArgumentList(
-            "(name: value)");
+        var argumentListSyntax
+            = ParseArgumentList(
+                "(name: value)");
 
         Assert.Equal(
             "(\n    name: value)",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                    argumentListSyntax)));
+                        argumentListSyntax)));
     }
 
     [Fact]
@@ -154,42 +166,45 @@ public class ArgumentListVisitorTests
         // `out var result` — argument with `out` modifier and a declaration
         // expression value. Tests both the ref-kind prefix path and that the
         // expression visitor doesn't mangle the declaration form.
-        var argumentListSyntax = ParseArgumentList(
-            "(out var result)");
+        var argumentListSyntax
+            = ParseArgumentList(
+                "(out var result)");
 
         Assert.Equal(
             "(\n    out var result)",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                    argumentListSyntax)));
+                        argumentListSyntax)));
     }
 
     [Fact]
     public void Ref_Argument_Renders_With_Ref_Prefix()
     {
-        var argumentListSyntax = ParseArgumentList(
-            "(ref x)");
+        var argumentListSyntax
+            = ParseArgumentList(
+                "(ref x)");
 
         Assert.Equal(
             "(\n    ref x)",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                    argumentListSyntax)));
+                        argumentListSyntax)));
     }
 
     [Fact]
     public void Single_Argument_Chops_With_Closing_Paren_On_Last_Line()
     {
-        var argumentListSyntax = ParseArgumentList(
-            "(x)");
+        var argumentListSyntax
+            = ParseArgumentList(
+                "(x)");
 
         Assert.Equal(
             "(\n    x)",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                    argumentListSyntax)));
+                        argumentListSyntax)));
     }
 }

@@ -34,7 +34,7 @@ public class LockFixedUnsafeStatementVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Bare_Body_Lock_Is_Wrapped_In_Allman_Braces()

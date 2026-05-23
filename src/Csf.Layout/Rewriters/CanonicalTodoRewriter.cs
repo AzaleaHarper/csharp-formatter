@@ -20,9 +20,10 @@ public sealed class CanonicalTodoRewriter
 {
     // Per physical comment line: an optional comment-syntax prefix (`//`, `///`,
     // ` * `, `/* `), then the marker.
-    private static readonly Regex MarkerRegex = new(
-        @"^(?<prefix>[/*\s]*)(?<marker>todo|fixme|hack|xxx)\b(?<rest>.*)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex MarkerRegex
+        = new(
+            @"^(?<prefix>[/*\s]*)(?<marker>todo|fixme|hack|xxx)\b(?<rest>.*)$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public CanonicalTodoRewriter()
         : base(

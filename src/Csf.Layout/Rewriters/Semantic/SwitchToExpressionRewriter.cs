@@ -50,7 +50,8 @@ public sealed class SwitchToExpressionRewriter
         ArgumentNullException.ThrowIfNull(
             model);
 
-        _model = model;
+        _model
+            = model;
     }
 
     /// <summary>
@@ -85,8 +86,9 @@ public sealed class SwitchToExpressionRewriter
         SwitchSectionSyntax section,
         ExpressionSyntax value)
     {
-        var switchLabelSyntax = section
-            .Labels[0];
+        var switchLabelSyntax
+            = section
+                .Labels[0];
 
         return SwitchExpressionArm(
             PatternFor(
@@ -142,14 +144,8 @@ public sealed class SwitchToExpressionRewriter
         SwitchStatementSyntax switchStatement)
         => switchStatement
             .Sections
-            .SelectMany(
-                section =>
-                section
-                    .Statements)
-            .SelectMany(
-                statement =>
-                statement
-                    .DescendantNodesAndSelf())
+            .SelectMany(section => section.Statements)
+            .SelectMany(statement => statement.DescendantNodesAndSelf())
             .Any(
                 IsGotoCaseOrDefault);
 
@@ -163,9 +159,11 @@ public sealed class SwitchToExpressionRewriter
             return null;
         }
 
-        List<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms = [];
+        List<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms
+            = [];
 
-        ExpressionSyntax? expressionSyntax = null;
+        ExpressionSyntax? expressionSyntax
+            = null;
 
         foreach (SwitchSectionSyntax section in switchStatement.Sections)
         {
@@ -192,9 +190,9 @@ public sealed class SwitchToExpressionRewriter
             arms
                 .Add(
                     (
-                    section,
-                    assignment
-                        .Right));
+                        section,
+                        assignment
+                            .Right));
         }
 
         if (expressionSyntax is null)
@@ -202,25 +200,27 @@ public sealed class SwitchToExpressionRewriter
             return null;
         }
 
-        var switchExpressionSyntax = BuildSwitchExpression(
-            switchStatement,
-            arms);
+        var switchExpressionSyntax
+            = BuildSwitchExpression(
+                switchStatement,
+                arms);
 
-        var assignmentExpressionSyntax = AssignmentExpression(
-            SyntaxKind.SimpleAssignmentExpression,
-            expressionSyntax
-                .WithoutTrivia(),
-            switchExpressionSyntax);
+        var assignmentExpressionSyntax
+            = AssignmentExpression(
+                SyntaxKind.SimpleAssignmentExpression,
+                expressionSyntax
+                    .WithoutTrivia(),
+                switchExpressionSyntax);
 
         return ExpressionStatement(
             assignmentExpressionSyntax)
             .NormalizeWhitespace()
             .WithLeadingTrivia(
                 switchStatement
-                .GetLeadingTrivia())
+                    .GetLeadingTrivia())
             .WithTrailingTrivia(
                 switchStatement
-                .GetTrailingTrivia());
+                    .GetTrailingTrivia());
     }
 
     // --- shared shape checks ----------------------------------------------
@@ -257,10 +257,7 @@ public sealed class SwitchToExpressionRewriter
         SwitchStatementSyntax switchStatement)
         => switchStatement
             .Sections
-            .SelectMany(
-                section =>
-                section
-                    .Labels)
+            .SelectMany(section => section.Labels)
             .Any(label => label is DefaultSwitchLabelSyntax);
 
     /// <summary>
@@ -275,7 +272,7 @@ public sealed class SwitchToExpressionRewriter
         if (_model
                 .GetTypeInfo(
                     switchStatement
-                    .Expression)
+                        .Expression)
                 .Type is not INamedTypeSymbol
             {
                 TypeKind: TypeKind.Enum
@@ -284,21 +281,23 @@ public sealed class SwitchToExpressionRewriter
             return false;
         }
 
-        HashSet<ISymbol> declaredMembers = new(
-            enumType
-                .GetMembers()
-                .OfType<IFieldSymbol>(),
-            SymbolEqualityComparer.Default);
+        HashSet<ISymbol> declaredMembers
+            = new(
+                enumType
+                    .GetMembers()
+                    .OfType<IFieldSymbol>(),
+                SymbolEqualityComparer.Default);
 
-        HashSet<ISymbol> coveredMembers = new(
-            SymbolEqualityComparer.Default);
+        HashSet<ISymbol> coveredMembers
+            = new(
+                SymbolEqualityComparer.Default);
 
         foreach (CaseSwitchLabelSyntax label in UnguardedConstantLabels(switchStatement))
         {
             if (_model
                     .GetSymbolInfo(
                         label
-                        .Value)
+                            .Value)
                     .Symbol is IFieldSymbol field)
             {
                 coveredMembers
@@ -316,10 +315,7 @@ public sealed class SwitchToExpressionRewriter
         SwitchStatementSyntax switchStatement)
         => switchStatement
             .Sections
-            .SelectMany(
-                section =>
-                section
-                    .Labels)
+            .SelectMany(section => section.Labels)
             .OfType<CaseSwitchLabelSyntax>();
 
     private static bool SameLvalue(
@@ -337,7 +333,8 @@ public sealed class SwitchToExpressionRewriter
             return null;
         }
 
-        List<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms = [];
+        List<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms
+            = [];
 
         foreach (SwitchSectionSyntax section in switchStatement.Sections)
         {
@@ -350,23 +347,24 @@ public sealed class SwitchToExpressionRewriter
             arms
                 .Add(
                     (
-                    section,
-                    expression));
+                        section,
+                        expression));
         }
 
-        var switchExpressionSyntax = BuildSwitchExpression(
-            switchStatement,
-            arms);
+        var switchExpressionSyntax
+            = BuildSwitchExpression(
+                switchStatement,
+                arms);
 
         return ReturnStatement(
             switchExpressionSyntax)
             .NormalizeWhitespace()
             .WithLeadingTrivia(
                 switchStatement
-                .GetLeadingTrivia())
+                    .GetLeadingTrivia())
             .WithTrailingTrivia(
                 switchStatement
-                .GetTrailingTrivia());
+                    .GetTrailingTrivia());
     }
 
     private static ExpressionSyntax? ReturnedExpression(
@@ -406,9 +404,10 @@ public sealed class SwitchToExpressionRewriter
     public override SyntaxNode? VisitSwitchStatement(
         SwitchStatementSyntax node)
     {
-        var switchStatementSyntax = (SwitchStatementSyntax)base
-            .VisitSwitchStatement(
-                node)!;
+        var switchStatementSyntax
+            = (SwitchStatementSyntax)base
+                .VisitSwitchStatement(
+                    node)!;
 
         if (ConvertToReturn(
                 switchStatementSyntax) is ReturnStatementSyntax returnStatement)

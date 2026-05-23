@@ -14,13 +14,15 @@ public class FormatCacheTests
     [Fact]
     public void Clear_Deletes_The_Cache_Directory()
     {
-        var repo = NewRepoDir();
+        var repo
+            = NewRepoDir();
 
         try
         {
-            var file = Path.Combine(
-                repo,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    repo,
+                    "a.cs");
 
             File.WriteAllText(
                 file,
@@ -31,8 +33,8 @@ public class FormatCacheTests
                     file,
                     "X",
                     FormatCache.ComputeKey(
-                    "class C { }",
-                    useWorkspace: true));
+                        "class C { }",
+                        useWorkspace: true));
 
             Assert.True(
                 Directory.Exists(
@@ -61,9 +63,10 @@ public class FormatCacheTests
     // that, it never invokes git.
     private static string NewRepoDir()
     {
-        var dir = Path.Combine(
-            Path.GetTempPath(),
-            "csf-cache-repo-" + Guid.NewGuid().ToString("N"));
+        var dir
+            = Path.Combine(
+                Path.GetTempPath(),
+                "csf-cache-repo-" + Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(
             Path.Combine(
@@ -76,13 +79,15 @@ public class FormatCacheTests
     [Fact]
     public void Clear_Deletes_The_Cache_Directory_Given_The_Repo_Root_Directory()
     {
-        var repo = NewRepoDir();
+        var repo
+            = NewRepoDir();
 
         try
         {
-            var file = Path.Combine(
-                repo,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    repo,
+                    "a.cs");
 
             File.WriteAllText(
                 file,
@@ -93,8 +98,8 @@ public class FormatCacheTests
                     file,
                     "X",
                     FormatCache.ComputeKey(
-                    "class C { }",
-                    useWorkspace: true));
+                        "class C { }",
+                        useWorkspace: true));
 
             Assert.True(
                 Directory.Exists(
@@ -148,9 +153,10 @@ public class FormatCacheTests
     [Fact]
     public void ComputeKey_Is_A_40_Char_Hex_String()
     {
-        var key = FormatCache.ComputeKey(
-            "class C { }",
-            useWorkspace: true);
+        var key
+            = FormatCache.ComputeKey(
+                "class C { }",
+                useWorkspace: true);
 
         Assert.Equal(
             40,
@@ -177,13 +183,15 @@ public class FormatCacheTests
     [Fact]
     public void Store_Creates_A_Self_Ignoring_Cache_Directory()
     {
-        var repo = NewRepoDir();
+        var repo
+            = NewRepoDir();
 
         try
         {
-            var file = Path.Combine(
-                repo,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    repo,
+                    "a.cs");
 
             File.WriteAllText(
                 file,
@@ -194,8 +202,8 @@ public class FormatCacheTests
                     file,
                     "X",
                     FormatCache.ComputeKey(
-                    "class C { }",
-                    useWorkspace: true));
+                        "class C { }",
+                        useWorkspace: true));
 
             Assert.Equal(
                 "*\n",
@@ -216,14 +224,16 @@ public class FormatCacheTests
     [Fact]
     public void Store_Deletes_Stale_Version_Directories()
     {
-        var repo = NewRepoDir();
+        var repo
+            = NewRepoDir();
 
         try
         {
-            var staleVersionDirectory = Path.Combine(
-                repo,
-                ".csf-cache",
-                "staleversiondirectory0000000000");
+            var staleVersionDirectory
+                = Path.Combine(
+                    repo,
+                    ".csf-cache",
+                    "staleversiondirectory0000000000");
 
             Directory.CreateDirectory(
                 staleVersionDirectory);
@@ -234,9 +244,10 @@ public class FormatCacheTests
                     "old"),
                 "old");
 
-            var file = Path.Combine(
-                repo,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    repo,
+                    "a.cs");
 
             File.WriteAllText(
                 file,
@@ -247,8 +258,8 @@ public class FormatCacheTests
                     file,
                     "X",
                     FormatCache.ComputeKey(
-                    "class C { }",
-                    useWorkspace: true));
+                        "class C { }",
+                        useWorkspace: true));
 
             Assert.False(
                 Directory.Exists(
@@ -265,27 +276,32 @@ public class FormatCacheTests
     [Fact]
     public void Store_Supersedes_The_Previous_Entry_For_A_File()
     {
-        var repo = NewRepoDir();
+        var repo
+            = NewRepoDir();
 
         try
         {
-            var file = Path.Combine(
-                repo,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    repo,
+                    "a.cs");
 
             File.WriteAllText(
                 file,
                 "class C { }");
 
-            var formatCache = new FormatCache();
+            var formatCache
+                = new FormatCache();
 
-            var keyOne = FormatCache.ComputeKey(
-                "version one",
-                useWorkspace: true);
+            var keyOne
+                = FormatCache.ComputeKey(
+                    "version one",
+                    useWorkspace: true);
 
-            var keyTwo = FormatCache.ComputeKey(
-                "version two",
-                useWorkspace: true);
+            var keyTwo
+                = FormatCache.ComputeKey(
+                    "version two",
+                    useWorkspace: true);
 
             formatCache
                 .Store(
@@ -325,23 +341,27 @@ public class FormatCacheTests
     [Fact]
     public void Store_Then_TryGet_Round_Trips_The_Output()
     {
-        var repo = NewRepoDir();
+        var repo
+            = NewRepoDir();
 
         try
         {
-            var file = Path.Combine(
-                repo,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    repo,
+                    "a.cs");
 
             File.WriteAllText(
                 file,
                 "class C { }");
 
-            var formatCache = new FormatCache();
+            var formatCache
+                = new FormatCache();
 
-            var key = FormatCache.ComputeKey(
-                "class C { }",
-                useWorkspace: true);
+            var key
+                = FormatCache.ComputeKey(
+                    "class C { }",
+                    useWorkspace: true);
 
             formatCache
                 .Store(
@@ -367,13 +387,15 @@ public class FormatCacheTests
     [Fact]
     public void TryGet_Is_A_Miss_For_An_Unknown_Key()
     {
-        var repo = NewRepoDir();
+        var repo
+            = NewRepoDir();
 
         try
         {
-            var file = Path.Combine(
-                repo,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    repo,
+                    "a.cs");
 
             File.WriteAllText(
                 file,
@@ -396,18 +418,20 @@ public class FormatCacheTests
     [Fact]
     public void TryGet_Returns_Null_Outside_A_Git_Repo()
     {
-        var dir = Path.Combine(
-            Path.GetTempPath(),
-            "csf-cache-nogit-" + Guid.NewGuid().ToString("N"));
+        var dir
+            = Path.Combine(
+                Path.GetTempPath(),
+                "csf-cache-nogit-" + Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(
             dir);
 
         try
         {
-            var file = Path.Combine(
-                dir,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    dir,
+                    "a.cs");
 
             File.WriteAllText(
                 file,

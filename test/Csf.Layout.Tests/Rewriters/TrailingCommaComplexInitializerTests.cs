@@ -13,7 +13,8 @@ public sealed class TrailingCommaComplexInitializerTests
     {
         // `{ 1, 2 }` is a ComplexElementInitializerExpression — a trailing comma
         // there (`{ 1, 2, }`) is a CS1525 parse error.
-        const string input = """
+        const string input
+            = """
             class C
             {
                 System.Collections.Generic.Dictionary<int, int> _map = new()
@@ -24,8 +25,9 @@ public sealed class TrailingCommaComplexInitializerTests
             }
             """;
 
-        var compilationUnitSyntax = Rewrite(
-            input);
+        var compilationUnitSyntax
+            = Rewrite(
+                input);
 
         var output
             = compilationUnitSyntax
@@ -71,10 +73,12 @@ public sealed class TrailingCommaComplexInitializerTests
     [Fact]
     public void Still_Adds_Comma_To_Ordinary_Collection_Initializer()
     {
-        const string input = "class C { int[] _xs = new[] { 1, 2, 3 }; }";
+        const string input
+            = "class C { int[] _xs = new[] { 1, 2, 3 }; }";
 
-        var compilationUnitSyntax = Rewrite(
-            input);
+        var compilationUnitSyntax
+            = Rewrite(
+                input);
 
         Assert.Contains(
             "3,",

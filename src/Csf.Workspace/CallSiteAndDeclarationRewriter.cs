@@ -31,8 +31,9 @@ internal sealed class CallSiteAndDeclarationRewriter
     // every named-argument binding on that callee. A reordered method is typically
     // called from many call sites in one file; without the cache each named arg
     // re-scans the parameter list linearly.
-    private readonly Dictionary<IMethodSymbol, Dictionary<string, int>> _paramIndexByName = new(
-        SymbolEqualityComparer.Default);
+    private readonly Dictionary<IMethodSymbol, Dictionary<string, int>> _paramIndexByName
+        = new(
+            SymbolEqualityComparer.Default);
 
     private readonly WholeSetReorderPlan _plan;
 
@@ -40,9 +41,11 @@ internal sealed class CallSiteAndDeclarationRewriter
         SemanticModel model,
         WholeSetReorderPlan plan)
     {
-        _model = model;
+        _model
+            = model;
 
-        _plan = plan;
+        _plan
+            = plan;
     }
 
     /// <summary>
@@ -56,26 +59,29 @@ internal sealed class CallSiteAndDeclarationRewriter
         IMethodSymbol callee,
         int indexShift)
     {
-        var bindings = new ArgumentBinding[arguments.Count];
+        var bindings
+            = new ArgumentBinding[arguments.Count];
 
         for (
             int argIndex = 0;
             argIndex < arguments.Count;
             argIndex++)
         {
-            var argumentSyntax = arguments[argIndex];
+            var argumentSyntax
+                = arguments[argIndex];
 
             int parameterIndex;
 
             if (argumentSyntax
                     .NameColon is { } nameColon)
             {
-                parameterIndex = ParameterIndexOfName(
-                    callee,
-                    nameColon
-                        .Name
-                        .Identifier
-                        .ValueText);
+                parameterIndex
+                    = ParameterIndexOfName(
+                        callee,
+                        nameColon
+                            .Name
+                            .Identifier
+                            .ValueText);
 
                 if (parameterIndex < 0)
                 {
@@ -84,12 +90,14 @@ internal sealed class CallSiteAndDeclarationRewriter
             }
             else
             {
-                parameterIndex = argIndex + indexShift;
+                parameterIndex
+                    = argIndex + indexShift;
             }
 
-            bindings[argIndex] = new ArgumentBinding(
-                argumentSyntax,
-                parameterIndex);
+            bindings[argIndex]
+                = new ArgumentBinding(
+                    argumentSyntax,
+                    parameterIndex);
         }
 
         return bindings;
@@ -104,10 +112,12 @@ internal sealed class CallSiteAndDeclarationRewriter
                 callee,
                 out var byName))
         {
-            byName = BuildParamIndex(
-                callee);
+            byName
+                = BuildParamIndex(
+                    callee);
 
-            _paramIndexByName[callee] = byName;
+            _paramIndexByName[callee]
+                = byName;
         }
 
         return byName
@@ -121,18 +131,20 @@ internal sealed class CallSiteAndDeclarationRewriter
     private static Dictionary<string, int> BuildParamIndex(
         IMethodSymbol callee)
     {
-        var byName = new Dictionary<string, int>(
-            callee
-                .Parameters
-                .Length,
-            StringComparer.Ordinal);
+        var byName
+            = new Dictionary<string, int>(
+                callee
+                    .Parameters
+                    .Length,
+                StringComparer.Ordinal);
 
         for (
             int index = 0;
             index < callee.Parameters.Length;
             index++)
         {
-            byName[callee.Parameters[index].Name] = index;
+            byName[callee.Parameters[index].Name]
+                = index;
         }
 
         return byName;
@@ -159,7 +171,8 @@ internal sealed class CallSiteAndDeclarationRewriter
         if (callee.Parameters.Length > 0
             && callee.Parameters[^1].IsParams)
         {
-            var paramsParameterIndex = callee.Parameters.Length - 1;
+            var paramsParameterIndex
+                = callee.Parameters.Length - 1;
 
             while (paramsBoundary > 0
                 && bindings[paramsBoundary - 1].ParameterIndex - indexShift >= paramsParameterIndex)
@@ -168,8 +181,9 @@ internal sealed class CallSiteAndDeclarationRewriter
             }
         }
 
-        var reorderable = new List<(ArgumentBinding Binding, int NewParameterIndex)>(
-            paramsBoundary);
+        var reorderable
+            = new List<(ArgumentBinding Binding, int NewParameterIndex)>(
+                paramsBoundary);
 
         for (
             int argIndex = 0;
@@ -188,33 +202,34 @@ internal sealed class CallSiteAndDeclarationRewriter
             reorderable
                 .Add(
                     (
-                    bindings[argIndex],
-                    newParameterIndex));
+                        bindings[argIndex],
+                        newParameterIndex));
         }
 
         reorderable
             .Sort(
                 (left, right) =>
-                left
-                    .NewParameterIndex
-                    .CompareTo(
-                        right
-                        .NewParameterIndex));
+                    left
+                        .NewParameterIndex
+                        .CompareTo(
+                            right
+                                .NewParameterIndex));
 
-        var rebuilt = new List<ArgumentSyntax>(
-            arguments
-                .Count);
+        var rebuilt
+            = new List<ArgumentSyntax>(
+                arguments
+                    .Count);
 
         foreach ((ArgumentBinding binding, int _) in reorderable)
         {
             rebuilt
                 .Add(
                     WithNameColon(
-                    binding
-                        .Argument,
-                    callee
-                        .Parameters[binding.ParameterIndex]
-                        .Name));
+                        binding
+                            .Argument,
+                        callee
+                            .Parameters[binding.ParameterIndex]
+                            .Name));
         }
 
         for (
@@ -257,7 +272,7 @@ internal sealed class CallSiteAndDeclarationRewriter
             = SyntaxFactory
                 .NameColon(
                     IdentifierNameEscapingKeyword(
-                    parameterName))
+                        parameterName))
                 .WithTrailingTrivia(
                     SyntaxFactory.Space);
 
@@ -294,7 +309,8 @@ internal sealed class CallSiteAndDeclarationRewriter
     private static bool IsContiguousPermutation(
         List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)> entries)
     {
-        var slots = new int[entries.Count];
+        var slots
+            = new int[entries.Count];
 
         for (
             int index = 0;
@@ -313,7 +329,8 @@ internal sealed class CallSiteAndDeclarationRewriter
     private static bool IsPermutation(
         int[] candidate)
     {
-        var seen = new bool[candidate.Length];
+        var seen
+            = new bool[candidate.Length];
 
         foreach (int value in candidate)
         {
@@ -324,7 +341,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 return false;
             }
 
-            seen[value] = true;
+            seen[value]
+                = true;
         }
 
         return true;
@@ -334,7 +352,8 @@ internal sealed class CallSiteAndDeclarationRewriter
         SyntaxNode callNode,
         out IMethodSymbol? constructor)
     {
-        constructor = _model.GetSymbolInfo(callNode).Symbol as IMethodSymbol;
+        constructor
+            = _model.GetSymbolInfo(callNode).Symbol as IMethodSymbol;
 
         if (constructor is null)
         {
@@ -344,7 +363,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         return _plan
             .PermutationFor(
                 constructor
-                .OriginalDefinition);
+                    .OriginalDefinition);
     }
 
     private int[]? PermutationForDeclaration(
@@ -363,14 +382,15 @@ internal sealed class CallSiteAndDeclarationRewriter
         return _plan
             .PermutationFor(
                 iSymbol
-                .OriginalDefinition);
+                    .OriginalDefinition);
     }
 
     private int[]? PermutationForMethod(
         out IMethodSymbol declared,
         IMethodSymbol method)
     {
-        declared = method.ReducedFrom ?? method;
+        declared
+            = method.ReducedFrom ?? method;
 
         ISymbol iSymbol
             = declared
@@ -396,9 +416,10 @@ internal sealed class CallSiteAndDeclarationRewriter
             = original
                 .GetWithSeparators();
 
-        var rebuilt = new List<SyntaxNodeOrToken>(
-            syntaxNodeOrTokenList
-                .Count);
+        var rebuilt
+            = new List<SyntaxNodeOrToken>(
+                syntaxNodeOrTokenList
+                    .Count);
 
         for (
             int slot = 0;
@@ -408,8 +429,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             rebuilt
                 .Add(
                     slot % 2 == 0
-                    ? reordered[slot / 2]
-                    : syntaxNodeOrTokenList[slot]);
+                        ? reordered[slot / 2]
+                        : syntaxNodeOrTokenList[slot]);
         }
 
         return SyntaxFactory.SeparatedList<T>(
@@ -437,10 +458,11 @@ internal sealed class CallSiteAndDeclarationRewriter
             return arguments;
         }
 
-        var bindings = BindArguments(
-            arguments,
-            callee,
-            indexShift);
+        var bindings
+            = BindArguments(
+                arguments,
+                callee,
+                indexShift);
 
         if (bindings is null)
         {
@@ -448,10 +470,11 @@ internal sealed class CallSiteAndDeclarationRewriter
             return arguments;
         }
 
-        var positionalPermutation = TryPositionalPermutation(
-            bindings,
-            indexShift,
-            permutation);
+        var positionalPermutation
+            = TryPositionalPermutation(
+                bindings,
+                indexShift,
+                permutation);
 
         if (positionalPermutation is not null)
         {
@@ -479,7 +502,8 @@ internal sealed class CallSiteAndDeclarationRewriter
         int indexShift,
         int[] permutation)
     {
-        var argumentPermutation = new int[bindings.Length];
+        var argumentPermutation
+            = new int[bindings.Length];
 
         for (
             int argIndex = 0;
@@ -502,7 +526,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                     ? permutation[parameterIndex]
                     : parameterIndex;
 
-            var newArgIndex = newParameterIndex - indexShift;
+            var newArgIndex
+                = newParameterIndex - indexShift;
 
             if (newArgIndex < 0
                 || newArgIndex >= bindings.Length)
@@ -510,7 +535,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 return null;
             }
 
-            argumentPermutation[argIndex] = newArgIndex;
+            argumentPermutation[argIndex]
+                = newArgIndex;
         }
 
         return IsPermutation(
@@ -522,9 +548,10 @@ internal sealed class CallSiteAndDeclarationRewriter
     public override SyntaxNode? VisitAttribute(
         AttributeSyntax node)
     {
-        var attributeSyntax = (AttributeSyntax)base
-            .VisitAttribute(
-                node)!;
+        var attributeSyntax
+            = (AttributeSyntax)base
+                .VisitAttribute(
+                    node)!;
 
         if (attributeSyntax
                 .ArgumentList is null)
@@ -542,22 +569,23 @@ internal sealed class CallSiteAndDeclarationRewriter
         return attributeSyntax
             .WithArgumentList(
                 attributeSyntax
-                .ArgumentList
-                .WithArguments(
-                    RewriteAttributeArguments(
-                    attributeSyntax
-                        .ArgumentList
-                        .Arguments,
-                    constructor!,
-                    permutation)));
+                    .ArgumentList
+                    .WithArguments(
+                        RewriteAttributeArguments(
+                            attributeSyntax
+                                .ArgumentList
+                                .Arguments,
+                            constructor!,
+                            permutation)));
     }
 
     public override SyntaxNode? VisitConstructorDeclaration(
         ConstructorDeclarationSyntax node)
     {
-        var constructorDeclarationSyntax = (ConstructorDeclarationSyntax)base
-            .VisitConstructorDeclaration(
-                node)!;
+        var constructorDeclarationSyntax
+            = (ConstructorDeclarationSyntax)base
+                .VisitConstructorDeclaration(
+                    node)!;
 
         if (PermutationForDeclaration(
                 node) is not { } permutation)
@@ -568,21 +596,22 @@ internal sealed class CallSiteAndDeclarationRewriter
         return constructorDeclarationSyntax
             .WithParameterList(
                 constructorDeclarationSyntax
-                .ParameterList
-                .WithParameters(
-                    ParameterReorder.Apply(
-                    constructorDeclarationSyntax
-                        .ParameterList
-                        .Parameters,
-                    permutation)));
+                    .ParameterList
+                    .WithParameters(
+                        ParameterReorder.Apply(
+                            constructorDeclarationSyntax
+                                .ParameterList
+                                .Parameters,
+                            permutation)));
     }
 
     public override SyntaxNode? VisitConstructorInitializer(
         ConstructorInitializerSyntax node)
     {
-        var constructorInitializerSyntax = (ConstructorInitializerSyntax)base
-            .VisitConstructorInitializer(
-                node)!;
+        var constructorInitializerSyntax
+            = (ConstructorInitializerSyntax)base
+                .VisitConstructorInitializer(
+                    node)!;
 
         if (PermutationForConstructorCall(
                 node,
@@ -594,23 +623,24 @@ internal sealed class CallSiteAndDeclarationRewriter
         return constructorInitializerSyntax
             .WithArgumentList(
                 constructorInitializerSyntax
-                .ArgumentList
-                .WithArguments(
-                    RewriteArguments(
-                    arguments: constructorInitializerSyntax
-                        .ArgumentList
-                        .Arguments,
-                    callee: constructor!,
-                    indexShift: 0,
-                    permutation: permutation)));
+                    .ArgumentList
+                    .WithArguments(
+                        RewriteArguments(
+                            arguments: constructorInitializerSyntax
+                                .ArgumentList
+                                .Arguments,
+                            callee: constructor!,
+                            indexShift: 0,
+                            permutation: permutation)));
     }
 
     public override SyntaxNode? VisitElementAccessExpression(
         ElementAccessExpressionSyntax node)
     {
-        var elementAccessExpressionSyntax = (ElementAccessExpressionSyntax)base
-            .VisitElementAccessExpression(
-                node)!;
+        var elementAccessExpressionSyntax
+            = (ElementAccessExpressionSyntax)base
+                .VisitElementAccessExpression(
+                    node)!;
 
         if (_model
                 .GetSymbolInfo(
@@ -624,14 +654,15 @@ internal sealed class CallSiteAndDeclarationRewriter
             = _plan
                 .PermutationFor(
                     indexer
-                    .OriginalDefinition);
+                        .OriginalDefinition);
 
         if (permutation is null)
         {
             return elementAccessExpressionSyntax;
         }
 
-        var iMethodSymbol = indexer.GetMethod ?? indexer.SetMethod;
+        var iMethodSymbol
+            = indexer.GetMethod ?? indexer.SetMethod;
 
         if (iMethodSymbol is null)
         {
@@ -641,23 +672,24 @@ internal sealed class CallSiteAndDeclarationRewriter
         return elementAccessExpressionSyntax
             .WithArgumentList(
                 elementAccessExpressionSyntax
-                .ArgumentList
-                .WithArguments(
-                    RewriteArguments(
-                    arguments: elementAccessExpressionSyntax
-                        .ArgumentList
-                        .Arguments,
-                    callee: iMethodSymbol,
-                    indexShift: 0,
-                    permutation: permutation)));
+                    .ArgumentList
+                    .WithArguments(
+                        RewriteArguments(
+                            arguments: elementAccessExpressionSyntax
+                                .ArgumentList
+                                .Arguments,
+                            callee: iMethodSymbol,
+                            indexShift: 0,
+                            permutation: permutation)));
     }
 
     public override SyntaxNode? VisitImplicitObjectCreationExpression(
         ImplicitObjectCreationExpressionSyntax node)
     {
-        var implicitObjectCreationExpressionSyntax = (ImplicitObjectCreationExpressionSyntax)base
-            .VisitImplicitObjectCreationExpression(
-                node)!;
+        var implicitObjectCreationExpressionSyntax
+            = (ImplicitObjectCreationExpressionSyntax)base
+                .VisitImplicitObjectCreationExpression(
+                    node)!;
 
         if (PermutationForConstructorCall(
                 node,
@@ -669,23 +701,24 @@ internal sealed class CallSiteAndDeclarationRewriter
         return implicitObjectCreationExpressionSyntax
             .WithArgumentList(
                 implicitObjectCreationExpressionSyntax
-                .ArgumentList
-                .WithArguments(
-                    RewriteArguments(
-                    arguments: implicitObjectCreationExpressionSyntax
-                        .ArgumentList
-                        .Arguments,
-                    callee: constructor!,
-                    indexShift: 0,
-                    permutation: permutation)));
+                    .ArgumentList
+                    .WithArguments(
+                        RewriteArguments(
+                            arguments: implicitObjectCreationExpressionSyntax
+                                .ArgumentList
+                                .Arguments,
+                            callee: constructor!,
+                            indexShift: 0,
+                            permutation: permutation)));
     }
 
     public override SyntaxNode? VisitIndexerDeclaration(
         IndexerDeclarationSyntax node)
     {
-        var indexerDeclarationSyntax = (IndexerDeclarationSyntax)base
-            .VisitIndexerDeclaration(
-                node)!;
+        var indexerDeclarationSyntax
+            = (IndexerDeclarationSyntax)base
+                .VisitIndexerDeclaration(
+                    node)!;
 
         if (PermutationForDeclaration(
                 node) is not { } permutation)
@@ -696,22 +729,23 @@ internal sealed class CallSiteAndDeclarationRewriter
         return indexerDeclarationSyntax
             .WithParameterList(
                 indexerDeclarationSyntax
-                .ParameterList
-                .WithParameters(
-                    ParameterReorder.Apply(
-                    indexerDeclarationSyntax
-                        .ParameterList
-                        .Parameters,
-                    permutation)));
+                    .ParameterList
+                    .WithParameters(
+                        ParameterReorder.Apply(
+                            indexerDeclarationSyntax
+                                .ParameterList
+                                .Parameters,
+                            permutation)));
     }
 
     // --- call sites --------------------------------------------------------------------
     public override SyntaxNode? VisitInvocationExpression(
         InvocationExpressionSyntax node)
     {
-        var invocationExpressionSyntax = (InvocationExpressionSyntax)base
-            .VisitInvocationExpression(
-                node)!;
+        var invocationExpressionSyntax
+            = (InvocationExpressionSyntax)base
+                .VisitInvocationExpression(
+                    node)!;
 
         if (_model
                 .GetSymbolInfo(
@@ -736,23 +770,24 @@ internal sealed class CallSiteAndDeclarationRewriter
         return invocationExpressionSyntax
             .WithArgumentList(
                 invocationExpressionSyntax
-                .ArgumentList
-                .WithArguments(
-                    RewriteArguments(
-                    invocationExpressionSyntax
-                        .ArgumentList
-                        .Arguments,
-                    declared,
-                    indexShift,
-                    permutation)));
+                    .ArgumentList
+                    .WithArguments(
+                        RewriteArguments(
+                            invocationExpressionSyntax
+                                .ArgumentList
+                                .Arguments,
+                            declared,
+                            indexShift,
+                            permutation)));
     }
 
     public override SyntaxNode? VisitLocalFunctionStatement(
         LocalFunctionStatementSyntax node)
     {
-        var localFunctionStatementSyntax = (LocalFunctionStatementSyntax)base
-            .VisitLocalFunctionStatement(
-                node)!;
+        var localFunctionStatementSyntax
+            = (LocalFunctionStatementSyntax)base
+                .VisitLocalFunctionStatement(
+                    node)!;
 
         if (PermutationForDeclaration(
                 node) is not { } permutation)
@@ -763,22 +798,23 @@ internal sealed class CallSiteAndDeclarationRewriter
         return localFunctionStatementSyntax
             .WithParameterList(
                 localFunctionStatementSyntax
-                .ParameterList
-                .WithParameters(
-                    ParameterReorder.Apply(
-                    localFunctionStatementSyntax
-                        .ParameterList
-                        .Parameters,
-                    permutation)));
+                    .ParameterList
+                    .WithParameters(
+                        ParameterReorder.Apply(
+                            localFunctionStatementSyntax
+                                .ParameterList
+                                .Parameters,
+                            permutation)));
     }
 
     // --- declarations ------------------------------------------------------------------
     public override SyntaxNode? VisitMethodDeclaration(
         MethodDeclarationSyntax node)
     {
-        var methodDeclarationSyntax = (MethodDeclarationSyntax)base
-            .VisitMethodDeclaration(
-                node)!;
+        var methodDeclarationSyntax
+            = (MethodDeclarationSyntax)base
+                .VisitMethodDeclaration(
+                    node)!;
 
         if (PermutationForDeclaration(
                 node) is not { } permutation)
@@ -789,21 +825,22 @@ internal sealed class CallSiteAndDeclarationRewriter
         return methodDeclarationSyntax
             .WithParameterList(
                 methodDeclarationSyntax
-                .ParameterList
-                .WithParameters(
-                    ParameterReorder.Apply(
-                    methodDeclarationSyntax
-                        .ParameterList
-                        .Parameters,
-                    permutation)));
+                    .ParameterList
+                    .WithParameters(
+                        ParameterReorder.Apply(
+                            methodDeclarationSyntax
+                                .ParameterList
+                                .Parameters,
+                            permutation)));
     }
 
     public override SyntaxNode? VisitObjectCreationExpression(
         ObjectCreationExpressionSyntax node)
     {
-        var objectCreationExpressionSyntax = (ObjectCreationExpressionSyntax)base
-            .VisitObjectCreationExpression(
-                node)!;
+        var objectCreationExpressionSyntax
+            = (ObjectCreationExpressionSyntax)base
+                .VisitObjectCreationExpression(
+                    node)!;
 
         if (objectCreationExpressionSyntax
                 .ArgumentList is null)
@@ -821,15 +858,15 @@ internal sealed class CallSiteAndDeclarationRewriter
         return objectCreationExpressionSyntax
             .WithArgumentList(
                 objectCreationExpressionSyntax
-                .ArgumentList
-                .WithArguments(
-                    RewriteArguments(
-                    arguments: objectCreationExpressionSyntax
-                        .ArgumentList
-                        .Arguments,
-                    callee: constructor!,
-                    indexShift: 0,
-                    permutation: permutation)));
+                    .ArgumentList
+                    .WithArguments(
+                        RewriteArguments(
+                            arguments: objectCreationExpressionSyntax
+                                .ArgumentList
+                                .Arguments,
+                            callee: constructor!,
+                            indexShift: 0,
+                            permutation: permutation)));
     }
 
     // A primary-constructor base specifier `class Derived(...) : Base(args)` is
@@ -841,9 +878,10 @@ internal sealed class CallSiteAndDeclarationRewriter
     public override SyntaxNode? VisitPrimaryConstructorBaseType(
         PrimaryConstructorBaseTypeSyntax node)
     {
-        var primaryConstructorBaseTypeSyntax = (PrimaryConstructorBaseTypeSyntax)base
-            .VisitPrimaryConstructorBaseType(
-                node)!;
+        var primaryConstructorBaseTypeSyntax
+            = (PrimaryConstructorBaseTypeSyntax)base
+                .VisitPrimaryConstructorBaseType(
+                    node)!;
 
         if (PermutationForConstructorCall(
                 node,
@@ -855,15 +893,15 @@ internal sealed class CallSiteAndDeclarationRewriter
         return primaryConstructorBaseTypeSyntax
             .WithArgumentList(
                 primaryConstructorBaseTypeSyntax
-                .ArgumentList
-                .WithArguments(
-                    RewriteArguments(
-                    arguments: primaryConstructorBaseTypeSyntax
-                        .ArgumentList
-                        .Arguments,
-                    callee: constructor!,
-                    indexShift: 0,
-                    permutation: permutation)));
+                    .ArgumentList
+                    .WithArguments(
+                        RewriteArguments(
+                            arguments: primaryConstructorBaseTypeSyntax
+                                .ArgumentList
+                                .Arguments,
+                            callee: constructor!,
+                            indexShift: 0,
+                            permutation: permutation)));
     }
 
     /// <summary>
@@ -876,7 +914,8 @@ internal sealed class CallSiteAndDeclarationRewriter
         IMethodSymbol constructor,
         int[] permutation)
     {
-        var constructorCount = 0;
+        var constructorCount
+            = 0;
 
         while (constructorCount < arguments.Count
             && arguments[constructorCount].NameEquals is null)
@@ -892,15 +931,17 @@ internal sealed class CallSiteAndDeclarationRewriter
             return arguments;
         }
 
-        var reorderable = new List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)>(
-            constructorCount);
+        var reorderable
+            = new List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)>(
+                constructorCount);
 
         for (
             int argIndex = 0;
             argIndex < constructorCount;
             argIndex++)
         {
-            var attributeArgumentSyntax = arguments[argIndex];
+            var attributeArgumentSyntax
+                = arguments[argIndex];
 
             var parameterIndex
                 = attributeArgumentSyntax
@@ -926,9 +967,9 @@ internal sealed class CallSiteAndDeclarationRewriter
             reorderable
                 .Add(
                     (
-                    attributeArgumentSyntax,
-                    parameterIndex,
-                    newIndex));
+                        attributeArgumentSyntax,
+                        parameterIndex,
+                        newIndex));
         }
 
         bool anyNamed
@@ -938,7 +979,8 @@ internal sealed class CallSiteAndDeclarationRewriter
         if (!anyNamed
             && IsContiguousPermutation(reorderable))
         {
-            var attributePermutation = new int[arguments.Count];
+            var attributePermutation
+                = new int[arguments.Count];
 
             for (
                 int index = 0;
@@ -960,25 +1002,26 @@ internal sealed class CallSiteAndDeclarationRewriter
         reorderable
             .Sort(
                 (left, right) =>
-                left
-                    .NewIndex
-                    .CompareTo(
-                        right
-                        .NewIndex));
+                    left
+                        .NewIndex
+                        .CompareTo(
+                            right
+                                .NewIndex));
 
-        var rebuilt = new List<AttributeArgumentSyntax>(
-            arguments
-                .Count);
+        var rebuilt
+            = new List<AttributeArgumentSyntax>(
+                arguments
+                    .Count);
 
         foreach ((AttributeArgumentSyntax argument, int parameterIndex, int _) in reorderable)
         {
             rebuilt
                 .Add(
                     WithAttributeNameColon(
-                    argument,
-                    constructor
-                        .Parameters[parameterIndex]
-                        .Name));
+                        argument,
+                        constructor
+                            .Parameters[parameterIndex]
+                            .Name));
         }
 
         for (
@@ -1018,7 +1061,7 @@ internal sealed class CallSiteAndDeclarationRewriter
             = SyntaxFactory
                 .NameColon(
                     IdentifierNameEscapingKeyword(
-                    parameterName))
+                        parameterName))
                 .WithTrailingTrivia(
                     SyntaxFactory.Space);
 

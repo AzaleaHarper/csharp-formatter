@@ -9,29 +9,33 @@ public sealed class RestoreInvokerTests
     [Fact]
     public void IsAssetsStale_Is_False_When_Assets_Is_Newer_Than_The_Project()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "App.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
 
             File.WriteAllText(
                 projectPath,
                 "<Project />");
 
-            var objDirectory = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "obj"));
+            var objDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "obj"));
 
-            var assetsPath = Path.Combine(
-                objDirectory
-                    .FullName,
-                "project.assets.json");
+            var assetsPath
+                = Path.Combine(
+                    objDirectory
+                        .FullName,
+                    "project.assets.json");
 
             File.WriteAllText(
                 assetsPath,
@@ -60,14 +64,16 @@ public sealed class RestoreInvokerTests
     [Fact]
     public void IsAssetsStale_Is_True_When_The_Assets_File_Is_Missing()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "App.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
 
             File.WriteAllText(
                 projectPath,
@@ -88,29 +94,33 @@ public sealed class RestoreInvokerTests
     [Fact]
     public void IsAssetsStale_Is_True_When_The_Project_Is_Newer_Than_Assets()
     {
-        var directoryInfo = Directory.CreateTempSubdirectory();
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "App.csproj");
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
 
             File.WriteAllText(
                 projectPath,
                 "<Project />");
 
-            var objDirectory = Directory.CreateDirectory(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "obj"));
+            var objDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "obj"));
 
-            var assetsPath = Path.Combine(
-                objDirectory
-                    .FullName,
-                "project.assets.json");
+            var assetsPath
+                = Path.Combine(
+                    objDirectory
+                        .FullName,
+                    "project.assets.json");
 
             File.WriteAllText(
                 assetsPath,

@@ -47,7 +47,7 @@ public sealed class EqualsNewlineTests
         => new DocRenderer()
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Assignment_Statement_With_Chained_Rhs_Wraps_Equals()

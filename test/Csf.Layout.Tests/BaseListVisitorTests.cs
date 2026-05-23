@@ -13,7 +13,8 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class BaseListVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Empty_Or_Missing_Renders_Nothing()
@@ -23,22 +24,23 @@ public class BaseListVisitorTests
             _renderer
                 .Render(
                     BaseListVisitor.Build(
-                    null)));
+                        null)));
     }
 
     [Fact]
     public void Generic_Base_With_Multiple_Args_Preserves_Inline()
     {
-        var classDeclarationSyntax = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
-            """class C : Dictionary<string, int> { }""")!;
+        var classDeclarationSyntax
+            = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
+                """class C : Dictionary<string, int> { }""")!;
 
         Assert.Equal(
             "\n    : Dictionary<string, int>",
             _renderer
                 .Render(
                     BaseListVisitor.Build(
-                    classDeclarationSyntax
-                        .BaseList)));
+                        classDeclarationSyntax
+                            .BaseList)));
     }
 
     [Fact]
@@ -46,16 +48,17 @@ public class BaseListVisitorTests
     {
         // The `:` line sits at +4; each continuation base sits at the same +4
         // indent, aligned with the `:` — multiple inheritance needs no extra level.
-        var classDeclarationSyntax = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
-            """class C : IResult, IEquatable<C> { }""")!;
+        var classDeclarationSyntax
+            = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
+                """class C : IResult, IEquatable<C> { }""")!;
 
         Assert.Equal(
             "\n    : IResult,\n    IEquatable<C>",
             _renderer
                 .Render(
                     BaseListVisitor.Build(
-                    classDeclarationSyntax
-                        .BaseList)));
+                        classDeclarationSyntax
+                            .BaseList)));
     }
 
     [Fact]
@@ -64,45 +67,48 @@ public class BaseListVisitorTests
         // A base-type call passing arguments chops its argument list (chop_always),
         // like every other argument list — even for a single argument. The base line
         // sits at +4 and the argument a further +4 (aligned with the open paren's indent).
-        var classDeclarationSyntax = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
-            """class C(int a) : B(a) { }""")!;
+        var classDeclarationSyntax
+            = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
+                """class C(int a) : B(a) { }""")!;
 
         Assert.Equal(
             "\n    : B(\n        a)",
             _renderer
                 .Render(
                     BaseListVisitor.Build(
-                    classDeclarationSyntax
-                        .BaseList)));
+                        classDeclarationSyntax
+                            .BaseList)));
     }
 
     [Fact]
     public void Single_Base_Type_Chops_To_Own_Line()
     {
-        var classDeclarationSyntax = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
-            """class C : IDisposable { }""")!;
+        var classDeclarationSyntax
+            = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
+                """class C : IDisposable { }""")!;
 
         Assert.Equal(
             "\n    : IDisposable",
             _renderer
                 .Render(
                     BaseListVisitor.Build(
-                    classDeclarationSyntax
-                        .BaseList)));
+                        classDeclarationSyntax
+                            .BaseList)));
     }
 
     [Fact]
     public void Three_Bases_All_Continuations_Aligned()
     {
-        var classDeclarationSyntax = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
-            """class C : A, B, C { }""")!;
+        var classDeclarationSyntax
+            = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
+                """class C : A, B, C { }""")!;
 
         Assert.Equal(
             "\n    : A,\n    B,\n    C",
             _renderer
                 .Render(
                     BaseListVisitor.Build(
-                    classDeclarationSyntax
-                        .BaseList)));
+                        classDeclarationSyntax
+                            .BaseList)));
     }
 }

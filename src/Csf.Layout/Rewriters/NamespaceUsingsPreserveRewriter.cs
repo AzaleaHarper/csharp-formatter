@@ -30,11 +30,11 @@ public sealed class NamespaceUsingsPreserveRewriter
         => usings
             .Select(
                 u =>
-                u
-                    .WithLeadingTrivia(
-                        SyntaxFactory.LineFeed)
-                    .WithTrailingTrivia(
-                        SyntaxFactory.LineFeed));
+                    u
+                        .WithLeadingTrivia(
+                            SyntaxFactory.LineFeed)
+                        .WithTrailingTrivia(
+                            SyntaxFactory.LineFeed));
 
     public override SyntaxNode? VisitCompilationUnit(
         CompilationUnitSyntax node)
@@ -63,13 +63,13 @@ public sealed class NamespaceUsingsPreserveRewriter
         return node
             .WithUsings(
                 node
-                .Usings
-                .AddRange(
-                    NormalizeLeadingTrivia(
-                    namespaceDecl
-                        .Usings)))
+                    .Usings
+                    .AddRange(
+                        NormalizeLeadingTrivia(
+                            namespaceDecl
+                                .Usings)))
             .WithMembers(
                 SyntaxFactory.SingletonList<MemberDeclarationSyntax>(
-                namespaceDeclarationSyntax));
+                    namespaceDeclarationSyntax));
     }
 }

@@ -62,23 +62,28 @@ public static class WholeSetMemberReorder
         // syntactic pass over every tree FIRST, build ONE compilation from the
         // already-kind-grouped trees, then bind each tree directly
         // (GetSemanticModel, no ReplaceSyntaxTree) for the semantic pass.
-        var originalTrees = new SyntaxTree[files.Count];
+        var originalTrees
+            = new SyntaxTree[files.Count];
 
-        var kindGroupedTrees = new SyntaxTree[files.Count];
+        var kindGroupedTrees
+            = new SyntaxTree[files.Count];
 
         for (
             int index = 0;
             index < files.Count;
             index++)
         {
-            var syntaxTree = CSharpSyntaxTree.ParseText(
-                files[index]
-                    .Source);
+            var syntaxTree
+                = CSharpSyntaxTree.ParseText(
+                    files[index]
+                        .Source);
 
-            originalTrees[index] = syntaxTree;
+            originalTrees[index]
+                = syntaxTree;
 
-            kindGroupedTrees[index] = KindGroupedTreeOrOriginal(
-                syntaxTree);
+            kindGroupedTrees[index]
+                = KindGroupedTreeOrOriginal(
+                    syntaxTree);
         }
 
         SyntaxTree[] usableKindGroupedTrees
@@ -91,21 +96,24 @@ public static class WholeSetMemberReorder
             return files;
         }
 
-        var cSharpCompilation = FileSetCompilation.Create(
-            usableKindGroupedTrees);
+        var cSharpCompilation
+            = FileSetCompilation.Create(
+                usableKindGroupedTrees);
 
-        var rewritten = new FileText[files.Count];
+        var rewritten
+            = new FileText[files.Count];
 
         for (
             int index = 0;
             index < files.Count;
             index++)
         {
-            rewritten[index] = NewspaperRewriteFile(
-                cSharpCompilation,
-                files[index],
-                kindGroupedTrees[index],
-                originalTrees[index]);
+            rewritten[index]
+                = NewspaperRewriteFile(
+                    cSharpCompilation,
+                    files[index],
+                    kindGroupedTrees[index],
+                    originalTrees[index]);
         }
 
         return rewritten;
@@ -122,10 +130,11 @@ public static class WholeSetMemberReorder
             return originalTree;
         }
 
-        var compilationUnitSyntax = (CompilationUnitSyntax)new MemberReorderRewriter()
-            .Visit(
-                originalTree
-                .GetRoot())!;
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)new MemberReorderRewriter()
+                .Visit(
+                    originalTree
+                        .GetRoot())!;
 
         return compilationUnitSyntax
             .SyntaxTree;
@@ -147,11 +156,12 @@ public static class WholeSetMemberReorder
                 .GetSemanticModel(
                     kindGroupedTree);
 
-        var syntaxNode = new NewspaperOrderRewriter(
-            semanticModel)
-            .Visit(
-                kindGroupedTree
-                .GetRoot())!;
+        var syntaxNode
+            = new NewspaperOrderRewriter(
+                semanticModel)
+                .Visit(
+                    kindGroupedTree
+                        .GetRoot())!;
 
         var rewrittenText
             = syntaxNode

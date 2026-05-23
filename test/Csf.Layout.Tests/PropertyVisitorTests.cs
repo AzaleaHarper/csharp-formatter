@@ -30,7 +30,7 @@ public class PropertyVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Auto_Property_With_Init_Accessor_Renders_Inline()

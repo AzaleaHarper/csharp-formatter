@@ -39,7 +39,7 @@ public sealed class UnifiedWrappingTests
         => new DocRenderer()
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Curried_Lambda_Stays_Inline()

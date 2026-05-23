@@ -74,8 +74,10 @@ internal static class MethodBodyDoc
         // No-op: expression bodies now render verbatim via Build. Kept as a stable
         // API surface for the call sites; Plan 3 may reintroduce a guarded throw
         // when the rewriter for `=> expr;` → `{ return expr; }` lands.
-        _ = member;
+        _
+            = member;
 
-        _ = memberKind;
+        _
+            = memberKind;
     }
 }

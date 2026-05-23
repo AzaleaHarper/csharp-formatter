@@ -37,9 +37,10 @@ public sealed class EmptyObjectInitializerRewriter
     public override SyntaxNode? VisitImplicitObjectCreationExpression(
         ImplicitObjectCreationExpressionSyntax node)
     {
-        node = (ImplicitObjectCreationExpressionSyntax)base
-            .VisitImplicitObjectCreationExpression(
-                node)!;
+        node
+            = (ImplicitObjectCreationExpressionSyntax)base
+                .VisitImplicitObjectCreationExpression(
+                    node)!;
 
         if (!HasRedundantEmptyInitializer(
             node
@@ -55,18 +56,19 @@ public sealed class EmptyObjectInitializerRewriter
                 null)
             .WithArgumentList(
                 node
-                .ArgumentList
-                .WithTrailingTrivia(
-                    node
-                    .GetTrailingTrivia()));
+                    .ArgumentList
+                    .WithTrailingTrivia(
+                        node
+                            .GetTrailingTrivia()));
     }
 
     public override SyntaxNode? VisitObjectCreationExpression(
         ObjectCreationExpressionSyntax node)
     {
-        node = (ObjectCreationExpressionSyntax)base
-            .VisitObjectCreationExpression(
-                node)!;
+        node
+            = (ObjectCreationExpressionSyntax)base
+                .VisitObjectCreationExpression(
+                    node)!;
 
         if (!HasRedundantEmptyInitializer(
             node
@@ -82,9 +84,9 @@ public sealed class EmptyObjectInitializerRewriter
                 null)
             .WithArgumentList(
                 node
-                .ArgumentList!
-                .WithTrailingTrivia(
-                    node
-                    .GetTrailingTrivia()));
+                    .ArgumentList!
+                    .WithTrailingTrivia(
+                        node
+                            .GetTrailingTrivia()));
     }
 }

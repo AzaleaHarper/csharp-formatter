@@ -21,22 +21,26 @@ public sealed class FamilyKeyTests
     private static string KeyOfFirstMethod(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var cSharpCompilation = FileSetCompilation.Create(
-            [
-                syntaxTree]);
+        var cSharpCompilation
+            = FileSetCompilation.Create(
+                [
+                    syntaxTree
+                ]);
 
-        var iMethodSymbol = cSharpCompilation
-            .GetSemanticModel(
-                syntaxTree)
-            .GetDeclaredSymbol(
-                syntaxTree
-                .GetRoot()
-                .DescendantNodes()
-                .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>()
-                .First())!;
+        var iMethodSymbol
+            = cSharpCompilation
+                .GetSemanticModel(
+                    syntaxTree)
+                .GetDeclaredSymbol(
+                    syntaxTree
+                        .GetRoot()
+                        .DescendantNodes()
+                        .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>()
+                        .First())!;
 
         return FamilyKey.Of(
             iMethodSymbol);
@@ -45,7 +49,8 @@ public sealed class FamilyKeyTests
     [Fact]
     public void Of_Is_Equal_For_The_Same_Method_In_Two_Separate_Compilations()
     {
-        const string source = "class C { void M(int a, string b) { } }";
+        const string source
+            = "class C { void M(int a, string b) { } }";
 
         Assert.Equal(
             KeyOfFirstMethod(

@@ -21,7 +21,8 @@ internal static class UnaryExpressionVisitor
                 new DocText(
                     postfix
                         .OperatorToken
-                        .Text),]);
+                        .Text),
+            ]);
 
     public static Doc Build(
         PrefixUnaryExpressionSyntax prefix)
@@ -33,5 +34,6 @@ internal static class UnaryExpressionVisitor
                         .Text),
                 ExpressionVisitor.Build(
                     prefix
-                        .Operand),]);
+                        .Operand),
+            ]);
 }

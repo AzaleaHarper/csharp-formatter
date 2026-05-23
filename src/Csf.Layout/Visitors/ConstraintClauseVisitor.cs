@@ -20,8 +20,9 @@ internal static class ConstraintClauseVisitor
             return DocEmpty.Instance;
         }
 
-        var docList = new List<Doc>(
-            clauses.Count * 2);
+        var docList
+            = new List<Doc>(
+                clauses.Count * 2);
 
         foreach (var clause in clauses)
         {
@@ -30,16 +31,16 @@ internal static class ConstraintClauseVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             docList
                 .Add(
                     new DocText(
-                    clause
-                        .WithoutTrivia()
-                        .NormalizeWhitespace()
-                        .ToFullString()
-                        .Trim()));
+                        clause
+                            .WithoutTrivia()
+                            .NormalizeWhitespace()
+                            .ToFullString()
+                            .Trim()));
         }
 
         return new DocIndent(

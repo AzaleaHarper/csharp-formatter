@@ -57,31 +57,38 @@ public static class BlankLineNormalizer
     private static DocConcat NormalizeConcat(
         DocConcat concat)
     {
-        List<Doc>? items = null;
+        List<Doc>? items
+            = null;
 
-        var previousWasBlank = false;
+        var previousWasBlank
+            = false;
 
         for (
             var index = 0;
             index < concat.Items.Count;
             index++)
         {
-            var original = concat
-                .Items[index];
+            var original
+                = concat
+                    .Items[index];
 
-            var doc = Normalize(
-                original);
+            var doc
+                = Normalize(
+                    original);
 
-            var dropped = IsBlank(doc) && previousWasBlank;
+            var dropped
+                = IsBlank(doc) && previousWasBlank;
 
             if (IsBlank(doc))
             {
-                previousWasBlank = true;
+                previousWasBlank
+                    = true;
             }
             else if (!IsNoOp(
                 doc))
             {
-                previousWasBlank = false;
+                previousWasBlank
+                    = false;
             }
 
             // Lazily branch to a new list only once a child is actually rewritten
@@ -89,10 +96,11 @@ public static class BlankLineNormalizer
             if (items is null
                 && (dropped || !ReferenceEquals(doc, original)))
             {
-                items = new List<Doc>(
-                    concat
-                        .Items
-                        .Count);
+                items
+                    = new List<Doc>(
+                        concat
+                            .Items
+                            .Count);
 
                 for (
                     var copied = 0;
@@ -102,7 +110,7 @@ public static class BlankLineNormalizer
                     items
                         .Add(
                             concat
-                            .Items[copied]);
+                                .Items[copied]);
                 }
             }
 
@@ -141,8 +149,9 @@ public static class BlankLineNormalizer
         DocGroup docGroup,
         Doc inner)
     {
-        var doc = Normalize(
-            inner);
+        var doc
+            = Normalize(
+                inner);
 
         return ReferenceEquals(
             doc,
@@ -157,13 +166,15 @@ public static class BlankLineNormalizer
     private static DocIfBreak NormalizeIfBreak(
         DocIfBreak docIfBreak)
     {
-        var whenBroken = Normalize(
-            docIfBreak
-                .WhenBroken);
+        var whenBroken
+            = Normalize(
+                docIfBreak
+                    .WhenBroken);
 
-        var whenFlat = Normalize(
-            docIfBreak
-                .WhenFlat);
+        var whenFlat
+            = Normalize(
+                docIfBreak
+                    .WhenFlat);
 
         if (ReferenceEquals(whenBroken, docIfBreak.WhenBroken)
             && ReferenceEquals(whenFlat, docIfBreak.WhenFlat))
@@ -182,8 +193,9 @@ public static class BlankLineNormalizer
         DocIndent docIndent,
         Doc inner)
     {
-        var doc = Normalize(
-            inner);
+        var doc
+            = Normalize(
+                inner);
 
         return ReferenceEquals(
             doc,
@@ -199,8 +211,9 @@ public static class BlankLineNormalizer
         DocOutdent docOutdent,
         Doc inner)
     {
-        var doc = Normalize(
-            inner);
+        var doc
+            = Normalize(
+                inner);
 
         return ReferenceEquals(
             doc,

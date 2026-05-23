@@ -22,5 +22,6 @@ internal static class AwaitVisitor
                     " "),
                 ExpressionVisitor.Build(
                     awaitExpression
-                        .Expression),]);
+                        .Expression),
+            ]);
 }

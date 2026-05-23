@@ -39,10 +39,10 @@ public sealed class AttributeListSplitterRewriter
             attributeListSyntaxList
                 .Add(
                     SyntaxFactory.AttributeList(
-                    attributeList
-                        .Target,
-                    SyntaxFactory.SingletonSeparatedList(
-                        attribute)));
+                        attributeList
+                            .Target,
+                        SyntaxFactory.SingletonSeparatedList(
+                            attribute)));
         }
     }
 
@@ -58,12 +58,14 @@ public sealed class AttributeListSplitterRewriter
         if (node is MemberDeclarationSyntax candidate
             && HasMultiAttributeList(candidate.AttributeLists))
         {
-            member = candidate;
+            member
+                = candidate;
 
             return true;
         }
 
-        member = null;
+        member
+            = null;
 
         return false;
     }
@@ -71,7 +73,8 @@ public sealed class AttributeListSplitterRewriter
     private static SyntaxList<AttributeListSyntax> SplitLists(
         SyntaxList<AttributeListSyntax> lists)
     {
-        var attributeListSyntaxList = new List<AttributeListSyntax>();
+        var attributeListSyntaxList
+            = new List<AttributeListSyntax>();
 
         foreach (var attributeList in lists)
         {
@@ -89,8 +92,8 @@ public sealed class AttributeListSplitterRewriter
         => member
             .WithAttributeLists(
                 SplitLists(
-                member
-                    .AttributeLists));
+                    member
+                        .AttributeLists));
 
     // Single dispatch point for every attribute host. We pattern-match on
     // MemberDeclarationSyntax (the abstract base shared by all member kinds —
@@ -113,8 +116,9 @@ public sealed class AttributeListSplitterRewriter
     {
         if (IsMemberWithGroupedAttributes(out var member, node))
         {
-            node = SplitMember(
-                member);
+            node
+                = SplitMember(
+                    member);
         }
 
         return base
