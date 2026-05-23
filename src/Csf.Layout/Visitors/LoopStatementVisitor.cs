@@ -68,7 +68,8 @@ internal static class LoopStatementVisitor
                     @do
                         .Condition),
                 new DocText(
-                    ";"),]);
+                    ";"),
+            ]);
 
     private static DocConcat BuildForEach(
         ForEachStatementSyntax @foreach)
@@ -79,7 +80,8 @@ internal static class LoopStatementVisitor
                         @foreach)),
                 BuildBracedBody(
                     @foreach
-                        .Statement)]);
+                        .Statement)
+            ]);
 
     private static string ForEachHeaderText(
         ForEachStatementSyntax @foreach)
@@ -138,7 +140,8 @@ internal static class LoopStatementVisitor
                     ")"),
                 BuildBracedBody(
                     @for
-                        .Statement),]);
+                        .Statement),
+            ]);
 
     private static DocConcat BuildForClauses(
         ForStatementSyntax @for)
@@ -159,7 +162,8 @@ internal static class LoopStatementVisitor
                     LineMode.Hard),
                 new DocText(
                     ForIncrementorText(
-                        @for)),]);
+                        @for)),
+            ]);
 
     private static string ForInitializerText(
         ForStatementSyntax @for)
@@ -207,25 +211,17 @@ internal static class LoopStatementVisitor
                         .Condition),
                 BuildBracedBody(
                     @while
-                        .Statement),]);
+                        .Statement),
+            ]);
 
     /// <summary>
-    /// Renders a loop body — a brace-wrapped block. Shared with
-    /// <see cref="ForEachVariableStatementVisitor"/>. Bare-body loops are a syntax
-    /// rewrite (see the remarks on this type) and throw here.
+    /// Renders a loop body — normally a brace-wrapped block. Shared with
+    /// <see cref="ForEachVariableStatementVisitor"/>. A bare body survives only when it
+    /// straddles a conditional directive; <see cref="EmbeddedStatementDoc"/> renders it.
     /// </summary>
     internal static Doc BuildBracedBody(
         StatementSyntax body)
-    {
-        if (body is not BlockSyntax block)
-        {
-            throw new NotImplementedException(
-                $"bare-body loops (e.g. `while (x) DoIt();`) require a syntax rewrite to add braces per spec § 4.5; the rewriter is Plan 3 scope");
-        }
-
-        return BlockVisitor.Build(
-            block);
-    }
+        => EmbeddedStatementDoc.Build(body);
 
     /// <summary>
     /// True for the five loop statement kinds this visitor handles. Used by

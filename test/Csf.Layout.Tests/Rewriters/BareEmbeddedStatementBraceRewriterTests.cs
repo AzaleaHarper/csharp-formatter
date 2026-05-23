@@ -9,20 +9,37 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class BareEmbeddedStatementBraceRewriterTests
 {
     [Fact]
-    public void Leaves_Braced_Body_Alone()
+    public void Leaves_Body_Spanning_Conditional_Directive_Unbraced()
     {
-        var ifStatementSyntax = RewriteAndGet<IfStatementSyntax>(
-            Method(
-                """if (b) { G(); }"""));
+        // A bare embedded statement whose active branch is split across #if/#else/#endif
+        // must NOT be braced: the synthetic close-brace would land inside the disabled
+        // region, so a build under the *other* symbol set would be brace-unbalanced
+        // (Serilog JsonValueFormatter, CS1513).
+        const string source
+            = """
+            class C
+            {
+                void F(bool b)
+                {
+                    if (b)
+            #if X
+                        A();
+            #else
+                        B();
+            #endif
+                }
+                void A() { }
+                void B() { }
+            }
+            """;
 
-        Assert.IsType<BlockSyntax>(
+        var ifStatementSyntax
+            = RewriteAndGet<IfStatementSyntax>(
+                source);
+
+        Assert.IsNotType<BlockSyntax>(
             ifStatementSyntax
                 .Statement);
-
-        Assert.Single(
-            ((BlockSyntax)ifStatementSyntax
-                .Statement)
-                .Statements);
     }
 
     private static T RewriteAndGet<T>(
@@ -37,6 +54,24 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     private static SyntaxNode Rewrite(
         string source)
         => new BareEmbeddedStatementBraceRewriter().Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
+
+    [Fact]
+    public void Leaves_Braced_Body_Alone()
+    {
+        var ifStatementSyntax
+            = RewriteAndGet<IfStatementSyntax>(
+                Method(
+                    """if (b) { G(); }"""));
+
+        Assert.IsType<BlockSyntax>(
+            ifStatementSyntax
+                .Statement);
+
+        Assert.Single(
+            ((BlockSyntax)ifStatementSyntax
+                .Statement)
+                .Statements);
+    }
 
     private static string Method(
         string body)
@@ -56,7 +91,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     {
         // `using (a) using (b) { ... }` — the outer using's body is the inner using;
         // not wrapped, so the chain survives.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(System.IDisposable a, System.IDisposable b)
@@ -69,8 +105,9 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
             }
             """;
 
-        var syntaxNode = Rewrite(
-            source);
+        var syntaxNode
+            = Rewrite(
+                source);
 
         UsingStatementSyntax usingStatementSyntax
             = syntaxNode
@@ -88,9 +125,10 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     {
         // `else if` — the else's embedded statement IS an if; bracing it would break
         // the idiom into `else { if }`.
-        var syntaxNode = Rewrite(
-            Method(
-                "if (b) { } else if (c) { }"));
+        var syntaxNode
+            = Rewrite(
+                Method(
+                    "if (b) { } else if (c) { }"));
 
         ElseClauseSyntax elseClauseSyntax
             = syntaxNode
@@ -108,7 +146,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     {
         // `using (a) using (b) G();` — the chain is preserved, but the bare body at
         // the end of the chain is still braced.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(System.IDisposable a, System.IDisposable b)
@@ -121,8 +160,9 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
             }
             """;
 
-        var syntaxNode = Rewrite(
-            source);
+        var syntaxNode
+            = Rewrite(
+                source);
 
         UsingStatementSyntax usingStatementSyntax
             = syntaxNode
@@ -138,9 +178,10 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     [Fact]
     public void Wraps_Bare_Do_Body()
     {
-        var doStatementSyntax = RewriteAndGet<DoStatementSyntax>(
-            Method(
-                """do G(); while (b);"""));
+        var doStatementSyntax
+            = RewriteAndGet<DoStatementSyntax>(
+                Method(
+                    """do G(); while (b);"""));
 
         Assert.IsType<BlockSyntax>(
             doStatementSyntax
@@ -150,9 +191,10 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     [Fact]
     public void Wraps_Bare_Else_Body_When_Not_If()
     {
-        var ifStatementSyntax = RewriteAndGet<IfStatementSyntax>(
-            Method(
-                """if (b) { } else G();"""));
+        var ifStatementSyntax
+            = RewriteAndGet<IfStatementSyntax>(
+                Method(
+                    """if (b) { } else G();"""));
 
         Assert.NotNull(
             ifStatementSyntax
@@ -167,7 +209,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     [Fact]
     public void Wraps_Bare_Fixed_Body()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 unsafe void F(int[] a)
@@ -178,8 +221,9 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
             }
             """;
 
-        var fixedStatementSyntax = RewriteAndGet<FixedStatementSyntax>(
-            source);
+        var fixedStatementSyntax
+            = RewriteAndGet<FixedStatementSyntax>(
+                source);
 
         Assert.IsType<BlockSyntax>(
             fixedStatementSyntax
@@ -189,9 +233,10 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     [Fact]
     public void Wraps_Bare_ForEach_Body()
     {
-        var forEachStatementSyntax = RewriteAndGet<ForEachStatementSyntax>(
-            Method(
-                """foreach (var x in xs) G();"""));
+        var forEachStatementSyntax
+            = RewriteAndGet<ForEachStatementSyntax>(
+                Method(
+                    """foreach (var x in xs) G();"""));
 
         Assert.IsType<BlockSyntax>(
             forEachStatementSyntax
@@ -201,9 +246,10 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     [Fact]
     public void Wraps_Bare_For_Body()
     {
-        var forStatementSyntax = RewriteAndGet<ForStatementSyntax>(
-            Method(
-                """for (var i = 0; i < 1; i++) G();"""));
+        var forStatementSyntax
+            = RewriteAndGet<ForStatementSyntax>(
+                Method(
+                    """for (var i = 0; i < 1; i++) G();"""));
 
         Assert.IsType<BlockSyntax>(
             forStatementSyntax
@@ -213,9 +259,10 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     [Fact]
     public void Wraps_Bare_If_Body()
     {
-        var ifStatementSyntax = RewriteAndGet<IfStatementSyntax>(
-            Method(
-                """if (b) G();"""));
+        var ifStatementSyntax
+            = RewriteAndGet<IfStatementSyntax>(
+                Method(
+                    """if (b) G();"""));
 
         Assert.IsType<BlockSyntax>(
             ifStatementSyntax
@@ -225,9 +272,10 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     [Fact]
     public void Wraps_Bare_Lock_Body()
     {
-        var lockStatementSyntax = RewriteAndGet<LockStatementSyntax>(
-            Method(
-                """lock (l) G();"""));
+        var lockStatementSyntax
+            = RewriteAndGet<LockStatementSyntax>(
+                Method(
+                    """lock (l) G();"""));
 
         Assert.IsType<BlockSyntax>(
             lockStatementSyntax
@@ -237,7 +285,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     [Fact]
     public void Wraps_Bare_Using_Body()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(System.IDisposable d)
@@ -248,8 +297,9 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
             }
             """;
 
-        var usingStatementSyntax = RewriteAndGet<UsingStatementSyntax>(
-            source);
+        var usingStatementSyntax
+            = RewriteAndGet<UsingStatementSyntax>(
+                source);
 
         Assert.IsType<BlockSyntax>(
             usingStatementSyntax
@@ -259,9 +309,10 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     [Fact]
     public void Wraps_Bare_While_Body()
     {
-        var whileStatementSyntax = RewriteAndGet<WhileStatementSyntax>(
-            Method(
-                """while (b) G();"""));
+        var whileStatementSyntax
+            = RewriteAndGet<WhileStatementSyntax>(
+                Method(
+                    """while (b) G();"""));
 
         Assert.IsType<BlockSyntax>(
             whileStatementSyntax

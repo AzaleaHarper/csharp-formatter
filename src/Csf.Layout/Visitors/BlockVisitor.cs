@@ -40,7 +40,8 @@ internal static class BlockVisitor
                 new DocLine(
                     LineMode.Hard),
                 BuildBraced(
-                    block)]);
+                    block)
+            ]);
 
     /// <summary>
     /// Renders a block as just <c>"{\n…\n}"</c> with no leading newline — used when the
@@ -67,9 +68,10 @@ internal static class BlockVisitor
         // When the close-brace's leading trivia carries comments authored inside
         // the empty braces (e.g. `{ // No rules }`), route them through
         // CommentVisitor at +1 indent so they survive round-trip.
-        var doc = CommentVisitor.BuildLeading(
-            block
-                .CloseBraceToken);
+        var doc
+            = CommentVisitor.BuildLeading(
+                block
+                    .CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -80,7 +82,8 @@ internal static class BlockVisitor
                     new DocLine(
                         LineMode.Hard),
                     new DocText(
-                        "}"),]);
+                        "}"),
+                ]);
         }
 
         return new DocConcat(
@@ -93,11 +96,13 @@ internal static class BlockVisitor
                         [
                             new DocLine(
                                 LineMode.Hard),
-                            doc,])),
+                            doc,
+                        ])),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
     }
 
     private static DocConcat BuildPopulated(
@@ -113,7 +118,8 @@ internal static class BlockVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
 
     // Statements followed by any comments stranded immediately before the close brace.
     // Without these comments the renderer drops trailing-of-method "// note" lines,
@@ -121,13 +127,15 @@ internal static class BlockVisitor
     private static DocConcat BuildInnerBody(
         BlockSyntax block)
     {
-        var docConcat = BuildStatementList(
-            block
-                .Statements);
+        var docConcat
+            = BuildStatementList(
+                block
+                    .Statements);
 
-        var doc = CommentVisitor.BuildLeading(
-            block
-                .CloseBraceToken);
+        var doc
+            = CommentVisitor.BuildLeading(
+                block
+                    .CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -139,16 +147,19 @@ internal static class BlockVisitor
                 docConcat,
                 new DocLine(
                     LineMode.Hard),
-                doc,]);
+                doc,
+            ]);
     }
 
     private static DocConcat BuildStatementList(
         SyntaxList<StatementSyntax> statements)
     {
-        var docList = new List<Doc>(
-            statements.Count * 3);
+        var docList
+            = new List<Doc>(
+                statements.Count * 3);
 
-        StatementSyntax? statementSyntax = null;
+        StatementSyntax? statementSyntax
+            = null;
 
         foreach (var statement in statements)
         {
@@ -160,9 +171,10 @@ internal static class BlockVisitor
             docList
                 .Add(
                     BuildStatement(
-                    statement));
+                        statement));
 
-            statementSyntax = statement;
+            statementSyntax
+                = statement;
         }
 
         return new DocConcat(
@@ -189,16 +201,17 @@ internal static class BlockVisitor
         // out from the surrounding statements, so the line break that places the
         // label is rendered at -1 indent. The labeled statement's own body emits a
         // further hard line back at the block indent before the inner statement.
-        var docLine = new DocLine(
-            LineMode.Hard);
+        var docLine
+            = new DocLine(
+                LineMode.Hard);
 
         docList
             .Add(
                 current is LabeledStatementSyntax
-                ? new DocOutdent(
-                    1,
-                    docLine)
-                : docLine);
+                    ? new DocOutdent(
+                        1,
+                        docLine)
+                    : docLine);
     }
 
     private static DocConcat BuildStatement(
@@ -210,7 +223,8 @@ internal static class BlockVisitor
                 BuildStatementBody(
                     statement),
                 CommentVisitor.BuildTrailing(
-                    statement),]);
+                    statement),
+            ]);
 
     private static Doc BuildStatementBody(
         StatementSyntax statement)
@@ -256,7 +270,8 @@ internal static class BlockVisitor
                     expressionStatement
                         .Expression),
                 new DocText(
-                    ";"),]);
+                    ";"),
+            ]);
 
     private static Doc BuildExpression(
         ExpressionSyntax expression)
@@ -280,6 +295,16 @@ internal static class BlockVisitor
             1,
             BuildStatementList(
                 statements));
+
+    /// <summary>
+    /// Builds the Doc for a single statement (leading trivia, body, trailing trivia),
+    /// the same way a statement inside a block is rendered. Used to render a bare
+    /// (non-block) control-flow body that <see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/>
+    /// could not brace because it straddles a conditional <c>#if</c>/<c>#else</c>/<c>#endif</c>.
+    /// </summary>
+    public static Doc BuildEmbedded(
+        StatementSyntax statement)
+        => BuildStatement(statement);
 
     /// <summary>
     /// Renders a function body block (method / constructor / destructor / operator /
@@ -339,7 +364,8 @@ internal static class BlockVisitor
             return false;
         }
 
-        _ = currentDoc;
+        _
+            = currentDoc;
 
         // Top-level statements (spec § 4.8): a blank line falls before / after any
         // block or jump statement, and after a multi-line local declaration or local

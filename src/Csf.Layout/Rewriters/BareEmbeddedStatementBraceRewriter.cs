@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Linq;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -44,31 +45,57 @@ public sealed class BareEmbeddedStatementBraceRewriter
             return body;
         }
 
+        if (StraddlesConditionalDirective(body))
+        {
+            return body;
+        }
+
         return SyntaxFactory.Block(
             SyntaxFactory.SingletonList(
                 body));
     }
 
+    // A bare body whose own trivia carries a conditional directive
+    // (#if/#elif/#else/#endif) cannot be safely braced: csf parses one symbol
+    // configuration, so a synthetic brace can land inside a branch that is
+    // disabled under a *different* configuration, unbalancing the build there
+    // (Serilog JsonValueFormatter, CS1513). Leave such a body bare.
+    private static bool StraddlesConditionalDirective(
+        StatementSyntax body)
+        => body
+            .GetLeadingTrivia()
+            .Concat(
+                body
+                    .GetTrailingTrivia())
+            .Any(
+                IsConditionalDirective);
+
+    private static bool IsConditionalDirective(
+        SyntaxTrivia trivia)
+        => trivia.Kind()is SyntaxKind.IfDirectiveTrivia or SyntaxKind.ElifDirectiveTrivia or SyntaxKind.ElseDirectiveTrivia or SyntaxKind.EndIfDirectiveTrivia;
+
     public override SyntaxNode? VisitDoStatement(
         DoStatementSyntax node)
     {
-        node = (DoStatementSyntax)base
-            .VisitDoStatement(
-                node)!;
+        node
+            = (DoStatementSyntax)base
+                .VisitDoStatement(
+                    node)!;
 
         return node
             .WithStatement(
                 Brace(
-                node
-                    .Statement));
+                    node
+                        .Statement));
     }
 
     public override SyntaxNode? VisitElseClause(
         ElseClauseSyntax node)
     {
-        node = (ElseClauseSyntax)base
-            .VisitElseClause(
-                node)!;
+        node
+            = (ElseClauseSyntax)base
+                .VisitElseClause(
+                    node)!;
 
         // `else if` — the embedded statement IS an if; leave the chain intact.
         if (node.Statement is IfStatementSyntax)
@@ -79,100 +106,107 @@ public sealed class BareEmbeddedStatementBraceRewriter
         return node
             .WithStatement(
                 Brace(
-                node
-                    .Statement));
+                    node
+                        .Statement));
     }
 
     public override SyntaxNode? VisitFixedStatement(
         FixedStatementSyntax node)
     {
-        node = (FixedStatementSyntax)base
-            .VisitFixedStatement(
-                node)!;
+        node
+            = (FixedStatementSyntax)base
+                .VisitFixedStatement(
+                    node)!;
 
         return node
             .WithStatement(
                 Brace(
-                node
-                    .Statement));
+                    node
+                        .Statement));
     }
 
     public override SyntaxNode? VisitForEachStatement(
         ForEachStatementSyntax node)
     {
-        node = (ForEachStatementSyntax)base
-            .VisitForEachStatement(
-                node)!;
+        node
+            = (ForEachStatementSyntax)base
+                .VisitForEachStatement(
+                    node)!;
 
         return node
             .WithStatement(
                 Brace(
-                node
-                    .Statement));
+                    node
+                        .Statement));
     }
 
     public override SyntaxNode? VisitForEachVariableStatement(
         ForEachVariableStatementSyntax node)
     {
-        node = (ForEachVariableStatementSyntax)base
-            .VisitForEachVariableStatement(
-                node)!;
+        node
+            = (ForEachVariableStatementSyntax)base
+                .VisitForEachVariableStatement(
+                    node)!;
 
         return node
             .WithStatement(
                 Brace(
-                node
-                    .Statement));
+                    node
+                        .Statement));
     }
 
     public override SyntaxNode? VisitForStatement(
         ForStatementSyntax node)
     {
-        node = (ForStatementSyntax)base
-            .VisitForStatement(
-                node)!;
+        node
+            = (ForStatementSyntax)base
+                .VisitForStatement(
+                    node)!;
 
         return node
             .WithStatement(
                 Brace(
-                node
-                    .Statement));
+                    node
+                        .Statement));
     }
 
     public override SyntaxNode? VisitIfStatement(
         IfStatementSyntax node)
     {
-        node = (IfStatementSyntax)base
-            .VisitIfStatement(
-                node)!;
+        node
+            = (IfStatementSyntax)base
+                .VisitIfStatement(
+                    node)!;
 
         return node
             .WithStatement(
                 Brace(
-                node
-                    .Statement));
+                    node
+                        .Statement));
     }
 
     public override SyntaxNode? VisitLockStatement(
         LockStatementSyntax node)
     {
-        node = (LockStatementSyntax)base
-            .VisitLockStatement(
-                node)!;
+        node
+            = (LockStatementSyntax)base
+                .VisitLockStatement(
+                    node)!;
 
         return node
             .WithStatement(
                 Brace(
-                node
-                    .Statement));
+                    node
+                        .Statement));
     }
 
     public override SyntaxNode? VisitUsingStatement(
         UsingStatementSyntax node)
     {
-        node = (UsingStatementSyntax)base
-            .VisitUsingStatement(
-                node)!;
+        node
+            = (UsingStatementSyntax)base
+                .VisitUsingStatement(
+                    node)!;
 
         // A chained `using (a) using (b) ...` keeps its inner using as the body — the
         // recursion already visited that inner using, so a bare body at the chain's
@@ -185,21 +219,22 @@ public sealed class BareEmbeddedStatementBraceRewriter
         return node
             .WithStatement(
                 Brace(
-                node
-                    .Statement));
+                    node
+                        .Statement));
     }
 
     public override SyntaxNode? VisitWhileStatement(
         WhileStatementSyntax node)
     {
-        node = (WhileStatementSyntax)base
-            .VisitWhileStatement(
-                node)!;
+        node
+            = (WhileStatementSyntax)base
+                .VisitWhileStatement(
+                    node)!;
 
         return node
             .WithStatement(
                 Brace(
-                node
-                    .Statement));
+                    node
+                        .Statement));
     }
 }
