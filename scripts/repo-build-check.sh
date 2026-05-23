@@ -30,10 +30,15 @@ dotnet restore "$BUILD_TARGET" -v quiet 2>&1 | tail -1 || true
 
 fingerprint_errors() {
   local log="$1"
+  # Only `CS####` C#-compiler errors count: csf is a formatter, not a per-project
+  # style linter, so a repo that enforces its own editorconfig opinions as build
+  # errors (IDE####/CA#### from EnforceCodeStyleInBuild) is expected to diverge
+  # from csf's output and must not be scored as a csf regression. A real break —
+  # csf turning compilable code uncompilable — always surfaces as CS####.
   # `|| true` on grep: a clean baseline (0 errors) is the common case for
   # external repos, and `set -o pipefail` would otherwise kill the script
   # when grep matches nothing.
-  { grep -E ': error ' "$log" || true; } \
+  { grep -E ': error CS[0-9]' "$log" || true; } \
     | sed -E "s|$TARGET_REPO/||g; s|\\([0-9]+,[0-9]+\\)||; s| \[[^]]+\]$||" \
     | sort -u
 }

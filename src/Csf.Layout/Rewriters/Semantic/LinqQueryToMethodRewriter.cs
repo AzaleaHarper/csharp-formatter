@@ -247,6 +247,18 @@ public sealed class LinqQueryToMethodRewriter
                 expressionSyntax);
     }
 
+    // A `default(T)` (or bare `default`) for an unconstrained type parameter binds
+    // T in its maybe-null state. Query syntax and the equivalent `.Select(...)`
+    // method chain run nullable flow analysis differently for that state, so the
+    // conversion can surface a warning the query form did not (CS8604/CS8625) and
+    // turn a clean build red. Keep such a query in its original syntax.
+    private bool CarriesUnconstrainedGenericDefault(
+        QueryExpressionSyntax queryExpression)
+        => queryExpression
+            .DescendantNodes()
+            .Any(
+                IsUnconstrainedGenericDefault);
+
     private bool ClauseBindsToOperator(
         QueryClauseSyntax clause)
         => clause switch
@@ -296,6 +308,11 @@ public sealed class LinqQueryToMethodRewriter
             return false;
         }
 
+        if (CarriesUnconstrainedGenericDefault(queryExpression))
+        {
+            return false;
+        }
+
         return BindsToQueryOperators(
             queryExpression);
     }
@@ -303,6 +320,27 @@ public sealed class LinqQueryToMethodRewriter
     private static bool IsTranslatableClause(
         QueryClauseSyntax clause)
         => clause is WhereClauseSyntax or OrderByClauseSyntax;
+
+    private bool IsUnconstrainedGenericDefault(
+        SyntaxNode node)
+    {
+        if (node is not DefaultExpressionSyntax
+            && !node.IsKind(SyntaxKind.DefaultLiteralExpression))
+        {
+            return false;
+        }
+
+        return _model
+            .GetTypeInfo(
+                node)
+            .Type is ITypeParameterSymbol
+        {
+            HasNotNullConstraint: false,
+            HasReferenceTypeConstraint: false,
+            HasUnmanagedTypeConstraint: false,
+            HasValueTypeConstraint: false,
+        };
+    }
 
     private bool OrderingBindsToOperator(
         OrderingSyntax ordering)
@@ -316,8 +354,12 @@ public sealed class LinqQueryToMethodRewriter
                 .VisitQueryExpression(
                     node)!;
 
+        // Decide translatability against the ORIGINAL node: its descendants are the
+        // ones `_model` was built from, so the semantic probes (operator binding,
+        // unconstrained-generic default detection) resolve. The visited copy is used
+        // only to BUILD the chain, so any inner rewrites are still carried through.
         if (!IsMechanicallyTranslatable(
-            queryExpressionSyntax))
+            node))
         {
             return queryExpressionSyntax;
         }

@@ -50,6 +50,36 @@ public sealed class LinqQueryToMethodRewriterTests
     }
 
     [Fact]
+    public void Leaves_Query_Carrying_Default_Of_Unconstrained_Type_Parameter_Alone()
+    {
+        // `default(T)` for an unconstrained T binds T's maybe-null state. The
+        // equivalent `.Select(...)` lambda re-runs nullable flow analysis and can
+        // surface a warning the query form did not (CS8604), turning a clean build
+        // red — so a query carrying such a default keeps its original syntax.
+        const string source
+            = """
+            #nullable enable
+            using System.Linq;
+            using System.Collections.Generic;
+
+            class C
+            {
+                IEnumerable<T> F<T>(IEnumerable<int> xs)
+                {
+                    return from x in xs select Pick(x, default(T));
+                }
+
+                T Pick<T>(int i, T value) => value;
+            }
+            """;
+
+        Assert.Contains(
+            "from x in",
+            Rewrite(
+                source));
+    }
+
+    [Fact]
     public void Leaves_Query_With_Into_Continuation_Alone()
     {
         const string source

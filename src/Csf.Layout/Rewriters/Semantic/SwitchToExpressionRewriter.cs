@@ -214,7 +214,6 @@ public sealed class SwitchToExpressionRewriter
 
         return ExpressionStatement(
             assignmentExpressionSyntax)
-            .NormalizeWhitespace()
             .WithLeadingTrivia(
                 switchStatement
                     .GetLeadingTrivia())
@@ -358,7 +357,6 @@ public sealed class SwitchToExpressionRewriter
 
         return ReturnStatement(
             switchExpressionSyntax)
-            .NormalizeWhitespace()
             .WithLeadingTrivia(
                 switchStatement
                     .GetLeadingTrivia())

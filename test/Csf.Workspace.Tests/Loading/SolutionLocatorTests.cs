@@ -132,4 +132,122 @@ public sealed class SolutionLocatorTests
                     recursive: true);
         }
     }
+
+    [Fact]
+    public void Locate_Prefers_The_Outermost_Sln_Over_A_Nested_One()
+    {
+        // A repo whose root .sln lists every project, with a narrow nested .sln
+        // (a test project's own solution) under a subdirectory. Files that span
+        // both must resolve to the ROOT solution, so every file's project loads;
+        // otherwise files outside the nested solution have no owning project and
+        // version gates misfire (e.g. a C# 7.3 file emitted as file-scoped).
+        var root
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var appDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        root
+                            .FullName,
+                        "App"));
+
+            var appProject
+                = Path.Combine(
+                    appDirectory
+                        .FullName,
+                    "App.csproj");
+
+            File.WriteAllText(
+                appProject,
+                "<Project />");
+
+            var appSource
+                = Path.Combine(
+                    appDirectory
+                        .FullName,
+                    "Program.cs");
+
+            File.WriteAllText(
+                appSource,
+                "class Program { }");
+
+            var testDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        root
+                            .FullName,
+                        "test",
+                        "Tests"));
+
+            var testProject
+                = Path.Combine(
+                    testDirectory
+                        .FullName,
+                    "Tests.csproj");
+
+            File.WriteAllText(
+                testProject,
+                "<Project />");
+
+            var testSource
+                = Path.Combine(
+                    testDirectory
+                        .FullName,
+                    "Test.cs");
+
+            File.WriteAllText(
+                testSource,
+                "class Test { }");
+
+            File.WriteAllText(
+                Path.Combine(
+                    root
+                        .FullName,
+                    "Root.sln"),
+                """
+                Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "App", "App\App.csproj", "{11111111-1111-1111-1111-111111111111}"
+                EndProject
+                Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tests", "test\Tests\Tests.csproj", "{22222222-2222-2222-2222-222222222222}"
+                EndProject
+                """);
+
+            File.WriteAllText(
+                Path.Combine(
+                    testDirectory
+                        .FullName,
+                    "Tests.sln"),
+                """
+                Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tests", "Tests.csproj", "{22222222-2222-2222-2222-222222222222}"
+                EndProject
+                """);
+
+            // The nested-solution file is listed FIRST, exposing the old
+            // first-file-wins behaviour that picked the narrow nested solution.
+            var solutionScope
+                = SolutionLocator.Locate(
+                    [
+                        testSource,
+                        appSource
+                    ]);
+
+            Assert.EndsWith(
+                "Root.sln",
+                solutionScope
+                    .SolutionPath!);
+
+            Assert.Contains(
+                Path.GetFullPath(
+                    appProject),
+                solutionScope
+                    .ProjectPaths);
+        }
+        finally
+        {
+            root
+                .Delete(
+                    recursive: true);
+        }
+    }
 }

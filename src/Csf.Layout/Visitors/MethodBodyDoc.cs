@@ -66,18 +66,4 @@ internal static class MethodBodyDoc
         // ExpressionBodyDoc builder so the Plan 4 Task 24f gap-1 inline-first binary
         // layout applies identically to methods, properties, accessors, and indexers.
         => ExpressionBodyDoc.IndentedArrowLine(expressionBody);
-
-    public static void RejectExpressionBody(
-        BaseMethodDeclarationSyntax member,
-        string memberKind)
-    {
-        // No-op: expression bodies now render verbatim via Build. Kept as a stable
-        // API surface for the call sites; Plan 3 may reintroduce a guarded throw
-        // when the rewriter for `=> expr;` → `{ return expr; }` lands.
-        _
-            = member;
-
-        _
-            = memberKind;
-    }
 }

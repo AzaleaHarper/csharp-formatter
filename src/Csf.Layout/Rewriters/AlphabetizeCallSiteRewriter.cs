@@ -227,6 +227,14 @@ public sealed class AlphabetizeCallSiteRewriter
             return node;
         }
 
+        // An initializer whose entries straddle a conditional directive (e.g. a
+        // `#if !NETSTANDARD2_0` block of map entries) must not be reordered, or an
+        // entry is hoisted out of its guard and compiled unconditionally (CS0246).
+        if (ConditionalDirectives.Spans(node))
+        {
+            return node;
+        }
+
         return node
             .WithExpressions(
                 SortNamedAroundPositionals(

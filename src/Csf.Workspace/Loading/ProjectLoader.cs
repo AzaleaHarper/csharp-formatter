@@ -18,6 +18,19 @@ namespace Csf.Workspace.Loading;
 /// </summary>
 public static class ProjectLoader
 {
+    // Microsoft.NET.Sdk's base implicit `global using` set — the fallback used by
+    // ImplicitGlobalUsingsTree when the project's actual generated file is absent.
+    private static readonly string[] SdkImplicitUsings =
+    [
+        "System",
+        "System.Collections.Generic",
+        "System.IO",
+        "System.Linq",
+        "System.Net.Http",
+        "System.Threading",
+        "System.Threading.Tasks",
+    ];
+
     /// <summary>
     /// Returns <paramref name="dllPaths"/> deduplicated by simple assembly name
     /// (the filename stem, case-insensitive). The first occurrence of each name
@@ -497,6 +510,22 @@ public static class ProjectLoader
                 .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), cSharpParseOptions, file))
                 .ToList();
 
+        // <ImplicitUsings>enable</ImplicitUsings> makes the SDK emit a generated
+        // GlobalUsings.g.cs (under obj/, which csf does not compile) whose `global
+        // using`s every source file silently depends on. Reproduce it so a file
+        // with no explicit using still binds — otherwise e.g. an unresolved
+        // System.Linq chain gives its `var` receiver an error type, and the
+        // reorder safety gate cannot see the call it should keep in sync (CS1503).
+        if (loadedProject.Project.ImplicitUsingsEnabled)
+        {
+            syntaxTrees
+                .Add(
+                    ImplicitGlobalUsingsTree(
+                        cSharpParseOptions,
+                        loadedProject,
+                        targetFramework));
+        }
+
         var references
             = ReferencesFor(
                 alreadyBuilt,
@@ -516,6 +545,64 @@ public static class ProjectLoader
                 OutputKind.DynamicallyLinkedLibrary),
             references: references,
             syntaxTrees: syntaxTrees);
+    }
+
+    // The SDK writes <ImplicitUsings>'s global usings to
+    // obj/<config>/<tfm>/<AssemblyName>.GlobalUsings.g.cs at BUILD time (not
+    // restore). When that file is on disk we parse it verbatim — faithful to the
+    // project's real SDK type (Web/Worker add more) and any <Using> items. When it
+    // is absent (a restored-but-unbuilt project) we synthesize the base-SDK set,
+    // which covers the common library case.
+    private static SyntaxTree ImplicitGlobalUsingsTree(
+        CSharpParseOptions cSharpParseOptions,
+        LoadedProject loadedProject,
+        TargetFramework targetFramework)
+    {
+        var generatedFile
+            = GeneratedGlobalUsingsFile(
+                loadedProject,
+                targetFramework);
+
+        var source
+            = generatedFile is not null
+                ? File.ReadAllText(
+                    generatedFile)
+                : string.Concat(
+                    SdkImplicitUsings
+                        .Select(@namespace => $"global using global::{@namespace};\n"));
+
+        return CSharpSyntaxTree.ParseText(
+            source,
+            cSharpParseOptions,
+            path: generatedFile ?? "(csf implicit global usings).g.cs");
+    }
+
+    private static string? GeneratedGlobalUsingsFile(
+        LoadedProject loadedProject,
+        TargetFramework targetFramework)
+    {
+        var objDirectory
+            = Path.Combine(
+                Path.GetDirectoryName(
+                    loadedProject
+                        .Project
+                        .ProjectFilePath)!,
+                "obj");
+
+        if (!Directory.Exists(
+            objDirectory))
+        {
+            return null;
+        }
+
+        return Directory
+            .EnumerateFiles(
+                objDirectory,
+                "*.GlobalUsings.g.cs",
+                SearchOption.AllDirectories)
+            .Where(file => TfmDirectoryMatches(file, targetFramework))
+            .OrderByDescending(file => file.Contains($"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .FirstOrDefault();
     }
 
     private static List<MetadataReference> ReferencesFor(

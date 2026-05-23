@@ -89,4 +89,46 @@ public sealed class WorkspaceModelTests
                             .TargetFramework
                             .Moniker));
     }
+
+    [Fact]
+    public void Version_Gate_Is_False_For_A_File_With_No_Owning_Project()
+    {
+        var projectCompilation
+            = ProjectCompilationFactory.Of(
+                CSharpCompilation.Create(
+                    "p",
+                    syntaxTrees: [
+                        CSharpSyntaxTree.ParseText(
+                            "class C { }",
+                            path: "/repo/C.cs")
+                    ]),
+                "/repo/P.csproj",
+                new TargetFramework(
+                    "net9.0"));
+
+        var workspaceModel
+            = new WorkspaceModel(
+                [
+                    projectCompilation
+                ],
+                FormattingScope: [
+                    "/repo/C.cs"
+                ],
+                Universe: [
+                    "/repo/C.cs"
+                ]);
+
+        // A file owned by a net9.0 project may use file-scoped namespaces...
+        Assert.True(
+            workspaceModel
+                .AllowsFileScopedNamespaces(
+                    "/repo/C.cs"));
+
+        // ...but a file with no owning project must NOT receive a version upgrade —
+        // emitting one could break the build under its real (unknown) language version.
+        Assert.False(
+            workspaceModel
+                .AllowsFileScopedNamespaces(
+                    "/repo/Unowned.cs"));
+    }
 }

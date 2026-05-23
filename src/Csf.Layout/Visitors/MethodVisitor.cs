@@ -23,10 +23,6 @@ internal static class MethodVisitor
     public static Doc Build(
         MethodDeclarationSyntax method)
     {
-        MethodBodyDoc.RejectExpressionBody(
-            method,
-            "methods");
-
         return new DocConcat(
             [
                 CommentVisitor.BuildLeading(

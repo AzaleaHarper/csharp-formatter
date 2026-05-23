@@ -12,6 +12,38 @@ namespace Csf.Io.Tests;
 public class FormatCacheTests
 {
     [Fact]
+    public void BuildIdentityOf_Is_Order_Independent_And_Set_Sensitive()
+    {
+        var csfIo
+            = typeof(FormatCache)
+                .Assembly;
+
+        var coreLib
+            = typeof(object)
+                .Assembly;
+
+        // Order-independent: the same set of assemblies yields the same identity
+        // regardless of argument order.
+        Assert.Equal(
+            FormatCache.BuildIdentityOf(
+                csfIo,
+                coreLib),
+            FormatCache.BuildIdentityOf(
+                coreLib,
+                csfIo));
+
+        // Set-sensitive: adding an assembly changes the identity, so a change to
+        // ANY formatting assembly invalidates the cache (the bug this guards
+        // against: keying on one assembly missed changes in the others).
+        Assert.NotEqual(
+            FormatCache.BuildIdentityOf(
+                csfIo),
+            FormatCache.BuildIdentityOf(
+                csfIo,
+                coreLib));
+    }
+
+    [Fact]
     public void Clear_Deletes_The_Cache_Directory()
     {
         var repo

@@ -1,7 +1,7 @@
+namespace Acme.Designer;
+
 using System.ComponentModel;
 using System.Text;
-
-namespace Acme.Designer;
 
 internal class Widget
 {

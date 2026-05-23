@@ -38,6 +38,25 @@ internal static class NamespaceVisitor
                     LineMode.Hard),
             };
 
+        // A using after a file-scoped namespace declaration is scoped to that
+        // namespace, so its resolution must be preserved: render it here, below
+        // `namespace X;`, rather than relocating it to the compilation unit (which
+        // would rebind it at global scope). Separated by one blank line, mirroring
+        // the compilation-unit usings block.
+        if (fileScoped.Usings.Count > 0)
+        {
+            items
+                .Add(
+                    new DocLine(
+                        LineMode.Hard));
+
+            items
+                .Add(
+                    UsingsVisitor.Build(
+                        fileScoped
+                            .Usings));
+        }
+
         if (fileScoped.Members.Count > 0)
         {
             items

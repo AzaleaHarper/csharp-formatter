@@ -242,6 +242,35 @@ public sealed class BoolPrefixRewriterTests
     }
 
     [Fact]
+    public void Renames_Generic_Bool_Method_Explicit_Type_Argument_Call_Site()
+    {
+        // A parameterless generic bool method can only be called with explicit type
+        // arguments — `Ready<int>()` — which is a GenericNameSyntax, not an
+        // IdentifierNameSyntax. A rewriter that visits only identifier names renames
+        // the declaration but leaves that call site dangling (CS0103).
+        const string source
+            = """
+            class C
+            {
+                private bool Ready<T>() => true;
+                bool F() { return Ready<int>(); }
+            }
+            """;
+
+        var output
+            = Rewrite(
+                source);
+
+        Assert.Contains(
+            "bool IsReady<T>(",
+            output);
+
+        Assert.Contains(
+            "return IsReady<int>();",
+            output);
+    }
+
+    [Fact]
     public void Skips_Override_Bool_Property()
     {
         const string source

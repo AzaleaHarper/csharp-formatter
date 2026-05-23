@@ -43,6 +43,14 @@ public static class SolutionLocator
             .Select(
                 SolutionInAncestor)
             .OfType<string>()
+            .Distinct()
+        // Prefer the OUTERMOST solution. A subtree can carry its own narrow
+        // .sln (e.g. a test project's solution) below the repo-root one; each
+        // file's "nearest" ancestor would otherwise let that sub-solution win
+        // and drop the projects owning files elsewhere in the scope. The
+        // shallowest directory is the enclosing solution that lists them all.
+            .OrderBy(
+                DirectoryDepth)
             .FirstOrDefault();
 
     private static List<string> ReachableProjectGraph(
@@ -117,6 +125,12 @@ public static class SolutionLocator
             }
         }
     }
+
+    private static int DirectoryDepth(
+        string path)
+        => Path.GetDirectoryName(
+            path)!
+            .Count(character => character == Path.DirectorySeparatorChar);
 
     private static string? FirstCsprojIn(
         string directory)
