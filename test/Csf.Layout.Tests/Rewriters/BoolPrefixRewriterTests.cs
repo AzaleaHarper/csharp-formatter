@@ -102,6 +102,38 @@ public sealed class BoolPrefixRewriterTests
     }
 
     [Fact]
+    public void Does_Not_Rename_Bool_Field_Referenced_In_Disabled_Branch()
+    {
+        // A reference inside an inactive #if is DisabledTextTrivia — invisible to the
+        // per-file rewriter. Renaming the field updates the active references but not the
+        // hidden one, breaking the build under the symbol set that activates that branch
+        // (Serilog SecondaryLoggerSink, CS0103). Leave the field alone.
+        const string source
+            = """
+            class C
+            {
+                private bool _ready;
+                bool F() { return _ready; }
+            #if FEATURE
+                bool G() { return _ready; }
+            #endif
+            }
+            """;
+
+        var output
+            = Rewrite(
+                source);
+
+        Assert.Contains(
+            "_ready",
+            output);
+
+        Assert.DoesNotContain(
+            "_isReady",
+            output);
+    }
+
+    [Fact]
     public void Leaves_Internal_Bool_Member_Unchanged()
     {
         // An internal member can be referenced from another file in the same assembly;

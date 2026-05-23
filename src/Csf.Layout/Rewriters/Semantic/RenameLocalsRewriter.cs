@@ -49,7 +49,8 @@ public sealed class RenameLocalsRewriter
         ArgumentNullException.ThrowIfNull(
             model);
 
-        _model = model;
+        _model
+            = model;
     }
 
     /// <summary>
@@ -64,18 +65,20 @@ public sealed class RenameLocalsRewriter
         // current name. Pre-filtering on this cheap string check avoids the costly
         // per-token GetSymbolInfo / GetDeclaredSymbol query for the overwhelming
         // majority of identifiers in a body (which name something else entirely).
-        var renameableNames = new HashSet<string>(
-            StringComparer.Ordinal);
+        var renameableNames
+            = new HashSet<string>(
+                StringComparer.Ordinal);
 
         foreach (ILocalSymbol localSymbol in renames.Keys)
         {
             renameableNames
                 .Add(
                     localSymbol
-                    .Name);
+                        .Name);
         }
 
-        var tokenToNewName = new Dictionary<SyntaxToken, string>();
+        var tokenToNewName
+            = new Dictionary<SyntaxToken, string>();
 
         // Declarators: a nested local function's own declarators belong to its
         // scope, so the walk does not descend into local functions for these.
@@ -110,7 +113,7 @@ public sealed class RenameLocalsRewriter
         return body
             .ReplaceTokens(
                 tokenToNewName
-                .Keys,
+                    .Keys,
                 (original, _) => RenamedToken(tokenToNewName[original], original));
     }
 
@@ -119,13 +122,15 @@ public sealed class RenameLocalsRewriter
         SyntaxToken token,
         Dictionary<SyntaxToken, string> tokenToNewName)
     {
-        var iSymbol = SymbolForToken(
-            token);
+        var iSymbol
+            = SymbolForToken(
+                token);
 
         if (iSymbol is ILocalSymbol localSymbol
             && renames.TryGetValue(localSymbol, out string? newName))
         {
-            tokenToNewName[token] = newName;
+            tokenToNewName[token]
+                = newName;
         }
     }
 
@@ -162,10 +167,10 @@ public sealed class RenameLocalsRewriter
                 newName)
             .WithLeadingTrivia(
                 original
-                .LeadingTrivia)
+                    .LeadingTrivia)
             .WithTrailingTrivia(
                 original
-                .TrailingTrivia);
+                    .TrailingTrivia);
 
     private static bool HasAnyLocalDeclaration(
         BlockSyntax body)
@@ -186,9 +191,9 @@ public sealed class RenameLocalsRewriter
             .OfType<LocalDeclarationStatementSyntax>()
             .SelectMany(
                 local =>
-                local
-                    .Declaration
-                    .Variables);
+                    local
+                        .Declaration
+                        .Variables);
 
     /// <summary>
     /// Every identifier that is in scope across the method body and is <em>not</em>
@@ -202,19 +207,21 @@ public sealed class RenameLocalsRewriter
     private static HashSet<string> NamesAlreadyInScope(
         BlockSyntax body)
     {
-        var names = new HashSet<string>(
-            StringComparer.Ordinal);
+        var names
+            = new HashSet<string>(
+                StringComparer.Ordinal);
 
-        var syntaxNode = body
-            .Parent!;
+        var syntaxNode
+            = body
+                .Parent!;
 
         foreach (ParameterSyntax parameter in syntaxNode.DescendantNodes().OfType<ParameterSyntax>().Where(parameter => parameter.Identifier.ValueText.Length > 0))
         {
             names
                 .Add(
                     parameter
-                    .Identifier
-                    .ValueText);
+                        .Identifier
+                        .ValueText);
         }
 
         foreach (TypeParameterSyntax typeParameter in syntaxNode.AncestorsAndSelf().SelectMany(ancestor => ancestor.ChildNodes().OfType<TypeParameterListSyntax>()).SelectMany(list => list.Parameters))
@@ -222,8 +229,8 @@ public sealed class RenameLocalsRewriter
             names
                 .Add(
                     typeParameter
-                    .Identifier
-                    .ValueText);
+                        .Identifier
+                        .ValueText);
         }
 
         foreach (string name in NonLocalDeclarationStatementBindings(body))
@@ -283,9 +290,10 @@ public sealed class RenameLocalsRewriter
         HashSet<string> existingLocalNames,
         ILocalSymbol self)
     {
-        var occupied = new HashSet<string>(
-            existingLocalNames,
-            StringComparer.Ordinal);
+        var occupied
+            = new HashSet<string>(
+                existingLocalNames,
+                StringComparer.Ordinal);
 
         foreach ((ILocalSymbol Symbol, string Target) candidate in candidates)
         {
@@ -294,15 +302,15 @@ public sealed class RenameLocalsRewriter
                 occupied
                     .Remove(
                         candidate
-                        .Symbol
-                        .Name);
+                            .Symbol
+                            .Name);
             }
         }
 
         occupied
             .Remove(
                 self
-                .Name);
+                    .Name);
 
         return occupied;
     }
@@ -325,16 +333,24 @@ public sealed class RenameLocalsRewriter
     private Dictionary<ILocalSymbol, string> PlanRenames(
         BlockSyntax body)
     {
-        var reservedNames = NamesAlreadyInScope(
-            body);
+        var reservedNames
+            = NamesAlreadyInScope(
+                body);
 
-        var candidates = new List<(ILocalSymbol Symbol, string Target)>();
+        var disabledTextGuard
+            = DisabledTextGuard.ForNode(
+                body);
 
-        var existingLocalNames = new HashSet<string>(
-            StringComparer.Ordinal);
+        var candidates
+            = new List<(ILocalSymbol Symbol, string Target)>();
 
-        var targetWantCount = new Dictionary<string, int>(
-            StringComparer.Ordinal);
+        var existingLocalNames
+            = new HashSet<string>(
+                StringComparer.Ordinal);
+
+        var targetWantCount
+            = new Dictionary<string, int>(
+                StringComparer.Ordinal);
 
         foreach (VariableDeclaratorSyntax declarator in LocalDeclarators(body))
         {
@@ -348,10 +364,11 @@ public sealed class RenameLocalsRewriter
             existingLocalNames
                 .Add(
                     localSymbol
-                    .Name);
+                        .Name);
 
-            var target = TargetNameFor(
-                localSymbol);
+            var target
+                = TargetNameFor(
+                    localSymbol);
 
             if (target is null
                 || target == localSymbol.Name)
@@ -359,13 +376,20 @@ public sealed class RenameLocalsRewriter
                 continue;
             }
 
+            if (disabledTextGuard.MightReference(localSymbol.Name))
+            {
+                // A reference may be hidden in an inactive #if branch (see DisabledTextGuard).
+                continue;
+            }
+
             candidates
                 .Add(
                     (
-                    localSymbol,
-                    target));
+                        localSymbol,
+                        target));
 
-            targetWantCount[target] = targetWantCount.GetValueOrDefault(target) + 1;
+            targetWantCount[target]
+                = targetWantCount.GetValueOrDefault(target) + 1;
         }
 
         return SettleAppliedRenames(
@@ -489,13 +513,11 @@ public sealed class RenameLocalsRewriter
         HashSet<string> reservedNames,
         Dictionary<string, int> targetWantCount)
     {
-        var applied = new HashSet<ILocalSymbol>(
-            candidates
-                .Select(
-                    candidate =>
-                    candidate
-                        .Symbol),
-            SymbolEqualityComparer.Default);
+        var applied
+            = new HashSet<ILocalSymbol>(
+                candidates
+                    .Select(candidate => candidate.Symbol),
+                SymbolEqualityComparer.Default);
 
         bool removedAny;
 
@@ -523,12 +545,13 @@ public sealed class RenameLocalsRewriter
                     .Symbol)
                 .Contains(
                     candidate
-                    .Target);
+                        .Target);
         }
 
         do
         {
-            removedAny = false;
+            removedAny
+                = false;
 
             foreach ((ILocalSymbol Symbol, string Target) candidate in candidates)
             {
@@ -538,16 +561,18 @@ public sealed class RenameLocalsRewriter
                     applied
                         .Remove(
                             candidate
-                            .Symbol);
+                                .Symbol);
 
-                    removedAny = true;
+                    removedAny
+                        = true;
                 }
             }
         }
         while (removedAny);
 
-        var renames = new Dictionary<ILocalSymbol, string>(
-            SymbolEqualityComparer.Default);
+        var renames
+            = new Dictionary<ILocalSymbol, string>(
+                SymbolEqualityComparer.Default);
 
         foreach ((ILocalSymbol symbol, string target) in candidates)
         {
@@ -581,17 +606,19 @@ public sealed class RenameLocalsRewriter
             return owner;
         }
 
-        var renames = PlanRenames(
-            body);
+        var renames
+            = PlanRenames(
+                body);
 
         if (renames.Count == 0)
         {
             return owner;
         }
 
-        var blockSyntax = ApplyRenames(
-            body,
-            renames);
+        var blockSyntax
+            = ApplyRenames(
+                body,
+                renames);
 
         return owner
             .ReplaceNode(

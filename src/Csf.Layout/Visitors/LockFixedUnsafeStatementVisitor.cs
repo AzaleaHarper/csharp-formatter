@@ -18,10 +18,12 @@ namespace Csf.Layout.Visitors;
 /// parenthesized header). Co-locating them in one visitor avoids three near-identical
 /// files that would each be ~30 lines.
 /// <para>
-/// Bare-body <c>fixed</c>/<c>lock</c> (no braces around the body) throw — same
-/// precedent as bare-body if/loop. <see cref="UnsafeStatementSyntax"/> always carries
-/// a <see cref="BlockSyntax"/> body per the language spec, so there is no bare-body
-/// case to throw on.
+/// A bare-body <c>fixed</c>/<c>lock</c> is braced upstream by
+/// <see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/>; a body straddling a
+/// conditional directive survives bare and is rendered by
+/// <see cref="EmbeddedStatementDoc"/>. <see cref="UnsafeStatementSyntax"/> always
+/// carries a <see cref="BlockSyntax"/> body per the language spec, so it has no
+/// bare-body case.
 /// </para>
 /// </remarks>
 internal static class LockFixedUnsafeStatementVisitor

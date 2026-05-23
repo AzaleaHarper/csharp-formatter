@@ -32,6 +32,9 @@ public sealed class AsyncSuffixRewriter
     private const string AsyncSuffix
         = "Async";
 
+    private DisabledTextGuard _disabledTextGuard
+        = DisabledTextGuard.None;
+
     private readonly SemanticModel _model;
 
     private readonly Dictionary<IMethodSymbol, string> _renames
@@ -92,6 +95,12 @@ public sealed class AsyncSuffixRewriter
         if (!IsSafeToRename(
             symbol))
         {
+            return;
+        }
+
+        if (_disabledTextGuard.MightReference(symbol.Name))
+        {
+            // A call site may be hidden in an inactive #if branch (see DisabledTextGuard).
             return;
         }
 
@@ -241,6 +250,10 @@ public sealed class AsyncSuffixRewriter
     private void PlanRenames(
         CompilationUnitSyntax compilationUnit)
     {
+        _disabledTextGuard
+            = DisabledTextGuard.ForNode(
+                compilationUnit);
+
         foreach (MethodDeclarationSyntax method in compilationUnit.DescendantNodes().OfType<MethodDeclarationSyntax>())
         {
             ConsiderMethod(
