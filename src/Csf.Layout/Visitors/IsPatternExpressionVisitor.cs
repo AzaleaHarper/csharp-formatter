@@ -46,7 +46,8 @@ internal static class IsPatternExpressionVisitor
                     separator),
                 PatternVisitor.Build(
                     isPattern
-                        .Pattern),]);
+                        .Pattern),
+            ]);
     }
 
     private static bool HasChoppingPattern(

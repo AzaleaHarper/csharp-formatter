@@ -21,8 +21,9 @@ internal static class UsingsVisitor
             return DocEmpty.Instance;
         }
 
-        var items = new List<Doc>(
-            usings.Count * 3);
+        var items
+            = new List<Doc>(
+                usings.Count * 3);
 
         foreach (var usingDirective in usings)
         {
@@ -32,7 +33,7 @@ internal static class UsingsVisitor
             items
                 .Add(
                     CommentVisitor.BuildLeading(
-                    usingDirective));
+                        usingDirective));
 
             // WithoutTrivia first: NormalizeWhitespace preserves the using directive's
             // leading comments verbatim, but CommentVisitor already emitted them — so the
@@ -40,17 +41,17 @@ internal static class UsingsVisitor
             items
                 .Add(
                     new DocText(
-                    usingDirective
-                        .WithoutTrivia()
-                        .NormalizeWhitespace()
-                        .ToFullString()
-                        .TrimEnd()));
+                        usingDirective
+                            .WithoutTrivia()
+                            .NormalizeWhitespace()
+                            .ToFullString()
+                            .TrimEnd()));
 
             // TrimEnd: NormalizeWhitespace appends trailing newline trivia we don't want.
             items
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
         }
 
         return new DocConcat(

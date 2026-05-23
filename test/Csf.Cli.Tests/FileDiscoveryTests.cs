@@ -9,9 +9,10 @@ public class FileDiscoveryTests
 
     public FileDiscoveryTests()
     {
-        _tempDir = Path.Combine(
-            Path.GetTempPath(),
-            $"csf-test-{Guid.NewGuid():N}");
+        _tempDir
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-test-{Guid.NewGuid():N}");
 
         Directory.CreateDirectory(
             _tempDir);
@@ -20,21 +21,24 @@ public class FileDiscoveryTests
     [Fact]
     public void Directory_Walked_Recursively()
     {
-        var sub = Path.Combine(
-            _tempDir,
-            "sub",
-            "deep");
+        var sub
+            = Path.Combine(
+                _tempDir,
+                "sub",
+                "deep");
 
         Directory.CreateDirectory(
             sub);
 
-        var a = Path.Combine(
-            _tempDir,
-            "A.cs");
+        var a
+            = Path.Combine(
+                _tempDir,
+                "A.cs");
 
-        var b = Path.Combine(
-            sub,
-            "B.cs");
+        var b
+            = Path.Combine(
+                sub,
+                "B.cs");
 
         File.WriteAllText(
             a,
@@ -48,7 +52,8 @@ public class FileDiscoveryTests
             = FileDiscovery
                 .Discover(
                     [
-                    _tempDir])
+                        _tempDir
+                    ])
                 .ToList();
 
         Assert.Equal(
@@ -101,16 +106,18 @@ public class FileDiscoveryTests
                 FileDiscovery
                     .Discover(
                         [
-                        "/nonexistent/path"])
+                            "/nonexistent/path"
+                        ])
                     .ToList());
     }
 
     [Fact]
     public void Non_Cs_File_Is_Skipped()
     {
-        var path = Path.Combine(
-            _tempDir,
-            "X.txt");
+        var path
+            = Path.Combine(
+                _tempDir,
+                "X.txt");
 
         File.WriteAllText(
             path,
@@ -120,7 +127,8 @@ public class FileDiscoveryTests
             = FileDiscovery
                 .Discover(
                     [
-                    path])
+                        path
+                    ])
                 .ToList();
 
         Assert.Empty(
@@ -130,9 +138,10 @@ public class FileDiscoveryTests
     [Fact]
     public void Single_Cs_File_Returned()
     {
-        var path = Path.Combine(
-            _tempDir,
-            "X.cs");
+        var path
+            = Path.Combine(
+                _tempDir,
+                "X.cs");
 
         File.WriteAllText(
             path,
@@ -142,7 +151,8 @@ public class FileDiscoveryTests
             = FileDiscovery
                 .Discover(
                     [
-                    path])
+                        path
+                    ])
                 .ToList();
 
         Assert.Single(

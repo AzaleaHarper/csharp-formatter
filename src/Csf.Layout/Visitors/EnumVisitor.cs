@@ -28,7 +28,8 @@ internal static class EnumVisitor
                 BuildAsMember(
                     @enum),
                 new DocLine(
-                    LineMode.Hard)]);
+                    LineMode.Hard)
+            ]);
 
     public static Doc BuildAsMember(
         EnumDeclarationSyntax @enum)
@@ -54,7 +55,8 @@ internal static class EnumVisitor
                         .AttributeLists),
                 new DocText(
                     $"{HeaderText(
-                        @enum)} {{ }}"),]);
+                        @enum)} {{ }}"),
+            ]);
 
     private static string HeaderText(
         EnumDeclarationSyntax @enum)
@@ -103,13 +105,15 @@ internal static class EnumVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
 
     private static DocConcat BuildMemberList(
         SeparatedSyntaxList<EnumMemberDeclarationSyntax> members)
     {
-        var docList = new List<Doc>(
-            members.Count * 3);
+        var docList
+            = new List<Doc>(
+                members.Count * 3);
 
         for (
             var index = 0;
@@ -119,12 +123,12 @@ internal static class EnumVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             docList
                 .Add(
                     BuildMember(
-                    members[index]));
+                        members[index]));
 
             // A `// note` trailing the member sits on the SEPARATOR comma's trailing
             // trivia (`Missing, // note`), not on the member node itself — route it
@@ -132,8 +136,8 @@ internal static class EnumVisitor
             docList
                 .Add(
                     TrailingSeparatorComment(
-                    index,
-                    members));
+                        index,
+                        members));
         }
 
         return new DocConcat(
@@ -151,7 +155,8 @@ internal static class EnumVisitor
                         .AttributeLists),
                 new DocText(
                     $"{MemberBodyText(
-                        member)},"),]);
+                        member)},"),
+            ]);
 
     private static string MemberBodyText(
         EnumMemberDeclarationSyntax member)

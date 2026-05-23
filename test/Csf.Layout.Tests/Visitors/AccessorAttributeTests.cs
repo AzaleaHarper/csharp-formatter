@@ -12,7 +12,8 @@ public sealed class AccessorAttributeTests
         // Plan 4 Task 24e rule 5: an accessor-level attribute renders on the line
         // ABOVE the accessor keyword, like a member attribute — not inline. Its
         // presence forces the accessor list into the multi-line shape.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public int X { [System.Obsolete] get; set; }
@@ -23,7 +24,7 @@ public sealed class AccessorAttributeTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "[System.Obsolete]\n        get;",

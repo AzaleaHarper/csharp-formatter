@@ -21,8 +21,9 @@ namespace Csf.Layout.Visitors;
 /// Unlike the brace initializer, a collection expression does NOT emit a
 /// leading hard line — its surrounding context (an argument, an assignment
 /// RHS) controls placement. The chopped form is
-/// <c>[\n    e1,\n    e2,\n    eN]</c> — closing <c>]</c> glued to the last
-/// element's line, no trailing comma (parallel with argument lists).
+/// <c>[\n    e1,\n    e2,\n    eN\n]</c> — the closing <c>]</c> sits on its own
+/// line, aligned with the <c>[</c> (the same Allman shape as the block form,
+/// minus the leading hard line).
 /// </remarks>
 internal static class CollectionExpressionVisitor
 {
@@ -31,12 +32,50 @@ internal static class CollectionExpressionVisitor
     {
         if (collection.Elements.Count == 0)
         {
-            return new DocText(
-                "[]");
+            return BuildEmpty(
+                collection);
         }
 
         return BuildChopped(
             collection);
+    }
+
+    // An empty `[]` becomes `[ // comment ]` (indented + own-line layout) when
+    // the close-bracket carries a stranded comment — same shape as
+    // BlockVisitor.BuildEmpty for an empty method body whose `}` has a leading
+    // comment. Without this branch the renderer drops the comment and round-trip
+    // fails.
+    private static Doc BuildEmpty(
+        CollectionExpressionSyntax collection)
+    {
+        var doc
+            = CommentVisitor.BuildLeading(
+                collection
+                    .CloseBracketToken);
+
+        if (doc is DocEmpty)
+        {
+            return new DocText(
+                "[]");
+        }
+
+        return new DocConcat(
+            [
+                new DocText(
+                    "["),
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            new DocLine(
+                                LineMode.Hard),
+                            doc,
+                        ])),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "]"),
+            ]);
     }
 
     private static DocConcat BuildChopped(
@@ -49,8 +88,11 @@ internal static class CollectionExpressionVisitor
                     1,
                     BuildElementList(
                         collection)),
+                new DocLine(
+                    LineMode.Hard),
                 new DocText(
-                    "]"),]);
+                    "]"),
+            ]);
 
     private static DocConcat BuildElementList(
         CollectionExpressionSyntax collection)
@@ -63,8 +105,9 @@ internal static class CollectionExpressionVisitor
             = elements
                 .HasTrailingComma();
 
-        var docList = new List<Doc>(
-            elements.Count * 5 + 1);
+        var docList
+            = new List<Doc>(
+                elements.Count * 5 + 1);
 
         for (
             var index = 0;
@@ -78,7 +121,7 @@ internal static class CollectionExpressionVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             // An own-line comment above an element (`// note\n2`) is parked in the
             // element's leading trivia — emit it on its own line(s) above so it
@@ -86,12 +129,12 @@ internal static class CollectionExpressionVisitor
             docList
                 .Add(
                     CommentVisitor.BuildLeading(
-                    elements[index]));
+                        elements[index]));
 
             docList
                 .Add(
                     BuildElement(
-                    elements[index]));
+                        elements[index]));
 
             // Trailing comma preserved when the author wrote one (spec § 4.6:
             // "trailing comma required on every multi-element list"). Plan 3's
@@ -102,7 +145,7 @@ internal static class CollectionExpressionVisitor
                 docList
                     .Add(
                         new DocText(
-                        ","));
+                            ","));
             }
 
             // A `// note` stranded after this element's comma is parked on the
@@ -110,8 +153,8 @@ internal static class CollectionExpressionVisitor
             docList
                 .Add(
                     TrailingComment(
-                    elements,
-                    index));
+                        elements,
+                        index));
         }
 
         return new DocConcat(
@@ -131,7 +174,8 @@ internal static class CollectionExpressionVisitor
                         ".."),
                     ExpressionVisitor.Build(
                         spread
-                            .Expression)]),
+                            .Expression)
+                ]),
             _ => throw new NotImplementedException($"collection element kind {element.GetType().Name} is not supported"),
         };
 
@@ -141,10 +185,11 @@ internal static class CollectionExpressionVisitor
     {
         if (index < elements.SeparatorCount)
         {
-            var doc = CommentVisitor.BuildTrailing(
-                elements
-                    .GetSeparator(
-                        index));
+            var doc
+                = CommentVisitor.BuildTrailing(
+                    elements
+                        .GetSeparator(
+                            index));
 
             if (doc is not DocEmpty)
             {
@@ -186,6 +231,7 @@ internal static class CollectionExpressionVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "]"),]);
+                    "]"),
+            ]);
     }
 }

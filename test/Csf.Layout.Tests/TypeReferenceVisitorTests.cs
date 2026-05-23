@@ -13,7 +13,8 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class TypeReferenceVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Theory]
     [InlineData(
@@ -35,15 +36,16 @@ public class TypeReferenceVisitorTests
         string source,
         string expected)
     {
-        var typeSyntax = SyntaxFactory.ParseTypeName(
-            source);
+        var typeSyntax
+            = SyntaxFactory.ParseTypeName(
+                source);
 
         Assert.Equal(
             expected,
             _renderer
                 .Render(
                     TypeReferenceVisitor.Build(
-                    typeSyntax)));
+                        typeSyntax)));
     }
 
     [Theory]
@@ -74,8 +76,9 @@ public class TypeReferenceVisitorTests
     public void Render_Produces_Canonical_Inline_Text(
         string source)
     {
-        var typeSyntax = SyntaxFactory.ParseTypeName(
-            source);
+        var typeSyntax
+            = SyntaxFactory.ParseTypeName(
+                source);
 
         Assert.Equal(
             source,

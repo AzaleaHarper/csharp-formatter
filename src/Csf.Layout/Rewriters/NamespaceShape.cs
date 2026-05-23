@@ -23,7 +23,8 @@ internal static class NamespaceShape
         CompilationUnitSyntax compilationUnit,
         out NamespaceDeclarationSyntax? sole)
     {
-        sole = null;
+        sole
+            = null;
 
         if (compilationUnit.Members.Count != 1)
         {
@@ -41,7 +42,8 @@ internal static class NamespaceShape
             return false;
         }
 
-        sole = namespaceDecl;
+        sole
+            = namespaceDecl;
 
         return true;
     }

@@ -35,7 +35,7 @@ public sealed class ExplicitInterfaceMemberTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             expectedQualifier,

@@ -13,22 +13,24 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class DeclarationExpressionVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Out_Var_Discard_Renders_Inline()
     {
         // `_` as the designator is DiscardDesignationSyntax, not parenthesized;
         // inline path.
-        var declarationExpressionSyntax = ParseDeclarationExpression(
-            """F(out var _)""");
+        var declarationExpressionSyntax
+            = ParseDeclarationExpression(
+                """F(out var _)""");
 
         Assert.Equal(
             "var _",
             _renderer
                 .Render(
                     DeclarationExpressionVisitor.Build(
-                    declarationExpressionSyntax)));
+                        declarationExpressionSyntax)));
     }
 
     private static DeclarationExpressionSyntax ParseDeclarationExpression(
@@ -38,8 +40,9 @@ public class DeclarationExpressionVisitorTests
         // parse; we extract it by walking the parsed expression tree. Both forms
         // tested here (`F(out var x)` and `var (a, b) = T()`) have the
         // declaration as a descendant.
-        var expressionSyntax = SyntaxFactory.ParseExpression(
-            source);
+        var expressionSyntax
+            = SyntaxFactory.ParseExpression(
+                source);
 
         return expressionSyntax
             .DescendantNodesAndSelf()
@@ -51,42 +54,45 @@ public class DeclarationExpressionVisitorTests
     public void Out_Var_Single_Variable_Renders_Inline()
     {
         // `out var x` — SingleVariableDesignation; never chops.
-        var declarationExpressionSyntax = ParseDeclarationExpression(
-            """F(out var x)""");
+        var declarationExpressionSyntax
+            = ParseDeclarationExpression(
+                """F(out var x)""");
 
         Assert.Equal(
             "var x",
             _renderer
                 .Render(
                     DeclarationExpressionVisitor.Build(
-                    declarationExpressionSyntax)));
+                        declarationExpressionSyntax)));
     }
 
     [Fact]
     public void Var_Deconstruction_Three_Designators_Chops()
     {
-        var declarationExpressionSyntax = ParseDeclarationExpression(
-            """var (a, b, c) = T()""");
+        var declarationExpressionSyntax
+            = ParseDeclarationExpression(
+                """var (a, b, c) = T()""");
 
         Assert.Equal(
             "var (\n    a,\n    b,\n    c)",
             _renderer
                 .Render(
                     DeclarationExpressionVisitor.Build(
-                    declarationExpressionSyntax)));
+                        declarationExpressionSyntax)));
     }
 
     [Fact]
     public void Var_Deconstruction_Two_Designators_Chops()
     {
-        var declarationExpressionSyntax = ParseDeclarationExpression(
-            """var (a, b) = T()""");
+        var declarationExpressionSyntax
+            = ParseDeclarationExpression(
+                """var (a, b) = T()""");
 
         Assert.Equal(
             "var (\n    a,\n    b)",
             _renderer
                 .Render(
                     DeclarationExpressionVisitor.Build(
-                    declarationExpressionSyntax)));
+                        declarationExpressionSyntax)));
     }
 }

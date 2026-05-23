@@ -59,9 +59,11 @@ public readonly struct PointStruct
         int x,
         int y)
     {
-        X = x;
+        X
+            = x;
 
-        Y = y;
+        Y
+            = y;
     }
 
     public int Sum()
@@ -89,11 +91,14 @@ public sealed class FullSample
     IDisposable
 {
     // TODO: review this banner constant
-    public const string Banner = """this is a deliberately long banner string literal that comfortably exceeds the eighty column budget""";
+    public const string Banner
+        = """this is a deliberately long banner string literal that comfortably exceeds the eighty column budget""";
 
-    private const int Pi = 3;
+    private const int Pi
+        = 3;
 
-    private static readonly int Tau = 6;
+    private static readonly int Tau
+        = 6;
 
     private bool IsReady;
 
@@ -107,14 +112,16 @@ public sealed class FullSample
 
     public FullSample()
     {
-        _count = 0;
+        _count
+            = 0;
     }
 
     public FullSample(
         int count)
         : this()
     {
-        _count = count;
+        _count
+            = count;
     }
 
     public FullSample(
@@ -123,7 +130,8 @@ public sealed class FullSample
         : this(
             count)
     {
-        _count = count + seed;
+        _count
+            = count + seed;
     }
 
     public int this[
@@ -154,7 +162,8 @@ public sealed class FullSample
         }
         private set
         {
-            _count = value;
+            _count
+                = value;
         }
     }
 
@@ -166,7 +175,8 @@ public sealed class FullSample
 
     ~FullSample()
     {
-        _count = 0;
+        _count
+            = 0;
     }
 
     public static FullSample operator +(
@@ -273,9 +283,11 @@ public sealed class FullSample
 
     public void Dispose()
     {
-        Changed = null;
+        Changed
+            = null;
 
-        _internal = null;
+        _internal
+            = null;
     }
 
     // try / catch (0, 1, 2+ catch clauses) / finally.
@@ -288,7 +300,8 @@ public sealed class FullSample
         }
         finally
         {
-            _count = 0;
+            _count
+                = 0;
         }
 
         try
@@ -298,7 +311,8 @@ public sealed class FullSample
         }
         catch (InvalidOperationException)
         {
-            _count = 1;
+            _count
+                = 1;
         }
 
         try
@@ -309,11 +323,13 @@ public sealed class FullSample
         catch (InvalidOperationException ex)
         when (ex.Message.Length > 0)
         {
-            _count = 2;
+            _count
+                = 2;
         }
         catch (Exception)
         {
-            _count = 3;
+            _count
+                = 3;
         }
     }
 
@@ -335,9 +351,11 @@ public sealed class FullSample
     // Type argument lists: <T> vs <T, U>.
     public void Generics()
     {
-        var listOfOne = new List<int>();
+        var listOfOne
+            = new List<int>();
 
-        var dictOfTwo = new Dictionary<int, string>();
+        var dictOfTwo
+            = new Dictionary<int, string>();
     }
 
     public string Greet(
@@ -367,50 +385,58 @@ public sealed class FullSample
     // Object / collection / array / with initializers: 1 vs 2+.
     public void Initializers()
     {
-        var oneField = new Coordinate(
-            1,
-            2,
-            3);
+        var oneField
+            = new Coordinate(
+                1,
+                2,
+                3);
 
-        var manyItems = new List<int>
-        {
-            1,
-            2,
-            3,
-        };
+        var manyItems
+            = new List<int>
+            {
+                1,
+                2,
+                3,
+            };
 
-        var oneItem = new List<int>
-        {
-            9
-        };
+        var oneItem
+            = new List<int>
+            {
+                9
+            };
 
-        var arrayMany = new[]
-        {
-            1,
-            2,
-            3,
-        };
+        var arrayMany
+            = new[]
+            {
+                1,
+                2,
+                3,
+            };
 
-        var arrayOne = new[]
-        {
-            7
-        };
+        var arrayOne
+            = new[]
+            {
+                7
+            };
 
-        var record = new Coordinate(
-            1,
-            1,
-            1);
+        var record
+            = new Coordinate(
+                1,
+                1,
+                1);
 
-        var withOne = record with
-        {
-            X = 5
-        };
+        var withOne
+            = record with
+            {
+                X = 5
+            };
 
-        var withTwo = record with
-        {
-            X = 5,
-            Y = 6,
-        };
+        var withTwo
+            = record with
+            {
+                X = 5,
+                Y = 6,
+            };
     }
 
     public bool IsBlank(
@@ -428,11 +454,14 @@ public sealed class FullSample
     // Lambda cardinality: () => , x => , (x, y) => ; single-call vs chained body.
     public void Lambdas()
     {
-        Noop noop = () => OneArg(0);
+        Noop noop
+            = () => OneArg(0);
 
-        Func<int, int> one = x => x + 1;
+        Func<int, int> one
+            = x => x + 1;
 
-        Func<int, int, int> two = (x, y) => x + y;
+        Func<int, int, int> two
+            = (x, y) => x + y;
 
         Func<int, int> chained
             = x =>
@@ -448,15 +477,20 @@ public sealed class FullSample
     // Multi-variable local declarations.
     public void Locals()
     {
-        var a = 1;
+        var a
+            = 1;
 
-        var b = 2;
+        var b
+            = 2;
 
-        var c = 3;
+        var c
+            = 3;
 
-        var single = 9;
+        var single
+            = 9;
 
-        var explicitType = "x";
+        var explicitType
+            = "x";
     }
 
     // All loops.
@@ -471,11 +505,12 @@ public sealed class FullSample
                 i);
         }
 
-        var sequence = new[]
-        {
-            1,
-            2,
-        };
+        var sequence
+            = new[]
+            {
+                1,
+                2,
+            };
 
         foreach (var item in sequence)
         {
@@ -483,7 +518,8 @@ public sealed class FullSample
                 item);
         }
 
-        var w = 0;
+        var w
+            = 0;
 
         while (w < 3)
         {
@@ -528,10 +564,12 @@ public sealed class FullSample
 
         checked
         {
-            _count = _count + 1;
+            _count
+                = _count + 1;
         }
 
-        var total = 0;
+        var total
+            = 0;
 
     start:
 
@@ -618,7 +656,8 @@ public sealed class FullSample
     // Explicit-interface implementation.
     void IGreeter.Reset()
     {
-        _count = 0;
+        _count
+            = 0;
     }
 
     // Switch with a single non-default case.
@@ -635,9 +674,11 @@ public sealed class FullSample
     public string Strings(
         int n)
     {
-        var interpolated = $"count is {n} and doubled {n * 2}";
+        var interpolated
+            = $"count is {n} and doubled {n * 2}";
 
-        var raw = """a raw string""";
+        var raw
+            = """a raw string""";
 
         return $"{interpolated}{raw}";
     }
@@ -652,14 +693,16 @@ public sealed class FullSample
     // Tuples: 2-element vs 3-element, plus deconstruction.
     public void Tuples()
     {
-        var pair = (
-            1,
-            2);
+        var pair
+            = (
+                1,
+                2);
 
-        var triple = (
-            1,
-            2,
-            3);
+        var triple
+            = (
+                1,
+                2,
+                3);
 
         var (
             left,

@@ -38,26 +38,30 @@ internal static class InterpolatedStringVisitor
                 .StringStartToken
                 .Text;
 
-        var items = new Doc[contents.Count + 2];
+        var items
+            = new Doc[contents.Count + 2];
 
-        items[0] = new DocText(
-            startTokenText);
+        items[0]
+            = new DocText(
+                startTokenText);
 
         for (
             var contentIndex = 0;
             contentIndex < contents.Count;
             contentIndex++)
         {
-            items[contentIndex + 1] = Content(
-                InterpolationBraceCount(
-                    startTokenText),
-                contents[contentIndex]);
+            items[contentIndex + 1]
+                = Content(
+                    InterpolationBraceCount(
+                        startTokenText),
+                    contents[contentIndex]);
         }
 
-        items[^1] = new DocText(
-            interpolatedString
-                .StringEndToken
-                .Text);
+        items[^1]
+            = new DocText(
+                interpolatedString
+                    .StringEndToken
+                    .Text);
 
         return new DocConcat(
             items);
@@ -87,7 +91,7 @@ internal static class InterpolatedStringVisitor
                     new string(
                         '{',
                         braceCount)),
-                ExpressionVisitor.Build(
+                HoleExpression(
                     interpolation
                         .Expression),
                 Clause(
@@ -99,7 +103,75 @@ internal static class InterpolatedStringVisitor
                 new DocText(
                     new string(
                         '}',
-                        braceCount)),]);
+                        braceCount)),
+            ]);
+
+    private static Doc HoleExpression(
+        ExpressionSyntax expression)
+    {
+        // A newline inside a non-verbatim interpolation hole is a C# 11 feature
+        // (CS8967 below it). When the file's project is allowed newlines, build normally.
+        if (SemanticContext.NewlinesInInterpolationsAllowed)
+        {
+            return ExpressionVisitor.Build(
+                expression);
+        }
+
+        // Below C# 11 the hole must stay on one physical line. The flat-hole scope makes
+        // build-time breakers (the chain chopper) emit their inline form, then Flatten
+        // collapses any remaining width-driven group breaks. The source hole was
+        // single-line (it compiled), so the flattened result is always valid.
+        using var flatHoleScope
+            = SemanticContext.EnterFlatInterpolationHole();
+
+        return Flatten(
+            ExpressionVisitor.Build(
+                expression));
+    }
+
+    /// <summary>
+    /// Rewrites <paramref name="doc"/> to an equivalent that the renderer can never break:
+    /// every <see cref="DocLine"/> takes its flat form, groups and indentation collapse,
+    /// and <see cref="DocIfBreak"/> takes its when-flat branch. Statements stay
+    /// <c>;</c>-terminated, so the single-line result is valid C#.
+    /// </summary>
+    private static Doc Flatten(
+        Doc doc)
+        => doc switch
+        {
+            DocBlankLine => DocEmpty.Instance,
+            DocConcat docConcat => new DocConcat(
+                docConcat
+                    .Items
+                    .Select(
+                        Flatten)
+                    .ToArray()),
+            DocGroup docGroup => Flatten(
+                docGroup
+                    .Inner),
+            DocIfBreak docIfBreak => Flatten(
+                docIfBreak
+                    .WhenFlat),
+            DocIndent docIndent => Flatten(
+                docIndent
+                    .Inner),
+            DocLine docLine =>
+                docLine
+                    .Mode switch
+                {
+                    // SoftLine is zero-width when flat; Soft and Hard collapse to a single
+                    // space so adjacent tokens stay separated on the one-line result.
+                    LineMode.SoftLine => DocEmpty.Instance,
+                    LineMode.Hard
+                    or LineMode.Soft => new DocText(
+                        " "),
+                    _ => throw new NotSupportedException($"Unknown line mode: {docLine.Mode}"),
+                },
+            DocOutdent docOutdent => Flatten(
+                docOutdent
+                    .Inner),
+            _ => doc,
+        };
 
     private static Doc Clause(
         SyntaxNode? clause)
@@ -119,7 +191,8 @@ internal static class InterpolatedStringVisitor
     private static int InterpolationBraceCount(
         string startTokenText)
     {
-        var dollarCount = 0;
+        var dollarCount
+            = 0;
 
         while (dollarCount < startTokenText.Length
             && startTokenText[dollarCount] == '$')

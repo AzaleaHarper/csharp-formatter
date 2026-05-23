@@ -53,9 +53,10 @@ internal static class LocalDeclarationVisitor
             return null;
         }
 
-        var variableDeclaratorSyntax = local
-            .Declaration
-            .Variables[0];
+        var variableDeclaratorSyntax
+            = local
+                .Declaration
+                .Variables[0];
 
         if (variableDeclaratorSyntax.Initializer is null
             || variableDeclaratorSyntax.ArgumentList is not null)
@@ -67,21 +68,23 @@ internal static class LocalDeclarationVisitor
         // onto its own indented continuation line — EXCEPT a lambda initializer
         // (Plan 4 Task 24f gap 5), which keeps `name = params =>` on one line and
         // lets the lambda's own layout wrap any chain body below.
-        var doc = EqualsClauseDoc.BuildClause(
-            "=",
-            new DocText(
-                HeaderText(
-                    variableDeclaratorSyntax,
-                    local)),
-            variableDeclaratorSyntax
-                .Initializer
-                .Value);
+        var doc
+            = EqualsClauseDoc.BuildClause(
+                "=",
+                new DocText(
+                    HeaderText(
+                        variableDeclaratorSyntax,
+                        local)),
+                variableDeclaratorSyntax
+                    .Initializer
+                    .Value);
 
         return new DocConcat(
             [
                 doc,
                 new DocText(
-                    ";"),]);
+                    ";"),
+            ]);
     }
 
     private static string HeaderText(
@@ -95,16 +98,17 @@ internal static class LocalDeclarationVisitor
         // modifiers, generic types) without a one-off builder per component.
         // We then drop the trailing semicolon NormalizeWhitespace appends; the
         // caller glues the `=` clause on via EqualsClauseDoc.
-        var variableDeclaratorSyntax = SyntaxFactory.VariableDeclarator(
-            declarator
-                .Identifier);
+        var variableDeclaratorSyntax
+            = SyntaxFactory.VariableDeclarator(
+                declarator
+                    .Identifier);
 
         var variableDeclarationSyntax
             = local
                 .Declaration
                 .WithVariables(
                     SyntaxFactory.SingletonSeparatedList(
-                    variableDeclaratorSyntax));
+                        variableDeclaratorSyntax));
 
         var localDeclarationStatementSyntax
             = local

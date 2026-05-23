@@ -10,7 +10,8 @@ public sealed class InvertIfRewriterTests
     [Fact]
     public void Inverts_If_Whose_Body_Is_The_Whole_Method_Remainder()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(bool ok)
@@ -26,8 +27,9 @@ public sealed class InvertIfRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "if (!ok)",
@@ -41,24 +43,27 @@ public sealed class InvertIfRewriterTests
     private static string Rewrite(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new InvertIfRewriter(
             semanticModel)
             .Visit(
                 syntaxTree
-                .GetRoot())!
+                    .GetRoot())!
             .ToFullString();
     }
 
     [Fact]
     public void Leaves_If_With_Else_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(bool ok)
@@ -71,8 +76,9 @@ public sealed class InvertIfRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "if (ok)",
@@ -86,7 +92,8 @@ public sealed class InvertIfRewriterTests
     [Fact]
     public void Leaves_If_With_Following_Statements_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(bool ok)
@@ -99,8 +106,9 @@ public sealed class InvertIfRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "if (ok)",
@@ -110,7 +118,8 @@ public sealed class InvertIfRewriterTests
     [Fact]
     public void Leaves_Non_Void_Method_If_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 int F(bool ok)
@@ -124,8 +133,9 @@ public sealed class InvertIfRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "if (ok)",
@@ -135,7 +145,8 @@ public sealed class InvertIfRewriterTests
     [Fact]
     public void Leaves_Side_Effecting_Condition_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F()
@@ -150,8 +161,9 @@ public sealed class InvertIfRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "if (Check())",

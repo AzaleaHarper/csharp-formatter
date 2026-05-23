@@ -37,8 +37,9 @@ internal static class BinaryExpressionVisitor
     public static Doc Build(
         BinaryExpressionSyntax binary)
     {
-        var operands = FlattenSameOperator(
-            binary);
+        var operands
+            = FlattenSameOperator(
+                binary);
 
         return new DocIndent(
             1,
@@ -65,13 +66,14 @@ internal static class BinaryExpressionVisitor
                 .OperatorToken
                 .Text;
 
-        var operands = new List<Operand>
-        {
-            BuildOperand(
-                binary
-                    .Right,
-                operatorText),
-        };
+        var operands
+            = new List<Operand>
+            {
+                BuildOperand(
+                    binary
+                        .Right,
+                    operatorText),
+            };
 
         var expressionSyntax
             = binary
@@ -83,9 +85,9 @@ internal static class BinaryExpressionVisitor
             operands
                 .Add(
                     BuildOperand(
-                    inner
-                        .Right,
-                    operatorText));
+                        inner
+                            .Right,
+                        operatorText));
 
             expressionSyntax
                 = inner
@@ -95,8 +97,8 @@ internal static class BinaryExpressionVisitor
         operands
             .Add(
                 BuildOperand(
-                expressionSyntax,
-                operatorText: ""));
+                    expressionSyntax,
+                    operatorText: ""));
 
         operands
             .Reverse();
@@ -126,16 +128,17 @@ internal static class BinaryExpressionVisitor
         // subsequent operand: hard break, operator at line start, then the operand.
         // A block comment in an operand's trailing trivia is spliced inline
         // immediately after that operand.
-        var docList = new List<Doc>(
-            operands.Count * 4)
-        {
-            new DocLine(
-                LineMode.Hard),
-            operands[0]
-                .Doc,
-            operands[0]
-                .TrailingComment,
-        };
+        var docList
+            = new List<Doc>(
+                operands.Count * 4)
+            {
+                new DocLine(
+                    LineMode.Hard),
+                operands[0]
+                    .Doc,
+                operands[0]
+                    .TrailingComment,
+            };
 
         for (
             var index = 1;
@@ -145,7 +148,7 @@ internal static class BinaryExpressionVisitor
             docList
                 .Add(
                     BuildOperatorLine(
-                    operands[index]));
+                        operands[index]));
         }
 
         return docList;
@@ -163,11 +166,13 @@ internal static class BinaryExpressionVisitor
     public static Doc BuildBodyLevelInline(
         BinaryExpressionSyntax binary)
     {
-        var operands = FlattenSameOperator(
-            binary);
+        var operands
+            = FlattenSameOperator(
+                binary);
 
-        var continuationLines = new List<Doc>(
-            (operands.Count - 1) * 4);
+        var continuationLines
+            = new List<Doc>(
+                (operands.Count - 1) * 4);
 
         for (
             var index = 1;
@@ -177,7 +182,7 @@ internal static class BinaryExpressionVisitor
             continuationLines
                 .Add(
                     BuildBodyLevelOperatorLine(
-                    operands[index]));
+                        operands[index]));
         }
 
         return new DocConcat(
@@ -189,7 +194,8 @@ internal static class BinaryExpressionVisitor
                 new DocIndent(
                     1,
                     new DocConcat(
-                        continuationLines)),]);
+                        continuationLines)),
+            ]);
     }
 
     /// <summary>
@@ -213,7 +219,8 @@ internal static class BinaryExpressionVisitor
                     new DocText(
                         " is "),
                     ArrayTypeListPatternVisitor.Build(
-                        arrayType),]);
+                        arrayType),
+                ]);
         }
 
         return new DocText(
@@ -236,7 +243,8 @@ internal static class BinaryExpressionVisitor
                 operand
                     .Doc,
                 operand
-                    .TrailingComment,]);
+                    .TrailingComment,
+            ]);
 
     private static DocConcat BuildOperatorLine(
         Operand operand)
@@ -250,7 +258,8 @@ internal static class BinaryExpressionVisitor
                 operand
                     .Doc,
                 operand
-                    .TrailingComment,]);
+                    .TrailingComment,
+            ]);
 
     private readonly record struct Operand(
         Doc Doc,

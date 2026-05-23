@@ -42,7 +42,8 @@ internal static class FieldVisitor
                 BodyDoc(
                     field),
                 CommentVisitor.BuildTrailing(
-                    field),]);
+                    field),
+            ]);
     }
 
     private static Doc BodyDoc(
@@ -67,9 +68,10 @@ internal static class FieldVisitor
             return null;
         }
 
-        var variableDeclaratorSyntax = field
-            .Declaration
-            .Variables[0];
+        var variableDeclaratorSyntax
+            = field
+                .Declaration
+                .Variables[0];
 
         if (variableDeclaratorSyntax.Initializer is null
             || variableDeclaratorSyntax.ArgumentList is not null)
@@ -80,21 +82,23 @@ internal static class FieldVisitor
         // Plan 4 / Task 24c: a field declaration with an initializer wraps the `=`
         // onto its own indented continuation line — except a lambda initializer
         // (Plan 4 Task 24f gap 5), which stays inline.
-        var doc = EqualsClauseDoc.BuildClause(
-            "=",
-            new DocText(
-                HeaderText(
-                    variableDeclaratorSyntax,
-                    field)),
-            variableDeclaratorSyntax
-                .Initializer
-                .Value);
+        var doc
+            = EqualsClauseDoc.BuildClause(
+                "=",
+                new DocText(
+                    HeaderText(
+                        variableDeclaratorSyntax,
+                        field)),
+                variableDeclaratorSyntax
+                    .Initializer
+                    .Value);
 
         return new DocConcat(
             [
                 doc,
                 new DocText(
-                    ";"),]);
+                    ";"),
+            ]);
     }
 
     private static string HeaderText(
@@ -106,16 +110,17 @@ internal static class FieldVisitor
         // declarator and running NormalizeWhitespace handles every optional component
         // (modifiers, generic types) without a one-off builder. The trailing semicolon
         // NormalizeWhitespace appends is dropped; the caller glues the `=` clause on.
-        var variableDeclaratorSyntax = SyntaxFactory.VariableDeclarator(
-            declarator
-                .Identifier);
+        var variableDeclaratorSyntax
+            = SyntaxFactory.VariableDeclarator(
+                declarator
+                    .Identifier);
 
         var variableDeclarationSyntax
             = field
                 .Declaration
                 .WithVariables(
                     SyntaxFactory.SingletonSeparatedList(
-                    variableDeclaratorSyntax));
+                        variableDeclaratorSyntax));
 
         var baseFieldDeclarationSyntax
             = field

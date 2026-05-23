@@ -17,13 +17,15 @@ public class GitBlameProviderTests
     [Fact]
     public void Blame_Maps_Committed_Lines_To_Email_Local_Part()
     {
-        var repo = NewTempRepo();
+        var repo
+            = NewTempRepo();
 
         try
         {
-            var file = Path.Combine(
-                repo,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    repo,
+                    "a.cs");
 
             File.WriteAllText(
                 file,
@@ -40,8 +42,9 @@ public class GitBlameProviderTests
                 "-m",
                 "init");
 
-            var map = GitBlameProvider.Blame(
-                file);
+            var map
+                = GitBlameProvider.Blame(
+                    file);
 
             Assert.NotNull(
                 map);
@@ -59,9 +62,10 @@ public class GitBlameProviderTests
 
     private static string NewTempRepo()
     {
-        var dir = Path.Combine(
-            Path.GetTempPath(),
-            "csf-repo-" + Guid.NewGuid().ToString("N"));
+        var dir
+            = Path.Combine(
+                Path.GetTempPath(),
+                "csf-repo-" + Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(
             dir);
@@ -91,11 +95,12 @@ public class GitBlameProviderTests
         string workingDir,
         params string[] args)
     {
-        var processStartInfo = new ProcessStartInfo(
-            "git")
-        {
-            WorkingDirectory = workingDir
-        };
+        var processStartInfo
+            = new ProcessStartInfo(
+                "git")
+            {
+                WorkingDirectory = workingDir
+            };
 
         foreach (var arg in args)
         {
@@ -105,8 +110,9 @@ public class GitBlameProviderTests
                     arg);
         }
 
-        using var process = Process.Start(
-            processStartInfo)!;
+        using var process
+            = Process.Start(
+                processStartInfo)!;
 
         process
             .WaitForExit();
@@ -136,13 +142,15 @@ public class GitBlameProviderTests
     [Fact]
     public void Blame_Maps_Uncommitted_Line_To_Current_User()
     {
-        var repo = NewTempRepo();
+        var repo
+            = NewTempRepo();
 
         try
         {
-            var file = Path.Combine(
-                repo,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    repo,
+                    "a.cs");
 
             File.WriteAllText(
                 file,
@@ -164,8 +172,9 @@ public class GitBlameProviderTests
                 file,
                 "class C\n{\n}\n// TODO: later\n");
 
-            var map = GitBlameProvider.Blame(
-                file);
+            var map
+                = GitBlameProvider.Blame(
+                    file);
 
             Assert.NotNull(
                 map);
@@ -189,18 +198,20 @@ public class GitBlameProviderTests
     [Fact]
     public void Blame_Returns_Null_When_Not_A_Git_Repo()
     {
-        var dir = Path.Combine(
-            Path.GetTempPath(),
-            "csf-nogit-" + Guid.NewGuid().ToString("N"));
+        var dir
+            = Path.Combine(
+                Path.GetTempPath(),
+                "csf-nogit-" + Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(
             dir);
 
         try
         {
-            var file = Path.Combine(
-                dir,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    dir,
+                    "a.cs");
 
             File.WriteAllText(
                 file,

@@ -34,6 +34,8 @@ internal static class MethodVisitor
                 AttributeVisitor.Build(
                     method
                         .AttributeLists),
+                BuildBetweenAttributesAndKeyword(
+                    method),
                 new DocText(
                     HeaderText(
                         method)),
@@ -46,8 +48,35 @@ internal static class MethodVisitor
                 MethodBodyDoc.Build(
                     method),
                 CommentVisitor.BuildTrailing(
-                    method),]);
+                    method),
+            ]);
     }
+
+    // A comment or directive stranded between a method's attribute lists and its
+    // first modifier / return-type token is parked in the leading trivia of THAT
+    // token — never in the method's own leading trivia (which begins at the first
+    // attribute's `[`). Route it here so the comment survives round-trip.
+    private static Doc BuildBetweenAttributesAndKeyword(
+        MethodDeclarationSyntax method)
+    {
+        if (method.AttributeLists.Count == 0)
+        {
+            return DocEmpty.Instance;
+        }
+
+        return CommentVisitor.BuildLeading(
+            FirstModifierOrReturnTypeToken(
+                method));
+    }
+
+    private static SyntaxToken FirstModifierOrReturnTypeToken(
+        MethodDeclarationSyntax method)
+        => method.Modifiers.Count > 0
+            ? method
+                .Modifiers[0]
+            : method
+                .ReturnType
+                .GetFirstToken();
 
     private static string HeaderText(
         MethodDeclarationSyntax method)
@@ -60,20 +89,23 @@ internal static class MethodVisitor
 
         // Return type + type parameter list go through the central renderers (Task 20)
         // so canonicalization (e.g. `int[,]` not `int[, ]`) stays consistent across visitors.
-        var returnType = TypeReferenceVisitor.Render(
-            method
-                .ReturnType);
+        var returnType
+            = TypeReferenceVisitor.Render(
+                method
+                    .ReturnType);
 
-        var typeParameters = TypeParameterVisitor.Render(
-            method
-                .TypeParameterList);
+        var typeParameters
+            = TypeParameterVisitor.Render(
+                method
+                    .TypeParameterList);
 
         // An explicitly-implemented interface member qualifies the name with the
         // interface: `void IDisposable.Dispose()`. Dropping it silently changes the
         // member from an interface implementation to an ordinary method.
-        var explicitInterface = ExplicitInterfaceVisitor.Render(
-            method
-                .ExplicitInterfaceSpecifier);
+        var explicitInterface
+            = ExplicitInterfaceVisitor.Render(
+                method
+                    .ExplicitInterfaceSpecifier);
 
         var identifier
             = method

@@ -20,28 +20,31 @@ public class TodoAuthorTaggingEndToEndTests
     [Fact]
     public async Task Format_Outside_A_Git_Repo_Leaves_The_Marker_Untagged()
     {
-        var dir = Path.Combine(
-            Path.GetTempPath(),
-            "csf-nogit-e2e-" + Guid.NewGuid().ToString("N"));
+        var dir
+            = Path.Combine(
+                Path.GetTempPath(),
+                "csf-nogit-e2e-" + Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(
             dir);
 
         try
         {
-            var file = Path.Combine(
-                dir,
-                "a.cs");
+            var file
+                = Path.Combine(
+                    dir,
+                    "a.cs");
 
             File.WriteAllText(
                 file,
                 "class C\n{\n    // TODO: fix it\n}\n");
 
-            var formatResult = await new FormatRunner()
-                .FormatAsync(
-                    checkOnly: false,
-                    path: file,
-                    useWorkspace: false);
+            var formatResult
+                = await new FormatRunner()
+                    .FormatAsync(
+                        checkOnly: false,
+                        path: file,
+                        useWorkspace: false);
 
             Assert.NotEqual(
                 FormatStatus.Errored,
@@ -69,13 +72,15 @@ public class TodoAuthorTaggingEndToEndTests
     [Fact]
     public async Task Format_Tags_A_Committed_Todo_With_The_Blame_Author()
     {
-        var repo = NewTempRepo();
+        var repo
+            = NewTempRepo();
 
         try
         {
-            var file = CommitFile(
-                "class C\n{\n    // TODO: fix it\n}\n",
-                repo);
+            var file
+                = CommitFile(
+                    "class C\n{\n    // TODO: fix it\n}\n",
+                    repo);
 
             await new FormatRunner()
                 .FormatAsync(
@@ -97,9 +102,10 @@ public class TodoAuthorTaggingEndToEndTests
 
     private static string NewTempRepo()
     {
-        var dir = Path.Combine(
-            Path.GetTempPath(),
-            "csf-e2e-" + Guid.NewGuid().ToString("N"));
+        var dir
+            = Path.Combine(
+                Path.GetTempPath(),
+                "csf-e2e-" + Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(
             dir);
@@ -115,11 +121,12 @@ public class TodoAuthorTaggingEndToEndTests
         string workingDir,
         params string[] args)
     {
-        var processStartInfo = new ProcessStartInfo(
-            "git")
-        {
-            WorkingDirectory = workingDir
-        };
+        var processStartInfo
+            = new ProcessStartInfo(
+                "git")
+            {
+                WorkingDirectory = workingDir
+            };
 
         foreach (var arg in args)
         {
@@ -129,8 +136,9 @@ public class TodoAuthorTaggingEndToEndTests
                     arg);
         }
 
-        using var process = Process.Start(
-            processStartInfo)!;
+        using var process
+            = Process.Start(
+                processStartInfo)!;
 
         process
             .WaitForExit();
@@ -145,9 +153,10 @@ public class TodoAuthorTaggingEndToEndTests
         string content,
         string repo)
     {
-        var file = Path.Combine(
-            repo,
-            "a.cs");
+        var file
+            = Path.Combine(
+                repo,
+                "a.cs");
 
         File.WriteAllText(
             file,
@@ -189,13 +198,15 @@ public class TodoAuthorTaggingEndToEndTests
     [Fact]
     public async Task Tagging_Is_Idempotent()
     {
-        var repo = NewTempRepo();
+        var repo
+            = NewTempRepo();
 
         try
         {
-            var file = CommitFile(
-                "class C\n{\n    // TODO: fix it\n}\n",
-                repo);
+            var file
+                = CommitFile(
+                    "class C\n{\n    // TODO: fix it\n}\n",
+                    repo);
 
             await new FormatRunner()
                 .FormatAsync(
@@ -203,8 +214,9 @@ public class TodoAuthorTaggingEndToEndTests
                     path: file,
                     useWorkspace: false);
 
-            var first = File.ReadAllText(
-                file);
+            var first
+                = File.ReadAllText(
+                    file);
 
             await new FormatRunner()
                 .FormatAsync(
@@ -212,8 +224,9 @@ public class TodoAuthorTaggingEndToEndTests
                     path: file,
                     useWorkspace: false);
 
-            var second = File.ReadAllText(
-                file);
+            var second
+                = File.ReadAllText(
+                    file);
 
             Assert.Equal(
                 first,

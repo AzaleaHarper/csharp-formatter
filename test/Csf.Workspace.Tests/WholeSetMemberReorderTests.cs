@@ -19,8 +19,9 @@ public sealed class WholeSetMemberReorderTests
     {
         get
         {
-            var trustedPlatformAssemblies = (string)AppContext.GetData(
-                "TRUSTED_PLATFORM_ASSEMBLIES")!;
+            var trustedPlatformAssemblies
+                = (string)AppContext.GetData(
+                    "TRUSTED_PLATFORM_ASSEMBLIES")!;
 
             return trustedPlatformAssemblies
                 .Split(
@@ -33,7 +34,8 @@ public sealed class WholeSetMemberReorderTests
     [Fact]
     public void Groups_Members_In_Newspaper_Kind_Order()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public void M() { }
@@ -44,8 +46,9 @@ public sealed class WholeSetMemberReorderTests
             }
             """;
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.True(
             Before(
@@ -75,12 +78,13 @@ public sealed class WholeSetMemberReorderTests
     private static string RunSingle(
         string source)
     {
-        var input = new[]
-        {
-            new WholeSetMemberReorder.FileText(
-                "a.cs",
-                source)
-        };
+        var input
+            = new[]
+            {
+                new WholeSetMemberReorder.FileText(
+                    "a.cs",
+                    source)
+            };
 
         return WholeSetMemberReorder.Run(
             input)[0]
@@ -97,10 +101,12 @@ public sealed class WholeSetMemberReorderTests
     [Fact]
     public void Leaves_A_Cross_Referencing_Initializer_Type_Untouched()
     {
-        const string source = """class C { private int _b = _a; private int _a = 1; }""";
+        const string source
+            = """class C { private int _b = _a; private int _a = 1; }""";
 
-        var output = RunSingle(
-            source);
+        var output
+            = RunSingle(
+                source);
 
         Assert.True(
             Before(
@@ -114,7 +120,8 @@ public sealed class WholeSetMemberReorderTests
     {
         // ToString overrides System.Object.ToString — the family root is in
         // metadata, not the set, so the override is pinned to its original slot.
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public void Zed() { }
@@ -127,7 +134,8 @@ public sealed class WholeSetMemberReorderTests
             [
                 "Abc",
                 "ToString",
-                "Zed"],
+                "Zed"
+            ],
             MethodOrder(
                 RunSingle(
                     source)));
@@ -143,15 +151,16 @@ public sealed class WholeSetMemberReorderTests
             .OfType<MethodDeclarationSyntax>()
             .Select(
                 method =>
-                method
-                    .Identifier
-                    .ValueText)
+                    method
+                        .Identifier
+                        .ValueText)
             .ToArray();
 
     [Fact]
     public void Places_Private_Helper_After_Its_Caller()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public void A() { Helper(); }
@@ -164,7 +173,8 @@ public sealed class WholeSetMemberReorderTests
             [
                 "A",
                 "Helper",
-                "B"],
+                "B"
+            ],
             MethodOrder(
                 RunSingle(
                     source)));
@@ -175,9 +185,11 @@ public sealed class WholeSetMemberReorderTests
     {
         // IFoo is declared in one file, its implementer C in another — the whole
         // family is in the set, so C.Bar is owned and joins the newspaper order.
-        const string interfaceFile = "public interface IFoo { void Bar(); }";
+        const string interfaceFile
+            = "public interface IFoo { void Bar(); }";
 
-        const string implementerFile = """
+        const string implementerFile
+            = """
             public class C : IFoo
             {
                 public void Zed() { }
@@ -196,7 +208,8 @@ public sealed class WholeSetMemberReorderTests
         Assert.Equal(
             [
                 "Bar",
-                "Zed"],
+                "Zed"
+            ],
             MethodOrder(
                 rewrittenImplementer));
     }
@@ -205,18 +218,20 @@ public sealed class WholeSetMemberReorderTests
         string first,
         string second)
     {
-        var input = new[]
-        {
-            new WholeSetMemberReorder.FileText(
-                "first.cs",
-                first),
-            new WholeSetMemberReorder.FileText(
-                "second.cs",
-                second),
-        };
+        var input
+            = new[]
+            {
+                new WholeSetMemberReorder.FileText(
+                    "first.cs",
+                    first),
+                new WholeSetMemberReorder.FileText(
+                    "second.cs",
+                    second),
+            };
 
-        IReadOnlyList<WholeSetMemberReorder.FileText> output = WholeSetMemberReorder.Run(
-            input);
+        IReadOnlyList<WholeSetMemberReorder.FileText> output
+            = WholeSetMemberReorder.Run(
+                input);
 
         return (
             output[0]
@@ -228,11 +243,13 @@ public sealed class WholeSetMemberReorderTests
     [Fact]
     public void The_Reordered_Set_Still_Compiles()
     {
-        const string fileA = """
+        const string fileA
+            = """
             public interface IShape { double Area(); }
             """;
 
-        const string fileB = """
+        const string fileB
+            = """
             public class Square : IShape
             {
                 private double _side;
@@ -257,13 +274,14 @@ public sealed class WholeSetMemberReorderTests
     private static void AssertCompiles(
         params string[] sources)
     {
-        var cSharpCompilation = CSharpCompilation.Create(
-            "WholeSetMemberReorderTests",
-            sources
-                .Select(source => CSharpSyntaxTree.ParseText(source)),
-            PlatformReferences,
-            new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary));
+        var cSharpCompilation
+            = CSharpCompilation.Create(
+                "WholeSetMemberReorderTests",
+                sources
+                    .Select(source => CSharpSyntaxTree.ParseText(source)),
+                PlatformReferences,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         var errors
             = cSharpCompilation

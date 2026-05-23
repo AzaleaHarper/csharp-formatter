@@ -57,6 +57,16 @@ internal static class ArgumentListVisitor
                     .Arguments[0]);
         }
 
+        // Inside an interpolation hole that must stay on one line (a hole below C# 11),
+        // the chop_always rule would emit hard line breaks and produce CS8967. Render the
+        // arguments inline — `(a, b)` — so the hole keeps to a single physical line.
+        if (SemanticContext.InFlatInterpolationHole)
+        {
+            return BuildInlineArguments(
+                argumentList
+                    .Arguments);
+        }
+
         return BuildChopped(
             argumentList
                 .Arguments
@@ -66,7 +76,10 @@ internal static class ArgumentListVisitor
             SeparatorComments(
                 argumentList
                     .Arguments),
-            linePrefix);
+            linePrefix,
+            openParenTrailing: CommentVisitor.BuildTrailing(
+                argumentList
+                    .OpenParenToken));
     }
 
     /// <summary>
@@ -87,7 +100,8 @@ internal static class ArgumentListVisitor
                 RenderArgument(
                     argument),
                 new DocText(
-                    ")"),]);
+                    ")"),
+            ]);
 
     private static Doc RenderArgument(
         ArgumentSyntax argument)
@@ -101,18 +115,21 @@ internal static class ArgumentListVisitor
         // An own-line comment above an argument (`// note\n2`) is parked in the
         // argument node's leading trivia — emit it on its own line(s) above the
         // argument so it survives the round-trip.
-        var leadingComment = CommentVisitor.BuildLeading(
-            argument);
+        var leadingComment
+            = CommentVisitor.BuildLeading(
+                argument);
 
-        var expressionDoc = ExpressionVisitor.Build(
-            expression);
+        var expressionDoc
+            = ExpressionVisitor.Build(
+                expression);
 
         if (prefix.Length == 0)
         {
             return new DocConcat(
                 [
                     leadingComment,
-                    expressionDoc]);
+                    expressionDoc
+                ]);
         }
 
         return new DocConcat(
@@ -120,14 +137,20 @@ internal static class ArgumentListVisitor
                 leadingComment,
                 new DocText(
                     prefix),
-                expressionDoc]);
+                expressionDoc
+            ]);
     }
 
     private static string ArgumentPrefix(
         ArgumentSyntax argument)
     {
         // `name: ` for named args, `ref `/`out `/`in `/`scoped ref ` for ref-kinds.
-        // Either, both, or neither may appear.
+        // Either, both, or neither may appear. The C# syntax orders them
+        // `name: out value` — NameColon FIRST, then RefKindKeyword — so the prefix
+        // must concatenate in that order or the output stops parsing.
+        // `.Text` rather than `.ValueText` preserves a leading `@` escape for an
+        // identifier that collides with a C# keyword (e.g. a parameter named
+        // `@implicit`). The ref-kind keyword has no `@` form so either works there.
         var nameColon
             = argument
                 .NameColon is null
@@ -136,7 +159,7 @@ internal static class ArgumentListVisitor
                     .NameColon
                     .Name
                     .Identifier
-                    .ValueText}: ";
+                    .Text}: ";
 
         var refKind
             = argument
@@ -148,21 +171,62 @@ internal static class ArgumentListVisitor
                     .RefKindKeyword
                     .ValueText} ";
 
-        return $"{refKind}{nameColon}";
+        return $"{nameColon}{refKind}";
+    }
+
+    private static DocConcat BuildInlineArguments(
+        SeparatedSyntaxList<ArgumentSyntax> arguments)
+    {
+        var docList
+            = new List<Doc>(
+                arguments.Count * 2 + 1)
+            {
+                new DocText(
+                    "("),
+            };
+
+        for (
+            var index = 0;
+            index < arguments.Count;
+            index++)
+        {
+            if (index > 0)
+            {
+                docList
+                    .Add(
+                        new DocText(
+                            ", "));
+            }
+
+            docList
+                .Add(
+                    RenderArgument(
+                        arguments[index]));
+        }
+
+        docList
+            .Add(
+                new DocText(
+                    ")"));
+
+        return new DocConcat(
+            docList);
     }
 
     /// <summary>
     /// Builds the per-argument trailing comment Docs: a <c>// note</c> stranded
     /// between an argument's <c>,</c> and the next argument is parked on the
-    /// separator comma's trailing trivia. Index <c>i</c> holds the comment that
-    /// follows argument <c>i</c>'s comma; missing/comment-less slots are
+    /// separator comma's trailing trivia. The LAST argument has no following
+    /// separator, so its <c>// note</c> sits on the argument's own trailing
+    /// trivia instead — checked as a fallback. Missing/comment-less slots are
     /// <see cref="DocEmpty"/>.
     /// </summary>
     private static Doc[] SeparatorComments<TNode>(
         SeparatedSyntaxList<TNode> nodes)
         where TNode : SyntaxNode
     {
-        var comments = new Doc[nodes.Count];
+        var comments
+            = new Doc[nodes.Count];
 
         for (
             var index = 0;
@@ -175,7 +239,8 @@ internal static class ArgumentListVisitor
                         nodes
                             .GetSeparator(
                                 index))
-                    : DocEmpty.Instance;
+                    : CommentVisitor.BuildTrailing(
+                        nodes[index]);
         }
 
         return comments;
@@ -199,7 +264,10 @@ internal static class ArgumentListVisitor
             SeparatorComments(
                 argumentList
                     .Arguments),
-            linePrefix: "");
+            linePrefix: "",
+            openParenTrailing: CommentVisitor.BuildTrailing(
+                argumentList
+                    .OpenParenToken));
     }
 
     private static string AttributeArgumentPrefix(
@@ -214,7 +282,7 @@ internal static class ArgumentListVisitor
                 .NameEquals
                 .Name
                 .Identifier
-                .ValueText} = ";
+                .Text} = ";
         }
 
         if (argument
@@ -224,7 +292,7 @@ internal static class ArgumentListVisitor
                 .NameColon
                 .Name
                 .Identifier
-                .ValueText}: ";
+                .Text}: ";
         }
 
         return "";
@@ -233,25 +301,32 @@ internal static class ArgumentListVisitor
     private static DocConcat BuildChopped(
         List<Doc> argumentDocs,
         IReadOnlyList<Doc> separatorComments,
-        string linePrefix)
+        string linePrefix,
+        Doc openParenTrailing)
     {
         // Shape: `(\n    arg1,\n    arg2,\n    argN)` — open paren, then each
         // argument on its own hard line at +1 indent, with `,` after every arg
         // except the last and `)` glued to the last arg's line. Inside a chain
         // segment `linePrefix` carries the chain-dot outdent text so each wrapped
         // argument sits a full +1 indent past the segment's `.Method(`.
-        var docList = new List<Doc>(
-            argumentDocs.Count * 3 + 2)
-        {
-            new DocText(
-                "("),
-            new DocIndent(
-                1,
-                BuildChoppedItems(
-                    argumentDocs,
-                    linePrefix,
-                    separatorComments)),
-        };
+        //
+        // `openParenTrailing` carries any same-line `// note` parked on the
+        // OpenParenToken's trailing trivia: `new T( // label\n    arg)`. Without
+        // emitting it the comment is silently dropped and round-trip fails.
+        var docList
+            = new List<Doc>(
+                argumentDocs.Count * 3 + 2)
+            {
+                new DocText(
+                    "("),
+                openParenTrailing,
+                new DocIndent(
+                    1,
+                    BuildChoppedItems(
+                        argumentDocs,
+                        linePrefix,
+                        separatorComments)),
+            };
 
         return new DocConcat(
             docList);
@@ -262,8 +337,9 @@ internal static class ArgumentListVisitor
         string linePrefix,
         IReadOnlyList<Doc> separatorComments)
     {
-        var docList = new List<Doc>(
-            argumentDocs.Count * 5 + 1);
+        var docList
+            = new List<Doc>(
+                argumentDocs.Count * 5 + 1);
 
         for (
             var index = 0;
@@ -277,26 +353,63 @@ internal static class ArgumentListVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             if (linePrefix.Length > 0)
             {
                 docList
                     .Add(
                         new DocText(
-                        linePrefix));
+                            linePrefix));
+            }
+
+            // Inside a chain segment's argument list (linePrefix set), wrap the argument
+            // so its OWN wrapped continuation lines indent one level past the receiver —
+            // a `holder.Id` arg renders `holder` then `.Id` a further +4 in, not flush
+            // with the receiver. The linePrefix above still positions the receiver's
+            // first line; the indent only affects the argument's continuation lines.
+            docList
+                .Add(
+                    linePrefix.Length > 0
+                        ? new DocIndent(
+                            1,
+                            argumentDocs[index])
+                        : argumentDocs[index]);
+
+            if (isLast)
+            {
+                var lastTrailing
+                    = separatorComments[index];
+
+                // The last argument's own same-line trailing comment is emitted
+                // INSIDE the parens, after the arg, on the same line — and the
+                // closing `)` then drops to the next line because the comment
+                // consumes everything to end-of-line. Without the line break
+                // `arg // note)` would parse with `)` inside the comment.
+                docList
+                    .Add(
+                        lastTrailing);
+
+                if (lastTrailing is not DocEmpty)
+                {
+                    docList
+                        .Add(
+                            new DocLine(
+                                LineMode.Hard));
+                }
+
+                docList
+                    .Add(
+                        new DocText(
+                            ")"));
+
+                continue;
             }
 
             docList
                 .Add(
-                    argumentDocs[index]);
-
-            docList
-                .Add(
                     new DocText(
-                    isLast
-                        ? ")"
-                        : ","));
+                        ","));
 
             // A `// note` stranded after this argument's comma is parked on the
             // separator's trailing trivia — emit it after the `,` on the same line.

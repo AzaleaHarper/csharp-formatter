@@ -10,12 +10,14 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class DelegateVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Delegate_With_Attribute_Renders_Attribute_On_Line_Above()
     {
-        var source = "[Test] public delegate void D();";
+        var source
+            = "[Test] public delegate void D();";
 
         Assert.Equal(
             "[Test]\npublic delegate void D();\n",
@@ -28,12 +30,13 @@ public class DelegateVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Delegate_With_Multiple_Parameters_Chops_Each_To_Own_Line()
     {
-        var source = "public delegate int Comparer<T>(T a, T b);";
+        var source
+            = "public delegate int Comparer<T>(T a, T b);";
 
         Assert.Equal(
             "public delegate int Comparer<T>(\n    T a,\n    T b);\n",
@@ -44,7 +47,8 @@ public class DelegateVisitorTests
     [Fact]
     public void Delegate_With_No_Parameters_Renders_Inline()
     {
-        var source = "public delegate void Action();";
+        var source
+            = "public delegate void Action();";
 
         Assert.Equal(
             "public delegate void Action();\n",
@@ -56,7 +60,8 @@ public class DelegateVisitorTests
     public void Delegate_With_Single_Parameter_Chops()
     {
         // Spec § 4.3: chop_always — even one parameter wraps to its own line.
-        var source = "public delegate void Action(int x);";
+        var source
+            = "public delegate void Action(int x);";
 
         Assert.Equal(
             "public delegate void Action(\n    int x);\n",
@@ -67,7 +72,8 @@ public class DelegateVisitorTests
     [Fact]
     public void Generic_Delegate_With_Constraint_Renders_Constraint_Indented()
     {
-        var source = "public delegate T Identity<T>(T x) where T : class;";
+        var source
+            = "public delegate T Identity<T>(T x) where T : class;";
 
         Assert.Equal(
             "public delegate T Identity<T>(\n    T x)\n    where T : class;\n",

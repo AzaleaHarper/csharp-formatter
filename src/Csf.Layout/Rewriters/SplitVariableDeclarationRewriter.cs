@@ -56,7 +56,7 @@ public sealed class SplitVariableDeclarationRewriter
         => declaration
             .WithVariables(
                 SyntaxFactory.SingletonSeparatedList(
-                variable));
+                    variable));
 
     private static IEnumerable<MemberDeclarationSyntax> SplitMember(
         MemberDeclarationSyntax member)
@@ -73,7 +73,8 @@ public sealed class SplitVariableDeclarationRewriter
                     .Variables
                     .Select(variable => (MemberDeclarationSyntax)eventField.WithDeclaration(SingleVariable(eventField.Declaration, variable))),
             _ => [
-                member],
+                member
+            ],
         };
 
     private static SyntaxList<MemberDeclarationSyntax> SplitMembers(
@@ -86,16 +87,17 @@ public sealed class SplitVariableDeclarationRewriter
             return members;
         }
 
-        var result = new List<MemberDeclarationSyntax>(
-            members
-                .Count);
+        var result
+            = new List<MemberDeclarationSyntax>(
+                members
+                    .Count);
 
         foreach (MemberDeclarationSyntax member in members)
         {
             result
                 .AddRange(
                     SplitMember(
-                    member));
+                        member));
         }
 
         return SyntaxFactory.List(
@@ -109,7 +111,8 @@ public sealed class SplitVariableDeclarationRewriter
             || !IsMultiVariable(local.Declaration))
         {
             return [
-                statement];
+                statement
+            ];
         }
 
         return local
@@ -128,16 +131,17 @@ public sealed class SplitVariableDeclarationRewriter
             return statements;
         }
 
-        var result = new List<StatementSyntax>(
-            statements
-                .Count);
+        var result
+            = new List<StatementSyntax>(
+                statements
+                    .Count);
 
         foreach (StatementSyntax statement in statements)
         {
             result
                 .AddRange(
                     SplitStatement(
-                    statement));
+                        statement));
         }
 
         return SyntaxFactory.List(
@@ -147,84 +151,90 @@ public sealed class SplitVariableDeclarationRewriter
     public override SyntaxNode? VisitBlock(
         BlockSyntax node)
     {
-        node = (BlockSyntax)base
-            .VisitBlock(
-                node)!;
+        node
+            = (BlockSyntax)base
+                .VisitBlock(
+                    node)!;
 
         return node
             .WithStatements(
                 SplitStatements(
-                node
-                    .Statements));
+                    node
+                        .Statements));
     }
 
     public override SyntaxNode? VisitClassDeclaration(
         ClassDeclarationSyntax node)
     {
-        node = (ClassDeclarationSyntax)base
-            .VisitClassDeclaration(
-                node)!;
+        node
+            = (ClassDeclarationSyntax)base
+                .VisitClassDeclaration(
+                    node)!;
 
         return node
             .WithMembers(
                 SplitMembers(
-                node
-                    .Members));
+                    node
+                        .Members));
     }
 
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
     {
-        node = (InterfaceDeclarationSyntax)base
-            .VisitInterfaceDeclaration(
-                node)!;
+        node
+            = (InterfaceDeclarationSyntax)base
+                .VisitInterfaceDeclaration(
+                    node)!;
 
         return node
             .WithMembers(
                 SplitMembers(
-                node
-                    .Members));
+                    node
+                        .Members));
     }
 
     public override SyntaxNode? VisitRecordDeclaration(
         RecordDeclarationSyntax node)
     {
-        node = (RecordDeclarationSyntax)base
-            .VisitRecordDeclaration(
-                node)!;
+        node
+            = (RecordDeclarationSyntax)base
+                .VisitRecordDeclaration(
+                    node)!;
 
         return node
             .WithMembers(
                 SplitMembers(
-                node
-                    .Members));
+                    node
+                        .Members));
     }
 
     public override SyntaxNode? VisitStructDeclaration(
         StructDeclarationSyntax node)
     {
-        node = (StructDeclarationSyntax)base
-            .VisitStructDeclaration(
-                node)!;
+        node
+            = (StructDeclarationSyntax)base
+                .VisitStructDeclaration(
+                    node)!;
 
         return node
             .WithMembers(
                 SplitMembers(
-                node
-                    .Members));
+                    node
+                        .Members));
     }
 
     public override SyntaxNode? VisitSwitchSection(
         SwitchSectionSyntax node)
     {
-        node = (SwitchSectionSyntax)base
-            .VisitSwitchSection(
-                node)!;
+        node
+            = (SwitchSectionSyntax)base
+                .VisitSwitchSection(
+                    node)!;
 
         return node
             .WithStatements(
                 SplitStatements(
-                node
-                    .Statements));
+                    node
+                        .Statements));
     }
 }

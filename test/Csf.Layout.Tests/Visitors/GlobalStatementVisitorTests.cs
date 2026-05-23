@@ -22,7 +22,7 @@ public sealed class GlobalStatementVisitorTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    "Run();"));
+                        "Run();"));
 
         Assert.Equal(
             "Run();\n",
@@ -32,7 +32,8 @@ public sealed class GlobalStatementVisitorTests
     [Fact]
     public void Formats_Top_Level_Statements_Followed_By_A_Type()
     {
-        const string source = """
+        const string source
+            = """
             var greeter = new Greeter();
             greeter.Greet();
 
@@ -46,10 +47,10 @@ public sealed class GlobalStatementVisitorTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
-            "var greeter = new Greeter();",
+            "var greeter\n    = new Greeter();",
             formatted);
 
         Assert.Contains(
@@ -63,7 +64,8 @@ public sealed class GlobalStatementVisitorTests
         // Regression: a GlobalStatementSyntax and its inner StatementSyntax share the
         // same first token, so emitting CommentVisitor.BuildLeading for both walked the
         // leading trivia twice and duplicated the comment line.
-        const string source = """
+        const string source
+            = """
             // greet the world
             Run();
             """;
@@ -72,9 +74,10 @@ public sealed class GlobalStatementVisitorTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
-        var commentCount = formatted.Split("// greet the world").Length - 1;
+        var commentCount
+            = formatted.Split("// greet the world").Length - 1;
 
         Assert.Equal(
             1,
@@ -84,7 +87,8 @@ public sealed class GlobalStatementVisitorTests
     [Fact]
     public void Renders_Top_Level_Statements_At_Column_Zero()
     {
-        const string source = """
+        const string source
+            = """
             int total = 0;
             total++;
             """;
@@ -93,12 +97,12 @@ public sealed class GlobalStatementVisitorTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
-        // Plan 4 Task 24h: a single-line declaration (`= 0` does not wrap) earns no
-        // trailing blank — only a multi-line declaration does.
+        // The declaration's `=` breaks, making it multi-line — which earns a trailing
+        // blank line before the next statement.
         Assert.Equal(
-            "int total = 0;\ntotal++;\n",
+            "int total\n    = 0;\n\ntotal++;\n",
             formatted);
     }
 }

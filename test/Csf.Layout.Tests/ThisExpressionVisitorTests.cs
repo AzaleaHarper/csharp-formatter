@@ -11,19 +11,21 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class ThisExpressionVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void This_Renders_As_Keyword()
     {
-        var thisExpressionSyntax = (ThisExpressionSyntax)SyntaxFactory.ParseExpression(
-            """this""");
+        var thisExpressionSyntax
+            = (ThisExpressionSyntax)SyntaxFactory.ParseExpression(
+                """this""");
 
         Assert.Equal(
             "this",
             _renderer
                 .Render(
                     ThisExpressionVisitor.Build(
-                    thisExpressionSyntax)));
+                        thisExpressionSyntax)));
     }
 }

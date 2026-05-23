@@ -43,12 +43,13 @@ internal static class ArrayCreationVisitor
         // `new <ArrayType>` — the rank specifiers / element type render inline;
         // the optional `{ … }` initializer delegates so its brace block aligns
         // with the statement.
-        var headerText = $"new {explicitCreation
-            .Type
-            .WithoutTrivia()
-            .NormalizeWhitespace()
-            .ToFullString()
-            .Trim()}";
+        var headerText
+            = $"new {explicitCreation
+                .Type
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim()}";
 
         return BuildWithHeader(
             headerText,
@@ -71,7 +72,8 @@ internal static class ArrayCreationVisitor
                 new DocText(
                     headerText),
                 InitializerVisitor.Build(
-                    initializer),]);
+                    initializer),
+            ]);
     }
 
     private static Doc BuildImplicit(
@@ -79,11 +81,12 @@ internal static class ArrayCreationVisitor
     {
         // `new[]` — or `new[,]` for a multi-rank implicit array, where each comma
         // adds a rank. The implicit creation always carries an initializer.
-        var headerText = $"new[{new string(
-            ',',
-            implicitCreation
-                .Commas
-                .Count)}]";
+        var headerText
+            = $"new[{new string(
+                ',',
+                implicitCreation
+                    .Commas
+                    .Count)}]";
 
         return BuildWithHeader(
             headerText,

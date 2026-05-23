@@ -50,7 +50,8 @@ internal static class AnonymousObjectVisitor
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
-                    "}"),]);
+                    "}"),
+            ]);
     }
 
     private static DocConcat BuildMemberList(
@@ -64,8 +65,9 @@ internal static class AnonymousObjectVisitor
             = members
                 .HasTrailingComma();
 
-        var docList = new List<Doc>(
-            members.Count * 3);
+        var docList
+            = new List<Doc>(
+                members.Count * 3);
 
         for (
             var index = 0;
@@ -79,12 +81,12 @@ internal static class AnonymousObjectVisitor
             docList
                 .Add(
                     new DocLine(
-                    LineMode.Hard));
+                        LineMode.Hard));
 
             docList
                 .Add(
                     BuildMember(
-                    members[index]));
+                        members[index]));
 
             if (!isLast
                 || hasTrailingComma)
@@ -92,7 +94,7 @@ internal static class AnonymousObjectVisitor
                 docList
                     .Add(
                         new DocText(
-                        ","));
+                            ","));
             }
         }
 
@@ -103,9 +105,10 @@ internal static class AnonymousObjectVisitor
     private static Doc BuildMember(
         AnonymousObjectMemberDeclaratorSyntax member)
     {
-        var doc = ExpressionVisitor.Build(
-            member
-                .Expression);
+        var doc
+            = ExpressionVisitor.Build(
+                member
+                    .Expression);
 
         if (member
                 .NameEquals is null)
@@ -121,6 +124,7 @@ internal static class AnonymousObjectVisitor
                         .Name
                         .Identifier
                         .Text} = "),
-                doc,]);
+                doc,
+            ]);
     }
 }

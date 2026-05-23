@@ -20,9 +20,10 @@ public class GoldenTestRunner
 {
     public static IEnumerable<object[]> EnumerateCases()
     {
-        var casesDir = Path.Combine(
-            AppContext.BaseDirectory,
-            "Cases");
+        var casesDir
+            = Path.Combine(
+                AppContext.BaseDirectory,
+                "Cases");
 
         if (!Directory.Exists(
             casesDir))
@@ -32,13 +33,15 @@ public class GoldenTestRunner
 
         foreach (var dir in Directory.EnumerateDirectories(casesDir))
         {
-            var input = Path.Combine(
-                dir,
-                "input.cs");
+            var input
+                = Path.Combine(
+                    dir,
+                    "input.cs");
 
-            var expected = Path.Combine(
-                dir,
-                "expected.cs");
+            var expected
+                = Path.Combine(
+                    dir,
+                    "expected.cs");
 
             if (File.Exists(input)
                 && File.Exists(expected))
@@ -55,23 +58,27 @@ public class GoldenTestRunner
     public async Task FormatsToExpected(
         string caseName)
     {
-        var caseDir = Path.Combine(
-            AppContext.BaseDirectory,
-            "Cases",
-            caseName);
+        var caseDir
+            = Path.Combine(
+                AppContext.BaseDirectory,
+                "Cases",
+                caseName);
 
-        var inputPath = Path.Combine(
-            caseDir,
-            "input.cs");
+        var inputPath
+            = Path.Combine(
+                caseDir,
+                "input.cs");
 
-        var expectedPath = Path.Combine(
-            caseDir,
-            "expected.cs");
+        var expectedPath
+            = Path.Combine(
+                caseDir,
+                "expected.cs");
 
         // Copy input to a temp file so we don't mutate the test fixture.
-        var tempPath = Path.Combine(
-            Path.GetTempPath(),
-            $"csf-golden-{Guid.NewGuid():N}.cs");
+        var tempPath
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-golden-{Guid.NewGuid():N}.cs");
 
         File.Copy(
             inputPath,
@@ -80,17 +87,20 @@ public class GoldenTestRunner
 
         try
         {
-            var formatRunner = new FormatRunner();
+            var formatRunner
+                = new FormatRunner();
 
-            var reorderedSource = RunReorderPrePass(
-                tempPath);
+            var reorderedSource
+                = RunReorderPrePass(
+                    tempPath);
 
-            var result = await formatRunner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: tempPath,
-                    presuppliedSource: reorderedSource,
-                    useWorkspace: true);
+            var result
+                = await formatRunner
+                    .FormatAsync(
+                        checkOnly: false,
+                        path: tempPath,
+                        presuppliedSource: reorderedSource,
+                        useWorkspace: true);
 
             Assert.True(
                 result.Status != FormatStatus.Errored,
@@ -98,13 +108,15 @@ public class GoldenTestRunner
                     .ErrorMessage}");
 
             // Read both with encoding awareness so the BOM doesn't cause spurious diffs.
-            var actual = StripBom(
-                await File.ReadAllTextAsync(
-                    tempPath));
+            var actual
+                = StripBom(
+                    await File.ReadAllTextAsync(
+                        tempPath));
 
-            var expected = StripBom(
-                await File.ReadAllTextAsync(
-                    expectedPath));
+            var expected
+                = StripBom(
+                    await File.ReadAllTextAsync(
+                        expectedPath));
 
             Assert.Equal(
                 expected,
@@ -125,29 +137,34 @@ public class GoldenTestRunner
     private static string? RunReorderPrePass(
         string path)
     {
-        string source = File.ReadAllText(
-            path);
+        string source
+            = File.ReadAllText(
+                path);
 
-        var paramInput = new[]
-        {
-            new WholeSetParameterReorder.FileText(
-                path,
-                source)
-        };
+        var paramInput
+            = new[]
+            {
+                new WholeSetParameterReorder.FileText(
+                    path,
+                    source)
+            };
 
-        var afterParams = WholeSetParameterReorder.Run(
-            paramInput)[0];
+        var afterParams
+            = WholeSetParameterReorder.Run(
+                paramInput)[0];
 
-        var memberInput = new[]
-        {
-            new WholeSetMemberReorder.FileText(
-                path,
-                afterParams
-                    .Source),
-        };
+        var memberInput
+            = new[]
+            {
+                new WholeSetMemberReorder.FileText(
+                    path,
+                    afterParams
+                        .Source),
+            };
 
-        var afterMembers = WholeSetMemberReorder.Run(
-            memberInput)[0];
+        var afterMembers
+            = WholeSetMemberReorder.Run(
+                memberInput)[0];
 
         return afterMembers.Source != source
             ? afterMembers

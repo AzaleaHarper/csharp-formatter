@@ -12,20 +12,22 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class CommentVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Block_Comment_Preserved()
     {
-        var classDeclarationSyntax = ParseClass(
-            "/* hello */\nclass C { }");
+        var classDeclarationSyntax
+            = ParseClass(
+                "/* hello */\nclass C { }");
 
         Assert.Equal(
             "/* hello */\n",
             _renderer
                 .Render(
                     CommentVisitor.BuildLeading(
-                    classDeclarationSyntax)));
+                        classDeclarationSyntax)));
     }
 
     private static ClassDeclarationSyntax ParseClass(
@@ -35,72 +37,78 @@ public class CommentVisitorTests
     [Fact]
     public void Multiple_Single_Line_Comments_Stack()
     {
-        var classDeclarationSyntax = ParseClass(
-            "// first\n// second\nclass C { }");
+        var classDeclarationSyntax
+            = ParseClass(
+                "// first\n// second\nclass C { }");
 
         Assert.Equal(
             "// first\n// second\n",
             _renderer
                 .Render(
                     CommentVisitor.BuildLeading(
-                    classDeclarationSyntax)));
+                        classDeclarationSyntax)));
     }
 
     [Fact]
     public void Node_With_No_Leading_Trivia_Renders_Empty()
     {
-        var classDeclarationSyntax = ParseClass(
-            "class C { }");
+        var classDeclarationSyntax
+            = ParseClass(
+                "class C { }");
 
         Assert.Equal(
             "",
             _renderer
                 .Render(
                     CommentVisitor.BuildLeading(
-                    classDeclarationSyntax)));
+                        classDeclarationSyntax)));
     }
 
     [Fact]
     public void Single_Line_Comment_Emitted_On_Own_Line()
     {
-        var classDeclarationSyntax = ParseClass(
-            "// hello\nclass C { }");
+        var classDeclarationSyntax
+            = ParseClass(
+                "// hello\nclass C { }");
 
         Assert.Equal(
             "// hello\n",
             _renderer
                 .Render(
                     CommentVisitor.BuildLeading(
-                    classDeclarationSyntax)));
+                        classDeclarationSyntax)));
     }
 
     [Fact]
     public void Xml_Doc_Multi_Line_Preserves_All_Slashes()
     {
-        var source = "/// <summary>\n/// Does the thing.\n/// </summary>\nclass C { }";
+        var source
+            = "/// <summary>\n/// Does the thing.\n/// </summary>\nclass C { }";
 
-        var classDeclarationSyntax = ParseClass(
-            source);
+        var classDeclarationSyntax
+            = ParseClass(
+                source);
 
         Assert.Equal(
             "/// <summary>\n/// Does the thing.\n/// </summary>\n",
             _renderer
                 .Render(
                     CommentVisitor.BuildLeading(
-                    classDeclarationSyntax)));
+                        classDeclarationSyntax)));
     }
 
     [Fact]
     public void Xml_Doc_Single_Line_Preserved()
     {
-        var classDeclarationSyntax = ParseClass(
-            "/// <summary>Hi.</summary>\nclass C { }");
+        var classDeclarationSyntax
+            = ParseClass(
+                "/// <summary>Hi.</summary>\nclass C { }");
 
         Assert.Equal(
             "/// <summary>Hi.</summary>\n",
             _renderer
                 .Render(
                     CommentVisitor.BuildLeading(
-                    classDeclarationSyntax)));
+                        classDeclarationSyntax)));
     }
 }

@@ -12,49 +12,53 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class CastVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Cast_Of_Member_Access_Recurses_Through_Dispatcher()
     {
         // `X` is an upper-case identifier — treated as a type by the casing heuristic,
         // so `X.Value` stays inline and the test isolates the cast dispatcher wiring.
-        var castExpressionSyntax = (CastExpressionSyntax)SyntaxFactory.ParseExpression(
-            """(string)X.Value""");
+        var castExpressionSyntax
+            = (CastExpressionSyntax)SyntaxFactory.ParseExpression(
+                """(string)X.Value""");
 
         Assert.Equal(
             "(string)X.Value",
             _renderer
                 .Render(
                     CastVisitor.Build(
-                    castExpressionSyntax)));
+                        castExpressionSyntax)));
     }
 
     [Fact]
     public void Cast_To_Qualified_Type_Renders_Type_Verbatim()
     {
-        var castExpressionSyntax = (CastExpressionSyntax)SyntaxFactory.ParseExpression(
-            """(System.Int32)o""");
+        var castExpressionSyntax
+            = (CastExpressionSyntax)SyntaxFactory.ParseExpression(
+                """(System.Int32)o""");
 
         Assert.Equal(
             "(System.Int32)o",
             _renderer
                 .Render(
                     CastVisitor.Build(
-                    castExpressionSyntax)));
+                        castExpressionSyntax)));
     }
 
     [Fact]
     public void Simple_Cast_Has_No_Space_After_Closing_Paren()
     {
-        var castExpressionSyntax = (CastExpressionSyntax)SyntaxFactory.ParseExpression(
-            """(int)o""");
+        var castExpressionSyntax
+            = (CastExpressionSyntax)SyntaxFactory.ParseExpression(
+                """(int)o""");
 
         Assert.Equal(
             "(int)o",
             _renderer
                 .Render(
                     CastVisitor.Build(
-                    castExpressionSyntax)));
+                        castExpressionSyntax)));
     }
 }

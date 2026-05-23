@@ -79,9 +79,11 @@ public readonly struct PointStruct
         int x,
         int y)
     {
-        X = x;
+        X
+            = x;
 
-        Y = y;
+        Y
+            = y;
     }
 
     public int Sum()
@@ -121,13 +123,16 @@ public sealed class FullSample
     IDisposable
 {
     // a deliberately long string constant (over 80 columns)
-    public const string Banner = """this is a deliberately long banner string literal that comfortably exceeds the eighty column budget""";
+    public const string Banner
+        = """this is a deliberately long banner string literal that comfortably exceeds the eighty column budget""";
 
     // === TYPE MEMBERS (all kinds — exercises member ordering) ===
     // const, static field, instance field, multi-variable field
-    private const int Pi = 3;
+    private const int Pi
+        = 3;
 
-    private static readonly int Tau = 6;
+    private static readonly int Tau
+        = 6;
 
     private bool IsReady;
 
@@ -142,14 +147,16 @@ public sealed class FullSample
     // constructors with 0 / 1 / 2+ parameters
     public FullSample()
     {
-        _count = 0;
+        _count
+            = 0;
     }
 
     public FullSample(
         int count)
         : this()
     {
-        _count = count;
+        _count
+            = count;
     }
 
     public FullSample(
@@ -158,7 +165,8 @@ public sealed class FullSample
         : this(
             count)
     {
-        _count = count + seed;
+        _count
+            = count + seed;
     }
 
     // indexer with 1 and 2+ parameters
@@ -190,7 +198,8 @@ public sealed class FullSample
         }
         private set
         {
-            _count = value;
+            _count
+                = value;
         }
     }
 
@@ -206,7 +215,8 @@ public sealed class FullSample
     // finalizer
     ~FullSample()
     {
-        _count = 0;
+        _count
+            = 0;
     }
 
     // operators
@@ -223,10 +233,12 @@ public sealed class FullSample
         int n)
     {
         // 0 operators (single operand)
-        var zero = n;
+        var zero
+            = n;
 
         // 1 operator
-        var one = n + 1;
+        var one
+            = n + 1;
 
         // 2+ operators (wraps at 80 columns)
         var many
@@ -407,9 +419,11 @@ public sealed class FullSample
 
     public void Dispose()
     {
-        Changed = null;
+        Changed
+            = null;
 
-        _internal = null;
+        _internal
+            = null;
     }
 
     // =====================================================================
@@ -482,24 +496,27 @@ public sealed class FullSample
     public void Initializers()
     {
         // empty object initializer
-        var emptyInit = new Coordinate(
-            1,
-            2,
-            3);
+        var emptyInit
+            = new Coordinate(
+                1,
+                2,
+                3);
 
         // collection with 1 element
-        var oneItem = new List<int>
-        {
-            9
-        };
+        var oneItem
+            = new List<int>
+            {
+                9
+            };
 
         // collection with 2+ elements
-        var manyItems = new List<int>
-        {
-            1,
-            2,
-            3,
-        };
+        var manyItems
+            = new List<int>
+            {
+                1,
+                2,
+                3,
+            };
 
         // collection expression with 1 element
         int[] exprOne =
@@ -516,42 +533,48 @@ public sealed class FullSample
         ];
 
         // array with 1 element
-        var arrayOne = new[]
-        {
-            7
-        };
+        var arrayOne
+            = new[]
+            {
+                7
+            };
 
         // array with 2+ elements
-        var arrayMany = new[]
-        {
-            1,
-            2,
-            3,
-        };
+        var arrayMany
+            = new[]
+            {
+                1,
+                2,
+                3,
+            };
 
         // with-expression with 1 and 2+ assignments
-        var origin = new Coordinate(
-            0,
-            0,
-            0);
+        var origin
+            = new Coordinate(
+                0,
+                0,
+                0);
 
-        var withOne = origin with
-        {
-            X = 5
-        };
+        var withOne
+            = origin with
+            {
+                X = 5
+            };
 
-        var withTwo = origin with
-        {
-            X = 5,
-            Y = 6,
-        };
+        var withTwo
+            = origin with
+            {
+                X = 5,
+                Y = 6,
+            };
 
         // anonymous object
-        var anon = new
-        {
-            Name = "x",
-            Count = 2,
-        };
+        var anon
+            = new
+            {
+                Name = "x",
+                Count = 2,
+            };
     }
 
     public bool IsBlank(
@@ -573,22 +596,27 @@ public sealed class FullSample
     public void Lambdas()
     {
         // 0 parameters
-        NoParamDelegate noParamDelegate = () => OneParam(0);
+        NoParamDelegate noParamDelegate
+            = () => OneParam(0);
 
         // 1 parameter, no parens, expression body
-        Func<int, int> one = x => x + 1;
+        Func<int, int> one
+            = x => x + 1;
 
         // 2+ parameters, expression body
-        Func<int, int, int> two = (x, y) => x + y;
+        Func<int, int, int> two
+            = (x, y) => x + y;
 
         // explicit parameter types
-        Func<int, int> typed = (int x) => x * 2;
+        Func<int, int> typed
+            = (int x) => x * 2;
 
         // block-bodied lambda
         Func<int, int> block
             = x =>
                 {
-                    var doubled = x * 2;
+                    var doubled
+                        = x * 2;
 
                     return doubled;
                 };
@@ -608,15 +636,20 @@ public sealed class FullSample
     // multi-variable local declaration; var vs explicit
     public void Locals()
     {
-        var a = 1;
+        var a
+            = 1;
 
-        var b = 2;
+        var b
+            = 2;
 
-        var c = 3;
+        var c
+            = 3;
 
-        var inferred = 9;
+        var inferred
+            = 9;
 
-        var explicitType = "x";
+        var explicitType
+            = "x";
     }
 
     // for / foreach / while / do
@@ -631,11 +664,12 @@ public sealed class FullSample
                 i);
         }
 
-        var sequence = new[]
-        {
-            1,
-            2,
-        };
+        var sequence
+            = new[]
+            {
+                1,
+                2,
+            };
 
         foreach (var item in sequence)
         {
@@ -643,7 +677,8 @@ public sealed class FullSample
                 item);
         }
 
-        var w = 0;
+        var w
+            = 0;
 
         while (w < 3)
         {
@@ -685,16 +720,19 @@ public sealed class FullSample
 
     public int Misc()
     {
-        var total = 0;
+        var total
+            = 0;
 
         checked
         {
-            total = total + 1;
+            total
+                = total + 1;
         }
 
         unchecked
         {
-            total = total + 1;
+            total
+                = total + 1;
         }
 
         ;
@@ -796,7 +834,8 @@ public sealed class FullSample
     // explicit-interface implementation
     void IResettable.Reset()
     {
-        _count = 0;
+        _count
+            = 0;
     }
 
     // using / try-catch-finally / lock
@@ -816,7 +855,8 @@ public sealed class FullSample
         }
         finally
         {
-            _count = 0;
+            _count
+                = 0;
         }
 
         // try / 1 catch
@@ -827,7 +867,8 @@ public sealed class FullSample
         }
         catch (InvalidOperationException)
         {
-            _count = 1;
+            _count
+                = 1;
         }
 
         // try / 2+ catch / catch-when filter
@@ -839,11 +880,13 @@ public sealed class FullSample
         catch (InvalidOperationException ex)
         when (ex.Message.Length > 0)
         {
-            _count = 2;
+            _count
+                = 2;
         }
         catch (Exception)
         {
-            _count = 3;
+            _count
+                = 3;
         }
 
         lock (this)
@@ -859,13 +902,16 @@ public sealed class FullSample
         int n)
     {
         // interpolated string
-        var interpolated = $"count is {n} and doubled {n * 2}";
+        var interpolated
+            = $"count is {n} and doubled {n * 2}";
 
         // raw string literal
-        var raw = """a raw string""";
+        var raw
+            = """a raw string""";
 
         // raw interpolated string with $$ delimiter
-        var rawInterp = $$"""value is {{n}} wrapped in {braces}""";
+        var rawInterp
+            = $$"""value is {{n}} wrapped in {braces}""";
 
         return $"{interpolated}{raw}{rawInterp}";
     }
@@ -882,14 +928,16 @@ public sealed class FullSample
     // =====================================================================
     public void Tuples()
     {
-        var pair = (
-            1,
-            2);
+        var pair
+            = (
+                1,
+                2);
 
-        var triple = (
-            1,
-            2,
-            3);
+        var triple
+            = (
+                1,
+                2,
+                3);
 
         var (
             left,
@@ -909,10 +957,12 @@ public sealed class FullSample
     public void TypeArguments()
     {
         // 1 type argument
-        var listOfOne = new List<int>();
+        var listOfOne
+            = new List<int>();
 
         // 2+ type arguments
-        var dictOfTwo = new Dictionary<int, string>();
+        var dictOfTwo
+            = new Dictionary<int, string>();
     }
 
     // optional parameter (must be last)
@@ -967,7 +1017,8 @@ public class Commented
         int x)
     {
         // own-line comment above a statement
-        var local = x; // trailing comment on a statement
+        var local
+            = x; // trailing comment on a statement
 
         return local switch
         {

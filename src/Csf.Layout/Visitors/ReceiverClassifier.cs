@@ -59,7 +59,8 @@ internal static class ReceiverClassifier
     private static bool? TrySemanticClassification(
         ExpressionSyntax receiver)
     {
-        var semanticModel = SemanticContext.Current;
+        var semanticModel
+            = SemanticContext.Current;
 
         if (semanticModel is null)
         {

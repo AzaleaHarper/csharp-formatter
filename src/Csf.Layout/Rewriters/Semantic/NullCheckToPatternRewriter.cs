@@ -30,15 +30,22 @@ namespace Csf.Layout.Rewriters.Semantic;
 public sealed class NullCheckToPatternRewriter
     : CSharpSyntaxRewriter
 {
+    private readonly bool _isNotPatternAllowed;
+
     private readonly SemanticModel _model;
 
     public NullCheckToPatternRewriter(
-        SemanticModel model)
+        SemanticModel model,
+        bool notPatternAllowed = true)
     {
         ArgumentNullException.ThrowIfNull(
             model);
 
-        _model = model;
+        _model
+            = model;
+
+        _isNotPatternAllowed
+            = notPatternAllowed;
     }
 
     private static IsPatternExpressionSyntax BuildNullPattern(
@@ -53,10 +60,11 @@ public sealed class NullCheckToPatternRewriter
                 : binaryExpression
                     .Left;
 
-        var patternSyntax = BuildPattern(
-            negated: binaryExpression
-                .IsKind(
-                    SyntaxKind.NotEqualsExpression));
+        var patternSyntax
+            = BuildPattern(
+                negated: binaryExpression
+                    .IsKind(
+                        SyntaxKind.NotEqualsExpression));
 
         var syntaxToken
             = Token(
@@ -73,10 +81,10 @@ public sealed class NullCheckToPatternRewriter
             patternSyntax)
             .WithLeadingTrivia(
                 binaryExpression
-                .GetLeadingTrivia())
+                    .GetLeadingTrivia())
             .WithTrailingTrivia(
                 binaryExpression
-                .GetTrailingTrivia());
+                    .GetTrailingTrivia());
     }
 
     private static bool IsNullLiteral(
@@ -88,9 +96,10 @@ public sealed class NullCheckToPatternRewriter
     private static PatternSyntax BuildPattern(
         bool negated)
     {
-        var constantPatternSyntax = ConstantPattern(
-            LiteralExpression(
-                SyntaxKind.NullLiteralExpression));
+        var constantPatternSyntax
+            = ConstantPattern(
+                LiteralExpression(
+                    SyntaxKind.NullLiteralExpression));
 
         if (!negated)
         {
@@ -109,9 +118,116 @@ public sealed class NullCheckToPatternRewriter
         BinaryExpressionSyntax binaryExpression)
         => IsNullLiteral(binaryExpression.Left) || IsNullLiteral(binaryExpression.Right);
 
+    private bool IsConvertedToExpressionTree(
+        LambdaExpressionSyntax lambda)
+    {
+        var iTypeSymbol
+            = _model
+                .GetTypeInfo(
+                    lambda)
+                .ConvertedType;
+
+        // The `is` pattern is legal only when the lambda becomes a REGULAR
+        // delegate (TypeKind.Delegate). An expression-tree target
+        // (Expression<TDelegate>) is a CLASS; an unresolved target is null /
+        // TypeKind.Error. Only allow the rewrite when the resolved target is
+        // PROVEN to be a delegate.
+        if (iTypeSymbol is null
+            || iTypeSymbol.TypeKind != TypeKind.Delegate)
+        {
+            return true;
+        }
+
+        // Even when csf RESOLVED the lambda to a delegate, the real compiler may
+        // pick a different overload: a method group with both `Foo(Predicate<T>)`
+        // and `Foo(Expression<Predicate<T>>)` (NSubstitute's `Arg.Is`, Moq's
+        // `It.Is`, …) can bind to either, and csf's per-project compilation has
+        // resolved it differently from the full build before. Treat the lambda
+        // as a possible expression tree whenever ANY overload of the invoked
+        // method accepts an Expression at the lambda's argument position.
+        return LambdaArgumentHasExpressionOverload(
+            lambda);
+    }
+
+    // True when `lambda` is an argument to an invocation that has at least one
+    // overload taking a System.Linq.Expressions.Expression-derived parameter at
+    // the lambda's position.
+    private bool LambdaArgumentHasExpressionOverload(
+        LambdaExpressionSyntax lambda)
+    {
+        if (lambda.Parent is not ArgumentSyntax argument
+            || argument.Parent is not ArgumentListSyntax argumentList
+            || argumentList.Parent is not InvocationExpressionSyntax invocation)
+        {
+            return false;
+        }
+
+        var argumentIndex
+            = argumentList
+                .Arguments
+                .IndexOf(
+                    argument);
+
+        return _model
+            .GetMemberGroup(
+                invocation
+                    .Expression)
+            .OfType<IMethodSymbol>()
+            .Any(overload => ParameterTypeAt(overload, argumentIndex)is { } parameterType && IsExpressionType(parameterType));
+    }
+
+    // System.Linq.Expressions.Expression or any generic instantiation /
+    // subclass of it (Expression<TDelegate>, LambdaExpression, …).
+    private static bool IsExpressionType(
+        ITypeSymbol type)
+    {
+        for (
+            ITypeSymbol? current = type;
+            current is not null;
+            current = current.BaseType)
+        {
+            if (current is INamedTypeSymbol
+                {
+                    Name: "Expression",
+                    ContainingNamespace:
+                    {
+                        Name: "Expressions",
+                        ContainingNamespace.Name: "Linq"
+                    }
+                })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool IsEqualityComparison(
         BinaryExpressionSyntax binaryExpression)
         => binaryExpression.IsKind(SyntaxKind.EqualsExpression) || binaryExpression.IsKind(SyntaxKind.NotEqualsExpression);
+
+    // An expression inside a lambda converted to Expression&lt;TDelegate&gt; cannot
+    // contain `is` pattern-matching (CS8122). Rewriting `x != null` to
+    // `x is not null` would compile in a regular delegate but break inside an
+    // Expression tree — so the rewriter must skip such positions.
+    private bool IsInsideExpressionTree(
+        SyntaxNode node)
+    {
+        for (
+            SyntaxNode? syntaxNode = node;
+            syntaxNode is not null;
+            syntaxNode = syntaxNode.Parent)
+        {
+            if (syntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax
+                && IsConvertedToExpressionTree(lambdaExpressionSyntax))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private bool IsRewritableNullComparison(
         BinaryExpressionSyntax binaryExpression)
@@ -124,6 +240,11 @@ public sealed class NullCheckToPatternRewriter
 
         if (!HasNullOperand(
             binaryExpression))
+        {
+            return false;
+        }
+
+        if (IsInsideExpressionTree(binaryExpression))
         {
             return false;
         }
@@ -154,15 +275,34 @@ public sealed class NullCheckToPatternRewriter
         };
     }
 
+    private static ITypeSymbol? ParameterTypeAt(
+        IMethodSymbol method,
+        int index)
+        => index >= 0 && index < method.Parameters.Length
+            ? method
+                .Parameters[index]
+                .Type
+            : null;
+
     public override SyntaxNode? VisitBinaryExpression(
         BinaryExpressionSyntax node)
     {
-        var binaryExpressionSyntax = (BinaryExpressionSyntax)base
-            .VisitBinaryExpression(
-                node)!;
+        var binaryExpressionSyntax
+            = (BinaryExpressionSyntax)base
+                .VisitBinaryExpression(
+                    node)!;
 
         if (!IsRewritableNullComparison(
             node))
+        {
+            return binaryExpressionSyntax;
+        }
+
+        // `x != null` → `x is not null` uses the negated constant pattern (C# 9). Below
+        // C# 9 it fails with CS8370, so leave the `!=` comparison as-is; `x == null` →
+        // `x is null` (the constant pattern, C# 7) is always emitted.
+        if (node.IsKind(SyntaxKind.NotEqualsExpression)
+            && !_isNotPatternAllowed)
         {
             return binaryExpressionSyntax;
         }

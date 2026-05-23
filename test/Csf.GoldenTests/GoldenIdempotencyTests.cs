@@ -24,19 +24,22 @@ public sealed class GoldenIdempotencyTests
     public async Task FormattingExpectedIsANoOp(
         string caseName)
     {
-        var expectedPath = Path.Combine(
-            AppContext.BaseDirectory,
-            "Cases",
-            caseName,
-            "expected.cs");
+        var expectedPath
+            = Path.Combine(
+                AppContext.BaseDirectory,
+                "Cases",
+                caseName,
+                "expected.cs");
 
-        var canonical = StripBom(
-            await File.ReadAllTextAsync(
-                expectedPath));
+        var canonical
+            = StripBom(
+                await File.ReadAllTextAsync(
+                    expectedPath));
 
-        var formatted = await FormatThroughHarness(
-            expectedPath,
-            canonical);
+        var formatted
+            = await FormatThroughHarness(
+                expectedPath,
+                canonical);
 
         Assert.Equal(
             canonical,
@@ -52,9 +55,10 @@ public sealed class GoldenIdempotencyTests
         string path,
         string source)
     {
-        var tempPath = Path.Combine(
-            Path.GetTempPath(),
-            $"csf-idem-{Guid.NewGuid():N}.cs");
+        var tempPath
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-idem-{Guid.NewGuid():N}.cs");
 
         await File.WriteAllTextAsync(
             tempPath,
@@ -62,16 +66,18 @@ public sealed class GoldenIdempotencyTests
 
         try
         {
-            var reorderedSource = RunReorderPrePass(
-                tempPath,
-                source);
+            var reorderedSource
+                = RunReorderPrePass(
+                    tempPath,
+                    source);
 
-            var result = await new FormatRunner()
-                .FormatAsync(
-                    checkOnly: false,
-                    path: tempPath,
-                    presuppliedSource: reorderedSource,
-                    useWorkspace: true);
+            var result
+                = await new FormatRunner()
+                    .FormatAsync(
+                        checkOnly: false,
+                        path: tempPath,
+                        presuppliedSource: reorderedSource,
+                        useWorkspace: true);
 
             Assert.True(
                 result.Status != FormatStatus.Errored,
@@ -98,18 +104,22 @@ public sealed class GoldenIdempotencyTests
         string path,
         string source)
     {
-        var afterParams = WholeSetParameterReorder.Run(
-            [
-                new WholeSetParameterReorder.FileText(
-                    path,
-                    source)])[0];
+        var afterParams
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        path,
+                        source)
+                ])[0];
 
-        var afterMembers = WholeSetMemberReorder.Run(
-            [
-                new WholeSetMemberReorder.FileText(
-                    path,
-                    afterParams
-                        .Source)])[0];
+        var afterMembers
+            = WholeSetMemberReorder.Run(
+                [
+                    new WholeSetMemberReorder.FileText(
+                        path,
+                        afterParams
+                            .Source)
+                ])[0];
 
         return afterMembers.Source != source
             ? afterMembers

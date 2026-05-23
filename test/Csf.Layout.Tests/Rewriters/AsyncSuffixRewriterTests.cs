@@ -10,7 +10,8 @@ public sealed class AsyncSuffixRewriterTests
     [Fact]
     public void Adds_Async_Suffix_To_NonPublic_Task_Method()
     {
-        const string source = """
+        const string source
+            = """
             using System.Threading.Tasks;
             class C
             {
@@ -19,8 +20,9 @@ public sealed class AsyncSuffixRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "Task LoadAsync()",
@@ -34,24 +36,27 @@ public sealed class AsyncSuffixRewriterTests
     private static string Rewrite(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new AsyncSuffixRewriter(
             semanticModel)
             .Visit(
                 syntaxTree
-                .GetRoot())!
+                    .GetRoot())!
             .ToFullString();
     }
 
     [Fact]
     public void Handles_ValueTask_Returning_Method()
     {
-        const string source = """
+        const string source
+            = """
             using System.Threading.Tasks;
             class C
             {
@@ -59,8 +64,9 @@ public sealed class AsyncSuffixRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "SaveAsync()",
@@ -70,7 +76,8 @@ public sealed class AsyncSuffixRewriterTests
     [Fact]
     public void Leaves_Method_That_Already_Ends_In_Async_Alone()
     {
-        const string source = """
+        const string source
+            = """
             using System.Threading.Tasks;
             class C
             {
@@ -78,8 +85,9 @@ public sealed class AsyncSuffixRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "Task LoadAsync()",
@@ -93,15 +101,17 @@ public sealed class AsyncSuffixRewriterTests
     [Fact]
     public void Leaves_NonTask_Method_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private int Load() => 1;
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "int Load()",
@@ -115,7 +125,8 @@ public sealed class AsyncSuffixRewriterTests
     [Fact]
     public void Leaves_Public_Task_Method_Unchanged()
     {
-        const string source = """
+        const string source
+            = """
             using System.Threading.Tasks;
             class C
             {
@@ -123,8 +134,9 @@ public sealed class AsyncSuffixRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "Task Load()",
@@ -140,7 +152,8 @@ public sealed class AsyncSuffixRewriterTests
     {
         // An override's name is fixed by the base declaration — renaming it
         // would break the override relationship.
-        const string source = """
+        const string source
+            = """
             using System.Threading.Tasks;
             class B { protected virtual Task Load() => Task.CompletedTask; }
             class C : B
@@ -149,8 +162,9 @@ public sealed class AsyncSuffixRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.DoesNotContain(
             "LoadAsync",

@@ -52,10 +52,11 @@ internal static class TypeReferenceVisitor
     private static string RenderArray(
         ArrayTypeSyntax array)
     {
-        var stringBuilder = new System.Text.StringBuilder(
-            Render(
-                array
-                    .ElementType));
+        var stringBuilder
+            = new System.Text.StringBuilder(
+                Render(
+                    array
+                        .ElementType));
 
         foreach (var rankSpecifier in array.RankSpecifiers)
         {

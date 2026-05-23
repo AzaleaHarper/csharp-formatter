@@ -36,7 +36,8 @@ public sealed class CanonicalTodoRewriterTests
         string input,
         string expected)
     {
-        var source = $$"""
+        var source
+            = $$"""
             class C
             {
                 {{input}}
@@ -44,8 +45,9 @@ public sealed class CanonicalTodoRewriterTests
             }
             """;
 
-        var compilationUnitSyntax = Rewrite(
-            source);
+        var compilationUnitSyntax
+            = Rewrite(
+                source);
 
         Assert.Contains(
             expected,
@@ -76,7 +78,8 @@ public sealed class CanonicalTodoRewriterTests
         string input,
         string expected)
     {
-        var source = $$"""
+        var source
+            = $$"""
             class C
             {
                 {{input}}
@@ -84,8 +87,9 @@ public sealed class CanonicalTodoRewriterTests
             }
             """;
 
-        var compilationUnitSyntax = Rewrite(
-            source);
+        var compilationUnitSyntax
+            = Rewrite(
+                source);
 
         Assert.Contains(
             expected,

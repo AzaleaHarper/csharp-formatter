@@ -12,12 +12,14 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class OperatorVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Binary_Operator_Renders_With_Chopped_Param_List()
     {
-        var source = """public class V { public static V operator +(V a, V b) { } }""";
+        var source
+            = """public class V { public static V operator +(V a, V b) { } }""";
 
         Assert.Equal(
             "public class V\n{\n    public static V operator +(\n        V a,\n        V b) { }\n}\n",
@@ -30,12 +32,13 @@ public class OperatorVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Conversion_Operator_With_Attribute_Renders_Attribute_On_Line_Above()
     {
-        var source = """public class V { [Test] public static implicit operator int(V v) { } }""";
+        var source
+            = """public class V { [Test] public static implicit operator int(V v) { } }""";
 
         Assert.Equal(
             "public class V\n{\n    [Test]\n    public static implicit operator int(\n        V v) { }\n}\n",
@@ -46,7 +49,8 @@ public class OperatorVisitorTests
     [Fact]
     public void Explicit_Conversion_Operator_Renders_Header_With_Target_Type()
     {
-        var source = """public class V { public static explicit operator int(V v) { } }""";
+        var source
+            = """public class V { public static explicit operator int(V v) { } }""";
 
         Assert.Equal(
             "public class V\n{\n    public static explicit operator int(\n        V v) { }\n}\n",
@@ -59,7 +63,8 @@ public class OperatorVisitorTests
     {
         // Spec § 4.6 eventually rewrites `=> expr;` to a block body (Plan 3 scope).
         // Until then, Plan 2 preserves the author's expression-body form verbatim.
-        var source = """public class V { public static V operator +(V a, V b) => a; }""";
+        var source
+            = """public class V { public static V operator +(V a, V b) => a; }""";
 
         Assert.Equal(
             "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n        => a;\n}\n",
@@ -70,7 +75,8 @@ public class OperatorVisitorTests
     [Fact]
     public void Implicit_Conversion_Operator_Renders_Header_With_Target_Type()
     {
-        var source = """public class V { public static implicit operator int(V v) { } }""";
+        var source
+            = """public class V { public static implicit operator int(V v) { } }""";
 
         Assert.Equal(
             "public class V\n{\n    public static implicit operator int(\n        V v) { }\n}\n",
@@ -83,7 +89,8 @@ public class OperatorVisitorTests
     {
         // Phase C / Task 11: binary operator with a return body renders through
         // BlockVisitor at +1 indent.
-        var source = """public class V { public static V operator +(V a, V b) { return a; } }""";
+        var source
+            = """public class V { public static V operator +(V a, V b) { return a; } }""";
 
         Assert.Equal(
             "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n    {\n        return a;\n    }\n}\n",
@@ -94,7 +101,8 @@ public class OperatorVisitorTests
     [Fact]
     public void Unary_Operator_Renders_With_Single_Chopped_Param()
     {
-        var source = "public class V { public static V operator -(V a) { } }";
+        var source
+            = "public class V { public static V operator -(V a) { } }";
 
         Assert.Equal(
             "public class V\n{\n    public static V operator -(\n        V a) { }\n}\n",

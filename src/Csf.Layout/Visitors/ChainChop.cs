@@ -64,11 +64,13 @@ internal static class ChainChop
     // indentation column is a whole multiple of 4 (indent-guide friendly). At
     // indent level X the receiver line sits at column X*4 and each chopping chain
     // segment's dot sits at column X*4+4.
-    private const int ChainDotIndent = 4;
+    private const int ChainDotIndent
+        = 4;
 
-    private static readonly string ChainDotIndentText = new(
-        ' ',
-        ChainDotIndent);
+    private static readonly string ChainDotIndentText
+        = new(
+            ' ',
+            ChainDotIndent);
 
     /// <summary>
     /// Builds the chopped chain layout for <paramref name="expression"/> when it is the
@@ -78,13 +80,49 @@ internal static class ChainChop
     /// <see cref="InvocationExpressionSyntax"/> or a
     /// <see cref="MemberAccessExpressionSyntax"/>.
     /// </summary>
+    /// <summary>
+    /// The number of <c>.</c>-links in the chain rooted at <paramref name="expression"/> —
+    /// 0 when it is not a member-access / invocation chain. A lone <c>x.Foo</c> or
+    /// <c>x.Foo()</c> is one link; <c>x.Foo().Bar()</c> is two. Counts links regardless of
+    /// whether they chop, so callers can apply their own depth threshold.
+    /// </summary>
+    public static int LinkCount(
+        ExpressionSyntax expression)
+    {
+        var linkCount
+            = 0;
+
+        var expressionSyntax
+            = expression;
+
+        while (TryExtractSegment(expressionSyntax, out var inner, out _))
+        {
+            linkCount++;
+
+            expressionSyntax
+                = inner;
+        }
+
+        return linkCount;
+    }
+
     public static Doc? TryBuild(
         ExpressionSyntax expression)
-        => TryFlattenChain(
+    {
+        // Inside an interpolation hole that must stay on one line (a hole below C# 11),
+        // the chain may not chop — its hard-broken form would emit CS8967. Return null so
+        // the caller renders the fully inline chain; InterpolatedStringVisitor flattens it.
+        if (SemanticContext.InFlatInterpolationHole)
+        {
+            return null;
+        }
+
+        return TryFlattenChain(
             expression) is { } chainLayout
             ? BuildChain(
                 chainLayout)
             : null;
+    }
 
     private static DocConcat BuildChain(
         ChainLayout chainLayout)
@@ -92,19 +130,20 @@ internal static class ChainChop
         // Receiver on the opening line. A chopping segment hard-breaks and emits
         // ChainDotIndent literal spaces before its dot; an inline (static-type) segment
         // is appended directly to the current line, attached to the type name.
-        var docList = new List<Doc>(
-            chainLayout.Segments.Count + 1)
-        {
-            chainLayout
-                .Receiver,
-        };
+        var docList
+            = new List<Doc>(
+                chainLayout.Segments.Count + 1)
+            {
+                chainLayout
+                    .Receiver,
+            };
 
         foreach (var segment in chainLayout.Segments)
         {
             docList
                 .Add(
                     BuildChainSegment(
-                    segment));
+                        segment));
         }
 
         return new DocConcat(
@@ -150,7 +189,8 @@ internal static class ChainChop
                             .ArgumentList,
                         ChainDotIndentText),
                 chainSegment
-                    .TrailingComment,]);
+                    .TrailingComment,
+            ]);
 
     private static DocConcat BuildInlineSegment(
         ChainSegment chainSegment)
@@ -172,7 +212,8 @@ internal static class ChainChop
                         chainSegment
                             .ArgumentList),
                 chainSegment
-                    .TrailingComment,]);
+                    .TrailingComment,
+            ]);
 
     /// <summary>
     /// Walks the left-spine of <paramref name="root"/>, collecting chain segments. The
@@ -191,9 +232,11 @@ internal static class ChainChop
     private static ChainLayout? TryFlattenChain(
         ExpressionSyntax root)
     {
-        var segments = new List<ChainSegment>();
+        var segments
+            = new List<ChainSegment>();
 
-        var expressionSyntax = root;
+        var expressionSyntax
+            = root;
 
         while (TryExtractSegment(expressionSyntax, out var inner, out var segment))
         {
@@ -201,12 +244,14 @@ internal static class ChainChop
                 .Add(
                     segment);
 
-            expressionSyntax = inner;
+            expressionSyntax
+                = inner;
         }
 
         // The innermost receiver may itself be `new Qualified.Type(args)`, whose
         // qualified-name dots count as (always-inline) chain links too.
-        var receiver = SplitQualifiedObjectCreation(expressionSyntax, segments) ?? new Lazy<Doc>(() => ExpressionVisitor.Build(expressionSyntax));
+        var receiver
+            = SplitQualifiedObjectCreation(expressionSyntax, segments) ?? new Lazy<Doc>(() => ExpressionVisitor.Build(expressionSyntax));
 
         if (segments.Count == 0)
         {
@@ -258,10 +303,11 @@ internal static class ChainChop
             index < segments.Count;
             index++)
         {
-            segments[index] = segments[index] with
-            {
-                Chops = true
-            };
+            segments[index]
+                = segments[index] with
+                {
+                    Chops = true
+                };
         }
     }
 
@@ -302,11 +348,12 @@ internal static class ChainChop
                 = invokedMember
                     .Expression;
 
-            segment = SegmentFrom(
-                invocation
-                    .ArgumentList,
-                invokedMember,
-                inner);
+            segment
+                = SegmentFrom(
+                    invocation
+                        .ArgumentList,
+                    invokedMember,
+                    inner);
 
             return true;
         }
@@ -318,17 +365,20 @@ internal static class ChainChop
                 = memberAccess
                     .Expression;
 
-            segment = SegmentFrom(
-                argumentList: null,
-                memberAccess: memberAccess,
-                receiver: inner);
+            segment
+                = SegmentFrom(
+                    argumentList: null,
+                    memberAccess: memberAccess,
+                    receiver: inner);
 
             return true;
         }
 
-        segment = default!;
+        segment
+            = default!;
 
-        inner = null!;
+        inner
+            = null!;
 
         return false;
     }
@@ -396,22 +446,22 @@ internal static class ChainChop
         segments
             .Add(
                 new ChainSegment(
-                ArgumentList: creation
-                    .ArgumentList,
-                Chops: false,
-                LeadingComment: CommentVisitor.BuildLeading(
-                    qualifiedName
-                        .DotToken),
-                NameText: qualifiedName
-                    .Right
-                    .WithoutTrivia()
-                    .NormalizeWhitespace()
-                    .ToFullString()
-                    .Trim(),
-                OperatorText: qualifiedName
-                    .DotToken
-                    .Text,
-                TrailingComment: DocEmpty.Instance));
+                    ArgumentList: creation
+                        .ArgumentList,
+                    Chops: false,
+                    LeadingComment: CommentVisitor.BuildLeading(
+                        qualifiedName
+                            .DotToken),
+                    NameText: qualifiedName
+                        .Right
+                        .WithoutTrivia()
+                        .NormalizeWhitespace()
+                        .ToFullString()
+                        .Trim(),
+                    OperatorText: qualifiedName
+                        .DotToken
+                        .Text,
+                    TrailingComment: DocEmpty.Instance));
 
         var nameSyntax
             = qualifiedName
@@ -422,32 +472,33 @@ internal static class ChainChop
             segments
                 .Add(
                     new ChainSegment(
-                    ArgumentList: null,
-                    Chops: false,
-                    LeadingComment: CommentVisitor.BuildLeading(
-                        innerQualified
-                            .DotToken),
-                    NameText: innerQualified
-                        .Right
-                        .WithoutTrivia()
-                        .NormalizeWhitespace()
-                        .ToFullString()
-                        .Trim(),
-                    OperatorText: innerQualified
-                        .DotToken
-                        .Text,
-                    TrailingComment: DocEmpty.Instance));
+                        ArgumentList: null,
+                        Chops: false,
+                        LeadingComment: CommentVisitor.BuildLeading(
+                            innerQualified
+                                .DotToken),
+                        NameText: innerQualified
+                            .Right
+                            .WithoutTrivia()
+                            .NormalizeWhitespace()
+                            .ToFullString()
+                            .Trim(),
+                        OperatorText: innerQualified
+                            .DotToken
+                            .Text,
+                        TrailingComment: DocEmpty.Instance));
 
             nameSyntax
                 = innerQualified
                     .Left;
         }
 
-        var receiverText = $"new {nameSyntax
-            .WithoutTrivia()
-            .NormalizeWhitespace()
-            .ToFullString()
-            .Trim()}";
+        var receiverText
+            = $"new {nameSyntax
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim()}";
 
         return new Lazy<Doc>(() => new DocText(receiverText));
     }

@@ -27,35 +27,38 @@ internal sealed class ReorderPlanner
     // A method carrying any of these is a positional contract: reordering its
     // parameters would silently re-pair each literal with the wrong parameter,
     // and the attribute is not a call site this pass can rewrite to compensate.
-    private static readonly HashSet<string> PositionalDataAttributeNames = new(
-        StringComparer.Ordinal)
-    {
-        // xUnit.
-        "ClassData",
-        "InlineData",
-        "MemberData",
-        "Theory",
-        // MSTest.
-        "DataRow",
-        "DynamicData",
-        // NUnit.
-        "Combinatorial",
-        "Sequential",
-        "TestCase",
-        "TestCaseSource",
-        "ValueSource",
-        "Values",
-    };
+    private static readonly HashSet<string> PositionalDataAttributeNames
+        = new(
+            StringComparer.Ordinal)
+        {
+            // xUnit.
+            "ClassData",
+            "InlineData",
+            "MemberData",
+            "Theory",
+            // MSTest.
+            "DataRow",
+            "DynamicData",
+            // NUnit.
+            "Combinatorial",
+            "Sequential",
+            "TestCase",
+            "TestCaseSource",
+            "ValueSource",
+            "Values",
+        };
 
     // Candidates dropped by the safety gate.
-    private readonly HashSet<ISymbol> _blocked = new(
-        SymbolEqualityComparer.Default);
+    private readonly HashSet<ISymbol> _blocked
+        = new(
+            SymbolEqualityComparer.Default);
 
     // Candidate symbol -> permutation. Every member of a signature family is recorded
     // separately (so its own declaration is rewritten) but all share the family-root
     // permutation, so a call to any member reorders the same way.
-    private readonly Dictionary<ISymbol, int[]> _candidates = new(
-        SymbolEqualityComparer.Default);
+    private readonly Dictionary<ISymbol, int[]> _candidates
+        = new(
+            SymbolEqualityComparer.Default);
 
     private readonly CSharpCompilation _compilation;
 
@@ -63,14 +66,26 @@ internal sealed class ReorderPlanner
     // reorders ATOMICALLY: if the safety gate blocks any one member, every
     // member is dropped. A partially-reordered family is inconsistent — and a
     // second format pass would oscillate its parameter order forever.
-    private readonly Dictionary<ISymbol, ISymbol> _familyRootOf = new(
-        SymbolEqualityComparer.Default);
+    private readonly Dictionary<ISymbol, ISymbol> _familyRootOf
+        = new(
+            SymbolEqualityComparer.Default);
+
+    // Family keys of every method reached at an UNREWRITABLE reference position
+    // during the safety gate walk — a method group, `nameof`, dynamic dispatch,
+    // an unresolved invocation / object-creation, a collection-initializer Add.
+    // Includes LOCAL families (which then also block via `_blocked`) AND every
+    // metadata family the gate could not rewrite. The intersection builder uses
+    // this set to cross-(project, TFM) gate candidates THIS compilation does
+    // not own but references unrewritably.
+    private readonly HashSet<string> _unrewritableReferenceFamilyKeys
+        = new(
+            StringComparer.Ordinal);
 
     public ReorderPlanner(
         CSharpCompilation compilation)
         => _compilation = compilation;
 
-    public IReadOnlyDictionary<ISymbol, int[]> BuildPlan()
+    public ReorderPlan BuildPlan()
     {
         foreach (SyntaxTree tree in _compilation.SyntaxTrees)
         {
@@ -78,10 +93,33 @@ internal sealed class ReorderPlanner
                 tree);
         }
 
+        var consideredFamilyKeys
+            = ConsideredFamilyKeys();
+
         if (_candidates.Count == 0)
         {
-            return _candidates;
+            // No source candidates here, but the gate still has to walk: a
+            // file in this compilation may reference a candidate that belongs
+            // to ANOTHER (project, TFM) compilation in an unrewritable shape.
+            // The intersection builder cross-references those references
+            // against the universal candidate set.
+            foreach (SyntaxTree tree in _compilation.SyntaxTrees)
+            {
+                ApplySafetyGate(
+                    tree);
+            }
+
+            return new ReorderPlan(
+                consideredFamilyKeys,
+                FamilyKeyOf: new Dictionary<ISymbol, string>(
+                    SymbolEqualityComparer.Default),
+                MemberByFamilyKey: new Dictionary<string, ISymbol>(
+                    StringComparer.Ordinal),
+                Permutations: _candidates,
+                UnrewritableReferenceFamilyKeys: _unrewritableReferenceFamilyKeys);
         }
+
+        BlockHalfIncludedFamilies();
 
         foreach (SyntaxTree tree in _compilation.SyntaxTrees)
         {
@@ -94,11 +132,7 @@ internal sealed class ReorderPlanner
         var blockedMembers
             = _candidates
                 .Keys
-                .Where(
-                    member =>
-                    _blocked
-                        .Contains(
-                            _familyRootOf[member]))
+                .Where(member => _blocked.Contains(_familyRootOf[member]))
                 .ToList();
 
         foreach (ISymbol member in blockedMembers)
@@ -108,7 +142,17 @@ internal sealed class ReorderPlanner
                     member);
         }
 
-        return _candidates;
+        var (
+            familyKeyOf,
+            memberByFamilyKey)
+            = SurvivorFamilyMaps();
+
+        return new ReorderPlan(
+            consideredFamilyKeys,
+            FamilyKeyOf: familyKeyOf,
+            MemberByFamilyKey: memberByFamilyKey,
+            Permutations: _candidates,
+            UnrewritableReferenceFamilyKeys: _unrewritableReferenceFamilyKeys);
     }
 
     // --- Phase 1: candidate collection -------------------------------------------------
@@ -182,8 +226,27 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        var iMethodSymbol = ParameterReorder.FamilyRootOf(
-            methodSymbol);
+        if (CouldImplementOrOverrideAnExternalMember(methodSymbol))
+        {
+            // The declaring type has an unresolved base type or interface, so this
+            // method might override or implement a member in an assembly csf does
+            // not reference. Reordering it standalone would desync that invisible
+            // signature family — leave the whole type's methods alone.
+            return;
+        }
+
+        if (IsOverrideWithUnresolvedBase(methodSymbol))
+        {
+            // The `override` modifier is present but OverriddenMethod is null —
+            // the family root is in metadata we cannot bind (a NuGet facade
+            // shadowing a ref-pack DLL is the canonical case). Reordering the
+            // override standalone desynchronises the invisible family.
+            return;
+        }
+
+        var iMethodSymbol
+            = ParameterReorder.FamilyRootOf(
+                methodSymbol);
 
         if (!ParameterReorder.IsInSource(
             iMethodSymbol))
@@ -193,15 +256,25 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        var permutation = ParameterReorder.PermutationOf(
-            iMethodSymbol);
+        var permutation
+            = ParameterReorder.PermutationOf(
+                iMethodSymbol);
 
         if (ParameterReorder.IsIdentity(permutation))
         {
             return;
         }
 
-        _candidates[methodSymbol.OriginalDefinition] = permutation;
+        if (ReorderCreatesOverloadCollision(iMethodSymbol, permutation))
+        {
+            // After applying the permutation, this method's signature would
+            // match a sibling overload on the SAME type — CS0111. The reorder
+            // is unsound; leave the family alone.
+            return;
+        }
+
+        _candidates[methodSymbol.OriginalDefinition]
+            = permutation;
 
         _familyRootOf[methodSymbol.OriginalDefinition]
             = iMethodSymbol
@@ -227,16 +300,8 @@ internal sealed class ReorderPlanner
         SyntaxNode declaration)
         => AttributeListsOf(
             declaration)
-            .SelectMany(
-                attributeList =>
-                attributeList
-                    .Attributes)
-            .Any(
-                attribute =>
-                PositionalDataAttributeNames
-                    .Contains(
-                        SimpleAttributeName(
-                        attribute)));
+            .SelectMany(attributeList => attributeList.Attributes)
+            .Any(attribute => PositionalDataAttributeNames.Contains(SimpleAttributeName(attribute)));
 
     private static SyntaxList<AttributeListSyntax> AttributeListsOf(
         SyntaxNode declaration)
@@ -250,6 +315,332 @@ internal sealed class ReorderPlanner
                     .AttributeLists,
             _ => default,
         };
+
+    // True when the method could be an override or interface implementation of a
+    // member csf cannot see — its declaring type has an unresolved base type or
+    // interface (a type from an unreferenced assembly). Constructors and local
+    // functions are never inherited, so only ordinary and explicit-interface
+    // methods are at risk.
+    private static bool CouldImplementOrOverrideAnExternalMember(
+        IMethodSymbol method)
+        => method.MethodKind is MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation && !ParameterReorder.InheritanceIsResolved(method.ContainingType);
+
+    // True when the method is syntactically marked `override` but Roslyn cannot
+    // bind its base — OverriddenMethod is null. This happens when a duplicate-
+    // assembly-name conflict (e.g. a netstandard facade colliding with the
+    // ref-pack) corrupts metadata resolution.
+    private static bool IsOverrideWithUnresolvedBase(
+        IMethodSymbol method)
+        => method.IsOverride && method.OverriddenMethod is null;
+
+    // True when applying `permutation` to `method`'s parameters would produce a
+    // signature that matches another overload of the same name on the same
+    // type. Reordering it would then produce CS0111 "already defines a member
+    // with the same parameter types". Two AssertMap(A, B) and AssertMap(B, A)
+    // overloads on a TestHelper partial class are the canonical case: their
+    // alphabetical reorders both collapse to AssertMap(A, B).
+    private static bool ReorderCreatesOverloadCollision(
+        IMethodSymbol method,
+        int[] permutation)
+    {
+        var iNamedTypeSymbol
+            = method
+                .ContainingType;
+
+        if (iNamedTypeSymbol is null)
+        {
+            return false;
+        }
+
+        var reorderedTypes
+            = PermutedParameterTypes(
+                method,
+                permutation);
+
+        foreach (ISymbol member in iNamedTypeSymbol.GetMembers(method.Name))
+        {
+            if (member is not IMethodSymbol sibling
+                || SymbolEqualityComparer.Default.Equals(sibling.OriginalDefinition, method.OriginalDefinition))
+            {
+                continue;
+            }
+
+            if (HasSameParameterTypes(reorderedTypes, sibling))
+            {
+                return true;
+            }
+
+            if (ReorderCausesAmbiguityWith(reorderedTypes, sibling))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static ITypeSymbol[] PermutedParameterTypes(
+        IMethodSymbol method,
+        int[] permutation)
+    {
+        var iTypeSymbols
+            = new ITypeSymbol[method.Parameters.Length];
+
+        for (
+            int index = 0;
+            index < method.Parameters.Length;
+            index++)
+        {
+            var newIndex
+                = index < permutation.Length
+                    ? permutation[index]
+                    : index;
+
+            iTypeSymbols[newIndex]
+                = method
+                    .Parameters[index]
+                    .Type;
+        }
+
+        return iTypeSymbols;
+    }
+
+    private static bool HasSameParameterTypes(
+        ITypeSymbol[] reorderedTypes,
+        IMethodSymbol sibling)
+    {
+        if (sibling.Parameters.Length != reorderedTypes.Length)
+        {
+            return false;
+        }
+
+        for (
+            int index = 0;
+            index < reorderedTypes.Length;
+            index++)
+        {
+            if (!SymbolEqualityComparer
+                .Default
+                .Equals(
+                    reorderedTypes[index],
+                    sibling
+                        .Parameters[index]
+                        .Type))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Detects subtle ambiguities the same-type-exactly check misses: an
+    // existing call to a `null` first arg + array second arg becomes
+    // ambiguous when reorder makes the method's first param a subtype of a
+    // sibling's first param (because `null` fits both, and the array fits
+    // both the sibling's `object` second param AND its `params T[]` second
+    // param via the "pass array directly" rule).
+    //
+    // Conservative shape match: BLOCK when the reordered method's params are
+    // pairwise applicable against the sibling (every reordered position has
+    // a type that's a subtype of the sibling's corresponding param, OR a
+    // params expansion covers it). This catches the canonical params-
+    // overload ambiguity that surfaced in ApiControllerBase.IsAuthorizedAsync
+    // (`(AuthorizationPolicy, object)` reorder ambiguous with sibling
+    // `(object, params IAuthorizationRequirement[])`) and any structurally
+    // similar shape across the corpus.
+    private static bool ReorderCausesAmbiguityWith(
+        ITypeSymbol[] reorderedTypes,
+        IMethodSymbol sibling)
+    {
+        if (sibling.Parameters.Length == 0
+            || reorderedTypes.Length == 0)
+        {
+            return false;
+        }
+
+        var siblingIsParams
+            = sibling
+                .Parameters[^1]
+                .IsParams;
+
+        // For the ambiguity shape we care about, the sibling either has the
+        // same arity OR ends in a `params` array that can absorb extras.
+        if (sibling.Parameters.Length != reorderedTypes.Length
+            && !siblingIsParams)
+        {
+            return false;
+        }
+
+        // CS0121 ambiguity arises when overload resolution finds both candidates
+        // applicable AND neither is uniformly "better." Two overloads with all
+        // shared types but one strictly more specific (e.g. (string) vs
+        // (object)) AREN'T ambiguous — the more specific one wins via
+        // better-conversion rule.
+        //
+        // Ambiguity requires MIXED better-conversion: M_new is more specific at
+        // some position AND S is more specific at SOME OTHER position. That's
+        // the canonical IsAuthorizedAsync shape: M_new wins pos 0
+        // ((AuthorizationPolicy < object)) but S wins pos 1
+        // ((IAuthorizationRequirement < object) via params element). At no
+        // single call site can Roslyn pick a winner, so it raises CS0121.
+        var anyMnewStrictlyBetter
+            = false;
+
+        var anySiblingStrictlyBetter
+            = false;
+
+        for (
+            int index = 0;
+            index < reorderedTypes.Length;
+            index++)
+        {
+            var iTypeSymbol
+                = SiblingParamTypeAt(
+                    index,
+                    sibling,
+                    siblingIsParams);
+
+            if (iTypeSymbol is null
+                || !IsImplicitlyConvertibleOrBaseType(reorderedTypes[index], iTypeSymbol))
+            {
+                return false;
+            }
+
+            if (IsStrictlyMoreSpecific(iTypeSymbol, reorderedTypes[index]))
+            {
+                anyMnewStrictlyBetter
+                    = true;
+            }
+            else if (IsStrictlyMoreSpecific(reorderedTypes[index], iTypeSymbol))
+            {
+                anySiblingStrictlyBetter
+                    = true;
+            }
+        }
+
+        return anyMnewStrictlyBetter && anySiblingStrictlyBetter;
+    }
+
+    private static ITypeSymbol? SiblingParamTypeAt(
+        int index,
+        IMethodSymbol sibling,
+        bool siblingIsParams)
+    {
+        if (index < sibling.Parameters.Length - 1
+            || !siblingIsParams && index < sibling.Parameters.Length)
+        {
+            return sibling
+                .Parameters[index]
+                .Type;
+        }
+
+        if (!siblingIsParams)
+        {
+            return null;
+        }
+
+        // Reorder is at/past the sibling's params position. The sibling
+        // accepts either the params-array-as-single-arg OR each remaining
+        // arg as a params element. Treat the params element type as the
+        // expected type for ambiguity-check purposes (either form fits when
+        // the reorder's type is convertible to either the element type or
+        // the array type).
+        if (sibling
+                .Parameters[^1]
+                .Type is not IArrayTypeSymbol arrayType)
+        {
+            return null;
+        }
+
+        return arrayType
+            .ElementType;
+    }
+
+    // True when a SHARED concrete type could satisfy BOTH `a` and `b` at the
+    // same parameter position — i.e. some caller-supplied arg of that type
+    // would be applicable to overloads with either signature. This is the
+    // overload-ambiguity question, not the directional "is X assignable to Y"
+    // question. Shared type exists iff:
+    //   • types are identical (trivially shared)
+    //   • either is `object` (any reference fits)
+    //   • one is base / interface of the other (the more derived type is
+    //     shared — fits both via identity and via implicit upcast)
+    // The check is symmetric: the canonical bug shape (reordering to
+    // (AuthorizationPolicy, object) when a sibling is
+    // (object, params IAuthorizationRequirement[])) requires recognizing
+    // that pos 0 (AuthorizationPolicy, object) share a concrete
+    // AuthorizationPolicy via the symmetric subtype check.
+    private static bool IsImplicitlyConvertibleOrBaseType(
+        ITypeSymbol a,
+        ITypeSymbol b)
+    {
+        if (SymbolEqualityComparer.Default.Equals(a, b))
+        {
+            return true;
+        }
+
+        if (a.SpecialType == SpecialType.System_Object
+            || b.SpecialType == SpecialType.System_Object)
+        {
+            return true;
+        }
+
+        return IsBaseOrInterfaceOf(a, b) || IsBaseOrInterfaceOf(b, a);
+    }
+
+    // True when `parent` appears anywhere in `child`'s base-class chain or
+    // implemented-interface set — the directional half of the symmetric
+    // shared-type check.
+    private static bool IsBaseOrInterfaceOf(
+        ITypeSymbol child,
+        ITypeSymbol parent)
+    {
+        for (
+            INamedTypeSymbol? baseType = child.BaseType;
+            baseType is not null;
+            baseType = baseType.BaseType)
+        {
+            if (SymbolEqualityComparer.Default.Equals(baseType, parent))
+            {
+                return true;
+            }
+        }
+
+        foreach (var iInterface in child.AllInterfaces)
+        {
+            if (SymbolEqualityComparer.Default.Equals(iInterface, parent))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // True when `candidate` is strictly more specific than `baseline` for the
+    // purposes of C# better-conversion: `candidate` is a proper subtype
+    // (subclass or interface implementation) of `baseline`, OR `baseline` is
+    // `object` and `candidate` isn't.
+    private static bool IsStrictlyMoreSpecific(
+        ITypeSymbol baseline,
+        ITypeSymbol candidate)
+    {
+        if (SymbolEqualityComparer.Default.Equals(candidate, baseline))
+        {
+            return false;
+        }
+
+        if (baseline.SpecialType == SpecialType.System_Object
+            && candidate.SpecialType != SpecialType.System_Object)
+        {
+            return true;
+        }
+
+        return IsBaseOrInterfaceOf(
+            candidate,
+            baseline);
+    }
 
     private void ConsiderIndexer(
         IndexerDeclarationSyntax indexer,
@@ -267,17 +658,28 @@ internal sealed class ReorderPlanner
             return;
         }
 
+        if (!ParameterReorder.InheritanceIsResolved(
+            indexerSymbol
+                .ContainingType))
+        {
+            // The declaring type has an unresolved base or interface — this indexer
+            // might override or implement an external one csf cannot see.
+            return;
+        }
+
         // Reorder via the indexer's get/set accessor method symbol so an interface or
         // override indexer family stays signature-consistent through the family root.
-        var accessor = indexerSymbol.GetMethod ?? indexerSymbol.SetMethod;
+        var accessor
+            = indexerSymbol.GetMethod ?? indexerSymbol.SetMethod;
 
         if (accessor is null)
         {
             return;
         }
 
-        var accessorRoot = ParameterReorder.FamilyRootOf(
-            accessor);
+        var accessorRoot
+            = ParameterReorder.FamilyRootOf(
+                accessor);
 
         if (!ParameterReorder.IsInSource(
             accessorRoot))
@@ -285,18 +687,43 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        var permutation = ParameterReorder.PermutationOf(
-            accessorRoot);
+        var permutation
+            = ParameterReorder.PermutationOf(
+                accessorRoot);
 
         if (ParameterReorder.IsIdentity(permutation))
         {
             return;
         }
 
-        _candidates[indexerSymbol.OriginalDefinition] = permutation;
+        _candidates[indexerSymbol.OriginalDefinition]
+            = permutation;
 
         // The indexer family's root is the root accessor's owning indexer.
-        _familyRootOf[indexerSymbol.OriginalDefinition] = (accessorRoot.AssociatedSymbol as IPropertySymbol)?.OriginalDefinition ?? indexerSymbol.OriginalDefinition;
+        _familyRootOf[indexerSymbol.OriginalDefinition]
+            = ParameterReorder
+                .IndexerFamilyRootOf(
+                    indexerSymbol)
+                .OriginalDefinition;
+    }
+
+    // Every considered family's key — including families the gate later blocks.
+    // `_familyRootOf` is never pruned, so it still names every candidate's root.
+    private HashSet<string> ConsideredFamilyKeys()
+    {
+        var keys
+            = new HashSet<string>(
+                StringComparer.Ordinal);
+
+        foreach (ISymbol familyRoot in _familyRootOf.Values)
+        {
+            keys
+                .Add(
+                    FamilyKey.Of(
+                        familyRoot));
+        }
+
+        return keys;
     }
 
     // --- Phase 2: safety gate ----------------------------------------------------------
@@ -329,6 +756,22 @@ internal sealed class ReorderPlanner
     {
         switch (node)
         {
+            case BaseObjectCreationExpressionSyntax objectCreation:
+            {
+                InspectObjectCreation(
+                    model,
+                    objectCreation);
+
+                break;
+            }
+            case InitializerExpressionSyntax initializer:
+            {
+                InspectCollectionInitializerElements(
+                    initializer,
+                    model);
+
+                break;
+            }
             case InvocationExpressionSyntax invocation:
             {
                 InspectInvocation(
@@ -348,22 +791,24 @@ internal sealed class ReorderPlanner
         }
     }
 
-    private void InspectInvocation(
-        InvocationExpressionSyntax invocation,
-        SemanticModel model)
+    private void InspectObjectCreation(
+        SemanticModel model,
+        BaseObjectCreationExpressionSyntax objectCreation)
     {
-        // A clean resolution to a method symbol is a rewritable call site. An unclean
-        // resolution (null symbol with candidates: overload-resolution failure, dynamic
-        // dispatch) blocks any candidate the invoked expression could name.
-        if (model.GetSymbolInfo(invocation).Symbol is IMethodSymbol)
+        // A `new T(...)` that resolves cleanly to a constructor is a rewritable
+        // call site, exactly like a resolved invocation. One that does not — an
+        // unresolved type, or an argument whose type is from an unreferenced
+        // assembly — blocks every constructor it could name: the gate must see
+        // object-creation call sites, not just invocations, or a constructor's
+        // declaration is reordered while this call site is left behind.
+        if (model.GetSymbolInfo(objectCreation).Symbol is IMethodSymbol)
         {
             return;
         }
 
         BlockIfNamesCandidate(
             model,
-            invocation
-                .Expression);
+            objectCreation);
     }
 
     private void BlockIfNamesCandidate(
@@ -394,8 +839,17 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        var iSymbol = ReorderTargetOf(
-            method);
+        var iSymbol
+            = ReorderTargetOf(
+                method);
+
+        // Always record the family key of the unrewritable reference; the
+        // intersection builder uses it for cross-(project, TFM) gating against
+        // candidates this compilation does not own.
+        _unrewritableReferenceFamilyKeys
+            .Add(
+                FamilyKey.Of(
+                    iSymbol));
 
         if (_candidates.ContainsKey(iSymbol))
         {
@@ -412,7 +866,8 @@ internal sealed class ReorderPlanner
     private static ISymbol ReorderTargetOf(
         IMethodSymbol method)
     {
-        var iMethodSymbol = method.ReducedFrom ?? method;
+        var iMethodSymbol
+            = method.ReducedFrom ?? method;
 
         if (iMethodSymbol
                 .AssociatedSymbol is IPropertySymbol indexerProperty)
@@ -423,6 +878,53 @@ internal sealed class ReorderPlanner
 
         return iMethodSymbol
             .OriginalDefinition;
+    }
+
+    // A C# collection initializer (`new T { x, y, z }` or `new T { { x, y, z } }`)
+    // calls the target type's Add method POSITIONALLY for every element. The
+    // rewriter does not (yet) rewrite initializer elements, so a candidate Add
+    // whose parameters get reordered would mismatch the call. Block any candidate
+    // Add reachable via a collection initializer here.
+    private void InspectCollectionInitializerElements(
+        InitializerExpressionSyntax initializer,
+        SemanticModel model)
+    {
+        if (!initializer
+            .IsKind(
+                SyntaxKind.CollectionInitializerExpression))
+        {
+            return;
+        }
+
+        foreach (var expressionSyntax in initializer.Expressions)
+        {
+            var iSymbol
+                = model
+                    .GetCollectionInitializerSymbolInfo(
+                        expressionSyntax)
+                    .Symbol;
+
+            BlockIfCandidate(
+                iSymbol);
+        }
+    }
+
+    private void InspectInvocation(
+        InvocationExpressionSyntax invocation,
+        SemanticModel model)
+    {
+        // A clean resolution to a method symbol is a rewritable call site. An unclean
+        // resolution (null symbol with candidates: overload-resolution failure, dynamic
+        // dispatch) blocks any candidate the invoked expression could name.
+        if (model.GetSymbolInfo(invocation).Symbol is IMethodSymbol)
+        {
+            return;
+        }
+
+        BlockIfNamesCandidate(
+            model,
+            invocation
+                .Expression);
     }
 
     /// <summary>
@@ -457,12 +959,14 @@ internal sealed class ReorderPlanner
     private static bool IsCalleeOfInvocation(
         IdentifierNameSyntax identifier)
     {
-        SyntaxNode syntaxNode = identifier;
+        SyntaxNode syntaxNode
+            = identifier;
 
         if (identifier.Parent is MemberAccessExpressionSyntax memberAccess
             && memberAccess.Name == identifier)
         {
-            syntaxNode = memberAccess;
+            syntaxNode
+                = memberAccess;
         }
 
         return syntaxNode
@@ -475,7 +979,8 @@ internal sealed class ReorderPlanner
     private static bool IsAttributeName(
         IdentifierNameSyntax identifier)
     {
-        SyntaxNode? syntaxNode = identifier;
+        SyntaxNode? syntaxNode
+            = identifier;
 
         while (syntaxNode is IdentifierNameSyntax
             or QualifiedNameSyntax)
@@ -491,6 +996,153 @@ internal sealed class ReorderPlanner
         }
 
         return false;
+    }
+
+    // --- Phase 1.5: family completeness ------------------------------------------------
+    // Scans every in-source method in the compilation. For each method whose
+    // family root matches a candidate's family root but which is NOT itself a
+    // candidate, the family was silently half-included (a per-member filter
+    // rejected the impl while accepting the interface, or vice versa). Block
+    // the family root; the existing post-gate sweep then drops every candidate
+    // in the family. Without this pass, an interface declaration can reorder
+    // alphabetically while its implicit class implementation does not — the
+    // impl no longer satisfies the interface and the build breaks.
+    private void BlockHalfIncludedFamilies()
+    {
+        var candidateFamilyRoots
+            = new HashSet<ISymbol>(
+                _familyRootOf
+                    .Values,
+                SymbolEqualityComparer.Default);
+
+        foreach (var namedTypeSymbol in InSourceNamedTypes())
+        {
+            foreach (var iMethodSymbol in namedTypeSymbol.GetMembers().OfType<IMethodSymbol>())
+            {
+                if (_candidates.ContainsKey(iMethodSymbol.OriginalDefinition))
+                {
+                    continue;
+                }
+
+                if (!IsFamilyMember(
+                    iMethodSymbol,
+                    candidateFamilyRoots,
+                    out var familyRoot))
+                {
+                    continue;
+                }
+
+                _blocked
+                    .Add(
+                        familyRoot);
+            }
+        }
+    }
+
+    // Every in-source named type the compilation reaches, walked top-down
+    // through nested types.
+    private IEnumerable<INamedTypeSymbol> InSourceNamedTypes()
+        => InSourceNamedTypesUnder(_compilation.GlobalNamespace);
+
+    private static IEnumerable<INamedTypeSymbol> InSourceNamedTypesUnder(
+        INamespaceOrTypeSymbol container)
+    {
+        foreach (var namedTypeSymbol in container.GetTypeMembers())
+        {
+            if (ParameterReorder.IsInSource(namedTypeSymbol))
+            {
+                yield return namedTypeSymbol;
+            }
+
+            foreach (var nestedType in InSourceNamedTypesUnder(namedTypeSymbol))
+            {
+                yield return nestedType;
+            }
+        }
+
+        if (container is INamespaceSymbol namespaceSymbol)
+        {
+            foreach (var nestedNamespace in namespaceSymbol.GetNamespaceMembers())
+            {
+                foreach (var nestedType in InSourceNamedTypesUnder(nestedNamespace))
+                {
+                    yield return nestedType;
+                }
+            }
+        }
+    }
+
+    // The forward (member -> family key) and reverse (family key -> one
+    // representative member) maps for surviving candidates, computed in one pass
+    // after the gate has pruned `_candidates`. The reverse map lets the
+    // per-(project, TFM) intersection look up a family's surviving permutation
+    // in O(1).
+    private (Dictionary<ISymbol, string> FamilyKeyOf, Dictionary<string, ISymbol> MemberByFamilyKey) SurvivorFamilyMaps()
+    {
+        var familyKeyOf
+            = new Dictionary<ISymbol, string>(
+                SymbolEqualityComparer.Default);
+
+        var memberByFamilyKey
+            = new Dictionary<string, ISymbol>(
+                StringComparer.Ordinal);
+
+        foreach (ISymbol member in _candidates.Keys)
+        {
+            var familyKey
+                = FamilyKey.Of(
+                    _familyRootOf[member]);
+
+            familyKeyOf[member]
+                = familyKey;
+
+            // Family members share the same key by definition; first wins, and any
+            // one of them stands in for the family in the reverse lookup.
+            memberByFamilyKey
+                .TryAdd(
+                    familyKey,
+                    member);
+        }
+
+        return (
+            familyKeyOf,
+            memberByFamilyKey);
+    }
+
+    // True when `method` is in source and its family root is one of the
+    // collected candidate family roots — but `method` itself is not a
+    // candidate. Outputs the family root for the caller to block.
+    private static bool IsFamilyMember(
+        IMethodSymbol method,
+        HashSet<ISymbol> candidateFamilyRoots,
+        out ISymbol familyRoot)
+    {
+        familyRoot
+            = method;
+
+        if (!ParameterReorder.IsInSource(
+            method))
+        {
+            return false;
+        }
+
+        var iMethodSymbol
+            = ParameterReorder.FamilyRootOf(
+                method);
+
+        if (!candidateFamilyRoots
+            .Contains(
+                iMethodSymbol
+                    .OriginalDefinition))
+        {
+            return false;
+        }
+
+        familyRoot
+            = iMethodSymbol
+                .OriginalDefinition;
+
+        return true;
     }
 
     // The trailing simple identifier of an attribute's name, with the optional
@@ -517,7 +1169,8 @@ internal sealed class ReorderPlanner
                         .ToString(),
             };
 
-        const string AttributeSuffix = "Attribute";
+        const string AttributeSuffix
+            = "Attribute";
 
         if (name.Length > AttributeSuffix.Length
             && name.EndsWith(AttributeSuffix, StringComparison.Ordinal))

@@ -12,7 +12,8 @@ namespace Csf.Layout.Visitors;
 internal static class ExpressionBodyDoc
 {
     // The `=> ` keyword always renders inline before the expression body.
-    private const string ArrowText = "=> ";
+    private const string ArrowText
+        = "=> ";
 
     public static DocIndent IndentedArrowLine(
         ArrowExpressionClauseSyntax expressionBody)
@@ -36,7 +37,8 @@ internal static class ExpressionBodyDoc
                         expressionBody
                             .Expression),
                     new DocText(
-                        ";"),]));
+                        ";"),
+                ]));
 
     private static Doc BuildExpression(
         ExpressionSyntax expression)

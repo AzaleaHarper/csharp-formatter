@@ -27,7 +27,8 @@ public sealed record FormatResult(
     string? ErrorMessage = null,
     IReadOnlyList<string>? Warnings = null)
 {
-    public IReadOnlyList<string> Warnings { get; init; } = Warnings ?? [];
+    public IReadOnlyList<string> Warnings { get; init; }
+        = Warnings ?? [];
 }
 
 /// <summary>
@@ -38,7 +39,8 @@ public sealed class FormatRunner
 {
     private readonly FormatCache? _cache;
 
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     /// <summary>
     /// <paramref name="cache"/> is the incremental format cache, or null to disable
@@ -65,15 +67,17 @@ public sealed class FormatRunner
     {
         try
         {
-            var sourceFile = await SourceFileReader.ReadAsync(
-                path,
-                cancellationToken);
+            var sourceFile
+                = await SourceFileReader.ReadAsync(
+                    path,
+                    cancellationToken);
 
             string originalText
                 = sourceFile
                     .Text;
 
-            var inputText = presuppliedSource ?? originalText;
+            var inputText
+                = presuppliedSource ?? originalText;
 
             // Incremental cache. A marker-bearing file's output depends on git
             // blame (TODO author tagging), which the key does not capture, so
@@ -97,9 +101,15 @@ public sealed class FormatRunner
                     cancellationToken);
             }
 
-            var syntaxTree = CSharpSyntaxTree.ParseText(
-                inputText,
-                cancellationToken: cancellationToken);
+            // Pass the file path so SemanticModelProvider.ForSingleTree can match this
+            // tree to the workspace's per-file compilation (full project graph) instead
+            // of falling back to the BCL-only model. Without a FilePath, the workspace
+            // lookup keys nothing and rewriters see no project references.
+            var syntaxTree
+                = CSharpSyntaxTree.ParseText(
+                    inputText,
+                    cancellationToken: cancellationToken,
+                    path: path);
 
             var parseErrors
                 = syntaxTree
@@ -116,9 +126,10 @@ public sealed class FormatRunner
                     $"parse error: {parseErrors[0]}");
             }
 
-            var root = (CompilationUnitSyntax)syntaxTree
-                .GetRoot(
-                    cancellationToken);
+            var root
+                = (CompilationUnitSyntax)syntaxTree
+                    .GetRoot(
+                        cancellationToken);
 
             // Author-tag TODO-family markers (spec § 4.12) — this pass runs
             // FIRST, on the freshly parsed tree, so each comment's line number
@@ -128,15 +139,17 @@ public sealed class FormatRunner
             if (presuppliedSource is null
                 && TodoAuthorRewriter.ContainsMarker(inputText))
             {
-                var blame = GitBlameProvider.Blame(
-                    path);
+                var blame
+                    = GitBlameProvider.Blame(
+                        path);
 
                 if (blame is not null)
                 {
-                    root = (CompilationUnitSyntax)new TodoAuthorRewriter(
-                        blame)
-                        .Visit(
-                            root)!;
+                    root
+                        = (CompilationUnitSyntax)new TodoAuthorRewriter(
+                            blame)
+                            .Visit(
+                                root)!;
 
                     syntaxTree
                         = root
@@ -153,10 +166,33 @@ public sealed class FormatRunner
                         syntaxTree)
                     : null;
 
-            var rewrittenRoot = CSharpDocBuilder.Rewrite(
-                root,
-                model,
-                out var warnings);
+            // Version-gated syntax upgrades must respect the file's project's
+            // effective C# version, or the output fails to compile under the real
+            // language version (file-scoped namespaces need C# 10 → CS8370; raw
+            // string literals need C# 11 → CS8936/CS8967). A multi-targeting
+            // library that also targets netstandard2.0 / net4xx compiles every
+            // file under the LOWEST version. In single-file mode (no workspace)
+            // both return true and csf keeps its default behaviour.
+            var fileScopedNamespacesAllowed
+                = !useWorkspace || SemanticModelProvider.AllowsFileScopedNamespaces(path);
+
+            var newlinesInInterpolationsAllowed
+                = !useWorkspace || SemanticModelProvider.AllowsNewlinesInInterpolations(path);
+
+            var notPatternAllowed
+                = !useWorkspace || SemanticModelProvider.AllowsNotPattern(path);
+
+            var rawStringLiteralsAllowed
+                = !useWorkspace || SemanticModelProvider.AllowsRawStringLiterals(path);
+
+            var rewrittenRoot
+                = CSharpDocBuilder.Rewrite(
+                    root,
+                    model,
+                    out var warnings,
+                    fileScopedNamespacesAllowed,
+                    notPatternAllowed,
+                    rawStringLiteralsAllowed);
 
             // The chain-chop layer (spec § 4.4) classifies each member-access link's
             // receiver as a type vs a value via a SemanticModel. The pre-format rewrites
@@ -169,14 +205,23 @@ public sealed class FormatRunner
                             .SyntaxTree)
                     : null;
 
-            var doc = CSharpDocBuilder.Build(
-                rewrittenRoot,
-                renderModel);
+            var doc
+                = CSharpDocBuilder.Build(
+                    rewrittenRoot,
+                    renderModel,
+                    newlinesInInterpolationsAllowed);
 
+            // Roslyn's NormalizeWhitespace() — spliced in by several visitors to render
+            // a node's header/expression — defaults to \r\n regardless of OS, while the
+            // Doc renderer emits \n. That mix leaks CRLF into otherwise-LF output, so the
+            // --check comparison (byte-exact) sees a difference the writer would erase
+            // (SourceFileWriter normalizes newlines on write) — a phantom non-idempotency.
+            // Normalize here so the comparison matches what gets written.
             var formatted
-                = _renderer
-                    .Render(
-                        doc);
+                = NormalizeNewlines(
+                    _renderer
+                        .Render(
+                            doc));
 
             // Round-trip compares the formatter's output to the REWRITTEN tree, not the
             // original parse: the rewrite (e.g. attribute-list splitting) is part of the
@@ -187,6 +232,34 @@ public sealed class FormatRunner
                 formatted,
                 out string? reason))
             {
+                MaybeDumpRoundTripFailureArtifacts(
+                    formatted,
+                    path,
+                    rewrittenRoot);
+
+                // The per-file pipeline produced unsafe output, but the
+                // pre-pass parameter-reorder text (`presuppliedSource`) IS
+                // safe — the pre-pass has its own correctness guarantees
+                // (declarations and call sites rewrite atomically per the
+                // safety gate; the pre-pass parses and round-trip-checks its
+                // own output). Writing the pre-pass text keeps the cross-file
+                // call sites consistent with reordered declarations even when
+                // a later semantic rewriter mangles the same file. The user
+                // sees the parameter changes but not the cosmetic reformat;
+                // a follow-up format pass picks up the per-file pipeline once
+                // the renderer bug is fixed.
+                if (presuppliedSource is not null
+                    && presuppliedSource != originalText)
+                {
+                    return await Finish(
+                        checkOnly,
+                        presuppliedSource,
+                        originalText,
+                        path,
+                        warnings,
+                        cancellationToken);
+                }
+
                 return new FormatResult(
                     path,
                     FormatStatus.Errored,
@@ -236,6 +309,68 @@ public sealed class FormatRunner
     /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
     /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
     /// </summary>
+    // Collapse \r\n and bare \r to \n, matching SourceFileWriter's write-time
+    // normalization. Keeps the in-memory comparison consistent with what is written.
+    private static string NormalizeNewlines(
+        string text)
+        => text
+            .Replace(
+                "\r\n",
+                "\n")
+            .Replace(
+                "\r",
+                "\n");
+
+    /// <summary>
+    /// When the diagnostic flag <c>CSF_DEBUG_DUMP_BROKEN=1</c> is set, writes four
+    /// artifacts next to the source file so a round-trip-check failure can be
+    /// triaged offline:
+    /// <list type="bullet">
+    ///   <item><c>{path}.csf-broken</c> — the renderer's raw output.</item>
+    ///   <item><c>{path}.csf-rewritten</c> — the rewriter's pre-render tree as canonical text.</item>
+    ///   <item><c>{path}.csf-broken.norm</c> — broken's reparse, NormalizeWhitespace'd
+    ///       (matches one side of the structural compare).</item>
+    ///   <item><c>{path}.csf-rewritten.norm</c> — rewritten's NormalizeWhitespace'd form
+    ///       (matches the other side).</item>
+    /// </list>
+    /// A <c>diff</c> of the two <c>.norm</c> files isolates the structural
+    /// difference that failed the round-trip. Default-off — opt-in only.
+    /// </summary>
+    private static void MaybeDumpRoundTripFailureArtifacts(
+        string formatted,
+        string path,
+        CompilationUnitSyntax rewrittenRoot)
+    {
+        if (Environment.GetEnvironmentVariable("CSF_DEBUG_DUMP_BROKEN") != "1")
+        {
+            return;
+        }
+
+        File.WriteAllText(
+            $"{path}.csf-broken",
+            formatted);
+
+        File.WriteAllText(
+            $"{path}.csf-rewritten",
+            rewrittenRoot
+                .ToFullString());
+
+        File.WriteAllText(
+            $"{path}.csf-broken.norm",
+            CSharpSyntaxTree
+                .ParseText(
+                    formatted)
+                .GetRoot()
+                .NormalizeWhitespace()
+                .ToFullString());
+
+        File.WriteAllText(
+            $"{path}.csf-rewritten.norm",
+            rewrittenRoot
+                .NormalizeWhitespace()
+                .ToFullString());
+    }
+
     private static async Task<FormatResult> Finish(
         bool checkOnly,
         string formatted,

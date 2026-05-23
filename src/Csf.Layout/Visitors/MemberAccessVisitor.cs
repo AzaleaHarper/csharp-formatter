@@ -49,7 +49,8 @@ internal static class MemberAccessVisitor
                         .WithoutTrivia()
                         .NormalizeWhitespace()
                         .ToFullString()
-                        .Trim()),]);
+                        .Trim()),
+            ]);
 
     /// <summary>
     /// A <c>//</c> / <c>/* */</c> comment stranded between the receiver and the
@@ -61,8 +62,9 @@ internal static class MemberAccessVisitor
     private static Doc DotComment(
         SyntaxToken operatorToken)
     {
-        var doc = CommentVisitor.BuildLeading(
-            operatorToken);
+        var doc
+            = CommentVisitor.BuildLeading(
+                operatorToken);
 
         if (doc is DocEmpty)
         {
@@ -73,6 +75,7 @@ internal static class MemberAccessVisitor
             [
                 new DocLine(
                     LineMode.Hard),
-                doc]);
+                doc
+            ]);
     }
 }

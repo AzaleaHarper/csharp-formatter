@@ -38,5 +38,7 @@ internal static class TernaryVisitor
                                 ": "),
                             ExpressionVisitor.Build(
                                 ternary
-                                    .WhenFalse),])),]);
+                                    .WhenFalse),
+                        ])),
+            ]);
 }

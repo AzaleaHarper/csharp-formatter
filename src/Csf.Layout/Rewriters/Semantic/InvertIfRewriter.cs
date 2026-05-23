@@ -49,7 +49,8 @@ public sealed class InvertIfRewriter
         ArgumentNullException.ThrowIfNull(
             model);
 
-        _model = model;
+        _model
+            = model;
     }
 
     private static IfStatementSyntax BuildGuard(
@@ -61,19 +62,21 @@ public sealed class InvertIfRewriter
         // relational/`is` patterns (`is >` -> `is>`, a Roslyn normalizer bug).
         // The trailing block (`{ return; }`) is parsed from text so its braces get
         // canonical trivia; the layout engine re-renders block layout anyway.
-        ExpressionSyntax expressionSyntax = Negate(
-            trailingIf
-                .Condition);
+        ExpressionSyntax expressionSyntax
+            = Negate(
+                trailingIf
+                    .Condition);
 
-        var ifStatementSyntax = (IfStatementSyntax)ParseStatement(
-            """if (x) { return; }""");
+        var ifStatementSyntax
+            = (IfStatementSyntax)ParseStatement(
+                """if (x) { return; }""");
 
         return ifStatementSyntax
             .WithCondition(
                 expressionSyntax)
             .WithLeadingTrivia(
                 trailingIf
-                .GetLeadingTrivia());
+                    .GetLeadingTrivia());
     }
 
     /// <summary>
@@ -127,14 +130,17 @@ public sealed class InvertIfRewriter
     private static BlockSyntax Invert(
         BlockSyntax block)
     {
-        var trailingIf = (IfStatementSyntax)block
-            .Statements[^1];
+        var trailingIf
+            = (IfStatementSyntax)block
+                .Statements[^1];
 
-        var blockSyntax = (BlockSyntax)trailingIf
-            .Statement;
+        var blockSyntax
+            = (BlockSyntax)trailingIf
+                .Statement;
 
-        var guard = BuildGuard(
-            trailingIf);
+        var guard
+            = BuildGuard(
+                trailingIf);
 
         IEnumerable<StatementSyntax> liftedBody
             = blockSyntax
@@ -234,9 +240,10 @@ public sealed class InvertIfRewriter
     public override SyntaxNode? VisitBlock(
         BlockSyntax node)
     {
-        var blockSyntax = (BlockSyntax)base
-            .VisitBlock(
-                node)!;
+        var blockSyntax
+            = (BlockSyntax)base
+                .VisitBlock(
+                    node)!;
 
         if (!IsInvertibleMethodBody(
             node))

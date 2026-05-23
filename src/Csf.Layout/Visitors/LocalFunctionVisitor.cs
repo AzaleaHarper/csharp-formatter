@@ -34,7 +34,8 @@ internal static class LocalFunctionVisitor
                     localFunction
                         .ExpressionBody,
                     localFunction
-                        .SemicolonToken),]);
+                        .SemicolonToken),
+            ]);
 
     private static string HeaderText(
         LocalFunctionStatementSyntax localFunction)
@@ -46,13 +47,15 @@ internal static class LocalFunctionVisitor
                 ? ""
                 : string.Join(" ", localFunction.Modifiers.Select(m => m.ValueText)) + """ """;
 
-        var returnType = TypeReferenceVisitor.Render(
-            localFunction
-                .ReturnType);
+        var returnType
+            = TypeReferenceVisitor.Render(
+                localFunction
+                    .ReturnType);
 
-        var typeParameters = TypeParameterVisitor.Render(
-            localFunction
-                .TypeParameterList);
+        var typeParameters
+            = TypeParameterVisitor.Render(
+                localFunction
+                    .TypeParameterList);
 
         return $"{modifiers}{returnType} {localFunction
             .Identifier

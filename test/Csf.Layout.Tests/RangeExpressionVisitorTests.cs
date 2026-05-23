@@ -12,75 +12,81 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class RangeExpressionVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Both_Operands_Render_Tight()
     {
-        var rangeExpressionSyntax = (RangeExpressionSyntax)SyntaxFactory.ParseExpression(
-            """a..b""");
+        var rangeExpressionSyntax
+            = (RangeExpressionSyntax)SyntaxFactory.ParseExpression(
+                """a..b""");
 
         Assert.Equal(
             "a..b",
             _renderer
                 .Render(
                     RangeExpressionVisitor.Build(
-                    rangeExpressionSyntax)));
+                        rangeExpressionSyntax)));
     }
 
     [Fact]
     public void Combines_With_Index_From_End()
     {
-        var rangeExpressionSyntax = (RangeExpressionSyntax)SyntaxFactory.ParseExpression(
-            """1..^1""");
+        var rangeExpressionSyntax
+            = (RangeExpressionSyntax)SyntaxFactory.ParseExpression(
+                """1..^1""");
 
         Assert.Equal(
             "1..^1",
             _renderer
                 .Render(
                     RangeExpressionVisitor.Build(
-                    rangeExpressionSyntax)));
+                        rangeExpressionSyntax)));
     }
 
     [Fact]
     public void Left_Operand_Only()
     {
-        var rangeExpressionSyntax = (RangeExpressionSyntax)SyntaxFactory.ParseExpression(
-            """a..""");
+        var rangeExpressionSyntax
+            = (RangeExpressionSyntax)SyntaxFactory.ParseExpression(
+                """a..""");
 
         Assert.Equal(
             "a..",
             _renderer
                 .Render(
                     RangeExpressionVisitor.Build(
-                    rangeExpressionSyntax)));
+                        rangeExpressionSyntax)));
     }
 
     [Fact]
     public void No_Operands()
     {
-        var rangeExpressionSyntax = (RangeExpressionSyntax)SyntaxFactory.ParseExpression(
-            """..""");
+        var rangeExpressionSyntax
+            = (RangeExpressionSyntax)SyntaxFactory.ParseExpression(
+                """..""");
 
         Assert.Equal(
             "..",
             _renderer
                 .Render(
                     RangeExpressionVisitor.Build(
-                    rangeExpressionSyntax)));
+                        rangeExpressionSyntax)));
     }
 
     [Fact]
     public void Right_Operand_Only()
     {
-        var rangeExpressionSyntax = (RangeExpressionSyntax)SyntaxFactory.ParseExpression(
-            """..b""");
+        var rangeExpressionSyntax
+            = (RangeExpressionSyntax)SyntaxFactory.ParseExpression(
+                """..b""");
 
         Assert.Equal(
             "..b",
             _renderer
                 .Render(
                     RangeExpressionVisitor.Build(
-                    rangeExpressionSyntax)));
+                        rangeExpressionSyntax)));
     }
 }

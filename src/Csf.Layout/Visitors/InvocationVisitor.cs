@@ -40,5 +40,6 @@ internal static class InvocationVisitor
                         .Expression),
                 ArgumentListVisitor.Build(
                     invocation
-                        .ArgumentList),]);
+                        .ArgumentList),
+            ]);
 }

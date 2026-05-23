@@ -12,7 +12,8 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class EventVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Event_Modifiers_Are_Canonically_Ordered()
@@ -20,7 +21,8 @@ public class EventVisitorTests
         // Plan 3 Task 6's ModifierOrderRewriter sorts modifiers into spec § 4.6
         // order, which ranks `internal` before `protected` — so the idiomatic
         // `protected internal` is canonicalised to `internal protected`.
-        var source = """public class C { protected internal event System.EventHandler Click { add { } remove { } } }""";
+        var source
+            = """public class C { protected internal event System.EventHandler Click { add { } remove { } } }""";
 
         Assert.Equal(
             "public class C\n{\n    internal protected event System.EventHandler Click\n    {\n        add\n        {\n        }\n        remove\n        {\n        }\n    }\n}\n",
@@ -33,12 +35,13 @@ public class EventVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Event_With_Attribute_Renders_Attribute_On_Line_Above()
     {
-        var source = """public class C { [Test] public event System.EventHandler Click { add { } remove { } } }""";
+        var source
+            = """public class C { [Test] public event System.EventHandler Click { add { } remove { } } }""";
 
         Assert.Equal(
             "public class C\n{\n    [Test]\n    public event System.EventHandler Click\n    {\n        add\n        {\n        }\n        remove\n        {\n        }\n    }\n}\n",
@@ -49,7 +52,8 @@ public class EventVisitorTests
     [Fact]
     public void Event_With_Empty_Add_Remove_Renders_Multi_Line_Allman()
     {
-        var source = """public class C { public event System.EventHandler Click { add { } remove { } } }""";
+        var source
+            = """public class C { public event System.EventHandler Click { add { } remove { } } }""";
 
         Assert.Equal(
             "public class C\n{\n    public event System.EventHandler Click\n    {\n        add\n        {\n        }\n        remove\n        {\n        }\n    }\n}\n",
@@ -62,10 +66,11 @@ public class EventVisitorTests
     {
         // Phase C / Task 11: event accessor with a body renders through BlockVisitor
         // at +1 from the accessor's brace level.
-        var source = """public class C { public event System.EventHandler Click { add { _ = value; } remove { } } }""";
+        var source
+            = """public class C { public event System.EventHandler Click { add { _ = value; } remove { } } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public event System.EventHandler Click\n    {\n        add\n        {\n            _ = value;\n        }\n        remove\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public event System.EventHandler Click\n    {\n        add\n        {\n            _\n                = value;\n        }\n        remove\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }

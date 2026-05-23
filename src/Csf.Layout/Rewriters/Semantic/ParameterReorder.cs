@@ -57,23 +57,26 @@ public static class ParameterReorder
             return elements;
         }
 
-        var reordered = new T[elements.Count];
+        var reordered
+            = new T[elements.Count];
 
         for (
             int oldIndex = 0;
             oldIndex < elements.Count;
             oldIndex++)
         {
-            reordered[permutation[oldIndex]] = elements[oldIndex];
+            reordered[permutation[oldIndex]]
+                = elements[oldIndex];
         }
 
         var syntaxNodeOrTokenList
             = elements
                 .GetWithSeparators();
 
-        var rebuilt = new List<SyntaxNodeOrToken>(
-            syntaxNodeOrTokenList
-                .Count);
+        var rebuilt
+            = new List<SyntaxNodeOrToken>(
+                syntaxNodeOrTokenList
+                    .Count);
 
         for (
             int slot = 0;
@@ -84,8 +87,8 @@ public static class ParameterReorder
             rebuilt
                 .Add(
                     slot % 2 == 0
-                    ? reordered[slot / 2]
-                    : syntaxNodeOrTokenList[slot]);
+                        ? reordered[slot / 2]
+                        : syntaxNodeOrTokenList[slot]);
         }
 
         return SyntaxFactory.SeparatedList<T>(
@@ -99,23 +102,27 @@ public static class ParameterReorder
     public static IMethodSymbol FamilyRootOf(
         IMethodSymbol methodSymbol)
     {
-        var visited = new HashSet<IMethodSymbol>(
-            SymbolEqualityComparer.Default);
+        var visited
+            = new HashSet<IMethodSymbol>(
+                SymbolEqualityComparer.Default);
 
-        var root = methodSymbol;
+        var root
+            = methodSymbol;
 
         while (visited.Add(root))
         {
-            var lifted = InterfaceMemberOf(
-                TopmostOverridden(
-                    root));
+            var lifted
+                = InterfaceMemberOf(
+                    TopmostOverridden(
+                        root));
 
             if (SymbolEqualityComparer.Default.Equals(lifted, root))
             {
                 return root;
             }
 
-            root = lifted;
+            root
+                = lifted;
         }
 
         return root;
@@ -134,9 +141,10 @@ public static class ParameterReorder
             type is not null;
             type = type.BaseType)
         {
-            var iMethodSymbol = InterfaceMemberImplementedBy(
-                type,
-                methodSymbol);
+            var iMethodSymbol
+                = InterfaceMemberImplementedBy(
+                    type,
+                    methodSymbol);
 
             if (iMethodSymbol is not null)
             {
@@ -154,31 +162,85 @@ public static class ParameterReorder
             .AllInterfaces
             .SelectMany(
                 interfaceType =>
-                interfaceType
-                    .GetMembers()
-                    .OfType<IMethodSymbol>())
+                    interfaceType
+                        .GetMembers()
+                        .OfType<IMethodSymbol>())
             .FirstOrDefault(
                 interfaceMethod =>
-                SymbolEqualityComparer
-                    .Default
-                    .Equals(
-                        implementingType
-                        .FindImplementationForInterfaceMember(
-                            interfaceMethod),
-                        methodSymbol));
+                    SymbolEqualityComparer
+                        .Default
+                        .Equals(
+                            implementingType
+                                .FindImplementationForInterfaceMember(
+                                    interfaceMethod),
+                            methodSymbol));
 
     private static IMethodSymbol TopmostOverridden(
         IMethodSymbol methodSymbol)
     {
-        var iMethodSymbol = methodSymbol;
+        var iMethodSymbol
+            = methodSymbol;
 
         while (iMethodSymbol
                 .OverriddenMethod is { } overridden)
         {
-            iMethodSymbol = overridden;
+            iMethodSymbol
+                = overridden;
         }
 
         return iMethodSymbol;
+    }
+
+    /// <summary>
+    /// Walks up to the <em>family root</em> of an indexer — the canonical indexer whose
+    /// parameter order the whole signature family (an interface indexer + all its
+    /// implementations, a <c>virtual</c>/<c>abstract</c> indexer + all its overrides)
+    /// follows. Indexers carry no family-root walk of their own; their get/set accessor
+    /// methods do, so resolution routes through <see cref="FamilyRootOf"/> on the accessor
+    /// and back to that root accessor's owning indexer. Falls back to the indexer itself
+    /// when it has no accessor or the accessor root is not an indexer property.
+    /// </summary>
+    public static IPropertySymbol IndexerFamilyRootOf(
+        IPropertySymbol indexer)
+    {
+        var iMethodSymbol
+            = indexer.GetMethod ?? indexer.SetMethod;
+
+        if (iMethodSymbol is null)
+        {
+            return indexer;
+        }
+
+        return FamilyRootOf(iMethodSymbol).AssociatedSymbol as IPropertySymbol
+            ?? indexer;
+    }
+
+    /// <summary>
+    /// True when every base type and interface of <paramref name="type"/> resolved
+    /// to a real symbol. The file-set compilation carries no project references, so a
+    /// type from a NuGet package or framework assembly arrives as an unresolved
+    /// <see cref="TypeKind.Error"/> symbol. A method on a type with an unresolved base
+    /// or interface might override or implement an external member csf cannot see;
+    /// reordering such a method standalone would desync that invisible signature
+    /// family (CS0115 / CS0534 / CS0535). Those methods must not be reordered.
+    /// </summary>
+    public static bool InheritanceIsResolved(
+        INamedTypeSymbol type)
+    {
+        for (
+            INamedTypeSymbol? baseType = type.BaseType;
+            baseType is not null;
+            baseType = baseType.BaseType)
+        {
+            if (baseType.TypeKind == TypeKind.Error)
+            {
+                return false;
+            }
+        }
+
+        return type
+            .AllInterfaces
+            .All(interfaceType => interfaceType.TypeKind != TypeKind.Error);
     }
 
     /// <summary>True when <paramref name="permutation"/> moves no element.</summary>
@@ -208,10 +270,7 @@ public static class ParameterReorder
         ISymbol symbol)
         => symbol
             .Locations
-            .Any(
-                location =>
-                location
-                    .IsInSource);
+            .Any(location => location.IsInSource);
 
     /// <summary>
     /// Computes the old-index → new-index permutation for <paramref name="rootMethod"/>'s
@@ -229,14 +288,16 @@ public static class ParameterReorder
                 .Parameters
                 .Length;
 
-        var permutation = new int[count];
+        var permutation
+            = new int[count];
 
         for (
             int index = 0;
             index < count;
             index++)
         {
-            permutation[index] = index;
+            permutation[index]
+                = index;
         }
 
         if (count < 2)
@@ -262,10 +323,7 @@ public static class ParameterReorder
                     end - start)
                 .OrderBy(oldIndex => GroupRank(rootMethod.Parameters[oldIndex]))
                 .ThenBy(
-                    oldIndex =>
-                    rootMethod
-                        .Parameters[oldIndex]
-                        .Name,
+                    oldIndex => rootMethod.Parameters[oldIndex].Name,
                     StringComparer.Ordinal)
                 .ToArray();
 
@@ -274,7 +332,8 @@ public static class ParameterReorder
             offset < orderedOldIndices.Length;
             offset++)
         {
-            permutation[orderedOldIndices[offset]] = start + offset;
+            permutation[orderedOldIndices[offset]]
+                = start + offset;
         }
 
         return permutation;

@@ -9,7 +9,8 @@ public sealed class ForEachVariableStatementTests
     [Fact]
     public void Formats_Tuple_Deconstructing_Foreach()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 void F(System.Collections.Generic.IEnumerable<(int, int)> pairs)
@@ -26,7 +27,7 @@ public sealed class ForEachVariableStatementTests
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
-                    source));
+                        source));
 
         Assert.Contains(
             "foreach ((var a, var b) in pairs)",

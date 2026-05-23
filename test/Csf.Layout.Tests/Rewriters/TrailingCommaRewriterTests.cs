@@ -10,10 +10,12 @@ public sealed class TrailingCommaRewriterTests
     [Fact]
     public void Adds_Comma_To_Enum_Members()
     {
-        const string input = "enum E { A, B, C }";
+        const string input
+            = "enum E { A, B, C }";
 
-        var output = Rewrite(
-            input);
+        var output
+            = Rewrite(
+                input);
 
         Assert.Contains(
             "C,",
@@ -38,10 +40,12 @@ public sealed class TrailingCommaRewriterTests
     [Fact]
     public void Adds_Comma_To_Multi_Element_Object_Initializer()
     {
-        const string input = """class C { void F() { var o = new O { A = 1, B = 2 }; } }""";
+        const string input
+            = """class C { void F() { var o = new O { A = 1, B = 2 }; } }""";
 
-        var output = Rewrite(
-            input);
+        var output
+            = Rewrite(
+                input);
 
         Assert.Contains(
             "B = 2,",
@@ -51,15 +55,17 @@ public sealed class TrailingCommaRewriterTests
     [Fact]
     public void Adds_Comma_To_Switch_Expression_Arms()
     {
-        const string input = """
+        const string input
+            = """
             class C
             {
                 int F(int x) => x switch { 1 => 10, 2 => 20, _ => 0 };
             }
             """;
 
-        var output = Rewrite(
-            input);
+        var output
+            = Rewrite(
+                input);
 
         Assert.Contains(
             "_ => 0,",
@@ -69,10 +75,12 @@ public sealed class TrailingCommaRewriterTests
     [Fact]
     public void Does_Not_Touch_Argument_Or_Parameter_Lists()
     {
-        const string input = """class C { void F(int a, int b) { G(1, 2); } void G(int a, int b) { } }""";
+        const string input
+            = """class C { void F(int a, int b) { G(1, 2); } void G(int a, int b) { } }""";
 
-        var output = Rewrite(
-            input);
+        var output
+            = Rewrite(
+                input);
 
         Assert.DoesNotContain(
             "int b,)",
@@ -86,10 +94,12 @@ public sealed class TrailingCommaRewriterTests
     [Fact]
     public void Skips_Single_Element_Initializer()
     {
-        const string input = "class C { void F() { var o = new O { A = 1 }; } }";
+        const string input
+            = "class C { void F() { var o = new O { A = 1 }; } }";
 
-        var output = Rewrite(
-            input);
+        var output
+            = Rewrite(
+                input);
 
         Assert.DoesNotContain(
             "A = 1,",

@@ -29,8 +29,9 @@ internal static class IdentifierNaming
             return pascalCase;
         }
 
-        var leadingUpperRun = LeadingUpperRunLength(
-            pascalCase);
+        var leadingUpperRun
+            = LeadingUpperRunLength(
+                pascalCase);
 
         // A run of >1 uppercase letters where the run is not the whole word ends
         // one letter early — the final upper letter starts the next word
@@ -41,15 +42,16 @@ internal static class IdentifierNaming
             leadingUpperRun--;
         }
 
-        var stringBuilder = new StringBuilder(
-            pascalCase
-                .Length);
+        var stringBuilder
+            = new StringBuilder(
+                pascalCase
+                    .Length);
 
         stringBuilder
             .Append(
                 pascalCase[..leadingUpperRun]
-                .ToLower(
-                    CultureInfo.InvariantCulture));
+                    .ToLower(
+                        CultureInfo.InvariantCulture));
 
         stringBuilder
             .Append(
@@ -62,7 +64,8 @@ internal static class IdentifierNaming
     private static int LeadingUpperRunLength(
         string text)
     {
-        var length = 0;
+        var length
+            = 0;
 
         while (length < text.Length
             && char.IsUpper(text[length]))

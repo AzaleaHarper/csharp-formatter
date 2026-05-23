@@ -27,9 +27,11 @@ public sealed class FormatCache
             .ToString(
                 "N");
 
-    private readonly ConcurrentDictionary<string, bool> _preparedRepoRoots = new();
+    private readonly ConcurrentDictionary<string, bool> _preparedRepoRoots
+        = new();
 
-    private readonly ConcurrentDictionary<string, string?> _repoRootByDirectory = new();
+    private readonly ConcurrentDictionary<string, string?> _repoRootByDirectory
+        = new();
 
     /// <summary>
     /// The 40-character lowercase-hex SHA-1 of the build id, the workspace-mode
@@ -46,8 +48,9 @@ public sealed class FormatCache
     private static string Sha1Hex(
         params byte[][] segments)
     {
-        using var incrementalHash = IncrementalHash.CreateHash(
-            HashAlgorithmName.SHA1);
+        using var incrementalHash
+            = IncrementalHash.CreateHash(
+                HashAlgorithmName.SHA1);
 
         foreach (var segment in segments)
         {
@@ -72,8 +75,9 @@ public sealed class FormatCache
     {
         try
         {
-            var entryPath = EntryPath(
-                filePath);
+            var entryPath
+                = EntryPath(
+                    filePath);
 
             if (entryPath is null
                 || !File.Exists(entryPath))
@@ -83,8 +87,9 @@ public sealed class FormatCache
 
             // Entry envelope: the content key on the first line, the formatted
             // output after the first newline.
-            var entry = File.ReadAllText(
-                entryPath);
+            var entry
+                = File.ReadAllText(
+                    entryPath);
 
             var firstNewline
                 = entry
@@ -113,8 +118,9 @@ public sealed class FormatCache
     {
         try
         {
-            var entryPath = EntryPath(
-                filePath);
+            var entryPath
+                = EntryPath(
+                    filePath);
 
             if (entryPath is null)
             {
@@ -124,7 +130,8 @@ public sealed class FormatCache
             // Write to a temp file then move, so a parallel reader never sees a
             // torn entry. Move is atomic within a directory; overwrite: true
             // supersedes the file's previous entry.
-            var tempPath = $"{entryPath}.tmp.{Guid.NewGuid():N}";
+            var tempPath
+                = $"{entryPath}.tmp.{Guid.NewGuid():N}";
 
             File.WriteAllText(
                 tempPath,
@@ -152,18 +159,20 @@ public sealed class FormatCache
     {
         try
         {
-            var repoRoot = WalkUpForGitRoot(
-                StartDirectory(
-                    path));
+            var repoRoot
+                = WalkUpForGitRoot(
+                    StartDirectory(
+                        path));
 
             if (repoRoot is null)
             {
                 return;
             }
 
-            var cacheDirectory = Path.Combine(
-                repoRoot,
-                ".csf-cache");
+            var cacheDirectory
+                = Path.Combine(
+                    repoRoot,
+                    ".csf-cache");
 
             if (Directory.Exists(cacheDirectory))
             {
@@ -186,8 +195,9 @@ public sealed class FormatCache
     private static string StartDirectory(
         string path)
     {
-        var fullPath = Path.GetFullPath(
-            path);
+        var fullPath
+            = Path.GetFullPath(
+                path);
 
         return Directory.Exists(
             fullPath)
@@ -203,8 +213,9 @@ public sealed class FormatCache
     private string? EntryPath(
         string filePath)
     {
-        var repoRoot = ResolveRepoRoot(
-            filePath);
+        var repoRoot
+            = ResolveRepoRoot(
+                filePath);
 
         if (repoRoot is null)
         {
@@ -215,17 +226,18 @@ public sealed class FormatCache
             .GetOrAdd(
                 repoRoot,
                 root =>
-                {
-                    PrepareRepoRoot(
-                        root);
+                    {
+                        PrepareRepoRoot(
+                            root);
 
-                    return true;
-                });
+                        return true;
+                    });
 
-        var relativePath = Path.GetRelativePath(
-            repoRoot,
-            Path.GetFullPath(
-                filePath));
+        var relativePath
+            = Path.GetRelativePath(
+                repoRoot,
+                Path.GetFullPath(
+                    filePath));
 
         return Path.Combine(
             repoRoot,
@@ -241,18 +253,20 @@ public sealed class FormatCache
     private static void PrepareRepoRoot(
         string repoRoot)
     {
-        var cacheDirectory = Path.Combine(
-            repoRoot,
-            ".csf-cache");
+        var cacheDirectory
+            = Path.Combine(
+                repoRoot,
+                ".csf-cache");
 
         Directory.CreateDirectory(
             Path.Combine(
                 cacheDirectory,
                 BuildIdText));
 
-        var gitignore = Path.Combine(
-            cacheDirectory,
-            ".gitignore");
+        var gitignore
+            = Path.Combine(
+                cacheDirectory,
+                ".gitignore");
 
         if (!File.Exists(
             gitignore))
@@ -281,9 +295,10 @@ public sealed class FormatCache
     private string? ResolveRepoRoot(
         string filePath)
     {
-        var directory = Path.GetDirectoryName(
-            Path.GetFullPath(
-                filePath));
+        var directory
+            = Path.GetDirectoryName(
+                Path.GetFullPath(
+                    filePath));
 
         return directory is null
             ? null

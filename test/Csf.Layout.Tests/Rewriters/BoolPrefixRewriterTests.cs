@@ -10,7 +10,8 @@ public sealed class BoolPrefixRewriterTests
     [Fact]
     public void Adds_Is_Prefix_To_NonPublic_Bool_Field()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private bool _ready;
@@ -18,8 +19,9 @@ public sealed class BoolPrefixRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "_isReady",
@@ -33,24 +35,27 @@ public sealed class BoolPrefixRewriterTests
     private static string Rewrite(
         string source)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(
-            source);
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        var semanticModel = SemanticModelProvider.ForSingleTree(
-            syntaxTree);
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new BoolPrefixRewriter(
             semanticModel)
             .Visit(
                 syntaxTree
-                .GetRoot())!
+                    .GetRoot())!
             .ToFullString();
     }
 
     [Fact]
     public void Adds_Is_Prefix_To_NonPublic_Bool_Method()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private bool Ready() => true;
@@ -58,8 +63,9 @@ public sealed class BoolPrefixRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "bool IsReady()",
@@ -73,7 +79,8 @@ public sealed class BoolPrefixRewriterTests
     [Fact]
     public void Adds_Is_Prefix_To_NonPublic_Bool_Property()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private bool Valid { get; set; }
@@ -81,8 +88,9 @@ public sealed class BoolPrefixRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "bool IsValid",
@@ -94,9 +102,68 @@ public sealed class BoolPrefixRewriterTests
     }
 
     [Fact]
+    public void Does_Not_Rename_Bool_Field_Referenced_In_Disabled_Branch()
+    {
+        // A reference inside an inactive #if is DisabledTextTrivia — invisible to the
+        // per-file rewriter. Renaming the field updates the active references but not the
+        // hidden one, breaking the build under the symbol set that activates that branch
+        // (Serilog SecondaryLoggerSink, CS0103). Leave the field alone.
+        const string source
+            = """
+            class C
+            {
+                private bool _ready;
+                bool F() { return _ready; }
+            #if FEATURE
+                bool G() { return _ready; }
+            #endif
+            }
+            """;
+
+        var output
+            = Rewrite(
+                source);
+
+        Assert.Contains(
+            "_ready",
+            output);
+
+        Assert.DoesNotContain(
+            "_isReady",
+            output);
+    }
+
+    [Fact]
+    public void Leaves_Internal_Bool_Member_Unchanged()
+    {
+        // An internal member can be referenced from another file in the same assembly;
+        // the per-file rename would leave those callers dangling (CS1061). Warn, not rename.
+        const string source
+            = """
+            class C
+            {
+                internal bool Valid { get; set; }
+            }
+            """;
+
+        var output
+            = Rewrite(
+                source);
+
+        Assert.Contains(
+            "internal bool Valid",
+            output);
+
+        Assert.DoesNotContain(
+            "IsValid",
+            output);
+    }
+
+    [Fact]
     public void Leaves_Member_Already_Prefixed_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private bool HasName { get; set; }
@@ -105,8 +172,9 @@ public sealed class BoolPrefixRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "bool HasName",
@@ -128,15 +196,17 @@ public sealed class BoolPrefixRewriterTests
     [Fact]
     public void Leaves_NonBool_Member_Alone()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 private int Count { get; set; }
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "int Count",
@@ -150,15 +220,17 @@ public sealed class BoolPrefixRewriterTests
     [Fact]
     public void Leaves_Public_Bool_Member_Unchanged()
     {
-        const string source = """
+        const string source
+            = """
             class C
             {
                 public bool Valid { get; set; }
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.Contains(
             "bool Valid",
@@ -172,7 +244,8 @@ public sealed class BoolPrefixRewriterTests
     [Fact]
     public void Skips_Override_Bool_Property()
     {
-        const string source = """
+        const string source
+            = """
             class B { protected virtual bool Valid => true; }
             class C : B
             {
@@ -180,8 +253,9 @@ public sealed class BoolPrefixRewriterTests
             }
             """;
 
-        var output = Rewrite(
-            source);
+        var output
+            = Rewrite(
+                source);
 
         Assert.DoesNotContain(
             "IsValid",

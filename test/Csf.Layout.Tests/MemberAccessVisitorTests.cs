@@ -14,22 +14,24 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class MemberAccessVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Mixed_Property_And_Call_Chain_Chops()
     {
         // `x.Value.Method()` — one bare property link + one invocation link =
         // two `.` operators. Chops, just like a pure invocation chain.
-        var invocationExpressionSyntax = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
-            """x.Value.Method()""");
+        var invocationExpressionSyntax
+            = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
+                """x.Value.Method()""");
 
         Assert.Equal(
             "x\n    .Value\n    .Method()",
             _renderer
                 .Render(
                     InvocationVisitor.Build(
-                    invocationExpressionSyntax)));
+                        invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -38,15 +40,16 @@ public class MemberAccessVisitorTests
         // Per-link rule: `s` is a lower-case identifier — the casing heuristic (no
         // semantic model here) classifies it as a value, so the single `.Length`
         // link chops onto its own +4 continuation line.
-        var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-            """s.Length""");
+        var memberAccessExpressionSyntax
+            = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """s.Length""");
 
         Assert.Equal(
             "s\n    .Length",
             _renderer
                 .Render(
                     MemberAccessVisitor.Build(
-                    memberAccessExpressionSyntax)));
+                        memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -54,30 +57,32 @@ public class MemberAccessVisitorTests
     {
         // `string.Empty` — `string` is a type (predefined-type receiver), so the
         // `.Empty` link stays inline.
-        var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-            """Guid.Empty""");
+        var memberAccessExpressionSyntax
+            = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """Guid.Empty""");
 
         Assert.Equal(
             "Guid.Empty",
             _renderer
                 .Render(
                     MemberAccessVisitor.Build(
-                    memberAccessExpressionSyntax)));
+                        memberAccessExpressionSyntax)));
     }
 
     [Fact]
     public void This_Member_Access_Chops()
     {
         // `this` is a value, so `this.x` chops.
-        var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-            """this.x""");
+        var memberAccessExpressionSyntax
+            = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """this.x""");
 
         Assert.Equal(
             "this\n    .x",
             _renderer
                 .Render(
                     MemberAccessVisitor.Build(
-                    memberAccessExpressionSyntax)));
+                        memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -85,15 +90,16 @@ public class MemberAccessVisitorTests
     {
         // The user's real-corpus case: `expected.ww.ww.ww`. Three `.` operators,
         // every accessor on its own continuation line.
-        var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-            """expected.ww.ww.ww""");
+        var memberAccessExpressionSyntax
+            = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """expected.ww.ww.ww""");
 
         Assert.Equal(
             "expected\n    .ww\n    .ww\n    .ww",
             _renderer
                 .Render(
                     MemberAccessVisitor.Build(
-                    memberAccessExpressionSyntax)));
+                        memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -101,14 +107,15 @@ public class MemberAccessVisitorTests
     {
         // `obj.Foo.Bar` — two `.` operators, a pure property chain. It chops:
         // receiver on its own line, each `.accessor` on a continuation line.
-        var memberAccessExpressionSyntax = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-            """obj.Foo.Bar""");
+        var memberAccessExpressionSyntax
+            = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """obj.Foo.Bar""");
 
         Assert.Equal(
             "obj\n    .Foo\n    .Bar",
             _renderer
                 .Render(
                     MemberAccessVisitor.Build(
-                    memberAccessExpressionSyntax)));
+                        memberAccessExpressionSyntax)));
     }
 }

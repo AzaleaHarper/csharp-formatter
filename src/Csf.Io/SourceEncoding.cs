@@ -19,18 +19,19 @@ public enum SourceEncoding
 /// </summary>
 public static class SourceEncodingPolicy
 {
-    private static readonly HashSet<string> BomExtensions = new(
-        StringComparer.OrdinalIgnoreCase)
-    {
-        ".cs",
-        ".csx",
-        ".razor",
-        ".resx",
-        ".csproj",
-        ".props",
-        ".targets",
-        """.cshtml""",
-    };
+    private static readonly HashSet<string> BomExtensions
+        = new(
+            StringComparer.OrdinalIgnoreCase)
+        {
+            ".cs",
+            ".csx",
+            ".razor",
+            ".resx",
+            ".csproj",
+            ".props",
+            ".targets",
+            """.cshtml""",
+        };
 
     public static SourceEncoding CanonicalForExtension(
         string extension)

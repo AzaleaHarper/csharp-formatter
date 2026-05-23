@@ -14,7 +14,8 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class LoopStatementVisitorTests
 {
-    private readonly DocRenderer _renderer = new();
+    private readonly DocRenderer _renderer
+        = new();
 
     [Fact]
     public void Bare_Body_While_Is_Wrapped_In_Allman_Braces()
@@ -22,7 +23,8 @@ public class LoopStatementVisitorTests
         // Spec § 4.5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
         // the single-statement body in a block; LoopStatementVisitor then renders it
         // identically to the explicitly-braced form.
-        var source = "public class C { public void M() { while (x) DoIt(); } }";
+        var source
+            = "public class C { public void M() { while (x) DoIt(); } }";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n            DoIt();\n        }\n    }\n}\n",
@@ -35,14 +37,15 @@ public class LoopStatementVisitorTests
         => _renderer
             .Render(
                 CSharpDocBuilder.BuildFromSource(
-                source));
+                    source));
 
     [Fact]
     public void Do_While_Compound_Condition_Chops()
     {
         // Spec § 4.3 chop_always applies to do…while compound conditions too — same
         // machinery as if, shared via ConditionDoc.
-        var source = """public class C { public void M() { do { } while (a && b); } }""";
+        var source
+            = """public class C { public void M() { do { } while (a && b); } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        do\n        {\n        }\n        while (a\n            && b);\n    }\n}\n",
@@ -55,7 +58,8 @@ public class LoopStatementVisitorTests
     {
         // Spec § 4.5: the trailing `while (cond);` clause sits on its own line below
         // the do-body's closing brace.
-        var source = """public class C { public void M() { do { Step(); } while (HasMore); } }""";
+        var source
+            = """public class C { public void M() { do { Step(); } while (HasMore); } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        do\n        {\n            Step();\n        }\n        while (HasMore);\n    }\n}\n",
@@ -71,7 +75,8 @@ public class LoopStatementVisitorTests
         // collection expression (`$"*{ext}"`) carries its own `{`, so the scan cut
         // the header mid-string — dropping `{ext}`, the closing quote, and the rest
         // of the argument list, producing uncompilable output.
-        var source = """public class C { public void M() { foreach (var f in Find($"*{ext}", opt)) { A(f); } } }""";
+        var source
+            = """public class C { public void M() { foreach (var f in Find($"*{ext}", opt)) { A(f); } } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        foreach (var f in Find($\"*{ext}\", opt))\n        {\n            A(\n                f);\n        }\n    }\n}\n",
@@ -82,7 +87,8 @@ public class LoopStatementVisitorTests
     [Fact]
     public void ForEach_Loop_Renders_Header_With_Allman_Body()
     {
-        var source = """public class C { public void M() { foreach (var x in list) { A(x); } } }""";
+        var source
+            = """public class C { public void M() { foreach (var x in list) { A(x); } } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        foreach (var x in list)\n        {\n            A(\n                x);\n        }\n    }\n}\n",
@@ -95,7 +101,8 @@ public class LoopStatementVisitorTests
     {
         // Plan 4 Task 24e rule 2: a for-header's three clauses each go on their own
         // line; the close paren glues to the incrementor and the body brace follows.
-        var source = """public class C { public void M() { for (int i = 0; i < 10; i++) { A(); } } }""";
+        var source
+            = """public class C { public void M() { for (int i = 0; i < 10; i++) { A(); } } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n            A();\n        }\n    }\n}\n",
@@ -108,7 +115,8 @@ public class LoopStatementVisitorTests
     {
         // The for-header chops (rule 2); the empty loop body keeps the Allman
         // `{\n}` shape — rule 1's collapse covers method/ctor/local-function only.
-        var source = """public class C { public void M() { for (int i = 0; i < 10; i++) { } } }""";
+        var source
+            = """public class C { public void M() { for (int i = 0; i < 10; i++) { } } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n        }\n    }\n}\n",
@@ -120,7 +128,8 @@ public class LoopStatementVisitorTests
     public void Nested_While_Inside_While_Indents()
     {
         // Two levels of while; each adds +1 indent for its body.
-        var source = """public class C { public void M() { while (a) { while (b) { A(); } } } }""";
+        var source
+            = """public class C { public void M() { while (a) { while (b) { A(); } } } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (a)\n        {\n            while (b)\n            {\n                A();\n            }\n        }\n    }\n}\n",
@@ -133,7 +142,8 @@ public class LoopStatementVisitorTests
     {
         // Spec § 4.3 chop_always applies to while compound conditions too — same
         // machinery as if.
-        var source = "public class C { public void M() { while (a && b) { } } }";
+        var source
+            = "public class C { public void M() { while (a && b) { } } }";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (a\n            && b)\n        {\n        }\n    }\n}\n",
@@ -144,7 +154,8 @@ public class LoopStatementVisitorTests
     [Fact]
     public void While_Compound_Or_Three_Operands_Chops()
     {
-        var source = """public class C { public void M() { while (a || b || c) { } } }""";
+        var source
+            = """public class C { public void M() { while (a || b || c) { } } }""";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (a\n            || b\n            || c)\n        {\n        }\n    }\n}\n",
@@ -156,7 +167,8 @@ public class LoopStatementVisitorTests
     public void While_Simple_Condition_Renders_Allman()
     {
         // Simplest case: while with a single-statement block body.
-        var source = "public class C { public void M() { while (x) { A(); } } }";
+        var source
+            = "public class C { public void M() { while (x) { A(); } } }";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n            A();\n        }\n    }\n}\n",
@@ -167,7 +179,8 @@ public class LoopStatementVisitorTests
     [Fact]
     public void While_With_Empty_Body_Renders_Allman()
     {
-        var source = "public class C { public void M() { while (x) { } } }";
+        var source
+            = "public class C { public void M() { while (x) { } } }";
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n        }\n    }\n}\n",
