@@ -26,8 +26,8 @@ public sealed class DocRenderer
     public string Render(
         Doc doc)
     {
-        var renderState
-            = new RenderState();
+        RenderState renderState
+            = new();
 
         Walk(
             doc,
@@ -406,8 +406,8 @@ public sealed class DocRenderer
                 .Split(
                     '\n');
 
-        var output
-            = new List<string>(
+        List<string> output
+            = new(
                 lines
                     .Length);
 
@@ -469,8 +469,8 @@ public sealed class DocRenderer
             return source;
         }
 
-        var stringBuilder
-            = new System.Text.StringBuilder(
+        System.Text.StringBuilder stringBuilder
+            = new(
                 source
                     .Length);
 

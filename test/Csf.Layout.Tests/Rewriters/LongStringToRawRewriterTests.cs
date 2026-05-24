@@ -10,8 +10,8 @@ public sealed class LongStringToRawRewriterTests
     [Fact]
     public void Leaves_Already_Raw_String_Alone()
     {
-        var longText
-            = new string(
+        string longText
+            = new(
                 'x',
                 100);
 
@@ -41,8 +41,8 @@ public sealed class LongStringToRawRewriterTests
     [Fact]
     public void Leaves_Interpolated_String_Alone()
     {
-        var longText
-            = new string(
+        string longText
+            = new(
                 'x',
                 100);
 
@@ -60,8 +60,8 @@ public sealed class LongStringToRawRewriterTests
     {
         // A long string whose value contains a newline cannot become a single-line
         // raw literal without indentation reasoning — left as-is.
-        var longText
-            = new string(
+        string longText
+            = new(
                 'x',
                 100);
 
@@ -100,8 +100,8 @@ public sealed class LongStringToRawRewriterTests
         // sits far past column 80 on a minified input line, yet it is a SHORT string
         // and must NOT be converted — converting it would make `format` non-idempotent,
         // since a second pass over the reflowed (short) line would not convert it.
-        var padding
-            = new string(
+        string padding
+            = new(
                 'x',
                 120);
 
@@ -117,8 +117,8 @@ public sealed class LongStringToRawRewriterTests
     [Fact]
     public void Leaves_Verbatim_String_Alone()
     {
-        var longText
-            = new string(
+        string longText
+            = new(
                 'x',
                 100);
 
@@ -220,8 +220,8 @@ public sealed class LongStringToRawRewriterTests
     [Fact]
     public void Rewrites_Over_Length_String_To_Raw_Literal()
     {
-        var longText
-            = new string(
+        string longText
+            = new(
                 'x',
                 100);
 

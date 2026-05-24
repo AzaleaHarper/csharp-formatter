@@ -53,8 +53,8 @@ public static class CSharpDocBuilder
     public static Doc Build(
         CompilationUnitSyntax compilationUnit)
     {
-        var sections
-            = new List<Doc>();
+        List<Doc> sections
+            = new();
 
         var doc
             = UsingsVisitor.Build(
@@ -214,8 +214,9 @@ public static class CSharpDocBuilder
         bool fileScopedNamespacesAllowed = true,
         SemanticModel? model = null,
         bool notPatternAllowed = true,
-        bool rawStringLiteralsAllowed = true)
-        => Rewrite(compilationUnit, model, out _, fileScopedNamespacesAllowed, notPatternAllowed, rawStringLiteralsAllowed);
+        bool rawStringLiteralsAllowed = true,
+        bool targetTypedNewAllowed = true)
+        => Rewrite(compilationUnit, model, out _, fileScopedNamespacesAllowed, notPatternAllowed, rawStringLiteralsAllowed, targetTypedNewAllowed);
 
     /// <summary>
     /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
@@ -231,7 +232,8 @@ public static class CSharpDocBuilder
         out IReadOnlyList<string> warnings,
         bool fileScopedNamespacesAllowed = true,
         bool notPatternAllowed = true,
-        bool rawStringLiteralsAllowed = true)
+        bool rawStringLiteralsAllowed = true,
+        bool targetTypedNewAllowed = true)
     {
         var rewriterPipeline
             = RewriterPipeline.For(
@@ -266,7 +268,8 @@ public static class CSharpDocBuilder
             = SemanticRewriterPipeline.Build(
                 model,
                 notPatternAllowed,
-                rawStringLiteralsAllowed);
+                rawStringLiteralsAllowed,
+                targetTypedNewAllowed);
 
         var semanticallyRewritten
             = semanticRewriterPipeline

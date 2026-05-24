@@ -105,8 +105,8 @@ internal static class CollectionExpressionVisitor
             = elements
                 .HasTrailingComma();
 
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 elements.Count * 5 + 1);
 
         for (

@@ -133,13 +133,13 @@ public sealed class LocalFunctionPlacementRewriter
         ];
 
         // Emit a callee before its caller; alphabetical otherwise and for cycles.
-        var ordered
-            = new List<string>(
+        List<string> ordered
+            = new(
                 group
                     .Count);
 
-        var remaining
-            = new HashSet<string>(
+        HashSet<string> remaining
+            = new(
                 group,
                 StringComparer.Ordinal);
 
@@ -205,8 +205,8 @@ public sealed class LocalFunctionPlacementRewriter
                 localFunctions,
                 otherStatements);
 
-        var result
-            = new List<StatementSyntax>(
+        List<StatementSyntax> result
+            = new(
                 statements
                     .Count);
 

@@ -52,8 +52,8 @@ internal static class TypeReferenceVisitor
     private static string RenderArray(
         ArrayTypeSyntax array)
     {
-        var stringBuilder
-            = new System.Text.StringBuilder(
+        System.Text.StringBuilder stringBuilder
+            = new(
                 Render(
                     array
                         .ElementType));

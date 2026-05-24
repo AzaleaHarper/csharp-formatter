@@ -118,8 +118,8 @@ internal static class Program
                         typeof(FormatRunner)
                             .Assembly));
 
-        var formatRunner
-            = new FormatRunner(
+        FormatRunner formatRunner
+            = new(
                 commandLineOptions
                     .NoCache
                     ? null

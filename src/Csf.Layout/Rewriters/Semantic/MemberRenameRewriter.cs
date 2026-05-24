@@ -194,15 +194,15 @@ public abstract class MemberRenameRewriter
             return;
         }
 
-        var plannedNames
-            = new HashSet<string>(
+        HashSet<string> plannedNames
+            = new(
                 Renames
                     .Keys
                     .Select(symbol => symbol.Name),
                 StringComparer.Ordinal);
 
-        var unresolvableNames
-            = new HashSet<string>(
+        HashSet<string> unresolvableNames
+            = new(
                 StringComparer.Ordinal);
 
         foreach (SimpleNameSyntax name in compilationUnit.DescendantNodes().OfType<SimpleNameSyntax>())

@@ -322,8 +322,8 @@ public class FormatCacheTests
                 file,
                 "class C { }");
 
-            var formatCache
-                = new FormatCache();
+            FormatCache formatCache
+                = new();
 
             var keyOne
                 = FormatCache.ComputeKey(
@@ -387,8 +387,8 @@ public class FormatCacheTests
                 file,
                 "class C { }");
 
-            var formatCache
-                = new FormatCache();
+            FormatCache formatCache
+                = new();
 
             var key
                 = FormatCache.ComputeKey(

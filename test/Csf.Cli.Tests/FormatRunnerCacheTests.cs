@@ -32,8 +32,8 @@ public class FormatRunnerCacheTests
                 file,
                 "class C { }\n");
 
-            var formatCache
-                = new FormatCache();
+            FormatCache formatCache
+                = new();
 
             // Pre-poison the cache entry for this exact input. If FormatRunner
             // consults the cache it serves the sentinel and skips the pipeline
@@ -101,8 +101,8 @@ public class FormatRunnerCacheTests
                 file,
                 source);
 
-            var formatCache
-                = new FormatCache();
+            FormatCache formatCache
+                = new();
 
             // Poison the entry for this input. A marker-bearing file must
             // bypass the cache (its output depends on git blame), so the

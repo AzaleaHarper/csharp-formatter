@@ -111,8 +111,8 @@ internal static class EnumVisitor
     private static DocConcat BuildMemberList(
         SeparatedSyntaxList<EnumMemberDeclarationSyntax> members)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 members.Count * 3);
 
         for (

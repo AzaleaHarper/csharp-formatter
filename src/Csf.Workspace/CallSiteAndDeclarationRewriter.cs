@@ -131,8 +131,8 @@ internal sealed class CallSiteAndDeclarationRewriter
     private static Dictionary<string, int> BuildParamIndex(
         IMethodSymbol callee)
     {
-        var byName
-            = new Dictionary<string, int>(
+        Dictionary<string, int> byName
+            = new(
                 callee
                     .Parameters
                     .Length,
@@ -181,8 +181,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             }
         }
 
-        var reorderable
-            = new List<(ArgumentBinding Binding, int NewParameterIndex)>(
+        List<(ArgumentBinding Binding, int NewParameterIndex)> reorderable
+            = new(
                 paramsBoundary);
 
         for (
@@ -215,8 +215,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                             right
                                 .NewParameterIndex));
 
-        var rebuilt
-            = new List<ArgumentSyntax>(
+        List<ArgumentSyntax> rebuilt
+            = new(
                 arguments
                     .Count);
 
@@ -416,8 +416,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             = original
                 .GetWithSeparators();
 
-        var rebuilt
-            = new List<SyntaxNodeOrToken>(
+        List<SyntaxNodeOrToken> rebuilt
+            = new(
                 syntaxNodeOrTokenList
                     .Count);
 
@@ -931,8 +931,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             return arguments;
         }
 
-        var reorderable
-            = new List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)>(
+        List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)> reorderable
+            = new(
                 constructorCount);
 
         for (
@@ -1008,8 +1008,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                             right
                                 .NewIndex));
 
-        var rebuilt
-            = new List<AttributeArgumentSyntax>(
+        List<AttributeArgumentSyntax> rebuilt
+            = new(
                 arguments
                     .Count);
 

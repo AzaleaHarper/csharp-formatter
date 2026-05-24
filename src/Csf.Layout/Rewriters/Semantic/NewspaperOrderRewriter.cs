@@ -219,8 +219,8 @@ public sealed class NewspaperOrderRewriter
         SyntaxList<MemberDeclarationSyntax> members,
         List<MethodDeclarationSyntax> ordered)
     {
-        var result
-            = new List<MemberDeclarationSyntax>(
+        List<MemberDeclarationSyntax> result
+            = new(
                 members
                     .Count);
 
@@ -248,8 +248,8 @@ public sealed class NewspaperOrderRewriter
         List<MethodDeclarationSyntax> methods,
         IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
     {
-        var calleesOf
-            = new Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>(
+        Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf
+            = new(
                 SymbolEqualityComparer.Default);
 
         // The simple names of the private sibling helpers. An invocation can only
@@ -257,8 +257,8 @@ public sealed class NewspaperOrderRewriter
         // on that cheap string check skips the costly per-invocation GetSymbolInfo
         // (which binds the whole call, doing overload resolution) for every call to
         // anything other than a private sibling.
-        var privateNames
-            = new HashSet<string>(
+        HashSet<string> privateNames
+            = new(
                 StringComparer.Ordinal);
 
         foreach (IMethodSymbol privateSymbol in privateBySymbol.Keys)
@@ -296,11 +296,11 @@ public sealed class NewspaperOrderRewriter
         IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
         HashSet<string> privateNames)
     {
-        var callees
-            = new List<IMethodSymbol>();
+        List<IMethodSymbol> callees
+            = new();
 
-        var seen
-            = new HashSet<IMethodSymbol>(
+        HashSet<IMethodSymbol> seen
+            = new(
                 SymbolEqualityComparer.Default);
 
         foreach (InvocationExpressionSyntax invocation in method.DescendantNodes().OfType<InvocationExpressionSyntax>())
@@ -409,8 +409,8 @@ public sealed class NewspaperOrderRewriter
     private static bool HasCrossReferencingInitializer(
         SyntaxList<MemberDeclarationSyntax> members)
     {
-        var siblingNames
-            = new HashSet<string>(
+        HashSet<string> siblingNames
+            = new(
                 members
                     .SelectMany(
                         MemberNames),
@@ -456,8 +456,8 @@ public sealed class NewspaperOrderRewriter
     private Dictionary<IMethodSymbol, MethodDeclarationSyntax> IndexBySymbol(
         List<MethodDeclarationSyntax> methods)
     {
-        var index
-            = new Dictionary<IMethodSymbol, MethodDeclarationSyntax>(
+        Dictionary<IMethodSymbol, MethodDeclarationSyntax> index
+            = new(
                 SymbolEqualityComparer.Default);
 
         foreach (MethodDeclarationSyntax method in methods)
@@ -624,8 +624,8 @@ public sealed class NewspaperOrderRewriter
                 .ToList();
         }
 
-        var indexOfMethod
-            = new Dictionary<MethodDeclarationSyntax, int>();
+        Dictionary<MethodDeclarationSyntax, int> indexOfMethod
+            = new();
 
         for (
             int methodIndex = 0;
@@ -652,11 +652,11 @@ public sealed class NewspaperOrderRewriter
     private List<MethodDeclarationSyntax> NewspaperOrder(
         List<MethodDeclarationSyntax> methods)
     {
-        var pinnedAt
-            = new Dictionary<int, MethodDeclarationSyntax>();
+        Dictionary<int, MethodDeclarationSyntax> pinnedAt
+            = new();
 
-        var free
-            = new List<MethodDeclarationSyntax>();
+        List<MethodDeclarationSyntax> free
+            = new();
 
         for (
             int slot = 0;
@@ -681,8 +681,8 @@ public sealed class NewspaperOrderRewriter
                 free);
 
         // Splice the free sequence around the pinned methods' fixed slots.
-        var ordered
-            = new List<MethodDeclarationSyntax>(
+        List<MethodDeclarationSyntax> ordered
+            = new(
                 methods
                     .Count);
 
@@ -745,13 +745,13 @@ public sealed class NewspaperOrderRewriter
                 free,
                 privateBySymbol);
 
-        var ordered
-            = new List<MethodDeclarationSyntax>(
+        List<MethodDeclarationSyntax> ordered
+            = new(
                 free
                     .Count);
 
-        var emitted
-            = new HashSet<IMethodSymbol>(
+        HashSet<IMethodSymbol> emitted
+            = new(
                 SymbolEqualityComparer.Default);
 
         // Walk entry points alphabetically; each is emitted, then the not-yet-

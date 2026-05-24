@@ -193,8 +193,8 @@ public class CorpusTests
     private static async Task<CorpusResult> FormatAllAsync(
         IReadOnlyList<string> files)
     {
-        var formatRunner
-            = new FormatRunner();
+        FormatRunner formatRunner
+            = new();
 
         var passed
             = 0;
@@ -202,8 +202,8 @@ public class CorpusTests
         // Written from multiple threads — the formatter is thread-safe (the shared
         // base compilation in SemanticModelProvider is immutable), so the corpus
         // run mirrors the CLI's parallel formatting loop in Csf.Cli/Program.cs.
-        var failed
-            = new ConcurrentBag<CorpusFailure>();
+        ConcurrentBag<CorpusFailure> failed
+            = new();
 
         await Parallel.ForEachAsync(
             files,
@@ -412,8 +412,8 @@ public class CorpusTests
         string workingDirectory,
         params string[] arguments)
     {
-        var processStartInfo
-            = new ProcessStartInfo(
+        ProcessStartInfo processStartInfo
+            = new(
                 "git")
             {
                 RedirectStandardError = true,

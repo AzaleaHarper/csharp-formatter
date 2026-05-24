@@ -1081,8 +1081,8 @@ public sealed class WholeSetParameterReorderTests
                 new TargetFramework(
                     "net9.0"));
 
-        var workspaceModel
-            = new WorkspaceModel(
+        WorkspaceModel workspaceModel
+            = new(
                 [
                     projectCompilation
                 ],

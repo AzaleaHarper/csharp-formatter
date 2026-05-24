@@ -352,11 +352,11 @@ public sealed class FullSample
     // Type argument lists: <T> vs <T, U>.
     public void Generics()
     {
-        var listOfOne
-            = new List<int>();
+        List<int> listOfOne
+            = new();
 
-        var dictOfTwo
-            = new Dictionary<int, string>();
+        Dictionary<int, string> dictOfTwo
+            = new();
     }
 
     public string Greet(
@@ -386,22 +386,22 @@ public sealed class FullSample
     // Object / collection / array / with initializers: 1 vs 2+.
     public void Initializers()
     {
-        var oneField
-            = new Coordinate(
+        Coordinate oneField
+            = new(
                 1,
                 2,
                 3);
 
-        var manyItems
-            = new List<int>
+        List<int> manyItems
+            = new()
             {
                 1,
                 2,
                 3,
             };
 
-        var oneItem
-            = new List<int>
+        List<int> oneItem
+            = new()
             {
                 9
             };
@@ -420,8 +420,8 @@ public sealed class FullSample
                 7
             };
 
-        var record
-            = new Coordinate(
+        Coordinate record
+            = new(
                 1,
                 1,
                 1);
@@ -552,7 +552,7 @@ public sealed class FullSample
     // using statement, lock, checked, goto/labeled, local function.
     public int Misc()
     {
-        using (var disposable = new FullSample())
+        using (FullSample disposable = new())
         {
             OneArg(
                 disposable);

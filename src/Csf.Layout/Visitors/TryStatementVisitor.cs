@@ -23,8 +23,8 @@ internal static class TryStatementVisitor
     public static Doc Build(
         TryStatementSyntax @try)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 2 + @try.Catches.Count + 1)
             {
                 new DocText(
@@ -67,8 +67,8 @@ internal static class TryStatementVisitor
         // Spec § 4.5 Allman: the `catch (...)` clause on its own line above the body
         // brace. Plan 4 Task 24e rule 4: a `when (expr)` filter renders on its OWN
         // line below the declaration, at the same indent as `catch`.
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 4)
             {
                 new DocLine(
@@ -99,8 +99,8 @@ internal static class TryStatementVisitor
         // `catch` plus its optional `(T ex)` declaration, joined with a single space.
         // Each piece gets its own NormalizeWhitespace pass so spacing INSIDE the piece
         // is canonical without disturbing the boundary between pieces.
-        var pieces
-            = new List<string>
+        List<string> pieces
+            = new()
             {
                 "catch"
             };

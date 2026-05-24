@@ -45,8 +45,8 @@ internal static class BaseListVisitor
             = baseList
                 .Types;
 
-        var items
-            = new List<Doc>(
+        List<Doc> items
+            = new(
                 2 + (types.Count - 1) * 3)
             {
                 new DocLine(

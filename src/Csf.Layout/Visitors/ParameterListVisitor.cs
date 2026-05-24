@@ -66,8 +66,8 @@ internal static class ParameterListVisitor
         string closingBracket,
         SeparatedSyntaxList<ParameterSyntax> parameters)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 parameters.Count * 2);
 
         for (

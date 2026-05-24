@@ -21,8 +21,8 @@ internal static class UsingsVisitor
             return DocEmpty.Instance;
         }
 
-        var items
-            = new List<Doc>(
+        List<Doc> items
+            = new(
                 usings.Count * 3);
 
         foreach (var usingDirective in usings)

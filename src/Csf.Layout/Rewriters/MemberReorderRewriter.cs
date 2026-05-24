@@ -74,8 +74,8 @@ public sealed class MemberReorderRewriter
     private static bool HasCrossReferencingInitializer(
         SyntaxList<MemberDeclarationSyntax> members)
     {
-        var siblingNames
-            = new HashSet<string>(
+        HashSet<string> siblingNames
+            = new(
                 members
                     .SelectMany(
                         MemberNames),

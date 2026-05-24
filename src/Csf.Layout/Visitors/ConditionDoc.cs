@@ -128,8 +128,8 @@ internal static class ConditionDoc
             = FlattenCompound(
                 condition);
 
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 operands.Count * 3)
             {
                 new DocText(
@@ -177,8 +177,8 @@ internal static class ConditionDoc
             = ((BinaryExpressionSyntax)condition)
                 .Kind();
 
-        var stack
-            = new Stack<(string Operator, ExpressionSyntax Operand)>();
+        Stack<(string Operator, ExpressionSyntax Operand)> stack
+            = new();
 
         var expressionSyntax
             = condition;
@@ -200,8 +200,8 @@ internal static class ConditionDoc
                     .Left;
         }
 
-        var operands
-            = new List<(string Operator, ExpressionSyntax Operand)>(
+        List<(string Operator, ExpressionSyntax Operand)> operands
+            = new(
                 stack.Count + 1)
             {
                 (

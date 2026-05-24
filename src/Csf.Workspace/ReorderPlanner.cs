@@ -711,8 +711,8 @@ internal sealed class ReorderPlanner
     // `_familyRootOf` is never pruned, so it still names every candidate's root.
     private HashSet<string> ConsideredFamilyKeys()
     {
-        var keys
-            = new HashSet<string>(
+        HashSet<string> keys
+            = new(
                 StringComparer.Ordinal);
 
         foreach (ISymbol familyRoot in _familyRootOf.Values)
@@ -1009,8 +1009,8 @@ internal sealed class ReorderPlanner
     // impl no longer satisfies the interface and the build breaks.
     private void BlockHalfIncludedFamilies()
     {
-        var candidateFamilyRoots
-            = new HashSet<ISymbol>(
+        HashSet<ISymbol> candidateFamilyRoots
+            = new(
                 _familyRootOf
                     .Values,
                 SymbolEqualityComparer.Default);
@@ -1079,12 +1079,12 @@ internal sealed class ReorderPlanner
     // in O(1).
     private (Dictionary<ISymbol, string> FamilyKeyOf, Dictionary<string, ISymbol> MemberByFamilyKey) SurvivorFamilyMaps()
     {
-        var familyKeyOf
-            = new Dictionary<ISymbol, string>(
+        Dictionary<ISymbol, string> familyKeyOf
+            = new(
                 SymbolEqualityComparer.Default);
 
-        var memberByFamilyKey
-            = new Dictionary<string, ISymbol>(
+        Dictionary<string, ISymbol> memberByFamilyKey
+            = new(
                 StringComparer.Ordinal);
 
         foreach (ISymbol member in _candidates.Keys)

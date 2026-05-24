@@ -163,8 +163,8 @@ public static class WholeSetParameterReorder
                 .GetSemanticModel(
                     tree);
 
-        var callSiteAndDeclarationRewriter
-            = new CallSiteAndDeclarationRewriter(
+        CallSiteAndDeclarationRewriter callSiteAndDeclarationRewriter
+            = new(
                 semanticModel,
                 plan);
 

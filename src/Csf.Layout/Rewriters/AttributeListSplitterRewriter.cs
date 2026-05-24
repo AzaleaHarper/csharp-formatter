@@ -73,8 +73,8 @@ public sealed class AttributeListSplitterRewriter
     private static SyntaxList<AttributeListSyntax> SplitLists(
         SyntaxList<AttributeListSyntax> lists)
     {
-        var attributeListSyntaxList
-            = new List<AttributeListSyntax>();
+        List<AttributeListSyntax> attributeListSyntaxList
+            = new();
 
         foreach (var attributeList in lists)
         {

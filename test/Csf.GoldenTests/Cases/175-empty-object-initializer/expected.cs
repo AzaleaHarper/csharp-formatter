@@ -2,8 +2,8 @@ public class C
 {
     public void M()
     {
-        var c
-            = new Coordinate(
+        Coordinate c
+            = new(
                 1,
                 2,
                 3);

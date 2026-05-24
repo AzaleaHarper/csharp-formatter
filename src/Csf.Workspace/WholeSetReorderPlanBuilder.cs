@@ -70,8 +70,8 @@ internal static class WholeSetReorderPlanBuilder
         HashSet<string> blockedFamilyKeys,
         WholeSetReorderPlan plan)
     {
-        var keptPermutations
-            = new Dictionary<string, int[]>(
+        Dictionary<string, int[]> keptPermutations
+            = new(
                 StringComparer.Ordinal);
 
         foreach (var familyKey in plan.FamilyKeys)
@@ -213,8 +213,8 @@ internal static class WholeSetReorderPlanBuilder
                 perCompilationPlans,
                 universalConsidered);
 
-        var keptPermutations
-            = new Dictionary<string, int[]>(
+        Dictionary<string, int[]> keptPermutations
+            = new(
                 StringComparer.Ordinal);
 
         foreach (string familyKey in universalConsidered)
@@ -235,8 +235,8 @@ internal static class WholeSetReorderPlanBuilder
     private static HashSet<string> UniversalConsidered(
         IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
-        var considered
-            = new HashSet<string>(
+        HashSet<string> considered
+            = new(
                 StringComparer.Ordinal);
 
         foreach (var plan in perCompilationPlans)
@@ -259,8 +259,8 @@ internal static class WholeSetReorderPlanBuilder
         IReadOnlyList<ReorderPlan> perCompilationPlans,
         HashSet<string> universalConsidered)
     {
-        var blocked
-            = new HashSet<string>(
+        HashSet<string> blocked
+            = new(
                 StringComparer.Ordinal);
 
         foreach (var plan in perCompilationPlans)

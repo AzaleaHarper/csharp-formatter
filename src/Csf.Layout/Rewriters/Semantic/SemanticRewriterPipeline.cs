@@ -81,7 +81,8 @@ public sealed class SemanticRewriterPipeline
     public static SemanticRewriterPipeline Build(
         SemanticModel model,
         bool notPatternAllowed = true,
-        bool rawStringLiteralsAllowed = true)
+        bool rawStringLiteralsAllowed = true,
+        bool targetTypedNewAllowed = true)
     {
         ArgumentNullException.ThrowIfNull(
             model);
@@ -94,6 +95,17 @@ public sealed class SemanticRewriterPipeline
             = rawStringLiteralsAllowed
                 ? [
                     _ => new LongStringToRawRewriter()
+                ]
+                : [];
+
+        // Target-typed `new()` is a C# 9 feature; emitting it under an older
+        // language version is a hard error (CS8400). The rewriter keeps its
+        // alphabetical pipeline position (after SwitchToExpression) when allowed,
+        // and is omitted entirely when the project's effective version is < 9.
+        Func<SemanticModel, CSharpSyntaxRewriter>[] targetTypedNew
+            = targetTypedNewAllowed
+                ? [
+                    semanticModel => new TargetTypedNewRewriter(semanticModel)
                 ]
                 : [];
 
@@ -113,6 +125,7 @@ public sealed class SemanticRewriterPipeline
                 semanticModel => new RenameLocalsRewriter(semanticModel),
                 semanticModel => new StripRedundantParensRewriter(semanticModel),
                 semanticModel => new SwitchToExpressionRewriter(semanticModel),
+                ..targetTypedNew,
                 semanticModel => new ThisQualifierStripRewriter(semanticModel),
                 semanticModel => new VarVsExplicitRewriter(semanticModel),
             ]);

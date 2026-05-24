@@ -42,8 +42,8 @@ internal static class IdentifierNaming
             leadingUpperRun--;
         }
 
-        var stringBuilder
-            = new StringBuilder(
+        StringBuilder stringBuilder
+            = new(
                 pascalCase
                     .Length);
 

@@ -37,8 +37,8 @@ internal static class AttributeVisitor
             return DocEmpty.Instance;
         }
 
-        var docList
-            = new List<Doc>();
+        List<Doc> docList
+            = new();
 
         for (
             var index = 0;
@@ -143,8 +143,8 @@ internal static class AttributeVisitor
                 .ToFullString()
                 .Trim();
 
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 3)
             {
                 new DocText(

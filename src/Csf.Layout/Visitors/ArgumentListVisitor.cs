@@ -177,8 +177,8 @@ internal static class ArgumentListVisitor
     private static DocConcat BuildInlineArguments(
         SeparatedSyntaxList<ArgumentSyntax> arguments)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 arguments.Count * 2 + 1)
             {
                 new DocText(
@@ -313,8 +313,8 @@ internal static class ArgumentListVisitor
         // `openParenTrailing` carries any same-line `// note` parked on the
         // OpenParenToken's trailing trivia: `new T( // label\n    arg)`. Without
         // emitting it the comment is silently dropped and round-trip fails.
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 argumentDocs.Count * 3 + 2)
             {
                 new DocText(
@@ -337,8 +337,8 @@ internal static class ArgumentListVisitor
         string linePrefix,
         IReadOnlyList<Doc> separatorComments)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 argumentDocs.Count * 5 + 1);
 
         for (

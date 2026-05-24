@@ -16,8 +16,8 @@ public class DocRendererTests
         // A directive renders flush at column 0 even when nested under an indent —
         // contrast Indent_Adds_Spaces_After_Hard_Line, where a normal hard line picks
         // up the surrounding indent.
-        var docConcat
-            = new DocConcat(
+        DocConcat docConcat
+            = new(
                 [
                     new DocText(
                         "a"),
@@ -41,8 +41,8 @@ public class DocRendererTests
     [Fact]
     public void Concat_Renders_In_Order()
     {
-        var docConcat
-            = new DocConcat(
+        DocConcat docConcat
+            = new(
                 [
                     new DocText(
                         "a"),
@@ -72,14 +72,14 @@ public class DocRendererTests
     [Fact]
     public void Group_Breaks_When_It_Doesnt_Fit()
     {
-        var docText
-            = new DocText(
+        DocText docText
+            = new(
                 new string(
                     'x',
                     90));
 
-        var docGroup
-            = new DocGroup(
+        DocGroup docGroup
+            = new(
                 new DocConcat(
                     [
                         docText,
@@ -103,8 +103,8 @@ public class DocRendererTests
     public void Group_Stays_Flat_When_It_Fits()
     {
         // 2 chars; far under 80
-        var docGroup
-            = new DocGroup(
+        DocGroup docGroup
+            = new(
                 new DocConcat(
                     [
                         new DocText(
@@ -125,8 +125,8 @@ public class DocRendererTests
     [Fact]
     public void Hard_Line_Always_Breaks()
     {
-        var docConcat
-            = new DocConcat(
+        DocConcat docConcat
+            = new(
                 [
                     new DocText(
                         "a"),
@@ -146,8 +146,8 @@ public class DocRendererTests
     [Fact]
     public void IfBreak_Picks_WhenBroken_When_Group_Breaks()
     {
-        var docGroup
-            = new DocGroup(
+        DocGroup docGroup
+            = new(
                 new DocConcat(
                     [
                         new DocText(
@@ -177,8 +177,8 @@ public class DocRendererTests
     [Fact]
     public void IfBreak_Picks_WhenFlat_When_Group_Stays_Flat()
     {
-        var docGroup
-            = new DocGroup(
+        DocGroup docGroup
+            = new(
                 new DocConcat(
                     [
                         new DocText(
@@ -203,8 +203,8 @@ public class DocRendererTests
     [Fact]
     public void Indent_Adds_Spaces_After_Hard_Line()
     {
-        var docConcat
-            = new DocConcat(
+        DocConcat docConcat
+            = new(
                 [
                     new DocText(
                         "a"),
@@ -230,8 +230,8 @@ public class DocRendererTests
     public void Nested_Group_Stays_Flat_Inside_Flat_Outer()
     {
         // outer fits flat → inner must stay flat regardless of its own measurement
-        var inner
-            = new DocGroup(
+        DocGroup inner
+            = new(
                 new DocConcat(
                     [
                         new DocText(
@@ -242,8 +242,8 @@ public class DocRendererTests
                             ")"),
                     ]));
 
-        var outer
-            = new DocGroup(
+        DocGroup outer
+            = new(
                 new DocConcat(
                     [
                         new DocText(
@@ -265,8 +265,8 @@ public class DocRendererTests
     [Fact]
     public void Outdent_Subtracts_From_Indent()
     {
-        var docConcat
-            = new DocConcat(
+        DocConcat docConcat
+            = new(
                 [
                     new DocText(
                         "a"),
@@ -301,8 +301,8 @@ public class DocRendererTests
     [Fact]
     public void ShouldBreak_Forces_Break_Even_If_It_Fits()
     {
-        var docGroup
-            = new DocGroup(
+        DocGroup docGroup
+            = new(
                 new DocConcat(
                     [
                         new DocText(

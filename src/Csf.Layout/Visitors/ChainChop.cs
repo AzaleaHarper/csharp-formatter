@@ -130,8 +130,8 @@ internal static class ChainChop
         // Receiver on the opening line. A chopping segment hard-breaks and emits
         // ChainDotIndent literal spaces before its dot; an inline (static-type) segment
         // is appended directly to the current line, attached to the type name.
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 chainLayout.Segments.Count + 1)
             {
                 chainLayout
@@ -232,8 +232,8 @@ internal static class ChainChop
     private static ChainLayout? TryFlattenChain(
         ExpressionSyntax root)
     {
-        var segments
-            = new List<ChainSegment>();
+        List<ChainSegment> segments
+            = new();
 
         var expressionSyntax
             = root;

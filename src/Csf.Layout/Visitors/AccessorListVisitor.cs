@@ -83,8 +83,8 @@ internal static class AccessorListVisitor
     private static DocConcat BuildAccessorList(
         SyntaxList<AccessorDeclarationSyntax> accessors)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 accessors.Count * 3);
 
         foreach (var accessor in accessors)

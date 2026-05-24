@@ -83,8 +83,8 @@ internal static class ParameterReorderPrePass
             = WholeSetMemberReorder.Run(
                 memberInputs);
 
-        var inScope
-            = new Dictionary<string, string>(
+        Dictionary<string, string> inScope
+            = new(
                 StringComparer.Ordinal);
 
         foreach (WholeSetMemberReorder.FileText fileText in afterMembers)
@@ -110,13 +110,13 @@ internal static class ParameterReorderPrePass
         IReadOnlyDictionary<string, string> paramRewrites,
         IReadOnlyList<string> scope)
     {
-        var scopeSet
-            = new HashSet<string>(
+        HashSet<string> scopeSet
+            = new(
                 scope,
                 StringComparer.Ordinal);
 
-        var outOfScope
-            = new Dictionary<string, string>(
+        Dictionary<string, string> outOfScope
+            = new(
                 StringComparer.Ordinal);
 
         foreach (var(path, text) in paramRewrites)
@@ -226,8 +226,8 @@ internal static class ParameterReorderPrePass
     private static async Task<Dictionary<string, string>> ReadOriginalsAsync(
         IReadOnlyList<string> scope)
     {
-        var originalText
-            = new Dictionary<string, string>(
+        Dictionary<string, string> originalText
+            = new(
                 StringComparer.Ordinal);
 
         foreach (string file in scope)

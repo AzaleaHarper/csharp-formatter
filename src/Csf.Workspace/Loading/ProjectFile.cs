@@ -169,8 +169,8 @@ public sealed partial record ProjectFile(
     private static List<ConditionalDefineConstants> ConditionalDefineConstantValues(
         XDocument xDocument)
     {
-        var groups
-            = new List<ConditionalDefineConstants>();
+        List<ConditionalDefineConstants> groups
+            = new();
 
         foreach (var element in ElementsNamed("DefineConstants", xDocument))
         {
@@ -343,8 +343,8 @@ public sealed partial record ProjectFile(
     private static Regex GlobToRegex(
         string rootedPattern)
     {
-        var stringBuilder
-            = new StringBuilder(
+        StringBuilder stringBuilder
+            = new(
                 "^");
 
         for (

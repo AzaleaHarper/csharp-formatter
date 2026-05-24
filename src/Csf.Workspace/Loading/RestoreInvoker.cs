@@ -90,8 +90,8 @@ public static class RestoreInvoker
     public static bool Restore(
         string targetPath)
     {
-        var processStartInfo
-            = new ProcessStartInfo(
+        ProcessStartInfo processStartInfo
+            = new(
                 "dotnet")
             {
                 CreateNoWindow = true,

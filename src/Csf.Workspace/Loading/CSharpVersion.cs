@@ -16,6 +16,8 @@ public enum LanguageFeature
     NotPattern,
     /// <summary>Raw string literals (<c>"""…"""</c>) — C# 11, else CS8936 / CS8967.</summary>
     RawStringLiterals,
+    /// <summary>Target-typed <c>new()</c> (<c>T x = new()</c>) — C# 9, else CS8400.</summary>
+    TargetTypedNew,
 }
 
 /// <summary>
@@ -44,6 +46,7 @@ public readonly record struct CSharpVersion(
             LanguageFeature.NewlinesInInterpolations => 11,
             LanguageFeature.NotPattern => 9,
             LanguageFeature.RawStringLiterals => 11,
+            LanguageFeature.TargetTypedNew => 9,
             _ => throw new ArgumentOutOfRangeException(nameof(feature), feature, "No minimum C# version is mapped for this language feature."),
         };
 }

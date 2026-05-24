@@ -18,8 +18,8 @@ public class SemanticKitchenSink
 
     public string Build()
     {
-        var stringBuilder
-            = new System.Text.StringBuilder();
+        System.Text.StringBuilder stringBuilder
+            = new();
 
         stringBuilder
             .Append(
@@ -31,8 +31,8 @@ public class SemanticKitchenSink
 
     public int Count()
     {
-        var items
-            = new System.Collections.Generic.List<int>();
+        System.Collections.Generic.List<int> items
+            = new();
 
         System.Collections.Generic.IEnumerable<int> view
             = items;
@@ -111,8 +111,8 @@ public class SemanticKitchenSink
 
     private void Stamp()
     {
-        var stringBuilder
-            = new System.Text.StringBuilder();
+        System.Text.StringBuilder stringBuilder
+            = new();
 
         stringBuilder
             .Append(

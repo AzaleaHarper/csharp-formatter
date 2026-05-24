@@ -33,8 +33,8 @@ internal static class ReorderEditExtractor
         // ReorderConflictException raised inside a worker propagates out of
         // Parallel.ForEach as an AggregateException; unwrap so callers keep
         // seeing the original exception.
-        var rewrites
-            = new ConcurrentDictionary<string, string>(
+        ConcurrentDictionary<string, string> rewrites
+            = new(
                 StringComparer.Ordinal);
 
         try
@@ -82,8 +82,8 @@ internal static class ReorderEditExtractor
             return;
         }
 
-        var callSiteAndDeclarationRewriter
-            = new CallSiteAndDeclarationRewriter(
+        CallSiteAndDeclarationRewriter callSiteAndDeclarationRewriter
+            = new(
                 projectCompilation
                     .Compilation
                     .GetSemanticModel(
@@ -152,8 +152,8 @@ internal static class ReorderEditExtractor
         WholeSetReorderPlan wholeSetReorderPlan,
         WorkspaceModel workspaceModel)
     {
-        var changes
-            = new List<TextChange>();
+        List<TextChange> changes
+            = new();
 
         SourceText? sourceText
             = null;

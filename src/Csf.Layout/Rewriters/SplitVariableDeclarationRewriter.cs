@@ -87,8 +87,8 @@ public sealed class SplitVariableDeclarationRewriter
             return members;
         }
 
-        var result
-            = new List<MemberDeclarationSyntax>(
+        List<MemberDeclarationSyntax> result
+            = new(
                 members
                     .Count);
 
@@ -131,8 +131,8 @@ public sealed class SplitVariableDeclarationRewriter
             return statements;
         }
 
-        var result
-            = new List<StatementSyntax>(
+        List<StatementSyntax> result
+            = new(
                 statements
                     .Count);
 

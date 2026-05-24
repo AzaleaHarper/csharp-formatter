@@ -21,8 +21,8 @@ public static partial class SolutionFile
             = File.ReadAllText(
                 solutionPath);
 
-        var projectPaths
-            = new List<string>();
+        List<string> projectPaths
+            = new();
 
         foreach (Match match in ProjectLineRegex().Matches(content))
         {

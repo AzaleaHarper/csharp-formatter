@@ -39,6 +39,14 @@ public sealed class CSharpVersionTests
         10,
         LanguageFeature.NewlinesInInterpolations,
         false)]
+    [InlineData(
+        9,
+        LanguageFeature.TargetTypedNew,
+        true)]
+    [InlineData(
+        8,
+        LanguageFeature.TargetTypedNew,
+        false)]
     public void Allows_A_Feature_Only_When_The_Major_Meets_Its_Minimum(
         int major,
         LanguageFeature feature,

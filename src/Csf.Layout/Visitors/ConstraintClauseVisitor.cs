@@ -20,8 +20,8 @@ internal static class ConstraintClauseVisitor
             return DocEmpty.Instance;
         }
 
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 clauses.Count * 2);
 
         foreach (var clause in clauses)
