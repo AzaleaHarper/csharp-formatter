@@ -133,6 +133,57 @@ public class FormatRunnerTests
     }
 
     [Fact]
+    public async Task Labeled_Empty_Statement_Survives_Round_Trip()
+    {
+        // Regression (PR #56): an EmptyStatementSyntax (`;`) is one NormalizeWhitespace
+        // does NOT collapse — the renderer must emit a literal `;` or the round-trip
+        // check fails and the file is left unformatted. The case that MUST survive is a
+        // LABELED empty statement (`end: ;`): RedundantEmptyStatementRewriter drops a
+        // free-standing `;` in a block (a no-op), but keeps a labeled one (the label
+        // needs a following statement), so this still guards the renderer's
+        // empty-statement fidelity for the statements that are kept.
+        const string source
+            = "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        goto end;\n    end: ;\n        System.Console.WriteLine();\n    }\n}\n";
+
+        var path
+            = Write(
+                source,
+                "X.cs");
+
+        var formatResult
+            = await _runner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: path);
+
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult
+                .Status);
+
+        Assert.Null(
+            formatResult
+                .ErrorMessage);
+
+        var afterFormat
+            = (await File.ReadAllTextAsync(
+                path))
+                .TrimStart(
+                    '﻿');
+
+        Assert.Contains(
+            ";",
+            afterFormat);
+
+        Assert.True(
+            RoundTripCheck.IsSafe(
+                source,
+                afterFormat,
+                out string? reason),
+            reason);
+    }
+
+    [Fact]
     public async Task Misformatted_Empty_Class_Is_Changed()
     {
         var path
@@ -224,50 +275,5 @@ public class FormatRunnerTests
             formatResult
                 .Warnings,
             w => w.Contains("Ready"));
-    }
-
-    [Fact]
-    public async Task Standalone_Empty_Statement_Survives_Round_Trip()
-    {
-        // Regression (PR #56): a bare `;` is an EmptyStatementSyntax node that
-        // NormalizeWhitespace does NOT collapse. If the formatter drops it, the
-        // output is structurally different from the input and the round-trip check
-        // fails, leaving the file unformatted. The `;` must survive verbatim.
-        var path
-            = Write(
-                "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        ;\n        System.Console.WriteLine();\n    }\n}\n",
-                "X.cs");
-
-        var formatResult
-            = await _runner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: path);
-
-        Assert.NotEqual(
-            FormatStatus.Errored,
-            formatResult
-                .Status);
-
-        Assert.Null(
-            formatResult
-                .ErrorMessage);
-
-        var afterFormat
-            = (await File.ReadAllTextAsync(
-                path))
-                .TrimStart(
-                    '﻿');
-
-        Assert.Contains(
-            ";",
-            afterFormat);
-
-        Assert.True(
-            RoundTripCheck.IsSafe(
-                "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        ;\n        System.Console.WriteLine();\n    }\n}\n",
-                afterFormat,
-                out string? reason),
-            reason);
     }
 }
