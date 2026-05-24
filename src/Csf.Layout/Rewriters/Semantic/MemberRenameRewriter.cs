@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -162,6 +163,83 @@ public abstract class MemberRenameRewriter
             .Add(
                 message);
 
+    // The declaration symbol Renames is keyed by (what GetDeclaredSymbol produced). An
+    // extension method invoked with reduced syntax — `x.And(y)` — resolves to the REDUCED
+    // symbol, whose OriginalDefinition is the reduced form, NOT the unreduced static method
+    // declared in source; unwrap ReducedFrom first so the extension call site matches its
+    // (renamed) declaration (MoreLINQ Merge.cs's `task.And(enumerator)`, CS1061).
+    private static ISymbol DeclaredDefinitionOf(
+        ISymbol symbol)
+        => symbol is IMethodSymbol
+        {
+            ReducedFrom: { } reducedFrom
+        }
+            ? reducedFrom
+                .OriginalDefinition
+            : symbol
+                .OriginalDefinition;
+
+    // A rename is safe only if csf can resolve every reference to the member. When the
+    // file's semantic model is incomplete — a missing reference leaves a call unbound, as
+    // MoreLINQ Merge.cs's `task.And(...)` resolves to no symbol at all — renaming the
+    // declaration would orphan that call (CS1061). Drop any planned rename whose name also
+    // occurs as a wholly-unresolved reference (no symbol AND no candidates), leaving the
+    // member untouched. Dropping a rename only ever prevents an edit, so it cannot itself
+    // break code; in a fully-bound file no name is unresolved and nothing is dropped.
+    private void DropRenamesWithUnresolvableReferences(
+        CompilationUnitSyntax compilationUnit)
+    {
+        if (Renames.Count == 0)
+        {
+            return;
+        }
+
+        var plannedNames
+            = new HashSet<string>(
+                Renames
+                    .Keys
+                    .Select(symbol => symbol.Name),
+                StringComparer.Ordinal);
+
+        var unresolvableNames
+            = new HashSet<string>(
+                StringComparer.Ordinal);
+
+        foreach (SimpleNameSyntax name in compilationUnit.DescendantNodes().OfType<SimpleNameSyntax>())
+        {
+            var identifier
+                = name
+                    .Identifier
+                    .ValueText;
+
+            if (!plannedNames.Contains(identifier)
+                || unresolvableNames.Contains(identifier))
+            {
+                continue;
+            }
+
+            var symbolInfo
+                = Model
+                    .GetSymbolInfo(
+                        name);
+
+            if (symbolInfo.Symbol is null
+                && symbolInfo.CandidateSymbols.IsEmpty)
+            {
+                unresolvableNames
+                    .Add(
+                        identifier);
+            }
+        }
+
+        foreach (var symbol in Renames.Keys.Where(symbol => unresolvableNames.Contains(symbol.Name)).ToList())
+        {
+            Renames
+                .Remove(
+                    symbol);
+        }
+    }
+
     public override SyntaxNode? Visit(
         SyntaxNode? node)
     {
@@ -172,6 +250,9 @@ public abstract class MemberRenameRewriter
                     compilationUnit);
 
             PlanRenames(
+                compilationUnit);
+
+            DropRenamesWithUnresolvableReferences(
                 compilationUnit);
 
             // Fast path: with nothing to rename, skip the whole traversal — the
@@ -263,7 +344,7 @@ public abstract class MemberRenameRewriter
 
         foreach (var symbol in referencedSymbols)
         {
-            if (Renames.TryGetValue(symbol.OriginalDefinition, out string? newName))
+            if (Renames.TryGetValue(DeclaredDefinitionOf(symbol), out string? newName))
             {
                 return newName;
             }
