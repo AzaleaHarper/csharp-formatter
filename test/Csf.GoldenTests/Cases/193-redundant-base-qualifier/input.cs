@@ -1,0 +1,1 @@
+public class Animal{public string Greet(){return "hi";}public virtual string Describe(){return "animal";}}public class Dog:Animal{public override string Describe(){return base.Describe();}public string Speak(){return base.Greet()+base.Describe();}}
