@@ -388,12 +388,12 @@ public sealed class DocRenderer
     private static string CollapseBlanksAroundDirectives(
         string source)
     {
-        // The directive-emit path in CommentVisitor produces an extra `\n` on each side
-        // of a directive (because the leading DocLine at clamped-zero indent stacks on
-        // the previous DocLine at the current indent — once trailing whitespace is
-        // stripped that's a stray blank line). The structural round-trip check rejects
-        // any blank line that wasn't in the input, so collapse `\n\n#` → `\n#` and
-        // `#...\n\n` → `#...\n` directly. Task 23's full normalizer subsumes this.
+        // A directive renders at column 0 via DocColumnZeroLine, whose leading newline
+        // stacks on the previous line's own break; once trailing whitespace is stripped
+        // that is a stray blank line the input never had, which the structural round-trip
+        // check rejects. This is a FINAL-PASS fixup, not interim: the stray blank emerges
+        // from how a column-zero line renders next to a preceding break, which the Doc IR
+        // cannot see before rendering. Collapse `\n\n#` → `\n#` and `#...\n\n` → `#...\n`.
         if (!source
             .Contains(
                 "\n\n"))
@@ -456,9 +456,12 @@ public sealed class DocRenderer
     private static string CollapseExcessBlankLines(
         string source)
     {
-        // Spec § 4.8 (Plan 2 / Task 22): max 1 consecutive blank line anywhere — so any
-        // run of 3+ consecutive '\n' collapses to 2. The full blank-line normalizer
-        // (Task 23) tunes this per the spec's other blank-line rules.
+        // Spec § 4.8: at most one consecutive blank line in the FINAL output — collapse any
+        // run of 3+ '\n' to 2. This is a permanent final-text invariant, NOT interim: the
+        // IR-level BlankLineNormalizer collapses adjacent DocBlankLines, but it cannot see
+        // blanks that only emerge at render time — a DocBlankLine abutting a hard line across
+        // a group/structure boundary whose break decision the IR does not know — so the last
+        // word on "max one blank" is enforced here, on the rendered text.
         if (!source
             .Contains(
                 "\n\n\n"))
