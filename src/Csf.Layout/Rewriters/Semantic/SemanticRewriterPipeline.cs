@@ -135,6 +135,7 @@ public sealed class SemanticRewriterPipeline
                 semanticModel => new NullCheckToPatternRewriter(semanticModel, notPatternAllowed),
                 semanticModel => new RedundantBaseQualifierRewriter(semanticModel),
                 semanticModel => new RedundantCastRewriter(semanticModel),
+                semanticModel => new RedundantElseRewriter(semanticModel),
                 semanticModel => new RenameLocalsRewriter(semanticModel),
                 semanticModel => new StripRedundantParensRewriter(semanticModel),
                 semanticModel => new SwitchToExpressionRewriter(semanticModel),

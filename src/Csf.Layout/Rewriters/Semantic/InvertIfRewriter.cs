@@ -118,13 +118,6 @@ public sealed class InvertIfRewriter
             .Any(
                 IsSideEffectingNode);
 
-    private static IEnumerable<string> DeclaredLocalNames(
-        SyntaxNode node)
-        => node
-            .DescendantNodesAndSelf()
-            .SelectMany(
-                LocalNamesOf);
-
     /// <summary>
     /// The <c>if</c> body must be a non-empty block. An empty-body <c>if</c> has no
     /// "function remainder" to de-nest — inverting it would just produce a guard
@@ -199,7 +192,7 @@ public sealed class InvertIfRewriter
             return false;
         }
 
-        if (LiftingBodyCollidesWithEnclosingLocals(originalBlock, trailingIf))
+        if (LiftedLocalScope.LiftingCollides(originalBlock, trailingIf, trailingIf.Statement))
         {
             return false;
         }
@@ -216,37 +209,6 @@ public sealed class InvertIfRewriter
     private static IfStatementSyntax? TrailingIf(
         BlockSyntax block)
         => block.Statements.LastOrDefault() as IfStatementSyntax;
-
-    // Lifting the if-body's statements into the enclosing method block puts the
-    // locals they declare into that block's scope. If such a name is also declared
-    // elsewhere in the block — a sibling statement or a nested block such as a
-    // `foreach` — the lift makes the other declaration illegal (CS0128 in the same
-    // scope, CS0136 in a nested one). Keep the `if` nested in that case.
-    private static bool LiftingBodyCollidesWithEnclosingLocals(
-        BlockSyntax methodBlock,
-        IfStatementSyntax trailingIf)
-    {
-        var bodyLocalNames
-            = DeclaredLocalNames(
-                trailingIf
-                    .Statement)
-                .ToHashSet(
-                    StringComparer.Ordinal);
-
-        if (bodyLocalNames.Count == 0)
-        {
-            return false;
-        }
-
-        return methodBlock
-            .Statements
-            .Where(statement => statement != trailingIf)
-            .SelectMany(
-                DeclaredLocalNames)
-            .Any(
-                bodyLocalNames
-                    .Contains);
-    }
 
     private bool ReturnsVoid(
         SyntaxNode? methodOrLocalFunction)
@@ -279,38 +241,6 @@ public sealed class InvertIfRewriter
         or AwaitExpressionSyntax
         or PostfixUnaryExpressionSyntax
             || node is PrefixUnaryExpressionSyntax prefixUnary && IsMutatingPrefix(prefixUnary);
-
-    private static IEnumerable<string> LocalNamesOf(
-        SyntaxNode node)
-        => node switch
-        {
-            CatchDeclarationSyntax catchDeclaration when !catchDeclaration.Identifier.IsKind(SyntaxKind.None) => [
-                catchDeclaration
-                    .Identifier
-                    .ValueText
-            ],
-            ForEachStatementSyntax forEach => [
-                forEach
-                    .Identifier
-                    .ValueText
-            ],
-            LocalFunctionStatementSyntax localFunction => [
-                localFunction
-                    .Identifier
-                    .ValueText
-            ],
-            SingleVariableDesignationSyntax designation => [
-                designation
-                    .Identifier
-                    .ValueText
-            ],
-            VariableDeclaratorSyntax declarator => [
-                declarator
-                    .Identifier
-                    .ValueText
-            ],
-            _ => [],
-        };
 
     public override SyntaxNode? VisitBlock(
         BlockSyntax node)
