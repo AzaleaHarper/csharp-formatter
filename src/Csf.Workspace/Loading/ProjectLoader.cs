@@ -46,12 +46,12 @@ public static class ProjectLoader
     public static List<string> DeduplicateBySimpleAssemblyName(
         IReadOnlyList<string> dllPaths)
     {
-        var seenSimpleNames
-            = new HashSet<string>(
+        HashSet<string> seenSimpleNames
+            = new(
                 StringComparer.OrdinalIgnoreCase);
 
-        var deduped
-            = new List<string>();
+        List<string> deduped
+            = new();
 
         foreach (string dllPath in dllPaths)
         {
@@ -164,8 +164,8 @@ public static class ProjectLoader
                 restoreFailure);
         }
 
-        var loadedProjects
-            = new List<LoadedProject>();
+        List<LoadedProject> loadedProjects
+            = new();
 
         foreach (string projectPath in solutionScope.ProjectPaths)
         {
@@ -307,12 +307,12 @@ public static class ProjectLoader
                             .ProjectFilePath,
                     StringComparer.Ordinal);
 
-        var indegree
-            = new Dictionary<string, int>(
+        Dictionary<string, int> indegree
+            = new(
                 StringComparer.Ordinal);
 
-        var dependents
-            = new Dictionary<string, List<string>>(
+        Dictionary<string, List<string>> dependents
+            = new(
                 StringComparer.Ordinal);
 
         foreach (var loadedProject in loadedProjects)
@@ -356,8 +356,8 @@ public static class ProjectLoader
                             .ProjectFilePath)
                 .ToList();
 
-        var levels
-            = new List<List<LoadedProject>>();
+        List<List<LoadedProject>> levels
+            = new();
 
         var processedCount
             = 0;
@@ -374,8 +374,8 @@ public static class ProjectLoader
                 += currentLevel
                     .Count;
 
-            var nextLevel
-                = new List<string>();
+            List<string> nextLevel
+                = new();
 
             foreach (var path in currentLevel)
             {
@@ -611,8 +611,8 @@ public static class ProjectLoader
         LoadedProject loadedProject,
         TargetFramework targetFramework)
     {
-        var dllCandidates
-            = new List<string>();
+        List<string> dllCandidates
+            = new();
 
         // Ref-pack BCL first so it wins the dedup race against any NuGet facade
         // that ships a same-name netstandard DLL.
@@ -713,15 +713,15 @@ public static class ProjectLoader
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject)
     {
-        var visited
-            = new HashSet<string>(
+        HashSet<string> visited
+            = new(
                 StringComparer.Ordinal);
 
-        var ordered
-            = new List<string>();
+        List<string> ordered
+            = new();
 
-        var pending
-            = new Queue<string>(
+        Queue<string> pending
+            = new(
                 loadedProject
                     .Project
                     .ProjectReferencePaths);
@@ -837,11 +837,11 @@ public static class ProjectLoader
         // thread-safe; MetadataReferenceCache.Get is already documented
         // thread-safe. Cross-level dependencies are honoured by the outer
         // sequential loop.
-        var alreadyBuilt
-            = new ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation>();
+        ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt
+            = new();
 
-        var projectCompilations
-            = new ConcurrentBag<ProjectCompilation>();
+        ConcurrentBag<ProjectCompilation> projectCompilations
+            = new();
 
         foreach (var level in topologicalLevels)
         {

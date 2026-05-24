@@ -87,8 +87,8 @@ public class GoldenTestRunner
 
         try
         {
-            var formatRunner
-                = new FormatRunner();
+            FormatRunner formatRunner
+                = new();
 
             var reorderedSource
                 = RunReorderPrePass(
@@ -117,6 +117,58 @@ public class GoldenTestRunner
                 = StripBom(
                     await File.ReadAllTextAsync(
                         expectedPath));
+
+            // Dev-only golden regeneration: `CSF_UPDATE_GOLDENS=1 dotnet test` rewrites each
+            // expected.cs from the ACTUAL output of THIS exact path (reorder pre-pass + the
+            // workspace pipeline), so a regenerated golden can never drift from what the test
+            // asserts. The CLI alone cannot reproduce it — it does not run RunReorderPrePass.
+            // No-op in CI (the variable is unset there).
+            if (System.Environment.GetEnvironmentVariable("CSF_UPDATE_GOLDENS") == "1")
+            {
+                var repoExpectedPath
+                    = Path.GetFullPath(
+                        Path.Combine(
+                            AppContext.BaseDirectory,
+                            "..",
+                            "..",
+                            "..",
+                            "Cases",
+                            caseName,
+                            "expected.cs"));
+
+                // Preserve the fixture's existing BOM presence so regeneration shows only real
+                // content changes, never BOM churn (the harness strips the BOM before asserting
+                // either way, so the fixtures are mixed; don't normalise them here).
+                var hadBom
+                    = (await File.ReadAllBytesAsync(
+                        repoExpectedPath)) is [
+                        0xEF,
+                        0xBB,
+                        0xBF,
+                        ..
+                    ];
+
+                var utf8Bytes
+                    = System
+                        .Text
+                        .Encoding
+                        .UTF8
+                        .GetBytes(
+                            actual);
+
+                await File.WriteAllBytesAsync(
+                    repoExpectedPath,
+                    hadBom
+                        ? [
+                            0xEF,
+                            0xBB,
+                            0xBF,
+                            ..utf8Bytes
+                        ]
+                        : utf8Bytes);
+
+                return;
+            }
 
             Assert.Equal(
                 expected,

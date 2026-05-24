@@ -72,8 +72,8 @@ public sealed record WorkspaceModel(
     private static Dictionary<string, IReadOnlyList<ProjectCompilation>> BuildByFilePath(
         IReadOnlyList<ProjectCompilation> compilations)
     {
-        var lists
-            = new Dictionary<string, List<ProjectCompilation>>(
+        Dictionary<string, List<ProjectCompilation>> lists
+            = new(
                 StringComparer.Ordinal);
 
         // Iterate compilations in order so each file's list preserves Compilations
@@ -101,8 +101,8 @@ public sealed record WorkspaceModel(
             }
         }
 
-        var byFilePath
-            = new Dictionary<string, IReadOnlyList<ProjectCompilation>>(
+        Dictionary<string, IReadOnlyList<ProjectCompilation>> byFilePath
+            = new(
                 StringComparer.Ordinal);
 
         foreach (var(filePath, list) in lists)
@@ -117,8 +117,8 @@ public sealed record WorkspaceModel(
     private static Dictionary<string, IReadOnlyList<ProjectFile>> BuildOwnersByFile(
         IReadOnlyList<ProjectFile> declaredProjects)
     {
-        var byFile
-            = new Dictionary<string, List<ProjectFile>>(
+        Dictionary<string, List<ProjectFile>> byFile
+            = new(
                 StringComparer.Ordinal);
 
         foreach (var projectFile in declaredProjects)

@@ -135,8 +135,8 @@ internal static class InitializerVisitor
         Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions,
         bool hasTrailingComma)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 expressions.Count * 5);
 
         for (

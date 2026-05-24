@@ -24,8 +24,8 @@ public class BlankLineNormalizerTests
     [Fact]
     public void Adjacent_Blank_Lines_Collapse_To_One()
     {
-        var docConcat
-            = new DocConcat(
+        DocConcat docConcat
+            = new(
                 [
                     new DocText(
                         "a"),
@@ -52,8 +52,8 @@ public class BlankLineNormalizerTests
     [Fact]
     public void Blanks_Separated_By_Real_Content_Both_Survive()
     {
-        var docConcat
-            = new DocConcat(
+        DocConcat docConcat
+            = new(
                 [
                     new DocText(
                         "a"),
@@ -83,8 +83,8 @@ public class BlankLineNormalizerTests
     [Fact]
     public void Empties_Between_Blanks_Do_Not_Reset_Collapse()
     {
-        var docConcat
-            = new DocConcat(
+        DocConcat docConcat
+            = new(
                 [
                     new DocText(
                         "a"),
@@ -111,8 +111,8 @@ public class BlankLineNormalizerTests
     [Fact]
     public void Recurses_Into_Indent()
     {
-        var docIndent
-            = new DocIndent(
+        DocIndent docIndent
+            = new(
                 1,
                 new DocConcat(
                     [
@@ -140,8 +140,8 @@ public class BlankLineNormalizerTests
     [Fact]
     public void Single_Blank_Line_Survives()
     {
-        var docConcat
-            = new DocConcat(
+        DocConcat docConcat
+            = new(
                 [
                     new DocText(
                         "a"),

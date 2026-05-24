@@ -27,8 +27,8 @@ internal static class IfStatementVisitor
     public static Doc Build(
         IfStatementSyntax @if)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 4)
             {
                 BuildHeader(

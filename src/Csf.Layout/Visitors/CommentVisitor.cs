@@ -40,8 +40,8 @@ internal static class CommentVisitor
     private static Doc BuildFromTriviaList(
         IEnumerable<SyntaxTrivia> triviaList)
     {
-        var items
-            = new List<Doc>();
+        List<Doc> items
+            = new();
 
         foreach (var trivia in triviaList)
         {
@@ -112,8 +112,8 @@ internal static class CommentVisitor
     public static Doc BuildGapBefore(
         SyntaxToken token)
     {
-        var triviaList
-            = new List<SyntaxTrivia>();
+        List<SyntaxTrivia> triviaList
+            = new();
 
         triviaList
             .AddRange(

@@ -62,11 +62,11 @@ public static class GitBlameProvider
         string? currentUserHandle,
         string porcelain)
     {
-        var lineToHandle
-            = new Dictionary<int, string?>();
+        Dictionary<int, string?> lineToHandle
+            = new();
 
-        var shaToHandle
-            = new Dictionary<string, string?>();
+        Dictionary<string, string?> shaToHandle
+            = new();
 
         var currentSha
             = "";
@@ -201,8 +201,8 @@ public static class GitBlameProvider
         string? workingDirectory,
         params string[] arguments)
     {
-        var processStartInfo
-            = new ProcessStartInfo(
+        ProcessStartInfo processStartInfo
+            = new(
                 "git")
             {
                 RedirectStandardError = true,

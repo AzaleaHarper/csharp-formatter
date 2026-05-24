@@ -104,8 +104,8 @@ internal static class SwitchStatementVisitor
     private static DocConcat BuildSectionList(
         SyntaxList<SwitchSectionSyntax> sections)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 sections
                     .Count);
 
@@ -125,8 +125,8 @@ internal static class SwitchStatementVisitor
         SwitchSectionSyntax section)
     {
         // Each label on its own line, then the (single, required) braced body.
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 section.Labels.Count + 1);
 
         foreach (var label in section.Labels)

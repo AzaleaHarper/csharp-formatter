@@ -73,8 +73,8 @@ public static class ParameterReorder
             = elements
                 .GetWithSeparators();
 
-        var rebuilt
-            = new List<SyntaxNodeOrToken>(
+        List<SyntaxNodeOrToken> rebuilt
+            = new(
                 syntaxNodeOrTokenList
                     .Count);
 
@@ -102,8 +102,8 @@ public static class ParameterReorder
     public static IMethodSymbol FamilyRootOf(
         IMethodSymbol methodSymbol)
     {
-        var visited
-            = new HashSet<IMethodSymbol>(
+        HashSet<IMethodSymbol> visited
+            = new(
                 SymbolEqualityComparer.Default);
 
         var root

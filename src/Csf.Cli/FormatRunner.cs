@@ -186,6 +186,9 @@ public sealed class FormatRunner
             var rawStringLiteralsAllowed
                 = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.RawStringLiterals, path);
 
+            var targetTypedNewAllowed
+                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.TargetTypedNew, path);
+
             var rewrittenRoot
                 = CSharpDocBuilder.Rewrite(
                     root,
@@ -193,7 +196,8 @@ public sealed class FormatRunner
                     out var warnings,
                     fileScopedNamespacesAllowed,
                     notPatternAllowed,
-                    rawStringLiteralsAllowed);
+                    rawStringLiteralsAllowed,
+                    targetTypedNewAllowed);
 
             // The chain-chop layer (spec § 4.4) classifies each member-access link's
             // receiver as a type vs a value via a SemanticModel. The pre-format rewrites

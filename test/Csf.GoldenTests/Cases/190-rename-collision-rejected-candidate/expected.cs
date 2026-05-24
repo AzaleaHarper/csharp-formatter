@@ -5,11 +5,11 @@ public class C
     public void M(
         Apple apple)
     {
-        var a
-            = new Apple();
+        Apple a
+            = new();
 
-        var x
-            = new A();
+        A x
+            = new();
 
         System
             .Console

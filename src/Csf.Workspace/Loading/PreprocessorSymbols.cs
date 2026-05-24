@@ -18,8 +18,8 @@ public static class PreprocessorSymbols
         IReadOnlyList<string> defineConstants,
         TargetFramework targetFramework)
     {
-        var symbols
-            = new List<string>();
+        List<string> symbols
+            = new();
 
         AddFrameworkSymbols(
             symbols,

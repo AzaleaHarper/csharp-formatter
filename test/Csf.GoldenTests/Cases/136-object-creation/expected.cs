@@ -2,8 +2,8 @@ public class C
 {
     public void M()
     {
-        var p
-            = new Point
+        Point p
+            = new()
             {
                 X = 1,
                 Y = 2,

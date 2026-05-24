@@ -47,8 +47,8 @@ public sealed class WorkspaceModelTests
                 new TargetFramework(
                     "net9.0"));
 
-        var workspaceModel
-            = new WorkspaceModel(
+        WorkspaceModel workspaceModel
+            = new(
                 [
                     net8,
                     net9
@@ -106,8 +106,8 @@ public sealed class WorkspaceModelTests
                 new TargetFramework(
                     "net9.0"));
 
-        var workspaceModel
-            = new WorkspaceModel(
+        WorkspaceModel workspaceModel
+            = new(
                 [
                     projectCompilation
                 ],

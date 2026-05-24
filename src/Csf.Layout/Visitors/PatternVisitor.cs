@@ -139,8 +139,8 @@ internal static class PatternVisitor
                 .Patterns
                 .HasTrailingComma();
 
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 list.Patterns.Count * 3);
 
         for (
@@ -291,8 +291,8 @@ internal static class PatternVisitor
                     .ToFullString()
                     .Trim()}";
 
-        var docConcat
-            = new DocConcat(
+        DocConcat docConcat
+            = new(
                 [
                     new DocLine(
                         LineMode.Hard),
@@ -402,8 +402,8 @@ internal static class PatternVisitor
         List<Doc> subpatternDocs,
         bool hasTrailingComma)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 subpatternDocs.Count * 3);
 
         for (

@@ -56,12 +56,12 @@ public static class SolutionLocator
     private static List<string> ReachableProjectGraph(
         IReadOnlyList<string> formattedFiles)
     {
-        var graph
-            = new HashSet<string>(
+        HashSet<string> graph
+            = new(
                 StringComparer.Ordinal);
 
-        var pending
-            = new Queue<string>();
+        Queue<string> pending
+            = new();
 
         foreach (string file in formattedFiles)
         {

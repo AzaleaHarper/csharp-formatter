@@ -80,8 +80,8 @@ public sealed class AlphabetizeSwitchCasesRewriter
             = arms
                 .GetWithSeparators();
 
-        var rebuilt
-            = new List<SyntaxNodeOrToken>(
+        List<SyntaxNodeOrToken> rebuilt
+            = new(
                 syntaxNodeOrTokenList
                     .Count);
 
@@ -106,11 +106,11 @@ public sealed class AlphabetizeSwitchCasesRewriter
     {
         // An empty-body section falls through to the next, so consecutive empty
         // sections plus their terminating section move together as one group.
-        var groups
-            = new List<List<SwitchSectionSyntax>>();
+        List<List<SwitchSectionSyntax>> groups
+            = new();
 
-        var current
-            = new List<SwitchSectionSyntax>();
+        List<SwitchSectionSyntax> current
+            = new();
 
         foreach (SwitchSectionSyntax section in sections)
         {

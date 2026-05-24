@@ -143,7 +143,7 @@ public sealed class KitchenSink<TValue, TError>
                 = 0;
         }
 
-        using (var cts = new CancellationTokenSource())
+        using (CancellationTokenSource cts = new())
         {
             cancellationToken
                 = cts

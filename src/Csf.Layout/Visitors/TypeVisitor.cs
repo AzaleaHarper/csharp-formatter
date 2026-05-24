@@ -326,8 +326,8 @@ internal static class TypeVisitor
     private static DocConcat BuildMemberList(
         SyntaxList<MemberDeclarationSyntax> members)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 members.Count * 3);
 
         MemberDeclarationSyntax? memberDeclarationSyntax

@@ -102,8 +102,8 @@ internal static class SwitchExpressionVisitor
             = arms
                 .HasTrailingComma();
 
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 arms.Count * 4);
 
         for (

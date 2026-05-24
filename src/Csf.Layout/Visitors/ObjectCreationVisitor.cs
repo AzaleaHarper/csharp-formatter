@@ -28,8 +28,8 @@ internal static class ObjectCreationVisitor
     public static Doc Build(
         BaseObjectCreationExpressionSyntax creation)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 3)
             {
                 new DocText(

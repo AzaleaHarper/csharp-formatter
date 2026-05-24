@@ -89,8 +89,8 @@ public sealed class AlphabetizeCallSiteRewriter
             return elements;
         }
 
-        var namedSlots
-            = new List<int>();
+        List<int> namedSlots
+            = new();
 
         for (
             int index = 0;
@@ -138,8 +138,8 @@ public sealed class AlphabetizeCallSiteRewriter
             = elements
                 .GetWithSeparators();
 
-        var rebuilt
-            = new List<SyntaxNodeOrToken>(
+        List<SyntaxNodeOrToken> rebuilt
+            = new(
                 syntaxNodeOrTokenList
                     .Count);
 

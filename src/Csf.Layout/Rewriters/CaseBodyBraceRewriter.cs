@@ -138,8 +138,8 @@ public sealed class CaseBodyBraceRewriter
                     DeclaredLocalNames)
                 .ToList();
 
-        var shared
-            = new HashSet<string>(
+        HashSet<string> shared
+            = new(
                 StringComparer.Ordinal);
 
         for (
@@ -207,8 +207,8 @@ public sealed class CaseBodyBraceRewriter
             = SharedCrossSectionNames(
                 @switch);
 
-        var hoistable
-            = new List<LocalDeclarationStatementSyntax>();
+        List<LocalDeclarationStatementSyntax> hoistable
+            = new();
 
         foreach (string name in sharedNames)
         {
@@ -329,8 +329,8 @@ public sealed class CaseBodyBraceRewriter
     private static HashSet<string> DeclarationNames(
         VariableDeclarationSyntax declaration)
     {
-        var names
-            = new HashSet<string>(
+        HashSet<string> names
+            = new(
                 StringComparer.Ordinal);
 
         AddVariableNames(
@@ -343,8 +343,8 @@ public sealed class CaseBodyBraceRewriter
     private static HashSet<string> DesignationNames(
         VariableDesignationSyntax designation)
     {
-        var names
-            = new HashSet<string>(
+        HashSet<string> names
+            = new(
                 StringComparer.Ordinal);
 
         AddDesignationNames(
@@ -433,8 +433,8 @@ public sealed class CaseBodyBraceRewriter
     private static HashSet<string> DeclaredLocalNames(
         SwitchSectionSyntax section)
     {
-        var names
-            = new HashSet<string>(
+        HashSet<string> names
+            = new(
                 StringComparer.Ordinal);
 
         foreach (var node in section.Statements.SelectMany(statement => statement.DescendantNodesAndSelf(NotNestedSwitch)))
@@ -497,8 +497,8 @@ public sealed class CaseBodyBraceRewriter
         SwitchStatementSyntax @switch,
         List<LocalDeclarationStatementSyntax> hoistable)
     {
-        var origins
-            = new HashSet<LocalDeclarationStatementSyntax>(
+        HashSet<LocalDeclarationStatementSyntax> origins
+            = new(
                 hoistable);
 
         SwitchStatementSyntax switchStatementSyntax
@@ -564,8 +564,8 @@ public sealed class CaseBodyBraceRewriter
     private static SyntaxList<StatementSyntax> RewriteStatementList(
         SyntaxList<StatementSyntax> statements)
     {
-        var rebuilt
-            = new List<StatementSyntax>(
+        List<StatementSyntax> rebuilt
+            = new(
                 statements
                     .Count);
 

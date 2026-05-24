@@ -66,8 +66,8 @@ internal static class BinaryExpressionVisitor
                 .OperatorToken
                 .Text;
 
-        var operands
-            = new List<Operand>
+        List<Operand> operands
+            = new()
             {
                 BuildOperand(
                     binary
@@ -128,8 +128,8 @@ internal static class BinaryExpressionVisitor
         // subsequent operand: hard break, operator at line start, then the operand.
         // A block comment in an operand's trailing trivia is spliced inline
         // immediately after that operand.
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 operands.Count * 4)
             {
                 new DocLine(
@@ -170,8 +170,8 @@ internal static class BinaryExpressionVisitor
             = FlattenSameOperator(
                 binary);
 
-        var continuationLines
-            = new List<Doc>(
+        List<Doc> continuationLines
+            = new(
                 (operands.Count - 1) * 4);
 
         for (

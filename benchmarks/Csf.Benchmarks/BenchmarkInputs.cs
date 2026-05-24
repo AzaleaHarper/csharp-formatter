@@ -49,8 +49,8 @@ internal static class BenchmarkInputs
         using var stream
             = assembly.GetManifestResourceStream(resourceName) ?? throw new InvalidOperationException($"Embedded benchmark input '{resourceName}' not found.");
 
-        using var reader
-            = new StreamReader(
+        using StreamReader reader
+            = new(
                 stream);
 
         return reader

@@ -131,8 +131,8 @@ internal static class TupleExpressionVisitor
         List<Doc> argumentDocs,
         IReadOnlyList<Doc> separatorComments)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 argumentDocs.Count * 4 + 1);
 
         for (

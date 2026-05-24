@@ -498,22 +498,22 @@ public sealed class FullSample
     public void Initializers()
     {
         // empty object initializer
-        var emptyInit
-            = new Coordinate(
+        Coordinate emptyInit
+            = new(
                 1,
                 2,
                 3);
 
         // collection with 1 element
-        var oneItem
-            = new List<int>
+        List<int> oneItem
+            = new()
             {
                 9
             };
 
         // collection with 2+ elements
-        var manyItems
-            = new List<int>
+        List<int> manyItems
+            = new()
             {
                 1,
                 2,
@@ -551,8 +551,8 @@ public sealed class FullSample
             };
 
         // with-expression with 1 and 2+ assignments
-        var origin
-            = new Coordinate(
+        Coordinate origin
+            = new(
                 0,
                 0,
                 0);
@@ -841,7 +841,7 @@ public sealed class FullSample
     // using / try-catch-finally / lock
     public void Resources()
     {
-        using (var disposable = new FullSample())
+        using (FullSample disposable = new())
         {
             OneParam(
                 disposable);
@@ -957,12 +957,12 @@ public sealed class FullSample
     public void TypeArguments()
     {
         // 1 type argument
-        var listOfOne
-            = new List<int>();
+        List<int> listOfOne
+            = new();
 
         // 2+ type arguments
-        var dictOfTwo
-            = new Dictionary<int, string>();
+        Dictionary<int, string> dictOfTwo
+            = new();
     }
 
     // optional parameter (must be last)

@@ -65,8 +65,8 @@ internal static class AnonymousObjectVisitor
             = members
                 .HasTrailingComma();
 
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 members.Count * 3);
 
         for (

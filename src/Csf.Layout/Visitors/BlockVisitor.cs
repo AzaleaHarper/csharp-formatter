@@ -154,8 +154,8 @@ internal static class BlockVisitor
     private static DocConcat BuildStatementList(
         SyntaxList<StatementSyntax> statements)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 statements.Count * 3);
 
         StatementSyntax? statementSyntax
@@ -201,8 +201,8 @@ internal static class BlockVisitor
         // out from the surrounding statements, so the line break that places the
         // label is rendered at -1 indent. The labeled statement's own body emits a
         // further hard line back at the block indent before the inner statement.
-        var docLine
-            = new DocLine(
+        DocLine docLine
+            = new(
                 LineMode.Hard);
 
         docList

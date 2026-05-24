@@ -77,8 +77,8 @@ public sealed record AssetsFile(
     private static List<string> PackageFolders(
         JsonElement root)
     {
-        var folders
-            = new List<string>();
+        List<string> folders
+            = new();
 
         if (!root
             .TryGetProperty(
@@ -102,8 +102,8 @@ public sealed record AssetsFile(
     private static Dictionary<string, string> LibraryPaths(
         JsonElement root)
     {
-        var paths
-            = new Dictionary<string, string>(
+        Dictionary<string, string> paths
+            = new(
                 StringComparer.Ordinal);
 
         if (!root
@@ -137,8 +137,8 @@ public sealed record AssetsFile(
         IReadOnlyList<string> packageFolders,
         JsonElement root)
     {
-        var references
-            = new List<AssetsReference>();
+        List<AssetsReference> references
+            = new();
 
         if (!root
             .TryGetProperty(
@@ -150,8 +150,8 @@ public sealed record AssetsFile(
 
         foreach (var targetProperty in targets.EnumerateObject())
         {
-            var targetFramework
-                = new TargetFramework(
+            TargetFramework targetFramework
+                = new(
                     targetProperty
                         .Name);
 
@@ -333,8 +333,8 @@ public sealed record AssetsFile(
     private static List<FrameworkReferenceUse> CollectFrameworkReferences(
         JsonElement root)
     {
-        var frameworkReferences
-            = new List<FrameworkReferenceUse>();
+        List<FrameworkReferenceUse> frameworkReferences
+            = new();
 
         if (!root.TryGetProperty("project", out var project)
             || !project.TryGetProperty("frameworks", out var frameworks))
@@ -344,8 +344,8 @@ public sealed record AssetsFile(
 
         foreach (var frameworkProperty in frameworks.EnumerateObject())
         {
-            var targetFramework
-                = new TargetFramework(
+            TargetFramework targetFramework
+                = new(
                     frameworkProperty
                         .Name);
 

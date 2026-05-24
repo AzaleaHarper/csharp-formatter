@@ -57,8 +57,8 @@ public sealed record ProjectCompilation(
     private static Dictionary<string, SyntaxTree> BuildTreesByPath(
         CSharpCompilation compilation)
     {
-        var treesByPath
-            = new Dictionary<string, SyntaxTree>(
+        Dictionary<string, SyntaxTree> treesByPath
+            = new(
                 StringComparer.Ordinal);
 
         // First-match-wins matches the previous semantics — within a single

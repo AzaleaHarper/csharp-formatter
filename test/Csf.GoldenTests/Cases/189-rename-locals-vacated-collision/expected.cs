@@ -4,8 +4,8 @@ public class C
 {
     public string M()
     {
-        var docConcat
-            = new DocConcat(
+        DocConcat docConcat
+            = new(
                 new System.Collections.Generic.List<Doc>());
 
         Doc doc

@@ -1,7 +1,7 @@
 using System;
 
-var greeter
-    = new Greeter();
+Greeter greeter
+    = new();
 
 greeter
     .Greet();

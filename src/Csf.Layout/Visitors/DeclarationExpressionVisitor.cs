@@ -92,8 +92,8 @@ internal static class DeclarationExpressionVisitor
     private static DocConcat BuildChoppedItems(
         List<Doc> designatorDocs)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 designatorDocs.Count * 3 + 1);
 
         for (

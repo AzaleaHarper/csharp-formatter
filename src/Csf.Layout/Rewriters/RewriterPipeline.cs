@@ -56,8 +56,8 @@ public sealed class RewriterPipeline
     private static RewriterPipeline Build(
         bool fileScopedNamespacesAllowed)
     {
-        var rewriters
-            = new List<CSharpSyntaxRewriter>
+        List<CSharpSyntaxRewriter> rewriters
+            = new()
             {
                 new AttributeListSplitterRewriter(),
                 new SplitVariableDeclarationRewriter(),

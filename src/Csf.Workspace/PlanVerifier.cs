@@ -49,8 +49,8 @@ internal static class PlanVerifier
             return [];
         }
 
-        var blockedFamilyKeys
-            = new ConcurrentBag<string>();
+        ConcurrentBag<string> blockedFamilyKeys
+            = new();
 
         Parallel.ForEach(
             compilations,
@@ -65,8 +65,8 @@ internal static class PlanVerifier
         WholeSetReorderPlan plan,
         ProjectCompilation projectCompilation)
     {
-        var shadowTreeBySourcePath
-            = new Dictionary<string, SyntaxTree>(
+        Dictionary<string, SyntaxTree> shadowTreeBySourcePath
+            = new(
                 StringComparer.Ordinal);
 
         var cSharpCompilation
@@ -80,8 +80,8 @@ internal static class PlanVerifier
                 continue;
             }
 
-            var callSiteAndDeclarationRewriter
-                = new CallSiteAndDeclarationRewriter(
+            CallSiteAndDeclarationRewriter callSiteAndDeclarationRewriter
+                = new(
                     projectCompilation
                         .Compilation
                         .GetSemanticModel(

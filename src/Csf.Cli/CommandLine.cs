@@ -55,8 +55,8 @@ public sealed record CommandLineOptions(
         var useWorkspace
             = true;
 
-        var paths
-            = new List<string>();
+        List<string> paths
+            = new();
 
         foreach (var arg in args)
         {

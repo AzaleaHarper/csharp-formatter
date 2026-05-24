@@ -130,8 +130,8 @@ public static class FrameworkReferences
     // for newer frameworks (AspNetCore.App) under ~/.dotnet.
     private static IEnumerable<string> DotnetRoots()
     {
-        var seen
-            = new HashSet<string>(
+        HashSet<string> seen
+            = new(
                 StringComparer.Ordinal);
 
         var envRoot

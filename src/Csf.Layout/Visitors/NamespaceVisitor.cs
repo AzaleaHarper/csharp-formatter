@@ -25,8 +25,8 @@ internal static class NamespaceVisitor
     private static DocConcat BuildFileScoped(
         FileScopedNamespaceDeclarationSyntax fileScoped)
     {
-        var items
-            = new List<Doc>
+        List<Doc> items
+            = new()
             {
                 CommentVisitor.BuildLeading(
                     fileScoped),
@@ -108,8 +108,8 @@ internal static class NamespaceVisitor
     private static DocConcat BuildBlockScoped(
         NamespaceDeclarationSyntax ns)
     {
-        var items
-            = new List<Doc>
+        List<Doc> items
+            = new()
             {
                 CommentVisitor.BuildLeading(
                     ns),
@@ -145,8 +145,8 @@ internal static class NamespaceVisitor
         // first hard line moves us off the open-brace line. The member visitors'
         // *AsMember entry points skip the trailing hard line that's reserved for
         // top-level members — otherwise we'd get a spurious blank line above `}`.
-        var items
-            = new List<Doc>(
+        List<Doc> items
+            = new(
                 (ns.Usings.Count + ns.Members.Count) * 2);
 
         if (ns.Usings.Count > 0)

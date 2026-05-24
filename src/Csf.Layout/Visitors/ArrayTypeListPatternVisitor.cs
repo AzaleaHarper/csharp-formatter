@@ -68,8 +68,8 @@ internal static class ArrayTypeListPatternVisitor
     private static DocConcat BuildElements(
         ArrayRankSpecifierSyntax listRank)
     {
-        var docList
-            = new List<Doc>(
+        List<Doc> docList
+            = new(
                 listRank.Sizes.Count * 3);
 
         for (

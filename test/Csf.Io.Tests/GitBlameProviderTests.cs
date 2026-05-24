@@ -95,8 +95,8 @@ public class GitBlameProviderTests
         string workingDir,
         params string[] args)
     {
-        var processStartInfo
-            = new ProcessStartInfo(
+        ProcessStartInfo processStartInfo
+            = new(
                 "git")
             {
                 WorkingDirectory = workingDir
