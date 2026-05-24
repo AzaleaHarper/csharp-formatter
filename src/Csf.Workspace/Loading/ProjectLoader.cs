@@ -542,7 +542,10 @@ public static class ProjectLoader
         return CSharpCompilation.Create(
             assemblyName: loadedProject.Assets.AssemblyName ?? Path.GetFileNameWithoutExtension(loadedProject.Project.ProjectFilePath),
             options: new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary),
+                OutputKind.DynamicallyLinkedLibrary,
+                nullableContextOptions: loadedProject
+                    .Project
+                    .NullableContextOptions),
             references: references,
             syntaxTrees: syntaxTrees);
     }

@@ -98,6 +98,135 @@ public sealed class ProjectLoaderTests
     }
 
     [Fact]
+    public void Load_Builds_A_Nullable_Aware_Compilation_When_Nullable_Is_Enabled()
+    {
+        // The project opts into nullable reference types. csf must reflect that in the
+        // Compilation it builds, so the SemanticModel reports each reference type's real
+        // annotation (Annotated for `string?`, NotAnnotated for `string`) rather than the
+        // oblivious `None` it returns when the compilation is nullable-disabled. The
+        // semantic cleanup rewriters (RedundantCast, VarVsExplicit) read these annotations.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            WriteRestoredProject(
+                directoryInfo
+                    .FullName,
+                "App",
+                projectXml: """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                    <Nullable>enable</Nullable>
+                  </PropertyGroup>
+                </Project>
+                """);
+
+            var sourcePath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Program.cs");
+
+            File.WriteAllText(
+                sourcePath,
+                """class C { string M(string? s) => s ?? ""; string N(string x) => x; }""");
+
+            var loadResult
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
+
+            Assert.True(
+                loadResult
+                    .ReorderEnabled,
+                loadResult
+                    .DisabledReason);
+
+            var compilation
+                = loadResult
+                    .Model!
+                    .Compilations
+                    .Single()
+                    .Compilation;
+
+            var syntaxTree
+                = compilation
+                    .SyntaxTrees
+                    .Single(tree => tree.FilePath == sourcePath);
+
+            var parameters
+                = syntaxTree
+                    .GetRoot()
+                    .DescendantNodes()
+                    .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax>()
+                    .Select(parameter => (IParameterSymbol)compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(parameter)!)
+                    .ToList();
+
+            Assert.Equal(
+                NullableAnnotation.Annotated,
+                parameters
+                    .Single(parameter => parameter.Name == "s")
+                    .NullableAnnotation);
+
+            Assert.Equal(
+                NullableAnnotation.NotAnnotated,
+                parameters
+                    .Single(parameter => parameter.Name == "x")
+                    .NullableAnnotation);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    // Writes a project plus a minimal non-stale obj/project.assets.json so the loader
+    // treats it as already restored.
+    private static void WriteRestoredProject(
+        string projectDirectory,
+        string projectName,
+        string projectXml)
+    {
+        var projectPath
+            = Path.Combine(
+                projectDirectory,
+                $"{projectName}.csproj");
+
+        File.WriteAllText(
+            projectPath,
+            projectXml);
+
+        var directoryInfo
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    projectDirectory,
+                    "obj"));
+
+        var assetsPath
+            = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "project.assets.json");
+
+        File.WriteAllText(
+            assetsPath,
+            """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+        File.SetLastWriteTimeUtc(
+            assetsPath,
+            File
+                .GetLastWriteTimeUtc(
+                    projectPath)
+                .AddMinutes(
+                    1));
+    }
+
+    [Fact]
     public void Load_Builds_One_Compilation_Per_Project_With_In_Set_References_Resolved()
     {
         var directoryInfo
@@ -215,47 +344,6 @@ public sealed class ProjectLoaderTests
                 .Delete(
                     recursive: true);
         }
-    }
-
-    // Writes a project plus a minimal non-stale obj/project.assets.json so the loader
-    // treats it as already restored.
-    private static void WriteRestoredProject(
-        string projectDirectory,
-        string projectName,
-        string projectXml)
-    {
-        var projectPath
-            = Path.Combine(
-                projectDirectory,
-                $"{projectName}.csproj");
-
-        File.WriteAllText(
-            projectPath,
-            projectXml);
-
-        var directoryInfo
-            = Directory.CreateDirectory(
-                Path.Combine(
-                    projectDirectory,
-                    "obj"));
-
-        var assetsPath
-            = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "project.assets.json");
-
-        File.WriteAllText(
-            assetsPath,
-            """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
-
-        File.SetLastWriteTimeUtc(
-            assetsPath,
-            File
-                .GetLastWriteTimeUtc(
-                    projectPath)
-                .AddMinutes(
-                    1));
     }
 
     [Fact]
