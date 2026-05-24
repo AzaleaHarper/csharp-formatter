@@ -210,6 +210,38 @@ public sealed class AsyncSuffixRewriterTests
     }
 
     [Fact]
+    public void Renames_Extension_Method_Call_Site()
+    {
+        // A private generic awaitable EXTENSION method: the call `task.Combine(x)` resolves
+        // to the REDUCED extension symbol, whose OriginalDefinition is the reduced form —
+        // not the unreduced static declaration _renames is keyed by. Without unwrapping
+        // ReducedFrom the declaration renames while the extension call dangles (CS1061) —
+        // MoreLINQ Merge.cs's `task.And(enumerator)`.
+        const string source
+            = """
+            using System.Threading.Tasks;
+            static class C
+            {
+                private static async Task<T1> Combine<T1, T2>(this Task<T1> task, T2 second)
+                    => await task;
+                static async Task M(Task<int> task) => await task.Combine("x");
+            }
+            """;
+
+        var output
+            = Rewrite(
+                source);
+
+        Assert.Contains(
+            "CombineAsync<T1, T2>(",
+            output);
+
+        Assert.Contains(
+            "task.CombineAsync(",
+            output);
+    }
+
+    [Fact]
     public void Renames_Generic_Task_Method_Call_Site_With_Declaration()
     {
         // A generic method's call site binds to a CONSTRUCTED method (T inferred),
@@ -241,6 +273,40 @@ public sealed class AsyncSuffixRewriterTests
     }
 
     [Fact]
+    public void Renames_ValueTask_Extension_Call_Site_Chained_Under_If_Directive()
+    {
+        // Faithful to MoreLINQ Merge.cs: a private generic ValueTask extension `And`,
+        // the whole file under `#if`, and the call chained (not awaited) — `task.And(e)
+        // .AsTask()`. The declaration renames; the reduced extension call must too.
+        const string source
+            = """
+            #if !NO_ASYNC_STREAMS
+            using System.Threading.Tasks;
+            using System.Collections.Generic;
+            static class C
+            {
+                static void M(List<Task<(bool, int)>> list, ValueTask<bool> task, int e)
+                    => list.Add(task.And(e).AsTask());
+                static async ValueTask<(T1, T2)> And<T1, T2>(this ValueTask<T1> task, T2 second)
+                    => (await task.ConfigureAwait(false), second);
+            }
+            #endif
+            """;
+
+        var output
+            = Rewrite(
+                source);
+
+        Assert.Contains(
+            "AndAsync<T1, T2>(",
+            output);
+
+        Assert.Contains(
+            "task.AndAsync(",
+            output);
+    }
+
+    [Fact]
     public void Skips_Override_Method()
     {
         // An override's name is fixed by the base declaration — renaming it
@@ -261,6 +327,37 @@ public sealed class AsyncSuffixRewriterTests
 
         Assert.DoesNotContain(
             "LoadAsync",
+            output);
+    }
+
+    [Fact]
+    public void Skips_Rename_When_A_Same_Named_Reference_Cannot_Be_Resolved()
+    {
+        // If csf's model cannot resolve a reference to a rename target — an incomplete
+        // compilation leaves it unbound, as with MoreLINQ Merge.cs's `task.And(...)` —
+        // renaming the declaration would orphan that call (CS1061). Leave the member
+        // alone. Here `Missing.Wrap()` does not bind (Missing is undefined), standing in
+        // for the unresolvable reference.
+        const string source
+            = """
+            using System.Threading.Tasks;
+            class C
+            {
+                private Task Wrap() => Task.CompletedTask;
+                void M() => Missing.Wrap();
+            }
+            """;
+
+        var output
+            = Rewrite(
+                source);
+
+        Assert.Contains(
+            "Task Wrap()",
+            output);
+
+        Assert.DoesNotContain(
+            "WrapAsync",
             output);
     }
 }
