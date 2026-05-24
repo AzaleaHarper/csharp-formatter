@@ -142,6 +142,7 @@ public sealed class SemanticRewriterPipeline
                 ..targetTypedDefault,
                 ..targetTypedNew,
                 semanticModel => new ThisQualifierStripRewriter(semanticModel),
+                semanticModel => new UnusedUsingRewriter(semanticModel),
                 semanticModel => new VarVsExplicitRewriter(semanticModel),
             ]);
     }

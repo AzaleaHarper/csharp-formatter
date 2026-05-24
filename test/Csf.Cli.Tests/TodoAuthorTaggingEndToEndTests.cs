@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Csf.Cli;
 using Xunit;
 
 namespace Csf.Cli.Tests;

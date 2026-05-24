@@ -1,6 +1,5 @@
 ﻿using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 
 namespace Csf.Layout.Tests.Rewriters;

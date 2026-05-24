@@ -1,5 +1,3 @@
-using System;
-
 Greeter greeter
     = new();
 
