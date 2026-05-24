@@ -1,4 +1,5 @@
 ﻿using Csf.Workspace.Loading;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Workspace.Tests.Loading;
@@ -24,6 +25,7 @@ internal static class ProjectCompilationFactory
                 DefineConstants: [],
                 ImplicitUsingsEnabled: false,
                 LangVersion: null,
+                NullableContextOptions: NullableContextOptions.Disable,
                 ProjectFilePath: projectFilePath,
                 ProjectReferencePaths: [],
                 TargetFrameworks: [

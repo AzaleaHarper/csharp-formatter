@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using Csf.Workspace.Loading;
+using Microsoft.CodeAnalysis;
 using Xunit;
 
 namespace Csf.Workspace.Tests.Loading;
@@ -447,6 +448,70 @@ public sealed class ProjectFileTests
                     .Parse(
                         projectPath)
                     .ImplicitUsingsEnabled);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(
+        "<Nullable>enable</Nullable>",
+        NullableContextOptions.Enable)]
+    [InlineData(
+        "<Nullable>disable</Nullable>",
+        NullableContextOptions.Disable)]
+    [InlineData(
+        "<Nullable>annotations</Nullable>",
+        NullableContextOptions.Annotations)]
+    [InlineData(
+        "<Nullable>warnings</Nullable>",
+        NullableContextOptions.Warnings)]
+    // MSBuild compares property values case-insensitively.
+    [InlineData(
+        "<Nullable>Enable</Nullable>",
+        NullableContextOptions.Enable)]
+    // An absent <Nullable> leaves the project nullable-oblivious (the SDK default
+    // for a project that does not opt in).
+    [InlineData(
+        "",
+        NullableContextOptions.Disable)]
+    // An unrecognized value falls back to disabled, keeping the formatter conservative.
+    [InlineData(
+        "<Nullable>bogus</Nullable>",
+        NullableContextOptions.Disable)]
+    public void NullableContextOptions_Honours_The_Property(
+        string propertyGroupBody,
+        NullableContextOptions expected)
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework>{propertyGroupBody}</PropertyGroup>
+                </Project>
+                """);
+
+            Assert.Equal(
+                expected,
+                ProjectFile
+                    .Parse(
+                        projectPath)
+                    .NullableContextOptions);
         }
         finally
         {

@@ -2,6 +2,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Microsoft.CodeAnalysis;
 
 namespace Csf.Workspace.Loading;
 
@@ -22,6 +23,7 @@ public sealed partial record ProjectFile(
     IReadOnlyList<string> DefineConstants,
     bool ImplicitUsingsEnabled,
     string? LangVersion,
+    NullableContextOptions NullableContextOptions,
     string ProjectFilePath,
     IReadOnlyList<string> ProjectReferencePaths,
     IReadOnlyList<TargetFramework> TargetFrameworks)
@@ -130,6 +132,8 @@ public sealed partial record ProjectFile(
             ImplicitUsingsEnabled: ImplicitUsingsEnabledValue(
                 xDocument),
             LangVersion: LangVersionValue(
+                xDocument),
+            NullableContextOptions: NullableContextOptionsValue(
                 xDocument),
             ProjectFilePath: fullProjectPath,
             ProjectReferencePaths: ProjectReferences(
@@ -250,6 +254,16 @@ public sealed partial record ProjectFile(
                         .Trim())
             .Where(value => value.Length > 0)
             .LastOrDefault();
+
+    // `<Nullable>` is enable | disable | annotations | warnings (MSBuild compares it
+    // case-insensitively); last-wins mirrors MSBuild property semantics. An absent
+    // element leaves the project nullable-oblivious — the SDK default for a project
+    // that does not opt in. The result becomes the compilation's
+    // NullableContextOptions so the SemanticModel reports real reference-type
+    // annotations (a nullable-aware model is what the semantic cleanup rewriters read).
+    private static NullableContextOptions NullableContextOptionsValue(
+        XDocument xDocument)
+        => ParseNullableContext(ElementsNamed("Nullable", xDocument).Select(element => element.Value.Trim()).LastOrDefault());
 
     private static void ApplyCompileElement(
         XElement compileElement,
@@ -595,6 +609,25 @@ public sealed partial record ProjectFile(
                 path);
 
         return relativePath.StartsWith($"obj{separator}", StringComparison.Ordinal) || relativePath.StartsWith($"bin{separator}", StringComparison.Ordinal);
+    }
+
+    // Maps the `<Nullable>` string to its NullableContextOptions value: enable →
+    // Enable, disable → Disable, annotations → Annotations, warnings → Warnings.
+    // null / empty / unknown → Disable, keeping the formatter conservative (it never
+    // assumes a nullable context the project did not declare).
+    private static NullableContextOptions ParseNullableContext(
+        string? value)
+    {
+        var normalized
+            = value?.ToLowerInvariant();
+
+        return normalized switch
+        {
+            "annotations" => NullableContextOptions.Annotations,
+            "enable" => NullableContextOptions.Enable,
+            "warnings" => NullableContextOptions.Warnings,
+            _ => NullableContextOptions.Disable,
+        };
     }
 
     private static List<string> ProjectReferences(
