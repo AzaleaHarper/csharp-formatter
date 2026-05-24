@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# csf pre-push hook — INFORMATIONAL ONLY. Never blocks the push; always exits 0.
+#
+# The pre-commit hook formats only the STAGED files of each commit. As csf's own
+# rules evolve, a newly-wired rule can want to reformat code that is already
+# committed elsewhere in the tree — drift the per-file pre-commit never sees.
+# This hook surfaces that across the WHOLE repo before you push, and validates
+# the NativeAOT publish (the shippable artifact), giving you the same signals CI
+# will a few minutes earlier. It only WARNS — CI stays the hard gate.
+#
+# Deliberately NOT `set -e`: a failing check must never abort the push.
+set -uo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+warn() { echo "[pre-push] WARN: $*" >&2; }
+note() { echo "[pre-push] $*" >&2; }
+
+# 1. Build the formatter fresh (incremental — fast when nothing changed).
+note "building Release csf…"
+if ! dotnet build src/Csf.Cli -c Release --nologo -v quiet >/dev/null 2>&1; then
+  warn "could not build csf — skipping the whole-repo format check"
+else
+  csf_dll="src/Csf.Cli/bin/Release/net9.0/csf.dll"
+
+  # 2. Whole-repo format check — EXACTLY the CI Format-Check find-set, so a quiet
+  #    pre-push means CI's Format Check will pass too.
+  mapfile -t files < <(
+    find src test benchmarks -name '*.cs' \
+      -not -path '*/bin/*' -not -path '*/obj/*' \
+      -not -path 'test/Csf.GoldenTests/Cases/*' \
+      -not -path 'benchmarks/Csf.Benchmarks/Inputs/*' \
+      -not -name '*.g.cs' -not -name '*.designer.cs' \
+      -not -name '*.AssemblyInfo.cs' \
+      | sort
+  )
+  if [[ ${#files[@]} -gt 0 ]]; then
+    note "csf --check over ${#files[@]} files…"
+    if ! check_output="$(dotnet "$csf_dll" --check "${files[@]}" 2>&1)"; then
+      warn "csf wants to reformat files — run csf on them and commit, then push again:"
+      printf '%s\n' "$check_output" | sed 's/^/[pre-push]   /' >&2
+    fi
+  fi
+fi
+
+# 3. Validate the NativeAOT publish — same flags as CI's 'NativeAOT Publish' job
+#    — to catch AOT-only breakage locally. Slow (~minutes); still non-blocking.
+aot_out="$(mktemp -d)"
+trap 'rm -rf "$aot_out"' EXIT
+note "validating NativeAOT publish (slow)…"
+if ! dotnet publish src/Csf.Cli/Csf.Cli.csproj -c Release -r linux-x64 \
+      -p:PublishAot=true -p:StripSymbols=true -o "$aot_out" --nologo -v quiet >/dev/null 2>&1; then
+  warn "NativeAOT publish FAILED — CI's 'NativeAOT Publish' job will fail. Investigate before relying on the build."
+fi
+
+exit 0
