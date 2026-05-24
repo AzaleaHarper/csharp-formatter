@@ -82,6 +82,7 @@ public sealed class SemanticRewriterPipeline
         SemanticModel model,
         bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true,
+        bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
     {
         ArgumentNullException.ThrowIfNull(
@@ -95,6 +96,18 @@ public sealed class SemanticRewriterPipeline
             = rawStringLiteralsAllowed
                 ? [
                     _ => new LongStringToRawRewriter()
+                ]
+                : [];
+
+        // The bare target-typed `default` literal is a C# 7.1 feature; emitting it
+        // under an older version is a hard error (CS8107). csf gates it at major 8
+        // (CSharpVersion is major-version-only). The rewriter keeps its alphabetical
+        // pipeline position (before TargetTypedNew) when allowed, and is omitted
+        // entirely when the project's effective version is < 8.
+        Func<SemanticModel, CSharpSyntaxRewriter>[] targetTypedDefault
+            = targetTypedDefaultAllowed
+                ? [
+                    semanticModel => new TargetTypedDefaultRewriter(semanticModel)
                 ]
                 : [];
 
@@ -125,6 +138,7 @@ public sealed class SemanticRewriterPipeline
                 semanticModel => new RenameLocalsRewriter(semanticModel),
                 semanticModel => new StripRedundantParensRewriter(semanticModel),
                 semanticModel => new SwitchToExpressionRewriter(semanticModel),
+                ..targetTypedDefault,
                 ..targetTypedNew,
                 semanticModel => new ThisQualifierStripRewriter(semanticModel),
                 semanticModel => new VarVsExplicitRewriter(semanticModel),

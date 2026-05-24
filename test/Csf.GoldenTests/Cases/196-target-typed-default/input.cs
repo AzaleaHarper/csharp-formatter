@@ -1,0 +1,1 @@
+using System.Collections.Generic;public class C{private string field=default(string);public void M(){int folded=default(int);List<int> generic=default(List<int>);object kept=default(int);var inferred=default(int);}}
