@@ -28,14 +28,15 @@ if [[ ${#staged[@]} -eq 0 ]]; then
   exit 0
 fi
 
-# Build the formatter once if its Release assembly is missing. Quiet unless
-# the build itself fails, in which case the hook aborts the commit.
+# Build the formatter FRESH on every commit. The build is incremental — ~1-2s
+# when nothing changed, a real rebuild only when csf's own source changed — so
+# this is cheap. Building only "if the assembly is missing" (the old behaviour)
+# left a STALE Release csf in place after a rule change: staged files were then
+# formatted with the OLD rules and CI's Format Check failed while tests passed.
 csf_dll="src/Csf.Cli/bin/Release/net9.0/csf.dll"
-if [[ ! -f "$csf_dll" ]]; then
-  if ! dotnet build src/Csf.Cli -c Release --nologo -v quiet >/dev/null; then
-    echo "pre-commit: failed to build the csf formatter" >&2
-    exit 1
-  fi
+if ! dotnet build src/Csf.Cli -c Release --nologo -v quiet >/dev/null; then
+  echo "pre-commit: failed to build the csf formatter — commit aborted" >&2
+  exit 1
 fi
 
 # Format in whole-set (workspace) mode so cross-file parameter-reorder call
