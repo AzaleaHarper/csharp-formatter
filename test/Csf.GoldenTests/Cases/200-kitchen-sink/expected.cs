@@ -1,7 +1,6 @@
 ﻿// Copyright 2026 Example.
 #nullable enable
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 

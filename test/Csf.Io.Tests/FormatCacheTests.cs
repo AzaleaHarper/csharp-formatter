@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using Csf.Io;
 using Xunit;
 
 namespace Csf.Io.Tests;
