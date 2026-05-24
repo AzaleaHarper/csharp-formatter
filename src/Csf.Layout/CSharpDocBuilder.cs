@@ -215,8 +215,9 @@ public static class CSharpDocBuilder
         SemanticModel? model = null,
         bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true,
+        bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
-        => Rewrite(compilationUnit, model, out _, fileScopedNamespacesAllowed, notPatternAllowed, rawStringLiteralsAllowed, targetTypedNewAllowed);
+        => Rewrite(compilationUnit, model, out _, fileScopedNamespacesAllowed, notPatternAllowed, rawStringLiteralsAllowed, targetTypedDefaultAllowed, targetTypedNewAllowed);
 
     /// <summary>
     /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
@@ -233,6 +234,7 @@ public static class CSharpDocBuilder
         bool fileScopedNamespacesAllowed = true,
         bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true,
+        bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
     {
         var rewriterPipeline
@@ -269,6 +271,7 @@ public static class CSharpDocBuilder
                 model,
                 notPatternAllowed,
                 rawStringLiteralsAllowed,
+                targetTypedDefaultAllowed,
                 targetTypedNewAllowed);
 
         var semanticallyRewritten

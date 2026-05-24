@@ -40,6 +40,14 @@ public sealed class CSharpVersionTests
         LanguageFeature.NewlinesInInterpolations,
         false)]
     [InlineData(
+        8,
+        LanguageFeature.TargetTypedDefault,
+        true)]
+    [InlineData(
+        7,
+        LanguageFeature.TargetTypedDefault,
+        false)]
+    [InlineData(
         9,
         LanguageFeature.TargetTypedNew,
         true)]

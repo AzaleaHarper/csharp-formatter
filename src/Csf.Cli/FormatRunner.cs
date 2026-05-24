@@ -186,6 +186,9 @@ public sealed class FormatRunner
             var rawStringLiteralsAllowed
                 = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.RawStringLiterals, path);
 
+            var targetTypedDefaultAllowed
+                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.TargetTypedDefault, path);
+
             var targetTypedNewAllowed
                 = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.TargetTypedNew, path);
 
@@ -197,6 +200,7 @@ public sealed class FormatRunner
                     fileScopedNamespacesAllowed,
                     notPatternAllowed,
                     rawStringLiteralsAllowed,
+                    targetTypedDefaultAllowed,
                     targetTypedNewAllowed);
 
             // The chain-chop layer (spec § 4.4) classifies each member-access link's
