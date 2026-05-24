@@ -728,13 +728,13 @@ public sealed class FullSample
         checked
         {
             total
-                = total + 1;
+                += 1;
         }
 
         unchecked
         {
             total
-                = total + 1;
+                += 1;
         }
 
     start:

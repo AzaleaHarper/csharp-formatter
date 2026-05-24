@@ -566,7 +566,7 @@ public sealed class FullSample
         checked
         {
             _count
-                = _count + 1;
+                += 1;
         }
 
         var total

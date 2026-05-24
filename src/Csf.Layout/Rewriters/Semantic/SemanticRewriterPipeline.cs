@@ -102,6 +102,7 @@ public sealed class SemanticRewriterPipeline
             [
                 semanticModel => new AsyncSuffixRewriter(semanticModel),
                 semanticModel => new BoolPrefixRewriter(semanticModel),
+                semanticModel => new CompoundAssignmentRewriter(semanticModel),
                 semanticModel => new ConcatToInterpolationRewriter(semanticModel),
                 semanticModel => new InvertIfRewriter(semanticModel),
                 semanticModel => new LinqQueryToMethodRewriter(semanticModel),
