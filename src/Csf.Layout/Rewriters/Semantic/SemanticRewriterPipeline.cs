@@ -107,6 +107,7 @@ public sealed class SemanticRewriterPipeline
                 semanticModel => new LinqQueryToMethodRewriter(semanticModel),
                 ..longStringToRaw,
                 semanticModel => new NullCheckToPatternRewriter(semanticModel, notPatternAllowed),
+                semanticModel => new RedundantCastRewriter(semanticModel),
                 semanticModel => new RenameLocalsRewriter(semanticModel),
                 semanticModel => new StripRedundantParensRewriter(semanticModel),
                 semanticModel => new SwitchToExpressionRewriter(semanticModel),
