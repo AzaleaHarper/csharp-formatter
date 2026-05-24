@@ -170,14 +170,18 @@ public sealed class UncommonStatementTests
     public void Renders_Empty_Statement_As_Literal_Semicolon()
     {
         // A bare `;` is an EmptyStatementSyntax node; NormalizeWhitespace does not
-        // collapse it, so the visitor must emit a literal `;` to preserve the tree.
+        // collapse it, so the visitor must emit a literal `;` to preserve the tree. The
+        // `;` is LABELED here (`end: ;`) so the RedundantEmptyStatementRewriter keeps it —
+        // a free-standing `;` in a block is now stripped as a no-op — while the renderer's
+        // literal-semicolon emission is still exercised.
         const string source
             = """
             class C
             {
                 void F()
                 {
-                    ;
+                    goto end;
+                end: ;
                     Console.WriteLine();
                 }
             }

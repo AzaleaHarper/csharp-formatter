@@ -85,6 +85,7 @@ public sealed class RewriterPipeline
                     new LocalFunctionPlacementRewriter(),
                     new CanonicalTodoRewriter(),
                     new EmptyObjectInitializerRewriter(),
+                    new RedundantEmptyStatementRewriter(),
                     new TrailingCommaRewriter(),
                 ]);
 

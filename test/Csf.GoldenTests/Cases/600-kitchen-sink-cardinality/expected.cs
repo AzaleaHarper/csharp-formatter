@@ -737,8 +737,6 @@ public sealed class FullSample
                 = total + 1;
         }
 
-        ;
-
     start:
 
         total++;
