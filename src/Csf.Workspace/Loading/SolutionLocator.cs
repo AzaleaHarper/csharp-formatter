@@ -105,6 +105,12 @@ public static class SolutionLocator
         HashSet<string> graph,
         Queue<string> pending)
     {
+        // Tracks every path dequeued (whether or not it parsed) to prevent re-queuing
+        // the same path and cycling, independently of whether the project joins `graph`.
+        HashSet<string> visited
+            = new(
+                StringComparer.Ordinal);
+
         while (pending.Count > 0)
         {
             var projectPath
@@ -112,12 +118,33 @@ public static class SolutionLocator
                     .Dequeue();
 
             if (!File.Exists(projectPath)
-                || !graph.Add(projectPath))
+                || !visited.Add(projectPath))
             {
                 continue;
             }
 
-            foreach (string reference in ProjectFile.Parse(projectPath).ProjectReferencePaths)
+            // A malformed .csproj must not collapse the whole run — the project simply
+            // isn't loaded, so its files get the BCL fallback, consistent with graceful
+            // degradation. Do not enqueue its references either.
+            ProjectFile projectFile;
+
+            try
+            {
+                projectFile
+                    = ProjectFile.Parse(
+                        projectPath);
+            }
+            catch (Exception exception)
+            when (exception is IOException or System.Xml.XmlException or UnauthorizedAccessException or NotSupportedException)
+            {
+                continue;
+            }
+
+            graph
+                .Add(
+                    projectPath);
+
+            foreach (string reference in projectFile.ProjectReferencePaths)
             {
                 pending
                     .Enqueue(

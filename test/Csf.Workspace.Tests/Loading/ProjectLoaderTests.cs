@@ -139,11 +139,9 @@ public sealed class ProjectLoaderTests
                         sourcePath
                     ]);
 
-            Assert.True(
+            Assert.NotNull(
                 loadResult
-                    .ReorderEnabled,
-                loadResult
-                    .DisabledReason);
+                    .Model);
 
             var compilation
                 = loadResult
@@ -295,11 +293,9 @@ public sealed class ProjectLoaderTests
                         appSource
                     ]);
 
-            Assert.True(
+            Assert.NotNull(
                 loadResult
-                    .ReorderEnabled,
-                loadResult
-                    .DisabledReason);
+                    .Model);
 
             // One compilation per project: App's and Lib's.
             Assert.Equal(
@@ -380,11 +376,9 @@ public sealed class ProjectLoaderTests
                         sourcePath
                     ]);
 
-            Assert.True(
+            Assert.NotNull(
                 loadResult
-                    .ReorderEnabled,
-                loadResult
-                    .DisabledReason);
+                    .Model);
 
             var workspaceModel
                 = loadResult
@@ -426,16 +420,21 @@ public sealed class ProjectLoaderTests
     }
 
     [Fact]
-    public void Load_Disables_Reorder_When_A_ProjectReference_Points_Outside_The_Loaded_Set()
+    public void Load_Degrades_The_Referrer_When_A_ProjectReference_Points_Outside_The_Loaded_Set()
     {
+        // Resilient contract: a ProjectReference to a .csproj that does not exist on disk
+        // no longer aborts the whole run. App itself restores and parses fine, so it builds
+        // a compilation and the model is PUBLISHED — but the dangling reference resolves to
+        // nothing (AddProjectReference returns false), so App is classified Degraded. Its
+        // own files still get a (degraded) model; the per-file rules self-veto on its errors
+        // and reorder self-limits to the sound set. (SolutionLocator's File.Exists guard
+        // keeps the phantom Missing.csproj out of the loaded set, so it surfaces purely as
+        // an unresolved out-of-set edge.)
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
         try
         {
-            // ProjectReference points to a .csproj that does not exist on disk.
-            // SolutionLocator's phantom-path guard (File.Exists check) prevents it from
-            // being added to the loaded set, so Fix 1's out-of-set check fires.
             WriteRestoredProject(
                 directoryInfo
                     .FullName,
@@ -463,13 +462,28 @@ public sealed class ProjectLoaderTests
                         sourcePath
                     ]);
 
-            Assert.False(
-                loadResult
-                    .ReorderEnabled);
-
+            // The model is published (App loaded), not null as in the old all-or-nothing path.
             Assert.NotNull(
                 loadResult
-                    .DisabledReason);
+                    .Model);
+
+            var appOutcome
+                = loadResult
+                    .Model!
+                    .Outcomes
+                    .Single(
+                        outcome =>
+                            outcome
+                                .Project
+                                .ProjectFilePath
+                                .EndsWith(
+                                    "App.csproj",
+                                    StringComparison.Ordinal));
+
+            Assert.Equal(
+                ProjectSoundness.Degraded,
+                appOutcome
+                    .Soundness);
         }
         finally
         {
@@ -480,54 +494,91 @@ public sealed class ProjectLoaderTests
     }
 
     [Fact]
-    public void Load_Disables_Reorder_When_A_Project_Has_No_Restore_Output()
+    public void Load_Fails_A_Project_With_No_Usable_Restore_Output_But_Keeps_A_Sound_Sibling()
     {
+        // Resilient contract: a project whose restore output is missing/unreadable no longer
+        // disables the whole run. `Broken` parses fine but its assets file is unreadable, so
+        // it is classified Failed (no compilation, but it still appears in Outcomes so version
+        // gates can read its declared C# version). Its independent sibling `Sound` loads
+        // normally and stays Sound, and the model IS published — the old all-or-nothing path
+        // returned a null model for any restore problem anywhere in the set.
+        //
+        // The Broken assets file is written CORRUPT-but-fresh on purpose: present (so the
+        // best-effort restore never fires for it) and newer than its .csproj (so it is not
+        // stale), but malformed JSON so AssetsFile.Parse throws — a fully deterministic Failed
+        // that does not depend on `dotnet restore`'s machine-specific behaviour for a bad
+        // package (a known source of flakiness).
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
         try
         {
-            var projectPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "App.csproj");
+            var soundDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "Sound"));
 
-            // A reference to a package that does not exist makes `dotnet restore`
-            // genuinely fail, so no project.assets.json is produced — the loader
-            // must disable reorder rather than build a BCL-only compilation.
-            File.WriteAllText(
-                projectPath,
-                """
+            var brokenDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "Broken"));
+
+            WriteRestoredProject(
+                soundDirectory
+                    .FullName,
+                "Sound",
+                projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
-                  <ItemGroup><PackageReference Include="This.Package.Does.Not.Exist.Csf" Version="0.0.0" /></ItemGroup>
                 </Project>
                 """);
 
-            var sourcePath
+            var soundSource
                 = Path.Combine(
-                    directoryInfo
+                    soundDirectory
                         .FullName,
                     "Program.cs");
 
             File.WriteAllText(
-                sourcePath,
-                "class Program { }");
+                soundSource,
+                "class Program { static void Main() { } }");
+
+            var brokenSource
+                = WriteProjectWithCorruptAssets(
+                    brokenDirectory
+                        .FullName);
 
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        brokenSource,
+                        soundSource
                     ]);
 
-            Assert.False(
-                loadResult
-                    .ReorderEnabled);
-
+            // The model is published because `Sound` loaded — not null as in the old path.
             Assert.NotNull(
                 loadResult
-                    .DisabledReason);
+                    .Model);
+
+            Assert.Equal(
+                ProjectSoundness.Failed,
+                OutcomeFor(
+                    loadResult
+                        .Model!,
+                    "Broken.csproj")
+                    .Soundness);
+
+            Assert.Equal(
+                ProjectSoundness.Sound,
+                OutcomeFor(
+                    loadResult
+                        .Model!,
+                    "Sound.csproj")
+                    .Soundness);
         }
         finally
         {
@@ -536,6 +587,77 @@ public sealed class ProjectLoaderTests
                     recursive: true);
         }
     }
+
+    // Writes a parseable Broken.csproj under <paramref name="projectDirectory"/> plus a
+    // CORRUPT-but-fresh obj/project.assets.json (malformed JSON, newer than the .csproj so
+    // it is not stale, so the loader reads it WITHOUT triggering a restore and AssetsFile.Parse
+    // throws → the project is classified Failed). Returns the path of its .cs source.
+    private static string WriteProjectWithCorruptAssets(
+        string projectDirectory)
+    {
+        var projectPath
+            = Path.Combine(
+                projectDirectory,
+                "Broken.csproj");
+
+        File.WriteAllText(
+            projectPath,
+            """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+            </Project>
+            """);
+
+        var directoryInfo
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    projectDirectory,
+                    "obj"));
+
+        var assetsPath
+            = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "project.assets.json");
+
+        File.WriteAllText(
+            assetsPath,
+            "{ this is not valid json");
+
+        File.SetLastWriteTimeUtc(
+            assetsPath,
+            File
+                .GetLastWriteTimeUtc(
+                    projectPath)
+                .AddMinutes(
+                    1));
+
+        var sourcePath
+            = Path.Combine(
+                projectDirectory,
+                "Broken.cs");
+
+        File.WriteAllText(
+            sourcePath,
+            "class Broken { }");
+
+        return sourcePath;
+    }
+
+    // The single load outcome whose project file ends with <paramref name="projectFileName"/>.
+    private static ProjectLoadOutcome OutcomeFor(
+        WorkspaceModel model,
+        string projectFileName)
+        => model
+            .Outcomes
+            .Single(
+                outcome =>
+                    outcome
+                        .Project
+                        .ProjectFilePath
+                        .EndsWith(
+                            projectFileName,
+                            StringComparison.Ordinal));
 
     [Fact]
     public void Load_Isolates_Global_Using_Directives_Per_Project()
@@ -621,11 +743,9 @@ public sealed class ProjectLoaderTests
                         libProgramSource
                     ]);
 
-            Assert.True(
+            Assert.NotNull(
                 loadResult
-                    .ReorderEnabled,
-                loadResult
-                    .DisabledReason);
+                    .Model);
 
             var libCompilation
                 = loadResult
@@ -828,11 +948,9 @@ public sealed class ProjectLoaderTests
                     sourcePath
                 ]);
 
-        Assert.True(
+        Assert.NotNull(
             loadResult
-                .ReorderEnabled,
-            loadResult
-                .DisabledReason);
+                .Model);
 
         var compilation
             = loadResult
@@ -971,11 +1089,9 @@ public sealed class ProjectLoaderTests
                         topSource
                     ]);
 
-            Assert.True(
+            Assert.NotNull(
                 loadResult
-                    .ReorderEnabled,
-                loadResult
-                    .DisabledReason);
+                    .Model);
 
             var topCompilation
                 = loadResult
@@ -1135,11 +1251,9 @@ public sealed class ProjectLoaderTests
                     libTestsSource
                 ]);
 
-        Assert.True(
+        Assert.NotNull(
             loadResult
-                .ReorderEnabled,
-            loadResult
-                .DisabledReason);
+                .Model);
 
         var compilation
             = loadResult

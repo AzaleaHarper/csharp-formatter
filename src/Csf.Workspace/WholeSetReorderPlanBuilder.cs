@@ -14,7 +14,8 @@ namespace Csf.Workspace;
 internal static class WholeSetReorderPlanBuilder
 {
     public static WholeSetReorderPlan Build(
-        IReadOnlyList<ProjectCompilation> compilations)
+        IReadOnlyList<ProjectCompilation> compilations,
+        IReadOnlyList<ProjectLoadOutcome> loadOutcomes)
     {
         // The planner walks each compilation's syntax trees TWICE (candidate
         // collection + safety gate) — for a 85-project corpus the sequential
@@ -46,21 +47,46 @@ internal static class WholeSetReorderPlanBuilder
         // the verifier in CI or when adopting csf on an unfamiliar codebase
         // to prove no reorder breaks the build; when it flags something the
         // static gates missed, enrich them and turn it back off.
-        if (!IsPlanVerificationRequested())
+        if (IsPlanVerificationRequested())
+        {
+            var blockedByVerifier
+                = PlanVerifier.FamiliesIntroducingNewErrors(
+                    compilations,
+                    wholeSetReorderPlan);
+
+            if (blockedByVerifier.Count > 0)
+            {
+                wholeSetReorderPlan
+                    = PrunePlanBy(
+                        blockedByVerifier,
+                        wholeSetReorderPlan);
+            }
+        }
+
+        var reorderSafeProjectPaths
+            = ReorderEligibility.ReorderSafeProjectPaths(
+                loadOutcomes);
+
+        // Fully-Sound (or empty) workspace ⇒ every project is reorder-safe ⇒ no-op. Return the
+        // SAME plan unchanged so reorder output stays byte-identical on clean repos and we skip
+        // the family→project mapping entirely. (On an all-Sound workspace a family is reorderable
+        // regardless of which Sound project declares it, so the duplicate-assembly ambiguity
+        // handling below is unnecessary here — it only matters when some project is non-Sound.)
+        if (reorderSafeProjectPaths.Count == loadOutcomes.Count
+            && loadOutcomes.All(outcome => outcome.Soundness == ProjectSoundness.Sound))
         {
             return wholeSetReorderPlan;
         }
 
-        var blockedByVerifier
-            = PlanVerifier.FamiliesIntroducingNewErrors(
+        var declaringProjectPathByFamilyKey
+            = DeclaringProjectPathByFamilyKey(
                 compilations,
-                wholeSetReorderPlan);
+                perCompilationPlans);
 
-        return blockedByVerifier.Count == 0
-            ? wholeSetReorderPlan
-            : PrunePlanBy(
-                blockedByVerifier,
-                wholeSetReorderPlan);
+        return ReorderEligibility.PruneToSafeProjects(
+            wholeSetReorderPlan,
+            declaringProjectPathByFamilyKey,
+            reorderSafeProjectPaths);
     }
 
     private static bool IsPlanVerificationRequested()
@@ -286,5 +312,90 @@ internal static class WholeSetReorderPlanBuilder
         }
 
         return blocked;
+    }
+
+    // family key -> declaring project path. The representative member symbol in any
+    // per-compilation plan carries the declaring ASSEMBLY (a source symbol in the owning
+    // project, or a metadata symbol in a referrer — both report the owning assembly name).
+    // Map that assembly name to its project path via the loaded compilations.
+    private static Dictionary<string, string> DeclaringProjectPathByFamilyKey(
+        IReadOnlyList<ProjectCompilation> compilations,
+        IReadOnlyList<ReorderPlan> perCompilationPlans)
+    {
+        Dictionary<string, string> projectPathByAssemblyName
+            = new(
+                StringComparer.Ordinal);
+
+        HashSet<string> ambiguousAssemblyNames
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var projectCompilation in compilations)
+        {
+            var assemblyName
+                = projectCompilation
+                    .Compilation
+                    .AssemblyName;
+
+            if (assemblyName is null)
+            {
+                continue; // can't attribute families to a nameless assembly; skip gracefully
+            }
+
+            if (projectPathByAssemblyName.TryGetValue(assemblyName, out var existingPath))
+            {
+                if (!string.Equals(
+                    existingPath,
+                    projectCompilation
+                        .Project
+                        .ProjectFilePath,
+                    StringComparison.Ordinal))
+                {
+                    // Two DISTINCT projects share an assembly name (a misconfigured duplicate
+                    // <AssemblyName> — also breaks a real build). Ambiguous: we cannot prove
+                    // which project declares a family, so drop the attribution and let the
+                    // prune freeze those families (positive proof only).
+                    ambiguousAssemblyNames
+                        .Add(
+                            assemblyName);
+                }
+
+                continue; // multi-target (same path) keeps the first entry — identical value
+            }
+
+            projectPathByAssemblyName[assemblyName]
+                = projectCompilation
+                    .Project
+                    .ProjectFilePath;
+        }
+
+        Dictionary<string, string> declaringProjectPathByFamilyKey
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var plan in perCompilationPlans)
+        {
+            foreach (var(familyKey, member) in plan.MemberByFamilyKey)
+            {
+                if (declaringProjectPathByFamilyKey.ContainsKey(familyKey))
+                {
+                    continue;
+                }
+
+                var assemblyName
+                    = member
+                        .ContainingAssembly?.Name;
+
+                if (assemblyName is not null
+                    && !ambiguousAssemblyNames.Contains(assemblyName)
+                    && projectPathByAssemblyName.TryGetValue(assemblyName, out var projectPath))
+                {
+                    declaringProjectPathByFamilyKey[familyKey]
+                        = projectPath;
+                }
+            }
+        }
+
+        return declaringProjectPathByFamilyKey;
     }
 }

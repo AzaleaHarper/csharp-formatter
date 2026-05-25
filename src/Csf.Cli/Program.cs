@@ -173,7 +173,7 @@ internal static class Program
             await Console
                 .Error
                 .WriteLineAsync(
-                    $"reorder skipped: {prePassResult
+                    $"csf: {prePassResult
                         .ReorderDisabledReason}");
         }
 

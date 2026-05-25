@@ -45,7 +45,8 @@ public sealed class ReorderEditExtractorTests
             = WholeSetReorderPlanBuilder.Build(
                 [
                     projectCompilation
-                ]);
+                ],
+                []);
 
         Assert.Empty(
             ReorderEditExtractor.Extract(
@@ -103,7 +104,8 @@ public sealed class ReorderEditExtractorTests
             = WholeSetReorderPlanBuilder.Build(
                 [
                     projectCompilation
-                ]);
+                ],
+                []);
 
         var rewrites
             = ReorderEditExtractor.Extract(

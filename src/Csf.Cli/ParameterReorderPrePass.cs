@@ -1,4 +1,5 @@
-﻿using Csf.Io;
+﻿using System.Linq;
+using Csf.Io;
 using Csf.Workspace;
 using Csf.Workspace.Loading;
 
@@ -14,10 +15,17 @@ namespace Csf.Cli;
 /// </summary>
 /// <remarks>
 /// <para>
-/// When <see cref="ProjectLoader"/> cannot produce a sound reference set the
-/// parameter reorder is skipped for the whole run (spec decision 2) and
-/// <see cref="PrePassResult.ReorderDisabledReason"/> explains why; the member
-/// reorder — which needs no references and touches no call sites — still runs.
+/// <see cref="ProjectLoader"/> always publishes whatever loaded — a
+/// <see cref="WorkspaceModel"/> covering every project it could load, each carrying its
+/// <see cref="ProjectSoundness"/>. The loaded model is published to
+/// <see cref="SemanticModelProvider"/> so the per-file cleanup rules get rich per-project
+/// models wherever a project loaded (degraded models carry errors, so each rule's own
+/// veto skips an affected file). The parameter reorder runs unconditionally on that model
+/// and self-limits to the reorder-safe (fully Sound) set; the member reorder — which
+/// needs no references and touches no call sites — always runs. Only true file-only mode
+/// (no project encloses the formatted files) yields a null model, where reorder cannot
+/// run; <see cref="PrePassResult.ReorderDisabledReason"/> then carries any degradation
+/// summary for reporting.
 /// </para>
 /// <para>
 /// In-scope rewrites are handed to <see cref="FormatRunner"/> per file; the pre-pass
@@ -65,6 +73,32 @@ internal static class ParameterReorderPrePass
             inScope,
             outOfScope,
             reorderDisabledReason);
+    }
+
+    // A concise human summary of any load degradation, or null when the whole workspace is
+    // Sound. Surfaced by Program to stderr.
+    private static string? DegradationSummary(
+        WorkspaceModel model)
+    {
+        var degraded
+            = model
+                .Outcomes
+                .Where(outcome => outcome.Soundness != ProjectSoundness.Sound)
+                .ToList();
+
+        if (degraded.Count == 0)
+        {
+            return null;
+        }
+
+        var names
+            = string.Join(
+                ", ",
+                degraded
+                    .Select(outcome => $"{Path.GetFileNameWithoutExtension(outcome.Project.ProjectFilePath)} ({outcome.Detail})"));
+
+        return $"{degraded
+            .Count} project(s) degraded/failed; reorder limited to the sound set: {names}";
     }
 
     // Runs the member reorder over the formatting scope, on top of any parameter
@@ -171,15 +205,18 @@ internal static class ParameterReorderPrePass
                         .TotalSeconds:F2}s ({loadResult.Model?.Compilations.Count ?? 0} (project, TFM) compilations)");
         }
 
-        if (!loadResult
-            .ReorderEnabled)
+        if (loadResult
+                .Model is null)
         {
+            // True file-only mode: no project for the scope. No workspace model to publish;
+            // per-file rules use the BCL fallback and reorder cannot run.
             return (
-                loadResult
-                    .DisabledReason,
+                null,
                 EmptyRewrites);
         }
 
+        // Publish ALWAYS — per-file cleanup rules get rich per-project models wherever a
+        // project loaded, independent of whether reorder can run.
         SemanticModelProvider.SetActiveWorkspace(
             loadResult
                 .Model);
@@ -197,7 +234,7 @@ internal static class ParameterReorderPrePass
             var paramRewrites
                 = WholeSetParameterReorder.Run(
                     loadResult
-                        .Model!);
+                        .Model);
 
             if (paramStopwatch is not null)
             {
@@ -211,7 +248,9 @@ internal static class ParameterReorderPrePass
             }
 
             return (
-                null,
+                DegradationSummary(
+                    loadResult
+                        .Model),
                 paramRewrites);
         }
         catch (ReorderConflictException reorderConflictException)

@@ -11,9 +11,19 @@ namespace Csf.Workspace.Loading;
 /// matching MSBuild's compilation model so global usings, namespace imports, and
 /// conditional defines do not cross project boundaries.
 /// <para>
-/// This class never throws — any failure to obtain a complete reference set returns a
-/// <see cref="LoadResult"/> whose <see cref="LoadResult.DisabledReason"/> is non-null,
-/// instructing the caller to skip parameter reordering for the whole run.
+/// The loader degrades PER PROJECT, never all-or-nothing. It loads every project it
+/// can and classifies each one's <see cref="ProjectSoundness"/>: a project that
+/// parses, restores, and resolves every reference is <see cref="ProjectSoundness.Sound"/>;
+/// one that builds a compilation but leaves a reference unresolved is
+/// <see cref="ProjectSoundness.Degraded"/>; one that cannot be parsed or has no restore
+/// output is <see cref="ProjectSoundness.Failed"/>. A <see cref="WorkspaceModel"/> is
+/// always produced from whatever loaded, with every attempted project recorded in
+/// <see cref="WorkspaceModel.LoadOutcomes"/>. Only a TOTAL absence of loadable projects
+/// (no project encloses the formatted files) returns <see cref="LoadResult.FileOnly"/>
+/// with a null <see cref="LoadResult.Model"/>. Per-file rules get rich per-project
+/// models wherever a project loaded (and self-protect via their own vetoes on a
+/// degraded model's errors); whole-set reorder self-limits to the sound set. This
+/// class never throws.
 /// </para>
 /// </summary>
 public static class ProjectLoader
@@ -124,9 +134,7 @@ public static class ProjectLoader
         catch (Exception exception)
         when (exception is IOException or NotSupportedException or System.Xml.XmlException or System.Text.Json.JsonException or UnauthorizedAccessException)
         {
-            return LoadResult.Disabled(
-                $"project load failed: {exception
-                    .Message}");
+            return LoadResult.FileOnly;
         }
     }
 
@@ -137,117 +145,70 @@ public static class ProjectLoader
             = SolutionLocator.Locate(
                 formattingScope);
 
+        // The ONLY genuine file-only case: no project encloses the formatted files.
+        // Every other problem (missing restore, an unresolved reference, a dangling
+        // project reference) degrades a single project, not the whole run.
         if (solutionScope.ProjectPaths.Count == 0)
         {
-            return LoadResult.Disabled(
-                "no project found for the formatted files");
+            return LoadResult.FileOnly;
         }
 
-        var missingProject
-            = MissingProject(
-                solutionScope
-                    .ProjectPaths);
-
-        if (missingProject is not null)
-        {
-            return LoadResult.Disabled(
-                $"project not found: {missingProject}");
-        }
-
-        var restoreFailure
-            = RestoreOnceIfAnyStale(
-                solutionScope);
-
-        if (restoreFailure is not null)
-        {
-            return LoadResult.Disabled(
-                restoreFailure);
-        }
+        // Restore is best-effort: a failure surfaces as a project with no assets,
+        // which LoadOneProject classifies Failed. We do not abort the whole run on
+        // it — the rest of the workspace still loads and gets rich models.
+        RestoreOnceIfAnyStale(
+            solutionScope);
 
         List<LoadedProject> loadedProjects
             = new();
 
+        List<ProjectLoadOutcome> failures
+            = new();
+
         foreach (string projectPath in solutionScope.ProjectPaths)
         {
-            var loadReason
-                = LoadOneProject(
-                    loadedProjects,
-                    projectPath);
-
-            if (loadReason is not null)
-            {
-                return LoadResult.Disabled(
-                    loadReason);
-            }
+            LoadOneProject(
+                failures,
+                loadedProjects,
+                projectPath);
         }
 
-        var topologicalLevels
-            = TopologicalLevels(
-                loadedProjects);
-
-        if (topologicalLevels is null)
+        // Nothing loaded at all — fall back to file-only (BCL models, no reorder),
+        // exactly as the no-project case above.
+        if (loadedProjects.Count == 0)
         {
-            return LoadResult.Disabled(
-                "project graph has a cycle");
+            return LoadResult.FileOnly;
         }
 
-        var unresolvableExternalRef
-            = UnresolvableExternalReference(
-                loadedProjects);
-
-        if (unresolvableExternalRef is not null)
-        {
-            return LoadResult.Disabled(
-                $"a referenced project outside the loaded set has no build output: {unresolvableExternalRef}");
-        }
-
-        return LoadResult.Loaded(
+        return new LoadResult(
             BuildModel(
+                failures,
                 formattingScope,
-                topologicalLevels));
-    }
-
-    // The first path in `projectPaths` that does not exist on disk, or null when
-    // every path exists. Checked up-front so the restore-once decision sees a
-    // complete project set.
-    private static string? MissingProject(
-        IReadOnlyList<string> projectPaths)
-    {
-        foreach (string projectPath in projectPaths)
-        {
-            if (!File.Exists(
-                projectPath))
-            {
-                return projectPath;
-            }
-        }
-
-        return null;
+                loadedProjects));
     }
 
     // Runs `dotnet restore` exactly once for the whole solution, IF any project's
-    // assets file is missing or older than its governing inputs. Returns null on
-    // success or when no restore was needed, else a disabling reason. A no-op
-    // restore — already up to date — does not bump the assets file's mtime, so a
-    // per-project IsAssetsStale loop would re-fire the restore for every
-    // already-fresh project. The up-front decision avoids that quadratic.
-    private static string? RestoreOnceIfAnyStale(
+    // assets file is missing or older than its governing inputs. Restore is
+    // BEST-EFFORT: a failed/never-run restore surfaces as a project with no assets,
+    // which LoadOneProject classifies Failed (the rest of the workspace still loads).
+    // A no-op restore — already up to date — does not bump the assets file's
+    // mtime, so a per-project IsAssetsStale loop would re-fire the restore for
+    // every already-fresh project. The up-front decision avoids that quadratic.
+    private static void RestoreOnceIfAnyStale(
         SolutionScope solutionScope)
     {
         if (!AnyAssetsStale(
             solutionScope
                 .ProjectPaths))
         {
-            return null;
+            return;
         }
 
         var restoreTarget
             = solutionScope.SolutionPath ?? solutionScope.ProjectPaths[0];
 
-        return RestoreInvoker.Restore(
-            restoreTarget)
-            ? null
-            : $"dotnet restore failed for {restoreTarget}";
+        RestoreInvoker.Restore(
+            restoreTarget);
     }
 
     private static bool AnyAssetsStale(
@@ -264,38 +225,209 @@ public static class ProjectLoader
         return false;
     }
 
-    private static string? LoadOneProject(
+    // Attempts to load one project's (parsed .csproj + restored assets) pair. Never
+    // fatal: a project that cannot be loaded is classified Failed and appended to
+    // `failures` rather than aborting the whole run, so the rest of the workspace
+    // still loads. A Failed project carries no compilation, but DOES appear in the
+    // outcomes (and so in DeclaredProjects) so version gates can still read its
+    // declared C# version.
+    //
+    // Failure modes:
+    //  - .csproj does not parse (malformed XML / unreadable): no ProjectFile can be
+    //    built, so the project contributes nothing — neither a LoadedProject nor an
+    //    outcome (there is no ProjectFile to attach).
+    //  - restore produced no assets (restore failed or never ran), or the assets
+    //    file does not parse: the .csproj parsed, so a Failed outcome is recorded
+    //    with the parsed ProjectFile.
+    private static void LoadOneProject(
+        List<ProjectLoadOutcome> failures,
         List<LoadedProject> loadedProjects,
         string projectPath)
     {
+        ProjectFile projectFile;
+
+        try
+        {
+            projectFile
+                = ProjectFile.Parse(
+                    projectPath);
+        }
+        catch (Exception exception)
+        when (exception is IOException or System.Xml.XmlException or UnauthorizedAccessException or NotSupportedException)
+        {
+            // No ProjectFile to attach to an outcome — the project drops out of the
+            // workspace entirely (the most graceful degradation possible without a
+            // parsed project to describe).
+            return;
+        }
+
         var assetsPath
             = RestoreInvoker.AssetsPathFor(
                 projectPath);
 
-        if (!File.Exists(
-            assetsPath))
+        AssetsFile assetsFile;
+
+        try
         {
-            return $"no restore output for {projectPath}";
+            if (!File.Exists(
+                assetsPath))
+            {
+                failures
+                    .Add(
+                        FailedOutcome(
+                            $"no restore output for {Path.GetFileName(
+                                projectPath)}",
+                            projectFile));
+
+                return;
+            }
+
+            assetsFile
+                = AssetsFile.Parse(
+                    assetsPath);
+        }
+        catch (Exception exception)
+        when (exception is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+        {
+            failures
+                .Add(
+                    FailedOutcome(
+                        $"could not read restore output for {Path.GetFileName(
+                            projectPath)}",
+                        projectFile));
+
+            return;
         }
 
         loadedProjects
             .Add(
                 new LoadedProject(
-                    AssetsFile.Parse(
-                        assetsPath),
-                    ProjectFile.Parse(
-                        projectPath)));
-
-        return null;
+                    assetsFile,
+                    projectFile));
     }
 
-    // Kahn's algorithm, grouped by level. Returns null when a cycle is detected
-    // (rare — MSBuild rejects cyclic project graphs, so the loader would only
-    // see one from a deliberately malformed solution). On success the result is
-    // a list of LEVELS: each level depends only on earlier levels, so projects
-    // within one level can build in parallel. Level 0 is the leaves (no in-set
-    // ProjectReferences); each subsequent level depends on the previous.
-    private static List<List<LoadedProject>>? TopologicalLevels(
+    private static ProjectLoadOutcome FailedOutcome(
+        string detail,
+        ProjectFile projectFile)
+        => new(
+            projectFile,
+            ProjectSoundness.Failed,
+            detail);
+
+    private static WorkspaceModel BuildModel(
+        List<ProjectLoadOutcome> failures,
+        IReadOnlyList<string> formattingScope,
+        List<LoadedProject> loadedProjects)
+    {
+        var (
+            buildLevels,
+            cyclicProjectPaths)
+            = BuildLevels(
+                loadedProjects);
+
+        var allProjects
+            = buildLevels
+                .SelectMany(level => level)
+                .ToList();
+
+        var universe
+            = allProjects
+                .SelectMany(
+                    loadedProject =>
+                        loadedProject
+                            .Project
+                            .CompileFiles)
+                .Distinct(
+                    StringComparer.Ordinal)
+                .OrderBy(
+                    file => file,
+                    StringComparer.Ordinal)
+                .ToList();
+
+        var inSetByPath
+            = allProjects
+                .ToDictionary(
+                    loadedProject =>
+                        loadedProject
+                            .Project
+                            .ProjectFilePath,
+                    StringComparer.Ordinal);
+
+        // Build per-(project, TFM) compilations level-by-level. Within a
+        // level, every project depends only on EARLIER levels, so they're
+        // independent and built in parallel. The shared `alreadyBuilt` cache
+        // is a ConcurrentDictionary; CompilationReference creation is
+        // thread-safe; MetadataReferenceCache.Get is already documented
+        // thread-safe. Cross-level dependencies are honoured by the outer
+        // sequential loop.
+        ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt
+            = new();
+
+        ConcurrentBag<ProjectCompilation> projectCompilations
+            = new();
+
+        ConcurrentBag<ProjectLoadOutcome> builtOutcomes
+            = new();
+
+        foreach (var level in buildLevels)
+        {
+            Parallel.ForEach(
+                level,
+                loadedProject => BuildLevelEntry(alreadyBuilt, inSetByPath, loadedProject, projectCompilations, builtOutcomes));
+        }
+
+        // Sort the output by (project path, TFM moniker) so the Compilations
+        // list is deterministic regardless of which level a project landed in
+        // or which thread inside a level built it first.
+        return new WorkspaceModel(
+            projectCompilations
+                .OrderBy(
+                    projectCompilation =>
+                        projectCompilation
+                            .Project
+                            .ProjectFilePath,
+                    StringComparer.Ordinal)
+                .ThenBy(
+                    projectCompilation =>
+                        projectCompilation
+                            .TargetFramework
+                            .Moniker,
+                    StringComparer.Ordinal)
+                .ToList(),
+            formattingScope,
+            universe,
+            // Every parsed project — INCLUDING ones whose compilation could not be built
+            // (multi-target with unresolvable netstandard/net4xx ref packs) — so version
+            // gates can read a file's declared C# version even with no compilation.
+            DeclaredProjects: allProjects
+                .Select(loadedProject => loadedProject.Project)
+                .ToList(),
+            // Every attempted project's soundness: the Sound/Degraded outcomes from the
+            // projects that built (builtOutcomes) plus the Failed outcomes that never
+            // reached compilation (failures). A project in a non-trivial SCC (a genuine
+            // reference cycle) is forced Degraded regardless of how its references happened
+            // to resolve — a cycle member must never be Sound, or the reorder gate would
+            // trust an unverifiable family. Sorted by project path for determinism.
+            LoadOutcomes: AllOutcomes(
+                builtOutcomes,
+                cyclicProjectPaths,
+                failures));
+    }
+
+    // The SCC-aware build levels for `loadedProjects`, plus the set of project paths that
+    // belong to a NON-TRIVIAL strongly-connected component (a genuine reference cycle).
+    //
+    // The in-set dependency graph is collapsed into its strongly-connected components, and
+    // the resulting condensation (the DAG of SCCs) is levelled by Kahn's algorithm: each
+    // level depends only on EARLIER levels, so a project's in-set dependencies are always
+    // built before it — EXCEPT the back-edge inside a non-trivial SCC, which links peers
+    // in the SAME level. That one unavoidable case is exactly what marks a cycle member
+    // Degraded (its not-yet-built peer's CompilationReference is absent, AddProjectReference
+    // returns false), while every ACYCLIC project still builds in correct dependency order
+    // and stays Sound. A cyclic project graph therefore no longer collapses the whole run
+    // into one flat level (the old interim), and never feeds the reorder gate a family it
+    // cannot verify (the whole SCC + its cone is non-Sound).
+    private static (List<List<LoadedProject>> Levels, HashSet<string> CyclicProjectPaths) BuildLevels(
         List<LoadedProject> loadedProjects)
     {
         var byPath
@@ -307,110 +439,184 @@ public static class ProjectLoader
                             .ProjectFilePath,
                     StringComparer.Ordinal);
 
-        Dictionary<string, int> indegree
+        var dependencyEdges
+            = InSetDependencyEdges(
+                byPath,
+                loadedProjects);
+
+        // Tarjan yields components in REVERSE topological order of the condensation, but
+        // CondensationLevels re-derives a stable level order from the SCC edges, so the
+        // emission order here does not affect the build order.
+        var components
+            = StronglyConnectedComponents(
+                ProjectPathsOf(
+                    loadedProjects),
+                dependencyEdges);
+
+        return (
+            CondensationLevels(
+                byPath,
+                components,
+                dependencyEdges),
+            NonTrivialSccProjectPaths(
+                components,
+                dependencyEdges));
+    }
+
+    private static List<string> ProjectPathsOf(
+        List<LoadedProject> loadedProjects)
+        => loadedProjects
+            .Select(
+                loadedProject =>
+                    loadedProject
+                        .Project
+                        .ProjectFilePath)
+            .ToList();
+
+    // The project paths belonging to a NON-TRIVIAL SCC — a genuine reference cycle. A
+    // component of size > 1 is always a cycle. A singleton is a cycle only when the project
+    // references ITSELF (a self-loop, e.g. a malformed ProjectReference to its own .csproj);
+    // an ordinary singleton is an acyclic project and is excluded.
+    private static HashSet<string> NonTrivialSccProjectPaths(
+        List<List<string>> components,
+        Dictionary<string, List<string>> dependencyEdges)
+    {
+        HashSet<string> cyclicProjectPaths
             = new(
                 StringComparer.Ordinal);
 
-        Dictionary<string, List<string>> dependents
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var loadedProject in loadedProjects)
+        foreach (var component in components)
         {
-            indegree[loadedProject.Project.ProjectFilePath]
-                = 0;
-
-            dependents[loadedProject.Project.ProjectFilePath]
-                = new List<string>();
-        }
-
-        foreach (var loadedProject in loadedProjects)
-        {
-            foreach (var referencedProjectPath in loadedProject.Project.ProjectReferencePaths)
+            if (IsNonTrivialComponent(component, dependencyEdges))
             {
-                if (!byPath
-                    .ContainsKey(
-                        referencedProjectPath))
-                {
-                    // Out-of-set; handled separately as a metadata reference.
-                    continue;
-                }
-
-                dependents[referencedProjectPath]
-                    .Add(
-                        loadedProject
-                            .Project
-                            .ProjectFilePath);
-
-                indegree[loadedProject.Project.ProjectFilePath]++;
+                cyclicProjectPaths
+                    .UnionWith(
+                        component);
             }
         }
 
-        var currentLevel
-            = loadedProjects
-                .Where(loadedProject => indegree[loadedProject.Project.ProjectFilePath] == 0)
-                .Select(
-                    loadedProject =>
-                        loadedProject
-                            .Project
-                            .ProjectFilePath)
-                .ToList();
+        return cyclicProjectPaths;
+    }
 
-        List<List<LoadedProject>> levels
+    private static List<ProjectLoadOutcome> AllOutcomes(
+        ConcurrentBag<ProjectLoadOutcome> builtOutcomes,
+        HashSet<string> cyclicProjectPaths,
+        List<ProjectLoadOutcome> failures)
+        => builtOutcomes
+            .Concat(
+                failures)
+            .Select(outcome => CycleAwareOutcome(cyclicProjectPaths, outcome))
+            .OrderBy(
+                outcome =>
+                    outcome
+                        .Project
+                        .ProjectFilePath,
+                StringComparer.Ordinal)
+            .ToList();
+
+    // Tarjan's strongly-connected-components algorithm over a directed graph given as
+    // <paramref name="nodes"/> and an out-edge adjacency <paramref name="outEdges"/>. Each
+    // returned list is one SCC: a maximal set of nodes mutually reachable from one another.
+    // A node not on any cycle is its own singleton SCC. Components are emitted in REVERSE
+    // topological order of the condensation DAG (a component is emitted only after all the
+    // components it depends on), which is Tarjan's natural output order.
+    //
+    // The recursion is made EXPLICIT (a work stack of frames) rather than using the call
+    // stack, so a deep dependency chain (hundreds of projects) cannot overflow. Each frame
+    // records the node and how far through its out-edges the walk has progressed.
+    internal static List<List<string>> StronglyConnectedComponents(
+        IReadOnlyList<string> nodes,
+        IReadOnlyDictionary<string, List<string>> outEdges)
+    {
+        // Tarjan bookkeeping. `index` is the DFS discovery number assigned in visit order;
+        // `lowLink` is the smallest discovery number reachable from a node without leaving
+        // its (in-progress) component. A node whose lowLink equals its own index is the root
+        // of an SCC, and the SCC is exactly the nodes above it on `tarjanStack`.
+        Dictionary<string, int> discoveryIndex
+            = new(
+                StringComparer.Ordinal);
+
+        Dictionary<string, int> lowLink
+            = new(
+                StringComparer.Ordinal);
+
+        HashSet<string> onStack
+            = new(
+                StringComparer.Ordinal);
+
+        Stack<string> tarjanStack
             = new();
 
-        var processedCount
+        List<List<string>> components
+            = new();
+
+        var nextIndex
             = 0;
 
-        while (currentLevel.Count > 0)
+        foreach (var node in nodes)
         {
-            levels
-                .Add(
-                    currentLevel
-                        .Select(path => byPath[path])
-                        .ToList());
-
-            processedCount
-                += currentLevel
-                    .Count;
-
-            List<string> nextLevel
-                = new();
-
-            foreach (var path in currentLevel)
+            if (discoveryIndex.ContainsKey(node))
             {
-                foreach (var dependentPath in dependents[path])
-                {
-                    if (--indegree[dependentPath] == 0)
-                    {
-                        nextLevel
-                            .Add(
-                                dependentPath);
-                    }
-                }
+                continue;
             }
 
-            currentLevel
-                = nextLevel;
+            nextIndex
+                = StrongConnect(
+                    components,
+                    discoveryIndex,
+                    lowLink,
+                    nextIndex,
+                    node,
+                    onStack,
+                    outEdges,
+                    tarjanStack);
         }
 
-        if (processedCount != loadedProjects.Count)
+        return components;
+    }
+
+    // Records a single condensation edge: the referenced component must build before the
+    // dependent component, so the referenced component lists the dependent as a successor
+    // and the dependent's indegree rises by one. Self-edges (both endpoints in the same
+    // component — an intra-cycle reference) and duplicates are ignored.
+    private static void AddCondensationEdge(
+        int[] componentIndegree,
+        int dependentComponentIndex,
+        int referencedComponentIndex,
+        List<List<int>> dependents,
+        HashSet<(int From, int To)> seenEdges)
+    {
+        if (dependentComponentIndex == referencedComponentIndex)
         {
-            // A cycle remains.
-            return null;
+            return;
         }
 
-        return levels;
+        if (!seenEdges
+            .Add(
+                (
+                    referencedComponentIndex,
+                    dependentComponentIndex)))
+        {
+            return;
+        }
+
+        dependents[referencedComponentIndex]
+            .Add(
+                dependentComponentIndex);
+
+        componentIndegree[dependentComponentIndex]++;
     }
 
     // An in-set project reference resolves to a CompilationReference — same-TFM
     // first, then the project's nearest base TFM. An out-of-set reference falls
     // back to its build-output DLL (only resolution available without loading
-    // the project's own assets). A reference that resolves to nothing is
-    // silently dropped: the rewriter's safety gate will then leave anything
-    // unresolved alone — preferable to failing the whole load on a single
-    // weakly-coupled project reference.
-    private static void AddProjectReference(
+    // the project's own assets). Returns true when a reference was added; false
+    // when it resolved to nothing (no matching TFM, the referenced project is
+    // absent / Failed, or no build-output DLL). A false return is not fatal —
+    // it marks the referrer Degraded so the rewriter's safety gate leaves
+    // anything unresolved alone, preferable to failing the whole load on a
+    // single weakly-coupled project reference.
+    private static bool AddProjectReference(
         ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         string referencedProjectPath,
@@ -431,9 +637,11 @@ public static class ProjectLoader
                     .Add(
                         referencedCompilation
                             .ToMetadataReference());
+
+                return true;
             }
 
-            return;
+            return false;
         }
 
         var externalAssembly
@@ -443,13 +651,15 @@ public static class ProjectLoader
 
         if (externalAssembly is null)
         {
-            return;
+            return false;
         }
 
         references
             .Add(
                 MetadataReferenceCache.Get(
                     externalAssembly));
+
+        return true;
     }
 
     // The reference list a single (project, TFM) compilation compiles against:
@@ -485,7 +695,55 @@ public static class ProjectLoader
         }
     }
 
-    private static CSharpCompilation BuildCompilation(
+    // Processes one out-edge of the frame's node, then advances the frame's cursor. An
+    // unvisited target is pushed as a new frame (recursion descent). An already-visited
+    // target that is still on the Tarjan stack is a back/cross edge WITHIN an open
+    // component, so it tightens this node's lowLink. A target no longer on the stack already
+    // belongs to a closed SCC and is ignored. Returns the (possibly unchanged) next index.
+    private static int AdvanceEdge(
+        Dictionary<string, int> discoveryIndex,
+        List<string> edges,
+        TarjanFrame frame,
+        Dictionary<string, int> lowLink,
+        int nextIndex,
+        HashSet<string> onStack,
+        Stack<TarjanFrame> workStack)
+    {
+        var target
+            = edges[frame.NextEdge];
+
+        frame
+            .NextEdge++;
+
+        if (!discoveryIndex
+            .TryGetValue(
+                target,
+                out var targetDiscoveryIndex))
+        {
+            workStack
+                .Push(
+                    new TarjanFrame(
+                        target));
+
+            return nextIndex;
+        }
+
+        if (onStack.Contains(target))
+        {
+            lowLink[frame.Node]
+                = Math.Min(
+                    lowLink[frame.Node],
+                    targetDiscoveryIndex);
+        }
+
+        return nextIndex;
+    }
+
+    // Builds one (project, TFM) compilation and reports whether every expected
+    // reference resolved (propagated from ReferencesFor). AllResolved == false ⇒
+    // the project is Degraded for this TFM (any-TFM shortfall degrades the whole
+    // project — soundness is per-project, see BuildLevelEntry).
+    private static (CSharpCompilation Compilation, bool AllResolved) BuildCompilation(
         ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
@@ -544,7 +802,9 @@ public static class ProjectLoader
                         loadedProject));
         }
 
-        var references
+        var (
+            references,
+            allResolved)
             = ReferencesFor(
                 alreadyBuilt,
                 inSetByPath,
@@ -557,15 +817,20 @@ public static class ProjectLoader
         // [InternalsVisibleTo("X")] matches the actual consuming assembly. Fall
         // back to the project's filename stem only when assets had no name (a
         // weakly-restored project, or our own tests that fabricate assets).
-        return CSharpCompilation.Create(
-            assemblyName: loadedProject.Assets.AssemblyName ?? Path.GetFileNameWithoutExtension(loadedProject.Project.ProjectFilePath),
-            options: new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: loadedProject
-                    .Project
-                    .NullableContextOptions),
-            references: references,
-            syntaxTrees: syntaxTrees);
+        var cSharpCompilation
+            = CSharpCompilation.Create(
+                assemblyName: loadedProject.Assets.AssemblyName ?? Path.GetFileNameWithoutExtension(loadedProject.Project.ProjectFilePath),
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary,
+                    nullableContextOptions: loadedProject
+                        .Project
+                        .NullableContextOptions),
+                references: references,
+                syntaxTrees: syntaxTrees);
+
+        return (
+            cSharpCompilation,
+            allResolved);
     }
 
     // The SDK writes <ImplicitUsings>'s global usings to
@@ -655,7 +920,12 @@ public static class ProjectLoader
             path: "(csf internals visible to).g.cs");
     }
 
-    private static List<MetadataReference> ReferencesFor(
+    // The reference set for one (project, TFM) compilation, plus whether EVERY
+    // reference csf expected actually resolved. A shortfall — a package/ref-pack
+    // DLL candidate absent from disk, or a ProjectReference that resolves to
+    // nothing — leaves AllResolved false, which the caller turns into a Degraded
+    // classification (positive proof of completeness only; absence ⇒ not Sound).
+    private static (List<MetadataReference> References, bool AllResolved) ReferencesFor(
         ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
@@ -718,26 +988,41 @@ public static class ProjectLoader
                         sharedFrameworkByName));
         }
 
-        var references
+        var resolvableCandidates
             = DeduplicateBySimpleAssemblyName(
-                dllCandidates)
+                dllCandidates);
+
+        var existingCandidates
+            = resolvableCandidates
                 .Where(
                     File.Exists)
+                .ToList();
+
+        // A package/ref-pack DLL csf expected (after dedup) that is not on disk is
+        // a resolution shortfall — the compilation will be missing those types.
+        var allResolved
+            = existingCandidates.Count == resolvableCandidates.Count;
+
+        var references
+            = existingCandidates
                 .Select(
                     MetadataReferenceCache.Get)
                 .ToList();
 
         foreach (var referencedProjectPath in TransitiveProjectReferences(inSetByPath, loadedProject))
         {
-            AddProjectReference(
-                alreadyBuilt,
-                inSetByPath,
-                referencedProjectPath,
-                references,
-                targetFramework);
+            allResolved
+                &= AddProjectReference(
+                    alreadyBuilt,
+                    inSetByPath,
+                    referencedProjectPath,
+                    references,
+                    targetFramework);
         }
 
-        return references;
+        return (
+            references,
+            allResolved);
     }
 
     private static string? PackageReferencePathOrNull(
@@ -851,20 +1136,33 @@ public static class ProjectLoader
         return ordered;
     }
 
+    // Builds every (project, TFM) compilation for one project and records its
+    // per-project soundness outcome. The project is Degraded when ANY of its TFM
+    // compilations had an unresolved reference (soundness is per-project, the
+    // conservative choice for the reorder gate), else Sound.
     private static void BuildLevelEntry(
         ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
-        ConcurrentBag<ProjectCompilation> projectCompilations)
+        ConcurrentBag<ProjectCompilation> projectCompilations,
+        ConcurrentBag<ProjectLoadOutcome> outcomes)
     {
+        var everyTfmResolved
+            = true;
+
         foreach (var targetFramework in OrderedTargetFrameworks(loadedProject.Project))
         {
-            var cSharpCompilation
+            var (
+                cSharpCompilation,
+                allResolved)
                 = BuildCompilation(
                     alreadyBuilt,
                     inSetByPath,
                     loadedProject,
                     targetFramework);
+
+            everyTfmResolved
+                &= allResolved;
 
             alreadyBuilt[(loadedProject.Project.ProjectFilePath, targetFramework.Moniker)]
                 = cSharpCompilation;
@@ -877,6 +1175,12 @@ public static class ProjectLoader
                             .Project,
                         targetFramework));
         }
+
+        outcomes
+            .Add(
+                LoadedProjectOutcome(
+                    everyTfmResolved,
+                    loadedProject));
     }
 
     private static IEnumerable<TargetFramework> OrderedTargetFrameworks(
@@ -887,85 +1191,257 @@ public static class ProjectLoader
                 targetFramework => targetFramework.Moniker,
                 StringComparer.Ordinal);
 
-    private static WorkspaceModel BuildModel(
-        IReadOnlyList<string> formattingScope,
-        List<List<LoadedProject>> topologicalLevels)
+    // The Sound/Degraded outcome for a project that DID build at least one
+    // compilation. (Failed is decided earlier, in LoadOneProject, before any
+    // compilation is attempted.) A Degraded project carries a human-readable
+    // cause naming the first kind of shortfall.
+    private static ProjectLoadOutcome LoadedProjectOutcome(
+        bool everyTfmResolved,
+        LoadedProject loadedProject)
+        => everyTfmResolved
+            ? new ProjectLoadOutcome(
+                loadedProject
+                    .Project,
+                ProjectSoundness.Sound,
+                Detail: null)
+            : new ProjectLoadOutcome(
+                loadedProject
+                    .Project,
+                ProjectSoundness.Degraded,
+                Detail: $"one or more references did not resolve for {Path.GetFileName(
+                    loadedProject
+                        .Project
+                        .ProjectFilePath)}");
+
+    // Pops the Tarjan stack down to and including <paramref name="rootNode"/>; those nodes
+    // are exactly one strongly-connected component. Each is taken off the on-stack set as it
+    // leaves an open component.
+    private static void CloseComponent(
+        List<List<string>> components,
+        string rootNode,
+        HashSet<string> onStack,
+        Stack<string> tarjanStack)
     {
-        var allProjects
-            = topologicalLevels
-                .SelectMany(level => level)
-                .ToList();
-
-        var universe
-            = allProjects
-                .SelectMany(
-                    loadedProject =>
-                        loadedProject
-                            .Project
-                            .CompileFiles)
-                .Distinct(
-                    StringComparer.Ordinal)
-                .OrderBy(
-                    file => file,
-                    StringComparer.Ordinal)
-                .ToList();
-
-        var inSetByPath
-            = allProjects
-                .ToDictionary(
-                    loadedProject =>
-                        loadedProject
-                            .Project
-                            .ProjectFilePath,
-                    StringComparer.Ordinal);
-
-        // Build per-(project, TFM) compilations level-by-level. Within a
-        // level, every project depends only on EARLIER levels, so they're
-        // independent and built in parallel. The shared `alreadyBuilt` cache
-        // is a ConcurrentDictionary; CompilationReference creation is
-        // thread-safe; MetadataReferenceCache.Get is already documented
-        // thread-safe. Cross-level dependencies are honoured by the outer
-        // sequential loop.
-        ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt
+        List<string> component
             = new();
 
-        ConcurrentBag<ProjectCompilation> projectCompilations
-            = new();
-
-        foreach (var level in topologicalLevels)
+        while (true)
         {
-            Parallel.ForEach(
-                level,
-                loadedProject => BuildLevelEntry(alreadyBuilt, inSetByPath, loadedProject, projectCompilations));
+            var member
+                = tarjanStack
+                    .Pop();
+
+            onStack
+                .Remove(
+                    member);
+
+            component
+                .Add(
+                    member);
+
+            if (string.Equals(member, rootNode, StringComparison.Ordinal))
+            {
+                break;
+            }
         }
 
-        // Sort the output by (project path, TFM moniker) so the Compilations
-        // list is deterministic regardless of which level a project landed in
-        // or which thread inside a level built it first.
-        return new WorkspaceModel(
-            projectCompilations
-                .OrderBy(
-                    projectCompilation =>
-                        projectCompilation
-                            .Project
-                            .ProjectFilePath,
-                    StringComparer.Ordinal)
-                .ThenBy(
-                    projectCompilation =>
-                        projectCompilation
-                            .TargetFramework
-                            .Moniker,
-                    StringComparer.Ordinal)
-                .ToList(),
-            formattingScope,
-            universe,
-            // Every parsed project — INCLUDING ones whose compilation could not be built
-            // (multi-target with unresolvable netstandard/net4xx ref packs) — so version
-            // gates can read a file's declared C# version even with no compilation.
-            DeclaredProjects: allProjects
-                .Select(loadedProject => loadedProject.Project)
-                .ToList());
+        components
+            .Add(
+                component);
     }
+
+    // The condensation DAG's edges as a dependents-list per component, filling
+    // <paramref name="componentIndegree"/> as a side effect. An edge Q -> P (Q depends on P)
+    // between projects in DIFFERENT components becomes a condensation edge P's-component ->
+    // Q's-component (so P's component is built first). Edges inside one component are the
+    // cycle's own and are skipped. Duplicate cross-component edges are collapsed so a
+    // component's indegree counts each predecessor once.
+    private static List<List<int>> ComponentDependents(
+        int[] componentIndegree,
+        Dictionary<string, int> componentIndexByPath,
+        List<List<string>> components,
+        Dictionary<string, List<string>> dependencyEdges)
+    {
+        var dependents
+            = Enumerable
+                .Range(
+                    0,
+                    components
+                        .Count)
+                .Select(_ => new List<int>())
+                .ToList();
+
+        HashSet<(int From, int To)> seenEdges
+            = new();
+
+        foreach (var(dependentPath, referencedPaths) in dependencyEdges)
+        {
+            foreach (var referencedPath in referencedPaths)
+            {
+                AddCondensationEdge(
+                    componentIndegree,
+                    componentIndexByPath[dependentPath],
+                    componentIndexByPath[referencedPath],
+                    dependents,
+                    seenEdges);
+            }
+        }
+
+        return dependents;
+    }
+
+    private static bool ComponentHasSelfLoop(
+        List<string> component,
+        Dictionary<string, List<string>> dependencyEdges)
+    {
+        var onlyPath
+            = component[0];
+
+        return dependencyEdges[onlyPath]
+            .Contains(
+                onlyPath);
+    }
+
+    // The build levels of the condensation DAG, expanded back to LoadedProjects. Kahn's
+    // algorithm runs over SCC nodes (not individual projects): an SCC's level is one past
+    // the deepest SCC it depends on, and every member of an SCC shares that level. Each
+    // returned level is the union of its SCCs' members, so projects in one level depend only
+    // on earlier levels (modulo the intra-SCC back-edge, which is the cycle case). The DAG
+    // is acyclic by construction — SCC collapsing removes every cycle — so Kahn always
+    // drains completely.
+    private static List<List<LoadedProject>> CondensationLevels(
+        Dictionary<string, LoadedProject> byPath,
+        List<List<string>> components,
+        Dictionary<string, List<string>> dependencyEdges)
+    {
+        // Map every project path to the index of its component, so a project-level edge can
+        // be lifted to a component-level edge.
+        Dictionary<string, int> componentIndexByPath
+            = new(
+                StringComparer.Ordinal);
+
+        for (
+            var componentIndex = 0;
+            componentIndex < components.Count;
+            componentIndex++)
+        {
+            foreach (var path in components[componentIndex])
+            {
+                componentIndexByPath[path]
+                    = componentIndex;
+            }
+        }
+
+        var componentIndegree
+            = new int[components.Count];
+
+        var componentDependents
+            = ComponentDependents(
+                componentIndegree,
+                componentIndexByPath,
+                components,
+                dependencyEdges);
+
+        var currentComponents
+            = Enumerable
+                .Range(
+                    0,
+                    components
+                        .Count)
+                .Where(componentIndex => componentIndegree[componentIndex] == 0)
+                .ToList();
+
+        List<List<LoadedProject>> levels
+            = new();
+
+        while (currentComponents.Count > 0)
+        {
+            levels
+                .Add(
+                    currentComponents
+                        .SelectMany(componentIndex => components[componentIndex])
+                        .Select(path => byPath[path])
+                        .ToList());
+
+            List<int> nextComponents
+                = new();
+
+            foreach (var componentIndex in currentComponents)
+            {
+                foreach (var dependentComponentIndex in componentDependents[componentIndex])
+                {
+                    if (--componentIndegree[dependentComponentIndex] == 0)
+                    {
+                        nextComponents
+                            .Add(
+                                dependentComponentIndex);
+                    }
+                }
+            }
+
+            currentComponents
+                = nextComponents;
+        }
+
+        return levels;
+    }
+
+    // Forces a project in a non-trivial SCC to Degraded, regardless of how its references
+    // happened to resolve when it built. A cycle member must NEVER be Sound: even if its
+    // back-edge peer's compilation happened to be present (a parallel-build timing accident),
+    // the family it declares cannot be verified across an unbreakable reference cycle, so the
+    // reorder gate must freeze it. A non-cyclic project keeps its built classification.
+    private static ProjectLoadOutcome CycleAwareOutcome(
+        HashSet<string> cyclicProjectPaths,
+        ProjectLoadOutcome outcome)
+        => cyclicProjectPaths
+            .Contains(
+                outcome
+                    .Project
+                    .ProjectFilePath)
+            ? outcome with
+            {
+                Detail = "participates in a project reference cycle",
+                Soundness = ProjectSoundness.Degraded,
+            }
+            : outcome;
+
+    // The in-set "depends-on" adjacency: each project path mapped to the loaded projects it
+    // directly references (out-of-set references are dropped — they resolve as metadata
+    // references, not in-set edges, so they cannot form an in-set cycle). Every node gets an
+    // entry (possibly empty) so downstream lookups never miss.
+    private static Dictionary<string, List<string>> InSetDependencyEdges(
+        Dictionary<string, LoadedProject> byPath,
+        List<LoadedProject> loadedProjects)
+    {
+        Dictionary<string, List<string>> edges
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var loadedProject in loadedProjects)
+        {
+            edges[loadedProject.Project.ProjectFilePath]
+                = loadedProject
+                    .Project
+                    .ProjectReferencePaths
+                    .Where(
+                        byPath
+                            .ContainsKey)
+                    .Distinct(
+                        StringComparer.Ordinal)
+                    .ToList();
+        }
+
+        return edges;
+    }
+
+    private static bool IsNonTrivialComponent(
+        List<string> component,
+        Dictionary<string, List<string>> dependencyEdges)
+        => component.Count > 1
+            || ComponentHasSelfLoop(
+                component,
+                dependencyEdges);
 
     // The referenced project's TFM that best matches `targetFramework`: exact
     // moniker first, then the base moniker (e.g. net9.0-windows → net9.0). Returns
@@ -994,21 +1470,122 @@ public static class ProjectLoader
         return null;
     }
 
-    private static bool ResolvesForAnyOwnTfm(
-        LoadedProject loadedProject,
-        string referencedProjectPath)
+    // After a child frame finishes, fold its final lowLink into its parent's (the node now
+    // on top of the work stack) — the standard Tarjan "on return from recursion" step.
+    private static void PropagateLowLinkToParent(
+        Dictionary<string, int> lowLink,
+        string childNode,
+        Stack<TarjanFrame> workStack)
     {
-        foreach (var targetFramework in loadedProject.Project.TargetFrameworks)
+        if (workStack.Count == 0)
         {
-            if (ExternalProjectReferenceAssembly(
-                    referencedProjectPath,
-                    targetFramework) is not null)
-            {
-                return true;
-            }
+            return;
         }
 
-        return false;
+        var parentNode
+            = workStack
+                .Peek()
+                .Node;
+
+        lowLink[parentNode]
+            = Math.Min(
+                lowLink[parentNode],
+                lowLink[childNode]);
+    }
+
+    // One iterative DFS tree from <paramref name="rootNode"/>, discovering every SCC whose
+    // root lies under it. Returns the next free discovery index. The explicit
+    // <c>workStack</c> of frames replaces Tarjan's recursion: a frame is pushed when a node
+    // is first visited and popped once all its out-edges are processed, at which point the
+    // node's lowLink is final and an SCC root can be closed.
+    private static int StrongConnect(
+        List<List<string>> components,
+        Dictionary<string, int> discoveryIndex,
+        Dictionary<string, int> lowLink,
+        int nextIndex,
+        string rootNode,
+        HashSet<string> onStack,
+        IReadOnlyDictionary<string, List<string>> outEdges,
+        Stack<string> tarjanStack)
+    {
+        Stack<TarjanFrame> workStack
+            = new();
+
+        workStack
+            .Push(
+                new TarjanFrame(
+                    rootNode));
+
+        while (workStack.Count > 0)
+        {
+            var frame
+                = workStack
+                    .Peek();
+
+            if (frame.NextEdge == 0)
+            {
+                // First visit to this node: assign its discovery index and seed its
+                // lowLink, and place it on the Tarjan stack as part of an open component.
+                discoveryIndex[frame.Node]
+                    = nextIndex;
+
+                lowLink[frame.Node]
+                    = nextIndex;
+
+                nextIndex++;
+
+                tarjanStack
+                    .Push(
+                        frame
+                            .Node);
+
+                onStack
+                    .Add(
+                        frame
+                            .Node);
+            }
+
+            var edges
+                = outEdges[frame.Node];
+
+            if (frame.NextEdge < edges.Count)
+            {
+                nextIndex
+                    = AdvanceEdge(
+                        discoveryIndex,
+                        edges,
+                        frame,
+                        lowLink,
+                        nextIndex,
+                        onStack,
+                        workStack);
+
+                continue;
+            }
+
+            // All out-edges processed: the node's lowLink is final. If it equals the node's
+            // own discovery index the node is an SCC root — pop the component off the stack.
+            if (lowLink[frame.Node] == discoveryIndex[frame.Node])
+            {
+                CloseComponent(
+                    components,
+                    frame
+                        .Node,
+                    onStack,
+                    tarjanStack);
+            }
+
+            workStack
+                .Pop();
+
+            PropagateLowLinkToParent(
+                lowLink,
+                frame
+                    .Node,
+                workStack);
+        }
+
+        return nextIndex;
     }
 
     // True when the DLL's immediate parent directory is the TFM (or base TFM)
@@ -1026,46 +1603,6 @@ public static class ProjectLoader
             || parentName == targetFramework.BaseMoniker;
     }
 
-    // Walks every project's out-of-set ProjectReferences and verifies each
-    // resolves to a build-output DLL for at least one of the referrer's TFMs.
-    // Returns the first unresolvable path on failure, null when every external
-    // reference resolves. An unresolvable out-of-set reference would silently
-    // hide types in the referrer's compilation — the safety gate would only
-    // partially catch the fallout — so the loader fails loud instead.
-    private static string? UnresolvableExternalReference(
-        IReadOnlyList<LoadedProject> loadedProjects)
-    {
-        var inSetByPath
-            = loadedProjects
-                .Select(
-                    loadedProject =>
-                        loadedProject
-                            .Project
-                            .ProjectFilePath)
-                .ToHashSet(
-                    StringComparer.Ordinal);
-
-        foreach (var loadedProject in loadedProjects)
-        {
-            foreach (var referencedProjectPath in loadedProject.Project.ProjectReferencePaths)
-            {
-                if (inSetByPath.Contains(referencedProjectPath))
-                {
-                    continue;
-                }
-
-                if (ResolvesForAnyOwnTfm(loadedProject, referencedProjectPath))
-                {
-                    continue;
-                }
-
-                return referencedProjectPath;
-            }
-        }
-
-        return null;
-    }
-
     /// <summary>
     /// A parsed project paired with its restored package-assets file. Pairing avoids
     /// the parallel-list bug class — every project carries the assets it actually
@@ -1074,4 +1611,17 @@ public static class ProjectLoader
     private sealed record LoadedProject(
         AssetsFile Assets,
         ProjectFile Project);
+
+    // One node's frame on the explicit DFS work stack used by StrongConnect. Holds the node
+    // and a MUTABLE cursor into its out-edge list (how many edges have been processed), so
+    // the iterative walk can resume a node after descending into a child — the state a
+    // recursive Tarjan would keep in a local variable.
+    private sealed class TarjanFrame(
+        string node)
+    {
+        public int NextEdge { get; set; }
+
+        public string Node { get; }
+            = node;
+    }
 }

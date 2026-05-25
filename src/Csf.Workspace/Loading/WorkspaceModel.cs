@@ -12,7 +12,8 @@ public sealed record WorkspaceModel(
     IReadOnlyList<ProjectCompilation> Compilations,
     IReadOnlyList<string> FormattingScope,
     IReadOnlyList<string> Universe,
-    IReadOnlyList<ProjectFile>? DeclaredProjects = null)
+    IReadOnlyList<ProjectFile>? DeclaredProjects = null,
+    IReadOnlyList<ProjectLoadOutcome>? LoadOutcomes = null)
 {
     private static readonly IReadOnlyList<ProjectCompilation> Empty
         = Array.Empty<ProjectCompilation>();
@@ -29,6 +30,10 @@ public sealed record WorkspaceModel(
     // file's declared C# version even when no compilation exists, or they default permissive
     // and emit syntax that breaks the project's lowest target (CS8370/CS8400).
     private Dictionary<string, IReadOnlyList<ProjectFile>>? _ownersByFile;
+
+    /// <summary>Every attempted project's load outcome; empty when not supplied (test fixtures).</summary>
+    public IReadOnlyList<ProjectLoadOutcome> Outcomes
+        => LoadOutcomes ?? Array.Empty<ProjectLoadOutcome>();
 
     /// <summary>
     /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
@@ -214,27 +219,15 @@ public sealed record WorkspaceModel(
 }
 
 /// <summary>
-/// The outcome of <see cref="ProjectLoader.Load"/>. When <see cref="DisabledReason"/>
-/// is non-null the loader could not produce a sound reference set, and the reorder must
-/// be skipped for the whole run; <see cref="Model"/> is then <c>null</c>.
+/// The outcome of <see cref="ProjectLoader.Load"/>. <see cref="Model"/> is non-null whenever
+/// at least one project loaded; it is null ONLY in true file-only mode (no project found for
+/// the formatted files). Reorder eligibility is no longer a global flag — it is decided
+/// per-family from <see cref="WorkspaceModel.Outcomes"/> (see <see cref="ReorderEligibility"/>).
 /// </summary>
 public sealed record LoadResult(
-    string? DisabledReason,
     WorkspaceModel? Model)
 {
-    /// <summary>True when a sound <see cref="Model"/> was produced.</summary>
-    public bool ReorderEnabled
-        => DisabledReason is null;
-
-    public static LoadResult Disabled(
-        string reason)
-        => new(
-            reason,
+    public static readonly LoadResult FileOnly
+        = new(
             Model: null);
-
-    public static LoadResult Loaded(
-        WorkspaceModel model)
-        => new(
-            DisabledReason: null,
-            model);
 }
