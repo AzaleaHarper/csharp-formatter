@@ -8,15 +8,16 @@ namespace Csf.Cli.Tests;
 public sealed class ParameterReorderPrePassTests
 {
     [Fact]
-    public async Task RunAsync_Disables_Reorder_And_Reports_A_Reason_When_No_Project_Is_Found()
+    public async Task RunAsync_Skips_Reorder_Silently_When_No_Project_Is_Found()
     {
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
         try
         {
-            // A loose .cs file with no enclosing project: the loader cannot build a
-            // sound compilation, so parameter reorder is skipped for the run.
+            // A loose .cs file with no enclosing project: true file-only mode.
+            // The reorder cannot run, but no disabled-reason is surfaced (no
+            // degradation — the workspace simply has nothing to publish).
             var loosePath
                 = Path.Combine(
                     directoryInfo
@@ -37,7 +38,7 @@ public sealed class ParameterReorderPrePassTests
                 result
                     .InScope);
 
-            Assert.NotNull(
+            Assert.Null(
                 result
                     .ReorderDisabledReason);
 

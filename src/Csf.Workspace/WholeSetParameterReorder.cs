@@ -135,7 +135,9 @@ public static class WholeSetParameterReorder
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder.Build(
                 workspaceModel
-                    .Compilations);
+                    .Compilations,
+                workspaceModel
+                    .Outcomes);
 
         if (wholeSetReorderPlan.IsEmpty)
         {
