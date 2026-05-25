@@ -22,6 +22,7 @@ public sealed partial record ProjectFile(
     IReadOnlyList<ConditionalDefineConstants> ConditionalDefineConstants,
     IReadOnlyList<string> DefineConstants,
     bool ImplicitUsingsEnabled,
+    IReadOnlyList<string> InternalsVisibleToAssemblies,
     string? LangVersion,
     NullableContextOptions NullableContextOptions,
     string ProjectFilePath,
@@ -131,6 +132,8 @@ public sealed partial record ProjectFile(
                 xDocument),
             ImplicitUsingsEnabled: ImplicitUsingsEnabledValue(
                 xDocument),
+            InternalsVisibleToAssemblies: InternalsVisibleToValues(
+                xDocument),
             LangVersion: LangVersionValue(
                 xDocument),
             NullableContextOptions: NullableContextOptionsValue(
@@ -237,6 +240,37 @@ public sealed partial record ProjectFile(
 
         return value is not null && (value.Equals("enable", StringComparison.OrdinalIgnoreCase) || value.Equals("true", StringComparison.OrdinalIgnoreCase));
     }
+
+    // The assembly names a project grants internals access to via
+    // `<InternalsVisibleTo Include="X" />` ItemGroup items. The SDK turns each such
+    // MSBuild item into an `[assembly: InternalsVisibleTo("X")]` attribute it writes
+    // to a GENERATED obj/<config>/<tfm>/<AssemblyName>.AssemblyAttributes.cs file at
+    // build time — a file csf never compiles (it builds compilations from SOURCE and
+    // excludes obj/). Reading the grant names here lets ProjectLoader synthesize that
+    // attribute back into the compilation, exactly as it synthesizes <ImplicitUsings>
+    // global usings from another generated obj/ file it cannot see. Without it a
+    // CompilationReference to the granting project grants internals to nobody and a
+    // legitimately-IVT-visible internal type reports CS0122 "inaccessible" in the
+    // consuming (e.g. test) project, misfiring the semantic rules.
+    //
+    // v1 scope is the `<InternalsVisibleTo>` ITEM form declared in THIS project file
+    // only. The `[assembly: InternalsVisibleTo]` source-attribute form, the
+    // `<AssemblyAttribute>` MSBuild-item form, and Directory.Build.props inheritance
+    // are out of scope: each degrades safely (the grant is simply not synthesized, so
+    // the affected internal stays inaccessible — the conservative pre-fix behaviour).
+    private static List<string> InternalsVisibleToValues(
+        XDocument xDocument)
+        => ElementsNamed(
+            "InternalsVisibleTo",
+            xDocument)
+            .Select(element => element.Attribute("Include")?.Value)
+            .Where(include => !string.IsNullOrEmpty(include))
+            .Select(include => include!.Trim())
+            .Distinct()
+            .OrderBy(
+                assemblyName => assemblyName,
+                StringComparer.Ordinal)
+            .ToList();
 
     // The last <LangVersion> element value, or null when none is declared.
     // "Last" mirrors MSBuild's last-write-wins property semantics; a shallow

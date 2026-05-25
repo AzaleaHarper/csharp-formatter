@@ -49,8 +49,8 @@ public sealed class ReorderEditExtractorTests
 
         Assert.Empty(
             ReorderEditExtractor.Extract(
-                workspaceModel,
-                wholeSetReorderPlan));
+                wholeSetReorderPlan,
+                workspaceModel));
     }
 
     [Fact]
@@ -107,8 +107,8 @@ public sealed class ReorderEditExtractorTests
 
         var rewrites
             = ReorderEditExtractor.Extract(
-                workspaceModel,
-                wholeSetReorderPlan);
+                wholeSetReorderPlan,
+                workspaceModel);
 
         // The declaration's parameters are sorted (a before b); the caller's
         // arguments are permuted to match.
