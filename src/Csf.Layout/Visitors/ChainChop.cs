@@ -375,7 +375,7 @@ internal static class ChainChop
         }
 
         segment
-            = default!;
+            = default;
 
         inner
             = null!;

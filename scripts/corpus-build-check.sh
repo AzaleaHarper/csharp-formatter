@@ -55,10 +55,26 @@ fingerprint_errors() {
     | sort -u
 }
 
+# Parallel of fingerprint_errors for WARNINGS. The null-forgiving `!` removal rule's
+# worst case is a re-introduced nullable warning (never a compile error), so a net-new
+# warning is the only signal that a `!` was wrongly dropped — this gate is that rule's
+# safety net. Same position-stripping sed so the same warning compares equal across the
+# BEFORE/AFTER builds despite csf reflowing line breaks.
+fingerprint_warnings() {
+  local log="$1"
+  grep -E ': warning ' "$log" \
+    | sed -E "s|$WORK_DIR/||g; s|\\([0-9]+,[0-9]+\\)||; s| \[[^]]+\]$||" \
+    | sort -u
+}
+
 ERRORS_BEFORE_FILE="$WORK_DIR/errors-before.txt"
 fingerprint_errors "$BUILD_LOG_BEFORE" >"$ERRORS_BEFORE_FILE"
 ERROR_COUNT_BEFORE=$(wc -l <"$ERRORS_BEFORE_FILE" | tr -d ' ')
-echo "==> baseline build exit status: $BUILD_STATUS_BEFORE; compile errors: $ERROR_COUNT_BEFORE"
+
+WARNINGS_BEFORE_FILE="$WORK_DIR/warnings-before.txt"
+fingerprint_warnings "$BUILD_LOG_BEFORE" >"$WARNINGS_BEFORE_FILE"
+WARNING_COUNT_BEFORE=$(wc -l <"$WARNINGS_BEFORE_FILE" | tr -d ' ')
+echo "==> baseline build exit status: $BUILD_STATUS_BEFORE; compile errors: $ERROR_COUNT_BEFORE; warnings: $WARNING_COUNT_BEFORE"
 
 echo "==> formatting the corpus with csf"
 # csf exits 2 when any file errors (e.g. parse failures, round-trip mismatches).
@@ -84,7 +100,11 @@ set -e
 ERRORS_AFTER_FILE="$WORK_DIR/errors-after.txt"
 fingerprint_errors "$BUILD_LOG_AFTER" >"$ERRORS_AFTER_FILE"
 ERROR_COUNT_AFTER=$(wc -l <"$ERRORS_AFTER_FILE" | tr -d ' ')
-echo "==> formatted build exit status: $BUILD_STATUS_AFTER; compile errors: $ERROR_COUNT_AFTER"
+
+WARNINGS_AFTER_FILE="$WORK_DIR/warnings-after.txt"
+fingerprint_warnings "$BUILD_LOG_AFTER" >"$WARNINGS_AFTER_FILE"
+WARNING_COUNT_AFTER=$(wc -l <"$WARNINGS_AFTER_FILE" | tr -d ' ')
+echo "==> formatted build exit status: $BUILD_STATUS_AFTER; compile errors: $ERROR_COUNT_AFTER; warnings: $WARNING_COUNT_AFTER"
 
 # Diff the fingerprint sets:
 #   net-new errors = present in AFTER but not in BEFORE.
@@ -106,4 +126,16 @@ if [[ "$NET_NEW_COUNT" -ne 0 ]]; then
   exit 1
 fi
 
-echo "PASS: csf removed $FIXED_COUNT, added 0, left $UNCHANGED_COUNT pre-existing error(s) unchanged."
+# Same diff for WARNINGS: a warning present AFTER but not BEFORE is net-new and means
+# csf re-introduced a suppressed diagnostic — the null-forgiving rule's failure mode.
+NET_NEW_WARNINGS_FILE="$WORK_DIR/net-new-warnings.txt"
+comm -23 "$WARNINGS_AFTER_FILE" "$WARNINGS_BEFORE_FILE" >"$NET_NEW_WARNINGS_FILE"
+NET_NEW_WARNINGS_COUNT=$(wc -l <"$NET_NEW_WARNINGS_FILE" | tr -d ' ')
+
+if [[ "$NET_NEW_WARNINGS_COUNT" -ne 0 ]]; then
+  echo "FAIL: csf introduced $NET_NEW_WARNINGS_COUNT new warning(s):" >&2
+  head -40 "$NET_NEW_WARNINGS_FILE" >&2
+  exit 1
+fi
+
+echo "PASS: csf removed $FIXED_COUNT, added 0, left $UNCHANGED_COUNT pre-existing error(s) unchanged; 0 net-new warning(s)."
