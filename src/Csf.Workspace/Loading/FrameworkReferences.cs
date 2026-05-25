@@ -23,6 +23,18 @@ public static class FrameworkReferences
     private const string RefPackSuffix
         = ".Ref";
 
+    // The shared frameworks whose ref-packs ship annotated reference assemblies.
+    // NETCore.App is listed FIRST: when an assembly appears in more than one pack
+    // (AspNetCore.App layers atop NETCore.App), the BCL copy wins — matching the
+    // real build, which resolves the lower framework's copy. Order is load-bearing
+    // for SharedFrameworkAssembliesByName, so this is NOT alphabetized.
+    private static readonly string[] SharedFrameworkNames =
+    [
+        "Microsoft.NETCore.App",
+        "Microsoft.AspNetCore.App",
+        "Microsoft.WindowsDesktop.App",
+    ];
+
     /// <summary>
     /// The BCL ref-pack assemblies (Microsoft.NETCore.App) for
     /// <paramref name="targetFramework"/>. Equivalent to a project with only the
@@ -192,6 +204,67 @@ public static class FrameworkReferences
 
         return Path.GetDirectoryName(
             shared);
+    }
+
+    /// <summary>
+    /// Maps the simple assembly name (filename stem) of every reference assembly
+    /// shipped by an INSTALLED shared-framework ref-pack
+    /// (<c>Microsoft.NETCore.App</c>, <c>Microsoft.AspNetCore.App</c>,
+    /// <c>Microsoft.WindowsDesktop.App</c>) at <paramref name="targetFramework"/> to
+    /// that ref-pack DLL's full path. Keys are case-insensitive
+    /// (<see cref="StringComparer.OrdinalIgnoreCase"/>). Returns an empty map for a
+    /// null <see cref="TargetFramework.NetVersion"/> / non-<c>net{N}.{M}</c> moniker.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// This is the lookup the loader uses to repair a fidelity gap: a NuGet package
+    /// can ship an UNANNOTATED facade DLL — typically a <c>netstandard2.0</c>
+    /// compatibility shim with no <c>NullableAttribute</c> — whose simple name
+    /// overlaps an assembly that belongs to a shared framework the project does NOT
+    /// list under <c>frameworkReferences</c>. For example a non-<c>.Web</c>
+    /// <c>Microsoft.NET.Sdk</c> project that uses an ASP.NET Core type pulls
+    /// <c>Microsoft.AspNetCore.Http.Features</c> in transitively as the oblivious
+    /// package facade, so its nullable analysis under-reports (an <c>out byte[]</c>
+    /// that the annotated ref-pack declares as <c>out byte[]?</c>). The real
+    /// <c>dotnet build</c> resolves that assembly from the annotated
+    /// <c>Microsoft.AspNetCore.App</c> shared framework instead. Swapping the facade
+    /// for the value in this map restores that resolution.
+    /// </para>
+    /// <para>
+    /// When an assembly is shipped by more than one pack (AspNetCore.App layers on
+    /// top of NETCore.App), the FIRST pack in <see cref="SharedFrameworkNames"/>
+    /// wins — NETCore.App is listed first, matching the build's lower-framework
+    /// resolution. A pack that is not installed contributes nothing.
+    /// </para>
+    /// </remarks>
+    public static IReadOnlyDictionary<string, string> SharedFrameworkAssembliesByName(
+        TargetFramework targetFramework)
+    {
+        Dictionary<string, string> bySimpleName
+            = new(
+                StringComparer.OrdinalIgnoreCase);
+
+        if (targetFramework
+                .NetVersion is null)
+        {
+            return bySimpleName;
+        }
+
+        foreach (var sharedFrameworkName in SharedFrameworkNames)
+        {
+            foreach (var refAssembly in RefAssembliesFor(sharedFrameworkName, targetFramework))
+            {
+                // First pack wins on a duplicate simple name (NETCore.App is first),
+                // so do not overwrite an assembly an earlier pack already supplied.
+                bySimpleName
+                    .TryAdd(
+                        Path.GetFileNameWithoutExtension(
+                            refAssembly),
+                        refAssembly);
+            }
+        }
+
+        return bySimpleName;
     }
 
     private static bool MatchesMajor(
