@@ -692,6 +692,13 @@ public static class ProjectLoader
             }
         }
 
+        // Every assembly an installed shared-framework ref-pack ships for this TFM,
+        // keyed by simple name. Built once: probing the SDK packs/ tree is cheap but
+        // not free, so it is hoisted out of the per-package loop below.
+        var sharedFrameworkByName
+            = FrameworkReferences.SharedFrameworkAssembliesByName(
+                targetFramework);
+
         foreach (var assetsReference in loadedProject.Assets.References)
         {
             var packageReferencePath
@@ -699,12 +706,16 @@ public static class ProjectLoader
                     assetsReference,
                     targetFramework);
 
-            if (packageReferencePath is not null)
+            if (packageReferencePath is null)
             {
-                dllCandidates
-                    .Add(
-                        packageReferencePath);
+                continue;
             }
+
+            dllCandidates
+                .Add(
+                    RefPackOrFacade(
+                        packageReferencePath,
+                        sharedFrameworkByName));
         }
 
         var references
@@ -740,6 +751,34 @@ public static class ProjectLoader
 
         return assetsReference
             .DllPath;
+    }
+
+    // Prefers the annotated shared-framework ref-pack DLL over a NuGet
+    // <paramref name="packageReferencePath"/> whose simple assembly name overlaps an
+    // assembly an installed shared-framework ships. A package frequently ships an
+    // OBLIVIOUS facade — a netstandard2.0 compatibility shim with NO NullableAttribute
+    // — for a type that the real `dotnet build` actually binds from the ANNOTATED
+    // shared framework. The classic case: a non-`.Web` Microsoft.NET.Sdk project lists
+    // only Microsoft.NETCore.App under frameworkReferences, so an ASP.NET Core type
+    // (e.g. ISession) arrives transitively as the package
+    // Microsoft.AspNetCore.Http.Features facade and csf reads `out byte[]` where the
+    // ref-pack declares `out byte[]?`. Swapping in the ref-pack DLL makes csf's
+    // nullable analysis match the build. Genuine third-party packages — whose names do
+    // not overlap any installed shared framework — pass through unchanged.
+    private static string RefPackOrFacade(
+        string packageReferencePath,
+        IReadOnlyDictionary<string, string> sharedFrameworkByName)
+    {
+        var simpleName
+            = Path.GetFileNameWithoutExtension(
+                packageReferencePath);
+
+        return sharedFrameworkByName
+            .TryGetValue(
+                simpleName,
+                out var refPackDll)
+            ? refPackDll
+            : packageReferencePath;
     }
 
     // The transitive closure of <paramref name="loadedProject"/>'s in-set

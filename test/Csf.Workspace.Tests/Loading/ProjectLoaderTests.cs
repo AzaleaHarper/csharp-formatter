@@ -677,6 +677,196 @@ public sealed class ProjectLoaderTests
     }
 
     [Fact]
+    public void Load_Prefers_The_Annotated_Shared_Framework_Ref_Pack_Over_A_NuGet_Facade()
+    {
+        // A non-`.Web` Microsoft.NET.Sdk project lists only Microsoft.NETCore.App under
+        // frameworkReferences, so an ASP.NET Core type used here arrives transitively as
+        // the package Microsoft.AspNetCore.Http.Features 2.3.0 — a netstandard2.0 facade
+        // with NO NullableAttribute. Before the ref-pack swap, csf bound ISession from
+        // that oblivious facade, so ISession.TryGetValue's `out byte[] value` parameter
+        // read as NullableAnnotation.None. The real `dotnet build` resolves that assembly
+        // from the ANNOTATED Microsoft.AspNetCore.App shared framework, where the
+        // parameter is `out byte[]?` (Annotated). The loader now swaps the facade for the
+        // installed ref-pack DLL, so the SemanticModel reports Annotated — matching the
+        // build, which the semantic cleanup rewriters (RedundantCast, VarVsExplicit)
+        // depend on. Needs a REAL restore (so the facade lands in assets) under /var/tmp,
+        // and skips cleanly if the AspNetCore.App ref-pack is not installed.
+        if (!IsAspNetCoreHttpFeaturesRefPackIsInstalled())
+        {
+            return;
+        }
+
+        var directoryInfo
+            = CreateVarTmpSubdirectory();
+
+        try
+        {
+            var appDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "App"));
+
+            File.WriteAllText(
+                Path.Combine(
+                    appDirectory
+                        .FullName,
+                    "App.csproj"),
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                    <Nullable>enable</Nullable>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <PackageReference Include="Microsoft.AspNetCore.Http.Features" Version="2.3.0" />
+                  </ItemGroup>
+                </Project>
+                """);
+
+            var sourcePath
+                = Path.Combine(
+                    appDirectory
+                        .FullName,
+                    "Program.cs");
+
+            // ISession lives in namespace Microsoft.AspNetCore.Http (NOT .Http.Features,
+            // despite shipping in the Http.Features assembly), in both the facade and the
+            // ref-pack.
+            File.WriteAllText(
+                sourcePath,
+                """
+                using Microsoft.AspNetCore.Http;
+                class C { void M(ISession session) { session.TryGetValue("k", out var v); } }
+                """);
+
+            Assert.True(
+                RestoreUnderVarTmp(
+                    appDirectory
+                        .FullName),
+                "dotnet restore failed for the facade-package test project");
+
+            var iParameterSymbol
+                = TryGetValueOutParameter(
+                    sourcePath);
+
+            // The fix's payload: the out-parameter is `byte[]?` (Annotated), as the
+            // annotated ref-pack declares — not the oblivious facade's `None`.
+            Assert.Equal(
+                NullableAnnotation.Annotated,
+                iParameterSymbol
+                    .NullableAnnotation);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    // True when the Microsoft.AspNetCore.App ref-pack that ships the annotated
+    // Microsoft.AspNetCore.Http.Features assembly is installed for net9.0. The swap
+    // can only fire when the ref-pack exists, so the test self-skips otherwise rather
+    // than failing on a machine without the ASP.NET Core targeting pack.
+    private static bool IsAspNetCoreHttpFeaturesRefPackIsInstalled()
+        => FrameworkReferences
+            .SharedFrameworkAssembliesByName(
+                new TargetFramework(
+                    "net9.0"))
+            .ContainsKey(
+                "Microsoft.AspNetCore.Http.Features");
+
+    // A temp directory under /var/tmp (the main drive), NOT Directory.CreateTempSubdirectory's
+    // /tmp — a small tmpfs that a real `dotnet restore` (obj/, NuGet assets) can fill.
+    private static DirectoryInfo CreateVarTmpSubdirectory()
+        => Directory.CreateDirectory(Path.Combine("/var/tmp", $"csf-refpack-{Path.GetRandomFileName()}"));
+
+    // Restores <paramref name="projectDirectory"/> with TMPDIR forced to /var/tmp so the
+    // restore's scratch space also stays off the /tmp tmpfs. Returns the restore's success.
+    private static bool RestoreUnderVarTmp(
+        string projectDirectory)
+    {
+        System.Diagnostics.ProcessStartInfo processStartInfo
+            = new(
+                "dotnet",
+                "restore")
+            {
+                RedirectStandardError = true,
+                RedirectStandardOutput = true,
+                WorkingDirectory = projectDirectory,
+            };
+
+        processStartInfo
+            .Environment["TMPDIR"]
+            = "/var/tmp";
+
+        using var process
+            = System
+                .Diagnostics
+                .Process
+                .Start(
+                    processStartInfo)!;
+
+        process
+            .WaitForExit();
+
+        return process.ExitCode == 0;
+    }
+
+    // Loads the project owning <paramref name="sourcePath"/> and returns the `out`
+    // parameter symbol of the ISession.TryGetValue(string, out byte[]) call in that file
+    // — the parameter whose annotation distinguishes the oblivious facade (None) from the
+    // annotated ref-pack (Annotated).
+    private static IParameterSymbol TryGetValueOutParameter(
+        string sourcePath)
+    {
+        var loadResult
+            = ProjectLoader.Load(
+                [
+                    sourcePath
+                ]);
+
+        Assert.True(
+            loadResult
+                .ReorderEnabled,
+            loadResult
+                .DisabledReason);
+
+        var compilation
+            = loadResult
+                .Model!
+                .Compilations
+                .Single()
+                .Compilation;
+
+        var syntaxTree
+            = compilation
+                .SyntaxTrees
+                .Single(tree => tree.FilePath == sourcePath);
+
+        var invocation
+            = syntaxTree
+                .GetRoot()
+                .DescendantNodes()
+                .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax>()
+                .Single();
+
+        var iMethodSymbol
+            = (IMethodSymbol)compilation
+                .GetSemanticModel(
+                    syntaxTree)
+                .GetSymbolInfo(
+                    invocation)
+                .Symbol!;
+
+        return iMethodSymbol
+            .Parameters
+            .Single(parameter => parameter.RefKind == RefKind.Out);
+    }
+
+    [Fact]
     public void Load_Propagates_Transitive_Project_References_Through_The_In_Set_Graph()
     {
         // MSBuild propagates ProjectReferences transitively: Top references
