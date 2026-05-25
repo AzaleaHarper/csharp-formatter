@@ -143,8 +143,8 @@ public static class WholeSetParameterReorder
         }
 
         return ReorderEditExtractor.Extract(
-            workspaceModel,
-            wholeSetReorderPlan);
+            wholeSetReorderPlan,
+            workspaceModel);
     }
 
     private static FileText RewriteFile(

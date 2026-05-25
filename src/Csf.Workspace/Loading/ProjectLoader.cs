@@ -526,6 +526,24 @@ public static class ProjectLoader
                         targetFramework));
         }
 
+        // `<InternalsVisibleTo Include="X" />` items become
+        // `[assembly: InternalsVisibleTo("X")]` attributes the SDK writes to a
+        // generated obj/ AssemblyAttributes file at BUILD time — which csf never
+        // compiles (same root cause as <ImplicitUsings> above: a generated obj/ file
+        // outside our source view). Without the attribute, a CompilationReference to
+        // this granting project grants internals to nobody, so a consuming test
+        // project gets CS0122 on a legitimately-IVT-visible internal type and the
+        // semantic rules misfire. Synthesize the attribute back, mirroring the
+        // ImplicitGlobalUsingsTree synthesis directly above.
+        if (GrantsInternalsVisibility(loadedProject))
+        {
+            syntaxTrees
+                .Add(
+                    InternalsVisibleToTree(
+                        cSharpParseOptions,
+                        loadedProject));
+        }
+
         var references
             = ReferencesFor(
                 alreadyBuilt,
@@ -606,6 +624,35 @@ public static class ProjectLoader
             .Where(file => TfmDirectoryMatches(file, targetFramework))
             .OrderByDescending(file => file.Contains($"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .FirstOrDefault();
+    }
+
+    private static bool GrantsInternalsVisibility(
+        LoadedProject loadedProject)
+        => loadedProject.Project.InternalsVisibleToAssemblies.Count > 0;
+
+    // Synthesizes the `[assembly: InternalsVisibleTo("X")]` attributes the SDK turns
+    // each `<InternalsVisibleTo Include="X" />` item into. The SDK writes them to a
+    // generated obj/<config>/<tfm>/<AssemblyName>.AssemblyAttributes.cs at BUILD time,
+    // which csf does not compile (it builds from SOURCE and excludes obj/) — so this
+    // synthesized tree is the only place the grant exists in csf's compilation. The
+    // attribute is fully qualified so no `using System.Runtime.CompilerServices;` is
+    // required, and one attribute is emitted per grant. This parallels
+    // ImplicitGlobalUsingsTree: both reproduce a generated obj/ file csf can't see.
+    private static SyntaxTree InternalsVisibleToTree(
+        CSharpParseOptions cSharpParseOptions,
+        LoadedProject loadedProject)
+    {
+        var source
+            = string.Concat(
+                loadedProject
+                    .Project
+                    .InternalsVisibleToAssemblies
+                    .Select(assemblyName => $"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"{assemblyName}\")]\n"));
+
+        return CSharpSyntaxTree.ParseText(
+            source,
+            cSharpParseOptions,
+            path: "(csf internals visible to).g.cs");
     }
 
     private static List<MetadataReference> ReferencesFor(

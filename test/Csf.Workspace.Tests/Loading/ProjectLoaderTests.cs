@@ -824,4 +824,205 @@ public sealed class ProjectLoaderTests
                     recursive: true);
         }
     }
+
+    [Fact]
+    public void Load_Synthesizes_InternalsVisibleTo_So_A_Granted_Internal_Is_Accessible()
+    {
+        // `Lib` declares `<InternalsVisibleTo Include="LibTests" />`. The SDK turns that
+        // item into `[assembly: InternalsVisibleTo("LibTests")]` in a generated obj/
+        // AssemblyAttributes file csf never compiles, so without synthesis the
+        // CompilationReference to Lib grants internals to nobody and LibTests' use of
+        // `Lib.Secret` reports CS0122 "inaccessible". This asserts the synthesized
+        // attribute makes the internal accessible (no CS0122). The companion test below
+        // proves the SAME setup WITHOUT the grant DOES report CS0122 — i.e. the
+        // synthesis, not some other accident, is what grants access.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var libTestsSource
+                = WriteInternalsVisibleToProjectPair(
+                    grantInternalsVisibility: true,
+                    rootDirectory: directoryInfo
+                        .FullName);
+
+            Assert.DoesNotContain(
+                ConsumingProjectDiagnostics(
+                    libTestsSource),
+                diagnostic => IsInaccessibleSecretDiagnostic(diagnostic));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    // Lays out a two-project set under <paramref name="rootDirectory"/>: a library
+    // `Lib` with an `internal class Secret`, and a `LibTests` project that references
+    // `Lib` and uses `Lib.Secret`. When <paramref name="grantInternalsVisibility"/> is
+    // true, `Lib` declares `<InternalsVisibleTo Include="LibTests" />`. The consuming
+    // project's filename stem is `LibTests`, which (with no project.restore.projectName
+    // in the fabricated assets) becomes the compilation's assembly name — exactly the
+    // name the grant targets. Returns the path of the `LibTests` source file.
+    private static string WriteInternalsVisibleToProjectPair(
+        bool grantInternalsVisibility,
+        string rootDirectory)
+    {
+        var libDirectory
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    rootDirectory,
+                    "Lib"));
+
+        var libTestsDirectory
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    rootDirectory,
+                    "LibTests"));
+
+        var internalsVisibleToItemGroup
+            = grantInternalsVisibility
+                ? """<ItemGroup><InternalsVisibleTo Include="LibTests" /></ItemGroup>"""
+                : string.Empty;
+
+        WriteRestoredProject(
+            libDirectory
+                .FullName,
+            "Lib",
+            projectXml: $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+              {internalsVisibleToItemGroup}
+            </Project>
+            """);
+
+        File.WriteAllText(
+            Path.Combine(
+                libDirectory
+                    .FullName,
+                "Secret.cs"),
+            "namespace Lib; internal class Secret { }");
+
+        WriteRestoredProject(
+            libTestsDirectory
+                .FullName,
+            "LibTests",
+            projectXml: $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+              <ItemGroup><ProjectReference Include="{Path.Combine(
+                libDirectory
+                    .FullName,
+                "Lib.csproj")}" /></ItemGroup>
+            </Project>
+            """);
+
+        var libTestsSource
+            = Path.Combine(
+                libTestsDirectory
+                    .FullName,
+                "SecretUser.cs");
+
+        File.WriteAllText(
+            libTestsSource,
+            """namespace LibTests; class SecretUser { static object Use() => new Lib.Secret(); }""");
+
+        return libTestsSource;
+    }
+
+    // Builds and binds the `LibTests` source file in the loaded set and returns the
+    // SemanticModel diagnostics for its tree — the place a CS0122 on `Lib.Secret`
+    // surfaces when the internal is inaccessible.
+    private static System.Collections.Immutable.ImmutableArray<Diagnostic> ConsumingProjectDiagnostics(
+        string libTestsSource)
+    {
+        var loadResult
+            = ProjectLoader.Load(
+                [
+                    libTestsSource
+                ]);
+
+        Assert.True(
+            loadResult
+                .ReorderEnabled,
+            loadResult
+                .DisabledReason);
+
+        var compilation
+            = loadResult
+                .Model!
+                .Compilations
+                .Single(
+                    projectCompilation =>
+                        projectCompilation
+                            .Project
+                            .ProjectFilePath
+                            .EndsWith(
+                                "LibTests.csproj",
+                                StringComparison.Ordinal))
+                .Compilation;
+
+        var syntaxTree
+            = compilation
+                .SyntaxTrees
+                .Single(tree => tree.FilePath == libTestsSource);
+
+        return compilation
+            .GetSemanticModel(
+                syntaxTree)
+            .GetDiagnostics();
+    }
+
+    // True when a diagnostic is the CS0122 "'Secret' is inaccessible due to its
+    // protection level" error — the symptom csf's IVT synthesis cures. Matched on id
+    // PLUS the referenced symbol so an unrelated CS0122 elsewhere can't mask the
+    // result. Roslyn renders the symbol in CS0122 by its SHORT name ('Secret'), not
+    // the fully-qualified 'Lib.Secret', so the substring match uses the short name.
+    private static bool IsInaccessibleSecretDiagnostic(
+        Diagnostic diagnostic)
+        => diagnostic.Id == "CS0122"
+            && diagnostic
+                .GetMessage(
+                    System
+                        .Globalization
+                        .CultureInfo
+                        .InvariantCulture)
+                .Contains(
+                    "'Secret'",
+                    StringComparison.Ordinal);
+
+    [Fact]
+    public void Load_Without_InternalsVisibleTo_Leaves_The_Internal_Inaccessible()
+    {
+        // The negative control for the test above: identical two-project layout, but
+        // `Lib` omits the `<InternalsVisibleTo>` grant. The internal `Lib.Secret` is
+        // then genuinely inaccessible from `LibTests`, so the SemanticModel reports
+        // CS0122 — confirming the positive test passes because of the synthesized grant
+        // and not because the internal was somehow visible regardless.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var libTestsSource
+                = WriteInternalsVisibleToProjectPair(
+                    grantInternalsVisibility: false,
+                    rootDirectory: directoryInfo
+                        .FullName);
+
+            Assert.Contains(
+                ConsumingProjectDiagnostics(
+                    libTestsSource),
+                diagnostic => IsInaccessibleSecretDiagnostic(diagnostic));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
 }

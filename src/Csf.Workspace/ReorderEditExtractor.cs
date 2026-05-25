@@ -22,8 +22,8 @@ namespace Csf.Workspace;
 internal static class ReorderEditExtractor
 {
     public static IReadOnlyDictionary<string, string> Extract(
-        WorkspaceModel workspaceModel,
-        WholeSetReorderPlan wholeSetReorderPlan)
+        WholeSetReorderPlan wholeSetReorderPlan,
+        WorkspaceModel workspaceModel)
     {
         // Files are independent: each parses its own per-(project, TFM) trees,
         // builds its own SemanticModel, runs its own rewriter, and emits its own

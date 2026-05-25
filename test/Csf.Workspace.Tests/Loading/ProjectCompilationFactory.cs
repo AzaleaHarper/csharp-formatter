@@ -24,6 +24,7 @@ internal static class ProjectCompilationFactory
                 ConditionalDefineConstants: [],
                 DefineConstants: [],
                 ImplicitUsingsEnabled: false,
+                InternalsVisibleToAssemblies: [],
                 LangVersion: null,
                 NullableContextOptions: NullableContextOptions.Disable,
                 ProjectFilePath: projectFilePath,
