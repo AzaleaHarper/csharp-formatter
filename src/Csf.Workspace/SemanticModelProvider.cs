@@ -175,6 +175,30 @@ public static class SemanticModelProvider
     }
 
     /// <summary>
+    /// Builds a <see cref="SemanticModel"/> for a single tree under an explicit
+    /// <paramref name="nullableContextOptions"/>, bypassing both the active workspace and the
+    /// cached BCL-only fallback. Used by tests that must exercise the nullable-AWARE path —
+    /// the production fallback (<see cref="ForSingleTree(SyntaxTree)"/>) is nullable-disabled,
+    /// matching <see cref="FileSetCompilation.CreateEmpty"/>, while the real per-project
+    /// nullable context comes from the project loader.
+    /// </summary>
+    public static SemanticModel ForSingleTree(
+        NullableContextOptions nullableContextOptions,
+        SyntaxTree tree)
+    {
+        var cSharpCompilation
+            = FileSetCompilation.Create(
+                [
+                    tree
+                ],
+                nullableContextOptions);
+
+        return cSharpCompilation
+            .GetSemanticModel(
+                tree);
+    }
+
+    /// <summary>
     /// Records the workspace the current run loaded so subsequent
     /// <see cref="ForSingleTree"/> calls bind syntax trees against the project's
     /// full reference set (project refs, NuGet packages, etc.) instead of the

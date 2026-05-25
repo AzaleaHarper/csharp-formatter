@@ -1,0 +1,260 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Layout.Rewriters.Semantic;
+
+/// <summary>
+/// Drops the trailing null-forgiving <c>!</c> from a
+/// <see cref="PostfixUnaryExpressionSyntax"/> of kind
+/// <see cref="SyntaxKind.SuppressNullableWarningExpression"/> (<c>x!</c>) when the <c>!</c> is
+/// <em>provably</em> doing nothing — the operand is already non-null in the context it is
+/// used, so the <c>!</c> suppresses a nullable warning that can never fire. The <c>!</c> token
+/// only parses under C# 8+, so no explicit language-version gate is needed (see SELF-GATING).
+/// </summary>
+/// <remarks>
+/// <para>
+/// WORST CASE IS A WARNING, NEVER AN ERROR. Removing a <c>!</c> can at most re-introduce the
+/// nullable warning the <c>!</c> was suppressing (<c>CS8600</c>/<c>CS8602</c>/<c>CS8604</c>/…);
+/// it can never change the program's meaning or break compilation. The fold is therefore
+/// corpus-gated on net-new <em>warnings</em> (see <c>scripts/corpus-build-check.sh</c>), in
+/// addition to the net-new-errors gate every rule shares.
+/// </para>
+/// <para>
+/// PROVABLY NON-NULL — the two cases the fold accepts:
+/// <list type="bullet">
+///   <item>a non-nullable VALUE type (<c>int</c>, <c>DateTime</c>, an enum, any
+///     non-<see cref="Nullable{T}"/> struct) whose value is CONVERTED to a value type at the
+///     use site: such a value can never be null and a value→value conversion carries no
+///     reference nullability, so the <c>!</c> is meaningless there regardless of the nullable
+///     context — this case folds with no further analysis. A value type that converts to a
+///     REFERENCE type at the use site (e.g. <c>StringValues</c>→<c>string?</c> feeding a
+///     non-null <c>string</c> parameter) is NOT folded here: its <c>!</c> can be load-bearing
+///     on that conversion, so it is decided by the strip-diff like any reference type;</item>
+///   <item>a reference type for which REMOVING the <c>!</c> introduces no new nullable warning
+///     anywhere — proven by stripping that one <c>!</c>, re-binding a model, and diffing the
+///     nullable diagnostics against the original tree's baseline (see
+///     <see cref="RemovingSuppressionAddsNoNullableWarning"/>). This is the ONLY reliable
+///     reference-type signal: <see cref="SemanticModel.GetTypeInfo"/> on the operand of a
+///     <c>!</c> always reports it as <see cref="NullableFlowState.NotNull"/> — Roslyn flows
+///     the suppression into the operand's reported type — so neither flow state nor the
+///     converted nullability can distinguish a redundant <c>!</c> from a load-bearing one.</item>
+/// </list>
+/// On ANY doubt the <c>!</c> is KEPT: a null type symbol, an <see cref="TypeKind.Error"/> or
+/// <see cref="TypeKind.Dynamic"/> operand (positive proof of non-nullness is impossible there),
+/// or a strip that DOES produce a net-new nullable warning. This is POSITIVE proof only —
+/// csf's per-file compilation can be incomplete, so absence of evidence is never treated as
+/// proof; only a clean strip-diff folds a reference-type <c>!</c>.
+/// </para>
+/// <para>
+/// SELF-GATING — no nullable-enabled gate is wired in
+/// <see cref="SemanticRewriterPipeline.Build"/>; the per-operand check is its own gate. Under
+/// a nullable-DISABLED compilation the compiler emits no nullable warnings at all, so the
+/// strip-diff alone would find nothing to fold against and would remove every reference-type
+/// <c>!</c> — and worse, a sibling nullable-ENABLED target of the same multi-targeted file
+/// could then warn. The reference-type branch therefore additionally requires the operand's
+/// reported <see cref="NullableAnnotation"/> to be non-oblivious (not
+/// <see cref="NullableAnnotation.None"/>): a nullable-disabled compilation reports reference
+/// types as <see cref="NullableAnnotation.None"/>, so the branch never fires there and only
+/// the always-safe value→value case folds. Under a nullable-aware compilation the annotation is
+/// <see cref="NullableAnnotation.NotAnnotated"/>/<see cref="NullableAnnotation.Annotated"/> and
+/// the strip-diff decides. Either way the output is sound, so the rewriter is constructed
+/// unconditionally.
+/// </para>
+/// <para>
+/// ORIGINAL-vs-VISITED — the model is queried on the ORIGINAL <c>node</c> / <c>node.Operand</c>
+/// (the visited copy is detached from the <see cref="SemanticModel"/>), but the SURVIVING node
+/// returned is <c>visited.Operand</c> so any inner rewrite of the operand by an earlier pass
+/// survives. A postfix expression has exactly one operand, so <c>visited.Operand</c>
+/// corresponds 1:1 to <c>node.Operand</c>. The original <c>x!</c> node's outer trivia is
+/// carried onto the surviving operand via <c>WithTriviaFrom</c>.
+/// </para>
+/// </remarks>
+public sealed class RedundantNullForgivingRewriter
+    : CSharpSyntaxRewriter
+{
+    // The original tree's nullable-warning fingerprints (id + source span), computed once on
+    // first reference-type `!`. A `!` is redundant when stripping it adds NOTHING to this set.
+    private HashSet<string>? _baselineNullableWarnings;
+
+    private readonly SemanticModel _model;
+
+    public RedundantNullForgivingRewriter(
+        SemanticModel model)
+    {
+        ArgumentNullException.ThrowIfNull(
+            model);
+
+        _model
+            = model;
+    }
+
+    private HashSet<string> BaselineNullableWarnings()
+        => _baselineNullableWarnings ??= NullableWarningsOf(_model).ToHashSet();
+
+    // The nullable (CS86xx) warning fingerprints of a tree under this rewriter's compilation.
+    private static IEnumerable<string> NullableWarningsOf(
+        SemanticModel model)
+        => model
+            .GetDiagnostics()
+            .Where(
+                IsNullableWarning)
+            .Select(
+                NullableWarningFingerprint);
+
+    private static bool IsNullableValueType(
+        ITypeSymbol type)
+        => type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
+
+    private static bool IsNullableWarning(
+        Diagnostic diagnostic)
+        => diagnostic.Severity == DiagnosticSeverity.Warning
+            && diagnostic
+                .Id
+                .StartsWith(
+                    "CS86",
+                    StringComparison.Ordinal);
+
+    // The operand's nullable context is oblivious — Roslyn reports reference types under a
+    // nullable-DISABLED compilation as NullableAnnotation.None. The strip-diff is meaningless
+    // there (a disabled compilation emits no nullable warnings), so the reference-type branch
+    // must not trust it; this is the self-gate that confines reference-type folds to a
+    // nullable-aware compilation. See the SELF-GATING note in the class remarks.
+    private static bool IsObliviousNullableContext(
+        TypeInfo typeInfo)
+        => typeInfo.Nullability.Annotation == NullableAnnotation.None;
+
+    private static bool IsSuppressNullableWarning(
+        PostfixUnaryExpressionSyntax node)
+        => node
+            .IsKind(
+                SyntaxKind.SuppressNullableWarningExpression);
+
+    private static string NullableWarningFingerprint(
+        Diagnostic diagnostic)
+        => $"{diagnostic.Id}@{diagnostic.Location.SourceSpan}";
+
+    // The `x!` expression's value is converted to a value type at its use site (its CONVERTED
+    // type, not the operand's own type, is a value type). Removing the `!` then cannot introduce
+    // a nullable-reference warning, since CS86xx warnings track REFERENCE nullability only. A
+    // value type that converts to a REFERENCE type at the use site (e.g. StringValues→string?
+    // feeding a non-null string parameter) is deliberately NOT matched here: its `!` can be
+    // load-bearing on that conversion, so it is routed through the strip-diff instead.
+    private bool OperandConvertsToValueType(
+        PostfixUnaryExpressionSyntax node)
+        => _model.GetTypeInfo(node).ConvertedType is { IsValueType: true };
+
+    // Provably non-null, so the `!` suppresses a warning that cannot occur. A non-nullable
+    // value type is always safe (any nullable context); a reference type is folded only under
+    // a nullable-aware compilation AND when stripping its `!` introduces no net-new nullable
+    // warning. Any doubt — a null type, an error/dynamic operand, an oblivious nullable
+    // context, or a strip that adds a warning — KEEPS the `!`.
+    private bool OperandIsProvablyNonNull(
+        PostfixUnaryExpressionSyntax node)
+    {
+        var typeInfo
+            = _model
+                .GetTypeInfo(
+                    node
+                        .Operand);
+
+        var iTypeSymbol
+            = typeInfo
+                .Type;
+
+        if (iTypeSymbol is null
+            || iTypeSymbol.TypeKind is TypeKind.Error or TypeKind.Dynamic)
+        {
+            return false;
+        }
+
+        if (iTypeSymbol.IsValueType)
+        {
+            if (IsNullableValueType(iTypeSymbol))
+            {
+                return false;
+            }
+
+            if (OperandConvertsToValueType(node))
+            {
+                return true;
+            }
+        }
+
+        if (IsObliviousNullableContext(typeInfo))
+        {
+            return false;
+        }
+
+        return RemovingSuppressionAddsNoNullableWarning(
+            node);
+    }
+
+    // Strips this one `!` (holding every other node), re-binds a model against the rewritten
+    // tree inside the SAME compilation, and returns true when the rewrite introduces no
+    // nullable warning beyond the original tree's baseline. The only reliable redundancy
+    // signal for a reference-type operand — see the class remarks.
+    private bool RemovingSuppressionAddsNoNullableWarning(
+        PostfixUnaryExpressionSyntax node)
+    {
+        var syntaxTree
+            = node
+                .SyntaxTree;
+
+        var syntaxNode
+            = syntaxTree
+                .GetRoot()
+                .ReplaceNode(
+                    node,
+                    node
+                        .Operand
+                        .WithTriviaFrom(
+                            node));
+
+        var semanticModel
+            = ((CSharpCompilation)_model
+                .Compilation)
+                .ReplaceSyntaxTree(
+                    syntaxTree,
+                    syntaxNode
+                        .SyntaxTree)
+                .GetSemanticModel(
+                    syntaxNode
+                        .SyntaxTree);
+
+        return NullableWarningsOf(
+            semanticModel)
+            .All(fingerprint => BaselineNullableWarnings().Contains(fingerprint));
+    }
+
+    public override SyntaxNode? VisitPostfixUnaryExpression(
+        PostfixUnaryExpressionSyntax node)
+    {
+        var postfixUnaryExpressionSyntax
+            = (PostfixUnaryExpressionSyntax)base
+                .VisitPostfixUnaryExpression(
+                    node)!;
+
+        if (!IsSuppressNullableWarning(
+            node))
+        {
+            return postfixUnaryExpressionSyntax;
+        }
+
+        // Query the model on the ORIGINAL node; return the VISITED operand so any inner
+        // rewrite survives. The original `x!` node's outer trivia is carried onto it.
+        if (!OperandIsProvablyNonNull(
+            node))
+        {
+            return postfixUnaryExpressionSyntax;
+        }
+
+        return postfixUnaryExpressionSyntax
+            .Operand
+            .WithTriviaFrom(
+                postfixUnaryExpressionSyntax);
+    }
+}

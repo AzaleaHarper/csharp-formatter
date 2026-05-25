@@ -39,7 +39,19 @@ public static class FileSetCompilation
     /// <summary>Builds a compilation containing exactly the given syntax trees.</summary>
     public static CSharpCompilation Create(
         IEnumerable<SyntaxTree> syntaxTrees)
-        => CSharpCompilation.Create(assemblyName: AssemblyName, options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary), references: PlatformReferences.Value, syntaxTrees: syntaxTrees);
+        => Create(syntaxTrees, NullableContextOptions.Disable);
+
+    /// <summary>
+    /// Builds a compilation containing exactly the given syntax trees under an explicit
+    /// <paramref name="nullableContextOptions"/>. The BCL-only fallback uses
+    /// <see cref="NullableContextOptions.Disable"/> (the project loader supplies the real
+    /// per-project nullable context); a nullable-AWARE context is requested by tests that
+    /// must exercise the model's nullable annotations / flow state.
+    /// </summary>
+    public static CSharpCompilation Create(
+        IEnumerable<SyntaxTree> syntaxTrees,
+        NullableContextOptions nullableContextOptions)
+        => CSharpCompilation.Create(assemblyName: AssemblyName, options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: nullableContextOptions), references: PlatformReferences.Value, syntaxTrees: syntaxTrees);
 
     /// <summary>
     /// Builds an empty compilation carrying the platform references but no syntax
