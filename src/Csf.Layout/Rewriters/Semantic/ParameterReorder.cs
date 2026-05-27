@@ -18,7 +18,10 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <c>this</c>-extension receiver and a trailing <c>params</c> array — is sorted into
 /// the canonical order: the <em>required</em> parameters alphabetised, then the
 /// <em>optional</em> parameters (those with a default value) alphabetised as their own
-/// group, then any <c>CancellationToken</c> parameters last (the universal exception).
+/// group. A <c>CancellationToken</c> sorts last <em>within its own optionality group</em>
+/// — a required token closes the required group, an optional token closes the optional
+/// group — never to the absolute end, which would leave an optional parameter ahead of
+/// the required token (CS1737).
 /// The <c>this</c> receiver stays first and a <c>params</c> array stays syntactically
 /// last (both language requirements). Because optional parameters can be reordered
 /// among themselves, a call site that omits some optionals — or mixes named and
@@ -274,8 +277,9 @@ public static class ParameterReorder
     /// <summary>
     /// Computes the old-index → new-index permutation for <paramref name="rootMethod"/>'s
     /// parameter list, applying the canonical-order rule (required group alphabetised,
-    /// optional group alphabetised, <c>CancellationToken</c> last; the <c>this</c>
-    /// receiver and a <c>params</c> array are pinned). <c>permutation[oldIndex]</c> is
+    /// optional group alphabetised, a <c>CancellationToken</c> last within its optionality
+    /// group; the <c>this</c> receiver and a <c>params</c> array are pinned).
+    /// <c>permutation[oldIndex]</c> is
     /// the slot the parameter at <paramref name="oldIndex"/> moves to. The returned
     /// permutation is the identity when nothing moves.
     /// </summary>
@@ -366,19 +370,28 @@ public static class ParameterReorder
             end);
     }
 
-    // The canonical-order group of a parameter: required (0), then optional (1), then
-    // CancellationToken (2) — CancellationToken always last in the header. A `params`
-    // array never reaches here (it is pinned outside the reorderable block).
+    // The canonical-order group of a parameter. A CancellationToken sorts last WITHIN its
+    // optionality group, never to the absolute end: a required CancellationToken (rank 1)
+    // closes the required group — placing it after an optional parameter would leave that
+    // optional ahead of a required parameter (CS1737) — while an optional CancellationToken
+    // (rank 3) closes the optional group. Required non-token params are rank 0, optional
+    // non-token params rank 2. A `params` array never reaches here (it is pinned outside
+    // the reorderable block).
     private static int GroupRank(
         IParameterSymbol parameter)
     {
+        var isOptional
+            = parameter.IsOptional || parameter.HasExplicitDefaultValue;
+
         if (IsCancellationToken(parameter))
         {
-            return 2;
+            return isOptional
+                ? 3
+                : 1;
         }
 
-        return parameter.IsOptional || parameter.HasExplicitDefaultValue
-            ? 1
+        return isOptional
+            ? 2
             : 0;
     }
 

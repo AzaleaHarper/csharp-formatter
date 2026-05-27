@@ -117,16 +117,26 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
-    public void Alphabetizes_The_Optional_Group_As_Its_Own_Block()
+    public void A_Required_CancellationToken_Closes_The_Required_Group_Before_Optionals()
     {
-        // The required group (z, a) and the optional group (q, p) are each sorted
-        // alphabetically; the optional group stays after the required group.
+        // Required group alphabetised (a, z), then the required CancellationToken closing
+        // the required group, then the optional group alphabetised (p, q). The token must
+        // NOT trail the optionals — that leaves an optional ahead of a required param (CS1737).
+        const string source
+            = """
+            using System.Threading;
+            class C { void F(int z, int a, CancellationToken ct, int q = 9, int p = 8) { } }
+            """;
+
         var output
             = RunSingle(
-                """class C { void F(int z, int a, int q = 9, int p = 8) { } }""");
+                source);
 
         Assert.Matches(
-            @"F\(int a,\s*int z,\s*int p = 8,\s*int q = 9\)",
+            @"F\(int a,\s*int z,\s*CancellationToken ct,\s*int p = 8,\s*int q = 9\)",
+            output);
+
+        AssertCompiles(
             output);
     }
 
@@ -145,6 +155,41 @@ public sealed class WholeSetParameterReorderTests
         return WholeSetParameterReorder.Run(
             input)[0]
             .Source;
+    }
+
+    [Fact]
+    public void A_Required_CancellationToken_Sorts_Before_The_Optional_Group()
+    {
+        // A CancellationToken with no default is a REQUIRED parameter: it sorts last
+        // WITHIN the required group, before the optional group. Sorting it to the
+        // absolute end would leave an optional parameter ahead of a required one (CS1737).
+        var output
+            = RunSingle(
+                """
+                using System.Threading;
+                class C { void Run(CancellationToken cancellationToken, string name, int retries = 3) { } }
+                """);
+
+        Assert.Contains(
+            "Run(string name, CancellationToken cancellationToken, int retries = 3)",
+            output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
+    public void Alphabetizes_The_Optional_Group_As_Its_Own_Block()
+    {
+        // The required group (z, a) and the optional group (q, p) are each sorted
+        // alphabetically; the optional group stays after the required group.
+        var output
+            = RunSingle(
+                """class C { void F(int z, int a, int q = 9, int p = 8) { } }""");
+
+        Assert.Matches(
+            @"F\(int a,\s*int z,\s*int p = 8,\s*int q = 9\)",
+            output);
     }
 
     [Fact]
@@ -400,24 +445,6 @@ public sealed class WholeSetParameterReorderTests
 
         Assert.Contains(
             "record R(int z, int a)",
-            output);
-    }
-
-    [Fact]
-    public void Pins_CancellationToken_After_The_Optional_Group()
-    {
-        const string source
-            = """
-            using System.Threading;
-            class C { void F(int z, int a, CancellationToken ct, int q = 9, int p = 8) { } }
-            """;
-
-        var output
-            = RunSingle(
-                source);
-
-        Assert.Matches(
-            @"F\(int a,\s*int z,\s*int p = 8,\s*int q = 9,\s*CancellationToken ct\)",
             output);
     }
 
