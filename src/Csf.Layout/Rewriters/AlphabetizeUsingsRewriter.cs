@@ -9,13 +9,17 @@ namespace Csf.Layout.Rewriters;
 
 /// <summary>
 /// Alphabetises using directives within each using block (global / regular /
-/// static / alias), System.* first within a block. Spec § 4.6. Directives are
-/// never moved between blocks — block separation is the renderer's job.
+/// static / alias), optionally hoisting System.* first within each block.
+/// Spec § 4.6. Directives are never moved between blocks — block separation is
+/// the renderer's job.
 /// </summary>
-public sealed class AlphabetizeUsingsRewriter
+public sealed class AlphabetizeUsingsRewriter(
+    bool sortSystemDirectivesFirst = true)
     : CSharpSyntaxRewriter
 {
-    private static int BlockKindOf(
+    // Internal so UsingsVisitor can reuse the same kind classification when grouping directives
+    // for dotnet_separate_import_directive_groups (kind is part of the group key).
+    internal static int BlockKindOf(
         UsingDirectiveSyntax usingDirective)
     {
         if (usingDirective.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword))
@@ -50,18 +54,17 @@ public sealed class AlphabetizeUsingsRewriter
                     StringComparison.Ordinal);
     }
 
-    private static IEnumerable<UsingDirectiveSyntax> SortBlock(
+    private IEnumerable<UsingDirectiveSyntax> SortBlock(
         IGrouping<int, UsingDirectiveSyntax> block)
     {
-        // System.* sorts first only in the global-using and plain-using blocks;
-        // the static and alias blocks are pure alphabetical (spec § 4.6).
-        var systemFirst
-            = block
-                .Key is 0
-            or 1;
+        // System.* sorts first only in the global-using and plain-using blocks
+        // when sortSystemDirectivesFirst is enabled; the static and alias blocks
+        // are always pure alphabetical (spec § 4.6).
+        var hoistSystem
+            = sortSystemDirectivesFirst && block.Key is 0 or 1;
 
         return block
-            .OrderByDescending(usingDirective => systemFirst && IsSystemNamespace(usingDirective))
+            .OrderByDescending(usingDirective => hoistSystem && IsSystemNamespace(usingDirective))
             .ThenBy(
                 SortKeyOf,
                 StringComparer.Ordinal);
@@ -87,7 +90,7 @@ public sealed class AlphabetizeUsingsRewriter
                 .Where(character => !char.IsWhiteSpace(character)));
     }
 
-    private static SyntaxList<UsingDirectiveSyntax> SortUsings(
+    private SyntaxList<UsingDirectiveSyntax> SortUsings(
         SyntaxList<UsingDirectiveSyntax> usings)
     {
         if (usings.Count < 2)

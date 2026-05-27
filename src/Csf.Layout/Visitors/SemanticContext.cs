@@ -7,7 +7,7 @@ namespace Csf.Layout.Visitors;
 /// its <see cref="SemanticModel"/> and the language-version gates the layout visitors
 /// need. The layout visitors are all <c>static</c> and threading this state through every
 /// <c>Build</c> signature would touch the whole visitor surface; instead
-/// <see cref="CSharpDocBuilder.Build(Microsoft.CodeAnalysis.CSharp.Syntax.CompilationUnitSyntax, SemanticModel?, bool)"/>
+/// <see cref="CSharpDocBuilder.Build(Microsoft.CodeAnalysis.CSharp.Syntax.CompilationUnitSyntax, SemanticModel?, bool, bool)"/>
 /// opens a scope for the duration of one render and the visitors that need it read it.
 /// </summary>
 /// <remarks>
@@ -30,6 +30,9 @@ internal static class SemanticContext
         = new();
 
     private static readonly AsyncLocal<bool> InFlatInterpolationHoleSlot
+        = new();
+
+    private static readonly AsyncLocal<bool> SeparateImportDirectiveGroupsSlot
         = new();
 
     private static readonly AsyncLocal<SemanticModel?> Slot
@@ -60,17 +63,29 @@ internal static class SemanticContext
         => !ForbidNewlinesInInterpolationsSlot.Value;
 
     /// <summary>
-    /// Opens a render scope binding <paramref name="model"/> as the ambient model and
-    /// <paramref name="newlinesInInterpolationsAllowed"/> as the interpolation gate.
+    /// Whether the tree being rendered separates using-directive groups (by root namespace
+    /// segment) with a blank line — dotnet_separate_import_directive_groups. False (no blanks)
+    /// when no scope is entered, so csf's default is unchanged.
+    /// </summary>
+    public static bool SeparateImportDirectiveGroups
+        => SeparateImportDirectiveGroupsSlot
+            .Value;
+
+    /// <summary>
+    /// Opens a render scope binding <paramref name="model"/> as the ambient model,
+    /// <paramref name="newlinesInInterpolationsAllowed"/> as the interpolation gate, and
+    /// <paramref name="separateImportDirectiveGroups"/> as the using-group separator flag.
     /// Disposing the returned scope restores the previous values, so nested renders and
     /// the no-model case both behave.
     /// </summary>
     public static Scope Enter(
         SemanticModel? model,
-        bool newlinesInInterpolationsAllowed = true)
+        bool newlinesInInterpolationsAllowed = true,
+        bool separateImportDirectiveGroups = false)
         => new(
             model,
-            newlinesInInterpolationsAllowed);
+            newlinesInInterpolationsAllowed,
+            separateImportDirectiveGroups);
 
     /// <summary>
     /// Opens a scope in which <see cref="InFlatInterpolationHole"/> is true, around the
@@ -105,14 +120,21 @@ internal static class SemanticContext
     {
         private readonly bool _isPreviousForbidNewlines;
 
+        private readonly bool _isPreviousSeparate;
+
         private readonly SemanticModel? _previousModel;
 
         public Scope(
             SemanticModel? model,
-            bool newlinesInInterpolationsAllowed)
+            bool newlinesInInterpolationsAllowed,
+            bool separateImportDirectiveGroups)
         {
             _isPreviousForbidNewlines
                 = ForbidNewlinesInInterpolationsSlot
+                    .Value;
+
+            _isPreviousSeparate
+                = SeparateImportDirectiveGroupsSlot
                     .Value;
 
             _previousModel
@@ -122,6 +144,10 @@ internal static class SemanticContext
             ForbidNewlinesInInterpolationsSlot
                 .Value
                 = !newlinesInInterpolationsAllowed;
+
+            SeparateImportDirectiveGroupsSlot
+                .Value
+                = separateImportDirectiveGroups;
 
             Slot
                 .Value
@@ -133,6 +159,10 @@ internal static class SemanticContext
             ForbidNewlinesInInterpolationsSlot
                 .Value
                 = _isPreviousForbidNewlines;
+
+            SeparateImportDirectiveGroupsSlot
+                .Value
+                = _isPreviousSeparate;
 
             Slot
                 .Value

@@ -35,17 +35,21 @@ public static class CSharpDocBuilder
     /// newlines inside non-verbatim interpolation holes: when
     /// <paramref name="newlinesInInterpolationsAllowed"/> is false (the file's project is
     /// below C# 11) <see cref="InterpolatedStringVisitor"/> keeps each hole on one line so
-    /// the output does not emit CS8967.
+    /// the output does not emit CS8967. When <paramref name="separateImportDirectiveGroups"/>
+    /// is true, <see cref="UsingsVisitor"/> inserts a blank line between using-directive
+    /// groups whose root namespace segment differs (dotnet_separate_import_directive_groups).
     /// </summary>
     public static Doc Build(
         CompilationUnitSyntax compilationUnit,
         SemanticModel? model,
-        bool newlinesInInterpolationsAllowed)
+        bool newlinesInInterpolationsAllowed,
+        bool separateImportDirectiveGroups = false)
     {
         using var scope
             = SemanticContext.Enter(
                 model,
-                newlinesInInterpolationsAllowed);
+                newlinesInInterpolationsAllowed,
+                separateImportDirectiveGroups);
 
         return Build(
             compilationUnit);
@@ -216,9 +220,10 @@ public static class CSharpDocBuilder
         SemanticModel? model = null,
         bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true,
+        bool sortSystemDirectivesFirst = true,
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
-        => Rewrite(compilationUnit, model, out _, FrozenSet<string>.Empty, fileScopedNamespacesAllowed, memberReorderAllowed: true, notPatternAllowed: notPatternAllowed, rawStringLiteralsAllowed: rawStringLiteralsAllowed, targetTypedDefaultAllowed: targetTypedDefaultAllowed, targetTypedNewAllowed: targetTypedNewAllowed);
+        => Rewrite(compilationUnit, model, out _, FrozenSet<string>.Empty, fileScopedNamespacesAllowed, memberReorderAllowed: true, notPatternAllowed: notPatternAllowed, rawStringLiteralsAllowed: rawStringLiteralsAllowed, sortSystemDirectivesFirst: sortSystemDirectivesFirst, targetTypedDefaultAllowed: targetTypedDefaultAllowed, targetTypedNewAllowed: targetTypedNewAllowed);
 
     /// <summary>
     /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
@@ -241,13 +246,15 @@ public static class CSharpDocBuilder
         bool memberReorderAllowed = true,
         bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true,
+        bool sortSystemDirectivesFirst = true,
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
     {
         var rewriterPipeline
             = RewriterPipeline.For(
                 fileScopedNamespacesAllowed,
-                memberReorderAllowed);
+                memberReorderAllowed,
+                sortSystemDirectivesFirst);
 
         if (model is null)
         {

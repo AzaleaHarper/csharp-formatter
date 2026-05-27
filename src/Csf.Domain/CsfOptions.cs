@@ -34,10 +34,12 @@ public sealed record CsfOptions(
     bool ReorderMembers,
     bool ReorderParameters,
     IReadOnlyDictionary<string, string> RawKeys,
+    bool SeparateImportDirectiveGroups,
+    bool SortSystemDirectivesFirst,
     WhitespaceOptions Whitespace)
 {
     public static CsfOptions Default { get; }
-        = new(DisabledRuleIds: new HashSet<string>(StringComparer.Ordinal), RawKeys: new Dictionary<string, string>(StringComparer.Ordinal), ReorderMembers: true, ReorderParameters: true, Whitespace: WhitespaceOptions.Default);
+        = new(DisabledRuleIds: new HashSet<string>(StringComparer.Ordinal), RawKeys: new Dictionary<string, string>(StringComparer.Ordinal), ReorderMembers: true, ReorderParameters: true, SeparateImportDirectiveGroups: false, SortSystemDirectivesFirst: true, Whitespace: WhitespaceOptions.Default);
 
     /// <summary>
     /// A deterministic string of every config dimension that changes formatted output,
@@ -64,6 +66,8 @@ public sealed record CsfOptions(
                     ruleId => ruleId,
                     StringComparer.Ordinal),
             $"mr={memberReorderEnabled}",
+            $"sepgroups={SeparateImportDirectiveGroups}",
+            $"sysfirst={SortSystemDirectivesFirst}",
             $"is={Whitespace
                 .IndentSize}",
             $"st={Whitespace
