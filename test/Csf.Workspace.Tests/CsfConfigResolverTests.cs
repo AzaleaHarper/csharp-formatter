@@ -43,6 +43,39 @@ public sealed class CsfConfigResolverTests
     }
 
     [Fact]
+    public void Csf_Rule_True_Reenables_A_Rule_A_Standard_Key_Disabled()
+    {
+        using TempTree tempTree
+            = new();
+
+        // A standard key disables var_vs_explicit; the bespoke csf_rule_ override re-enables it.
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\ncsharp_style_var_elsewhere = false\ncsf_rule_var_vs_explicit = true\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        var csfOptions
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file);
+
+        Assert.DoesNotContain(
+            "var_vs_explicit",
+            csfOptions
+                .DisabledRuleIds);
+    }
+
+    [Fact]
     public void Disabling_A_Rule_And_Reorder_Is_Reflected()
     {
         using TempTree tempTree
@@ -120,6 +153,38 @@ public sealed class CsfConfigResolverTests
     }
 
     [Fact]
+    public void Inverted_Qualification_Key_True_Disables_The_Strip_Rule()
+    {
+        using TempTree tempTree
+            = new();
+
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\ndotnet_style_qualification_for_field = true\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        var csfOptions
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file);
+
+        Assert.Contains(
+            "this_qualifier_strip",
+            csfOptions
+                .DisabledRuleIds);
+    }
+
+    [Fact]
     public void No_Editorconfig_Yields_Default_Options()
     {
         using TempTree tempTree
@@ -185,6 +250,38 @@ public sealed class CsfConfigResolverTests
             csfOptions
                 .Whitespace
                 .IndentSize); // inherited from the parent (ascent continued past root=false)
+    }
+
+    [Fact]
+    public void Standard_Style_Key_Disables_The_Mapped_Rule()
+    {
+        using TempTree tempTree
+            = new();
+
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\ncsharp_style_prefer_switch_expression = false\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        var csfOptions
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file);
+
+        Assert.Contains(
+            "switch_to_expression",
+            csfOptions
+                .DisabledRuleIds);
     }
 
     [Fact]
