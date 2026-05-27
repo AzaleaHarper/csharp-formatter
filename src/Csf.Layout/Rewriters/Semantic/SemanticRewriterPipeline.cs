@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Linq;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -26,6 +27,15 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </remarks>
 public sealed class SemanticRewriterPipeline
 {
+    /// <summary>
+    /// Rule id of <see cref="VarVsExplicitRewriter"/>. Shared with
+    /// <see cref="Csf.Layout.CSharpDocBuilder"/> so its idempotency re-pass
+    /// (<see cref="RunVarVsExplicitSettlePass"/>) is gated by the same id this pipeline
+    /// filters on — disabling the rule must suppress both runs.
+    /// </summary>
+    public const string VarVsExplicitRuleId
+        = "var_vs_explicit";
+
     private readonly SemanticModel _initialModel;
 
     /// <summary>
@@ -33,26 +43,26 @@ public sealed class SemanticRewriterPipeline
     /// pass against the re-bound model, so its symbol queries always hit the tree it
     /// is currently visiting. The factory order is the pass order.
     /// </summary>
-    private readonly IReadOnlyList<Func<SemanticModel, CSharpSyntaxRewriter>> _rewriterFactories;
+    private readonly IReadOnlyList<RuleFactory> _ruleFactories;
 
     private readonly List<string> _warnings
         = [];
 
     public SemanticRewriterPipeline(
         SemanticModel initialModel,
-        IReadOnlyList<Func<SemanticModel, CSharpSyntaxRewriter>> rewriterFactories)
+        IReadOnlyList<RuleFactory> ruleFactories)
     {
         ArgumentNullException.ThrowIfNull(
             initialModel);
 
         ArgumentNullException.ThrowIfNull(
-            rewriterFactories);
+            ruleFactories);
 
         _initialModel
             = initialModel;
 
-        _rewriterFactories
-            = rewriterFactories;
+        _ruleFactories
+            = ruleFactories;
     }
 
     /// <summary>
@@ -79,6 +89,7 @@ public sealed class SemanticRewriterPipeline
     /// <see cref="RunNewspaperOrder"/>.
     /// </remarks>
     public static SemanticRewriterPipeline Build(
+        IReadOnlySet<string> disabledRuleIds,
         SemanticModel model,
         bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true,
@@ -86,16 +97,46 @@ public sealed class SemanticRewriterPipeline
         bool targetTypedNewAllowed = true)
     {
         ArgumentNullException.ThrowIfNull(
+            disabledRuleIds);
+
+        ArgumentNullException.ThrowIfNull(
             model);
 
+        var ruleFactories
+            = AllRuleFactories(
+                notPatternAllowed,
+                rawStringLiteralsAllowed,
+                targetTypedDefaultAllowed,
+                targetTypedNewAllowed)
+                .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
+                .ToList();
+
+        return new SemanticRewriterPipeline(
+            model,
+            ruleFactories);
+    }
+
+    /// <summary>
+    /// Returns the ordered set of <see cref="RuleFactory"/> instances for the given
+    /// version-gate flags. The order is the semantic pass order and is load-bearing
+    /// for output — do not reorder.
+    /// </summary>
+    private static IReadOnlyList<RuleFactory> AllRuleFactories(
+        bool notPatternAllowed,
+        bool rawStringLiteralsAllowed,
+        bool targetTypedDefaultAllowed,
+        bool targetTypedNewAllowed)
+    {
         // Raw string literals are a C# 11 feature; converting to them under an
         // older language version fails with CS8936 / CS8967. The rewriter keeps
         // its original pipeline position (after LinqQueryToMethod) when allowed,
         // and is omitted entirely when the project's effective version is < 11.
-        Func<SemanticModel, CSharpSyntaxRewriter>[] longStringToRaw
+        RuleFactory[] longStringToRaw
             = rawStringLiteralsAllowed
                 ? [
-                    _ => new LongStringToRawRewriter()
+                    new RuleFactory(
+                        Create: _ => new LongStringToRawRewriter(),
+                        Id: "long_string_to_raw")
                 ]
                 : [];
 
@@ -104,10 +145,12 @@ public sealed class SemanticRewriterPipeline
         // (CSharpVersion is major-version-only). The rewriter keeps its alphabetical
         // pipeline position (before TargetTypedNew) when allowed, and is omitted
         // entirely when the project's effective version is < 8.
-        Func<SemanticModel, CSharpSyntaxRewriter>[] targetTypedDefault
+        RuleFactory[] targetTypedDefault
             = targetTypedDefaultAllowed
                 ? [
-                    semanticModel => new TargetTypedDefaultRewriter(semanticModel)
+                    new RuleFactory(
+                        Create: semanticModel => new TargetTypedDefaultRewriter(semanticModel),
+                        Id: "target_typed_default")
                 ]
                 : [];
 
@@ -115,38 +158,89 @@ public sealed class SemanticRewriterPipeline
         // language version is a hard error (CS8400). The rewriter keeps its
         // alphabetical pipeline position (after SwitchToExpression) when allowed,
         // and is omitted entirely when the project's effective version is < 9.
-        Func<SemanticModel, CSharpSyntaxRewriter>[] targetTypedNew
+        RuleFactory[] targetTypedNew
             = targetTypedNewAllowed
                 ? [
-                    semanticModel => new TargetTypedNewRewriter(semanticModel)
+                    new RuleFactory(
+                        Create: semanticModel => new TargetTypedNewRewriter(semanticModel),
+                        Id: "target_typed_new")
                 ]
                 : [];
 
-        return new SemanticRewriterPipeline(
-            model,
-            [
-                semanticModel => new AsyncSuffixRewriter(semanticModel),
-                semanticModel => new BoolPrefixRewriter(semanticModel),
-                semanticModel => new CompoundAssignmentRewriter(semanticModel),
-                semanticModel => new ConcatToInterpolationRewriter(semanticModel),
-                semanticModel => new InvertIfRewriter(semanticModel),
-                semanticModel => new LinqQueryToMethodRewriter(semanticModel),
-                ..longStringToRaw,
-                semanticModel => new NullCheckToPatternRewriter(semanticModel, notPatternAllowed),
-                semanticModel => new RedundantBaseQualifierRewriter(semanticModel),
-                semanticModel => new RedundantCastRewriter(semanticModel),
-                semanticModel => new RedundantElseRewriter(semanticModel),
-                semanticModel => new RedundantNullForgivingRewriter(semanticModel),
-                semanticModel => new RenameLocalsRewriter(semanticModel),
-                semanticModel => new StripRedundantParensRewriter(semanticModel),
-                semanticModel => new SwitchToExpressionRewriter(semanticModel),
-                ..targetTypedDefault,
-                ..targetTypedNew,
-                semanticModel => new ThisQualifierStripRewriter(semanticModel),
-                semanticModel => new UnusedUsingRewriter(semanticModel),
-                semanticModel => new VarVsExplicitRewriter(semanticModel),
-            ]);
+        return [
+            new RuleFactory(
+                Create: semanticModel => new AsyncSuffixRewriter(semanticModel),
+                Id: "async_suffix"),
+            new RuleFactory(
+                Create: semanticModel => new BoolPrefixRewriter(semanticModel),
+                Id: "bool_prefix"),
+            new RuleFactory(
+                Create: semanticModel => new CompoundAssignmentRewriter(semanticModel),
+                Id: "compound_assignment"),
+            new RuleFactory(
+                Create: semanticModel => new ConcatToInterpolationRewriter(semanticModel),
+                Id: "concat_to_interpolation"),
+            new RuleFactory(
+                Create: semanticModel => new InvertIfRewriter(semanticModel),
+                Id: "invert_if"),
+            new RuleFactory(
+                Create: semanticModel => new LinqQueryToMethodRewriter(semanticModel),
+                Id: "linq_query_to_method"),
+            ..longStringToRaw,
+            new RuleFactory(
+                Create: semanticModel => new NullCheckToPatternRewriter(semanticModel, notPatternAllowed),
+                Id: "null_check_to_pattern"),
+            new RuleFactory(
+                Create: semanticModel => new RedundantBaseQualifierRewriter(semanticModel),
+                Id: "redundant_base_qualifier"),
+            new RuleFactory(
+                Create: semanticModel => new RedundantCastRewriter(semanticModel),
+                Id: "redundant_cast"),
+            new RuleFactory(
+                Create: semanticModel => new RedundantElseRewriter(semanticModel),
+                Id: "redundant_else"),
+            new RuleFactory(
+                Create: semanticModel => new RedundantNullForgivingRewriter(semanticModel),
+                Id: "redundant_null_forgiving"),
+            new RuleFactory(
+                Create: semanticModel => new RenameLocalsRewriter(semanticModel),
+                Id: "rename_locals"),
+            new RuleFactory(
+                Create: semanticModel => new StripRedundantParensRewriter(semanticModel),
+                Id: "strip_redundant_parens"),
+            new RuleFactory(
+                Create: semanticModel => new SwitchToExpressionRewriter(semanticModel),
+                Id: "switch_to_expression"),
+            ..targetTypedDefault,
+            ..targetTypedNew,
+            new RuleFactory(
+                Create: semanticModel => new ThisQualifierStripRewriter(semanticModel),
+                Id: "this_qualifier_strip"),
+            new RuleFactory(
+                Create: semanticModel => new UnusedUsingRewriter(semanticModel),
+                Id: "unused_using"),
+            new RuleFactory(
+                Create: semanticModel => new VarVsExplicitRewriter(semanticModel),
+                Id: VarVsExplicitRuleId),
+        ];
     }
+
+    /// <summary>
+    /// Returns the ids of the rules that would be included in the pipeline for the
+    /// given disabled set. All version-gate flags are assumed <c>true</c>
+    /// (maximum rule set), so 20 ids are returned when <paramref name="disabledRuleIds"/>
+    /// is empty.
+    /// </summary>
+    public static IReadOnlyList<string> RuleIds(
+        IReadOnlySet<string> disabledRuleIds)
+        => AllRuleFactories(
+            notPatternAllowed: true,
+            rawStringLiteralsAllowed: true,
+            targetTypedDefaultAllowed: true,
+            targetTypedNewAllowed: true)
+            .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
+            .Select(ruleFactory => ruleFactory.Id)
+            .ToList();
 
     public CompilationUnitSyntax Run(
         CompilationUnitSyntax compilationUnit)
@@ -157,7 +251,7 @@ public sealed class SemanticRewriterPipeline
         var semanticModel
             = _initialModel;
 
-        foreach (Func<SemanticModel, CSharpSyntaxRewriter> rewriterFactory in _rewriterFactories)
+        foreach (RuleFactory ruleFactory in _ruleFactories)
         {
             semanticModel
                 = Rebind(
@@ -165,8 +259,9 @@ public sealed class SemanticRewriterPipeline
                     semanticModel);
 
             CSharpSyntaxRewriter cSharpSyntaxRewriter
-                = rewriterFactory(
-                    semanticModel);
+                = ruleFactory
+                    .Create(
+                        semanticModel);
 
             syntaxNode
                 = cSharpSyntaxRewriter

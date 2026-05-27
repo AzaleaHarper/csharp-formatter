@@ -1,0 +1,319 @@
+﻿using System;
+using System.IO;
+using Csf.Domain;
+using Xunit;
+
+namespace Csf.Workspace.Tests;
+
+public sealed class CsfConfigResolverTests
+{
+    [Fact]
+    public void A_Nested_Editorconfig_Overrides_The_Parent()
+    {
+        using TempTree tempTree
+            = new();
+
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\nindent_size = 4\n");
+
+        tempTree
+            .Write(
+                "sub/.editorconfig",
+                "[*.cs]\nindent_size = 2\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "sub/Foo.cs",
+                    "class C { }");
+
+        Assert.Equal(
+            2,
+            CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file)
+                .Whitespace
+                .IndentSize);
+    }
+
+    [Fact]
+    public void Disabling_A_Rule_And_Reorder_Is_Reflected()
+    {
+        using TempTree tempTree
+            = new();
+
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\ncsf_rule_unused_using = false\ncsf_reorder_members = false\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        var csfOptions
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file);
+
+        Assert.Contains(
+            "unused_using",
+            csfOptions
+                .DisabledRuleIds);
+
+        Assert.False(
+            csfOptions
+                .ReorderMembers);
+
+        Assert.True(
+            csfOptions
+                .ReorderParameters); // unset => default
+    }
+
+    [Fact]
+    public void Explicitly_Enabled_Rule_Is_Not_Disabled()
+    {
+        using TempTree tempTree
+            = new();
+
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\ncsf_rule_unused_using = true\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        var csfOptions
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file);
+
+        Assert.DoesNotContain(
+            "unused_using",
+            csfOptions
+                .DisabledRuleIds); // = true => enabled, not recorded
+
+        Assert.True(
+            csfOptions
+                .RuleEnabled(
+                    "unused_using"));
+    }
+
+    [Fact]
+    public void No_Editorconfig_Yields_Default_Options()
+    {
+        using TempTree tempTree
+            = new();
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        Assert.Equal(
+            CsfOptions.Default,
+            CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file));
+    }
+
+    [Fact]
+    public void Root_False_Does_Not_Stop_Ascent()
+    {
+        // The nested config declares root = false, so discovery must keep ascending and pick up
+        // the parent's keys too (verifies DeclaresRoot treats "root = false" as non-root).
+        using TempTree tempTree
+            = new();
+
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\nindent_size = 8\n");
+
+        tempTree
+            .Write(
+                "sub/.editorconfig",
+                "root = false\n[*.cs]\ncsf_rule_unused_using = false\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "sub/Foo.cs",
+                    "class C { }");
+
+        var csfOptions
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file);
+
+        Assert.Contains(
+            "unused_using",
+            csfOptions
+                .DisabledRuleIds); // from the nested config
+
+        Assert.Equal(
+            8,
+            csfOptions
+                .Whitespace
+                .IndentSize); // inherited from the parent (ascent continued past root=false)
+    }
+
+    [Fact]
+    public void Unknown_Csf_Key_Is_Ignored_And_Bad_Value_Falls_Back()
+    {
+        using TempTree tempTree
+            = new();
+
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\ncsf_rule_does_not_exist = false\nindent_size = banana\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        var csfOptions
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file);
+
+        Assert.Equal(
+            4,
+            csfOptions
+                .Whitespace
+                .IndentSize); // malformed value => default
+
+        Assert.Contains(
+            "does_not_exist",
+            csfOptions
+                .DisabledRuleIds); // csf_rule_<x>=false is recorded blindly (harmless; pipeline ignores unknown ids)
+    }
+
+    [Fact]
+    public void Whitespace_Keys_Are_Mapped()
+    {
+        using TempTree tempTree
+            = new();
+
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\nindent_size = 2\nend_of_line = crlf\nindent_style = tab\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        var whitespaceOptions
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file)
+                .Whitespace;
+
+        Assert.Equal(
+            2,
+            whitespaceOptions
+                .IndentSize);
+
+        Assert.Equal(
+            LineEnding.Crlf,
+            whitespaceOptions
+                .LineEnding);
+
+        Assert.Equal(
+            IndentStyle.Tab,
+            whitespaceOptions
+                .IndentStyle);
+    }
+
+    /// <summary>
+    /// A disposable on-disk directory tree for config-discovery tests: <see cref="Write"/>
+    /// creates parent directories, writes the file, and returns its absolute path; the whole
+    /// tree is recursively deleted on <see cref="Dispose"/>.
+    /// </summary>
+    private sealed class TempTree
+        : IDisposable
+    {
+        private readonly DirectoryInfo _root
+            = Directory.CreateTempSubdirectory(
+                "csfcfg");
+
+        public void Dispose()
+        {
+            try
+            {
+                _root
+                    .Delete(
+                        recursive: true);
+            }
+            catch (IOException)
+            {
+                // Best-effort cleanup; a leaked temp dir must not fail the test.
+
+            }
+        }
+
+        public string Write(
+            string relativePath,
+            string text)
+        {
+            var fullPath
+                = Path.Combine(
+                    _root
+                        .FullName,
+                    relativePath);
+
+            Directory.CreateDirectory(
+                Path.GetDirectoryName(
+                    fullPath)!);
+
+            File.WriteAllText(
+                fullPath,
+                text);
+
+            return fullPath;
+        }
+    }
+}

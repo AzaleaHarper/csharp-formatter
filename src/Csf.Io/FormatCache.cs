@@ -90,14 +90,18 @@ public sealed class FormatCache
 
     /// <summary>
     /// The 40-character lowercase-hex SHA-1 of the build id, the workspace-mode
-    /// flag, and the pipeline input — the three things a file's formatted
-    /// output depends on. SHA-1 is used for speed, not security; its 160-bit
-    /// space rules out accidental collisions at any realistic cache size.
+    /// flag, the resolved <c>.editorconfig</c> <paramref name="configFingerprint"/>,
+    /// and the pipeline input — the four things a file's formatted output depends
+    /// on. The fingerprint is included so a config edit invalidates stale cached
+    /// output (without it, a <c>.editorconfig</c> change served a stale hit). SHA-1
+    /// is used for speed, not security; its 160-bit space rules out accidental
+    /// collisions at any realistic cache size.
     /// </summary>
     public static string ComputeKey(
+        string configFingerprint,
         string inputText,
         bool useWorkspace)
-        => Sha1Hex(_buildId.ToByteArray(), [useWorkspace ? (byte)1 : (byte)0], Encoding.UTF8.GetBytes(inputText));
+        => Sha1Hex(_buildId.ToByteArray(), [useWorkspace ? (byte)1 : (byte)0], Encoding.UTF8.GetBytes(configFingerprint), Encoding.UTF8.GetBytes(inputText));
 
     /// <summary>The 40-char lowercase-hex SHA-1 of the concatenated segments.</summary>
     private static string Sha1Hex(

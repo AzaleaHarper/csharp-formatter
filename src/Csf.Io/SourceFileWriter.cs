@@ -11,17 +11,16 @@ public static class SourceFileWriter
     internal static byte[] EncodeForExtension(
         string path,
         string text)
-    {
-        var normalized
-            = NormalizeNewlines(
-                text);
+        => Encode(SourceEncodingPolicy.CanonicalForExtension(Path.GetExtension(path)), NormalizeNewlines(text));
 
-        var sourceEncoding
-            = SourceEncodingPolicy.CanonicalForExtension(
-                Path.GetExtension(
-                    path));
-
-        return sourceEncoding switch
+    // Encodes text AS-IS under one SourceEncoding — no newline normalization, no final-
+    // newline guarantee. The single place that maps a SourceEncoding to bytes (+ its BOM
+    // preamble), shared by the normalize-then-encode default path (EncodeForExtension) and
+    // the write-verbatim override path (WriteFinalizedAsync).
+    private static byte[] Encode(
+        SourceEncoding sourceEncoding,
+        string text)
+        => sourceEncoding switch
         {
             SourceEncoding.Utf16Be => PrependBytes(
                 Encoding
@@ -30,7 +29,7 @@ public static class SourceFileWriter
                 Encoding
                     .BigEndianUnicode
                     .GetBytes(
-                        normalized)),
+                        text)),
             SourceEncoding.Utf16Le => PrependBytes(
                 Encoding
                     .Unicode
@@ -38,7 +37,7 @@ public static class SourceFileWriter
                 Encoding
                     .Unicode
                     .GetBytes(
-                        normalized)),
+                        text)),
             SourceEncoding.Utf8Bom => PrependBytes(
                 new byte[]
                 {
@@ -49,15 +48,14 @@ public static class SourceFileWriter
                 Encoding
                     .UTF8
                     .GetBytes(
-                        normalized)),
+                        text)),
             SourceEncoding.Utf8NoBom =>
                 Encoding
                     .UTF8
                     .GetBytes(
-                        normalized),
+                        text),
             _ => throw new InvalidOperationException($"Unsupported encoding: {sourceEncoding}"),
         };
-    }
 
     private static string NormalizeNewlines(
         string text)
@@ -141,6 +139,38 @@ public static class SourceFileWriter
         await File.WriteAllBytesAsync(
             path,
             bytes,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Writes already-finalized text VERBATIM — no newline normalization and no
+    /// guaranteed final newline — so the caller's resolved <c>end_of_line</c> /
+    /// <c>insert_final_newline</c> (a CRLF or no-trailing-newline form computed
+    /// upstream) survives to disk untouched. Encoding: a UTF-8 BOM is forced when
+    /// <paramref name="utf8Bom"/> (the <c>charset = utf-8-bom</c> override); otherwise
+    /// the canonical encoding for the extension is kept — so a <c>.cs</c>/<c>.csx</c>
+    /// file (canonically utf-8-bom) does NOT silently lose its BOM merely because an
+    /// unrelated whitespace key routed it here. Contrast <see cref="WriteAsync"/>, which
+    /// re-normalizes to LF + final newline and is the unchanged default path.
+    /// </summary>
+    public static async Task WriteFinalizedAsync(
+        string path,
+        string finalizedText,
+        bool utf8Bom,
+        CancellationToken cancellationToken = default)
+    {
+        var sourceEncoding
+            = utf8Bom
+                ? SourceEncoding.Utf8Bom
+                : SourceEncodingPolicy.CanonicalForExtension(
+                    Path.GetExtension(
+                        path));
+
+        await File.WriteAllBytesAsync(
+            path,
+            Encode(
+                sourceEncoding,
+                finalizedText),
             cancellationToken);
     }
 }

@@ -118,12 +118,51 @@ internal static class Program
                         typeof(FormatRunner)
                             .Assembly));
 
+        // Resolve each file's .editorconfig config once for the whole run. A scope with
+        // no .editorconfig yields a resolver that returns CsfOptions.Default for every
+        // file, so the rewrite stays byte-identical to csf's unconfigured behavior.
+        var csfConfigResolver
+            = Csf
+                .Workspace
+                .CsfConfigResolver
+                .ForScope(
+                    files
+                        .Select(
+                            Path.GetFullPath)
+                        .ToList());
+
+        // Reorder is a RUN-level decision (spec § 5): a dimension is on only when EVERY
+        // in-scope file leaves it enabled — if ANY file disables it, skip it for the whole
+        // run (per-file partitioning is out of scope). For is memoized, so resolving each
+        // file here also warms the cache the per-file format loop reuses.
+        var memberReorderEnabled
+            = files
+                .All(
+                    file =>
+                        csfConfigResolver
+                            .For(
+                                Path.GetFullPath(
+                                    file))
+                            .ReorderMembers);
+
+        var parameterReorderEnabled
+            = files
+                .All(
+                    file =>
+                        csfConfigResolver
+                            .For(
+                                Path.GetFullPath(
+                                    file))
+                            .ReorderParameters);
+
         FormatRunner formatRunner
             = new(
-                commandLineOptions
+                cache: commandLineOptions
                     .NoCache
                     ? null
-                    : new Csf.Io.FormatCache());
+                    : new Csf.Io.FormatCache(),
+                memberReorderEnabled: memberReorderEnabled,
+                resolver: csfConfigResolver);
 
         var changedCount
             = 0;
@@ -154,7 +193,9 @@ internal static class Program
             = commandLineOptions
                 .UseWorkspace
                 ? await ParameterReorderPrePass.RunAsync(
-                    files)
+                    files,
+                    memberReorderEnabled,
+                    parameterReorderEnabled)
                 : EmptyPrePassResult;
 
         if (prePassStopwatch is not null)

@@ -1,4 +1,4 @@
-namespace Csf.Workspace.Loading;
+﻿namespace Csf.Workspace.Loading;
 
 /// <summary>
 /// The result of attempting to load one project: the parsed <see cref="ProjectFile"/>

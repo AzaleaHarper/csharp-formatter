@@ -1,4 +1,5 @@
-﻿using Csf.Domain;
+﻿using System.Collections.Frozen;
+using Csf.Domain;
 using Csf.Layout.Rewriters;
 using Csf.Layout.Rewriters.Semantic;
 using Csf.Layout.Visitors;
@@ -217,7 +218,7 @@ public static class CSharpDocBuilder
         bool rawStringLiteralsAllowed = true,
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
-        => Rewrite(compilationUnit, model, out _, fileScopedNamespacesAllowed, notPatternAllowed, rawStringLiteralsAllowed, targetTypedDefaultAllowed, targetTypedNewAllowed);
+        => Rewrite(compilationUnit, model, out _, FrozenSet<string>.Empty, fileScopedNamespacesAllowed, memberReorderAllowed: true, notPatternAllowed: notPatternAllowed, rawStringLiteralsAllowed: rawStringLiteralsAllowed, targetTypedDefaultAllowed: targetTypedDefaultAllowed, targetTypedNewAllowed: targetTypedNewAllowed);
 
     /// <summary>
     /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
@@ -226,12 +227,18 @@ public static class CSharpDocBuilder
     /// declined to rename. The list is empty in file-only mode (no semantic pipeline).
     /// <paramref name="fileScopedNamespacesAllowed"/> gates the block→file-scoped
     /// namespace upgrade: false for a file whose project is below C# 10.
+    /// <paramref name="memberReorderAllowed"/> gates BOTH member-reorder passes — the
+    /// syntactic <c>MemberReorderRewriter</c> (via <see cref="RewriterPipeline.For"/>)
+    /// and the semantic newspaper-order pass — off together when the run disabled
+    /// <c>csf_reorder_members</c>. It is a RUN-level flag, not the per-file option.
     /// </summary>
     public static CompilationUnitSyntax Rewrite(
         CompilationUnitSyntax compilationUnit,
         SemanticModel? model,
         out IReadOnlyList<string> warnings,
+        IReadOnlySet<string> disabledRuleIds,
         bool fileScopedNamespacesAllowed = true,
+        bool memberReorderAllowed = true,
         bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true,
         bool targetTypedDefaultAllowed = true,
@@ -239,7 +246,8 @@ public static class CSharpDocBuilder
     {
         var rewriterPipeline
             = RewriterPipeline.For(
-                fileScopedNamespacesAllowed);
+                fileScopedNamespacesAllowed,
+                memberReorderAllowed);
 
         if (model is null)
         {
@@ -268,6 +276,7 @@ public static class CSharpDocBuilder
 
         var semanticRewriterPipeline
             = SemanticRewriterPipeline.Build(
+                disabledRuleIds,
                 model,
                 notPatternAllowed,
                 rawStringLiteralsAllowed,
@@ -291,18 +300,34 @@ public static class CSharpDocBuilder
         // IDEMPOTENCY GUARD: settle `var`↔explicit for locals that RewriterPipeline.Default
         // just braced out of a switch section — see RunVarVsExplicitSettlePass. Without
         // this re-pass a switch-section local stays explicit on the first format pass
-        // but converts to `var` on the second.
+        // but converts to `var` on the second. Skipped when var_vs_explicit is disabled:
+        // the settle pass re-runs VarVsExplicitRewriter, which the main pipeline already
+        // omitted, so running it here would re-introduce the very rewrite the user disabled.
         var settledVarVsExplicit
-            = SemanticRewriterPipeline.RunVarVsExplicitSettlePass(
-                model,
-                syntacticallyRewritten);
+            = VarVsExplicitSettlePassEnabled(
+                disabledRuleIds)
+                ? SemanticRewriterPipeline.RunVarVsExplicitSettlePass(
+                    model,
+                    syntacticallyRewritten)
+                : syntacticallyRewritten;
 
         // The § 4.7-step-3 newspaper member ordering runs LAST: it refines the
         // methods section after the syntactic MemberReorderRewriter has done the
         // kind-grouping pass, so it is not part of SemanticRewriterPipeline.Build
-        // (that pipeline runs ahead of RewriterPipeline.Default).
+        // (that pipeline runs ahead of RewriterPipeline.Default). Skipped wholesale
+        // when the run disabled member reorder — leaving methods in source order,
+        // consistent with the omitted syntactic MemberReorderRewriter above.
+        if (!memberReorderAllowed)
+        {
+            return settledVarVsExplicit;
+        }
+
         return SemanticRewriterPipeline.RunNewspaperOrder(
             model,
             settledVarVsExplicit);
     }
+
+    private static bool VarVsExplicitSettlePassEnabled(
+        IReadOnlySet<string> disabledRuleIds)
+        => !disabledRuleIds.Contains(SemanticRewriterPipeline.VarVsExplicitRuleId);
 }

@@ -8,14 +8,20 @@ namespace Csf.Render;
 /// </summary>
 public sealed class DocRenderer
 {
+    private readonly IndentStyle _indentStyle;
+
     private readonly int _indentWidth;
 
     private readonly int _maxLineLength;
 
     public DocRenderer(
+        IndentStyle indentStyle = IndentStyle.Space,
         int indentWidth = SpecConstants.IndentWidthCSharp,
         int maxLineLength = SpecConstants.MaxLineLength)
     {
+        _indentStyle
+            = indentStyle;
+
         _indentWidth
             = indentWidth;
 
@@ -221,6 +227,7 @@ public sealed class DocRenderer
 
         var indentString
             = RenderState.IndentString(
+                _indentStyle,
                 _indentWidth,
                 renderState
                     .CurrentIndentLevel);

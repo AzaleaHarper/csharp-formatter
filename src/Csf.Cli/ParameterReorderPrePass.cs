@@ -40,7 +40,9 @@ internal static class ParameterReorderPrePass
         = new Dictionary<string, string>();
 
     public static async Task<PrePassResult> RunAsync(
-        IReadOnlyList<string> files)
+        IReadOnlyList<string> files,
+        bool memberReorderEnabled,
+        bool parameterReorderEnabled)
     {
         var scope
             = files
@@ -52,6 +54,7 @@ internal static class ParameterReorderPrePass
             reorderDisabledReason,
             paramRewrites)
             = ParameterReorder(
+                parameterReorderEnabled,
                 scope);
 
         var originalText
@@ -60,6 +63,7 @@ internal static class ParameterReorderPrePass
 
         var inScope
             = MemberReorderInScope(
+                memberReorderEnabled,
                 originalText,
                 paramRewrites,
                 scope);
@@ -102,8 +106,11 @@ internal static class ParameterReorderPrePass
     }
 
     // Runs the member reorder over the formatting scope, on top of any parameter
-    // rewrite, and returns the scope files whose final text differs from disk.
+    // rewrite, and returns the scope files whose final text differs from disk. When
+    // member reorder is config-disabled for the run the reorder is skipped, so only
+    // a parameter rewrite (if any) survives into the in-scope set.
     private static Dictionary<string, string> MemberReorderInScope(
+        bool memberReorderEnabled,
         Dictionary<string, string> originalText,
         IReadOnlyDictionary<string, string> paramRewrites,
         IReadOnlyList<string> scope)
@@ -114,8 +121,10 @@ internal static class ParameterReorderPrePass
                 .ToList();
 
         var afterMembers
-            = WholeSetMemberReorder.Run(
-                memberInputs);
+            = memberReorderEnabled
+                ? WholeSetMemberReorder.Run(
+                    memberInputs)
+                : memberInputs;
 
         Dictionary<string, string> inScope
             = new(
@@ -174,6 +183,7 @@ internal static class ParameterReorderPrePass
     // symbols across project references (NSubstitute, custom fixtures, etc.)
     // instead of only the BCL.
     private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites) ParameterReorder(
+        bool parameterReorderEnabled,
         IReadOnlyList<string> scope)
     {
         var phaseTimings
@@ -231,10 +241,16 @@ internal static class ParameterReorderPrePass
 
         try
         {
+            // Gate ONLY the reorder run — the Load + SetActiveWorkspace publish above is
+            // UNCONDITIONAL because it feeds the rich per-project SemanticModels to every
+            // per-file cleanup rule; it is not about reorder. A config-disabled reorder
+            // therefore yields no rewrites but still leaves the models published.
             var paramRewrites
-                = WholeSetParameterReorder.Run(
-                    loadResult
-                        .Model);
+                = parameterReorderEnabled
+                    ? WholeSetParameterReorder.Run(
+                        loadResult
+                            .Model)
+                    : EmptyRewrites;
 
             if (paramStopwatch is not null)
             {
@@ -248,9 +264,11 @@ internal static class ParameterReorderPrePass
             }
 
             return (
-                DegradationSummary(
-                    loadResult
-                        .Model),
+                parameterReorderEnabled
+                    ? DegradationSummary(
+                        loadResult
+                            .Model)
+                    : null,
                 paramRewrites);
         }
         catch (ReorderConflictException reorderConflictException)

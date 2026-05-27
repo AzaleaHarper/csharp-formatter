@@ -1,4 +1,4 @@
-namespace Csf.Layout.Rewriters.Semantic;
+﻿namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// A semantic rewriter that, in addition to rewriting the tree, records non-fatal

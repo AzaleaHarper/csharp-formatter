@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using Csf.Domain;
 
 namespace Csf.Render;
 
@@ -13,11 +14,21 @@ internal sealed class RenderState
         = new();
 
     public static string IndentString(
+        IndentStyle indentStyle,
         int indentWidth,
         int level)
-        => new(
-            ' ',
-            Math.Max(
+    {
+        var clampedLevel
+            = Math.Max(
                 0,
-                level * indentWidth));
+                level);
+
+        return indentStyle == IndentStyle.Tab
+            ? new string(
+                '\t',
+                clampedLevel)
+            : new string(
+                ' ',
+                clampedLevel * indentWidth);
+    }
 }

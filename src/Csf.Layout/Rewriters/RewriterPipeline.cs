@@ -41,20 +41,37 @@ public sealed class RewriterPipeline
     /// <summary>
     /// The pipeline to run for a file, applying the block→file-scoped namespace
     /// upgrade only when <paramref name="fileScopedNamespacesAllowed"/> is true
-    /// (the file's project is C# 10+).
+    /// (the file's project is C# 10+), and including the syntactic member reorder
+    /// only when <paramref name="memberReorderAllowed"/> is true (the file's
+    /// <c>.editorconfig</c> did not set <c>csf_reorder_members = false</c>). The
+    /// member-reorder-enabled case (the norm) returns a cached singleton, so it is
+    /// byte-identical to csf's unconfigured behavior with no extra allocation; the
+    /// rare disabled case builds a fresh pipeline that omits the reorder.
     /// </summary>
     public static RewriterPipeline For(
-        bool fileScopedNamespacesAllowed)
-        => fileScopedNamespacesAllowed
+        bool fileScopedNamespacesAllowed,
+        bool memberReorderAllowed = true)
+    {
+        if (!memberReorderAllowed)
+        {
+            return Build(
+                fileScopedNamespacesAllowed,
+                memberReorderAllowed: false);
+        }
+
+        return fileScopedNamespacesAllowed
             ? Default
             : WithoutFileScopedNamespaces;
+    }
 
-    // The pipeline is a single ordered list. `FileScopedNamespaceRewriter` is the
-    // only stage gated on the project's C# version (file-scoped namespaces need
-    // C# 10), so it is the only conditional element — inserted at its fixed slot
-    // (after region stripping, before the access/modifier passes) when allowed.
+    // The pipeline is a single ordered list. `FileScopedNamespaceRewriter` (file-scoped
+    // namespaces need C# 10) and `MemberReorderRewriter` (gated off by
+    // `csf_reorder_members = false`) are the only conditional stages, each inserted at
+    // its fixed slot — after region stripping for the namespace upgrade, and after the
+    // alphabetize passes for the member reorder — when allowed.
     private static RewriterPipeline Build(
-        bool fileScopedNamespacesAllowed)
+        bool fileScopedNamespacesAllowed,
+        bool memberReorderAllowed = true)
     {
         List<CSharpSyntaxRewriter> rewriters
             = new()
@@ -79,7 +96,18 @@ public sealed class RewriterPipeline
                     new AlphabetizeUsingsRewriter(),
                     new AlphabetizeCallSiteRewriter(),
                     new AlphabetizeSwitchCasesRewriter(),
-                    new MemberReorderRewriter(),
+                ]);
+
+        if (memberReorderAllowed)
+        {
+            rewriters
+                .Add(
+                    new MemberReorderRewriter());
+        }
+
+        rewriters
+            .AddRange(
+                [
                     new BareEmbeddedStatementBraceRewriter(),
                     new CaseBodyBraceRewriter(),
                     new LocalFunctionPlacementRewriter(),

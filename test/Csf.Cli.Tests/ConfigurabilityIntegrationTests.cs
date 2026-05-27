@@ -1,0 +1,628 @@
+﻿using System.Text;
+using Csf.Workspace;
+using Xunit;
+
+namespace Csf.Cli.Tests;
+
+/// <summary>
+/// End-to-end proof that a <c>.editorconfig</c> <c>csf_rule_&lt;id&gt; = false</c> key disables
+/// the matching rewriter through the whole CLI path: <see cref="CsfConfigResolver"/> →
+/// <see cref="FormatRunner"/> → <see cref="Csf.Layout.CSharpDocBuilder"/> → semantic pipeline.
+/// </summary>
+/// <remarks>
+/// The fixture writes a file with a plainly-unused <c>using System.Text;</c> and formats it in
+/// workspace mode. With no active workspace, <c>SemanticModelProvider.ForSingleTree</c> returns a
+/// BCL-only model, which is enough for <c>UnusedUsingRewriter</c> to flag the unused
+/// <c>System.*</c> using. The disabled run must keep it; the baseline run must remove it — so the
+/// difference is attributable solely to the config key.
+/// </remarks>
+public sealed class ConfigurabilityIntegrationTests
+    : IDisposable
+{
+    // A single-member class with a nested statement inside a method body, so there is a
+    // line indented two levels (the statement). One member means member-reorder is a
+    // no-op, keeping the only observable change the indent width threaded from the config.
+    private const string IndentFixtureSource
+        = "namespace Demo;\n\npublic class Baz\n{\n    public int Twice(int n)\n    {\n        return n * 2;\n    }\n}\n";
+
+    // A type whose members are in an order MemberReorderRewriter changes: a method
+    // (newspaper group 7) declared before an instance field (group 3). By default csf
+    // reorders the field ahead of the method; with csf_reorder_members = false both
+    // member-reorder passes are skipped and the source order survives.
+    private const string MethodBeforeFieldSource
+        = "namespace Demo;\n\npublic class Bar\n{\n    public int Method() => 0;\n\n    public int Field;\n}\n";
+
+    private const string UnusedUsingLine
+        = "using System.Text;";
+
+    private readonly string _tempDir;
+
+    public ConfigurabilityIntegrationTests()
+    {
+        _tempDir
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-config-test-{Guid.NewGuid():N}");
+
+        Directory.CreateDirectory(
+            _tempDir);
+    }
+
+    [Fact]
+    public async Task Charset_Utf8_Bom_Added_To_Otherwise_Byte_Stable_File()
+    {
+        // The BOM-only change: a file already byte-stable under csf (its text never changes)
+        // must STILL gain a BOM under charset = utf-8-bom. The BOM lives in the encoding, not
+        // the decoded text, so a text-only change check would report NoChange and skip the
+        // write — this is the regression guard for that. Canonicalize the text first (format
+        // with no override), then strip the BOM the default write added so only the BOM is
+        // outstanding, then assert the charset run re-adds it and reports Changed.
+        var path
+            = WriteWhitespaceFixture();
+
+        await FormatWhitespaceFixture(
+            path);
+
+        await StripBom(
+            path);
+
+        WriteEditorConfig(
+            "root = true\n[*.cs]\ncharset = utf-8-bom\n");
+
+        var formatResult
+            = await FormatWhitespaceFixture(
+                path);
+
+        Assert.Equal(
+            FormatStatus.Changed,
+            formatResult
+                .Status);
+
+        Assert.Equal(
+            new byte[]
+            {
+                0xEF,
+                0xBB,
+                0xBF,
+            },
+            (await File.ReadAllBytesAsync(
+                path))[..3]);
+    }
+
+    private string WriteWhitespaceFixture()
+    {
+        var path
+            = Path.Combine(
+                _tempDir,
+                "Whitespace.cs");
+
+        File.WriteAllText(
+            path,
+            IndentFixtureSource);
+
+        return path;
+    }
+
+    // Formats one already-written file in file-only mode (useWorkspace: false), the mode a
+    // --no-workspace run uses to resolve each file's whitespace and serialize it to disk.
+    // Returns the result so a test can assert NoChange (idempotency).
+    private static async Task<FormatResult> FormatWhitespaceFixture(
+        string path)
+    {
+        var csfConfigResolver
+            = CsfConfigResolver.ForScope(
+                [
+                    path
+                ]);
+
+        FormatRunner formatRunner
+            = new(
+                resolver: csfConfigResolver);
+
+        var formatResult
+            = await formatRunner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: path,
+                    useWorkspace: false);
+
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult
+                .Status);
+
+        return formatResult;
+    }
+
+    // Rewrites the file's decoded text as plain UTF-8 (no BOM), so a follow-up format has
+    // only the BOM outstanding. ReadAllText decodes-and-strips any existing BOM; WriteAllText
+    // with a BOM-less UTF-8 encoding writes the bytes back without one.
+    private static async Task StripBom(
+        string path)
+        => await File.WriteAllTextAsync(path, await File.ReadAllTextAsync(path), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+    private void WriteEditorConfig(
+        string content)
+        => File.WriteAllText(Path.Combine(_tempDir, ".editorconfig"), content);
+
+    [Fact]
+    public async Task Charset_Utf8_Bom_Writes_Bom()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\ncharset = utf-8-bom\n");
+
+        var path
+            = WriteWhitespaceFixture();
+
+        await FormatWhitespaceFixture(
+            path);
+
+        var bytes
+            = await File.ReadAllBytesAsync(
+                path);
+
+        Assert.Equal(
+            new byte[]
+            {
+                0xEF,
+                0xBB,
+                0xBF,
+            },
+            bytes[..3]);
+    }
+
+    [Fact]
+    public async Task Disabling_Member_Reorder_Keeps_Members_In_Source_Order()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\ncsf_reorder_members = false\n");
+
+        var barPath
+            = WriteMethodBeforeField();
+
+        await FormatFileOnlyWithResolverFor(
+            barPath);
+
+        Assert.True(
+            MembersStayInSourceOrder(
+                await File.ReadAllTextAsync(
+                    barPath)));
+    }
+
+    private string WriteMethodBeforeField()
+    {
+        var barPath
+            = Path.Combine(
+                _tempDir,
+                "Bar.cs");
+
+        File.WriteAllText(
+            barPath,
+            MethodBeforeFieldSource);
+
+        return barPath;
+    }
+
+    // File-only mode (useWorkspace: false), mirroring Program's wiring: the run-level
+    // member-reorder flag is computed from the resolver and passed to FormatRunner. The
+    // syntactic MemberReorderRewriter needs no model, so no workspace/pre-pass is involved.
+    private static async Task FormatFileOnlyWithResolverFor(
+        string barPath)
+    {
+        var csfConfigResolver
+            = CsfConfigResolver.ForScope(
+                [
+                    barPath
+                ]);
+
+        var memberReorderEnabled
+            = csfConfigResolver
+                .For(
+                    Path.GetFullPath(
+                        barPath))
+                .ReorderMembers;
+
+        FormatRunner formatRunner
+            = new(
+                memberReorderEnabled: memberReorderEnabled,
+                resolver: csfConfigResolver);
+
+        var formatResult
+            = await formatRunner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: barPath,
+                    useWorkspace: false);
+
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult
+                .Status);
+    }
+
+    [Fact]
+    public async Task Disabling_Unused_Using_Rule_Keeps_The_Unused_Using()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\ncsf_rule_unused_using = false\n");
+
+        var fooPath
+            = WriteFoo();
+
+        await FormatWithResolverFor(
+            fooPath);
+
+        Assert.Contains(
+            UnusedUsingLine,
+            await File.ReadAllTextAsync(
+                fooPath));
+    }
+
+    private string WriteFoo()
+    {
+        var fooPath
+            = Path.Combine(
+                _tempDir,
+                "Foo.cs");
+
+        File.WriteAllText(
+            fooPath,
+            "using System.Text;\n\nnamespace Demo;\n\npublic class Foo\n{\n    public int Value { get; set; }\n}\n");
+
+        return fooPath;
+    }
+
+    private static async Task FormatWithResolverFor(
+        string fooPath)
+    {
+        var csfConfigResolver
+            = CsfConfigResolver.ForScope(
+                [
+                    fooPath
+                ]);
+
+        FormatRunner formatRunner
+            = new(
+                resolver: csfConfigResolver);
+
+        var formatResult
+            = await formatRunner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: fooPath,
+                    useWorkspace: true);
+
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult
+                .Status);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_tempDir))
+        {
+            Directory.Delete(
+                _tempDir,
+                recursive: true);
+        }
+
+        GC.SuppressFinalize(
+            this);
+    }
+
+    [Fact]
+    public async Task End_Of_Line_Crlf_Is_Idempotent()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\nend_of_line = crlf\n");
+
+        var path
+            = WriteWhitespaceFixture();
+
+        await FormatWhitespaceFixture(
+            path);
+
+        var afterFirstFormat
+            = await File.ReadAllBytesAsync(
+                path);
+
+        var secondFormat
+            = await FormatWhitespaceFixture(
+                path);
+
+        // The CRLF-finalized text now equals the on-disk text, so the second pass
+        // is a no-op — proving `finalized == originalText` consistency (no phantom
+        // re-write, no round-trip break from the \r\n trivia).
+        Assert.Equal(
+            FormatStatus.NoChange,
+            secondFormat
+                .Status);
+
+        Assert.Equal(
+            afterFirstFormat,
+            await File.ReadAllBytesAsync(
+                path));
+    }
+
+    [Fact]
+    public async Task End_Of_Line_Crlf_Writes_Crlf()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\nend_of_line = crlf\n");
+
+        var path
+            = WriteWhitespaceFixture();
+
+        await FormatWhitespaceFixture(
+            path);
+
+        var text
+            = await File.ReadAllTextAsync(
+                path);
+
+        // Every newline is a CRLF: stripping the \r from each \r\n leaves no lone \n.
+        Assert.Contains(
+            "\r\n",
+            text);
+
+        Assert.DoesNotContain(
+            '\n',
+            text
+                .Replace(
+                    "\r\n",
+                    ""));
+    }
+
+    [Fact]
+    public async Task Indent_Size_Two_Produces_Two_Space_Indentation()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\nindent_size = 2\n");
+
+        var bazPath
+            = WriteIndentFixture();
+
+        await FormatIndentFixtureWithResolverFor(
+            bazPath);
+
+        // One indent level is 2 spaces (the configured width), not csf's default 4.
+        Assert.Equal(
+            2,
+            OneIndentLevelWidth(
+                await File.ReadAllTextAsync(
+                    bazPath)));
+    }
+
+    private string WriteIndentFixture()
+    {
+        var bazPath
+            = Path.Combine(
+                _tempDir,
+                "Baz.cs");
+
+        File.WriteAllText(
+            bazPath,
+            IndentFixtureSource);
+
+        return bazPath;
+    }
+
+    private static async Task FormatIndentFixtureWithResolverFor(
+        string bazPath)
+    {
+        var csfConfigResolver
+            = CsfConfigResolver.ForScope(
+                [
+                    bazPath
+                ]);
+
+        // useWorkspace: false — indent threading needs no semantic model, mirroring how a
+        // --no-workspace run resolves each file's whitespace and builds its DocRenderer.
+        FormatRunner formatRunner
+            = new(
+                resolver: csfConfigResolver);
+
+        var formatResult
+            = await formatRunner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: bazPath,
+                    useWorkspace: false);
+
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult
+                .Status);
+    }
+
+    [Fact]
+    public async Task Insert_Final_Newline_False_Strips_Trailing_Newline()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\ninsert_final_newline = false\n");
+
+        var path
+            = WriteWhitespaceFixture();
+
+        await FormatWhitespaceFixture(
+            path);
+
+        var text
+            = await File.ReadAllTextAsync(
+                path);
+
+        Assert.False(
+            text
+                .EndsWith(
+                    '\n'),
+            "insert_final_newline = false must strip the trailing newline");
+    }
+
+    [Fact]
+    public async Task Nested_Editorconfig_Overrides_Parent_End_To_End()
+    {
+        // Root .editorconfig sets indent_size = 4; a sub-directory .editorconfig overrides
+        // to indent_size = 2. A file inside the sub-directory must be formatted with 2-space
+        // indentation, proving the per-file resolver walks up to the nearest .editorconfig
+        // and the nested override wins over the root value.
+        WriteEditorConfig(
+            "root = true\n[*.cs]\nindent_size = 4\n");
+
+        var subDir
+            = Directory
+                .CreateDirectory(
+                    Path.Combine(
+                        _tempDir,
+                        "sub"))
+                .FullName;
+
+        File.WriteAllText(
+            Path.Combine(
+                subDir,
+                ".editorconfig"),
+            "[*.cs]\nindent_size = 2\n");
+
+        var subFooPath
+            = Path.Combine(
+                subDir,
+                "Foo.cs");
+
+        File.WriteAllText(
+            subFooPath,
+            IndentFixtureSource);
+
+        await FormatIndentFixtureWithResolverFor(
+            subFooPath);
+
+        // The nested sub/.editorconfig (indent_size = 2) overrides the root (indent_size = 4).
+        Assert.Equal(
+            2,
+            OneIndentLevelWidth(
+                await File.ReadAllTextAsync(
+                    subFooPath)));
+    }
+
+    [Fact]
+    public async Task Without_Editorconfig_Output_Is_Lf_With_One_Final_Newline_And_Canonical_Bom()
+    {
+        // Baseline for the serialization keys: the unconfigured default writes LF and
+        // exactly one trailing newline — the byte-identical-to-today contract the CRLF /
+        // no-final-newline cases above diverge from only under an explicit key. The
+        // canonical encoding for `.cs` is utf-8-bom (SourceEncodingPolicy), so the default
+        // ALSO carries a BOM today — asserted here so the override path (which preserves it)
+        // is measured against the right baseline, not a phantom "no BOM" expectation.
+        var path
+            = WriteWhitespaceFixture();
+
+        await FormatWhitespaceFixture(
+            path);
+
+        var bytes
+            = await File.ReadAllBytesAsync(
+                path);
+
+        Assert.Equal(
+            new byte[]
+            {
+                0xEF,
+                0xBB,
+                0xBF,
+            },
+            bytes[..3]);
+
+        var text
+            = await File.ReadAllTextAsync(
+                path);
+
+        Assert.DoesNotContain(
+            '\r',
+            text);
+
+        Assert.EndsWith(
+            "\n",
+            text);
+
+        Assert.False(
+            text
+                .EndsWith(
+                    "\n\n",
+                    StringComparison.Ordinal),
+            "the default output ends with exactly one final newline");
+    }
+
+    [Fact]
+    public async Task Without_The_Disable_Members_Are_Reordered()
+    {
+        // No .editorconfig: the resolver returns CsfOptions.Default, so member reorder runs
+        // and the field is hoisted ahead of the method. Baseline proving the disable above
+        // is what preserved the source order.
+        var barPath
+            = WriteMethodBeforeField();
+
+        await FormatFileOnlyWithResolverFor(
+            barPath);
+
+        Assert.False(
+            MembersStayInSourceOrder(
+                await File.ReadAllTextAsync(
+                    barPath)));
+    }
+
+    [Fact]
+    public async Task Without_The_Disable_The_Unused_Using_Is_Removed()
+    {
+        // No .editorconfig at all: the resolver finds nothing and returns CsfOptions.Default,
+        // so the rule runs and the unused using is stripped. This is the baseline that proves
+        // the disable above is what preserved it.
+        var fooPath
+            = WriteFoo();
+
+        await FormatWithResolverFor(
+            fooPath);
+
+        Assert.DoesNotContain(
+            UnusedUsingLine,
+            await File.ReadAllTextAsync(
+                fooPath));
+    }
+
+    [Fact]
+    public async Task Without_The_Editorconfig_Indentation_Is_Four_Spaces()
+    {
+        // No .editorconfig: the resolver returns CsfOptions.Default, whose whitespace is
+        // Space/4, so the per-file DocRenderer indents four spaces per level — the baseline
+        // proving indent_size = 2 above is what produced two-space indentation.
+        var bazPath
+            = WriteIndentFixture();
+
+        await FormatIndentFixtureWithResolverFor(
+            bazPath);
+
+        Assert.Equal(
+            4,
+            OneIndentLevelWidth(
+                await File.ReadAllTextAsync(
+                    bazPath)));
+    }
+
+    // Source order is Method-before-Field; the reorder hoists Field ahead of Method.
+    // True when the source order survived (no reorder).
+    private static bool MembersStayInSourceOrder(
+        string formatted)
+        => formatted.IndexOf("Method", StringComparison.Ordinal) < formatted.IndexOf("Field", StringComparison.Ordinal);
+
+    // The leading-space count of the shallowest indented line — one indent level. The
+    // fixture's least-indented non-blank line (the class body) sits exactly one level in,
+    // so this is the configured indent width directly: 4 under csf's default, 2 under
+    // indent_size = 2. Reading the minimum keeps the assertion independent of how deep
+    // the deepest statement nests.
+    private static int OneIndentLevelWidth(
+        string formatted)
+        => formatted
+            .Split(
+                '\n')
+            .Select(line => line.Length - line.TrimStart(' ').Length)
+            .Where(leadingSpaces => leadingSpaces > 0)
+            .Min();
+}
