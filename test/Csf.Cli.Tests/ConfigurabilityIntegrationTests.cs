@@ -32,6 +32,16 @@ public sealed class ConfigurabilityIntegrationTests
     private const string MethodBeforeFieldSource
         = "namespace Demo;\n\npublic class Bar\n{\n    public int Method() => 0;\n\n    public int Field;\n}\n";
 
+    // A field accessed twice through `this.` in an arithmetic expression.
+    // Self-contained (one tree), so a BCL-only model resolves the member.
+    // The arithmetic sub-expression prevents the chain-chop layer from splitting
+    // `this.value` across two lines (chain chop only acts on top-level chain roots,
+    // not embedded sub-expressions), so `this.value` survives as an inline token in
+    // the formatted output when this_qualifier_strip is disabled — and disappears
+    // entirely (becomes bare `value`) when the strip runs.
+    private const string ThisQualifierSource
+        = "namespace Demo;\n\npublic class Qual\n{\n    private int value;\n\n    public int Double()\n    {\n        return this.value + this.value;\n    }\n}\n";
+
     private const string UnusedUsingLine
         = "using System.Text;";
 
@@ -504,6 +514,38 @@ public sealed class ConfigurabilityIntegrationTests
     }
 
     [Fact]
+    public async Task Qualification_Key_True_Keeps_The_This_Qualifier()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\ndotnet_style_qualification_for_field = true\n");
+
+        var qualPath
+            = WriteQualFixture();
+
+        await FormatWithResolverFor(
+            qualPath);
+
+        Assert.Contains(
+            "this.value",
+            await File.ReadAllTextAsync(
+                qualPath));
+    }
+
+    private string WriteQualFixture()
+    {
+        var qualPath
+            = Path.Combine(
+                _tempDir,
+                "Qual.cs");
+
+        File.WriteAllText(
+            qualPath,
+            ThisQualifierSource);
+
+        return qualPath;
+    }
+
+    [Fact]
     public async Task Without_Editorconfig_Output_Is_Lf_With_One_Final_Newline_And_Canonical_Bom()
     {
         // Baseline for the serialization keys: the unconfigured default writes LF and
@@ -604,6 +646,23 @@ public sealed class ConfigurabilityIntegrationTests
             OneIndentLevelWidth(
                 await File.ReadAllTextAsync(
                     bazPath)));
+    }
+
+    [Fact]
+    public async Task Without_The_Key_The_This_Qualifier_Is_Stripped()
+    {
+        // Baseline: no .editorconfig ⇒ CsfOptions.Default ⇒ this_qualifier_strip runs and removes
+        // `this.`, proving the key above is what preserved it.
+        var qualPath
+            = WriteQualFixture();
+
+        await FormatWithResolverFor(
+            qualPath);
+
+        Assert.DoesNotContain(
+            "this.value",
+            await File.ReadAllTextAsync(
+                qualPath));
     }
 
     // Source order is Method-before-Field; the reorder hoists Field ahead of Method.

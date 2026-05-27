@@ -237,25 +237,59 @@ public sealed class CsfConfigResolver
                 scopePath));
     }
 
-    // Disabled rule ids: every `csf_rule_<id> = false` records <id> (the lowercased suffix)
-    // blindly. The resolver does not validate ids against the real rule list (DDD: the pipeline
-    // owns rule-id matching, and an unknown id is harmless — the filter simply never matches it).
+    // A csf_rule_<id> override: explicit false disables the rule, explicit true re-enables it
+    // (winning over a standard-key disable), a malformed value is ignored.
+    private static void ApplyCsfRuleOverride(
+        HashSet<string> disabledRuleIds,
+        bool? enabled,
+        string ruleId)
+    {
+        if (enabled == false)
+        {
+            disabledRuleIds
+                .Add(
+                    ruleId);
+        }
+        else if (enabled == true)
+        {
+            disabledRuleIds
+                .Remove(
+                    ruleId);
+        }
+    }
+
+    // Disabled rule ids: the standard csharp_*/dotnet_* style keys (via StyleKeyAliases) seed the
+    // set, then bespoke csf_rule_<id> keys override it — csf_rule_x = false adds x, csf_rule_x = true
+    // removes it (an explicit escape hatch that re-enables a rule a standard key disabled). The
+    // resolver does not validate ids against the real rule list (DDD: the pipeline owns rule-id
+    // matching, and an unknown id is harmless — the filter simply never matches it).
     private static HashSet<string> DisabledRuleIds(
         ImmutableDictionary<string, string> options)
     {
         HashSet<string> disabledRuleIds
             = new(
+                StyleKeyAliases.DisabledRulesFrom(
+                    options),
                 StringComparer.Ordinal);
 
         foreach (var(key, value) in options)
         {
-            if (key.StartsWith(CsfRuleKeyPrefix, StringComparison.Ordinal)
-                && ParseBool(value) == false)
+            if (!key
+                .StartsWith(
+                    CsfRuleKeyPrefix,
+                    StringComparison.Ordinal))
             {
-                disabledRuleIds
-                    .Add(
-                        key[CsfRuleKeyPrefix.Length..]);
+                continue;
             }
+
+            var enabled
+                = ParseBool(
+                    value);
+
+            ApplyCsfRuleOverride(
+                disabledRuleIds,
+                enabled,
+                key[CsfRuleKeyPrefix.Length..]);
         }
 
         return disabledRuleIds;
