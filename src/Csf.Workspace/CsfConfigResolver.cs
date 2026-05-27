@@ -352,6 +352,14 @@ public sealed class CsfConfigResolver
                 fallback: true,
                 key: ReorderParametersKey,
                 options: options),
+            SeparateImportDirectiveGroups: ResolvedBool(
+                fallback: false,
+                key: "dotnet_separate_import_directive_groups",
+                options: options),
+            SortSystemDirectivesFirst: ResolvedBool(
+                fallback: true,
+                key: "dotnet_sort_system_directives_first",
+                options: options),
             Whitespace: Whitespace(
                 options));
     }

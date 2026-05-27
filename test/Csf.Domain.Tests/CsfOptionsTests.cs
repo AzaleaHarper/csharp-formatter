@@ -30,6 +30,21 @@ public sealed class CsfOptionsTests
     }
 
     [Fact]
+    public void Default_Sorts_System_First_And_Does_Not_Separate_Groups()
+    {
+        var csfOptions
+            = CsfOptions.Default;
+
+        Assert.True(
+            csfOptions
+                .SortSystemDirectivesFirst);
+
+        Assert.False(
+            csfOptions
+                .SeparateImportDirectiveGroups);
+    }
+
+    [Fact]
     public void Default_Whitespace_Matches_Csf_Current_Behavior()
     {
         var whitespaceOptions
@@ -61,6 +76,44 @@ public sealed class CsfOptionsTests
         Assert.False(
             whitespaceOptions
                 .Utf8Bom);
+    }
+
+    [Fact]
+    public void Fingerprint_Changes_With_Using_Sort_Flags()
+    {
+        var baseline
+            = CsfOptions
+                .Default
+                .ConfigFingerprint(
+                    memberReorderEnabled: true);
+
+        var noSystemFirst
+            = (CsfOptions.Default with
+            {
+                SortSystemDirectivesFirst = false
+            })
+                .ConfigFingerprint(
+                    memberReorderEnabled: true);
+
+        var separated
+            = (CsfOptions.Default with
+            {
+                SeparateImportDirectiveGroups = true
+            })
+                .ConfigFingerprint(
+                    memberReorderEnabled: true);
+
+        Assert.NotEqual(
+            baseline,
+            noSystemFirst);
+
+        Assert.NotEqual(
+            baseline,
+            separated);
+
+        Assert.NotEqual(
+            noSystemFirst,
+            separated);
     }
 
     [Fact]

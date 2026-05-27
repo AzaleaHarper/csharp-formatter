@@ -42,6 +42,9 @@ public sealed class ConfigurabilityIntegrationTests
     private const string ThisQualifierSource
         = "namespace Demo;\n\npublic class Qual\n{\n    private int value;\n\n    public int Double()\n    {\n        return this.value + this.value;\n    }\n}\n";
 
+    private const string TwoGroupUsingsSource
+        = "using Zebra;\nusing System;\n\nnamespace Demo;\n\npublic class U\n{\n    public int Value { get; set; }\n}\n";
+
     private const string UnusedUsingLine
         = "using System.Text;";
 
@@ -546,6 +549,66 @@ public sealed class ConfigurabilityIntegrationTests
     }
 
     [Fact]
+    public async Task Separate_Groups_Key_Inserts_Blank_Between_Groups()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\ndotnet_separate_import_directive_groups = true\n");
+
+        var path
+            = WriteUsingsFixture();
+
+        await FormatWithResolverFor(
+            path);
+
+        // Sorted System-first, then a blank between the System group and the Zebra group.
+        Assert.Contains(
+            "using System;\n\nusing Zebra;",
+            await File.ReadAllTextAsync(
+                path));
+    }
+
+    private string WriteUsingsFixture()
+    {
+        var usingsPath
+            = Path.Combine(
+                _tempDir,
+                "Usings.cs");
+
+        File.WriteAllText(
+            usingsPath,
+            TwoGroupUsingsSource);
+
+        return usingsPath;
+    }
+
+    [Fact]
+    public async Task Sort_System_First_Disabled_Sorts_System_Alphabetically()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\ndotnet_sort_system_directives_first = false\n");
+
+        var orderPath
+            = Path.Combine(
+                _tempDir,
+                "Order.cs");
+
+        File.WriteAllText(
+            orderPath,
+            "using System;\nusing Microsoft.X;\n\nnamespace Demo;\n\npublic class O { }\n");
+
+        await FormatWithResolverFor(
+            orderPath);
+
+        var text
+            = await File.ReadAllTextAsync(
+                orderPath);
+
+        Assert.True(
+            text.IndexOf("using Microsoft.X;", StringComparison.Ordinal) < text.IndexOf("using System;", StringComparison.Ordinal),
+            "with sort_system_first = false, Microsoft sorts before System");
+    }
+
+    [Fact]
     public async Task Without_Editorconfig_Output_Is_Lf_With_One_Final_Newline_And_Canonical_Bom()
     {
         // Baseline for the serialization keys: the unconfigured default writes LF and
@@ -663,6 +726,21 @@ public sealed class ConfigurabilityIntegrationTests
             "this.value",
             await File.ReadAllTextAsync(
                 qualPath));
+    }
+
+    [Fact]
+    public async Task Without_The_Separate_Key_Usings_Have_No_Blank()
+    {
+        var path
+            = WriteUsingsFixture();
+
+        await FormatWithResolverFor(
+            path);
+
+        Assert.Contains(
+            "using System;\nusing Zebra;",
+            await File.ReadAllTextAsync(
+                path)); // contiguous, no blank
     }
 
     // Source order is Method-before-Field; the reorder hoists Field ahead of Method.

@@ -253,6 +253,76 @@ public sealed class CsfConfigResolverTests
     }
 
     [Fact]
+    public void Separate_Groups_Key_Maps()
+    {
+        using TempTree tempTree
+            = new();
+
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\ndotnet_separate_import_directive_groups = true\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        var csfOptions
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file);
+
+        Assert.True(
+            csfOptions
+                .SeparateImportDirectiveGroups);
+
+        Assert.True(
+            csfOptions
+                .SortSystemDirectivesFirst); // unset => default
+    }
+
+    [Fact]
+    public void Sort_System_First_Key_Maps()
+    {
+        using TempTree tempTree
+            = new();
+
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\ndotnet_sort_system_directives_first = false\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        var csfOptions
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file);
+
+        Assert.False(
+            csfOptions
+                .SortSystemDirectivesFirst);
+
+        Assert.False(
+            csfOptions
+                .SeparateImportDirectiveGroups); // unset => default
+    }
+
+    [Fact]
     public void Standard_Style_Key_Disables_The_Mapped_Rule()
     {
         using TempTree tempTree

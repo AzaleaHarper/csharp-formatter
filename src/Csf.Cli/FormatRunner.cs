@@ -243,6 +243,8 @@ public sealed class FormatRunner
                     _isMemberReorderEnabled,
                     notPatternAllowed,
                     rawStringLiteralsAllowed,
+                    sortSystemDirectivesFirst: csfOptions
+                        .SortSystemDirectivesFirst,
                     targetTypedDefaultAllowed,
                     targetTypedNewAllowed);
 
@@ -261,7 +263,9 @@ public sealed class FormatRunner
                 = CSharpDocBuilder.Build(
                     rewrittenRoot,
                     renderModel,
-                    newlinesInInterpolationsAllowed);
+                    newlinesInInterpolationsAllowed,
+                    separateImportDirectiveGroups: csfOptions
+                        .SeparateImportDirectiveGroups);
 
             // Per-file renderer carrying this file's resolved indent. Default whitespace
             // (Space/4) yields `new DocRenderer(IndentStyle.Space, 4)` — identical to the
