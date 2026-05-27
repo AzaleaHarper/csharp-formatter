@@ -10,6 +10,11 @@ namespace Csf.Io.Tests;
 /// </summary>
 public class FormatCacheTests
 {
+    // Csf.Io does not reference Csf.Domain, so these mechanics tests pass a plain
+    // fingerprint string. Its only contract here is to be a stable, hashable input.
+    private const string ConfigFingerprint
+        = "is=4|st=Space";
+
     [Fact]
     public void BuildIdentityOf_Is_Order_Independent_And_Set_Sensitive()
     {
@@ -64,7 +69,8 @@ public class FormatCacheTests
                     file,
                     "X",
                     FormatCache.ComputeKey(
-                        "class C { }",
+                        configFingerprint: ConfigFingerprint,
+                        inputText: "class C { }",
                         useWorkspace: true));
 
             Assert.True(
@@ -129,7 +135,8 @@ public class FormatCacheTests
                     file,
                     "X",
                     FormatCache.ComputeKey(
-                        "class C { }",
+                        configFingerprint: ConfigFingerprint,
+                        inputText: "class C { }",
                         useWorkspace: true));
 
             Assert.True(
@@ -158,14 +165,33 @@ public class FormatCacheTests
     }
 
     [Fact]
+    public void ComputeKey_Differs_On_Config_Fingerprint()
+    {
+        // Same input and workspace mode, different config fingerprint: the key must
+        // differ, so a .editorconfig edit that changes formatted output invalidates
+        // the previously-cached entry instead of serving stale output.
+        Assert.NotEqual(
+            FormatCache.ComputeKey(
+                configFingerprint: "is=4|st=Space",
+                inputText: "class C { }",
+                useWorkspace: true),
+            FormatCache.ComputeKey(
+                configFingerprint: "is=2|st=Space",
+                inputText: "class C { }",
+                useWorkspace: true));
+    }
+
+    [Fact]
     public void ComputeKey_Differs_On_Input_Text()
     {
         Assert.NotEqual(
             FormatCache.ComputeKey(
-                "class C { }",
+                configFingerprint: ConfigFingerprint,
+                inputText: "class C { }",
                 useWorkspace: true),
             FormatCache.ComputeKey(
-                "class D { }",
+                configFingerprint: ConfigFingerprint,
+                inputText: "class D { }",
                 useWorkspace: true));
     }
 
@@ -174,10 +200,12 @@ public class FormatCacheTests
     {
         Assert.NotEqual(
             FormatCache.ComputeKey(
-                "class C { }",
+                configFingerprint: ConfigFingerprint,
+                inputText: "class C { }",
                 useWorkspace: true),
             FormatCache.ComputeKey(
-                "class C { }",
+                configFingerprint: ConfigFingerprint,
+                inputText: "class C { }",
                 useWorkspace: false));
     }
 
@@ -186,7 +214,8 @@ public class FormatCacheTests
     {
         var key
             = FormatCache.ComputeKey(
-                "class C { }",
+                configFingerprint: ConfigFingerprint,
+                inputText: "class C { }",
                 useWorkspace: true);
 
         Assert.Equal(
@@ -204,10 +233,12 @@ public class FormatCacheTests
     {
         Assert.Equal(
             FormatCache.ComputeKey(
-                "class C { }",
+                configFingerprint: ConfigFingerprint,
+                inputText: "class C { }",
                 useWorkspace: true),
             FormatCache.ComputeKey(
-                "class C { }",
+                configFingerprint: ConfigFingerprint,
+                inputText: "class C { }",
                 useWorkspace: true));
     }
 
@@ -233,7 +264,8 @@ public class FormatCacheTests
                     file,
                     "X",
                     FormatCache.ComputeKey(
-                        "class C { }",
+                        configFingerprint: ConfigFingerprint,
+                        inputText: "class C { }",
                         useWorkspace: true));
 
             Assert.Equal(
@@ -289,7 +321,8 @@ public class FormatCacheTests
                     file,
                     "X",
                     FormatCache.ComputeKey(
-                        "class C { }",
+                        configFingerprint: ConfigFingerprint,
+                        inputText: "class C { }",
                         useWorkspace: true));
 
             Assert.False(
@@ -326,12 +359,14 @@ public class FormatCacheTests
 
             var keyOne
                 = FormatCache.ComputeKey(
-                    "version one",
+                    configFingerprint: ConfigFingerprint,
+                    inputText: "version one",
                     useWorkspace: true);
 
             var keyTwo
                 = FormatCache.ComputeKey(
-                    "version two",
+                    configFingerprint: ConfigFingerprint,
+                    inputText: "version two",
                     useWorkspace: true);
 
             formatCache
@@ -391,7 +426,8 @@ public class FormatCacheTests
 
             var key
                 = FormatCache.ComputeKey(
-                    "class C { }",
+                    configFingerprint: ConfigFingerprint,
+                    inputText: "class C { }",
                     useWorkspace: true);
 
             formatCache

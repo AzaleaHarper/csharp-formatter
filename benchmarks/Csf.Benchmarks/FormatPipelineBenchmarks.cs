@@ -138,6 +138,11 @@ public class FormatPipelineBenchmarks
 
         return SemanticRewriterPipeline
             .Build(
+                System
+                    .Collections
+                    .Frozen
+                    .FrozenSet<string>
+                    .Empty,
                 semanticModel)
             .Run(
                 _parsedRoot);

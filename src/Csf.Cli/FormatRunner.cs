@@ -1,4 +1,5 @@
-﻿using Csf.Io;
+﻿using Csf.Domain;
+using Csf.Io;
 using Csf.Layout;
 using Csf.Layout.Rewriters;
 using Csf.Render;
@@ -40,16 +41,35 @@ public sealed class FormatRunner
 {
     private readonly FormatCache? _cache;
 
-    private readonly DocRenderer _renderer
-        = new();
+    private readonly bool _isMemberReorderEnabled;
+
+    private readonly CsfConfigResolver? _resolver;
 
     /// <summary>
     /// <paramref name="cache"/> is the incremental format cache, or null to disable
     /// caching (the default — keeps every existing caller uncached).
+    /// <paramref name="memberReorderEnabled"/> is the RUN-level member-reorder flag (spec
+    /// § 5): false when ANY in-scope file's <c>.editorconfig</c> set
+    /// <c>csf_reorder_members = false</c>, which skips BOTH per-file member-reorder passes.
+    /// It defaults to true so every existing caller stays byte-identical to today.
+    /// <paramref name="resolver"/> supplies each file's <see cref="CsfOptions"/> from
+    /// <c>.editorconfig</c>, or null to use <see cref="CsfOptions.Default"/> for every
+    /// file (the default — byte-identical to csf's unconfigured behavior).
     /// </summary>
     public FormatRunner(
-        FormatCache? cache = null)
-        => _cache = cache;
+        FormatCache? cache = null,
+        bool memberReorderEnabled = true,
+        CsfConfigResolver? resolver = null)
+    {
+        _cache
+            = cache;
+
+        _isMemberReorderEnabled
+            = memberReorderEnabled;
+
+        _resolver
+            = resolver;
+    }
 
     /// <summary>
     /// Formats one file. <paramref name="presuppliedSource"/>, when non-null, is the
@@ -80,12 +100,25 @@ public sealed class FormatRunner
             var inputText
                 = presuppliedSource ?? originalText;
 
+            // Per-file .editorconfig config. A null resolver (the common path:
+            // `new FormatRunner()` / `new FormatRunner(cache)`) yields CsfOptions.Default
+            // — an empty DisabledRuleIds and default whitespace (Space/4) — so the rewrite
+            // and render are byte-identical to today. Resolved before the cache key
+            // because the key must reflect the config (an .editorconfig edit changes the
+            // output, so it must change the key).
+            var csfOptions
+                = _resolver?.For(path) ?? CsfOptions.Default;
+
             // Incremental cache. A marker-bearing file's output depends on git
             // blame (TODO author tagging), which the key does not capture, so
-            // such files are never cached.
+            // such files are never cached. The key folds in the resolved config
+            // fingerprint, so a .editorconfig change invalidates stale entries.
             var cacheKey
                 = _cache is not null && !TodoAuthorRewriter.ContainsMarker(inputText)
                     ? FormatCache.ComputeKey(
+                        csfOptions
+                            .ConfigFingerprint(
+                                _isMemberReorderEnabled),
                         inputText,
                         useWorkspace)
                     : null;
@@ -93,12 +126,19 @@ public sealed class FormatRunner
             if (cacheKey is not null
                 && _cache!.TryGet(path, cacheKey)is { } cachedOutput)
             {
+                // The cache stores the FINALIZED text (line ending / final newline / BOM
+                // already applied), so Finish writes it verbatim via the same whitespace
+                // branch the fresh path uses.
                 return await Finish(
                     checkOnly,
                     cachedOutput,
                     originalText,
                     path,
+                    sourceFile
+                        .InputEncoding,
                     [],
+                    csfOptions
+                        .Whitespace,
                     cancellationToken);
             }
 
@@ -197,7 +237,10 @@ public sealed class FormatRunner
                     root,
                     model,
                     out var warnings,
+                    csfOptions
+                        .DisabledRuleIds,
                     fileScopedNamespacesAllowed,
+                    _isMemberReorderEnabled,
                     notPatternAllowed,
                     rawStringLiteralsAllowed,
                     targetTypedDefaultAllowed,
@@ -220,6 +263,18 @@ public sealed class FormatRunner
                     renderModel,
                     newlinesInInterpolationsAllowed);
 
+            // Per-file renderer carrying this file's resolved indent. Default whitespace
+            // (Space/4) yields `new DocRenderer(IndentStyle.Space, 4)` — identical to the
+            // old shared `new DocRenderer()` — so the unconfigured path stays byte-identical.
+            DocRenderer docRenderer
+                = new(
+                    indentStyle: csfOptions
+                        .Whitespace
+                        .IndentStyle,
+                    indentWidth: csfOptions
+                        .Whitespace
+                        .IndentSize);
+
             // Roslyn's NormalizeWhitespace() — spliced in by several visitors to render
             // a node's header/expression — defaults to \r\n regardless of OS, while the
             // Doc renderer emits \n. That mix leaks CRLF into otherwise-LF output, so the
@@ -228,7 +283,7 @@ public sealed class FormatRunner
             // Normalize here so the comparison matches what gets written.
             var formatted
                 = NormalizeNewlines(
-                    _renderer
+                    docRenderer
                         .Render(
                             doc));
 
@@ -266,13 +321,20 @@ public sealed class FormatRunner
                     // render from looking like a clean reformat.
                     return await Finish(
                         checkOnly,
-                        presuppliedSource,
+                        FinalizeWhitespace(
+                            presuppliedSource,
+                            csfOptions
+                                .Whitespace),
                         originalText,
                         path,
+                        sourceFile
+                            .InputEncoding,
                         [
                             ..warnings,
                             $"round-trip check failed; wrote parameter-reorder output only, skipped reformat ({reason})"
                         ],
+                        csfOptions
+                            .Whitespace,
                         cancellationToken);
                 }
 
@@ -282,24 +344,42 @@ public sealed class FormatRunner
                     $"round-trip check failed: {reason}");
             }
 
+            // The round-trip check above ran on the LF `formatted` (its reparse is
+            // compared trivia-for-trivia to the LF rewritten tree). ONLY NOW, past that
+            // gate, apply the file's resolved line ending / final-newline serialization —
+            // converting to CRLF beforehand would fail the check on the \r\n vs \n trivia
+            // mismatch. For default whitespace `finalized` is `formatted` unchanged.
+            var finalized
+                = FinalizeWhitespace(
+                    formatted,
+                    csfOptions
+                        .Whitespace);
+
             // Store only zero-warning files: a cache hit returns no warnings,
-            // so an entry must come from a run that itself produced none.
+            // so an entry must come from a run that itself produced none. The cache
+            // holds the FINALIZED text (the key folds in eol/fn/bom, so each config
+            // owns its entry); for default whitespace finalized == formatted, so the
+            // stored bytes are unchanged.
             if (cacheKey is not null
                 && warnings.Count == 0)
             {
                 _cache!
                     .Store(
                         path,
-                        formatted,
+                        finalized,
                         cacheKey);
             }
 
             return await Finish(
                 checkOnly,
-                formatted,
+                finalized,
                 originalText,
                 path,
+                sourceFile
+                    .InputEncoding,
                 warnings,
+                csfOptions
+                    .Whitespace,
                 cancellationToken);
         }
         catch (NotImplementedException ex)
@@ -387,15 +467,66 @@ public sealed class FormatRunner
                 .ToFullString());
     }
 
+    /// <summary>
+    /// Applies a file's resolved <see cref="WhitespaceOptions"/> to the LF-normalized
+    /// renderer output, returning the byte-exact final text. Pure: LF text in, final
+    /// text out. Default whitespace (<see cref="LineEnding.Lf"/> + final newline) returns
+    /// the input UNCHANGED, so the unconfigured path is provably byte-identical to today.
+    /// </summary>
+    /// <remarks>
+    /// Order matters: strip/keep the trailing newline on the LF text FIRST, then expand
+    /// to CRLF — so a CRLF run never double-handles a <c>\r</c>. The renderer already ends
+    /// the file with exactly one <c>\n</c>, so the final-newline keep-case is a no-op and
+    /// the strip-case removes every trailing newline char.
+    /// </remarks>
+    private static string FinalizeWhitespace(
+        string lfText,
+        WhitespaceOptions whitespace)
+    {
+        if (UsesDefaultSerialization(whitespace))
+        {
+            return lfText;
+        }
+
+        var withFinalNewline
+            = whitespace
+                .InsertFinalNewline
+                ? lfText
+                : lfText
+                    .TrimEnd(
+                        '\n');
+
+        return whitespace.LineEnding == LineEnding.Crlf
+            ? withFinalNewline
+                .Replace(
+                    "\n",
+                    "\r\n")
+            : withFinalNewline;
+    }
+
+    // True when a file wants csf's existing serialization — LF, a final newline, and the
+    // canonical (non-overridden) encoding. Such files take the unchanged WriteAsync path,
+    // keeping the default write byte-identical to today; any override routes to
+    // WriteFinalizedAsync, which writes the finalized text verbatim.
+    private static bool UsesDefaultSerialization(
+        WhitespaceOptions whitespace)
+        => whitespace
+            .InsertFinalNewline
+            && whitespace.LineEnding == LineEnding.Lf
+            && !whitespace
+                .Utf8Bom;
+
     private static async Task<FormatResult> Finish(
         bool checkOnly,
         string formatted,
         string originalText,
         string path,
+        SourceEncoding inputEncoding,
         IReadOnlyList<string> warnings,
+        WhitespaceOptions whitespace,
         CancellationToken cancellationToken)
     {
-        if (formatted == originalText)
+        if (IsAlreadyFinal(formatted, inputEncoding, originalText, whitespace))
         {
             return new FormatResult(
                 path,
@@ -405,9 +536,10 @@ public sealed class FormatRunner
 
         if (!checkOnly)
         {
-            await SourceFileWriter.WriteAsync(
-                path,
+            await WriteFinalized(
                 formatted,
+                path,
+                whitespace,
                 cancellationToken);
         }
 
@@ -415,5 +547,52 @@ public sealed class FormatRunner
             path,
             FormatStatus.Changed,
             Warnings: warnings);
+    }
+
+    // The file is already in its final form when its text equals the finalized text AND a
+    // requested UTF-8 BOM is already present on disk. The text comparison alone misses a
+    // BOM-only change — the BOM lives in the encoding, not the decoded text — so a
+    // `charset = utf-8-bom` file whose text is otherwise unchanged would wrongly report
+    // NoChange and never get its BOM. The default path (no `charset` override) keeps the
+    // pure text comparison, so it stays byte-identical: csf has never re-added a BOM to a
+    // BOM-less file on an otherwise-clean format, and still does not.
+    private static bool IsAlreadyFinal(
+        string formatted,
+        SourceEncoding inputEncoding,
+        string originalText,
+        WhitespaceOptions whitespace)
+    {
+        if (formatted != originalText)
+        {
+            return false;
+        }
+
+        return !whitespace
+            .Utf8Bom
+            || inputEncoding == SourceEncoding.Utf8Bom;
+    }
+
+    private static async Task WriteFinalized(
+        string finalized,
+        string path,
+        WhitespaceOptions whitespace,
+        CancellationToken cancellationToken)
+    {
+        if (UsesDefaultSerialization(whitespace))
+        {
+            await SourceFileWriter.WriteAsync(
+                path,
+                finalized,
+                cancellationToken);
+
+            return;
+        }
+
+        await SourceFileWriter.WriteFinalizedAsync(
+            path,
+            finalized,
+            whitespace
+                .Utf8Bom,
+            cancellationToken);
     }
 }

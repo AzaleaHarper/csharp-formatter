@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Threading.Tasks;
+using Csf.Domain;
 using Csf.Io;
 using Xunit;
 
@@ -42,7 +43,14 @@ public class FormatRunnerCacheTests
                     file,
                     "SENTINEL\n",
                     FormatCache.ComputeKey(
-                        "class C { }\n",
+                        // new FormatRunner(formatCache) below uses the default config
+                        // (no resolver) with member-reorder on, so the poison key must
+                        // fold in that same fingerprint to be served on the hit path.
+                        configFingerprint: CsfOptions
+                            .Default
+                            .ConfigFingerprint(
+                                memberReorderEnabled: true),
+                        inputText: "class C { }\n",
                         useWorkspace: false));
 
             await new FormatRunner(
@@ -111,7 +119,11 @@ public class FormatRunnerCacheTests
                     file,
                     "SENTINEL\n",
                     FormatCache.ComputeKey(
-                        source,
+                        configFingerprint: CsfOptions
+                            .Default
+                            .ConfigFingerprint(
+                                memberReorderEnabled: true),
+                        inputText: source,
                         useWorkspace: false));
 
             await new FormatRunner(

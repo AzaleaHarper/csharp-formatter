@@ -32,7 +32,9 @@ public sealed class ParameterReorderPrePassTests
                 = await ParameterReorderPrePass.RunAsync(
                     [
                         loosePath
-                    ]);
+                    ],
+                    memberReorderEnabled: true,
+                    parameterReorderEnabled: true);
 
             Assert.Empty(
                 result

@@ -1,0 +1,416 @@
+﻿using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.IO;
+using Csf.Domain;
+using Microsoft.CodeAnalysis;
+
+namespace Csf.Workspace;
+
+/// <summary>
+/// Discovers the <c>.editorconfig</c> files governing a scope, builds ONE Roslyn
+/// <see cref="AnalyzerConfigSet"/>, and resolves any source file's keys into a plain
+/// <see cref="CsfOptions"/>. Section-glob matching and nearest-wins inheritance are delegated
+/// to Roslyn; this type only maps the resolved keys onto the domain record. It is standalone —
+/// not wired into the formatter — so it can never change formatting output on its own.
+/// </summary>
+public sealed class CsfConfigResolver
+{
+    private const string CsfRuleKeyPrefix
+        = "csf_rule_";
+
+    private const string ReorderMembersKey
+        = "csf_reorder_members";
+
+    private const string ReorderParametersKey
+        = "csf_reorder_parameters";
+
+    private readonly ConcurrentDictionary<string, CsfOptions> _cache
+        = new(
+            StringComparer.Ordinal);
+
+    // Null when no .editorconfig was discovered for the scope; For then returns Default.
+    private readonly AnalyzerConfigSet? _set;
+
+    private CsfConfigResolver(
+        AnalyzerConfigSet? set)
+        => _set = set;
+
+    /// <summary>
+    /// Resolves <paramref name="filePath"/>'s effective <see cref="CsfOptions"/>. Returns
+    /// <see cref="CsfOptions.Default"/> when no config governs the scope or resolution fails.
+    /// Results are memoized per absolute path; safe to call concurrently.
+    /// </summary>
+    public CsfOptions For(
+        string filePath)
+    {
+        if (_set is null)
+        {
+            return CsfOptions.Default;
+        }
+
+        return _cache
+            .GetOrAdd(
+                Path.GetFullPath(
+                    filePath),
+                Resolve);
+    }
+
+    /// <summary>
+    /// Builds a resolver for <paramref name="scopePaths"/> by ascending each path's directory
+    /// chain and collecting every <c>.editorconfig</c> found, stopping a chain at the first
+    /// <c>root = true</c> file. Configs are deduped by absolute path and fed to one
+    /// <see cref="AnalyzerConfigSet"/>. Resilient: file IO / parse failures skip that one config
+    /// rather than throwing.
+    /// </summary>
+    public static CsfConfigResolver ForScope(
+        IReadOnlyList<string> scopePaths)
+    {
+        Dictionary<string, AnalyzerConfig> configsByPath
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var scopePath in scopePaths)
+        {
+            CollectChain(
+                configsByPath,
+                StartingDirectory(
+                    scopePath));
+        }
+
+        return new CsfConfigResolver(
+            configsByPath.Count == 0
+                ? null
+                : AnalyzerConfigSet.Create(
+                    configsByPath
+                        .Values));
+    }
+
+    // Each directory in the chain, nearest-first, until a root config is collected. Parse /
+    // IO failures degrade that one config (skipped) so discovery never throws.
+    private static void CollectChain(
+        Dictionary<string, AnalyzerConfig> configsByPath,
+        string? startingDirectory)
+    {
+        for (
+            var directory = startingDirectory;
+            directory is not null;
+            directory = Path.GetDirectoryName(directory))
+        {
+            var editorConfigPath
+                = Path.Combine(
+                    directory,
+                    ".editorconfig");
+
+            if (StopsChain(configsByPath, editorConfigPath))
+            {
+                return;
+            }
+        }
+    }
+
+    // True (stops the chain) once a root config has been collected. Parse / IO failures skip the
+    // config and let the chain continue.
+    private static bool StopsChain(
+        Dictionary<string, AnalyzerConfig> configsByPath,
+        string editorConfigPath)
+    {
+        if (!File.Exists(
+            editorConfigPath))
+        {
+            return false;
+        }
+
+        var fullPath
+            = Path.GetFullPath(
+                editorConfigPath);
+
+        if (configsByPath.ContainsKey(fullPath))
+        {
+            // A shared ancestor already walked from another scope path; its root-ness stopped
+            // that walk, so this one stops here too.
+            return true;
+        }
+
+        try
+        {
+            var editorConfigText
+                = File.ReadAllText(
+                    fullPath);
+
+            configsByPath[fullPath]
+                = AnalyzerConfig.Parse(
+                    editorConfigText,
+                    fullPath);
+
+            return DeclaresRoot(
+                editorConfigText);
+        }
+        catch (Exception exception)
+        when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    // The first non-blank, non-comment preamble line `root = true` (before any [section]),
+    // case-insensitive. AnalyzerConfig.IsRoot is internal to Roslyn, so discovery bounds itself
+    // off the file text; resolution still defers wholly to AnalyzerConfigSet, which independently
+    // honors root.
+    private static bool DeclaresRoot(
+        string editorConfigText)
+    {
+        foreach (var rawLine in editorConfigText.Split('\n'))
+        {
+            var line
+                = rawLine
+                    .Trim();
+
+            if (line.Length == 0
+                || line[0] is '#' or ';')
+            {
+                continue;
+            }
+
+            if (line[0] == '[')
+            {
+                return false;
+            }
+
+            if (LineDeclaresRoot(out var declaresRoot, line))
+            {
+                return declaresRoot;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool LineDeclaresRoot(
+        out bool declaresRoot,
+        string line)
+    {
+        declaresRoot
+            = false;
+
+        var equalsIndex
+            = line
+                .IndexOf(
+                    '=');
+
+        if (equalsIndex < 0)
+        {
+            return false;
+        }
+
+        if (!line[..equalsIndex]
+            .Trim()
+            .Equals(
+                "root",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        declaresRoot
+            = line[(equalsIndex + 1)..]
+                .Trim()
+                .Equals(
+                    "true",
+                    StringComparison.OrdinalIgnoreCase);
+
+        return true;
+    }
+
+    private static string? StartingDirectory(
+        string scopePath)
+    {
+        if (Directory.Exists(scopePath))
+        {
+            return Path.GetFullPath(
+                scopePath);
+        }
+
+        return Path.GetDirectoryName(
+            Path.GetFullPath(
+                scopePath));
+    }
+
+    // Disabled rule ids: every `csf_rule_<id> = false` records <id> (the lowercased suffix)
+    // blindly. The resolver does not validate ids against the real rule list (DDD: the pipeline
+    // owns rule-id matching, and an unknown id is harmless — the filter simply never matches it).
+    private static HashSet<string> DisabledRuleIds(
+        ImmutableDictionary<string, string> options)
+    {
+        HashSet<string> disabledRuleIds
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var(key, value) in options)
+        {
+            if (key.StartsWith(CsfRuleKeyPrefix, StringComparison.Ordinal)
+                && ParseBool(value) == false)
+            {
+                disabledRuleIds
+                    .Add(
+                        key[CsfRuleKeyPrefix.Length..]);
+            }
+        }
+
+        return disabledRuleIds;
+    }
+
+    // Lowercase editorconfig bool: true/false (case-insensitive) -> the bool; null otherwise so
+    // callers can tell absent/malformed apart from an explicit value.
+    private static bool? ParseBool(
+        string? value)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+
+        if (value.Equals("true", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (value.Equals("false", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return null;
+    }
+
+    private CsfOptions Resolve(
+        string fullPath)
+    {
+        ImmutableDictionary<string, string> options;
+
+        try
+        {
+            options
+                = _set!
+                    .GetOptionsForSourcePath(
+                        fullPath)
+                    .AnalyzerOptions;
+        }
+        catch (Exception exception)
+        when (exception is ArgumentException or InvalidOperationException)
+        {
+            // GetOptionsForSourcePath can throw on a malformed path or corrupt internal state —
+            // degrade this file to defaults rather than crashing the format run. Genuinely fatal
+            // exceptions (OOM etc.) are intentionally NOT swallowed.
+            return CsfOptions.Default;
+        }
+
+        return new CsfOptions(
+            DisabledRuleIds: DisabledRuleIds(
+                options),
+            RawKeys: options,
+            ReorderMembers: ResolvedBool(
+                fallback: true,
+                key: ReorderMembersKey,
+                options: options),
+            ReorderParameters: ResolvedBool(
+                fallback: true,
+                key: ReorderParametersKey,
+                options: options),
+            Whitespace: Whitespace(
+                options));
+    }
+
+    private static bool ResolvedBool(
+        bool fallback,
+        string key,
+        ImmutableDictionary<string, string> options)
+        => options
+            .TryGetValue(
+                key,
+                out var value)
+            ? ParseBool(value) ?? fallback
+            : fallback;
+
+    private static WhitespaceOptions Whitespace(
+        ImmutableDictionary<string, string> options)
+        => WhitespaceOptions.Default with
+{
+    IndentSize = ResolvedIndentSize(options),
+    IndentStyle = ResolvedIndentStyle(options),
+    InsertFinalNewline = ResolvedBool(WhitespaceOptions.Default.InsertFinalNewline, "insert_final_newline", options),
+    LineEnding = ResolvedLineEnding(options),
+    TrimTrailingWhitespace = ResolvedBool(WhitespaceOptions.Default.TrimTrailingWhitespace, "trim_trailing_whitespace", options),
+    Utf8Bom = ResolvedUtf8Bom(options),
+};
+
+    private static int ResolvedIndentSize(
+        ImmutableDictionary<string, string> options)
+        => options.TryGetValue("indent_size", out var value) && int.TryParse(value, out var indentSize) && indentSize > 0
+            ? indentSize
+            : WhitespaceOptions
+                .Default
+                .IndentSize;
+
+    private static IndentStyle ResolvedIndentStyle(
+        ImmutableDictionary<string, string> options)
+    {
+        if (!options
+            .TryGetValue(
+                "indent_style",
+                out var value))
+        {
+            return WhitespaceOptions
+                .Default
+                .IndentStyle;
+        }
+
+        if (value.Equals("space", StringComparison.OrdinalIgnoreCase))
+        {
+            return IndentStyle.Space;
+        }
+
+        if (value.Equals("tab", StringComparison.OrdinalIgnoreCase))
+        {
+            return IndentStyle.Tab;
+        }
+
+        return WhitespaceOptions
+            .Default
+            .IndentStyle;
+    }
+
+    private static LineEnding ResolvedLineEnding(
+        ImmutableDictionary<string, string> options)
+    {
+        if (!options
+            .TryGetValue(
+                "end_of_line",
+                out var value))
+        {
+            return WhitespaceOptions
+                .Default
+                .LineEnding;
+        }
+
+        if (value.Equals("lf", StringComparison.OrdinalIgnoreCase))
+        {
+            return LineEnding.Lf;
+        }
+
+        if (value.Equals("crlf", StringComparison.OrdinalIgnoreCase))
+        {
+            return LineEnding.Crlf;
+        }
+
+        // `cr` and anything malformed keep csf's default.
+        return WhitespaceOptions
+            .Default
+            .LineEnding;
+    }
+
+    private static bool ResolvedUtf8Bom(
+        ImmutableDictionary<string, string> options)
+        => options.TryGetValue("charset", out var value) && value.Equals("utf-8-bom", StringComparison.OrdinalIgnoreCase);
+}
