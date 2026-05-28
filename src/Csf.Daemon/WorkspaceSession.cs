@@ -1,0 +1,262 @@
+using Csf.Workspace;
+using Csf.Workspace.Loading;
+
+namespace Csf.Daemon;
+
+/// <summary>
+/// A warm workspace held by the daemon across format requests. Loads the
+/// <see cref="WorkspaceModel"/> once (at first use) and keeps it fresh via
+/// per-request mtime checks on .editorconfig and project files.
+/// <para>
+/// Invalidation policy (conservative — correctness over speed):
+/// <list type="bullet">
+///   <item>Any <c>.editorconfig</c> or <c>.csproj</c> file in the workspace
+///   whose mtime has advanced since load triggers a full workspace reload.</item>
+///   <item>When the workspace cannot be loaded (no project files, restore failure)
+///   the session falls back to file-only mode (null <see cref="WorkspaceModel"/>).</item>
+/// </list>
+/// </para>
+/// <para>
+/// Thread safety: Phase 2 is single-connection-at-a-time (one request served
+/// at a time). Phase 4 adds a reader/writer lock for concurrent requests.
+/// </para>
+/// </summary>
+public sealed class WorkspaceSession
+    : IDisposable
+{
+    private readonly string _workspaceRoot;
+
+    // Null until first format request (lazy load) or after a reload that found
+    // no projects (file-only mode — no LoadResult to hold).
+    private SessionState? _state;
+
+    private bool _disposed;
+
+    /// <summary>
+    /// Initializes the session for the given <paramref name="workspaceRoot"/>.
+    /// The workspace is loaded lazily on the first call to <see cref="EnsureFresh"/>.
+    /// </summary>
+    public WorkspaceSession(
+        string workspaceRoot)
+        => _workspaceRoot
+            = Path.GetFullPath(
+                workspaceRoot);
+
+    /// <summary>
+    /// The ISO-8601 time the workspace was last loaded, or null when not yet loaded.
+    /// Exposed for the ping response so clients can see how fresh the session is.
+    /// </summary>
+    public string? LoadedAt
+        => _state?.LoadedAt.ToString("o");
+
+    /// <summary>
+    /// The number of tracked source files (project + editorconfig files whose mtimes
+    /// are monitored for invalidation). Exposed for the ping response.
+    /// </summary>
+    public int TrackedFileCount
+        => _state?.TrackedFileMtimes.Count ?? 0;
+
+    /// <summary>
+    /// The active <see cref="WorkspaceModel"/> (null when in file-only mode).
+    /// Call <see cref="EnsureFresh"/> before reading this.
+    /// </summary>
+    public WorkspaceModel? WorkspaceModel
+        => _state?.WorkspaceModel;
+
+    /// <summary>
+    /// The config resolver for the workspace scope (never null after <see cref="EnsureFresh"/>).
+    /// </summary>
+    public CsfConfigResolver? CsfConfigResolver
+        => _state?.CsfConfigResolver;
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        _disposed
+            = true;
+    }
+
+    /// <summary>
+    /// Ensures the session is loaded and fresh. Loads the workspace on first call;
+    /// reloads when any .editorconfig or project file has changed since the last load.
+    /// Must be called before accessing <see cref="WorkspaceModel"/> or
+    /// <see cref="CsfConfigResolver"/> on each format request.
+    /// </summary>
+    public void EnsureFresh()
+    {
+        ObjectDisposedException.ThrowIf(
+            _disposed,
+            this);
+
+        if (_state is null)
+        {
+            LoadSession();
+
+            return;
+        }
+
+        if (IsSessionStale())
+        {
+            LoadSession();
+        }
+    }
+
+    private void LoadSession()
+    {
+        var formattingScope
+            = new List<string>
+            {
+                _workspaceRoot
+            };
+
+        var loadResult
+            = ProjectLoader.Load(
+                formattingScope);
+
+        var workspaceModel
+            = loadResult.Model;
+
+        var csfConfigResolver
+            = CsfConfigResolver.ForScope(
+                formattingScope);
+
+        var trackedFiles
+            = CollectTrackedFiles(
+                workspaceModel);
+
+        _state
+            = new SessionState(
+                csfConfigResolver,
+                DateTimeOffset.UtcNow,
+                trackedFiles,
+                workspaceModel);
+    }
+
+    private bool IsSessionStale()
+        => _state is not null
+            && AnyTrackedFileChanged(_state);
+
+    private static bool AnyTrackedFileChanged(
+        SessionState state)
+    {
+        foreach (var(path, loadedAt) in state.TrackedFileMtimes)
+        {
+            if (!File.Exists(path))
+            {
+                continue;
+            }
+
+            var currentMtime
+                = File.GetLastWriteTimeUtc(
+                    path);
+
+            if (currentMtime > loadedAt)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Collects the files to track for mtime-based invalidation:
+    // .editorconfig files and project (.csproj) files.
+    // These are the file types whose changes require a full workspace reload.
+    private Dictionary<string, DateTime> CollectTrackedFiles(
+        WorkspaceModel? workspaceModel)
+    {
+        Dictionary<string, DateTime> trackedFiles
+            = new(
+                StringComparer.Ordinal);
+
+        CollectEditorConfigFiles(
+            _workspaceRoot,
+            trackedFiles);
+
+        CollectProjectFiles(
+            workspaceModel,
+            trackedFiles);
+
+        return trackedFiles;
+    }
+
+    // Finds .editorconfig files under the workspace root and records their mtimes.
+    private static void CollectEditorConfigFiles(
+        string workspaceRoot,
+        Dictionary<string, DateTime> trackedFiles)
+    {
+        try
+        {
+            foreach (var editorConfigPath in Directory.EnumerateFiles(
+                workspaceRoot,
+                ".editorconfig",
+                SearchOption.AllDirectories))
+            {
+                var absolutePath
+                    = Path.GetFullPath(
+                        editorConfigPath);
+
+                trackedFiles[absolutePath]
+                    = File.GetLastWriteTimeUtc(
+                        absolutePath);
+            }
+        }
+        catch (Exception exception)
+        when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Best-effort: a scan failure means we won't track those files,
+            // but won't crash the daemon either.
+        }
+    }
+
+    // Collects project file paths from the loaded workspace and records their mtimes.
+    private static void CollectProjectFiles(
+        WorkspaceModel? workspaceModel,
+        Dictionary<string, DateTime> trackedFiles)
+    {
+        if (workspaceModel is null)
+        {
+            return;
+        }
+
+        foreach (var outcome in workspaceModel.Outcomes)
+        {
+            var projectFilePath
+                = outcome
+                    .Project
+                    .ProjectFilePath;
+
+            if (!File.Exists(projectFilePath))
+            {
+                continue;
+            }
+
+            trackedFiles[projectFilePath]
+                = File.GetLastWriteTimeUtc(
+                    projectFilePath);
+        }
+    }
+
+    /// <summary>
+    /// Internal state snapshot of a loaded session. Immutable after creation;
+    /// replaced entirely on reload.
+    /// </summary>
+    private sealed class SessionState(
+        CsfConfigResolver csfConfigResolver,
+        DateTimeOffset loadedAt,
+        Dictionary<string, DateTime> trackedFileMtimes,
+        WorkspaceModel? workspaceModel)
+    {
+        public CsfConfigResolver CsfConfigResolver { get; }
+            = csfConfigResolver;
+
+        public DateTimeOffset LoadedAt { get; }
+            = loadedAt;
+
+        public Dictionary<string, DateTime> TrackedFileMtimes { get; }
+            = trackedFileMtimes;
+
+        public WorkspaceModel? WorkspaceModel { get; }
+            = workspaceModel;
+    }
+}

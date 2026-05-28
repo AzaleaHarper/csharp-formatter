@@ -32,8 +32,9 @@ public enum DaemonFormatStatus
 
 /// <summary>
 /// Unix domain socket server that accepts format requests and dispatches them.
-/// Phase 1 is stateless: each <c>op:"format"</c> request invokes the injected
-/// <see cref="_formatDelegate"/> (no warm workspace yet — that is Phase 2).
+/// Phase 2 holds a warm <see cref="WorkspaceSession"/> across requests and reloads only
+/// when tracked files change (mtime-based invalidation). Each <c>op:"format"</c> request
+/// invokes the injected <see cref="_formatDelegate"/>.
 /// The daemon is a pure <c>path → formatted-text</c> service; all disk I/O
 /// (writing the result) stays on the client side.
 /// </summary>
@@ -48,6 +49,15 @@ public sealed class DaemonServer
     /// </summary>
     private readonly Func<string, bool, CancellationToken, Task<DaemonFormatResult>> _formatDelegate;
 
+    /// <summary>
+    /// Optional delegate that supplies session metadata for the <c>ping</c> response:
+    /// the ISO-8601 workspace load time and the tracked-file count. Null in Phase 1
+    /// (stateless server — reports the request time as <c>loadedAt</c> and no file count).
+    /// Phase 2 wires this to <see cref="WorkspaceSession"/> so clients can tell how
+    /// fresh the warm session is.
+    /// </summary>
+    private readonly Func<(string? LoadedAt, int? Files)>? _sessionInfo;
+
     private readonly CancellationTokenSource _shutdownSource
         = new();
 
@@ -58,13 +68,20 @@ public sealed class DaemonServer
     /// <summary>
     /// Initializes a server bound to the socket path derived from
     /// <paramref name="workspaceRoot"/> using the provided format delegate.
+    /// <paramref name="sessionInfo"/> is an optional delegate that returns the session's
+    /// load time and tracked-file count for the <c>ping</c> response; pass null to use
+    /// the stateless (Phase 1) behavior.
     /// </summary>
     public DaemonServer(
         Func<string, bool, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
-        string workspaceRoot)
+        string workspaceRoot,
+        Func<(string? LoadedAt, int? Files)>? sessionInfo = null)
     {
         _formatDelegate
             = formatDelegate;
+
+        _sessionInfo
+            = sessionInfo;
 
         _workspaceRoot
             = Path.GetFullPath(
@@ -89,6 +106,9 @@ public sealed class DaemonServer
     {
         _formatDelegate
             = formatDelegate;
+
+        _sessionInfo
+            = null;
 
         _socketPath
             = socketPath;
@@ -345,20 +365,25 @@ public sealed class DaemonServer
     }
 
     private DaemonResponse HandlePing()
-        => new(
+    {
+        var (
+            sessionLoadedAt,
+            sessionFiles)
+            = _sessionInfo is not null
+                ? _sessionInfo()
+                : (DateTimeOffset.UtcNow.ToString("o"), (int?)null);
+
+        return new DaemonResponse(
             EndOfLine: null,
             Error: null,
-            Files: null,
+            Files: sessionFiles,
             InsertFinalNewline: null,
-            // TODO(P2): populate from WorkspaceSession.LoadedAt once the warm session lands
-            LoadedAt: DateTimeOffset
-                .UtcNow
-                .ToString(
-                    "o"),
+            LoadedAt: sessionLoadedAt,
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
             Workspace: _workspaceRoot);
+    }
 
     private static DaemonResponse HandleReload()
         => new(
