@@ -242,6 +242,9 @@ public sealed class FormatRunner
             var rawStringLiteralsAllowed
                 = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.RawStringLiterals, path);
 
+            var switchExpressionAllowed
+                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.SwitchExpression, path);
+
             var targetTypedDefaultAllowed
                 = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.TargetTypedDefault, path);
 
@@ -262,6 +265,7 @@ public sealed class FormatRunner
                     rawStringLiteralsAllowed,
                     sortSystemDirectivesFirst: csfOptions
                         .SortSystemDirectivesFirst,
+                    switchExpressionAllowed,
                     targetTypedDefaultAllowed,
                     targetTypedNewAllowed);
 

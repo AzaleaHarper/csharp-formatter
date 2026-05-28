@@ -16,6 +16,8 @@ public enum LanguageFeature
     NotPattern,
     /// <summary>Raw string literals (<c>"""…"""</c>) — C# 11, else CS8936 / CS8967.</summary>
     RawStringLiterals,
+    /// <summary>The switch expression (<c>x switch { … }</c>) — C# 8, else CS8400.</summary>
+    SwitchExpression,
     /// <summary>
     /// The bare target-typed <c>default</c> literal (<c>T x = default</c>) — actually a
     /// C# 7.1 feature (else CS8107), gated at major 8 below; see
@@ -52,6 +54,7 @@ public readonly record struct CSharpVersion(
             LanguageFeature.NewlinesInInterpolations => 11,
             LanguageFeature.NotPattern => 9,
             LanguageFeature.RawStringLiterals => 11,
+            LanguageFeature.SwitchExpression => 8,
             // The bare `default` literal is a C# 7.1 feature (emitting it under an older
             // version is CS8107), but csf's CSharpVersion is major-version-only and cannot
             // express 7.1, so we gate conservatively at major 8: 8+ certainly supports it.
