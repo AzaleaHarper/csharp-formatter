@@ -253,8 +253,9 @@ public static class CSharpDocBuilder
         var rewriterPipeline
             = RewriterPipeline.For(
                 fileScopedNamespacesAllowed,
-                memberReorderAllowed,
-                sortSystemDirectivesFirst);
+                disabledRuleIds: disabledRuleIds,
+                memberReorderAllowed: memberReorderAllowed,
+                sortSystemDirectivesFirst: sortSystemDirectivesFirst);
 
         if (model is null)
         {
