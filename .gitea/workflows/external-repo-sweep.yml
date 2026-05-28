@@ -1,0 +1,34 @@
+name: External-Repo Sweep
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Mondays at 02:00 UTC — occasional gate, not a per-PR check.
+    - cron: '0 2 * * 1'
+
+jobs:
+  sweep:
+    name: Viability sweep (20 external repos)
+    runs-on: ubuntu-latest
+    # This job is intentionally NOT a merge gate (it is slow and occasional).
+    # continue-on-error lets the workflow report a partial result rather than
+    # a hard failure when individual repos are temporarily broken upstream.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build csf CLI
+        run: dotnet build src/Csf.Cli/Csf.Cli.csproj -c Release -v quiet
+
+      - name: Run external-repo sweep
+        run: bash scripts/run-batch.sh
+
+      - name: Publish sweep summary
+        if: always()
+        run: |
+          set -euo pipefail
+          echo "## External-repo sweep results" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Run \`bash scripts/run-batch.sh\` locally to reproduce." >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "See job log above for per-repo PASS/FAIL details and the final summary line." >> "$GITHUB_STEP_SUMMARY"

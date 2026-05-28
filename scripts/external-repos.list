@@ -1,0 +1,22 @@
+# csf external-repo viability sweep — 20 repos chosen 2026-05-28.
+# Format: <owner>/<repo>  (shallow-cloned from https://github.com)
+AnthonyLloyd/CsCheck
+bchavez/Bogus
+DapperLib/Dapper
+dotnet/Polly
+dotnet/Roslynator
+FluentValidation/FluentValidation
+fluentassertions/fluentassertions
+Humanizr/Humanizer
+jbogard/MediatR
+JoshClose/CsvHelper
+MapsterMapper/Mapster
+morelinq/MoreLINQ
+nodatime/nodatime
+nsubstitute/NSubstitute
+reactiveui/refit
+restsharp/RestSharp
+serilog/serilog
+SixLabors/ImageSharp
+spectreconsole/spectre.console
+xunit/xunit
