@@ -125,6 +125,7 @@ public sealed class SemanticRewriterPipeline
                     new RuleFactory(
                         Create: semanticModel => new SwitchToExpressionRewriter(semanticModel),
                         Id: "switch_to_expression",
+                        PrefilterKind: SyntaxKind.SwitchStatement,
                         Scope: RuleScope.IntraFile)
                 ]
                 : [];
@@ -159,6 +160,7 @@ public sealed class SemanticRewriterPipeline
             new RuleFactory(
                 Create: semanticModel => new ConcatToInterpolationRewriter(semanticModel),
                 Id: "concat_to_interpolation",
+                PrefilterKind: SyntaxKind.AddExpression,
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new InvertIfRewriter(semanticModel),
@@ -167,6 +169,7 @@ public sealed class SemanticRewriterPipeline
             new RuleFactory(
                 Create: semanticModel => new LinqQueryToMethodRewriter(semanticModel),
                 Id: "linq_query_to_method",
+                PrefilterKind: SyntaxKind.QueryExpression,
                 Scope: RuleScope.IntraFile),
             ..longStringToRaw,
             new RuleFactory(
@@ -188,6 +191,7 @@ public sealed class SemanticRewriterPipeline
             new RuleFactory(
                 Create: semanticModel => new RedundantNullForgivingRewriter(semanticModel),
                 Id: "redundant_null_forgiving",
+                PrefilterKind: SyntaxKind.SuppressNullableWarningExpression,
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new RenameLocalsRewriter(semanticModel),
@@ -318,8 +322,24 @@ public sealed class SemanticRewriterPipeline
         var semanticModel
             = _initialModel;
 
+        // One syntactic walk to collect every SyntaxKind present in the tree.
+        // Each rule declaring a PrefilterKind that this set does not contain is then
+        // skipped — avoiding its Rebind + rewriter construction + Visit. Sound: if a
+        // rule transforms only nodes of kind K and the tree has no K, the rule has
+        // nothing to do. Over-inclusion (kinds appearing in the set that the rule
+        // would still ignore at the bind layer) is safe; under-inclusion would risk a
+        // missed transform and is structurally avoided by walking ALL descendants.
+        var kindsPresent
+            = CollectSyntaxKinds(
+                syntaxNode);
+
         foreach (RuleFactory ruleFactory in _ruleFactories)
         {
+            if (RuleSkippedByPrefilter(ruleFactory, kindsPresent))
+            {
+                continue;
+            }
+
             semanticModel
                 = Rebind(
                     syntaxNode,
@@ -344,6 +364,28 @@ public sealed class SemanticRewriterPipeline
 
         return (CompilationUnitSyntax)syntaxNode;
     }
+
+    private static HashSet<SyntaxKind> CollectSyntaxKinds(
+        SyntaxNode root)
+    {
+        var kindsPresent
+            = new HashSet<SyntaxKind>();
+
+        foreach (var node in root.DescendantNodesAndSelf())
+        {
+            kindsPresent
+                .Add(
+                    node.Kind());
+        }
+
+        return kindsPresent;
+    }
+
+    private static bool RuleSkippedByPrefilter(
+        RuleFactory ruleFactory,
+        HashSet<SyntaxKind> kindsPresent)
+        => ruleFactory.PrefilterKind is { } prefilterKind
+            && !kindsPresent.Contains(prefilterKind);
 
     /// <summary>
     /// Returns a <see cref="SemanticModel"/> bound to <paramref name="currentRoot"/>.
