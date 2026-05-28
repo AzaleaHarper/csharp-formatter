@@ -36,6 +36,18 @@ public sealed record WorkspaceModel(
         => LoadOutcomes ?? Array.Empty<ProjectLoadOutcome>();
 
     /// <summary>
+    /// True iff at least one project loaded AND every loaded project's
+    /// <see cref="ProjectLoadOutcome.Soundness"/> is <see cref="ProjectSoundness.Sound"/>.
+    /// Drives the cache-key fingerprint policy: a workspace with any Degraded/Failed
+    /// project publishes a null fingerprint so a future CrossFile rule's cache is
+    /// invalidated rather than serving stale results when the missing project later
+    /// loads. Mirrors the loader's reorder gate (NO-OP on fully-Sound only).
+    /// </summary>
+    public bool IsFullySound
+        => Outcomes.Count > 0
+            && Outcomes.All(outcome => outcome.Soundness == ProjectSoundness.Sound);
+
+    /// <summary>
     /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
     /// permits <paramref name="feature"/> — i.e. its effective C# version is high enough.
     /// A file shared by a newer-C# project and an older one (a multi-targeting library

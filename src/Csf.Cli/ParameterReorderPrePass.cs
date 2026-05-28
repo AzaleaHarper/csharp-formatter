@@ -225,13 +225,19 @@ internal static class ParameterReorderPrePass
                 EmptyRewrites);
         }
 
-        // Publish ALWAYS — per-file cleanup rules get rich per-project models wherever a
-        // project loaded, independent of whether reorder can run.
+        // Publish the workspace ALWAYS — per-file cleanup rules get rich per-project
+        // models wherever a project loaded, independent of whether reorder can run.
+        // Publish the FINGERPRINT only when the workspace is fully Sound (every loaded
+        // project is Sound, none Degraded/Failed). A future CrossFile rule running on a
+        // degraded workspace then takes FormatRunner's refuse-to-cache branch — better
+        // than caching with a fingerprint that omits the failed projects (#183).
         var workspaceFingerprint
-            = WorkspaceFingerprint.Compute(
-                loadResult
-                    .Model
-                    .AllFileEntries());
+            = loadResult.Model.IsFullySound
+                ? WorkspaceFingerprint.Compute(
+                    loadResult
+                        .Model
+                        .AllFileEntries())
+                : null;
 
         SemanticModelProvider.SetActiveWorkspace(
             loadResult
