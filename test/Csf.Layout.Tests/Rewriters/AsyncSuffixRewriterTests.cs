@@ -53,6 +53,37 @@ public sealed class AsyncSuffixRewriterTests
     }
 
     [Fact]
+    public void Does_Not_Rename_The_Program_Entry_Point_Main()
+    {
+        // A static async `Task Main` is the program entry point; renaming it to `MainAsync`
+        // removes the entry point (CS5001). It must be left alone despite returning Task.
+        const string source
+            = """
+            using System.Threading.Tasks;
+            class Program
+            {
+                static async Task<int> Main(string[] args)
+                {
+                    await Task.Yield();
+                    return 0;
+                }
+            }
+            """;
+
+        var output
+            = Rewrite(
+                source);
+
+        Assert.Contains(
+            "Main(",
+            output);
+
+        Assert.DoesNotContain(
+            "MainAsync",
+            output);
+    }
+
+    [Fact]
     public void Handles_ValueTask_Returning_Method()
     {
         const string source
