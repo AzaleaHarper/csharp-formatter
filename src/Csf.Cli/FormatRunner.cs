@@ -123,14 +123,32 @@ public sealed class FormatRunner
             // blame (TODO author tagging), which the key does not capture, so
             // such files are never cached. The key folds in the resolved config
             // fingerprint, so a .editorconfig change invalidates stale entries.
+            var hasCrossFileRules
+                = SemanticRewriterPipeline.HasCrossFileRules(
+                    csfOptions
+                        .DisabledRuleIds);
+
+            var workspaceFingerprint
+                = hasCrossFileRules
+                    ? SemanticModelProvider.CurrentWorkspaceFingerprint
+                    : null;
+
+            // Cache-key contract: when a CrossFile rule is enabled but no workspace fingerprint
+            // has been published (per-file mode without pre-pass), there is no fingerprint we
+            // could include that would correctly capture the workspace state — refuse to cache.
+            // See spec § "Error handling / degraded mode".
+            var refuseToCache
+                = hasCrossFileRules && workspaceFingerprint is null;
+
             var cacheKey
-                = _cache is not null && !TodoAuthorRewriter.ContainsMarker(inputText)
+                = _cache is not null && !TodoAuthorRewriter.ContainsMarker(inputText) && !refuseToCache
                     ? FormatCache.ComputeKey(
                         csfOptions
                             .ConfigFingerprint(
                                 _isMemberReorderEnabled),
                         inputText,
-                        useWorkspace)
+                        useWorkspace,
+                        workspaceFingerprint)
                     : null;
 
             if (cacheKey is not null
