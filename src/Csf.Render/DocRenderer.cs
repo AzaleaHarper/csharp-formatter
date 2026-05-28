@@ -8,6 +8,19 @@ namespace Csf.Render;
 /// </summary>
 public sealed class DocRenderer
 {
+    /// <summary>
+    /// Initial size of the per-instance indent-string cache. 16 covers typical C#
+    /// nesting depth (production code rarely exceeds 8); deeper levels trigger
+    /// <see cref="GrowIndentCache"/> on first hit, doubling the array.
+    /// </summary>
+    private const int InitialIndentCacheCount = 16;
+
+    // Indent strings for this renderer's resolved (style, width), cached so each hard
+    // line break costs an array index instead of a fresh `new string` allocation. Sized
+    // to InitialIndentCacheCount at construction; grows on first request beyond bounds.
+    // Mutable (Array.Resize) but only mutated by Render-time code, never concurrently.
+    private string[] _indentCache;
+
     private readonly IndentStyle _indentStyle;
 
     private readonly int _indentWidth;
@@ -27,6 +40,9 @@ public sealed class DocRenderer
 
         _maxLineLength
             = maxLineLength;
+
+        _indentCache
+            = BuildInitialIndentCache();
     }
 
     public string Render(
@@ -226,9 +242,7 @@ public sealed class DocRenderer
                 '\n');
 
         var indentString
-            = RenderState.IndentString(
-                _indentStyle,
-                _indentWidth,
+            = IndentStringFor(
                 renderState
                     .CurrentIndentLevel);
 
@@ -542,5 +556,91 @@ public sealed class DocRenderer
         return string.Join(
             '\n',
             lines);
+    }
+
+    /// <summary>
+    /// Returns the indent prefix for <paramref name="level"/> at this renderer's
+    /// resolved <see cref="IndentStyle"/> + <c>indentWidth</c>. Cached: repeated calls
+    /// at the same level return the same string instance, replacing the per-line
+    /// <c>new string</c> allocation of the prior static <c>RenderState.IndentString</c>
+    /// with an O(1) array index. Negative levels clamp to 0.
+    /// </summary>
+    /// <remarks>
+    /// Internal for the unit-test seam. The cache grows on first access beyond its
+    /// current size; pre-existing entries keep their identity across growth (verified
+    /// by <c>DocRendererIndentCacheTests.IndentStringFor_Cache_Growth_Preserves_Identity</c>).
+    /// </remarks>
+    internal string IndentStringFor(
+        int level)
+    {
+        var clampedLevel
+            = Math.Max(
+                0,
+                level);
+
+        EnsureIndentCacheCovers(
+            clampedLevel);
+
+        return _indentCache[clampedLevel];
+    }
+
+    private string BuildIndentString(
+        int level)
+        => _indentStyle == IndentStyle.Tab
+            ? new string(
+                '\t',
+                level)
+            : new string(
+                ' ',
+                level * _indentWidth);
+
+    private string[] BuildInitialIndentCache()
+    {
+        var indentCache
+            = new string[InitialIndentCacheCount];
+
+        for (var i = 0; i < InitialIndentCacheCount; i++)
+        {
+            indentCache[i]
+                = BuildIndentString(
+                    i);
+        }
+
+        return indentCache;
+    }
+
+    private void EnsureIndentCacheCovers(
+        int level)
+    {
+        if (level < _indentCache.Length)
+        {
+            return;
+        }
+
+        GrowIndentCache(
+            level + 1);
+    }
+
+    private void GrowIndentCache(
+        int requiredCount)
+    {
+        var oldCount
+            = _indentCache.Length;
+
+        var newCount
+            = Math.Max(
+                requiredCount,
+                oldCount * 2);
+
+        Array.Resize(
+            ref _indentCache,
+            newCount);
+
+        for (var i = oldCount; i < newCount; i++)
+        {
+            _indentCache[i]
+                = BuildIndentString(
+                    i);
+        }
     }
 }
