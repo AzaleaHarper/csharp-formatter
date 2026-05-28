@@ -9,6 +9,7 @@ public sealed record CommandLineOptions(
     bool ClearCache,
     bool Daemon,
     bool DaemonServer,
+    TimeSpan? IdleTimeout,
     bool NoCache,
     bool ShowHelp,
     bool ShowVersion,
@@ -22,7 +23,7 @@ public sealed record CommandLineOptions(
 
         USAGE:
           csf [OPTIONS] [PATHS...]
-          csf daemon [--workspace <root>]
+          csf daemon [--workspace <root>] [--idle-timeout <duration>]
 
         OPTIONS:
           -c, --check       Don't write changes; exit 1 if changes would be made
@@ -37,6 +38,9 @@ public sealed record CommandLineOptions(
         SUBCOMMANDS:
           daemon            Start the daemon server (binds a per-workspace Unix socket).
                             Use  csf daemon --workspace <root>  to specify the workspace root.
+                            Use  csf daemon --idle-timeout <duration>  to auto-shut-down after
+                            <duration> of inactivity. Duration is a number followed by s/m/h
+                            (e.g. 30s, 5m, 2h).
 
         PATHS: files, directories (recursive), or globs.
 
@@ -57,6 +61,9 @@ public sealed record CommandLineOptions(
 
         var daemonServer
             = false;
+
+        TimeSpan? idleTimeout
+            = null;
 
         var noCache
             = false;
@@ -133,6 +140,34 @@ public sealed record CommandLineOptions(
 
                     break;
                 }
+                case "--idle-timeout":
+                {
+                    // The 'daemon' subcommand is parsed off the front before this
+                    // loop runs, so daemonServer is always known by the time we hit
+                    // --idle-timeout. Reject the flag outside daemon mode where it
+                    // would otherwise parse and be silently ignored.
+                    if (!daemonServer)
+                    {
+                        throw new ArgumentException(
+                            "--idle-timeout is only valid with the 'daemon' subcommand");
+                    }
+
+                    if (!HasNextValue(
+                        argList,
+                        i))
+                    {
+                        throw new ArgumentException(
+                            "Option --idle-timeout requires a value (e.g. 30s, 5m, 2h)");
+                    }
+
+                    i++;
+
+                    idleTimeout
+                        = ParseDuration(
+                            argList[i]);
+
+                    break;
+                }
                 case "--no-cache":
                 {
                     noCache
@@ -196,11 +231,68 @@ public sealed record CommandLineOptions(
             clearCache,
             daemon,
             daemonServer,
+            idleTimeout,
             noCache,
             showHelp,
             showVersion,
             paths,
             useWorkspace,
             workspaceRoot);
+    }
+
+    private static bool HasNextValue(
+        List<string> argList,
+        int currentIndex)
+        => currentIndex + 1 < argList.Count
+            && !argList[currentIndex + 1]
+                .StartsWith(
+                    '-');
+
+    private static ArgumentException InvalidDuration(
+        string raw)
+        => new(
+            $"Invalid --idle-timeout value: '{raw}'. Expected a number followed by s, m, or h (e.g. 30s, 5m, 2h).");
+
+    /// <summary>
+    /// Parses a duration like <c>30s</c>, <c>5m</c>, or <c>2h</c> into a <see cref="TimeSpan"/>.
+    /// Throws <see cref="ArgumentException"/> when the value is missing a unit suffix or
+    /// carries an unrecognised one. Kept strict so users get a clear error rather than a
+    /// silent fallback to a default unit.
+    /// </summary>
+    private static TimeSpan ParseDuration(
+        string raw)
+    {
+        if (string.IsNullOrEmpty(raw))
+        {
+            throw InvalidDuration(
+                raw);
+        }
+
+        var unitChar
+            = raw[^1];
+
+        var numericPart
+            = raw[..^1];
+
+        // Reject zero as well as negative: TimeSpan.Zero would trigger the
+        // daemon's watchdog on its first ~100ms tick, which is hostile UX
+        // disguised as a valid duration.
+        if (!double.TryParse(numericPart, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var numericValue)
+            || numericValue <= 0)
+        {
+            throw InvalidDuration(
+                raw);
+        }
+
+        return unitChar switch
+        {
+            'h' => TimeSpan.FromHours(
+                numericValue),
+            'm' => TimeSpan.FromMinutes(
+                numericValue),
+            's' => TimeSpan.FromSeconds(
+                numericValue),
+            _ => throw InvalidDuration(raw),
+        };
     }
 }

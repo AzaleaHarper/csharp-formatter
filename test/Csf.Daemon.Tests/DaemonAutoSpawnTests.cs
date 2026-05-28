@@ -1,0 +1,185 @@
+﻿using Csf.Cli;
+using Xunit;
+
+namespace Csf.Daemon.Tests;
+
+/// <summary>
+/// Pins the auto-spawn contract on <see cref="DaemonAutoSpawn"/> (slice of #154):
+/// when an existing daemon is reachable the client connects without spawning, and
+/// when the spawn target never produces a socket the helper surfaces a clear
+/// <see cref="InvalidOperationException"/> within the configured wait budget.
+/// </summary>
+/// <remarks>
+/// A full "spawn a real csf daemon" end-to-end is intentionally out of scope here —
+/// it would couple the test to the test-output layout and risk forking the test
+/// host. The two cases below pin the contract without that risk:
+/// <list type="bullet">
+/// <item>Already-running path: spawn target is a non-existent path — if the helper
+/// ever calls <see cref="Process.Start(ProcessStartInfo)"/> at all the call throws
+/// (file not found) and the test fails. A green run proves Start was never invoked
+/// and the existing-daemon branch was taken.</item>
+/// <item>Socket-never-appears path: spawn target is <c>/bin/true</c> — exits
+/// immediately, never creates a socket, exercises the timeout branch.</item>
+/// </list>
+/// TODO: this file pins a Csf.Cli surface (DaemonAutoSpawn) and should live in
+/// Csf.Cli.Tests; deferred — see PR review (Minor #5).
+/// </remarks>
+public sealed class DaemonAutoSpawnTests
+    : IDisposable
+{
+    private readonly CancellationTokenSource _cts
+        = new();
+
+    private readonly string _tempDir;
+
+    public DaemonAutoSpawnTests()
+    {
+        _tempDir
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-auto-spawn-{Guid.NewGuid():N}");
+
+        Directory.CreateDirectory(
+            _tempDir);
+    }
+
+    public void Dispose()
+    {
+        GC.SuppressFinalize(
+            this);
+
+        _cts
+            .Cancel();
+
+        _cts
+            .Dispose();
+
+        if (Directory.Exists(_tempDir))
+        {
+            try
+            {
+                Directory.Delete(
+                    _tempDir,
+                    recursive: true);
+            }
+            catch (IOException)
+            {
+                // Best-effort cleanup — leftover socket files in the runtime dir
+                // are harmless and another test run will overwrite them.
+
+            }
+        }
+    }
+
+    [Fact]
+    public async Task TryConnectOrSpawnAsync_Returns_Existing_Daemon_Without_Spawning()
+    {
+        // Bind the in-test daemon to the canonical SocketPath.For(workspaceRoot) so
+        // DaemonAutoSpawn finds it via the same resolution — no test-only hook needed.
+        var socketPath
+            = SocketPath.For(
+                _tempDir);
+
+        using DaemonServer daemonServer
+            = new(
+                NoopDelegate,
+                socketPath,
+                _tempDir);
+
+        var serverTask
+            = daemonServer
+                .RunAsync(
+                    _cts
+                        .Token);
+
+        try
+        {
+            await WaitForSocketAsync(
+                socketPath);
+
+            // A non-existent spawn target means Process.Start throws (file not
+            // found) and the helper surfaces InvalidOperationException via
+            // SpawnFailed. The test passes only when the existing-daemon branch
+            // is taken and Start is never invoked.
+            var daemonClient
+                = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
+                    cancellationToken: _cts
+                        .Token,
+                    csfExecutablePath: "/no/such/csf-binary-for-test",
+                    workspaceRoot: _tempDir);
+
+            DaemonRequest daemonRequest
+                = new(
+                    Check: false,
+                    Op: DaemonOp.Ping,
+                    Path: null);
+
+            var daemonResponse
+                = await daemonClient
+                    .SendAsync(
+                        daemonRequest);
+
+            Assert.NotEqual(
+                DaemonStatus.Errored,
+                daemonResponse
+                    .Status);
+        }
+        finally
+        {
+            await _cts
+                .CancelAsync();
+
+            try
+            {
+                await serverTask
+                    .WaitAsync(
+                        TimeSpan.FromSeconds(
+                            5));
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected.
+
+            }
+        }
+    }
+
+    private static async Task WaitForSocketAsync(
+        string socketPath)
+    {
+        using CancellationTokenSource timeoutCts
+            = new(
+                TimeSpan.FromSeconds(
+                    10));
+
+        while (!File.Exists(
+            socketPath))
+        {
+            await Task.Delay(
+                10,
+                timeoutCts
+                    .Token);
+        }
+    }
+
+    [Fact]
+    public async Task TryConnectOrSpawnAsync_Throws_When_Socket_Never_Appears()
+    {
+        // /bin/true exits immediately and never creates a socket. The helper must
+        // surface the timeout as an InvalidOperationException mentioning the spawn
+        // target, with a short socketWaitTimeout so the test stays fast.
+        var invalidOperationException
+            = await Assert.ThrowsAsync<InvalidOperationException>(() => DaemonAutoSpawn.TryConnectOrSpawnAsync(cancellationToken: _cts.Token, csfExecutablePath: "/bin/true", socketWaitTimeout: TimeSpan.FromMilliseconds(500), workspaceRoot: _tempDir));
+
+        Assert.Contains(
+            "/bin/true",
+            invalidOperationException
+                .Message);
+    }
+
+    private static Task<DaemonFormatResult> NoopDelegate(
+        string absolutePath,
+        bool checkOnly,
+        CancellationToken cancellationToken)
+        => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: null, InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null));
+}

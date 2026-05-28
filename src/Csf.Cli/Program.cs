@@ -359,8 +359,8 @@ internal static class Program
             .WriteLineAsync(
                 $"csf daemon: workspace={workspaceRoot}");
 
-        using var workspaceSession
-            = new WorkspaceSession(
+        using WorkspaceSession workspaceSession
+            = new(
                 workspaceRoot);
 
         using DaemonServer daemonServer
@@ -368,13 +368,11 @@ internal static class Program
                 DaemonFormatter.Warm(
                     workspaceSession),
                 workspaceRoot,
-                sessionInfo: () =>
-                    (
-                        workspaceSession
-                            .LoadedAt,
-                        workspaceSession
-                            .TrackedFileCount),
-                sessionInvalidate: workspaceSession.Invalidate);
+                idleTimeout: commandLineOptions
+                    .IdleTimeout,
+                sessionInfo: () => (workspaceSession.LoadedAt, workspaceSession.TrackedFileCount),
+                sessionInvalidate: workspaceSession
+                    .Invalidate);
 
         await Console
             .Error
