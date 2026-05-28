@@ -153,7 +153,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             LangVersion: null,
             NullableContextOptions: NullableContextOptions.Disable,
             ProjectFilePath: projectFilePath,
-            ProjectReferencePaths: [],
+            ProjectReferences: [],
             TargetFrameworks: []);
 
     private static ProjectLoadOutcome DegradedOutcome(

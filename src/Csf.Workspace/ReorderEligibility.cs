@@ -71,9 +71,10 @@ internal static class ReorderEligibility
                             .Project
                             .ProjectFilePath,
                     outcome =>
-                        outcome
+                        (IReadOnlyList<string>)outcome
                             .Project
-                            .ProjectReferencePaths,
+                            .ProjectReferencePaths
+                            .ToList(),
                     StringComparer.Ordinal);
 
         HashSet<string> unsafePaths
