@@ -373,7 +373,8 @@ internal static class Program
                         workspaceSession
                             .LoadedAt,
                         workspaceSession
-                            .TrackedFileCount));
+                            .TrackedFileCount),
+                sessionInvalidate: workspaceSession.Invalidate);
 
         await Console
             .Error

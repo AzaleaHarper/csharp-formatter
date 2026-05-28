@@ -77,6 +77,23 @@ public sealed class WorkspaceSession
     }
 
     /// <summary>
+    /// Drops the cached workspace state so the next <see cref="EnsureFresh"/> call
+    /// performs a full reload. The escape hatch for sibling-<c>.cs</c>-file changes
+    /// that <see cref="IsSessionStale"/>'s mtime tracker does not catch yet (sibling
+    /// tracking lands in Phase 3 — see issue #154). Idempotent on an already-empty
+    /// session; safe to call from the daemon's <c>op:reload</c> handler.
+    /// </summary>
+    public void Invalidate()
+    {
+        ObjectDisposedException.ThrowIf(
+            _disposed,
+            this);
+
+        _state
+            = null;
+    }
+
+    /// <summary>
     /// Ensures the session is loaded and fresh. Loads the workspace on first call;
     /// reloads when any .editorconfig or project file has changed since the last load.
     /// Must be called before accessing <see cref="WorkspaceModel"/> or
@@ -139,7 +156,10 @@ public sealed class WorkspaceSession
     private static bool AnyTrackedFileChanged(
         SessionState state)
     {
-        foreach (var(path, loadedAt) in state.TrackedFileMtimes)
+        // `snapshotMtime` is the file's mtime AT LOAD TIME (recorded in
+        // TrackedFileMtimes). Distinguished from SessionState.LoadedAt (the wall-clock
+        // load instant), which has different semantics — never use one for the other.
+        foreach (var(path, snapshotMtime) in state.TrackedFileMtimes)
         {
             if (!File.Exists(path))
             {
@@ -150,7 +170,7 @@ public sealed class WorkspaceSession
                 = File.GetLastWriteTimeUtc(
                     path);
 
-            if (currentMtime > loadedAt)
+            if (currentMtime > snapshotMtime)
             {
                 return true;
             }
