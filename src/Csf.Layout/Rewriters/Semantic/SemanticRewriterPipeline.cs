@@ -74,51 +74,6 @@ public sealed class SemanticRewriterPipeline
         => _warnings;
 
     /// <summary>
-    /// Builds the default ordered set of semantic rewriters for the given model.
-    /// Plan 4 Tasks 13–22 each append one rewriter factory.
-    /// </summary>
-    /// <remarks>
-    /// The Task-22 naming rewriters — <see cref="AsyncSuffixRewriter"/>,
-    /// <see cref="BoolPrefixRewriter"/>, <see cref="RenameLocalsRewriter"/> — run
-    /// here in mega-pass 1. The fourth Task-22 rewriter,
-    /// <see cref="NewspaperOrderRewriter"/>, is <em>not</em> in this list: it must
-    /// run <em>after</em> the syntactic <c>MemberReorderRewriter</c> (which would
-    /// otherwise re-alphabetise the methods section and undo the newspaper order),
-    /// so <see cref="Csf.Layout.CSharpDocBuilder"/> runs it as a final semantic
-    /// pass after <see cref="RewriterPipeline.Default"/> — see
-    /// <see cref="RunNewspaperOrder"/>.
-    /// </remarks>
-    public static SemanticRewriterPipeline Build(
-        IReadOnlySet<string> disabledRuleIds,
-        SemanticModel model,
-        bool notPatternAllowed = true,
-        bool rawStringLiteralsAllowed = true,
-        bool switchExpressionAllowed = true,
-        bool targetTypedDefaultAllowed = true,
-        bool targetTypedNewAllowed = true)
-    {
-        ArgumentNullException.ThrowIfNull(
-            disabledRuleIds);
-
-        ArgumentNullException.ThrowIfNull(
-            model);
-
-        var ruleFactories
-            = AllRuleFactories(
-                notPatternAllowed,
-                rawStringLiteralsAllowed,
-                switchExpressionAllowed,
-                targetTypedDefaultAllowed,
-                targetTypedNewAllowed)
-                .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
-                .ToList();
-
-        return new SemanticRewriterPipeline(
-            model,
-            ruleFactories);
-    }
-
-    /// <summary>
     /// Returns the ordered set of <see cref="RuleFactory"/> instances for the given
     /// version-gate flags. The order is the semantic pass order and is load-bearing
     /// for output — do not reorder.
@@ -259,6 +214,81 @@ public sealed class SemanticRewriterPipeline
                 Scope: RuleScope.IntraFile),
         ];
     }
+
+    /// <summary>
+    /// Builds the default ordered set of semantic rewriters for the given model.
+    /// Plan 4 Tasks 13–22 each append one rewriter factory.
+    /// </summary>
+    /// <remarks>
+    /// The Task-22 naming rewriters — <see cref="AsyncSuffixRewriter"/>,
+    /// <see cref="BoolPrefixRewriter"/>, <see cref="RenameLocalsRewriter"/> — run
+    /// here in mega-pass 1. The fourth Task-22 rewriter,
+    /// <see cref="NewspaperOrderRewriter"/>, is <em>not</em> in this list: it must
+    /// run <em>after</em> the syntactic <c>MemberReorderRewriter</c> (which would
+    /// otherwise re-alphabetise the methods section and undo the newspaper order),
+    /// so <see cref="Csf.Layout.CSharpDocBuilder"/> runs it as a final semantic
+    /// pass after <see cref="RewriterPipeline.Default"/> — see
+    /// <see cref="RunNewspaperOrder"/>.
+    /// </remarks>
+    public static SemanticRewriterPipeline Build(
+        IReadOnlySet<string> disabledRuleIds,
+        SemanticModel model,
+        bool notPatternAllowed = true,
+        bool rawStringLiteralsAllowed = true,
+        bool switchExpressionAllowed = true,
+        bool targetTypedDefaultAllowed = true,
+        bool targetTypedNewAllowed = true)
+    {
+        ArgumentNullException.ThrowIfNull(
+            disabledRuleIds);
+
+        ArgumentNullException.ThrowIfNull(
+            model);
+
+        var ruleFactories
+            = AllRuleFactories(
+                notPatternAllowed,
+                rawStringLiteralsAllowed,
+                switchExpressionAllowed,
+                targetTypedDefaultAllowed,
+                targetTypedNewAllowed)
+                .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
+                .ToList();
+
+        return new SemanticRewriterPipeline(
+            model,
+            ruleFactories);
+    }
+
+    /// <summary>
+    /// Public-facing: <c>true</c> iff any rule whose <see cref="RuleFactory.Scope"/> is
+    /// <see cref="RuleScope.CrossFile"/> is enabled (i.e. not in <paramref
+    /// name="disabledRuleIds"/>) under csf's production rule set.
+    ///
+    /// Uses the SUPERSET of rule factories — every language-version gate at <c>true</c>
+    /// — so that a CrossFile rule which is version-gated OUT for the current project
+    /// still contributes to the cache-key decision. Over-inclusion is safe (extra cache
+    /// misses); under-inclusion would risk a stale hit and is strictly worse.
+    /// </summary>
+    public static bool HasCrossFileRules(
+        IReadOnlySet<string> disabledRuleIds)
+    {
+        ArgumentNullException.ThrowIfNull(
+            disabledRuleIds);
+
+        return HasCrossFileRules(disabledRuleIds, ruleFactories: AllRuleFactories(notPatternAllowed: true, rawStringLiteralsAllowed: true, switchExpressionAllowed: true, targetTypedDefaultAllowed: true, targetTypedNewAllowed: true));
+    }
+
+    /// <summary>
+    /// Test-seam parameterized form: caller supplies the factory list explicitly.
+    /// Production callers should use the no-factory-list overload above.
+    /// </summary>
+    internal static bool HasCrossFileRules(
+        IReadOnlySet<string> disabledRuleIds,
+        IReadOnlyList<RuleFactory> ruleFactories)
+        => ruleFactories
+            .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
+            .Any(ruleFactory => ruleFactory.Scope == RuleScope.CrossFile);
 
     /// <summary>
     /// Returns the ids of the rules that would be included in the pipeline for the

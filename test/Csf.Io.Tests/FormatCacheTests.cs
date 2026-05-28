@@ -519,3 +519,81 @@ public class FormatCacheTests
         }
     }
 }
+
+public class FormatCacheComputeKeyTests
+{
+    [Fact]
+    public void ComputeKey_Differs_Between_Two_Distinct_Fingerprints()
+    {
+        // Sibling-file edit case: fingerprint X → Y must yield a fresh key, miss, refresh.
+        var keyAtX
+            = FormatCache.ComputeKey(
+                configFingerprint: "cf",
+                inputText: "class A {}",
+                useWorkspace: true,
+                workspaceFingerprint: new string(
+                    'a',
+                    40));
+
+        var keyAtY
+            = FormatCache.ComputeKey(
+                configFingerprint: "cf",
+                inputText: "class A {}",
+                useWorkspace: true,
+                workspaceFingerprint: new string(
+                    'b',
+                    40));
+
+        Assert.NotEqual(
+            keyAtX,
+            keyAtY);
+    }
+
+    [Fact]
+    public void ComputeKey_With_Non_Null_Fingerprint_Differs_From_The_Null_Path()
+    {
+        // The whole point: when a CrossFile rule is enabled and the workspace publishes
+        // a fingerprint, the key must change so cross-file effects don't serve stale.
+        var nullKey
+            = FormatCache.ComputeKey(
+                configFingerprint: "cf",
+                inputText: "class A {}",
+                useWorkspace: true,
+                workspaceFingerprint: null);
+
+        var fingerprintedKey
+            = FormatCache.ComputeKey(
+                configFingerprint: "cf",
+                inputText: "class A {}",
+                useWorkspace: true,
+                workspaceFingerprint: "0123456789abcdef0123456789abcdef01234567");
+
+        Assert.NotEqual(
+            nullKey,
+            fingerprintedKey);
+    }
+
+    [Fact]
+    public void ComputeKey_With_Null_Fingerprint_Matches_The_Three_Arg_Form_Byte_For_Byte()
+    {
+        // Backwards compat: a caller that doesn't supply a workspace fingerprint must
+        // produce the SAME hash as today's three-arg call site, so existing `.csf-cache`
+        // entries computed under the old key shape still hit after this change ships.
+        var threeArgKey
+            = FormatCache.ComputeKey(
+                configFingerprint: "cf",
+                inputText: "class A {}",
+                useWorkspace: true);
+
+        var fourArgKey
+            = FormatCache.ComputeKey(
+                configFingerprint: "cf",
+                inputText: "class A {}",
+                useWorkspace: true,
+                workspaceFingerprint: null);
+
+        Assert.Equal(
+            threeArgKey,
+            fourArgKey);
+    }
+}

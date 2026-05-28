@@ -100,8 +100,49 @@ public sealed class FormatCache
     public static string ComputeKey(
         string configFingerprint,
         string inputText,
-        bool useWorkspace)
-        => Sha1Hex(_buildId.ToByteArray(), [useWorkspace ? (byte)1 : (byte)0], Encoding.UTF8.GetBytes(configFingerprint), Encoding.UTF8.GetBytes(inputText));
+        bool useWorkspace,
+        string? workspaceFingerprint = null)
+    {
+        // Today's segment ordering — preserved byte-for-byte when workspaceFingerprint is
+        // null, so existing on-disk entries still hit after this change ships.
+        var todaysSegments
+            = new[]
+            {
+                _buildId
+                    .ToByteArray(),
+                new[]
+                {
+                    useWorkspace
+                        ? (byte)1
+                        : (byte)0
+                },
+                Encoding
+                    .UTF8
+                    .GetBytes(
+                        configFingerprint),
+                Encoding
+                    .UTF8
+                    .GetBytes(
+                        inputText),
+            };
+
+        if (workspaceFingerprint is null)
+        {
+            return Sha1Hex(
+                todaysSegments);
+        }
+
+        // CrossFile rule enabled — extend the key. Append the fingerprint as the trailing
+        // segment so it cannot collide with any other segment.
+        return Sha1Hex(
+            [
+                ..todaysSegments,
+                Encoding
+                    .UTF8
+                    .GetBytes(
+                        workspaceFingerprint),
+            ]);
+    }
 
     /// <summary>The 40-char lowercase-hex SHA-1 of the concatenated segments.</summary>
     private static string Sha1Hex(
