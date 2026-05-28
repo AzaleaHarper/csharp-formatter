@@ -1,4 +1,4 @@
-﻿using Csf.Daemon;
+using Csf.Daemon;
 using Csf.Domain;
 using Csf.Workspace;
 
@@ -6,8 +6,8 @@ namespace Csf.Cli;
 
 /// <summary>
 /// Builds the format delegate the <see cref="Csf.Daemon.DaemonServer"/> calls per
-/// request. In Phase 1 the delegate is stateless: a fresh <see cref="FormatRunner"/>
-/// is built for every call. Phase 2 will replace this with a warm-session delegate.
+/// request. Phase 1 provides a stateless delegate (fresh workspace load per call).
+/// Phase 2 provides a warm-session delegate that amortizes the workspace load.
 /// </summary>
 public static class DaemonFormatter
 {
@@ -17,9 +17,24 @@ public static class DaemonFormatter
     /// and <see cref="FormatRunner"/> on every call.
     /// </summary>
     public static Func<string, bool, CancellationToken, Task<DaemonFormatResult>> Stateless()
-        => FormatFileAsync;
+        => FormatFileStatelessAsync;
 
-    private static async Task<DaemonFormatResult> FormatFileAsync(
+    /// <summary>
+    /// Returns a warm format delegate backed by <paramref name="session"/>. The
+    /// session holds the workspace across requests and reloads only when
+    /// .editorconfig or project files change (mtime-based invalidation).
+    /// This is the Phase 2 format delegate — it amortizes the workspace load cost.
+    /// </summary>
+    public static Func<string, bool, CancellationToken, Task<DaemonFormatResult>> Warm(
+        WorkspaceSession workspaceSession)
+        => (absolutePath, checkOnly, cancellationToken)
+            => FormatFileWarmAsync(
+                absolutePath,
+                checkOnly,
+                workspaceSession,
+                cancellationToken);
+
+    private static async Task<DaemonFormatResult> FormatFileStatelessAsync(
         string absolutePath,
         bool checkOnly,
         CancellationToken cancellationToken)
@@ -50,21 +65,83 @@ public static class DaemonFormatter
                     path: absolutePath,
                     useWorkspace: true);
 
-        return formatResult
-            .Status switch
+        return ToFormatResult(
+            formatResult,
+            csfOptions.Whitespace);
+    }
+
+    private static async Task<DaemonFormatResult> FormatFileWarmAsync(
+        string absolutePath,
+        bool checkOnly,
+        WorkspaceSession workspaceSession,
+        CancellationToken cancellationToken)
+    {
+        // Validate/refresh the session for this request. This is a mtime check
+        // on tracked .editorconfig and .csproj files — cheap when nothing changed,
+        // a full reload when any tracked file has been modified.
+        workspaceSession.EnsureFresh();
+
+        var csfConfigResolver
+            = workspaceSession.CsfConfigResolver
+            ?? CsfConfigResolver.ForScope(
+                [absolutePath]);
+
+        var csfOptions
+            = csfConfigResolver
+                .For(
+                    absolutePath);
+
+        // Publish the warm workspace so SemanticModelProvider.ForSingleTree
+        // uses project-scoped compilations (with project references, NuGet packages,
+        // and framework refs) instead of the BCL-only fallback. We set and clear
+        // around the format call so stale state is not left behind between requests.
+        // Phase 4 will introduce a reader/writer lock for concurrent access.
+        SemanticModelProvider.SetActiveWorkspace(
+            workspaceSession.WorkspaceModel);
+
+        try
+        {
+            FormatRunner formatRunner
+                = new(
+                    memberReorderEnabled: csfOptions
+                        .ReorderMembers,
+                    resolver: csfConfigResolver);
+
+            var formatResult
+                = await formatRunner
+                    .FormatAsync(
+                        cancellationToken: cancellationToken,
+                        captureText: true,
+                        checkOnly: checkOnly,
+                        path: absolutePath,
+                        useWorkspace: workspaceSession.WorkspaceModel is not null);
+
+            return ToFormatResult(
+                formatResult,
+                csfOptions.Whitespace);
+        }
+        finally
+        {
+            SemanticModelProvider.SetActiveWorkspace(
+                null);
+        }
+    }
+
+    private static DaemonFormatResult ToFormatResult(
+        FormatResult formatResult,
+        WhitespaceOptions whitespace)
+        => formatResult.Status switch
         {
             FormatStatus.Changed => FormatSuccess(
                 DaemonFormatStatus.Changed,
                 formatResult
                     .FormattedText,
-                csfOptions
-                    .Whitespace),
+                whitespace),
             FormatStatus.NoChange => FormatSuccess(
                 DaemonFormatStatus.NoChange,
                 formatResult
                     .FormattedText,
-                csfOptions
-                    .Whitespace),
+                whitespace),
             _ => new DaemonFormatResult(
                 EndOfLine: null,
                 ErrorMessage: formatResult
@@ -74,7 +151,6 @@ public static class DaemonFormatter
                 Status: DaemonFormatStatus.Errored,
                 Utf8Bom: null),
         };
-    }
 
     private static DaemonFormatResult FormatSuccess(
         DaemonFormatStatus daemonFormatStatus,

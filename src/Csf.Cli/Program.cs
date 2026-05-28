@@ -359,10 +359,21 @@ internal static class Program
             .WriteLineAsync(
                 $"csf daemon: workspace={workspaceRoot}");
 
+        using var workspaceSession
+            = new WorkspaceSession(
+                workspaceRoot);
+
         using DaemonServer daemonServer
             = new(
-                DaemonFormatter.Stateless(),
-                workspaceRoot);
+                DaemonFormatter.Warm(
+                    workspaceSession),
+                workspaceRoot,
+                sessionInfo: () =>
+                    (
+                        workspaceSession
+                            .LoadedAt,
+                        workspaceSession
+                            .TrackedFileCount));
 
         await Console
             .Error

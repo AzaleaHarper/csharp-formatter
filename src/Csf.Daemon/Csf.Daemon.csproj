@@ -13,4 +13,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Csf.Daemon.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Csf.Workspace\Csf.Workspace.csproj" />
+  </ItemGroup>
 </Project>
