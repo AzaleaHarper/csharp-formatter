@@ -64,6 +64,16 @@ public sealed class WorkspaceSession
         => _state?.WorkspaceModel;
 
     /// <summary>
+    /// The SHA1 fingerprint of the workspace's input file set, captured once at
+    /// load time so each warm format request can read it without re-walking every
+    /// syntax tree. Null in file-only mode (no workspace), or when no session has
+    /// been loaded yet. <see cref="DaemonFormatter"/> reads this and forwards it
+    /// to <see cref="SemanticModelProvider.SetActiveWorkspace"/>.
+    /// </summary>
+    public string? WorkspaceFingerprint
+        => _state?.WorkspaceFingerprint;
+
+    /// <summary>
     /// The config resolver for the workspace scope (never null after <see cref="EnsureFresh"/>).
     /// </summary>
     public CsfConfigResolver? CsfConfigResolver
@@ -141,11 +151,22 @@ public sealed class WorkspaceSession
             = CollectTrackedFiles(
                 workspaceModel);
 
+        // Compute the fingerprint ONCE at load time. The daemon's warm path then
+        // reads the cached value per request instead of re-walking every syntax
+        // tree on every format call (the prior shape — closes #185).
+        var workspaceFingerprint
+            = workspaceModel is null
+                ? null
+                : Csf.Workspace.WorkspaceFingerprint.Compute(
+                    workspaceModel
+                        .AllFileEntries());
+
         _state
             = new SessionState(
                 csfConfigResolver,
                 DateTimeOffset.UtcNow,
                 trackedFiles,
+                workspaceFingerprint,
                 workspaceModel);
     }
 
@@ -265,6 +286,7 @@ public sealed class WorkspaceSession
         CsfConfigResolver csfConfigResolver,
         DateTimeOffset loadedAt,
         Dictionary<string, DateTime> trackedFileMtimes,
+        string? workspaceFingerprint,
         WorkspaceModel? workspaceModel)
     {
         public CsfConfigResolver CsfConfigResolver { get; }
@@ -275,6 +297,9 @@ public sealed class WorkspaceSession
 
         public Dictionary<string, DateTime> TrackedFileMtimes { get; }
             = trackedFileMtimes;
+
+        public string? WorkspaceFingerprint { get; }
+            = workspaceFingerprint;
 
         public WorkspaceModel? WorkspaceModel { get; }
             = workspaceModel;
