@@ -243,7 +243,8 @@ public sealed class SemanticRewriterPipeline
             .ToList();
 
     public CompilationUnitSyntax Run(
-        CompilationUnitSyntax compilationUnit)
+        CompilationUnitSyntax compilationUnit,
+        out SemanticModel finalModel)
     {
         SyntaxNode syntaxNode
             = compilationUnit;
@@ -271,6 +272,9 @@ public sealed class SemanticRewriterPipeline
             CollectWarnings(
                 cSharpSyntaxRewriter);
         }
+
+        finalModel
+            = semanticModel;
 
         return (CompilationUnitSyntax)syntaxNode;
     }
@@ -332,6 +336,7 @@ public sealed class SemanticRewriterPipeline
     /// re-binds a fresh model against the post-syntactic tree before visiting.
     /// </summary>
     public static CompilationUnitSyntax RunNewspaperOrder(
+        out SemanticModel? finalModel,
         SemanticModel modelForOriginalTree,
         CompilationUnitSyntax syntacticallyRewritten)
     {
@@ -348,6 +353,11 @@ public sealed class SemanticRewriterPipeline
         if (!HasReorderableMethodSection(
             syntacticallyRewritten))
         {
+            // No rebind happened — finalModel is null (caller retains the model
+            // from the previous step).
+            finalModel
+                = null;
+
             return syntacticallyRewritten;
         }
 
@@ -355,6 +365,9 @@ public sealed class SemanticRewriterPipeline
             = Rebind(
                 syntacticallyRewritten,
                 modelForOriginalTree);
+
+        finalModel
+            = semanticModel;
 
         return (CompilationUnitSyntax)new NewspaperOrderRewriter(
             semanticModel)
@@ -393,6 +406,7 @@ public sealed class SemanticRewriterPipeline
     /// </para>
     /// </remarks>
     public static CompilationUnitSyntax RunVarVsExplicitSettlePass(
+        out SemanticModel? finalModel,
         SemanticModel modelForOriginalTree,
         CompilationUnitSyntax syntacticallyRewritten)
     {
@@ -408,6 +422,11 @@ public sealed class SemanticRewriterPipeline
         if (!HasSwitchStatement(
             syntacticallyRewritten))
         {
+            // No rebind happened — finalModel is null (caller retains the model
+            // from the previous step).
+            finalModel
+                = null;
+
             return syntacticallyRewritten;
         }
 
@@ -415,6 +434,9 @@ public sealed class SemanticRewriterPipeline
             = Rebind(
                 syntacticallyRewritten,
                 modelForOriginalTree);
+
+        finalModel
+            = semanticModel;
 
         return (CompilationUnitSyntax)new VarVsExplicitRewriter(
             semanticModel)

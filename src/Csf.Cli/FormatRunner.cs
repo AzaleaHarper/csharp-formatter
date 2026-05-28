@@ -255,6 +255,7 @@ public sealed class FormatRunner
                     out var warnings,
                     csfOptions
                         .DisabledRuleIds,
+                    out var rewriteFinalModel,
                     fileScopedNamespacesAllowed,
                     _isMemberReorderEnabled,
                     notPatternAllowed,
@@ -267,13 +268,20 @@ public sealed class FormatRunner
             // The chain-chop layer (spec § 4.4) classifies each member-access link's
             // receiver as a type vs a value via a SemanticModel. The pre-format rewrites
             // produce a fresh tree, so the rewrite-time `model` no longer maps to the
-            // rewritten nodes — build a model bound to the REWRITTEN tree for the render.
+            // rewritten nodes — we need a model bound to the REWRITTEN tree for the render.
+            //
+            // Fast-path: reuse the model returned by Rewrite when its SyntaxTree
+            // reference-equals rewrittenRoot.SyntaxTree. This happens whenever the
+            // syntactic pipeline (last step of Rewrite) was a no-op — the rewritten
+            // tree is unchanged, so the final semantic model is still valid for the
+            // render phase. The reference check is the sound guard: GetSymbolInfo
+            // rejects nodes from a different tree (silently degrading chain-chop), so
+            // reuse is only safe when the trees are identical.
             var renderModel
-                = useWorkspace
-                    ? SemanticModelProvider.ForSingleTree(
-                        rewrittenRoot
-                            .SyntaxTree)
-                    : null;
+                = RenderModelFor(
+                    rewriteFinalModel: rewriteFinalModel,
+                    rewrittenRoot: rewrittenRoot,
+                    useWorkspace: useWorkspace);
 
             var doc
                 = CSharpDocBuilder.Build(
@@ -614,5 +622,39 @@ public sealed class FormatRunner
             whitespace
                 .Utf8Bom,
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Returns the <see cref="SemanticModel"/> to use for the render phase (chain-chop
+    /// receiver classification). Reuses <paramref name="rewriteFinalModel"/> from the
+    /// rewrite phase when its <see cref="SemanticModel.SyntaxTree"/> reference-equals
+    /// <c>rewrittenRoot.SyntaxTree</c> — i.e. the syntactic pipeline was a no-op and
+    /// produced no new tree. Falls back to a fresh <see cref="SemanticModelProvider.ForSingleTree"/>
+    /// bind whenever the trees differ or in non-workspace mode.
+    /// </summary>
+    /// <remarks>
+    /// The reference check is the sound guard: <c>GetSymbolInfo</c> rejects nodes from
+    /// a different tree (silently degrading chain-chop), so reuse is only safe when the
+    /// trees are identical.
+    /// </remarks>
+    private static SemanticModel? RenderModelFor(
+        SemanticModel? rewriteFinalModel,
+        CompilationUnitSyntax rewrittenRoot,
+        bool useWorkspace)
+    {
+        if (!useWorkspace)
+        {
+            return null;
+        }
+
+        if (rewriteFinalModel is not null
+            && ReferenceEquals(rewriteFinalModel.SyntaxTree, rewrittenRoot.SyntaxTree))
+        {
+            return rewriteFinalModel;
+        }
+
+        return SemanticModelProvider.ForSingleTree(
+            rewrittenRoot
+                .SyntaxTree);
     }
 }
