@@ -1,0 +1,376 @@
+﻿using Xunit;
+
+namespace Csf.Daemon.Tests;
+
+/// <summary>
+/// Protocol round-trip tests: serialize → deserialize → assert equality.
+/// Covers well-formed requests/responses and malformed-line handling.
+/// </summary>
+public class DaemonProtocolTests
+{
+    // --- Response serialization ---
+    [Fact]
+    public void Changed_Response_Round_Trips()
+    {
+        DaemonResponse changedResponse
+            = new(
+                EndOfLine: null,
+                Error: null,
+                Files: null,
+                InsertFinalNewline: null,
+                LoadedAt: null,
+                Status: DaemonStatus.Changed,
+                Text: "namespace Foo;\n",
+                Utf8Bom: null,
+                Workspace: null);
+
+        var line
+            = DaemonSerializer.SerializeResponse(
+                changedResponse);
+
+        var deserialized
+            = DaemonSerializer.DeserializeResponse(
+                line);
+
+        Assert.NotNull(
+            deserialized);
+
+        Assert.Equal(
+            DaemonStatus.Changed,
+            deserialized
+                .Status);
+
+        Assert.Equal(
+            "namespace Foo;\n",
+            deserialized
+                .Text);
+
+        Assert.Null(
+            deserialized
+                .Error);
+    }
+
+    [Fact]
+    public void Check_True_Request_Round_Trips()
+    {
+        DaemonRequest checkRequest
+            = new(
+                Check: true,
+                Op: DaemonOp.Format,
+                Path: "/abs/File.cs");
+
+        var line
+            = DaemonSerializer.SerializeRequest(
+                checkRequest);
+
+        var deserialized
+            = DaemonSerializer.DeserializeRequest(
+                line);
+
+        Assert.NotNull(
+            deserialized);
+
+        Assert.True(
+            deserialized
+                .Check);
+    }
+
+    // --- Malformed input ---
+    [Theory]
+    [InlineData(
+        null)]
+    [InlineData(
+        "")]
+    [InlineData(
+        "   ")]
+    [InlineData(
+        "{not valid json")]
+    [InlineData(
+        "42")]
+    public void DeserializeRequest_Returns_Null_For_Malformed_Input(
+        string? line)
+    {
+        var daemonRequest
+            = DaemonSerializer.DeserializeRequest(
+                line);
+
+        Assert.Null(
+            daemonRequest);
+    }
+
+    [Theory]
+    [InlineData(
+        null)]
+    [InlineData(
+        "")]
+    [InlineData(
+        "   ")]
+    [InlineData(
+        "{not valid json")]
+    public void DeserializeResponse_Returns_Null_For_Malformed_Input(
+        string? line)
+    {
+        var daemonResponse
+            = DaemonSerializer.DeserializeResponse(
+                line);
+
+        Assert.Null(
+            daemonResponse);
+    }
+
+    [Fact]
+    public void Errored_Response_Round_Trips()
+    {
+        DaemonResponse erroredResponse
+            = new(
+                EndOfLine: null,
+                Error: "parse error: unexpected token",
+                Files: null,
+                InsertFinalNewline: null,
+                LoadedAt: null,
+                Status: DaemonStatus.Errored,
+                Text: null,
+                Utf8Bom: null,
+                Workspace: null);
+
+        var line
+            = DaemonSerializer.SerializeResponse(
+                erroredResponse);
+
+        var deserialized
+            = DaemonSerializer.DeserializeResponse(
+                line);
+
+        Assert.NotNull(
+            deserialized);
+
+        Assert.Equal(
+            DaemonStatus.Errored,
+            deserialized
+                .Status);
+
+        Assert.Equal(
+            "parse error: unexpected token",
+            deserialized
+                .Error);
+    }
+
+    // --- Request serialization ---
+    [Fact]
+    public void Format_Request_Round_Trips()
+    {
+        DaemonRequest formatRequest
+            = new(
+                Check: false,
+                Op: DaemonOp.Format,
+                Path: "/abs/File.cs");
+
+        var line
+            = DaemonSerializer.SerializeRequest(
+                formatRequest);
+
+        var deserialized
+            = DaemonSerializer.DeserializeRequest(
+                line);
+
+        Assert.NotNull(
+            deserialized);
+
+        Assert.Equal(
+            DaemonOp.Format,
+            deserialized
+                .Op);
+
+        Assert.Equal(
+            "/abs/File.cs",
+            deserialized
+                .Path);
+
+        Assert.False(
+            deserialized
+                .Check);
+    }
+
+    [Fact]
+    public void NoChange_Response_Round_Trips()
+    {
+        DaemonResponse noChangeResponse
+            = new(
+                EndOfLine: null,
+                Error: null,
+                Files: null,
+                InsertFinalNewline: null,
+                LoadedAt: null,
+                Status: DaemonStatus.NoChange,
+                Text: "namespace Foo;\n",
+                Utf8Bom: null,
+                Workspace: null);
+
+        var line
+            = DaemonSerializer.SerializeResponse(
+                noChangeResponse);
+
+        var deserialized
+            = DaemonSerializer.DeserializeResponse(
+                line);
+
+        Assert.NotNull(
+            deserialized);
+
+        Assert.Equal(
+            DaemonStatus.NoChange,
+            deserialized
+                .Status);
+    }
+
+    // --- Null-field omission in serialized output ---
+    [Fact]
+    public void Null_Fields_Are_Omitted_From_Serialized_Request()
+    {
+        DaemonRequest daemonRequest
+            = new(
+                Check: false,
+                Op: DaemonOp.Ping,
+                Path: null);
+
+        var line
+            = DaemonSerializer.SerializeRequest(
+                daemonRequest);
+
+        // Null path should be omitted, not serialized as "path":null
+        Assert.DoesNotContain(
+            "\"path\"",
+            line);
+    }
+
+    [Fact]
+    public void Null_Fields_Are_Omitted_From_Serialized_Response()
+    {
+        DaemonResponse daemonResponse
+            = new(
+                EndOfLine: null,
+                Error: null,
+                Files: null,
+                InsertFinalNewline: null,
+                LoadedAt: null,
+                Status: DaemonStatus.NoChange,
+                Text: null,
+                Utf8Bom: null,
+                Workspace: null);
+
+        var line
+            = DaemonSerializer.SerializeResponse(
+                daemonResponse);
+
+        Assert.DoesNotContain(
+            "\"error\"",
+            line);
+
+        Assert.DoesNotContain(
+            "\"text\"",
+            line);
+    }
+
+    [Fact]
+    public void Ping_Request_Round_Trips()
+    {
+        DaemonRequest pingRequest
+            = new(
+                Check: false,
+                Op: DaemonOp.Ping,
+                Path: null);
+
+        var line
+            = DaemonSerializer.SerializeRequest(
+                pingRequest);
+
+        var deserialized
+            = DaemonSerializer.DeserializeRequest(
+                line);
+
+        Assert.NotNull(
+            deserialized);
+
+        Assert.Equal(
+            DaemonOp.Ping,
+            deserialized
+                .Op);
+
+        Assert.Null(
+            deserialized
+                .Path);
+    }
+
+    [Fact]
+    public void Ping_Response_Includes_Workspace_And_LoadedAt()
+    {
+        DaemonResponse pingResponse
+            = new(
+                EndOfLine: null,
+                Error: null,
+                Files: 42,
+                InsertFinalNewline: null,
+                LoadedAt: "2026-05-28T00:00:00Z",
+                Status: DaemonStatus.Ok,
+                Text: null,
+                Utf8Bom: null,
+                Workspace: "/abs/root");
+
+        var line
+            = DaemonSerializer.SerializeResponse(
+                pingResponse);
+
+        var deserialized
+            = DaemonSerializer.DeserializeResponse(
+                line);
+
+        Assert.NotNull(
+            deserialized);
+
+        Assert.Equal(
+            DaemonStatus.Ok,
+            deserialized
+                .Status);
+
+        Assert.Equal(
+            "/abs/root",
+            deserialized
+                .Workspace);
+
+        Assert.Equal(
+            "2026-05-28T00:00:00Z",
+            deserialized
+                .LoadedAt);
+
+        Assert.Equal(
+            42,
+            deserialized
+                .Files);
+    }
+
+    [Fact]
+    public void Shutdown_Request_Round_Trips()
+    {
+        DaemonRequest shutdownRequest
+            = new(
+                Check: false,
+                Op: DaemonOp.Shutdown,
+                Path: null);
+
+        var line
+            = DaemonSerializer.SerializeRequest(
+                shutdownRequest);
+
+        var deserialized
+            = DaemonSerializer.DeserializeRequest(
+                line);
+
+        Assert.NotNull(
+            deserialized);
+
+        Assert.Equal(
+            DaemonOp.Shutdown,
+            deserialized
+                .Op);
+    }
+}

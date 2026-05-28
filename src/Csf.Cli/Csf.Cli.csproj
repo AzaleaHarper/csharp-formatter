@@ -23,6 +23,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <ProjectReference Include="..\Csf.Daemon\Csf.Daemon.csproj" />
     <ProjectReference Include="..\Csf.Domain\Csf.Domain.csproj" />
     <ProjectReference Include="..\Csf.Render\Csf.Render.csproj" />
     <ProjectReference Include="..\Csf.Io\Csf.Io.csproj" />
