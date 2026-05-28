@@ -2,6 +2,7 @@
 using Csf.Io;
 using Csf.Layout;
 using Csf.Layout.Rewriters;
+using Csf.Layout.Rewriters.Semantic;
 using Csf.Render;
 using Csf.Workspace;
 using Csf.Workspace.Loading;
@@ -201,8 +202,23 @@ public sealed class FormatRunner
             // Workspace mode supplies a SemanticModel so CSharpDocBuilder can run the
             // semantic rewrite pipeline (spec § 6 mega-pass 1). With --no-workspace the
             // model is null and the semantic rewrites degrade to warnings (spec § 4.12).
+            //
+            // Fast-path: when the file's config disables ALL semantic rules AND member
+            // reorder is off for this run, building a SemanticModel is pure waste —
+            // CSharpDocBuilder.Rewrite already short-circuits the entire semantic pipeline
+            // (including the var-settle pass and the newspaper member-reorder pass) when
+            // the model is null. So skip the bind when we know there is nothing to do.
+            //
+            // Correctness: SemanticRewriterPipeline.RuleIds uses all version-gate flags
+            // true (maximum rule set), so it is conservatively safe — if it reports an
+            // empty active set, every rule is disabled regardless of language version;
+            // if non-empty, we build the model (possibly unnecessarily on an old-C# file,
+            // but never wrongly skip it).
+            var semanticModelNeeded
+                = useWorkspace && (_isMemberReorderEnabled || SemanticRewriterPipeline.RuleIds(csfOptions.DisabledRuleIds).Count > 0);
+
             var model
-                = useWorkspace
+                = semanticModelNeeded
                     ? SemanticModelProvider.ForSingleTree(
                         syntaxTree)
                     : null;
