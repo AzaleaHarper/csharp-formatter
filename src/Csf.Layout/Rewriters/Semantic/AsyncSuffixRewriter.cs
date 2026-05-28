@@ -53,6 +53,11 @@ public sealed class AsyncSuffixRewriter
             return;
         }
 
+        if (IsProgramEntryPoint(symbol))
+        {
+            return;
+        }
+
         if (!ReturnsAwaitable(
             symbol))
         {
@@ -94,6 +99,16 @@ public sealed class AsyncSuffixRewriter
                 $"{symbol
                     .Name}{AsyncSuffix}");
     }
+
+    // The C# program entry point is a static method named `Main`; renaming it (e.g. an async
+    // `Task Main`) to `MainAsync` removes the entry point and breaks the build (CS5001). Never
+    // suffix it. (Top-level statements compile to a synthetic entry point with no source method
+    // declaration, so they are unaffected.)
+    private static bool IsProgramEntryPoint(
+        IMethodSymbol symbol)
+        => symbol
+            .IsStatic
+            && symbol.Name == "Main";
 
     private static bool ReturnsAwaitable(
         IMethodSymbol symbol)
