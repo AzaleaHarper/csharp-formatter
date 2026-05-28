@@ -44,12 +44,9 @@ internal static class MemberAccessVisitor
                         .OperatorToken
                         .Text),
                 new DocText(
-                    memberAccess
-                        .Name
-                        .WithoutTrivia()
-                        .NormalizeWhitespace()
-                        .ToFullString()
-                        .Trim()),
+                    SimpleNameRendering.TextWithoutTrivia(
+                        memberAccess
+                            .Name)),
             ]);
 
     /// <summary>
