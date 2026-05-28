@@ -96,8 +96,17 @@ public static class DaemonFormatter
         // and framework refs) instead of the BCL-only fallback. We set and clear
         // around the format call so stale state is not left behind between requests.
         // Phase 4 will introduce a reader/writer lock for concurrent access.
+        var workspaceFingerprint
+            = workspaceSession.WorkspaceModel is null
+                ? null
+                : WorkspaceFingerprint.Compute(
+                    workspaceSession
+                        .WorkspaceModel
+                        .AllFileEntries());
+
         SemanticModelProvider.SetActiveWorkspace(
-            workspaceSession.WorkspaceModel);
+            workspaceSession.WorkspaceModel,
+            workspaceFingerprint);
 
         try
         {
@@ -123,7 +132,8 @@ public static class DaemonFormatter
         finally
         {
             SemanticModelProvider.SetActiveWorkspace(
-                null);
+                workspace: null,
+                workspaceFingerprint: null);
         }
     }
 

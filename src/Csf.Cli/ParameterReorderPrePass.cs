@@ -227,9 +227,16 @@ internal static class ParameterReorderPrePass
 
         // Publish ALWAYS — per-file cleanup rules get rich per-project models wherever a
         // project loaded, independent of whether reorder can run.
+        var workspaceFingerprint
+            = WorkspaceFingerprint.Compute(
+                loadResult
+                    .Model
+                    .AllFileEntries());
+
         SemanticModelProvider.SetActiveWorkspace(
             loadResult
-                .Model);
+                .Model,
+            workspaceFingerprint);
 
         var paramStopwatch
             = phaseTimings
