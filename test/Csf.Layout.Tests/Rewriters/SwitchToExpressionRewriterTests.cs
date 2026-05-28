@@ -360,6 +360,7 @@ public sealed class SwitchToExpressionRewriterTests
                 model: semanticModel,
                 out _,
                 disabledRuleIds: FrozenSet<string>.Empty,
+                out _,
                 switchExpressionAllowed: switchExpressionAllowed)
             .ToFullString();
     }
