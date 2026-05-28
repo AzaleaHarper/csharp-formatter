@@ -40,6 +40,48 @@ public sealed class StyleKeyAliasesTests
         => Assert.Contains("compound_assignment", DisabledFrom(("dotnet_style_prefer_compound_assignment", "false")));
 
     [Fact]
+    public void Diagnostic_Severity_Is_Case_Insensitive()
+        => Assert.Contains("switch_to_expression", DisabledFrom(("dotnet_diagnostic.ide0066.severity", "NONE")));
+
+    [Theory]
+    [InlineData(
+        "dotnet_diagnostic.ide0003.severity",
+        "this_qualifier_strip")]
+    [InlineData(
+        "dotnet_diagnostic.ide0004.severity",
+        "redundant_cast")]
+    [InlineData(
+        "dotnet_diagnostic.ide0005.severity",
+        "unused_using")]
+    [InlineData(
+        "dotnet_diagnostic.ide0007.severity",
+        "var_vs_explicit")]
+    [InlineData(
+        "dotnet_diagnostic.ide0034.severity",
+        "target_typed_default")]
+    [InlineData(
+        "dotnet_diagnostic.ide0054.severity",
+        "compound_assignment")]
+    [InlineData(
+        "dotnet_diagnostic.ide0066.severity",
+        "switch_to_expression")]
+    [InlineData(
+        "dotnet_diagnostic.ide0090.severity",
+        "target_typed_new")]
+    public void Diagnostic_Severity_None_Disables_The_Mapped_Rule(
+        string severityKey,
+        string ruleId)
+        => Assert.Contains(ruleId, DisabledFrom((severityKey, "none")));
+
+    [Fact]
+    public void Diagnostic_Severity_Silent_Disables()
+        => Assert.Contains("redundant_cast", DisabledFrom(("dotnet_diagnostic.ide0004.severity", "silent")));
+
+    [Fact]
+    public void Diagnostic_Severity_Warning_Does_Not_Disable()
+        => Assert.DoesNotContain("unused_using", DisabledFrom(("dotnet_diagnostic.ide0005.severity", "warning")));
+
+    [Fact]
     public void Inverted_Qualification_Key_False_Keeps_Strip_Enabled()
         => Assert.DoesNotContain("this_qualifier_strip", DisabledFrom(("dotnet_style_qualification_for_field", "false")));
 
@@ -82,6 +124,10 @@ public sealed class StyleKeyAliasesTests
     [Fact]
     public void Unknown_Key_Is_Ignored()
         => Assert.Empty(DisabledFrom(("some_other_key", "false")));
+
+    [Fact]
+    public void Unmapped_Diagnostic_Id_Disables_Nothing()
+        => Assert.Empty(DisabledFrom(("dotnet_diagnostic.ide9999.severity", "none")));
 
     [Fact]
     public void Uppercase_Value_Is_Parsed_Case_Insensitively()
