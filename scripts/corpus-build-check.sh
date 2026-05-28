@@ -50,7 +50,10 @@ set -e
 # compares equal.
 fingerprint_errors() {
   local log="$1"
-  grep -E ': error ' "$log" \
+  # `|| true` on grep: a CLEAN baseline (0 errors) is now the common case for the
+  # conformed corpus, and `set -o pipefail` would otherwise kill the script when grep
+  # matches nothing. (Mirrors repo-build-check.sh.)
+  { grep -E ': error ' "$log" || true; } \
     | sed -E "s|$WORK_DIR/||g; s|\\([0-9]+,[0-9]+\\)||; s| \[[^]]+\]$||" \
     | sort -u
 }
@@ -62,7 +65,7 @@ fingerprint_errors() {
 # BEFORE/AFTER builds despite csf reflowing line breaks.
 fingerprint_warnings() {
   local log="$1"
-  grep -E ': warning ' "$log" \
+  { grep -E ': warning ' "$log" || true; } \
     | sed -E "s|$WORK_DIR/||g; s|\\([0-9]+,[0-9]+\\)||; s| \[[^]]+\]$||" \
     | sort -u
 }
