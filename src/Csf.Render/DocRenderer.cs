@@ -415,6 +415,11 @@ public sealed class DocRenderer
         // check rejects. This is a FINAL-PASS fixup, not interim: the stray blank emerges
         // from how a column-zero line renders next to a preceding break, which the Doc IR
         // cannot see before rendering. Collapse `\n\n#` → `\n#` and `#...\n\n` → `#...\n`.
+        //
+        // Implementation: two-pass Span scan over the source. Pass 1 records each line's
+        // (start, length, isDirective); pass 2 emits with the suppression rule. Replaces
+        // the prior Split('\n')/Join pair, which allocated one `string` per source line
+        // (700–1400 per typical file, ~200–400 KB of GC pressure per file).
         if (!source
             .Contains(
                 "\n\n"))
@@ -422,57 +427,109 @@ public sealed class DocRenderer
             return source;
         }
 
-        var lines
+        var span
             = source
-                .Split(
-                    '\n');
+                .AsSpan();
 
-        List<string> output
-            = new(
-                lines
-                    .Length);
+        List<(int Start, int Length, bool IsDirective)> lines
+            = new();
 
-        for (
-            var lineIndex = 0;
-            lineIndex < lines.Length;
-            lineIndex++)
+        var lineStart
+            = 0;
+
+        for (var i = 0; i <= span.Length; i++)
         {
-            var line
-                = lines[lineIndex];
-
-            if (line.Length == 0
-                && lineIndex > 0
-                && lineIndex < lines.Length - 1)
+            if (i < span.Length
+                && span[i] != '\n')
             {
-                var previousLine
-                    = lines[lineIndex - 1];
-
-                var nextLine
-                    = lines[lineIndex + 1];
-
-                if (StartsDirective(previousLine)
-                    || StartsDirective(nextLine))
-                {
-                    continue;
-                }
+                continue;
             }
 
-            output
+            var lineLength
+                = i - lineStart;
+
+            lines
                 .Add(
-                    line);
+                    (
+                        lineStart,
+                        lineLength,
+                        StartsDirective(
+                            span.Slice(
+                                lineStart,
+                                lineLength))));
+
+            lineStart
+                = i + 1;
         }
 
-        return string.Join(
-            '\n',
-            output);
+        System.Text.StringBuilder stringBuilder
+            = new(
+                source
+                    .Length);
+
+        for (var k = 0; k < lines.Count; k++)
+        {
+            if (LineSuppressedAsBlankAroundDirective(lines, k))
+            {
+                continue;
+            }
+
+            var line
+                = lines[k];
+
+            stringBuilder
+                .Append(
+                    span.Slice(
+                        line.Start,
+                        line.Length));
+
+            if (k < lines.Count - 1)
+            {
+                stringBuilder
+                    .Append(
+                        '\n');
+            }
+        }
+
+        return stringBuilder
+            .ToString();
+    }
+
+    private static bool LineSuppressedAsBlankAroundDirective(
+        List<(int Start, int Length, bool IsDirective)> lines,
+        int lineIndex)
+    {
+        if (lines[lineIndex].Length != 0)
+        {
+            return false;
+        }
+
+        if (lineIndex == 0
+            || lineIndex == lines.Count - 1)
+        {
+            return false;
+        }
+
+        return lines[lineIndex - 1].IsDirective
+            || lines[lineIndex + 1].IsDirective;
     }
 
     private static bool StartsDirective(
-        string line)
-        => line
-            .TrimStart()
-            .StartsWith(
-                '#');
+        ReadOnlySpan<char> line)
+    {
+        foreach (var character in line)
+        {
+            if (character == ' '
+                || character == '\t')
+            {
+                continue;
+            }
+
+            return character == '#';
+        }
+
+        return false;
+    }
 
     private static string CollapseExcessBlankLines(
         string source)
@@ -532,30 +589,63 @@ public sealed class DocRenderer
         // Spec § 4.6 (Plan 2 / Task 21): every emitted line has no trailing spaces.
         // The renderer's hard-line emit path indents the NEXT line, which can leave
         // dangling spaces on a blank line; this pass trims them in a single sweep.
+        //
+        // Implementation: single forward Span scan. Each newline-terminated (or
+        // end-of-source-terminated) segment is appended up to its last non-space
+        // character. Replaces the prior Split('\n')+TrimEnd+Join, which allocated one
+        // `string` per source line — the dominant allocation of PostProcess for any
+        // indented file.
         if (source.IndexOf(' ') < 0)
         {
             return source;
         }
 
-        var lines
+        var span
             = source
-                .Split(
-                    '\n');
+                .AsSpan();
 
-        for (
-            var lineIndex = 0;
-            lineIndex < lines.Length;
-            lineIndex++)
+        System.Text.StringBuilder stringBuilder
+            = new(
+                source
+                    .Length);
+
+        var lineStart
+            = 0;
+
+        for (var i = 0; i <= span.Length; i++)
         {
-            lines[lineIndex]
-                = lines[lineIndex]
-                    .TrimEnd(
-                        ' ');
+            if (i < span.Length
+                && span[i] != '\n')
+            {
+                continue;
+            }
+
+            var lineEnd
+                = i;
+
+            while (lineEnd > lineStart
+                && span[lineEnd - 1] == ' ')
+            {
+                lineEnd--;
+            }
+
+            stringBuilder
+                .Append(
+                    span[lineStart..lineEnd]);
+
+            if (i < span.Length)
+            {
+                stringBuilder
+                    .Append(
+                        '\n');
+            }
+
+            lineStart
+                = i + 1;
         }
 
-        return string.Join(
-            '\n',
-            lines);
+        return stringBuilder
+            .ToString();
     }
 
     /// <summary>
