@@ -1,5 +1,8 @@
-﻿using Csf.Layout.Rewriters.Semantic;
+﻿using System.Collections.Generic;
+using System.Linq;
+using Csf.Layout.Rewriters.Semantic;
 using Csf.Workspace;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -46,6 +49,87 @@ public sealed class AsyncSuffixRewriterTests
 
         return new AsyncSuffixRewriter(
             semanticModel)
+            .Visit(
+                syntaxTree
+                    .GetRoot())!
+            .ToFullString();
+    }
+
+    [Fact]
+    public void Does_Not_Rename_Main_Via_Semantic_Entry_Point_Check()
+    {
+        // Both the semantic check (Compilation.GetEntryPoint) and the syntactic fallback (static Main)
+        // agree on a static async Task<int> Main; this test pins that the semantic path — built here
+        // against an OutputKind.ConsoleApplication compilation so GetEntryPoint returns the real Main
+        // symbol — agrees with the rename guard. It confirms the semantic branch concurs with the
+        // skip, not that it's the sole decider (the syntactic check would also fire here).
+        const string source
+            = """
+            using System.Threading.Tasks;
+            class Program
+            {
+                static async Task<int> Main(string[] args)
+                {
+                    await Task.Yield();
+                    return 0;
+                }
+            }
+            """;
+
+        var output
+            = RewriteAsConsoleApp(
+                source);
+
+        Assert.Contains(
+            "Main(",
+            output);
+
+        Assert.DoesNotContain(
+            "MainAsync",
+            output);
+    }
+
+    private static string RewriteAsConsoleApp(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
+
+        IEnumerable<MetadataReference> references
+            = AppContext.GetData(
+                "TRUSTED_PLATFORM_ASSEMBLIES") is string tpa
+                ? tpa
+                    .Split(
+                        System
+                            .IO
+                            .Path
+                            .PathSeparator)
+                    .Where(p => !string.IsNullOrEmpty(p))
+                    .Select(p => MetadataReference.CreateFromFile(p))
+                    .Cast<MetadataReference>()
+                    .ToArray()
+                : [
+                    MetadataReference.CreateFromFile(
+                        typeof(object)
+                            .Assembly
+                            .Location)
+                ];
+
+        var cSharpCompilation
+            = CSharpCompilation.Create(
+                "ExeAsm",
+                [
+                    syntaxTree
+                ],
+                references,
+                new CSharpCompilationOptions(
+                    OutputKind.ConsoleApplication));
+
+        return new AsyncSuffixRewriter(
+            cSharpCompilation
+                .GetSemanticModel(
+                    syntaxTree))
             .Visit(
                 syntaxTree
                     .GetRoot())!
