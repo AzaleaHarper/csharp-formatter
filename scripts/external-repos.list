@@ -1,9 +1,9 @@
 # csf external-repo viability sweep — 20 repos chosen 2026-05-28.
 # Format: <owner>/<repo>  (shallow-cloned from https://github.com)
 AnthonyLloyd/CsCheck
+App-vNext/Polly
 bchavez/Bogus
 DapperLib/Dapper
-dotnet/Polly
 dotnet/Roslynator
 FluentValidation/FluentValidation
 fluentassertions/fluentassertions
