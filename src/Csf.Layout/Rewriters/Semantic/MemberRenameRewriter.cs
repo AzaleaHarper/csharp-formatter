@@ -62,6 +62,25 @@ public abstract class MemberRenameRewriter
         ISymbol symbol)
         => symbol.DeclaredAccessibility != Accessibility.Private;
 
+    // The C# program entry point: semantically, Roslyn's Compilation.GetEntryPoint(default).
+    // In csf today the per-project compilation uses the loader's default OutputKind
+    // (DynamicallyLinkedLibrary), where GetEntryPoint returns null — so the syntactic
+    // `static Main` arm is the ACTIVE guard. The semantic arm is forward-looking defense
+    // for a future loader change that sets OutputKind to Console/WindowsApplication.
+    // Either match ⇒ skip rename. Top-level statements compile to a synthetic entry point
+    // with no source method declaration and so are unaffected by either branch.
+    protected bool IsProgramEntryPoint(
+        IMethodSymbol symbol)
+        => SymbolEqualityComparer
+                .Default
+                .Equals(
+                    symbol,
+                    Model
+                        .Compilation
+                        .GetEntryPoint(
+                            default))
+            || (symbol.IsStatic && symbol.Name == "Main");
+
     /// <summary>
     /// Whether <paramref name="name"/> might appear in an inactive <c>#if</c> branch of
     /// the file being rewritten — disabled text this pass cannot see, so a member with
