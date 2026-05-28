@@ -1125,11 +1125,22 @@ public static class ProjectLoader
                 continue;
             }
 
-            foreach (var transitivePath in referencedProject.Project.ProjectReferencePaths)
+            // PrivateAssets="All" on a project reference means the reference's transitive
+            // closure must not propagate to consumers of THIS project (i.e. the project
+            // walked here, `loadedProject`, descending through `referencedProject`). Drop
+            // the private edges; non-private transitives keep flowing. The direct reference
+            // itself (`path`) was already added to `ordered` above — only its onward closure
+            // is gated. Closes #153.
+            foreach (var entry in referencedProject.Project.ProjectReferences)
             {
+                if (entry.PrivateAssetsAll)
+                {
+                    continue;
+                }
+
                 pending
                     .Enqueue(
-                        transitivePath);
+                        entry.Path);
             }
         }
 

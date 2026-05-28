@@ -103,7 +103,7 @@ public sealed class WorkspaceModelIsFullySoundTests
                 LangVersion: null,
                 NullableContextOptions: NullableContextOptions.Disable,
                 ProjectFilePath: projectFilePath,
-                ProjectReferencePaths: [],
+                ProjectReferences: [],
                 TargetFrameworks: []),
             Soundness: soundness,
             Detail: null);

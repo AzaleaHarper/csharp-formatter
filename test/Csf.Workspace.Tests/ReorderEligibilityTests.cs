@@ -44,6 +44,7 @@ public sealed class ReorderEligibilityTests
                 : "test");
 
     // Builds a ProjectFile that depends on `references` (project paths), with the given path.
+    // Every dependency is created non-private — these tests predate PrivateAssets handling.
     private static ProjectFile Project(
         string path,
         params string[] references)
@@ -56,7 +57,11 @@ public sealed class ReorderEligibilityTests
             LangVersion: null,
             NullableContextOptions: NullableContextOptions.Disable,
             ProjectFilePath: path,
-            ProjectReferencePaths: references,
+            ProjectReferences: references
+                .Select(reference => new ProjectReferenceEntry(
+                    Path: reference,
+                    PrivateAssetsAll: false))
+                .ToList(),
             TargetFrameworks: []);
 
     [Fact]

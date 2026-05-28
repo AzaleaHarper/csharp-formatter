@@ -28,7 +28,7 @@ internal static class ProjectCompilationFactory
                 LangVersion: null,
                 NullableContextOptions: NullableContextOptions.Disable,
                 ProjectFilePath: projectFilePath,
-                ProjectReferencePaths: [],
+                ProjectReferences: [],
                 TargetFrameworks: [
                     targetFramework
                 ]),
