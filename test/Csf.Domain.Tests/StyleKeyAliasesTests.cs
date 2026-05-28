@@ -32,6 +32,10 @@ public sealed class StyleKeyAliasesTests
         => Assert.DoesNotContain("var_vs_explicit", DisabledFrom(("csharp_style_var_elsewhere", "true"), ("csharp_style_var_for_built_in_types", "true"), ("csharp_style_var_when_type_is_apparent", "true")));
 
     [Fact]
+    public void Any_Parens_Key_Always_For_Clarity_Disables_Strip_Redundant_Parens()
+        => Assert.Contains("strip_redundant_parens", DisabledFrom(("dotnet_style_parentheses_in_arithmetic_binary_operators", "never_if_unnecessary"), ("dotnet_style_parentheses_in_other_binary_operators", "always_for_clarity:suggestion"), ("dotnet_style_parentheses_in_other_operators", "never_if_unnecessary"), ("dotnet_style_parentheses_in_relational_binary_operators", "never_if_unnecessary")));
+
+    [Fact]
     public void Any_Var_Context_Off_Disables_The_Var_Rule()
         => Assert.Contains("var_vs_explicit", DisabledFrom(("csharp_style_var_elsewhere", "true"), ("csharp_style_var_for_built_in_types", "false"), ("csharp_style_var_when_type_is_apparent", "true")));
 
@@ -66,6 +70,9 @@ public sealed class StyleKeyAliasesTests
         "dotnet_diagnostic.ide0066.severity",
         "switch_to_expression")]
     [InlineData(
+        "dotnet_diagnostic.ide0074.severity",
+        "compound_assignment")]
+    [InlineData(
         "dotnet_diagnostic.ide0090.severity",
         "target_typed_new")]
     public void Diagnostic_Severity_None_Disables_The_Mapped_Rule(
@@ -73,13 +80,26 @@ public sealed class StyleKeyAliasesTests
         string ruleId)
         => Assert.Contains(ruleId, DisabledFrom((severityKey, "none")));
 
-    [Fact]
-    public void Diagnostic_Severity_Silent_Disables()
-        => Assert.Contains("redundant_cast", DisabledFrom(("dotnet_diagnostic.ide0004.severity", "silent")));
+    [Theory]
+    [InlineData(
+        "dotnet_diagnostic.ide0004.severity",
+        "redundant_cast")]
+    [InlineData(
+        "dotnet_diagnostic.ide0074.severity",
+        "compound_assignment")]
+    public void Diagnostic_Severity_Silent_Disables_The_Mapped_Rule(
+        string severityKey,
+        string ruleId)
+        => Assert.Contains(ruleId, DisabledFrom((severityKey, "silent")));
 
     [Fact]
     public void Diagnostic_Severity_Warning_Does_Not_Disable()
         => Assert.DoesNotContain("unused_using", DisabledFrom(("dotnet_diagnostic.ide0005.severity", "warning")));
+
+    // D3 — dotnet_diagnostic.ide0074.severity folded into Diagnostic_Severity_None/Silent_Disables_The_Mapped_Rule theories above
+    [Fact]
+    public void Ide0074_Severity_Warning_Does_Not_Disable_Compound_Assignment()
+        => Assert.DoesNotContain("compound_assignment", DisabledFrom(("dotnet_diagnostic.ide0074.severity", "warning")));
 
     [Fact]
     public void Inverted_Qualification_Key_False_Keeps_Strip_Enabled()
@@ -92,6 +112,85 @@ public sealed class StyleKeyAliasesTests
     [Fact]
     public void Malformed_Value_Is_Neutral()
         => Assert.Empty(DisabledFrom(("csharp_style_prefer_switch_expression", "banana")));
+
+    [Theory]
+    [InlineData(
+        "dotnet_style_parentheses_in_arithmetic_binary_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_other_binary_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_other_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_relational_binary_operators")]
+    public void Parens_Always_For_Clarity_Severity_None_Is_Neutral(
+        string key)
+        => Assert.DoesNotContain("strip_redundant_parens", DisabledFrom((key, "always_for_clarity:none")));
+
+    [Theory]
+    [InlineData(
+        "dotnet_style_parentheses_in_arithmetic_binary_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_other_binary_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_other_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_relational_binary_operators")]
+    public void Parens_Always_For_Clarity_Severity_Silent_Is_Neutral(
+        string key)
+        => Assert.DoesNotContain("strip_redundant_parens", DisabledFrom((key, "always_for_clarity:silent")));
+
+    // D1 — dotnet_style_parentheses_in_* (enum-valued) → strip_redundant_parens
+    [Theory]
+    [InlineData(
+        "dotnet_style_parentheses_in_arithmetic_binary_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_other_binary_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_other_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_relational_binary_operators")]
+    public void Parens_Always_For_Clarity_With_Warning_Disables_Strip_Redundant_Parens(
+        string key)
+        => Assert.Contains("strip_redundant_parens", DisabledFrom((key, "always_for_clarity:warning")));
+
+    [Theory]
+    [InlineData(
+        "dotnet_style_parentheses_in_arithmetic_binary_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_other_binary_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_other_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_relational_binary_operators")]
+    public void Parens_Always_For_Clarity_Without_Severity_Disables_Strip_Redundant_Parens(
+        string key)
+        => Assert.Contains("strip_redundant_parens", DisabledFrom((key, "always_for_clarity")));
+
+    [Theory]
+    [InlineData(
+        "dotnet_style_parentheses_in_arithmetic_binary_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_other_binary_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_other_operators")]
+    [InlineData(
+        "dotnet_style_parentheses_in_relational_binary_operators")]
+    public void Parens_Never_If_Unnecessary_Does_Not_Disable_Strip_Redundant_Parens(
+        string key)
+        => Assert.DoesNotContain("strip_redundant_parens", DisabledFrom((key, "never_if_unnecessary:warning")));
+
+    // D2 — csharp_style_prefer_pattern_matching (boolean) → null_check_to_pattern
+    [Fact]
+    public void Pattern_Matching_Key_False_Disables_Null_Check_To_Pattern()
+        => Assert.Contains("null_check_to_pattern", DisabledFrom(("csharp_style_prefer_pattern_matching", "false")));
+
+    [Fact]
+    public void Pattern_Matching_Key_False_Severity_None_Disables_Via_Severity()
+        => Assert.Contains("null_check_to_pattern", DisabledFrom(("csharp_style_prefer_pattern_matching", "false:none")));
+
+    [Fact]
+    public void Pattern_Matching_Key_True_Keeps_Null_Check_To_Pattern_Enabled()
+        => Assert.DoesNotContain("null_check_to_pattern", DisabledFrom(("csharp_style_prefer_pattern_matching", "true")));
 
     [Fact]
     public void Severity_None_Disables_Regardless_Of_Value()
@@ -128,6 +227,10 @@ public sealed class StyleKeyAliasesTests
     [Fact]
     public void Unmapped_Diagnostic_Id_Disables_Nothing()
         => Assert.Empty(DisabledFrom(("dotnet_diagnostic.ide9999.severity", "none")));
+
+    [Fact]
+    public void Uppercase_Enum_Value_Is_Parsed_Case_Insensitively()
+        => Assert.Contains("strip_redundant_parens", DisabledFrom(("dotnet_style_parentheses_in_arithmetic_binary_operators", "ALWAYS_FOR_CLARITY:warning")));
 
     [Fact]
     public void Uppercase_Value_Is_Parsed_Case_Insensitively()
