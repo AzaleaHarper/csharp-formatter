@@ -4,6 +4,7 @@
     <AssemblyName>Csf.Render</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Csf.Render.Tests" />
     <ProjectReference Include="..\Csf.Domain\Csf.Domain.csproj" />
   </ItemGroup>
 </Project>

@@ -1,9 +1,13 @@
-﻿using System.Text;
-using Csf.Domain;
+using System.Text;
 
 namespace Csf.Render;
 
-/// <summary>Mutable walking state used by <see cref="DocRenderer"/> while rendering.</summary>
+/// <summary>
+/// Mutable walking state used by <see cref="DocRenderer"/> while rendering. Indent
+/// strings — historically a static helper here — are now owned by the renderer
+/// instance via <see cref="DocRenderer.IndentStringFor"/>, where they can be cached
+/// against the resolved <c>(IndentStyle, indentWidth)</c> of the file being rendered.
+/// </summary>
 internal sealed class RenderState
 {
     public int CurrentColumn { get; set; }
@@ -12,23 +16,4 @@ internal sealed class RenderState
 
     public StringBuilder Output { get; }
         = new();
-
-    public static string IndentString(
-        IndentStyle indentStyle,
-        int indentWidth,
-        int level)
-    {
-        var clampedLevel
-            = Math.Max(
-                0,
-                level);
-
-        return indentStyle == IndentStyle.Tab
-            ? new string(
-                '\t',
-                clampedLevel)
-            : new string(
-                ' ',
-                clampedLevel * indentWidth);
-    }
 }
