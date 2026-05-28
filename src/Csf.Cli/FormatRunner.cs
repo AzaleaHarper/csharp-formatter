@@ -23,11 +23,16 @@ public enum FormatStatus
 /// Outcome of formatting one file. <see cref="Warnings"/> carries the non-fatal
 /// advisory messages the semantic pipeline collected (spec § 4.12) — e.g. a public
 /// member a naming rewriter declined to rename — for the CLI to surface to the user.
+/// <see cref="FormattedText"/> is the final formatted text when the caller requests
+/// it via <c>captureText: true</c> in <see cref="FormatRunner.FormatAsync"/>; null
+/// otherwise. The daemon uses this to return formatted text to the client without
+/// writing the file.
 /// </summary>
 public sealed record FormatResult(
     string Path,
     FormatStatus Status,
     string? ErrorMessage = null,
+    string? FormattedText = null,
     IReadOnlyList<string>? Warnings = null)
 {
     public IReadOnlyList<string> Warnings { get; init; }
@@ -79,10 +84,14 @@ public sealed class FormatRunner
     /// cross-file reorder feeds the per-file pipeline. Change detection still compares
     /// the final output to the ORIGINAL on-disk text, so <c>--check</c> reports a file
     /// the pre-pass would alter even though the pre-pass itself never writes.
+    /// <paramref name="captureText"/> causes the finalized text to be captured in
+    /// <see cref="FormatResult.FormattedText"/> instead of being written to disk.
+    /// The daemon sets this to true so it can return the text to the client.
     /// </summary>
     public async Task<FormatResult> FormatAsync(
         bool checkOnly,
         string path,
+        bool captureText = false,
         string? presuppliedSource = null,
         bool useWorkspace = true,
         CancellationToken cancellationToken = default)
@@ -131,6 +140,7 @@ public sealed class FormatRunner
                 // already applied), so Finish writes it verbatim via the same whitespace
                 // branch the fresh path uses.
                 return await Finish(
+                    captureText,
                     checkOnly,
                     cachedOutput,
                     originalText,
@@ -352,6 +362,7 @@ public sealed class FormatRunner
                     // round-trip check). Reporting it as a warning keeps a failed
                     // render from looking like a clean reformat.
                     return await Finish(
+                        captureText,
                         checkOnly,
                         FinalizeWhitespace(
                             presuppliedSource,
@@ -403,6 +414,7 @@ public sealed class FormatRunner
             }
 
             return await Finish(
+                captureText,
                 checkOnly,
                 finalized,
                 originalText,
@@ -432,11 +444,6 @@ public sealed class FormatRunner
         }
     }
 
-    /// <summary>
-    /// Shared tail for both the cache-hit and freshly-formatted paths: reports
-    /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
-    /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
-    /// </summary>
     // Collapse \r\n and bare \r to \n, matching SourceFileWriter's write-time
     // normalization. Keeps the in-memory comparison consistent with what is written.
     private static string NormalizeNewlines(
@@ -548,7 +555,15 @@ public sealed class FormatRunner
             && !whitespace
                 .Utf8Bom;
 
+    /// <summary>
+    /// Shared tail for both the cache-hit and freshly-formatted paths: reports
+    /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
+    /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
+    /// When <paramref name="captureText"/> is true the finalized text is stored in
+    /// <see cref="FormatResult.FormattedText"/> (the daemon path) instead of being written.
+    /// </summary>
     private static async Task<FormatResult> Finish(
+        bool captureText,
         bool checkOnly,
         string formatted,
         string originalText,
@@ -563,10 +578,14 @@ public sealed class FormatRunner
             return new FormatResult(
                 path,
                 FormatStatus.NoChange,
+                FormattedText: captureText
+                    ? formatted
+                    : null,
                 Warnings: warnings);
         }
 
-        if (!checkOnly)
+        if (!checkOnly
+            && !captureText)
         {
             await WriteFinalized(
                 formatted,
@@ -578,6 +597,9 @@ public sealed class FormatRunner
         return new FormatResult(
             path,
             FormatStatus.Changed,
+            FormattedText: captureText
+                ? formatted
+                : null,
             Warnings: warnings);
     }
 

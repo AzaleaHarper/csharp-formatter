@@ -1,4 +1,7 @@
-﻿namespace Csf.Cli;
+﻿using Csf.Daemon;
+using Csf.Io;
+
+namespace Csf.Cli;
 
 internal static class Program
 {
@@ -49,6 +52,12 @@ internal static class Program
             return 0;
         }
 
+        if (commandLineOptions.DaemonServer)
+        {
+            return await RunDaemonServerAsync(
+                commandLineOptions);
+        }
+
         if (commandLineOptions.ClearCache)
         {
             foreach (var path in commandLineOptions.Paths)
@@ -93,6 +102,13 @@ internal static class Program
                     "no files found");
 
             return 0;
+        }
+
+        if (commandLineOptions.Daemon)
+        {
+            return await RunDaemonClientAsync(
+                commandLineOptions,
+                files);
         }
 
         // Namespace the format cache by the identity of every assembly that
@@ -325,6 +341,219 @@ internal static class Program
         return 0;
     }
 
+    // -------------------------------------------------------------------------
+    // Daemon: server + client
+    // -------------------------------------------------------------------------
+    /// <summary>
+    /// Runs the daemon server (the <c>csf daemon [--workspace root]</c> subcommand).
+    /// Binds a Unix domain socket and serves format requests until shutdown.
+    /// </summary>
+    private static async Task<int> RunDaemonServerAsync(
+        CommandLineOptions commandLineOptions)
+    {
+        var workspaceRoot
+            = commandLineOptions.WorkspaceRoot ?? Directory.GetCurrentDirectory();
+
+        await Console
+            .Error
+            .WriteLineAsync(
+                $"csf daemon: workspace={workspaceRoot}");
+
+        using DaemonServer daemonServer
+            = new(
+                DaemonFormatter.Stateless(),
+                workspaceRoot);
+
+        await Console
+            .Error
+            .WriteLineAsync(
+                $"csf daemon: socket={daemonServer
+                    .SocketPath}");
+
+        using CancellationTokenSource cts
+            = new();
+
+        Console.CancelKeyPress
+            += (_, e) =>
+                {
+                    e
+                        .Cancel
+                        = true;
+
+                    cts
+                        .Cancel();
+                };
+
+        await daemonServer
+            .RunAsync(
+                cts
+                    .Token);
+
+        return 0;
+    }
+
+    /// <summary>
+    /// Runs the daemon client path (the <c>csf &lt;path&gt; --daemon</c> flag).
+    /// Connects to the daemon, sends a format request per file, and writes the result.
+    /// </summary>
+    private static async Task<int> RunDaemonClientAsync(
+        CommandLineOptions commandLineOptions,
+        List<string> files)
+    {
+        var workspaceRoot
+            = commandLineOptions.WorkspaceRoot ?? Directory.GetCurrentDirectory();
+
+        DaemonClient daemonClient
+            = new(
+                workspaceRoot);
+
+        var changedCount
+            = 0;
+
+        var erroredCount
+            = 0;
+
+        foreach (var file in files)
+        {
+            var absolutePath
+                = Path.GetFullPath(
+                    file);
+
+            DaemonRequest daemonRequest
+                = new(
+                    Check: commandLineOptions
+                        .CheckOnly,
+                    Op: DaemonOp.Format,
+                    Path: absolutePath);
+
+            var daemonResponse
+                = await daemonClient
+                    .SendAsync(
+                        daemonRequest);
+
+            switch (daemonResponse.Status)
+            {
+                case DaemonStatus.Changed:
+                {
+                    changedCount++;
+
+                    await ApplyDaemonResultAsync(
+                        absolutePath,
+                        commandLineOptions
+                            .CheckOnly,
+                        daemonResponse);
+
+                    break;
+                }
+                case DaemonStatus.Errored:
+                {
+                    erroredCount++;
+
+                    await Console
+                        .Error
+                        .WriteLineAsync(
+                            $"error: {absolutePath}: {daemonResponse
+                                .Error}");
+
+                    break;
+                }
+                case DaemonStatus.NoChange:
+                {
+                    // Silent in non-verbose mode.
+                    break;
+                }
+            }
+        }
+
+        if (erroredCount > 0)
+        {
+            return 2;
+        }
+
+        if (CheckModeFoundChanges(changedCount, commandLineOptions.CheckOnly))
+        {
+            return 1;
+        }
+
+        return 0;
+    }
+
+    // 1c: extracted exit-code condition per rule 2.
+    private static bool CheckModeFoundChanges(
+        int changedCount,
+        bool checkOnly)
+        => checkOnly
+            && changedCount > 0;
+
+    private static async Task ApplyDaemonResultAsync(
+        string absolutePath,
+        bool checkOnly,
+        DaemonResponse daemonResponse)
+    {
+        if (checkOnly)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"would format: {absolutePath}");
+
+            return;
+        }
+
+        if (daemonResponse
+                .Text is null)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"error: {absolutePath}: daemon returned changed status but no text");
+
+            return;
+        }
+
+        await WriteDaemonTextAsync(
+            absolutePath,
+            daemonResponse);
+
+        Console.WriteLine(
+            $"formatted: {absolutePath}");
+    }
+
+    private static async Task WriteDaemonTextAsync(
+        string absolutePath,
+        DaemonResponse daemonResponse)
+    {
+        if (DaemonUsesDefaultSerialization(daemonResponse))
+        {
+            await SourceFileWriter.WriteAsync(
+                absolutePath,
+                daemonResponse
+                    .Text!);
+
+            return;
+        }
+
+        await SourceFileWriter.WriteFinalizedAsync(
+            absolutePath,
+            daemonResponse
+                .Text!,
+            utf8Bom: daemonResponse.Utf8Bom == true);
+    }
+
+    // Mirrors FormatRunner.UsesDefaultSerialization + WriteFinalized but driven by the
+    // whitespace metadata the daemon carried in DaemonResponse instead of a local
+    // WhitespaceOptions — the daemon resolved the .editorconfig; the client trusts it.
+    private static bool DaemonUsesDefaultSerialization(
+        DaemonResponse daemonResponse)
+        => daemonResponse
+            .EndOfLine is null
+            && daemonResponse
+                .InsertFinalNewline is null
+            or true
+            && daemonResponse
+                .Utf8Bom is null
+            or false;
+
     private static async Task ApplyOutOfScopeRewriteAsync(
         bool checkOnly,
         string path,
@@ -368,13 +597,6 @@ internal static class Program
         return outOfScope
             .Count;
     }
-
-    // 1c: extracted exit-code condition per rule 2.
-    private static bool CheckModeFoundChanges(
-        int changedCount,
-        bool checkOnly)
-        => checkOnly
-            && changedCount > 0;
 
     // 1a: extracted from inline ternary per rule 2.
     private static string FormatActionVerb(

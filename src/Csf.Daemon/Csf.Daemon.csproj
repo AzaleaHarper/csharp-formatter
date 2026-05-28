@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Csf.Daemon</RootNamespace>
+    <AssemblyName>Csf.Daemon</AssemblyName>
+    <!--
+      Serialization uses source-generated DaemonJsonContext (AOT-safe).
+      Unix-domain-socket APIs (UnixDomainSocketEndPoint, Socket, NetworkStream)
+      are fully annotated on net9 so no suppress is needed.
+    -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Csf.Daemon.Tests" />
+  </ItemGroup>
+</Project>
