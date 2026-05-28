@@ -123,7 +123,7 @@ public sealed class SemanticRewriterPipeline
     /// version-gate flags. The order is the semantic pass order and is load-bearing
     /// for output — do not reorder.
     /// </summary>
-    private static IReadOnlyList<RuleFactory> AllRuleFactories(
+    internal static IReadOnlyList<RuleFactory> AllRuleFactories(
         bool notPatternAllowed,
         bool rawStringLiteralsAllowed,
         bool switchExpressionAllowed,
@@ -139,7 +139,8 @@ public sealed class SemanticRewriterPipeline
                 ? [
                     new RuleFactory(
                         Create: _ => new LongStringToRawRewriter(),
-                        Id: "long_string_to_raw")
+                        Id: "long_string_to_raw",
+                        Scope: RuleScope.IntraFile)
                 ]
                 : [];
 
@@ -153,7 +154,8 @@ public sealed class SemanticRewriterPipeline
                 ? [
                     new RuleFactory(
                         Create: semanticModel => new TargetTypedDefaultRewriter(semanticModel),
-                        Id: "target_typed_default")
+                        Id: "target_typed_default",
+                        Scope: RuleScope.IntraFile)
                 ]
                 : [];
 
@@ -167,7 +169,8 @@ public sealed class SemanticRewriterPipeline
                 ? [
                     new RuleFactory(
                         Create: semanticModel => new SwitchToExpressionRewriter(semanticModel),
-                        Id: "switch_to_expression")
+                        Id: "switch_to_expression",
+                        Scope: RuleScope.IntraFile)
                 ]
                 : [];
 
@@ -180,63 +183,80 @@ public sealed class SemanticRewriterPipeline
                 ? [
                     new RuleFactory(
                         Create: semanticModel => new TargetTypedNewRewriter(semanticModel),
-                        Id: "target_typed_new")
+                        Id: "target_typed_new",
+                        Scope: RuleScope.IntraFile)
                 ]
                 : [];
 
         return [
             new RuleFactory(
                 Create: semanticModel => new AsyncSuffixRewriter(semanticModel),
-                Id: "async_suffix"),
+                Id: "async_suffix",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new BoolPrefixRewriter(semanticModel),
-                Id: "bool_prefix"),
+                Id: "bool_prefix",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new CompoundAssignmentRewriter(semanticModel),
-                Id: "compound_assignment"),
+                Id: "compound_assignment",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new ConcatToInterpolationRewriter(semanticModel),
-                Id: "concat_to_interpolation"),
+                Id: "concat_to_interpolation",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new InvertIfRewriter(semanticModel),
-                Id: "invert_if"),
+                Id: "invert_if",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new LinqQueryToMethodRewriter(semanticModel),
-                Id: "linq_query_to_method"),
+                Id: "linq_query_to_method",
+                Scope: RuleScope.IntraFile),
             ..longStringToRaw,
             new RuleFactory(
                 Create: semanticModel => new NullCheckToPatternRewriter(semanticModel, notPatternAllowed),
-                Id: "null_check_to_pattern"),
+                Id: "null_check_to_pattern",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new RedundantBaseQualifierRewriter(semanticModel),
-                Id: "redundant_base_qualifier"),
+                Id: "redundant_base_qualifier",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new RedundantCastRewriter(semanticModel),
-                Id: "redundant_cast"),
+                Id: "redundant_cast",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new RedundantElseRewriter(semanticModel),
-                Id: "redundant_else"),
+                Id: "redundant_else",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new RedundantNullForgivingRewriter(semanticModel),
-                Id: "redundant_null_forgiving"),
+                Id: "redundant_null_forgiving",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new RenameLocalsRewriter(semanticModel),
-                Id: "rename_locals"),
+                Id: "rename_locals",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new StripRedundantParensRewriter(semanticModel),
-                Id: "strip_redundant_parens"),
+                Id: "strip_redundant_parens",
+                Scope: RuleScope.IntraFile),
             ..switchToExpression,
             ..targetTypedDefault,
             ..targetTypedNew,
             new RuleFactory(
                 Create: semanticModel => new ThisQualifierStripRewriter(semanticModel),
-                Id: "this_qualifier_strip"),
+                Id: "this_qualifier_strip",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new UnusedUsingRewriter(semanticModel),
-                Id: "unused_using"),
+                Id: "unused_using",
+                Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new VarVsExplicitRewriter(semanticModel),
-                Id: VarVsExplicitRuleId),
+                Id: VarVsExplicitRuleId,
+                Scope: RuleScope.IntraFile),
         ];
     }
 

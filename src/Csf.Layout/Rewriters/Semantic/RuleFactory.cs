@@ -8,4 +8,5 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </summary>
 public sealed record RuleFactory(
     Func<SemanticModel, CSharpSyntaxRewriter> Create,
-    string Id);
+    string Id,
+    RuleScope Scope = RuleScope.IntraFile);
