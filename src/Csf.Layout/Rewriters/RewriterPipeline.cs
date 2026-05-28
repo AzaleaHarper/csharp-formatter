@@ -23,6 +23,25 @@ public sealed class RewriterPipeline
             = rewriters;
     }
 
+    /// <summary>
+    /// The ids of the syntactic rules that are toggleable via
+    /// <c>csf_rule_&lt;id&gt; = false</c>. Parallels
+    /// <see cref="Semantic.SemanticRewriterPipeline.RuleIds"/> for the syntactic side.
+    /// </summary>
+    /// <remarks>
+    /// Unlike <see cref="Semantic.SemanticRewriterPipeline.RuleIds(System.Collections.Generic.IReadOnlySet{string})"/>,
+    /// which returns only the ids ACTIVE for a given disabled set, this is the static
+    /// catalog of all syntactic rule ids — regardless of which are currently enabled.
+    /// </remarks>
+    public static IReadOnlyList<string> SyntacticRuleIds { get; }
+        = ["explicit_access", "modifier_order", ];
+
+    /// <summary>
+    /// The rewriters in pipeline order. Exposed for test introspection only.
+    /// </summary>
+    internal IReadOnlyList<CSharpSyntaxRewriter> Rewriters
+        => _rewriters;
+
     // LocalFunctionPlacementRewriter runs AFTER the two brace rewriters: it only
     // reorders statements inside a BlockSyntax, so a brace-less switch case or
     // embedded statement must be wrapped into a block first — otherwise the
@@ -43,25 +62,31 @@ public sealed class RewriterPipeline
     /// upgrade only when <paramref name="fileScopedNamespacesAllowed"/> is true
     /// (the file's project is C# 10+), including the syntactic member reorder
     /// only when <paramref name="memberReorderAllowed"/> is true (the file's
-    /// <c>.editorconfig</c> did not set <c>csf_reorder_members = false</c>), and
+    /// <c>.editorconfig</c> did not set <c>csf_reorder_members = false</c>),
     /// hoisting System.* usings first only when
-    /// <paramref name="sortSystemDirectivesFirst"/> is true. The cached singletons
-    /// assume both defaults; any non-default build goes through the fresh path.
+    /// <paramref name="sortSystemDirectivesFirst"/> is true, and skipping any
+    /// syntactic rule whose id appears in <paramref name="disabledRuleIds"/>
+    /// (<c>explicit_access</c>, <c>modifier_order</c>). The cached singletons
+    /// assume all defaults (no rules disabled); any non-default build goes
+    /// through the fresh path.
     /// </summary>
     public static RewriterPipeline For(
         bool fileScopedNamespacesAllowed,
+        IReadOnlySet<string>? disabledRuleIds = null,
         bool memberReorderAllowed = true,
         bool sortSystemDirectivesFirst = true)
     {
-        // The cached singletons assume the default (sort System first); any non-default build
-        // goes through the fresh path.
+        // The cached singletons assume the default (sort System first, all rules
+        // enabled); any non-default build goes through the fresh path.
         if (!memberReorderAllowed
-            || !sortSystemDirectivesFirst)
+            || !sortSystemDirectivesFirst
+            || AnySyntacticRuleDisabled(disabledRuleIds))
         {
             return Build(
                 fileScopedNamespacesAllowed,
-                memberReorderAllowed,
-                sortSystemDirectivesFirst);
+                disabledRuleIds: disabledRuleIds,
+                memberReorderAllowed: memberReorderAllowed,
+                sortSystemDirectivesFirst: sortSystemDirectivesFirst);
         }
 
         return fileScopedNamespacesAllowed
@@ -69,13 +94,19 @@ public sealed class RewriterPipeline
             : WithoutFileScopedNamespaces;
     }
 
+    private static bool AnySyntacticRuleDisabled(
+        IReadOnlySet<string>? disabledRuleIds)
+        => disabledRuleIds is not null && SyntacticRuleIds.Any(disabledRuleIds.Contains);
+
     // The pipeline is a single ordered list. `FileScopedNamespaceRewriter` (file-scoped
-    // namespaces need C# 10) and `MemberReorderRewriter` (gated off by
-    // `csf_reorder_members = false`) are the only conditional stages, each inserted at
-    // its fixed slot — after region stripping for the namespace upgrade, and after the
-    // alphabetize passes for the member reorder — when allowed.
+    // namespaces need C# 10), `MemberReorderRewriter` (gated off by
+    // `csf_reorder_members = false`), `ExplicitAccessRewriter` (gated off by
+    // `csf_rule_explicit_access = false`), and `ModifierOrderRewriter` (gated off by
+    // `csf_rule_modifier_order = false`) are the conditional stages, each inserted at
+    // its fixed slot when allowed.
     private static RewriterPipeline Build(
         bool fileScopedNamespacesAllowed,
+        IReadOnlySet<string>? disabledRuleIds = null,
         bool memberReorderAllowed = true,
         bool sortSystemDirectivesFirst = true)
     {
@@ -94,11 +125,25 @@ public sealed class RewriterPipeline
                     new FileScopedNamespaceRewriter());
         }
 
+        if (disabledRuleIds is null
+            || !disabledRuleIds.Contains("explicit_access"))
+        {
+            rewriters
+                .Add(
+                    new ExplicitAccessRewriter());
+        }
+
+        if (disabledRuleIds is null
+            || !disabledRuleIds.Contains("modifier_order"))
+        {
+            rewriters
+                .Add(
+                    new ModifierOrderRewriter());
+        }
+
         rewriters
             .AddRange(
                 [
-                    new ExplicitAccessRewriter(),
-                    new ModifierOrderRewriter(),
                     new AlphabetizeUsingsRewriter(
                         sortSystemDirectivesFirst),
                     new AlphabetizeCallSiteRewriter(),

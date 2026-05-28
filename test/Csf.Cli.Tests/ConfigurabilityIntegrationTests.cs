@@ -272,6 +272,35 @@ public sealed class ConfigurabilityIntegrationTests
     }
 
     [Fact]
+    public async Task Disabling_Explicit_Access_Rule_Keeps_Missing_Access_Modifiers()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\ncsf_rule_explicit_access = false\n");
+
+        var path
+            = Path.Combine(
+                _tempDir,
+                "NoAccess.cs");
+
+        // A class member without an explicit access modifier — ExplicitAccessRewriter
+        // would normally add `private`. With the rule disabled the modifier must stay absent.
+        File.WriteAllText(
+            path,
+            "namespace Demo;\n\npublic class NoAccess\n{\n    int _field;\n}\n");
+
+        await FormatWithResolverFor(
+            path);
+
+        var text
+            = await File.ReadAllTextAsync(
+                path);
+
+        Assert.DoesNotContain(
+            "private",
+            text);
+    }
+
+    [Fact]
     public async Task Disabling_Member_Reorder_Keeps_Members_In_Source_Order()
     {
         WriteEditorConfig(
@@ -338,6 +367,32 @@ public sealed class ConfigurabilityIntegrationTests
             FormatStatus.Errored,
             formatResult
                 .Status);
+    }
+
+    [Fact]
+    public async Task Disabling_Modifier_Order_Rule_Keeps_Disordered_Modifiers()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\ncsf_rule_modifier_order = false\n");
+
+        var path
+            = Path.Combine(
+                _tempDir,
+                "DisorderedModifiers.cs");
+
+        // A method with modifiers in an order ModifierOrderRewriter would normalize
+        // (static before public). With the rule disabled the original order must survive.
+        File.WriteAllText(
+            path,
+            "namespace Demo;\n\npublic class DisorderedModifiers\n{\n    static public int Value() => 0;\n}\n");
+
+        await FormatWithResolverFor(
+            path);
+
+        Assert.Contains(
+            "static public",
+            await File.ReadAllTextAsync(
+                path));
     }
 
     [Fact]

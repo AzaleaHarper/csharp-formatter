@@ -8,6 +8,24 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class RewriterPipelineTests
 {
     [Fact]
+    public void Default_Pipeline_Includes_Both_Rewriters()
+    {
+        var rewriterPipeline
+            = RewriterPipeline.For(
+                fileScopedNamespacesAllowed: true);
+
+        Assert.Contains(
+            rewriterPipeline
+                .Rewriters,
+            rewriter => rewriter is ExplicitAccessRewriter);
+
+        Assert.Contains(
+            rewriterPipeline
+                .Rewriters,
+            rewriter => rewriter is ModifierOrderRewriter);
+    }
+
+    [Fact]
     public void Run_Places_Local_Functions_In_An_Unbraced_Switch_Case_Idempotently()
     {
         // A local function in a brace-less switch case. CaseBodyBraceRewriter
@@ -90,5 +108,57 @@ public sealed class RewriterPipelineTests
                 .ToFullString(),
             result
                 .ToFullString());
+    }
+
+    [Fact]
+    public void Skips_ExplicitAccessRewriter_When_Disabled_By_Rule_Id()
+    {
+        HashSet<string> disabledRuleIds
+            = new(
+                StringComparer.Ordinal)
+            {
+                "explicit_access"
+            };
+
+        var rewriterPipeline
+            = RewriterPipeline.For(
+                disabledRuleIds: disabledRuleIds,
+                fileScopedNamespacesAllowed: true);
+
+        Assert.DoesNotContain(
+            rewriterPipeline
+                .Rewriters,
+            rewriter => rewriter is ExplicitAccessRewriter);
+
+        Assert.Contains(
+            rewriterPipeline
+                .Rewriters,
+            rewriter => rewriter is ModifierOrderRewriter);
+    }
+
+    [Fact]
+    public void Skips_ModifierOrderRewriter_When_Disabled_By_Rule_Id()
+    {
+        HashSet<string> disabledRuleIds
+            = new(
+                StringComparer.Ordinal)
+            {
+                "modifier_order"
+            };
+
+        var rewriterPipeline
+            = RewriterPipeline.For(
+                disabledRuleIds: disabledRuleIds,
+                fileScopedNamespacesAllowed: true);
+
+        Assert.DoesNotContain(
+            rewriterPipeline
+                .Rewriters,
+            rewriter => rewriter is ModifierOrderRewriter);
+
+        Assert.Contains(
+            rewriterPipeline
+                .Rewriters,
+            rewriter => rewriter is ExplicitAccessRewriter);
     }
 }
