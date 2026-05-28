@@ -24,6 +24,10 @@ namespace Csf.Domain;
 /// disable form (after <c>csf_rule_*</c> and the named style keys); covers all eight mapped rules
 /// and uniquely reaches <c>redundant_cast</c> and <c>unused_using</c> (no boolean style key exists
 /// for those two).
+/// Batch 4 (D1–D3) adds: <c>dotnet_style_parentheses_in_*</c> (4 keys, enum-valued →
+/// <c>strip_redundant_parens</c>); <c>csharp_style_prefer_pattern_matching</c> (→
+/// <c>null_check_to_pattern</c>); <c>dotnet_diagnostic.ide0074.severity</c> (→
+/// <c>compound_assignment</c> ??= variant, gap-fill alongside ide0054).
 /// </remarks>
 public static class StyleKeyAliases
 {
@@ -34,6 +38,12 @@ public static class StyleKeyAliases
                 "dotnet_style_prefer_compound_assignment"
             ],
             RuleId: "compound_assignment",
+            TransformValue: true),
+        new(
+            Keys: [
+                "csharp_style_prefer_pattern_matching"
+            ],
+            RuleId: "null_check_to_pattern",
             TransformValue: true),
         new(
             Keys: [
@@ -75,12 +85,16 @@ public static class StyleKeyAliases
     // dotnet_diagnostic.<id>.severity = none/silent disables the mapped rule — the third standard
     // way to turn a rule off (after csf_rule_ and the named style keys above). Roslyn lowercases
     // editorconfig keys, so these are the lowercased resolved keys. ide0004/ide0005 are NEW coverage
-    // (no boolean style key reaches redundant_cast / unused_using).
+    // (no boolean style key reaches redundant_cast / unused_using). ide0074 (??= coalesce-assignment)
+    // is the compound_assignment ??= variant — gap-filled alongside ide0054 to complete D3 coverage.
     private static readonly (string RuleId, string SeverityKey)[] DiagnosticSeverityAliases =
     [
         (
             "compound_assignment",
             "dotnet_diagnostic.ide0054.severity"),
+        (
+            "compound_assignment",
+            "dotnet_diagnostic.ide0074.severity"),
         (
             "redundant_cast",
             "dotnet_diagnostic.ide0004.severity"),
@@ -104,6 +118,25 @@ public static class StyleKeyAliases
             "dotnet_diagnostic.ide0007.severity"),
     ];
 
+    // Enum-valued aliases: keys whose value is a named enum string (not a boolean). Each entry maps
+    // one or more keys to a rule id; the rule is disabled when ANY key's value equals the
+    // DisableValue (and severity is not none/silent — a suppressed key is neutral as for boolean
+    // aliases). D1: dotnet_style_parentheses_in_* (4 keys) → strip_redundant_parens.
+    // always_for_clarity means the user wants parens KEPT, incompatible with csf's strip rule.
+    // never_if_unnecessary is csf's default (strip when redundant) — no disable.
+    private static readonly EnumAlias[] EnumAliases =
+    [
+        new(
+            DisableValue: "always_for_clarity",
+            Keys: [
+                "dotnet_style_parentheses_in_arithmetic_binary_operators",
+                "dotnet_style_parentheses_in_other_binary_operators",
+                "dotnet_style_parentheses_in_other_operators",
+                "dotnet_style_parentheses_in_relational_binary_operators",
+            ],
+            RuleId: "strip_redundant_parens"),
+    ];
+
     /// <summary>
     /// The csf rule ids disabled by the standard style keys present in
     /// <paramref name="resolvedKeys"/> (the resolved key/value map for one file).
@@ -122,6 +155,17 @@ public static class StyleKeyAliases
                 disabledRuleIds
                     .Add(
                         alias
+                            .RuleId);
+            }
+        }
+
+        foreach (var enumAlias in EnumAliases)
+        {
+            if (EnumAliasDisablesRule(enumAlias, resolvedKeys))
+            {
+                disabledRuleIds
+                    .Add(
+                        enumAlias
                             .RuleId);
             }
         }
@@ -244,6 +288,45 @@ public static class StyleKeyAliases
         return null;
     }
 
+    // An enum-valued key disables its rule when ANY key's value equals the disable-value AND severity
+    // is not none/silent (a suppressed key is neutral, consistent with boolean alias convention).
+    private static bool EnumAliasDisablesRule(
+        EnumAlias enumAlias,
+        IReadOnlyDictionary<string, string> resolvedKeys)
+        => enumAlias
+            .Keys
+            .Any(key => EnumKeyTurnsRuleOff(enumAlias.DisableValue, key, resolvedKeys));
+
+    private static bool EnumKeyTurnsRuleOff(
+        string disableValue,
+        string key,
+        IReadOnlyDictionary<string, string> resolvedKeys)
+    {
+        if (!resolvedKeys
+            .TryGetValue(
+                key,
+                out var rawValue))
+        {
+            return false;
+        }
+
+        var (
+            value,
+            severity)
+            = SplitValueAndSeverity(
+                rawValue);
+
+        if (SeverityDisables(severity))
+        {
+            return false;
+        }
+
+        return value
+            .Equals(
+                disableValue,
+                StringComparison.OrdinalIgnoreCase);
+    }
+
     // dotnet_diagnostic.<id>.severity carries a bare severity (no `value:` prefix); the rule is
     // disabled when that severity is none/silent.
     private static bool DiagnosticSeverityDisablesRule(
@@ -273,4 +356,12 @@ public static class StyleKeyAliases
         string[] Keys,
         string RuleId,
         bool TransformValue);
+
+    // One csf rule and the enum-valued keys that feed it. DisableValue is the string value that,
+    // when present on ANY key (with severity not none/silent), disables the rule. Used for keys like
+    // dotnet_style_parentheses_in_* whose values are named strings rather than booleans.
+    private sealed record EnumAlias(
+        string[] Keys,
+        string RuleId,
+        string DisableValue);
 }
