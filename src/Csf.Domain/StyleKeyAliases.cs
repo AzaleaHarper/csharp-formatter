@@ -20,6 +20,10 @@ namespace Csf.Domain;
 /// <c>csharp_style_implicit_object_creation_when_type_is_apparent</c> (→ <c>target_typed_new</c>);
 /// <c>csharp_style_prefer_switch_expression</c> (→ <c>switch_to_expression</c>);
 /// <c>dotnet_style_prefer_compound_assignment</c> (→ <c>compound_assignment</c>).
+/// Batch 3 adds <c>dotnet_diagnostic.&lt;IDE-id&gt;.severity = none/silent</c> — the third standard
+/// disable form (after <c>csf_rule_*</c> and the named style keys); covers all eight mapped rules
+/// and uniquely reaches <c>redundant_cast</c> and <c>unused_using</c> (no boolean style key exists
+/// for those two).
 /// </remarks>
 public static class StyleKeyAliases
 {
@@ -68,6 +72,38 @@ public static class StyleKeyAliases
             TransformValue: true),
     ];
 
+    // dotnet_diagnostic.<id>.severity = none/silent disables the mapped rule — the third standard
+    // way to turn a rule off (after csf_rule_ and the named style keys above). Roslyn lowercases
+    // editorconfig keys, so these are the lowercased resolved keys. ide0004/ide0005 are NEW coverage
+    // (no boolean style key reaches redundant_cast / unused_using).
+    private static readonly (string RuleId, string SeverityKey)[] DiagnosticSeverityAliases =
+    [
+        (
+            "compound_assignment",
+            "dotnet_diagnostic.ide0054.severity"),
+        (
+            "redundant_cast",
+            "dotnet_diagnostic.ide0004.severity"),
+        (
+            "switch_to_expression",
+            "dotnet_diagnostic.ide0066.severity"),
+        (
+            "target_typed_default",
+            "dotnet_diagnostic.ide0034.severity"),
+        (
+            "target_typed_new",
+            "dotnet_diagnostic.ide0090.severity"),
+        (
+            "this_qualifier_strip",
+            "dotnet_diagnostic.ide0003.severity"),
+        (
+            "unused_using",
+            "dotnet_diagnostic.ide0005.severity"),
+        (
+            "var_vs_explicit",
+            "dotnet_diagnostic.ide0007.severity"),
+    ];
+
     /// <summary>
     /// The csf rule ids disabled by the standard style keys present in
     /// <paramref name="resolvedKeys"/> (the resolved key/value map for one file).
@@ -87,6 +123,16 @@ public static class StyleKeyAliases
                     .Add(
                         alias
                             .RuleId);
+            }
+        }
+
+        foreach (var(ruleId, severityKey) in DiagnosticSeverityAliases)
+        {
+            if (DiagnosticSeverityDisablesRule(resolvedKeys, severityKey))
+            {
+                disabledRuleIds
+                    .Add(
+                        ruleId);
             }
         }
 
@@ -196,6 +242,25 @@ public static class StyleKeyAliases
         }
 
         return null;
+    }
+
+    // dotnet_diagnostic.<id>.severity carries a bare severity (no `value:` prefix); the rule is
+    // disabled when that severity is none/silent.
+    private static bool DiagnosticSeverityDisablesRule(
+        IReadOnlyDictionary<string, string> resolvedKeys,
+        string severityKey)
+    {
+        if (!resolvedKeys
+            .TryGetValue(
+                severityKey,
+                out var severity))
+        {
+            return false;
+        }
+
+        return SeverityDisables(
+            severity
+                .Trim());
     }
 
     // One csf rule and the standard keys that feed it. TransformValue is the boolean value at
