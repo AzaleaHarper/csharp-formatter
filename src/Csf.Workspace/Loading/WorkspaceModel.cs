@@ -49,6 +49,40 @@ public sealed record WorkspaceModel(
         => EveryOwnerAllows(filePath, project => project.EffectiveCSharpVersion.Allows(feature));
 
     /// <summary>
+    /// Every loaded file as a (path, source) pair, deduplicated across multi-TFM
+    /// compilations (a file shared by two projects appears once). Used by
+    /// <see cref="Csf.Workspace.WorkspaceFingerprint"/> to hash the active workspace
+    /// for cross-file cache-key invalidation.
+    /// </summary>
+    internal IReadOnlyList<WorkspaceFingerprint.FileEntry> AllFileEntries()
+    {
+        var seenPaths
+            = new HashSet<string>(System.StringComparer.Ordinal);
+
+        var entries
+            = new List<WorkspaceFingerprint.FileEntry>();
+
+        foreach (var projectCompilation in Compilations)
+        {
+            foreach (var syntaxTree in projectCompilation.Compilation.SyntaxTrees)
+            {
+                if (seenPaths.Add(syntaxTree.FilePath))
+                {
+                    entries
+                        .Add(
+                            new WorkspaceFingerprint.FileEntry(
+                                Path: syntaxTree.FilePath,
+                                Source: syntaxTree
+                                    .GetText()
+                                    .ToString()));
+                }
+            }
+        }
+
+        return entries;
+    }
+
+    /// <summary>
     /// Every <see cref="ProjectCompilation"/> whose compilation has a syntax tree for
     /// <paramref name="filePath"/> — the set of (project, TFM) pairs under which the
     /// file is parsed. The reorder unions a file's edits across this set.

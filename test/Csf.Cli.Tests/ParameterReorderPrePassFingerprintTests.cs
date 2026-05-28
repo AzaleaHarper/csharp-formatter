@@ -1,0 +1,69 @@
+using System.IO;
+using System.Threading.Tasks;
+using Csf.Cli;
+using Csf.Workspace;
+using Xunit;
+
+namespace Csf.Cli.Tests;
+
+public class ParameterReorderPrePassFingerprintTests
+{
+    [Fact]
+    public async Task RunAsync_Publishes_A_Fingerprint_When_A_Workspace_Loads()
+    {
+        // Start clean.
+        SemanticModelProvider.SetActiveWorkspace(workspace: null, workspaceFingerprint: null);
+
+        var directoryInfo
+            = Directory.CreateTempSubdirectory(
+                prefix: "csf-l1-prepass-fp-");
+
+        try
+        {
+            var aPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "A.cs");
+
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Tiny.csproj"),
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                  </PropertyGroup>
+                </Project>
+                """);
+
+            File.WriteAllText(
+                aPath,
+                "namespace Tiny { class A { } }");
+
+            await ParameterReorderPrePass.RunAsync(
+                [
+                    aPath
+                ],
+                memberReorderEnabled: true,
+                parameterReorderEnabled: true);
+
+            Assert.NotNull(
+                SemanticModelProvider.CurrentWorkspaceFingerprint);
+
+            Assert.Equal(
+                40,
+                SemanticModelProvider.CurrentWorkspaceFingerprint!.Length);
+        }
+        finally
+        {
+            // Cleanup.
+            SemanticModelProvider.SetActiveWorkspace(workspace: null, workspaceFingerprint: null);
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+}

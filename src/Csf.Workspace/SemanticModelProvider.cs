@@ -36,6 +36,12 @@ public static class SemanticModelProvider
     // format loop sees it consistently. The WorkspaceModel itself is immutable.
     private static WorkspaceModel? _activeWorkspace;
 
+    // The fingerprint of the workspace's input file set, captured at the same moment
+    // the model itself was published. Read by Csf.Cli.FormatRunner when a cross-file
+    // rewriter is enabled (see FormatCache L1 spec). Volatile so the publishing
+    // thread's write is visible to the parallel format loop's reads.
+    private static string? _activeWorkspaceFingerprint;
+
     /// <summary>
     /// Whether the active workspace permits <paramref name="feature"/> in
     /// <paramref name="filePath"/> — its effective C# version is high enough across
@@ -56,6 +62,21 @@ public static class SemanticModelProvider
 
         return workspaceModel is null || workspaceModel.Allows(feature, filePath);
     }
+
+    /// <summary>
+    /// The fingerprint of the currently-active workspace's input file set, or
+    /// <c>null</c> when no workspace has been published. Updated together with
+    /// <see cref="SetActiveWorkspace"/>. The two <c>Volatile.Write</c>s are NOT
+    /// atomic together; the format loop's calling pattern (publish-once →
+    /// parallel work → clear-once) is what makes the read of this property
+    /// consistent with the workspace observed by <see cref="ForSingleTree"/>.
+    /// </summary>
+    public static string? CurrentWorkspaceFingerprint
+        => System
+            .Threading
+            .Volatile
+            .Read(
+                ref _activeWorkspaceFingerprint);
 
     /// <summary>
     /// Builds a <see cref="SemanticModel"/> for a single tree. When a workspace
@@ -210,11 +231,21 @@ public static class SemanticModelProvider
     /// rewriter would be invasive without further benefit.
     /// </remarks>
     public static void SetActiveWorkspace(
-        WorkspaceModel? workspace)
-        => System
+        WorkspaceModel? workspace,
+        string? workspaceFingerprint)
+    {
+        System
             .Threading
             .Volatile
             .Write(
                 ref _activeWorkspace,
                 workspace);
+
+        System
+            .Threading
+            .Volatile
+            .Write(
+                ref _activeWorkspaceFingerprint,
+                workspaceFingerprint);
+    }
 }

@@ -960,7 +960,8 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
 
         SemanticModelProvider.SetActiveWorkspace(
             loadResult
-                .Model);
+                .Model,
+            workspaceFingerprint: null);
 
         try
         {
@@ -971,7 +972,8 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
         {
             // ALWAYS reset: this global static must not leak into concurrently-running tests.
             SemanticModelProvider.SetActiveWorkspace(
-                null);
+                workspace: null,
+                workspaceFingerprint: null);
         }
     }
 
