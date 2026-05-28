@@ -145,7 +145,8 @@ public class FormatPipelineBenchmarks
                     .Empty,
                 semanticModel)
             .Run(
-                _parsedRoot);
+                _parsedRoot,
+                out _);
     }
 
     [GlobalSetup]

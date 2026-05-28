@@ -223,7 +223,7 @@ public static class CSharpDocBuilder
         bool sortSystemDirectivesFirst = true,
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
-        => Rewrite(compilationUnit, model, out _, FrozenSet<string>.Empty, fileScopedNamespacesAllowed, memberReorderAllowed: true, notPatternAllowed: notPatternAllowed, rawStringLiteralsAllowed: rawStringLiteralsAllowed, sortSystemDirectivesFirst: sortSystemDirectivesFirst, targetTypedDefaultAllowed: targetTypedDefaultAllowed, targetTypedNewAllowed: targetTypedNewAllowed);
+        => Rewrite(compilationUnit, model, out _, FrozenSet<string>.Empty, out _, fileScopedNamespacesAllowed, memberReorderAllowed: true, notPatternAllowed: notPatternAllowed, rawStringLiteralsAllowed: rawStringLiteralsAllowed, sortSystemDirectivesFirst: sortSystemDirectivesFirst, targetTypedDefaultAllowed: targetTypedDefaultAllowed, targetTypedNewAllowed: targetTypedNewAllowed);
 
     /// <summary>
     /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
@@ -236,12 +236,21 @@ public static class CSharpDocBuilder
     /// syntactic <c>MemberReorderRewriter</c> (via <see cref="RewriterPipeline.For"/>)
     /// and the semantic newspaper-order pass — off together when the run disabled
     /// <c>csf_reorder_members</c>. It is a RUN-level flag, not the per-file option.
+    /// <paramref name="finalModel"/> receives the last <see cref="SemanticModel"/>
+    /// produced by any semantic pass; it is bound to the last tree that a semantic
+    /// rewriter emitted, which may or may not equal the <paramref name="compilationUnit"/>
+    /// the syntactic pipeline returned. Callers may reuse this model for a downstream
+    /// step (e.g. the render phase) when
+    /// <c>finalModel.SyntaxTree == rewrittenRoot.SyntaxTree</c> — i.e. when the
+    /// syntactic pipeline was a no-op and did not produce a new tree. Null when
+    /// <paramref name="model"/> is null (file-only mode).
     /// </summary>
     public static CompilationUnitSyntax Rewrite(
         CompilationUnitSyntax compilationUnit,
         SemanticModel? model,
         out IReadOnlyList<string> warnings,
         IReadOnlySet<string> disabledRuleIds,
+        out SemanticModel? finalModel,
         bool fileScopedNamespacesAllowed = true,
         bool memberReorderAllowed = true,
         bool notPatternAllowed = true,
@@ -261,6 +270,9 @@ public static class CSharpDocBuilder
         {
             warnings
                 = [];
+
+            finalModel
+                = null;
 
             return rewriterPipeline
                 .Run(
@@ -294,11 +306,18 @@ public static class CSharpDocBuilder
         var semanticallyRewritten
             = semanticRewriterPipeline
                 .Run(
-                    normalizedForSemantics);
+                    normalizedForSemantics,
+                    out var semanticPipelineModel);
 
         warnings
             = semanticRewriterPipeline
                 .Warnings;
+
+        // Track the most-recently-bound semantic model through the remaining passes.
+        // Each pass that skips its rebind (fast-path) returns null from its out-param,
+        // meaning the previous step's model is still the freshest one.
+        var semanticModel
+            = semanticPipelineModel;
 
         var syntacticallyRewritten
             = rewriterPipeline
@@ -315,9 +334,18 @@ public static class CSharpDocBuilder
             = VarVsExplicitSettlePassEnabled(
                 disabledRuleIds)
                 ? SemanticRewriterPipeline.RunVarVsExplicitSettlePass(
+                    out var settleModel,
                     model,
                     syntacticallyRewritten)
-                : syntacticallyRewritten;
+                : NoSettlePass(
+                    syntacticallyRewritten,
+                    out settleModel);
+
+        if (settleModel is not null)
+        {
+            semanticModel
+                = settleModel;
+        }
 
         // The § 4.7-step-3 newspaper member ordering runs LAST: it refines the
         // methods section after the syntactic MemberReorderRewriter has done the
@@ -327,15 +355,43 @@ public static class CSharpDocBuilder
         // consistent with the omitted syntactic MemberReorderRewriter above.
         if (!memberReorderAllowed)
         {
+            finalModel
+                = semanticModel;
+
             return settledVarVsExplicit;
         }
 
-        return SemanticRewriterPipeline.RunNewspaperOrder(
-            model,
-            settledVarVsExplicit);
+        var newspaperOrdered
+            = SemanticRewriterPipeline.RunNewspaperOrder(
+                out var newspaperModel,
+                model,
+                settledVarVsExplicit);
+
+        if (newspaperModel is not null)
+        {
+            semanticModel
+                = newspaperModel;
+        }
+
+        finalModel
+            = semanticModel;
+
+        return newspaperOrdered;
     }
 
     private static bool VarVsExplicitSettlePassEnabled(
         IReadOnlySet<string> disabledRuleIds)
         => !disabledRuleIds.Contains(SemanticRewriterPipeline.VarVsExplicitRuleId);
+
+    // Trivial pass-through used when the settle pass is disabled, so the out-param
+    // chain stays uniform.
+    private static CompilationUnitSyntax NoSettlePass(
+        CompilationUnitSyntax compilationUnit,
+        out SemanticModel? finalModel)
+    {
+        finalModel
+            = null;
+
+        return compilationUnit;
+    }
 }
