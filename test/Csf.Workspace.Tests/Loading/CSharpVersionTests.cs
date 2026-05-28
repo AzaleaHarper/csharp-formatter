@@ -32,6 +32,14 @@ public sealed class CSharpVersionTests
         LanguageFeature.RawStringLiterals,
         false)]
     [InlineData(
+        8,
+        LanguageFeature.SwitchExpression,
+        true)]
+    [InlineData(
+        7,
+        LanguageFeature.SwitchExpression,
+        false)]
+    [InlineData(
         11,
         LanguageFeature.NewlinesInInterpolations,
         true)]

@@ -93,6 +93,7 @@ public sealed class SemanticRewriterPipeline
         SemanticModel model,
         bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true,
+        bool switchExpressionAllowed = true,
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
     {
@@ -106,6 +107,7 @@ public sealed class SemanticRewriterPipeline
             = AllRuleFactories(
                 notPatternAllowed,
                 rawStringLiteralsAllowed,
+                switchExpressionAllowed,
                 targetTypedDefaultAllowed,
                 targetTypedNewAllowed)
                 .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
@@ -124,6 +126,7 @@ public sealed class SemanticRewriterPipeline
     private static IReadOnlyList<RuleFactory> AllRuleFactories(
         bool notPatternAllowed,
         bool rawStringLiteralsAllowed,
+        bool switchExpressionAllowed,
         bool targetTypedDefaultAllowed,
         bool targetTypedNewAllowed)
     {
@@ -151,6 +154,20 @@ public sealed class SemanticRewriterPipeline
                     new RuleFactory(
                         Create: semanticModel => new TargetTypedDefaultRewriter(semanticModel),
                         Id: "target_typed_default")
+                ]
+                : [];
+
+        // The switch expression (`x switch { … }`) is a C# 8 feature; emitting it
+        // under an older language version is a hard error (CS8400 / CS8370). The
+        // rewriter keeps its alphabetical pipeline position (after
+        // StripRedundantParens) when allowed, and is omitted entirely when the
+        // project's effective version is < 8.
+        RuleFactory[] switchToExpression
+            = switchExpressionAllowed
+                ? [
+                    new RuleFactory(
+                        Create: semanticModel => new SwitchToExpressionRewriter(semanticModel),
+                        Id: "switch_to_expression")
                 ]
                 : [];
 
@@ -208,9 +225,7 @@ public sealed class SemanticRewriterPipeline
             new RuleFactory(
                 Create: semanticModel => new StripRedundantParensRewriter(semanticModel),
                 Id: "strip_redundant_parens"),
-            new RuleFactory(
-                Create: semanticModel => new SwitchToExpressionRewriter(semanticModel),
-                Id: "switch_to_expression"),
+            ..switchToExpression,
             ..targetTypedDefault,
             ..targetTypedNew,
             new RuleFactory(
@@ -236,6 +251,7 @@ public sealed class SemanticRewriterPipeline
         => AllRuleFactories(
             notPatternAllowed: true,
             rawStringLiteralsAllowed: true,
+            switchExpressionAllowed: true,
             targetTypedDefaultAllowed: true,
             targetTypedNewAllowed: true)
             .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))

@@ -1,6 +1,8 @@
-﻿using Csf.Layout.Rewriters.Semantic;
+﻿using System.Collections.Frozen;
+using Csf.Layout.Rewriters.Semantic;
 using Csf.Workspace;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 
 namespace Csf.Layout.Tests.Rewriters;
@@ -304,5 +306,98 @@ public sealed class SwitchToExpressionRewriterTests
         Assert.DoesNotContain(
             "break",
             output);
+    }
+
+    [Fact]
+    public void Switch_Statement_Converts_When_Switch_Expression_Allowed()
+    {
+        // Confirm the gate is opt-in (allowed = true, the default); existing
+        // behaviour is preserved — the switch statement IS converted.
+        const string source
+            = """
+            class C
+            {
+                string F(int n)
+                {
+                    switch (n)
+                    {
+                        case 1: return "one";
+                        default: return "many";
+                    }
+                }
+            }
+            """;
+
+        var rewrittenRoot
+            = RewriteWithGate(
+                source: source,
+                switchExpressionAllowed: true);
+
+        // The switch expression IS produced — `=>` appears in the output.
+        Assert.Contains(
+            "=>",
+            rewrittenRoot);
+    }
+
+    private static string RewriteWithGate(
+        string source,
+        bool switchExpressionAllowed)
+    {
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                compilationUnitSyntax
+                    .SyntaxTree);
+
+        return CSharpDocBuilder
+            .Rewrite(
+                compilationUnitSyntax,
+                model: semanticModel,
+                out _,
+                disabledRuleIds: FrozenSet<string>.Empty,
+                switchExpressionAllowed: switchExpressionAllowed)
+            .ToFullString();
+    }
+
+    [Fact]
+    public void Switch_Statement_Kept_As_Statement_When_Switch_Expression_Disallowed()
+    {
+        // Switch expressions are a C# 8 feature (CS8400 / CS8370 below it). When the
+        // file's project is below C# 8 the rewriter must be omitted from the pipeline
+        // and the switch statement must survive unchanged.
+        const string source
+            = """
+            class C
+            {
+                string F(int n)
+                {
+                    switch (n)
+                    {
+                        case 1: return "one";
+                        default: return "many";
+                    }
+                }
+            }
+            """;
+
+        var rewrittenRoot
+            = RewriteWithGate(
+                source: source,
+                switchExpressionAllowed: false);
+
+        // The switch statement must remain — no `=>` arm syntax.
+        Assert.DoesNotContain(
+            "=>",
+            rewrittenRoot);
+
+        // The `case` labels still present, confirming no conversion happened.
+        Assert.Contains(
+            "case 1:",
+            rewrittenRoot);
     }
 }

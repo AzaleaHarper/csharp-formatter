@@ -221,9 +221,10 @@ public static class CSharpDocBuilder
         bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true,
         bool sortSystemDirectivesFirst = true,
+        bool switchExpressionAllowed = true,
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
-        => Rewrite(compilationUnit, model, out _, FrozenSet<string>.Empty, out _, fileScopedNamespacesAllowed, memberReorderAllowed: true, notPatternAllowed: notPatternAllowed, rawStringLiteralsAllowed: rawStringLiteralsAllowed, sortSystemDirectivesFirst: sortSystemDirectivesFirst, targetTypedDefaultAllowed: targetTypedDefaultAllowed, targetTypedNewAllowed: targetTypedNewAllowed);
+        => Rewrite(compilationUnit, model, out _, FrozenSet<string>.Empty, out _, fileScopedNamespacesAllowed, memberReorderAllowed: true, notPatternAllowed: notPatternAllowed, rawStringLiteralsAllowed: rawStringLiteralsAllowed, sortSystemDirectivesFirst: sortSystemDirectivesFirst, switchExpressionAllowed: switchExpressionAllowed, targetTypedDefaultAllowed: targetTypedDefaultAllowed, targetTypedNewAllowed: targetTypedNewAllowed);
 
     /// <summary>
     /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
@@ -256,6 +257,7 @@ public static class CSharpDocBuilder
         bool notPatternAllowed = true,
         bool rawStringLiteralsAllowed = true,
         bool sortSystemDirectivesFirst = true,
+        bool switchExpressionAllowed = true,
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
     {
@@ -300,6 +302,7 @@ public static class CSharpDocBuilder
                 model,
                 notPatternAllowed,
                 rawStringLiteralsAllowed,
+                switchExpressionAllowed,
                 targetTypedDefaultAllowed,
                 targetTypedNewAllowed);
 
