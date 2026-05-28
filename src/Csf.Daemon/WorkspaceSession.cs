@@ -154,8 +154,13 @@ public sealed class WorkspaceSession
         // Compute the fingerprint ONCE at load time. The daemon's warm path then
         // reads the cached value per request instead of re-walking every syntax
         // tree on every format call (the prior shape — closes #185).
+        //
+        // Gate on full soundness: a fingerprint is published only when every loaded
+        // project is Sound. Degraded/Failed projects publish null fingerprint so
+        // FormatRunner refuses to cache for any future CrossFile rule rather than
+        // caching with a fingerprint that omits the failed projects (#183).
         var workspaceFingerprint
-            = workspaceModel is null
+            = workspaceModel is null || !workspaceModel.IsFullySound
                 ? null
                 : Csf.Workspace.WorkspaceFingerprint.Compute(
                     workspaceModel
