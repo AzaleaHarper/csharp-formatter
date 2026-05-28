@@ -19,6 +19,33 @@ namespace Csf.Cli.Tests;
 public sealed class ConfigurabilityIntegrationTests
     : IDisposable
 {
+    // .editorconfig text that disables every semantic rule AND member-reorder, exercising
+    // the fast-path that nulls the rewrite SemanticModel when no semantic work is needed.
+    private const string AllSemanticRulesDisabledEditorConfig
+        = "root = true\n"
+            + "[*.cs]\n"
+            + "csf_reorder_members = false\n"
+            + "csf_rule_async_suffix = false\n"
+            + "csf_rule_bool_prefix = false\n"
+            + "csf_rule_compound_assignment = false\n"
+            + "csf_rule_concat_to_interpolation = false\n"
+            + "csf_rule_invert_if = false\n"
+            + "csf_rule_linq_query_to_method = false\n"
+            + "csf_rule_long_string_to_raw = false\n"
+            + "csf_rule_null_check_to_pattern = false\n"
+            + "csf_rule_redundant_base_qualifier = false\n"
+            + "csf_rule_redundant_cast = false\n"
+            + "csf_rule_redundant_else = false\n"
+            + "csf_rule_redundant_null_forgiving = false\n"
+            + "csf_rule_rename_locals = false\n"
+            + "csf_rule_strip_redundant_parens = false\n"
+            + "csf_rule_switch_to_expression = false\n"
+            + "csf_rule_target_typed_default = false\n"
+            + "csf_rule_target_typed_new = false\n"
+            + "csf_rule_this_qualifier_strip = false\n"
+            + "csf_rule_unused_using = false\n"
+            + "csf_rule_var_vs_explicit = false\n";
+
     // A single-member class with a nested statement inside a method body, so there is a
     // line indented two levels (the statement). One member means member-reorder is a
     // no-op, keeping the only observable change the indent width threaded from the config.
@@ -31,6 +58,16 @@ public sealed class ConfigurabilityIntegrationTests
     // member-reorder passes are skipped and the source order survives.
     private const string MethodBeforeFieldSource
         = "namespace Demo;\n\npublic class Bar\n{\n    public int Method() => 0;\n\n    public int Field;\n}\n";
+
+    // A file with a bare-if body (syntactic target) and an explicit null-equality check
+    // (target for null_check_to_pattern). With all semantic rules disabled the null check
+    // must survive unchanged; the syntactic brace rewriter must still add the missing braces.
+    // Used by All_Semantic_Rules_Disabled_Still_Formats_Syntactically.
+    private const string NullCheckWithBareIfSource
+        = "namespace Demo;\n\npublic class FastPath\n{\n    private object _x;\n\n"
+            + "    public void M()\n    {\n        if (_x == null) { }\n\n"
+            + "        if (IsCondition())\n            DoWork();\n    }\n\n"
+            + "    private bool IsCondition() => true;\n\n    private void DoWork() { }\n}\n";
 
     // A field accessed twice through `this.` in an arithmetic expression.
     // Self-contained (one tree), so a BCL-only model resolves the member.
@@ -60,6 +97,60 @@ public sealed class ConfigurabilityIntegrationTests
         Directory.CreateDirectory(
             _tempDir);
     }
+
+    [Fact]
+    public async Task All_Semantic_Rules_Disabled_Still_Formats_Syntactically()
+    {
+        // Proof that the fast-path (null rewrite SemanticModel when no semantic work needed)
+        // is byte-identical to the slow path: syntactic formatting still runs, but the
+        // semantic null_check_to_pattern rewrite does NOT fire.
+        WriteEditorConfig(
+            AllSemanticRulesDisabledEditorConfig);
+
+        var fastPath
+            = Path.Combine(
+                _tempDir,
+                "FastPath.cs");
+
+        File.WriteAllText(
+            fastPath,
+            NullCheckWithBareIfSource);
+
+        var formatResult
+            = await FormatWithWorkspaceResolverFor(
+                fastPath);
+
+        var text
+            = await File.ReadAllTextAsync(
+                fastPath);
+
+        // (a) The bare-if body received syntactic brace formatting — the source had
+        // `if (IsCondition())\n            DoWork();` without braces; the syntactic
+        // BareEmbeddedStatementBraceRewriter must have added them, changing the file.
+        Assert.Equal(
+            FormatStatus.Changed,
+            formatResult
+                .Status);
+
+        // Braces now wrap DoWork().
+        Assert.Contains(
+            "{\n            DoWork();\n        }",
+            text);
+
+        // (b) The null-equality check was NOT transformed to a pattern — `_x == null`
+        // survives unchanged, proving the semantic pipeline was skipped entirely.
+        Assert.Contains(
+            "_x == null",
+            text);
+
+        Assert.DoesNotContain(
+            "_x is null",
+            text);
+    }
+
+    private void WriteEditorConfig(
+        string content)
+        => File.WriteAllText(Path.Combine(_tempDir, ".editorconfig"), content);
 
     [Fact]
     public async Task Charset_Utf8_Bom_Added_To_Otherwise_Byte_Stable_File()
@@ -153,10 +244,6 @@ public sealed class ConfigurabilityIntegrationTests
     private static async Task StripBom(
         string path)
         => await File.WriteAllTextAsync(path, await File.ReadAllTextAsync(path), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-
-    private void WriteEditorConfig(
-        string content)
-        => File.WriteAllText(Path.Combine(_tempDir, ".editorconfig"), content);
 
     [Fact]
     public async Task Charset_Utf8_Bom_Writes_Bom()
@@ -741,6 +828,44 @@ public sealed class ConfigurabilityIntegrationTests
             "using System;\nusing Zebra;",
             await File.ReadAllTextAsync(
                 path)); // contiguous, no blank
+    }
+
+    // Formats a file in workspace mode (useWorkspace: true) with a per-file CsfConfigResolver.
+    // Returns the result so a test can assert on status.
+    private static async Task<FormatResult> FormatWithWorkspaceResolverFor(
+        string filePath)
+    {
+        var csfConfigResolver
+            = CsfConfigResolver.ForScope(
+                [
+                    filePath
+                ]);
+
+        var csfOptions
+            = csfConfigResolver
+                .For(
+                    Path.GetFullPath(
+                        filePath));
+
+        FormatRunner formatRunner
+            = new(
+                memberReorderEnabled: csfOptions
+                    .ReorderMembers,
+                resolver: csfConfigResolver);
+
+        var formatResult
+            = await formatRunner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: filePath,
+                    useWorkspace: true);
+
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult
+                .Status);
+
+        return formatResult;
     }
 
     // Source order is Method-before-Field; the reorder hoists Field ahead of Method.
