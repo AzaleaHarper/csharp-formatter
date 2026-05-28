@@ -28,9 +28,18 @@ namespace Csf.Domain;
 /// <c>strip_redundant_parens</c>); <c>csharp_style_prefer_pattern_matching</c> (→
 /// <c>null_check_to_pattern</c>); <c>dotnet_diagnostic.ide0074.severity</c> (→
 /// <c>compound_assignment</c> ??= variant, gap-fill alongside ide0054).
+/// Batch 5 (D4–D5) adds: <c>csharp_preferred_modifier_order</c> (→ <c>modifier_order</c>, disables
+/// when order differs from csf default or severity none/silent); <c>dotnet_style_require_accessibility_modifiers</c>
+/// (→ <c>explicit_access</c>, disables on never/omit_if_default; neutral on none/silent).
 /// </remarks>
 public static class StyleKeyAliases
 {
+    // csf's canonical modifier order (mirrors ModifierOrderRewriter.BuildRank). The comparison is
+    // normalized: tokens trimmed + lowercased, joined by ", ". If the user specifies a different
+    // order (or severity none/silent), modifier_order is disabled.
+    internal static readonly string CsfDefaultModifierOrder
+        = "public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed, unsafe, volatile, readonly, file, required";
+
     private static readonly Alias[] Aliases =
     [
         new(
@@ -124,6 +133,11 @@ public static class StyleKeyAliases
     // aliases). D1: dotnet_style_parentheses_in_* (4 keys) → strip_redundant_parens.
     // always_for_clarity means the user wants parens KEPT, incompatible with csf's strip rule.
     // never_if_unnecessary is csf's default (strip when redundant) — no disable.
+    // D5: dotnet_style_require_accessibility_modifiers → explicit_access. Two rows share the same
+    // key because EnumAlias is single-DisableValue; never/omit_if_default both mean "suppress
+    // adding missing modifiers" which contradicts csf's explicit_access rule. always and
+    // for_non_interface_members match csf's behavior — no disable. none/silent is NEUTRAL (per D1
+    // convention: a suppressed enum key does not disable).
     private static readonly EnumAlias[] EnumAliases =
     [
         new(
@@ -135,6 +149,18 @@ public static class StyleKeyAliases
                 "dotnet_style_parentheses_in_relational_binary_operators",
             ],
             RuleId: "strip_redundant_parens"),
+        new(
+            DisableValue: "never",
+            Keys: [
+                "dotnet_style_require_accessibility_modifiers",
+            ],
+            RuleId: "explicit_access"),
+        new(
+            DisableValue: "omit_if_default",
+            Keys: [
+                "dotnet_style_require_accessibility_modifiers",
+            ],
+            RuleId: "explicit_access"),
     ];
 
     /// <summary>
@@ -168,6 +194,13 @@ public static class StyleKeyAliases
                         enumAlias
                             .RuleId);
             }
+        }
+
+        if (ModifierOrderKeyDisablesRule(resolvedKeys))
+        {
+            disabledRuleIds
+                .Add(
+                    "modifier_order");
         }
 
         foreach (var(ruleId, severityKey) in DiagnosticSeverityAliases)
@@ -326,6 +359,47 @@ public static class StyleKeyAliases
                 disableValue,
                 StringComparison.OrdinalIgnoreCase);
     }
+
+    // D4: csharp_preferred_modifier_order = <comma-list>[:severity] → modifier_order.
+    // Disabled when: severity is none/silent, OR the normalized token list differs from csf's
+    // default order. Absent key is neutral. Partial-order following is out of scope.
+    private static bool ModifierOrderKeyDisablesRule(
+        IReadOnlyDictionary<string, string> resolvedKeys)
+    {
+        if (!resolvedKeys
+            .TryGetValue(
+                "csharp_preferred_modifier_order",
+                out var rawValue))
+        {
+            return false;
+        }
+
+        var (
+            value,
+            severity)
+            = SplitValueAndSeverity(
+                rawValue);
+
+        if (SeverityDisables(severity))
+        {
+            return true;
+        }
+
+        return !NormalizedModifierOrder(value)
+            .Equals(
+                CsfDefaultModifierOrder,
+                StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Normalize a comma-separated modifier order string: trim each token + lowercase, join by ", ".
+    private static string NormalizedModifierOrder(
+        string value)
+        => string
+            .Join(
+                ", ",
+                value
+                    .Split(',')
+                    .Select(token => token.Trim().ToLowerInvariant()));
 
     // dotnet_diagnostic.<id>.severity carries a bare severity (no `value:` prefix); the rule is
     // disabled when that severity is none/silent.
