@@ -4,6 +4,7 @@
     <AssemblyName>Csf.Workspace</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Csf.Daemon" />
     <InternalsVisibleTo Include="Csf.Workspace.Tests" />
     <InternalsVisibleTo Include="csf" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
