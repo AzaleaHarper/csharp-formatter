@@ -71,6 +71,22 @@ public sealed class DaemonServer
     private readonly CancellationTokenSource _shutdownSource
         = new();
 
+    /// <summary>
+    /// When non-null, the server cancels its own <see cref="_shutdownSource"/> after
+    /// this much wall-clock time has elapsed since the last accepted connection or
+    /// the start of the server. The default null disables idle-shutdown — the server
+    /// runs until an explicit shutdown request or cancellation. Slice of issue #154
+    /// (Daemon Phase 3): clients running short-lived sessions stop leaking long-lived
+    /// daemon processes.
+    /// </summary>
+    private readonly TimeSpan? _idleTimeout;
+
+    // Ticks-since-epoch of the last accepted connection (or RunAsync start). Stored
+    // as `long` so the watchdog can read it via Interlocked.Read without contention
+    // against the accept loop's Interlocked.Exchange writes — DateTime is not
+    // atomic across all platforms.
+    private long _lastActivityTicksUtc;
+
     private readonly string _socketPath;
 
     private readonly string _workspaceRoot;
@@ -87,11 +103,15 @@ public sealed class DaemonServer
     public DaemonServer(
         Func<string, bool, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string workspaceRoot,
+        TimeSpan? idleTimeout = null,
         Func<(string? LoadedAt, int? Files)>? sessionInfo = null,
         Action? sessionInvalidate = null)
     {
         _formatDelegate
             = formatDelegate;
+
+        _idleTimeout
+            = idleTimeout;
 
         _sessionInfo
             = sessionInfo;
@@ -118,10 +138,14 @@ public sealed class DaemonServer
     internal DaemonServer(
         Func<string, bool, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string socketPath,
-        string workspaceRoot)
+        string workspaceRoot,
+        TimeSpan? idleTimeout = null)
     {
         _formatDelegate
             = formatDelegate;
+
+        _idleTimeout
+            = idleTimeout;
 
         _sessionInfo
             = null;
@@ -167,6 +191,10 @@ public sealed class DaemonServer
 
         CleanStaleSocket();
 
+        // Seed last-activity to "now" so the idle watchdog measures from server start,
+        // not from epoch — an idle-only daemon shuts down after one idleTimeout window.
+        MarkActive();
+
         using Socket socket
             = new(
                 AddressFamily.Unix,
@@ -181,6 +209,18 @@ public sealed class DaemonServer
         socket
             .Listen();
 
+        // Idle watchdog runs alongside the accept loop. It cancels _shutdownSource
+        // when (now - lastActivity) > idleTimeout, which unblocks AcceptAsync via the
+        // linked token and returns control to this method's catch/finally. Detached
+        // by design — the linked token also fires it on external cancel so it cleans
+        // up with us.
+        var watchdogTask
+            = _idleTimeout is { } idleTimeout
+                ? IdleWatchdogAsync(
+                    idleTimeout,
+                    linkedToken)
+                : Task.CompletedTask;
+
         try
         {
             while (!linkedToken
@@ -191,6 +231,8 @@ public sealed class DaemonServer
                         .AcceptAsync(
                             linkedToken);
 
+                MarkActive();
+
                 _
                     = HandleConnectionAsync(
                         connection,
@@ -199,14 +241,80 @@ public sealed class DaemonServer
         }
         catch (OperationCanceledException)
         {
-            // Normal shutdown.
+            // Normal shutdown — either external cancellation, a shutdown op, or
+            // an idle timeout firing through the watchdog.
 
         }
         finally
         {
             CleanStaleSocket();
+
+            // Give the watchdog a chance to observe linkedToken's cancellation and
+            // return cleanly; swallow the OCE it throws on PeriodicTimer.WaitForNextTickAsync.
+            try
+            {
+                await watchdogTask;
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected when watchdog is racing the shutdown.
+
+            }
         }
     }
+
+    private async Task IdleWatchdogAsync(
+        TimeSpan idleTimeout,
+        CancellationToken token)
+    {
+        // Check often enough to fire within ~10% of the configured idleTimeout —
+        // with a floor of 100ms so short test-timeouts (≤1s) still get a few ticks
+        // before claiming idle. The ceiling at 30s keeps very long timeouts from
+        // sleeping past a real shutdown signal.
+        var checkInterval
+            = TimeSpan.FromMilliseconds(
+                Math.Clamp(
+                    idleTimeout.TotalMilliseconds / 10,
+                    100,
+                    30_000));
+
+        using var timer
+            = new PeriodicTimer(
+                checkInterval);
+
+        while (await timer.WaitForNextTickAsync(token))
+        {
+            var lastActivityTicks
+                = System
+                    .Threading
+                    .Interlocked
+                    .Read(
+                        ref _lastActivityTicksUtc);
+
+            var idleFor
+                = DateTime.UtcNow - new DateTime(
+                    lastActivityTicks,
+                    DateTimeKind.Utc);
+
+            if (idleFor >= idleTimeout)
+            {
+                _shutdownSource
+                    .Cancel();
+
+                return;
+            }
+        }
+    }
+
+    private void MarkActive()
+        => System
+            .Threading
+            .Interlocked
+            .Exchange(
+                ref _lastActivityTicksUtc,
+                DateTime
+                    .UtcNow
+                    .Ticks);
 
     private void CleanStaleSocket()
     {
