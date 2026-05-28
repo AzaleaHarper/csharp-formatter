@@ -30,6 +30,13 @@ public sealed class WorkspaceSession
     // no projects (file-only mode — no LoadResult to hold).
     private SessionState? _state;
 
+    // Eagerly drops _state when a watched file changes — covers cases the mtime-poll
+    // path doesn't (new files appearing in subdirs, including .editorconfig). Null on
+    // platforms where the watcher fails to start (the mtime poll on EnsureFresh stays
+    // as the unconditional fallback). Created lazily on the first load so the FSW
+    // doesn't start watching until the session is actually used.
+    private FileSystemWatcher? _watcher;
+
     private bool _disposed;
 
     /// <summary>
@@ -84,6 +91,8 @@ public sealed class WorkspaceSession
     {
         _disposed
             = true;
+
+        _watcher?.Dispose();
     }
 
     /// <summary>
@@ -106,6 +115,11 @@ public sealed class WorkspaceSession
     /// <summary>
     /// Ensures the session is loaded and fresh. Loads the workspace on first call;
     /// reloads when any .editorconfig or project file has changed since the last load.
+    /// Also (re)starts the file-system watcher that pro-actively drops <c>_state</c>
+    /// on .cs/.csproj/.editorconfig changes anywhere in the workspace — covers the
+    /// new-file-in-subdir case the mtime poll cannot detect. The mtime poll stays as
+    /// the unconditional fallback (per <see cref="IsSessionStale"/>) for platforms
+    /// where the watcher fails to start, and for buffered-event drops on heavy load.
     /// Must be called before accessing <see cref="WorkspaceModel"/> or
     /// <see cref="CsfConfigResolver"/> on each format request.
     /// </summary>
@@ -118,6 +132,7 @@ public sealed class WorkspaceSession
         if (_state is null)
         {
             LoadSession();
+            EnsureWatcher();
 
             return;
         }
@@ -126,6 +141,115 @@ public sealed class WorkspaceSession
         {
             LoadSession();
         }
+    }
+
+    private void EnsureWatcher()
+    {
+        if (_watcher is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            _watcher
+                = new FileSystemWatcher(
+                    _workspaceRoot)
+                {
+                    IncludeSubdirectories = true,
+                    NotifyFilter = NotifyFilters.FileName
+                        | NotifyFilters.LastWrite
+                        | NotifyFilters.Size,
+                };
+
+            _watcher.Changed += OnWatchedFileEvent;
+            _watcher.Created += OnWatchedFileEvent;
+            _watcher.Deleted += OnWatchedFileEvent;
+            _watcher.Renamed += OnWatchedFileEvent;
+            _watcher.Error += OnWatcherError;
+
+            _watcher.EnableRaisingEvents
+                = true;
+        }
+        catch (Exception exception)
+        when (exception is IOException or System.PlatformNotSupportedException or UnauthorizedAccessException)
+        {
+            // Watcher startup failed — most likely an inotify exhaustion on Linux,
+            // an unsupported filesystem, or insufficient permissions on the workspace
+            // root. The mtime poll on every EnsureFresh remains as the fallback path;
+            // the daemon stays correct, just less reactive.
+            _watcher?.Dispose();
+            _watcher = null;
+        }
+    }
+
+    private void OnWatchedFileEvent(
+        object sender,
+        FileSystemEventArgs eventArgs)
+    {
+        if (!IsWatchedExtension(eventArgs.Name))
+        {
+            return;
+        }
+
+        TryInvalidateFromWatcher();
+    }
+
+    private void OnWatcherError(
+        object sender,
+        ErrorEventArgs eventArgs)
+    {
+        // A watcher error (typically inotify buffer-overrun on Linux when many events
+        // fire faster than we can drain them) means we may have lost events. Invalidate
+        // conservatively so the next request reloads and re-syncs.
+        TryInvalidateFromWatcher();
+    }
+
+    private void TryInvalidateFromWatcher()
+    {
+        // The watcher's thread races with Dispose; swallow ObjectDisposedException
+        // and treat it as a no-op rather than crashing the daemon's background pool.
+        try
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _state
+                = null;
+        }
+        catch (ObjectDisposedException)
+        {
+            // Race with Dispose — already torn down; the next session lifecycle owns this.
+        }
+    }
+
+    // Tracked file extensions: .cs (siblings whose content changes can affect a
+    // cross-file rule's output), .csproj (any project edit invalidates the workspace),
+    // .editorconfig (per-file resolved options change with the config).
+    private static bool IsWatchedExtension(
+        string? relativePath)
+    {
+        if (string.IsNullOrEmpty(relativePath))
+        {
+            return false;
+        }
+
+        var fileName
+            = Path.GetFileName(
+                relativePath);
+
+        if (string.Equals(
+            fileName,
+            ".editorconfig",
+            StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        return relativePath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+            || relativePath.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
     }
 
     private void LoadSession()
