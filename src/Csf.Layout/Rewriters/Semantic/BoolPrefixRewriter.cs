@@ -86,10 +86,19 @@ public sealed class BoolPrefixRewriter
                 ParameterList.Parameters.Count: 0
             } method)
         {
-            ConsiderSymbol(
-                Model
+            if (Model
                     .GetDeclaredSymbol(
-                        method));
+                        method) is not IMethodSymbol methodSymbol)
+            {
+                return;
+            }
+
+            if (IsProgramEntryPoint(methodSymbol))
+            {
+                return;
+            }
+
+            ConsiderSymbol(methodSymbol);
 
             return;
         }

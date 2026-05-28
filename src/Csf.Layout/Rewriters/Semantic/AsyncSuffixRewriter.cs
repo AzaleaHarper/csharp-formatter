@@ -100,25 +100,6 @@ public sealed class AsyncSuffixRewriter
                     .Name}{AsyncSuffix}");
     }
 
-    // The C# program entry point is, semantically, Compilation.GetEntryPoint(default) — Roslyn's
-    // resolved entry-point method. We compare against that first. The syntactic `static Main`
-    // fallback covers compilations where OutputKind isn't Console/WindowsApplication (csf's
-    // per-project compilation uses the loader's default OutputKind, so GetEntryPoint can return
-    // null; the fallback keeps the guard correct regardless). Either match ⇒ skip rename.
-    // Top-level statements compile to a synthetic entry point with no source method declaration
-    // and so are unaffected by either branch.
-    private bool IsProgramEntryPoint(
-        IMethodSymbol symbol)
-        => SymbolEqualityComparer
-            .Default
-            .Equals(
-                symbol,
-                Model
-                    .Compilation
-                    .GetEntryPoint(
-                        default))
-            || symbol.IsStatic && symbol.Name == "Main";
-
     private static bool ReturnsAwaitable(
         IMethodSymbol symbol)
     {
