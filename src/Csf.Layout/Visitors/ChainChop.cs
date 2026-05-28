@@ -394,12 +394,9 @@ internal static class ChainChop
             LeadingComment: CommentVisitor.BuildLeading(
                 memberAccess
                     .OperatorToken),
-            NameText: memberAccess
-                .Name
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
-                .Trim(),
+            NameText: SimpleNameRendering.TextWithoutTrivia(
+                memberAccess
+                    .Name),
             OperatorText: memberAccess
                 .OperatorToken
                 .Text,
@@ -452,12 +449,9 @@ internal static class ChainChop
                     LeadingComment: CommentVisitor.BuildLeading(
                         qualifiedName
                             .DotToken),
-                    NameText: qualifiedName
-                        .Right
-                        .WithoutTrivia()
-                        .NormalizeWhitespace()
-                        .ToFullString()
-                        .Trim(),
+                    NameText: SimpleNameRendering.TextWithoutTrivia(
+                        qualifiedName
+                            .Right),
                     OperatorText: qualifiedName
                         .DotToken
                         .Text,
@@ -477,12 +471,9 @@ internal static class ChainChop
                         LeadingComment: CommentVisitor.BuildLeading(
                             innerQualified
                                 .DotToken),
-                        NameText: innerQualified
-                            .Right
-                            .WithoutTrivia()
-                            .NormalizeWhitespace()
-                            .ToFullString()
-                            .Trim(),
+                        NameText: SimpleNameRendering.TextWithoutTrivia(
+                            innerQualified
+                                .Right),
                         OperatorText: innerQualified
                             .DotToken
                             .Text,
