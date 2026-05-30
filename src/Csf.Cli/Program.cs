@@ -363,22 +363,54 @@ internal static class Program
             = new(
                 workspaceRoot);
 
+        VerifyStats verifyStats
+            = new();
+
+        VerifyLog verifyLog
+            = new(
+                VerifyLog.DefaultPath());
+
+        var verifyEnabled
+            = commandLineOptions.VerifyRate > 0;
+
+        var formatDelegate
+            = verifyEnabled
+                ? DaemonFormatter.WarmWithVerify(
+                    verifyLog: verifyLog,
+                    verifyRate: commandLineOptions
+                        .VerifyRate,
+                    verifyStats: verifyStats,
+                    workspaceSession: workspaceSession)
+                : DaemonFormatter.Warm(
+                    workspaceSession);
+
         using DaemonServer daemonServer
             = new(
-                DaemonFormatter.Warm(
-                    workspaceSession),
+                formatDelegate,
                 workspaceRoot,
                 idleTimeout: commandLineOptions
                     .IdleTimeout,
                 sessionInfo: () => (workspaceSession.LoadedAt, workspaceSession.TrackedFileCount),
                 sessionInvalidate: workspaceSession
-                    .Invalidate);
+                    .Invalidate,
+                verifyInfo: verifyEnabled
+                    ? () => (verifyStats.Sampled, verifyStats.Mismatches)
+                    : null);
 
         await Console
             .Error
             .WriteLineAsync(
                 $"csf daemon: socket={daemonServer
                     .SocketPath}");
+
+        if (verifyEnabled)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf daemon: verify-rate={commandLineOptions
+                        .VerifyRate}");
+        }
 
         using CancellationTokenSource cts
             = new();

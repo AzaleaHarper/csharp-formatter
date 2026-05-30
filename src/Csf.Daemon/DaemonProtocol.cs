@@ -75,6 +75,8 @@ public sealed record DaemonResponse(
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("text")] string? Text,
     [property: JsonPropertyName("utf8Bom")] bool? Utf8Bom,
+    [property: JsonPropertyName("verifyMismatches")] long? VerifyMismatches,
+    [property: JsonPropertyName("verifySampled")] long? VerifySampled,
     [property: JsonPropertyName("workspace")] string? Workspace);
 
 /// <summary>

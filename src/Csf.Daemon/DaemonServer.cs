@@ -89,6 +89,15 @@ public sealed class DaemonServer
 
     private readonly string _socketPath;
 
+    /// <summary>
+    /// Optional delegate that supplies the current verify-mode counters for the
+    /// <c>ping</c> response: the count of files sampled and the count of mismatches
+    /// detected so far during this daemon's lifetime. Null when verify mode is disabled
+    /// (counters are omitted from the wire, preserving protocol back-compat with
+    /// pre-verify-mode clients). Wired to <see cref="VerifyStats"/> by the host.
+    /// </summary>
+    private readonly Func<(long Sampled, long Mismatches)>? _verifyInfo;
+
     private readonly string _workspaceRoot;
 
     /// <summary>
@@ -105,7 +114,8 @@ public sealed class DaemonServer
         string workspaceRoot,
         TimeSpan? idleTimeout = null,
         Func<(string? LoadedAt, int? Files)>? sessionInfo = null,
-        Action? sessionInvalidate = null)
+        Action? sessionInvalidate = null,
+        Func<(long Sampled, long Mismatches)>? verifyInfo = null)
     {
         _formatDelegate
             = formatDelegate;
@@ -118,6 +128,9 @@ public sealed class DaemonServer
 
         _sessionInvalidate
             = sessionInvalidate;
+
+        _verifyInfo
+            = verifyInfo;
 
         _workspaceRoot
             = Path.GetFullPath(
@@ -139,7 +152,8 @@ public sealed class DaemonServer
         Func<string, bool, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string socketPath,
         string workspaceRoot,
-        TimeSpan? idleTimeout = null)
+        TimeSpan? idleTimeout = null,
+        Func<(long Sampled, long Mismatches)>? verifyInfo = null)
     {
         _formatDelegate
             = formatDelegate;
@@ -155,6 +169,9 @@ public sealed class DaemonServer
 
         _socketPath
             = socketPath;
+
+        _verifyInfo
+            = verifyInfo;
 
         _workspaceRoot
             = Path.GetFullPath(
@@ -336,6 +353,8 @@ public sealed class DaemonServer
             Status: DaemonStatus.Errored,
             Text: null,
             Utf8Bom: null,
+            VerifyMismatches: null,
+            VerifySampled: null,
             Workspace: null);
 
     private static DaemonResponse FormatResponse(
@@ -354,6 +373,8 @@ public sealed class DaemonServer
                 .FormattedText,
             Utf8Bom: daemonFormatResult
                 .Utf8Bom,
+            VerifyMismatches: null,
+            VerifySampled: null,
             Workspace: null);
 
     private async Task HandleConnectionAsync(
@@ -500,6 +521,12 @@ public sealed class DaemonServer
                 ? _sessionInfo()
                 : (DateTimeOffset.UtcNow.ToString("o"), (int?)null);
 
+        // Capture the verify counters in a single snapshot — calling _verifyInfo
+        // twice would race against in-flight VerifyStats.Increment* writers and
+        // could report inconsistent (Sampled, Mismatches) pairs to the client.
+        var verifySnapshot
+            = _verifyInfo?.Invoke();
+
         return new DaemonResponse(
             EndOfLine: null,
             Error: null,
@@ -509,6 +536,8 @@ public sealed class DaemonServer
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
+            VerifyMismatches: verifySnapshot?.Mismatches,
+            VerifySampled: verifySnapshot?.Sampled,
             Workspace: _workspaceRoot);
     }
 
@@ -525,6 +554,8 @@ public sealed class DaemonServer
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
+            VerifyMismatches: null,
+            VerifySampled: null,
             Workspace: null);
     }
 
@@ -542,6 +573,8 @@ public sealed class DaemonServer
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
+            VerifyMismatches: null,
+            VerifySampled: null,
             Workspace: null);
     }
 }

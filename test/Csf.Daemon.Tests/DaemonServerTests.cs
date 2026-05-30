@@ -285,6 +285,123 @@ public class DaemonServerTests
     }
 
     [Fact]
+    public async Task Ping_Includes_Verify_Counters_When_VerifyInfo_Supplied()
+    {
+        var tempDirectory
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-ping-verify-{Guid.NewGuid():N}");
+
+        Directory.CreateDirectory(
+            tempDirectory);
+
+        try
+        {
+            var socketPath
+                = Path.Combine(
+                    tempDirectory,
+                    "ping.sock");
+
+            using CancellationTokenSource cts
+                = new();
+
+            using DaemonServer daemonServer
+                = new(
+                    formatDelegate: (path, check, token)
+                        => Task.FromResult(
+                            new DaemonFormatResult(
+                                EndOfLine: null,
+                                ErrorMessage: null,
+                                FormattedText: "",
+                                InsertFinalNewline: null,
+                                Status: DaemonFormatStatus.NoChange,
+                                Utf8Bom: null)),
+                    socketPath: socketPath,
+                    workspaceRoot: tempDirectory,
+                    verifyInfo: () => (Sampled: 127L, Mismatches: 1L));
+
+            var serverTask
+                = daemonServer
+                    .RunAsync(
+                        cts
+                            .Token);
+
+            using CancellationTokenSource socketWaitCts
+                = new(
+                    TimeSpan.FromSeconds(
+                        10));
+
+            while (!File.Exists(socketPath))
+            {
+                await Task.Delay(
+                    10,
+                    socketWaitCts
+                        .Token);
+            }
+
+            var daemonClient
+                = DaemonClient.FromExplicitPath(
+                    socketPath);
+
+            var daemonResponse
+                = await daemonClient
+                    .SendAsync(
+                        new DaemonRequest(
+                            Check: false,
+                            Op: DaemonOp.Ping,
+                            Path: null));
+
+            Assert.Equal(
+                DaemonStatus.Ok,
+                daemonResponse
+                    .Status);
+
+            Assert.Equal(
+                127,
+                daemonResponse
+                    .VerifySampled);
+
+            Assert.Equal(
+                1,
+                daemonResponse
+                    .VerifyMismatches);
+
+            Assert.Equal(
+                tempDirectory,
+                daemonResponse
+                    .Workspace);
+
+            Assert.NotNull(
+                daemonResponse
+                    .LoadedAt);
+
+            await cts
+                .CancelAsync();
+
+            try
+            {
+                await serverTask
+                    .WaitAsync(
+                        TimeSpan.FromSeconds(
+                            5));
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected.
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(tempDirectory))
+            {
+                Directory.Delete(
+                    tempDirectory,
+                    recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task Ping_Returns_Ok_With_Workspace()
     {
         await WaitForSocketAsync();

@@ -134,6 +134,8 @@ public sealed class DaemonClient
             Status: DaemonStatus.Errored,
             Text: null,
             Utf8Bom: null,
+            VerifyMismatches: null,
+            VerifySampled: null,
             Workspace: null);
 
     private static DaemonResponse MalformedResponseError(
@@ -147,5 +149,7 @@ public sealed class DaemonClient
             Status: DaemonStatus.Errored,
             Text: null,
             Utf8Bom: null,
+            VerifyMismatches: null,
+            VerifySampled: null,
             Workspace: null);
 }

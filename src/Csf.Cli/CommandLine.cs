@@ -15,6 +15,7 @@ public sealed record CommandLineOptions(
     bool ShowVersion,
     IReadOnlyList<string> Paths,
     bool UseWorkspace,
+    double VerifyRate,
     string? WorkspaceRoot)
 {
     public const string HelpText
@@ -23,7 +24,7 @@ public sealed record CommandLineOptions(
 
         USAGE:
           csf [OPTIONS] [PATHS...]
-          csf daemon [--workspace <root>] [--idle-timeout <duration>]
+          csf daemon [--workspace <root>] [--idle-timeout <duration>] [--verify <rate>]
 
         OPTIONS:
           -c, --check       Don't write changes; exit 1 if changes would be made
@@ -41,6 +42,11 @@ public sealed record CommandLineOptions(
                             Use  csf daemon --idle-timeout <duration>  to auto-shut-down after
                             <duration> of inactivity. Duration is a number followed by s/m/h
                             (e.g. 30s, 5m, 2h).
+                            Use  csf daemon --verify <rate>  to sample <rate> (0-1) of
+                            requests through a second cacheless format pass, asserting
+                            byte-equality. Default 0 (disabled). Pass 0.02 for 2%
+                            sampling, 1.0 for soak (CI). Mismatches are logged to
+                            stderr and to ${XDG_STATE_HOME:-~/.local/state}/csf/verify-mismatches.log.
 
         PATHS: files, directories (recursive), or globs.
 
@@ -76,6 +82,9 @@ public sealed record CommandLineOptions(
 
         var useWorkspace
             = true;
+
+        var verifyRate
+            = 0.0;
 
         List<string> paths
             = new();
@@ -182,6 +191,34 @@ public sealed record CommandLineOptions(
 
                     break;
                 }
+                case "--verify":
+                {
+                    // The 'daemon' subcommand is parsed off the front before this
+                    // loop runs, so daemonServer is always known by the time we hit
+                    // --verify. Reject the flag outside daemon mode where it would
+                    // otherwise parse and be silently ignored.
+                    if (!daemonServer)
+                    {
+                        throw new ArgumentException(
+                            "--verify is only valid with the 'daemon' subcommand");
+                    }
+
+                    if (!HasNextValue(
+                        argList,
+                        i))
+                    {
+                        throw new ArgumentException(
+                            "Option --verify requires a rate value between 0 and 1 (e.g. 0.02, 0.5, 1.0)");
+                    }
+
+                    i++;
+
+                    verifyRate
+                        = ParseVerifyRate(
+                            argList[i]);
+
+                    break;
+                }
                 case "--version":
                 case "-V":
                 {
@@ -237,6 +274,7 @@ public sealed record CommandLineOptions(
             showVersion,
             paths,
             useWorkspace,
+            verifyRate,
             workspaceRoot);
     }
 
@@ -252,6 +290,11 @@ public sealed record CommandLineOptions(
         string raw)
         => new(
             $"Invalid --idle-timeout value: '{raw}'. Expected a number followed by s, m, or h (e.g. 30s, 5m, 2h).");
+
+    private static ArgumentException InvalidVerifyRate(
+        string raw)
+        => new(
+            $"Invalid --verify value: '{raw}'. Expected a number between 0 and 1 (e.g. 0.02, 0.5, 1.0).");
 
     /// <summary>
     /// Parses a duration like <c>30s</c>, <c>5m</c>, or <c>2h</c> into a <see cref="TimeSpan"/>.
@@ -294,5 +337,23 @@ public sealed record CommandLineOptions(
                 numericValue),
             _ => throw InvalidDuration(raw),
         };
+    }
+
+    /// <summary>
+    /// Parses a sampling rate in <c>[0, 1]</c>. Rejects negative, &gt;1,
+    /// non-numeric, and empty.
+    /// </summary>
+    private static double ParseVerifyRate(
+        string raw)
+    {
+        if (!double.TryParse(raw, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rate)
+            || rate < 0.0
+            || rate > 1.0)
+        {
+            throw InvalidVerifyRate(
+                raw);
+        }
+
+        return rate;
     }
 }
