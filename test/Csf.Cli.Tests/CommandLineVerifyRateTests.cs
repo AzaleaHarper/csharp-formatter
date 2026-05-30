@@ -11,11 +11,8 @@ namespace Csf.Cli.Tests;
 public class CommandLineVerifyRateTests
 {
     [Fact]
-    public void Default_VerifyRate_Is_Zero_On_Daemon()
+    public void Default_VerifyRate_Is_Two_Percent_On_Daemon()
     {
-        // Default is OFF (opt-in) pending fix of warm-vs-fresh unused-using cleanup
-        // divergence (see gitea follow-up). Flip back to 0.02 once verify mode runs
-        // cleanly across the corpus.
         var commandLineOptions
             = CommandLineOptions.Parse(
                 [
@@ -23,7 +20,7 @@ public class CommandLineVerifyRateTests
                 ]);
 
         Assert.Equal(
-            0.0,
+            0.02,
             commandLineOptions
                 .VerifyRate);
     }

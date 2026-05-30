@@ -310,6 +310,18 @@ public static class DaemonFormatter
                         .ReorderMembers,
                     resolver: csfConfigResolver);
 
+            // useWorkspace stays true even when no project loaded: the one-shot CLI
+            // (Program.cs) runs semantic rewriters with the BCL-only
+            // SemanticModelProvider fallback in that case, and the daemon must match it
+            // byte-identically (csf-daemon spec §1 non-negotiable invariant).
+            // SemanticModelProvider.ForSingleTree handles the no-workspace case by
+            // falling back to the shared BCL compilation — the same code path the
+            // one-shot CLI hits. `--no-workspace` is parsed by the shared CLI arg loop
+            // (CommandLine.cs) but RunDaemonServerAsync never reads
+            // commandLineOptions.UseWorkspace — the daemon's warm path always runs with
+            // workspace enabled regardless of CLI args, so an unconditional `true` here
+            // is correct. Each semantic rewriter has its own safety floor that makes
+            // BCL fallback sound (see warm/fresh divergence design spec §1.1, gitea #203).
             var formatResult
                 = await formatRunner
                     .FormatAsync(
@@ -317,7 +329,7 @@ public static class DaemonFormatter
                         captureText: true,
                         checkOnly: checkOnly,
                         path: absolutePath,
-                        useWorkspace: workspaceSession.WorkspaceModel is not null);
+                        useWorkspace: true);
 
             return ToFormatResult(
                 formatResult,
