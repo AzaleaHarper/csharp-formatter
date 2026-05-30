@@ -74,11 +74,16 @@ public sealed class DaemonAutoSpawnTests
     [Fact]
     public async Task TryConnectOrSpawnAsync_Returns_Existing_Daemon_Without_Spawning()
     {
-        // Bind the in-test daemon to the canonical SocketPath.For(workspaceRoot) so
-        // DaemonAutoSpawn finds it via the same resolution — no test-only hook needed.
+        // Under #207 M1, DaemonAutoSpawn targets GlobalSocketPath.Resolve() by
+        // default, but accepts an injected socket path for testability. Bind the
+        // in-test daemon to a unique per-test path under _tempDir, then point the
+        // helper at the same path — verifies the "existing daemon found" branch
+        // is taken without requiring the global socket (which would collide with
+        // a real daemon on the dev machine).
         var socketPath
-            = SocketPath.For(
-                _tempDir);
+            = Path.Combine(
+                _tempDir,
+                "global.sock");
 
         using DaemonServer daemonServer
             = new(
@@ -106,13 +111,14 @@ public sealed class DaemonAutoSpawnTests
                     cancellationToken: _cts
                         .Token,
                     csfExecutablePath: "/no/such/csf-binary-for-test",
-                    workspaceRoot: _tempDir);
+                    socketPath: socketPath);
 
             DaemonRequest daemonRequest
                 = new(
                     Check: false,
                     Op: DaemonOp.Ping,
-                    Path: null);
+                    Path: null,
+                    Workspace: null);
 
             var daemonResponse
                 = await daemonClient
@@ -144,6 +150,35 @@ public sealed class DaemonAutoSpawnTests
         }
     }
 
+    [Fact]
+    public async Task TryConnectOrSpawnAsync_Throws_When_Socket_Never_Appears()
+    {
+        // /bin/true exits immediately and never creates a socket. The helper must
+        // surface the timeout as an InvalidOperationException mentioning the spawn
+        // target, with a short socketWaitTimeout so the test stays fast. The
+        // injected socket path under _tempDir keeps the test isolated from any
+        // real daemon that may be running on the dev machine's global socket.
+        var socketPath
+            = Path.Combine(
+                _tempDir,
+                "global.sock");
+
+        var invalidOperationException
+            = await Assert.ThrowsAsync<InvalidOperationException>(() => DaemonAutoSpawn.TryConnectOrSpawnAsync(cancellationToken: _cts.Token, csfExecutablePath: "/bin/true", socketPath: socketPath, socketWaitTimeout: TimeSpan.FromMilliseconds(500)));
+
+        Assert.Contains(
+            "/bin/true",
+            invalidOperationException
+                .Message);
+    }
+
+    private static Task<DaemonFormatResult> NoopDelegate(
+        string absolutePath,
+        bool checkOnly,
+        string? workspaceHint,
+        CancellationToken cancellationToken)
+        => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: null, InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null));
+
     private static async Task WaitForSocketAsync(
         string socketPath)
     {
@@ -161,25 +196,4 @@ public sealed class DaemonAutoSpawnTests
                     .Token);
         }
     }
-
-    [Fact]
-    public async Task TryConnectOrSpawnAsync_Throws_When_Socket_Never_Appears()
-    {
-        // /bin/true exits immediately and never creates a socket. The helper must
-        // surface the timeout as an InvalidOperationException mentioning the spawn
-        // target, with a short socketWaitTimeout so the test stays fast.
-        var invalidOperationException
-            = await Assert.ThrowsAsync<InvalidOperationException>(() => DaemonAutoSpawn.TryConnectOrSpawnAsync(cancellationToken: _cts.Token, csfExecutablePath: "/bin/true", socketWaitTimeout: TimeSpan.FromMilliseconds(500), workspaceRoot: _tempDir));
-
-        Assert.Contains(
-            "/bin/true",
-            invalidOperationException
-                .Message);
-    }
-
-    private static Task<DaemonFormatResult> NoopDelegate(
-        string absolutePath,
-        bool checkOnly,
-        CancellationToken cancellationToken)
-        => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: null, InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null));
 }

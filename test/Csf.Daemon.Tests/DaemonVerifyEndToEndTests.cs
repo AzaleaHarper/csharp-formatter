@@ -84,7 +84,8 @@ public class DaemonVerifyEndToEndTests
                     new DaemonRequest(
                         Check: true,
                         Op: DaemonOp.Format,
-                        Path: fixturePath));
+                        Path: fixturePath,
+                        Workspace: null));
 
             var pingResponse
                 = await daemonClient
@@ -92,7 +93,8 @@ public class DaemonVerifyEndToEndTests
                         new DaemonRequest(
                             Check: false,
                             Op: DaemonOp.Ping,
-                            Path: null));
+                            Path: null,
+                            Workspace: null));
 
             Assert.Equal(
                 1L,
@@ -166,7 +168,8 @@ public class DaemonVerifyEndToEndTests
                             new DaemonRequest(
                                 Check: true,
                                 Op: DaemonOp.Format,
-                                Path: fixturePath));
+                                Path: fixturePath,
+                                Workspace: null));
 
                 Assert.NotEqual(
                     DaemonStatus.Errored,
@@ -248,7 +251,7 @@ public class DaemonVerifyEndToEndTests
                 verifyLog: verifyLog,
                 verifyRate: 1.0,
                 verifyStats: verifyStats,
-                warmDelegate: (path, check, token)
+                warmDelegate: (path, check, workspaceHint, token)
                     => Task.FromResult(
                         staleResult));
 
@@ -256,6 +259,7 @@ public class DaemonVerifyEndToEndTests
             = await wrappedDelegate(
                 fixturePath,
                 true,
+                null,
                 CancellationToken
                     .None);
 
@@ -281,8 +285,12 @@ public class DaemonVerifyEndToEndTests
     private static async Task<DaemonFormatResult> FreshFormatAsync(
         string absolutePath,
         bool checkOnly = true,
+        string? workspaceHint = null,
         CancellationToken cancellationToken = default)
     {
+        // workspaceHint ignored — verify end-to-end stub uses a single workspace root.
+        _ = workspaceHint;
+
         var csfConfigResolver
             = CsfConfigResolver.ForScope(
                 [

@@ -211,7 +211,8 @@ public class DaemonWarmInvariantTests
                 = new(
                     Check: true,
                     Op: DaemonOp.Format,
-                    Path: filePath);
+                    Path: filePath,
+                    Workspace: null);
 
             var daemonResponse
                 = await daemonClient

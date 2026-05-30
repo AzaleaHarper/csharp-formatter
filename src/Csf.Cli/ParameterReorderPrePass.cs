@@ -15,12 +15,16 @@ namespace Csf.Cli;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="ProjectLoader"/> always publishes whatever loaded — a
+/// <see cref="ProjectLoader"/> always returns whatever loaded — a
 /// <see cref="WorkspaceModel"/> covering every project it could load, each carrying its
-/// <see cref="ProjectSoundness"/>. The loaded model is published to
-/// <see cref="SemanticModelProvider"/> so the per-file cleanup rules get rich per-project
-/// models wherever a project loaded (degraded models carry errors, so each rule's own
-/// veto skips an affected file). The parameter reorder runs unconditionally on that model
+/// <see cref="ProjectSoundness"/>. The loaded model is returned via
+/// <see cref="PrePassResult.WorkspaceModel"/> for the CALLER to publish to
+/// <see cref="SemanticModelProvider"/> in its own AsyncLocal context — under the
+/// AsyncLocal scoping (#207 M1), writes inside an awaited callee don't flow back to
+/// the awaiter, so the caller must publish post-await for its parallel format loop to
+/// see the workspace. The per-file cleanup rules then get rich per-project models
+/// wherever a project loaded (degraded models carry errors, so each rule's own veto
+/// skips an affected file). The parameter reorder runs unconditionally on that model
 /// and self-limits to the reorder-safe (fully Sound) set; the member reorder — which
 /// needs no references and touches no call sites — always runs. Only true file-only mode
 /// (no project encloses the formatted files) yields a null model, where reorder cannot
@@ -52,7 +56,9 @@ internal static class ParameterReorderPrePass
 
         var (
             reorderDisabledReason,
-            paramRewrites)
+            paramRewrites,
+            workspaceModel,
+            workspaceFingerprint)
             = ParameterReorder(
                 parameterReorderEnabled,
                 scope);
@@ -76,7 +82,9 @@ internal static class ParameterReorderPrePass
         return new PrePassResult(
             inScope,
             outOfScope,
-            reorderDisabledReason);
+            reorderDisabledReason,
+            workspaceFingerprint,
+            workspaceModel);
     }
 
     // A concise human summary of any load degradation, or null when the whole workspace is
@@ -177,12 +185,13 @@ internal static class ParameterReorderPrePass
     }
 
     // Loads the workspace and runs the parameter reorder over the whole universe.
-    // Returns the per-file rewrites (path -> text, changed files only) plus the
-    // reason the reorder was skipped, if it was. Publishes the loaded workspace
-    // to SemanticModelProvider so the per-file rewrite pipeline can resolve
-    // symbols across project references (NSubstitute, custom fixtures, etc.)
-    // instead of only the BCL.
-    private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites) ParameterReorder(
+    // Returns the per-file rewrites (path -> text, changed files only), the reason
+    // the reorder was skipped (if it was), and the loaded workspace model + its
+    // fingerprint. The CALLER publishes the model via SemanticModelProvider in its
+    // own AsyncLocal context — under the AsyncLocal refactor (#207 M1), writes
+    // inside an awaited callee don't flow back to the awaiter, so publishing here
+    // would be invisible to the caller's parallel format loop.
+    private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites, WorkspaceModel? WorkspaceModel, string? WorkspaceFingerprint) ParameterReorder(
         bool parameterReorderEnabled,
         IReadOnlyList<string> scope)
     {
@@ -222,15 +231,17 @@ internal static class ParameterReorderPrePass
             // per-file rules use the BCL fallback and reorder cannot run.
             return (
                 null,
-                EmptyRewrites);
+                EmptyRewrites,
+                null,
+                null);
         }
 
-        // Publish the workspace ALWAYS — per-file cleanup rules get rich per-project
-        // models wherever a project loaded, independent of whether reorder can run.
-        // Publish the FINGERPRINT only when the workspace is fully Sound (every loaded
+        // Compute the FINGERPRINT only when the workspace is fully Sound (every loaded
         // project is Sound, none Degraded/Failed). A future CrossFile rule running on a
         // degraded workspace then takes FormatRunner's refuse-to-cache branch — better
         // than caching with a fingerprint that omits the failed projects (#183).
+        // The CALLER publishes the model + fingerprint via SemanticModelProvider in its
+        // own AsyncLocal context (see method-level comment above).
         var workspaceFingerprint
             = loadResult.Model.IsFullySound
                 ? WorkspaceFingerprint.Compute(
@@ -239,10 +250,9 @@ internal static class ParameterReorderPrePass
                         .AllFileEntries())
                 : null;
 
-        SemanticModelProvider.SetActiveWorkspace(
-            loadResult
-                .Model,
-            workspaceFingerprint);
+        var workspaceModel
+            = loadResult
+                .Model;
 
         var paramStopwatch
             = phaseTimings
@@ -254,10 +264,11 @@ internal static class ParameterReorderPrePass
 
         try
         {
-            // Gate ONLY the reorder run — the Load + SetActiveWorkspace publish above is
-            // UNCONDITIONAL because it feeds the rich per-project SemanticModels to every
-            // per-file cleanup rule; it is not about reorder. A config-disabled reorder
-            // therefore yields no rewrites but still leaves the models published.
+            // Gate ONLY the reorder run — the loaded model is always returned to the caller
+            // so it can publish via SemanticModelProvider, feeding the rich per-project
+            // SemanticModels to every per-file cleanup rule; the publish is not about
+            // reorder. A config-disabled reorder therefore yields no rewrites but still
+            // returns the model for the caller to publish.
             var paramRewrites
                 = parameterReorderEnabled
                     ? WholeSetParameterReorder.Run(
@@ -282,14 +293,18 @@ internal static class ParameterReorderPrePass
                         loadResult
                             .Model)
                     : null,
-                paramRewrites);
+                paramRewrites,
+                workspaceModel,
+                workspaceFingerprint);
         }
         catch (ReorderConflictException reorderConflictException)
         {
             return (
                 reorderConflictException
                     .Message,
-                EmptyRewrites);
+                EmptyRewrites,
+                workspaceModel,
+                workspaceFingerprint);
         }
     }
 
@@ -331,8 +346,22 @@ internal static class ParameterReorderPrePass
     /// <param name="ReorderDisabledReason">
     /// Non-null when the parameter reorder was skipped for the whole run.
     /// </param>
+    /// <param name="WorkspaceFingerprint">
+    /// The fingerprint of the loaded workspace, non-null only when the workspace is
+    /// fully Sound. The caller publishes this via <see cref="SemanticModelProvider.SetActiveWorkspace"/>
+    /// after awaiting <see cref="RunAsync"/> so the value lives in the caller's
+    /// AsyncLocal context (writes inside the awaited callee don't flow back).
+    /// </param>
+    /// <param name="WorkspaceModel">
+    /// The loaded workspace model, null only in true file-only mode (no enclosing project).
+    /// The caller publishes this via <see cref="SemanticModelProvider.SetActiveWorkspace"/>
+    /// after awaiting <see cref="RunAsync"/> so the value lives in the caller's
+    /// AsyncLocal context (writes inside the awaited callee don't flow back).
+    /// </param>
     public sealed record PrePassResult(
         IReadOnlyDictionary<string, string> InScope,
         IReadOnlyDictionary<string, string> OutOfScope,
-        string? ReorderDisabledReason);
+        string? ReorderDisabledReason,
+        string? WorkspaceFingerprint,
+        WorkspaceModel? WorkspaceModel);
 }

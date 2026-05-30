@@ -49,7 +49,8 @@ public static class DaemonStatus
 public sealed record DaemonRequest(
     [property: JsonPropertyName("check")] bool Check,
     [property: JsonPropertyName("op")] string Op,
-    [property: JsonPropertyName("path")] string? Path);
+    [property: JsonPropertyName("path")] string? Path,
+    [property: JsonPropertyName("workspace")] string? Workspace);
 
 /// <summary>
 /// A response the daemon sends back (one JSON object per line).

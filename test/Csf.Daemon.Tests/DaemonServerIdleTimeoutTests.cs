@@ -155,6 +155,7 @@ public sealed class DaemonServerIdleTimeoutTests
     private static Task<DaemonFormatResult> NoopDelegate(
         string absolutePath,
         bool checkOnly,
+        string? workspaceHint,
         CancellationToken cancellationToken)
         => Task.FromResult(
             new DaemonFormatResult(

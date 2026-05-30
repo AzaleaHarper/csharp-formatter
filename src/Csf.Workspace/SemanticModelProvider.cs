@@ -11,6 +11,22 @@ namespace Csf.Workspace;
 /// </summary>
 public static class SemanticModelProvider
 {
+    // The currently-loaded WorkspaceModel for the run. Each async context sees its
+    // own value: ExecutionContext propagation across await / Task.Run gives child
+    // tasks the parent's value, but concurrent unrelated contexts (e.g. the
+    // multi-workspace daemon serving two requests for different workspaces) get
+    // isolated values. The WorkspaceModel itself is immutable. See #207 M1 design
+    // doc § 2.2 / § 3.6 for the architectural argument.
+    private static readonly AsyncLocal<WorkspaceModel?> ActiveWorkspace
+        = new();
+
+    // The fingerprint of the workspace's input file set, captured at the same moment
+    // the model itself was published. Read by Csf.Cli.FormatRunner when a cross-file
+    // rewriter is enabled (see FormatCache L1 spec). Same AsyncLocal scoping as
+    // ActiveWorkspace — set + cleared together via SetActiveWorkspace.
+    private static readonly AsyncLocal<string?> ActiveWorkspaceFingerprint
+        = new();
+
     /// <summary>
     /// One long-lived compilation carrying the (already decoded) platform references.
     /// Each request swaps its single syntax tree in rather than building a fresh
@@ -30,18 +46,6 @@ public static class SemanticModelProvider
         = new(
             FileSetCompilation.CreateEmpty);
 
-    // The currently-loaded WorkspaceModel for the run. Set once by the CLI when
-    // the pre-pass loads the workspace; left null when running file-only (no
-    // workspace). The reference is published via Volatile.Write so the parallel
-    // format loop sees it consistently. The WorkspaceModel itself is immutable.
-    private static WorkspaceModel? _activeWorkspace;
-
-    // The fingerprint of the workspace's input file set, captured at the same moment
-    // the model itself was published. Read by Csf.Cli.FormatRunner when a cross-file
-    // rewriter is enabled (see FormatCache L1 spec). Volatile so the publishing
-    // thread's write is visible to the parallel format loop's reads.
-    private static string? _activeWorkspaceFingerprint;
-
     /// <summary>
     /// Whether the active workspace permits <paramref name="feature"/> in
     /// <paramref name="filePath"/> — its effective C# version is high enough across
@@ -54,11 +58,8 @@ public static class SemanticModelProvider
         string filePath)
     {
         var workspaceModel
-            = System
-                .Threading
-                .Volatile
-                .Read(
-                    ref _activeWorkspace);
+            = ActiveWorkspace
+                .Value;
 
         return workspaceModel is null || workspaceModel.Allows(feature, filePath);
     }
@@ -66,17 +67,14 @@ public static class SemanticModelProvider
     /// <summary>
     /// The fingerprint of the currently-active workspace's input file set, or
     /// <c>null</c> when no workspace has been published. Updated together with
-    /// <see cref="SetActiveWorkspace"/>. The two <c>Volatile.Write</c>s are NOT
+    /// <see cref="SetActiveWorkspace"/>. The two <c>AsyncLocal.Value</c> writes are NOT
     /// atomic together; the format loop's calling pattern (publish-once →
     /// parallel work → clear-once) is what makes the read of this property
     /// consistent with the workspace observed by <see cref="ForSingleTree"/>.
     /// </summary>
     public static string? CurrentWorkspaceFingerprint
-        => System
-            .Threading
-            .Volatile
-            .Read(
-                ref _activeWorkspaceFingerprint);
+        => ActiveWorkspaceFingerprint
+            .Value;
 
     /// <summary>
     /// Builds a <see cref="SemanticModel"/> for a single tree. When a workspace
@@ -129,11 +127,8 @@ public static class SemanticModelProvider
         SyntaxTree tree)
     {
         var workspaceModel
-            = System
-                .Threading
-                .Volatile
-                .Read(
-                    ref _activeWorkspace);
+            = ActiveWorkspace
+                .Value;
 
         if (workspaceModel is null)
         {
@@ -226,26 +221,24 @@ public static class SemanticModelProvider
     /// BCL-only fallback. Pass <c>null</c> to clear at the end of a run.
     /// </summary>
     /// <remarks>
-    /// Static state is appropriate because csf is a one-shot CLI per process and
-    /// the workspace is immutable for the run. Threading it through every
-    /// rewriter would be invasive without further benefit.
+    /// Backed by <see cref="AsyncLocal{T}"/> so each async context (one-shot CLI run,
+    /// or one daemon request) gets its own value. ExecutionContext propagation gives
+    /// child tasks the parent's value automatically — the one-shot CLI's "set once,
+    /// parallel children read" pattern keeps working — but unrelated concurrent
+    /// contexts (the multi-workspace daemon's concurrent requests) stay isolated.
+    /// Threading the workspace through every rewriter would be invasive without
+    /// further benefit.
     /// </remarks>
     public static void SetActiveWorkspace(
         WorkspaceModel? workspace,
         string? workspaceFingerprint)
     {
-        System
-            .Threading
-            .Volatile
-            .Write(
-                ref _activeWorkspace,
-                workspace);
+        ActiveWorkspace
+            .Value
+            = workspace;
 
-        System
-            .Threading
-            .Volatile
-            .Write(
-                ref _activeWorkspaceFingerprint,
-                workspaceFingerprint);
+        ActiveWorkspaceFingerprint
+            .Value
+            = workspaceFingerprint;
     }
 }

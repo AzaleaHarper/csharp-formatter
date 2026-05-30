@@ -1,5 +1,6 @@
 ﻿using Csf.Daemon;
 using Csf.Io;
+using Csf.Workspace;
 
 namespace Csf.Cli;
 
@@ -12,7 +13,9 @@ internal static class Program
         = new(
             InScope: new Dictionary<string, string>(),
             OutOfScope: new Dictionary<string, string>(),
-            ReorderDisabledReason: null);
+            ReorderDisabledReason: null,
+            WorkspaceFingerprint: null,
+            WorkspaceModel: null);
 
     public static async Task<int> Main(
         string[] args)
@@ -214,6 +217,21 @@ internal static class Program
                     parameterReorderEnabled)
                 : EmptyPrePassResult;
 
+        // Publish the workspace AFTER the await — under the AsyncLocal refactor (#207 M1),
+        // writes inside an awaited callee don't flow back to the awaiter, so the caller
+        // (this method) must publish in its OWN context so the parallel format loop's
+        // Task.Run children inherit it. Pre-AsyncLocal, the pre-pass published this itself,
+        // but that was process-global state which doesn't survive the AsyncLocal scoping.
+        if (prePassResult
+                .WorkspaceModel is not null)
+        {
+            SemanticModelProvider.SetActiveWorkspace(
+                prePassResult
+                    .WorkspaceModel,
+                prePassResult
+                    .WorkspaceFingerprint);
+        }
+
         if (prePassStopwatch is not null)
         {
             await Console
@@ -345,23 +363,43 @@ internal static class Program
     // Daemon: server + client
     // -------------------------------------------------------------------------
     /// <summary>
-    /// Runs the daemon server (the <c>csf daemon [--workspace root]</c> subcommand).
-    /// Binds a Unix domain socket and serves format requests until shutdown.
+    /// Runs the daemon server (the <c>csf daemon [--workspace root]...</c> subcommand).
+    /// Binds the shared <see cref="GlobalSocketPath"/> and serves format requests for
+    /// any workspace via per-request routing (#207 M1). Repeatable <c>--workspace</c>
+    /// flags eagerly pre-warm the named workspaces into the
+    /// <see cref="WorkspaceSessionPool"/>; their workspace state actually loads on the
+    /// first format request that touches each pre-warmed root (lazy
+    /// <see cref="WorkspaceSession.EnsureFresh"/> inside the format delegate).
     /// </summary>
     private static async Task<int> RunDaemonServerAsync(
         CommandLineOptions commandLineOptions)
     {
-        var workspaceRoot
-            = commandLineOptions.WorkspaceRoot ?? Directory.GetCurrentDirectory();
+        var globalSocketPath
+            = GlobalSocketPath.Resolve();
 
         await Console
             .Error
             .WriteLineAsync(
-                $"csf daemon: workspace={workspaceRoot}");
+                $"csf daemon: socket={globalSocketPath}");
 
-        using WorkspaceSession workspaceSession
-            = new(
-                workspaceRoot);
+        using WorkspaceSessionPool workspaceSessionPool
+            = new();
+
+        foreach (var root in commandLineOptions.WorkspaceRoots)
+        {
+            var absoluteRoot
+                = Path.GetFullPath(
+                    root);
+
+            workspaceSessionPool
+                .GetOrAdd(
+                    absoluteRoot);
+
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf daemon: prewarm={absoluteRoot}");
+        }
 
         VerifyStats verifyStats
             = new();
@@ -375,33 +413,27 @@ internal static class Program
 
         var formatDelegate
             = verifyEnabled
-                ? DaemonFormatter.WarmWithVerify(
+                ? DaemonFormatter.MultiWorkspaceWarmWithVerify(
+                    pool: workspaceSessionPool,
                     verifyLog: verifyLog,
                     verifyRate: commandLineOptions
                         .VerifyRate,
-                    verifyStats: verifyStats,
-                    workspaceSession: workspaceSession)
-                : DaemonFormatter.Warm(
-                    workspaceSession);
+                    verifyStats: verifyStats)
+                : DaemonFormatter.MultiWorkspaceWarm(
+                    workspaceSessionPool);
 
         using DaemonServer daemonServer
             = new(
-                formatDelegate,
-                workspaceRoot,
+                formatDelegate: formatDelegate,
+                globalSocketPath: globalSocketPath,
                 idleTimeout: commandLineOptions
                     .IdleTimeout,
-                sessionInfo: () => (workspaceSession.LoadedAt, workspaceSession.TrackedFileCount),
-                sessionInvalidate: workspaceSession
-                    .Invalidate,
+                sessionInfo: () => PoolSnapshotToSessionInfo(workspaceSessionPool.Snapshot()),
+                sessionInvalidate: workspaceSessionPool
+                    .InvalidateAll,
                 verifyInfo: verifyEnabled
                     ? () => (verifyStats.Sampled, verifyStats.Mismatches)
                     : null);
-
-        await Console
-            .Error
-            .WriteLineAsync(
-                $"csf daemon: socket={daemonServer
-                    .SocketPath}");
 
         if (verifyEnabled)
         {
@@ -434,20 +466,27 @@ internal static class Program
         return 0;
     }
 
+    // Adapts PoolSnapshot to the (LoadedAt, Files) tuple DaemonServer's sessionInfo
+    // delegate expects. Aggregates across all loaded sessions in the pool — the
+    // ping response reports the oldest-loaded session and the total tracked-file
+    // count, matching the spec § 3.2 multi-workspace ping shape.
+    private static (string? LoadedAt, int? Files) PoolSnapshotToSessionInfo(
+        PoolSnapshot poolSnapshot)
+        => (poolSnapshot.OldestLoadedAt, poolSnapshot.TotalTrackedFiles);
+
     /// <summary>
     /// Runs the daemon client path (the <c>csf &lt;path&gt; --daemon</c> flag).
-    /// Connects to the daemon, sends a format request per file, and writes the result.
+    /// Connects to the shared <see cref="GlobalSocketPath"/> and sends a format
+    /// request per file with <c>Workspace: null</c> — the daemon walks up from
+    /// each path to discover the workspace (#207 M1).
     /// </summary>
     private static async Task<int> RunDaemonClientAsync(
         CommandLineOptions commandLineOptions,
         List<string> files)
     {
-        var workspaceRoot
-            = commandLineOptions.WorkspaceRoot ?? Directory.GetCurrentDirectory();
-
-        DaemonClient daemonClient
-            = new(
-                workspaceRoot);
+        var daemonClient
+            = DaemonClient.FromExplicitPath(
+                GlobalSocketPath.Resolve());
 
         var changedCount
             = 0;
@@ -466,7 +505,8 @@ internal static class Program
                     Check: commandLineOptions
                         .CheckOnly,
                     Op: DaemonOp.Format,
-                    Path: absolutePath);
+                    Path: absolutePath,
+                    Workspace: null);
 
             var daemonResponse
                 = await daemonClient

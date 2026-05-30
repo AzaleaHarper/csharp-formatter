@@ -335,7 +335,7 @@ public sealed class SemanticRewriterPipeline
 
         foreach (RuleFactory ruleFactory in _ruleFactories)
         {
-            if (RuleSkippedByPrefilter(ruleFactory, kindsPresent))
+            if (RuleSkippedByPrefilter(kindsPresent, ruleFactory))
             {
                 continue;
             }
@@ -382,8 +382,8 @@ public sealed class SemanticRewriterPipeline
     }
 
     private static bool RuleSkippedByPrefilter(
-        RuleFactory ruleFactory,
-        HashSet<SyntaxKind> kindsPresent)
+        HashSet<SyntaxKind> kindsPresent,
+        RuleFactory ruleFactory)
         => ruleFactory.PrefilterKind is { } prefilterKind
             && !kindsPresent.Contains(prefilterKind);
 
