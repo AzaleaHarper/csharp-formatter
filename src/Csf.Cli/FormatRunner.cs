@@ -247,15 +247,17 @@ public sealed class FormatRunner
                 }
             }
 
-            // Workspace mode supplies a SemanticModel so CSharpDocBuilder can run the
-            // semantic rewrite pipeline (spec § 6 mega-pass 1). With --no-workspace the
-            // model is null and the semantic rewrites degrade to warnings (spec § 4.12).
-            //
-            // Fast-path: when the file's config disables ALL semantic rules AND member
-            // reorder is off for this run, building a SemanticModel is pure waste —
-            // CSharpDocBuilder.Rewrite already short-circuits the entire semantic pipeline
-            // (including the var-settle pass and the newspaper member-reorder pass) when
-            // the model is null. So skip the bind when we know there is nothing to do.
+            // Build the SemanticModel only when there is semantic-aware work for
+            // CSharpDocBuilder.Rewrite to do — reorder, or at least one enabled
+            // SemanticRewriterPipeline rule. Otherwise the bind is pure waste:
+            // Rewrite short-circuits the entire semantic pipeline (var-settle pass,
+            // newspaper member-reorder pass, the cleanup rules) when the model is
+            // null. Independent of useWorkspace: when no workspace is published,
+            // SemanticModelProvider.ForSingleTree returns the BCL-only fallback
+            // compilation. Each rewriter has its own safety floor that makes
+            // BCL-fallback sound (UnusedUsingRewriter.HasErrors keeps all usings on
+            // any error-severity diagnostic; rename rewriters use positive-proof
+            // gates); see #205 design doc § 1.3.
             //
             // Correctness: SemanticRewriterPipeline.RuleIds uses all version-gate flags
             // true (maximum rule set), so it is conservatively safe — if it reports an
@@ -263,7 +265,7 @@ public sealed class FormatRunner
             // if non-empty, we build the model (possibly unnecessarily on an old-C# file,
             // but never wrongly skip it).
             var semanticModelNeeded
-                = useWorkspace && (_isMemberReorderEnabled || SemanticRewriterPipeline.RuleIds(csfOptions.DisabledRuleIds).Count > 0);
+                = _isMemberReorderEnabled || SemanticRewriterPipeline.RuleIds(csfOptions.DisabledRuleIds).Count > 0;
 
             var model
                 = semanticModelNeeded
@@ -332,8 +334,7 @@ public sealed class FormatRunner
             var renderModel
                 = RenderModelFor(
                     rewriteFinalModel: rewriteFinalModel,
-                    rewrittenRoot: rewrittenRoot,
-                    useWorkspace: useWorkspace);
+                    rewrittenRoot: rewrittenRoot);
 
             var doc
                 = CSharpDocBuilder.Build(
@@ -694,7 +695,9 @@ public sealed class FormatRunner
     /// rewrite phase when its <see cref="SemanticModel.SyntaxTree"/> reference-equals
     /// <c>rewrittenRoot.SyntaxTree</c> — i.e. the syntactic pipeline was a no-op and
     /// produced no new tree. Falls back to a fresh <see cref="SemanticModelProvider.ForSingleTree"/>
-    /// bind whenever the trees differ or in non-workspace mode.
+    /// bind whenever the trees differ; <c>ForSingleTree</c> returns the workspace's
+    /// per-file compilation when one is published and the BCL-only fallback otherwise
+    /// (#205 design § 2.2).
     /// </summary>
     /// <remarks>
     /// The reference check is the sound guard: <c>GetSymbolInfo</c> rejects nodes from
@@ -703,14 +706,15 @@ public sealed class FormatRunner
     /// </remarks>
     private static SemanticModel? RenderModelFor(
         SemanticModel? rewriteFinalModel,
-        CompilationUnitSyntax rewrittenRoot,
-        bool useWorkspace)
+        CompilationUnitSyntax rewrittenRoot)
     {
-        if (!useWorkspace)
-        {
-            return null;
-        }
-
+        // No useWorkspace gate: SemanticModelProvider.ForSingleTree handles the
+        // no-workspace case by returning the BCL-only fallback compilation. The
+        // render-phase chain-chop layer's ReceiverClassifier degrades gracefully
+        // when the model returns no symbol info for a node, falling back to the
+        // identifier-casing heuristic per receiver (see ChainChop.cs xmldoc).
+        // Always returning the best model we can produce is sound and consistent
+        // with the rewrite phase (#205 design § 2.2).
         if (rewriteFinalModel is not null
             && ReferenceEquals(rewriteFinalModel.SyntaxTree, rewrittenRoot.SyntaxTree))
         {
