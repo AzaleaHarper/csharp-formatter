@@ -22,6 +22,8 @@ public class DaemonProtocolTests
                 Status: DaemonStatus.Changed,
                 Text: "namespace Foo;\n",
                 Utf8Bom: null,
+                VerifyMismatches: null,
+                VerifySampled: null,
                 Workspace: null);
 
         var line
@@ -131,6 +133,8 @@ public class DaemonProtocolTests
                 Status: DaemonStatus.Errored,
                 Text: null,
                 Utf8Bom: null,
+                VerifyMismatches: null,
+                VerifySampled: null,
                 Workspace: null);
 
         var line
@@ -204,6 +208,8 @@ public class DaemonProtocolTests
                 Status: DaemonStatus.NoChange,
                 Text: "namespace Foo;\n",
                 Utf8Bom: null,
+                VerifyMismatches: null,
+                VerifySampled: null,
                 Workspace: null);
 
         var line
@@ -256,6 +262,8 @@ public class DaemonProtocolTests
                 Status: DaemonStatus.NoChange,
                 Text: null,
                 Utf8Bom: null,
+                VerifyMismatches: null,
+                VerifySampled: null,
                 Workspace: null);
 
         var line
@@ -268,6 +276,14 @@ public class DaemonProtocolTests
 
         Assert.DoesNotContain(
             "\"text\"",
+            line);
+
+        Assert.DoesNotContain(
+            "\"verifyMismatches\"",
+            line);
+
+        Assert.DoesNotContain(
+            "\"verifySampled\"",
             line);
     }
 
@@ -314,6 +330,8 @@ public class DaemonProtocolTests
                 Status: DaemonStatus.Ok,
                 Text: null,
                 Utf8Bom: null,
+                VerifyMismatches: null,
+                VerifySampled: null,
                 Workspace: "/abs/root");
 
         var line

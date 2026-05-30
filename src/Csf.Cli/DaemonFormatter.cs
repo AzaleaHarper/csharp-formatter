@@ -34,6 +34,199 @@ public static class DaemonFormatter
                 workspaceSession,
                 cancellationToken);
 
+    /// <summary>
+    /// Returns a verify-mode wrapped format delegate. On each request, runs
+    /// the warm path; samples per <paramref name="verifyRate"/> and on a
+    /// sampled request also runs a fresh cacheless format, comparing
+    /// <c>(FormattedText, Status)</c>. On mismatch: logs to stderr + the
+    /// <paramref name="verifyLog"/>, calls <see cref="WorkspaceSession.Invalidate"/>
+    /// on <paramref name="workspaceSession"/>, and returns the fresh result
+    /// (correctness wins). On agreement or non-sample: returns the warm
+    /// result. See spec §1 / §3.
+    /// </summary>
+    public static Func<string, bool, CancellationToken, Task<DaemonFormatResult>> WarmWithVerify(
+        WorkspaceSession workspaceSession,
+        double verifyRate,
+        VerifyStats verifyStats,
+        VerifyLog verifyLog)
+        => WarmWithVerifyCore(
+            freshDelegate: FormatFileStatelessAsync,
+            invalidate: workspaceSession.Invalidate,
+            verifyLog: verifyLog,
+            verifyRate: verifyRate,
+            verifyStats: verifyStats,
+            warmDelegate: Warm(
+                workspaceSession));
+
+    /// <summary>
+    /// Testable core of <see cref="WarmWithVerify"/>: takes the warm and
+    /// fresh delegates and an invalidate action as parameters so unit tests
+    /// can substitute stubs without standing up a real
+    /// <see cref="WorkspaceSession"/> or workspace.
+    /// </summary>
+    internal static Func<string, bool, CancellationToken, Task<DaemonFormatResult>> WarmWithVerifyCore(
+        Func<string, bool, CancellationToken, Task<DaemonFormatResult>> freshDelegate,
+        Action invalidate,
+        VerifyLog verifyLog,
+        double verifyRate,
+        VerifyStats verifyStats,
+        Func<string, bool, CancellationToken, Task<DaemonFormatResult>> warmDelegate)
+        => async (absolutePath, checkOnly, cancellationToken) =>
+        {
+            var warmResult
+                = await warmDelegate(
+                    absolutePath,
+                    checkOnly,
+                    cancellationToken);
+
+            if (Random.Shared.NextDouble() >= verifyRate)
+            {
+                return warmResult;
+            }
+
+            verifyStats
+                .RecordSample();
+
+            DaemonFormatResult freshResult;
+
+            try
+            {
+                freshResult
+                    = await freshDelegate(
+                        absolutePath,
+                        checkOnly,
+                        cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                await Console
+                    .Error
+                    .WriteLineAsync(
+                        $"csf daemon verify-mode fresh-path failed: {exception
+                            .Message}");
+
+                return warmResult;
+            }
+
+            if (ResultsAgree(
+                warmResult,
+                freshResult))
+            {
+                return warmResult;
+            }
+
+            verifyStats
+                .RecordMismatch();
+
+            await LogMismatchAsync(
+                absolutePath,
+                freshResult,
+                verifyLog,
+                warmResult,
+                cancellationToken);
+
+            invalidate();
+
+            return freshResult;
+        };
+
+    private static bool ResultsAgree(
+        DaemonFormatResult left,
+        DaemonFormatResult right)
+        => string.Equals(left.FormattedText, right.FormattedText, StringComparison.Ordinal)
+            && left.Status == right.Status;
+
+    private static int FirstDiffOffset(
+        string? left,
+        string? right)
+    {
+        // -1 sentinel: at least one input was null (e.g. an errored result with no
+        // FormattedText). Distinguishes from "diff at char 0" which is a valid value
+        // for two non-null strings that differ from the first character.
+        if (left is null
+            || right is null)
+        {
+            return -1;
+        }
+
+        var commonLength
+            = Math.Min(
+                left.Length,
+                right.Length);
+
+        for (
+            var i = 0;
+            i < commonLength;
+            i++)
+        {
+            if (left[i] != right[i])
+            {
+                return i;
+            }
+        }
+
+        return commonLength;
+    }
+
+    private static async Task LogMismatchAsync(
+        string absolutePath,
+        DaemonFormatResult freshResult,
+        VerifyLog verifyLog,
+        DaemonFormatResult warmResult,
+        CancellationToken cancellationToken)
+    {
+        var warmTextLength
+            = warmResult
+                .FormattedText
+                ?.Length ?? 0;
+
+        var freshTextLength
+            = freshResult
+                .FormattedText
+                ?.Length ?? 0;
+
+        var firstDiffOffset
+            = FirstDiffOffset(
+                warmResult
+                    .FormattedText,
+                freshResult
+                    .FormattedText);
+
+        await Console
+            .Error
+            .WriteLineAsync(
+                $"csf daemon verify-mismatch: path={absolutePath} warm-chars={warmTextLength} fresh-chars={freshTextLength} first-diff-offset={firstDiffOffset} warm-status={warmResult
+                    .Status} fresh-status={freshResult
+                    .Status} reloading-session");
+
+        VerifyMismatchEntry entry
+            = new(
+                FilePath: absolutePath,
+                FirstDiffOffset: firstDiffOffset,
+                FreshStatus: freshResult
+                    .Status
+                    .ToString()
+                    .ToLowerInvariant(),
+                FreshTextLength: freshTextLength,
+                TimestampUtc: DateTime
+                    .UtcNow
+                    .ToString("o"),
+                WarmStatus: warmResult
+                    .Status
+                    .ToString()
+                    .ToLowerInvariant(),
+                WarmTextLength: warmTextLength);
+
+        await verifyLog
+            .WriteAsync(
+                entry,
+                cancellationToken);
+    }
+
     private static async Task<DaemonFormatResult> FormatFileStatelessAsync(
         string absolutePath,
         bool checkOnly,
@@ -50,6 +243,11 @@ public static class DaemonFormatter
                 .For(
                     absolutePath);
 
+        // No cache: this method is also used as the verify-mode fresh delegate
+        // (DaemonFormatter.WarmWithVerify → WarmWithVerifyCore freshDelegate). Adding
+        // a FormatCache here would let a cached entry satisfy the fresh side of the
+        // verify comparison, silently disarming mismatch detection. Keep cache = null
+        // unconditionally. See spec §1 cache discipline.
         FormatRunner formatRunner
             = new(
                 memberReorderEnabled: csfOptions
