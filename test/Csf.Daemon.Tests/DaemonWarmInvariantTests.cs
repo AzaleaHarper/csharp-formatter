@@ -179,6 +179,13 @@ public class DaemonWarmInvariantTests
             FormatRunner formatRunner
                 = new();
 
+            // useWorkspace: true matches the one-shot CLI default (CommandLine.cs:83
+            // — there is no --no-workspace flag; useWorkspace defaults to true and the
+            // daemon CLI exposes no toggle for it). The warm daemon now invokes
+            // FormatRunner with useWorkspace: true regardless of WorkspaceModel
+            // (gitea #203 fix), so the direct baseline must match. With no .csproj
+            // in _tempDir, both sides fall back to SemanticModelProvider's BCL-only
+            // compilation by the same code path.
             var directResult
                 = await formatRunner
                     .FormatAsync(
@@ -186,7 +193,7 @@ public class DaemonWarmInvariantTests
                         captureText: true,
                         checkOnly: true,
                         path: filePath,
-                        useWorkspace: false);
+                        useWorkspace: true);
 
             Assert.NotEqual(
                 FormatStatus.Errored,

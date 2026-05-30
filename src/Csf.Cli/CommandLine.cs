@@ -44,9 +44,9 @@ public sealed record CommandLineOptions(
                             (e.g. 30s, 5m, 2h).
                             Use  csf daemon --verify <rate>  to sample <rate> (0-1) of
                             requests through a second cacheless format pass, asserting
-                            byte-equality. Default 0 (disabled). Pass 0.02 for 2%
-                            sampling, 1.0 for soak (CI). Mismatches are logged to
-                            stderr and to ${XDG_STATE_HOME:-~/.local/state}/csf/verify-mismatches.log.
+                            byte-equality. Default 0.02 (2% sampling). 0 disables;
+                            1.0 verifies every request (CI / soak mode). Mismatches are
+                            logged to stderr and to ${XDG_STATE_HOME:-~/.local/state}/csf/verify-mismatches.log.
 
         PATHS: files, directories (recursive), or globs.
 
@@ -84,7 +84,7 @@ public sealed record CommandLineOptions(
             = true;
 
         var verifyRate
-            = 0.0;
+            = 0.02;
 
         List<string> paths
             = new();

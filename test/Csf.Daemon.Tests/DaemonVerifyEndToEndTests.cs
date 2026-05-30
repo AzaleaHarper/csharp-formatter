@@ -144,10 +144,10 @@ public class DaemonVerifyEndToEndTests
                 =
                 [
                     "namespace Foo;\n\npublic class Bar  \n{\n}\n",
+                    "using System.IO;\nusing System;\n\nnamespace Foo;\n\npublic class Bar { }\n",
                     "namespace Foo;\n\npublic class Bar\n{\n}\n",
                     "namespace Foo;\n\npublic class Bar { }\n",
                     "namespace Foo;\n\npublic class Bar\n{\n    public void Baz()\n    {\n    }\n}\n",
-                    "namespace Foo;\n\npublic class Bar\n{\n    public int Value\n        => 42;\n}\n",
                 ];
 
             for (
