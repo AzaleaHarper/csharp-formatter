@@ -59,7 +59,8 @@ public class DaemonProtocolTests
             = new(
                 Check: true,
                 Op: DaemonOp.Format,
-                Path: "/abs/File.cs");
+                Path: "/abs/File.cs",
+                Workspace: null);
 
         var line
             = DaemonSerializer.SerializeRequest(
@@ -167,7 +168,8 @@ public class DaemonProtocolTests
             = new(
                 Check: false,
                 Op: DaemonOp.Format,
-                Path: "/abs/File.cs");
+                Path: "/abs/File.cs",
+                Workspace: null);
 
         var line
             = DaemonSerializer.SerializeRequest(
@@ -237,7 +239,8 @@ public class DaemonProtocolTests
             = new(
                 Check: false,
                 Op: DaemonOp.Ping,
-                Path: null);
+                Path: null,
+                Workspace: null);
 
         var line
             = DaemonSerializer.SerializeRequest(
@@ -294,7 +297,8 @@ public class DaemonProtocolTests
             = new(
                 Check: false,
                 Op: DaemonOp.Ping,
-                Path: null);
+                Path: null,
+                Workspace: null);
 
         var line
             = DaemonSerializer.SerializeRequest(
@@ -373,7 +377,8 @@ public class DaemonProtocolTests
             = new(
                 Check: false,
                 Op: DaemonOp.Shutdown,
-                Path: null);
+                Path: null,
+                Workspace: null);
 
         var line
             = DaemonSerializer.SerializeRequest(

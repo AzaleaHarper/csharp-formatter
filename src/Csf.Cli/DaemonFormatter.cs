@@ -1,4 +1,4 @@
-using Csf.Daemon;
+﻿using Csf.Daemon;
 using Csf.Domain;
 using Csf.Workspace;
 
@@ -14,20 +14,23 @@ public static class DaemonFormatter
     /// <summary>
     /// Returns a stateless format delegate suitable for use with
     /// <see cref="DaemonServer"/>: builds a fresh <see cref="CsfConfigResolver"/>
-    /// and <see cref="FormatRunner"/> on every call.
+    /// and <see cref="FormatRunner"/> on every call. The <c>workspaceHint</c> parameter
+    /// is ignored — the stateless path does not consult any warm session.
     /// </summary>
-    public static Func<string, bool, CancellationToken, Task<DaemonFormatResult>> Stateless()
+    public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> Stateless()
         => FormatFileStatelessAsync;
 
     /// <summary>
-    /// Returns a warm format delegate backed by <paramref name="session"/>. The
-    /// session holds the workspace across requests and reloads only when
+    /// Returns a warm format delegate backed by <paramref name="workspaceSession"/>.
+    /// The session holds the workspace across requests and reloads only when
     /// .editorconfig or project files change (mtime-based invalidation).
     /// This is the Phase 2 format delegate — it amortizes the workspace load cost.
+    /// The <c>workspaceHint</c> parameter is ignored — this delegate is bound to a
+    /// single session; multi-workspace routing is handled by the Phase 3 delegate.
     /// </summary>
-    public static Func<string, bool, CancellationToken, Task<DaemonFormatResult>> Warm(
+    public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> Warm(
         WorkspaceSession workspaceSession)
-        => (absolutePath, checkOnly, cancellationToken)
+        => (absolutePath, checkOnly, workspaceHint, cancellationToken)
             => FormatFileWarmAsync(
                 absolutePath,
                 checkOnly,
@@ -44,11 +47,11 @@ public static class DaemonFormatter
     /// (correctness wins). On agreement or non-sample: returns the warm
     /// result. See spec §1 / §3.
     /// </summary>
-    public static Func<string, bool, CancellationToken, Task<DaemonFormatResult>> WarmWithVerify(
-        WorkspaceSession workspaceSession,
+    public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> WarmWithVerify(
+        VerifyLog verifyLog,
         double verifyRate,
         VerifyStats verifyStats,
-        VerifyLog verifyLog)
+        WorkspaceSession workspaceSession)
         => WarmWithVerifyCore(
             freshDelegate: FormatFileStatelessAsync,
             invalidate: workspaceSession.Invalidate,
@@ -64,19 +67,20 @@ public static class DaemonFormatter
     /// can substitute stubs without standing up a real
     /// <see cref="WorkspaceSession"/> or workspace.
     /// </summary>
-    internal static Func<string, bool, CancellationToken, Task<DaemonFormatResult>> WarmWithVerifyCore(
-        Func<string, bool, CancellationToken, Task<DaemonFormatResult>> freshDelegate,
+    internal static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> WarmWithVerifyCore(
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> freshDelegate,
         Action invalidate,
         VerifyLog verifyLog,
         double verifyRate,
         VerifyStats verifyStats,
-        Func<string, bool, CancellationToken, Task<DaemonFormatResult>> warmDelegate)
-        => async (absolutePath, checkOnly, cancellationToken) =>
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> warmDelegate)
+        => async (absolutePath, checkOnly, workspaceHint, cancellationToken) =>
         {
             var warmResult
                 = await warmDelegate(
                     absolutePath,
                     checkOnly,
+                    workspaceHint,
                     cancellationToken);
 
             if (Random.Shared.NextDouble() >= verifyRate)
@@ -95,6 +99,7 @@ public static class DaemonFormatter
                     = await freshDelegate(
                         absolutePath,
                         checkOnly,
+                        workspaceHint,
                         cancellationToken);
             }
             catch (OperationCanceledException)
@@ -133,6 +138,102 @@ public static class DaemonFormatter
 
             return freshResult;
         };
+
+    /// <summary>
+    /// Multi-workspace warm factory. Returns a format delegate that, per request,
+    /// resolves the workspace root (via the request's <c>workspaceHint</c> or
+    /// <see cref="Csf.Daemon.WorkspaceResolver.WalkUp"/>), gets-or-creates the
+    /// corresponding <see cref="Csf.Daemon.WorkspaceSession"/> from
+    /// <paramref name="pool"/>, and formats. Null workspace root → file-only mode
+    /// (no session). Used by the multi-workspace daemon (#207 M1).
+    /// </summary>
+    public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> MultiWorkspaceWarm(
+        Csf.Daemon.WorkspaceSessionPool pool)
+        => (absolutePath, checkOnly, workspaceHint, cancellationToken)
+            => MultiWorkspaceFormatAsync(
+                absolutePath,
+                checkOnly,
+                pool,
+                workspaceHint,
+                cancellationToken);
+
+    /// <summary>
+    /// Multi-workspace warm factory with verify-mode wrapper. Same workspace
+    /// resolution as <see cref="MultiWorkspaceWarm"/>, plus the sampled
+    /// double-format compare from #204. On a mismatch the invalidate action
+    /// targets only the specific session involved (per-workspace
+    /// <see cref="Csf.Daemon.WorkspaceSession.Invalidate"/>), not the whole pool.
+    /// </summary>
+    public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> MultiWorkspaceWarmWithVerify(
+        Csf.Daemon.WorkspaceSessionPool pool,
+        VerifyLog verifyLog,
+        double verifyRate,
+        VerifyStats verifyStats)
+        => async (absolutePath, checkOnly, workspaceHint, cancellationToken) =>
+        {
+            // Resolve once; route the verify wrapper through the per-request
+            // session so the invalidate action targets ONLY this workspace.
+            var workspaceRoot
+                = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
+
+            var session
+                = workspaceRoot is null
+                    ? null
+                    : pool.GetOrAdd(workspaceRoot);
+
+            var perRequestWarmDelegate
+                = session is null
+                    ? Stateless()
+                    : Warm(session);
+
+            var wrapper
+                = WarmWithVerifyCore(
+                    freshDelegate: FormatFileStatelessAsync,
+                    invalidate: session is null
+                        ? () => { }
+                        : session.Invalidate,
+                    verifyLog: verifyLog,
+                    verifyRate: verifyRate,
+                    verifyStats: verifyStats,
+                    warmDelegate: perRequestWarmDelegate);
+
+            return await wrapper(
+                absolutePath,
+                checkOnly,
+                workspaceHint,
+                cancellationToken);
+        };
+
+    private static async Task<DaemonFormatResult> MultiWorkspaceFormatAsync(
+        string absolutePath,
+        bool checkOnly,
+        Csf.Daemon.WorkspaceSessionPool pool,
+        string? workspaceHint,
+        CancellationToken cancellationToken)
+    {
+        var workspaceRoot
+            = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
+
+        if (workspaceRoot is null)
+        {
+            return await FormatFileStatelessAsync(
+                absolutePath,
+                checkOnly,
+                workspaceHint: null,
+                cancellationToken);
+        }
+
+        var session
+            = pool
+                .GetOrAdd(
+                    workspaceRoot);
+
+        return await FormatFileWarmAsync(
+            absolutePath,
+            checkOnly,
+            session,
+            cancellationToken);
+    }
 
     private static bool ResultsAgree(
         DaemonFormatResult left,
@@ -230,8 +331,14 @@ public static class DaemonFormatter
     private static async Task<DaemonFormatResult> FormatFileStatelessAsync(
         string absolutePath,
         bool checkOnly,
+        string? workspaceHint,
         CancellationToken cancellationToken)
     {
+        // workspaceHint ignored — the stateless path is also the verify-mode fresh
+        // delegate and intentionally does not consult any workspace. The parameter
+        // is present only to match the daemon's extended format-delegate signature.
+        _ = workspaceHint;
+
         var csfConfigResolver
             = CsfConfigResolver.ForScope(
                 [

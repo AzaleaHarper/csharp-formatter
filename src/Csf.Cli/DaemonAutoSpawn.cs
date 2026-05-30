@@ -4,13 +4,12 @@ using Csf.Daemon;
 namespace Csf.Cli;
 
 /// <summary>
-/// Bridges a programmatic caller to a per-workspace daemon. The caller asks for a
-/// <see cref="DaemonClient"/>; if a daemon is already listening on the workspace's
-/// socket it is reused, otherwise <c>csf daemon --workspace &lt;root&gt;</c> is spawned
-/// as a detached child process and the socket is awaited.
-/// Slice of issue #154 (Daemon Phase 3): supplies the auto-spawn mechanism. CLI
-/// surface (a <c>--use-daemon</c> flag, daemon-as-default) is intentionally deferred
-/// to a separate PR — this file only provides the building block.
+/// Bridges a programmatic caller to the shared multi-workspace daemon (#207 M1).
+/// The caller asks for a <see cref="DaemonClient"/>; if a daemon is already listening
+/// on the global socket (<see cref="GlobalSocketPath"/>) it is reused, otherwise
+/// <c>csf daemon</c> is spawned as a detached child process and the socket is awaited.
+/// Per-workspace routing happens inside the daemon, so no <c>--workspace</c> flag
+/// is forwarded by auto-spawn.
 /// Lives in <c>Csf.Cli</c> because spawning the csf binary is a CLI concern; the
 /// daemon library itself stays free of <see cref="Process"/> and child-process plumbing.
 /// </summary>
@@ -25,29 +24,32 @@ public static class DaemonAutoSpawn
             50);
 
     /// <summary>
-    /// Returns a <see cref="DaemonClient"/> targeting the workspace's daemon. Connects
-    /// to an already-running daemon when one exists; otherwise spawns
-    /// <c>csf daemon --workspace &lt;workspaceRoot&gt;</c> (passing through
-    /// <paramref name="idleTimeout"/> as <c>--idle-timeout</c> so the auto-spawned
-    /// process does not become a long-lived leak from a one-shot invocation) and waits
-    /// for its socket to appear.
+    /// Returns a <see cref="DaemonClient"/> targeting the shared multi-workspace
+    /// daemon. Connects to an already-running daemon when one exists; otherwise
+    /// spawns <c>csf daemon</c> (passing through <paramref name="idleTimeout"/> as
+    /// <c>--idle-timeout</c> so the auto-spawned process does not become a long-lived
+    /// leak from a one-shot invocation) and waits for its socket to appear at
+    /// <see cref="GlobalSocketPath.Resolve"/>.
     /// </summary>
     /// <param name="cancellationToken">Cancels the detection ping and the socket-wait poll.</param>
     /// <param name="csfExecutablePath">Path to the csf binary to start when no daemon is running.</param>
     /// <param name="idleTimeout">When non-null, passed to the spawned daemon as <c>--idle-timeout</c>.</param>
+    /// <param name="socketPath">When non-null, overrides the global socket path. Test-only seam — production callers leave this null so the helper resolves <see cref="GlobalSocketPath"/>.</param>
     /// <param name="socketWaitTimeout">Total wall-clock budget for the socket to appear after spawn. Defaults to 10s.</param>
-    /// <param name="workspaceRoot">The workspace root the daemon will serve.</param>
     /// <exception cref="InvalidOperationException">The spawn failed or the socket did not appear within <paramref name="socketWaitTimeout"/>.</exception>
     public static async Task<DaemonClient> TryConnectOrSpawnAsync(
-        string workspaceRoot,
         string csfExecutablePath,
         TimeSpan? idleTimeout = null,
+        string? socketPath = null,
         TimeSpan? socketWaitTimeout = null,
         CancellationToken cancellationToken = default)
     {
-        DaemonClient daemonClient
-            = new(
-                workspaceRoot);
+        var effectiveSocketPath
+            = socketPath ?? GlobalSocketPath.Resolve();
+
+        var daemonClient
+            = DaemonClient.FromExplicitPath(
+                effectiveSocketPath);
 
         if (await DaemonRespondsToPingAsync(daemonClient, cancellationToken))
         {
@@ -64,16 +66,15 @@ public static class DaemonAutoSpawn
 
         SpawnDaemon(
             csfExecutablePath,
-            idleTimeout,
-            workspaceRoot);
+            idleTimeout);
 
         var effectiveSocketWaitTimeout
             = socketWaitTimeout ?? DefaultSocketWaitTimeout;
 
         await WaitForSocketAsync(
             csfExecutablePath,
+            effectiveSocketPath,
             effectiveSocketWaitTimeout,
-            workspaceRoot,
             cancellationToken);
 
         await AssertDaemonResponsiveAsync(
@@ -92,7 +93,8 @@ public static class DaemonAutoSpawn
             = new(
                 Check: false,
                 Op: DaemonOp.Ping,
-                Path: null);
+                Path: null,
+                Workspace: null);
 
         var daemonResponse
             = await daemonClient
@@ -105,8 +107,7 @@ public static class DaemonAutoSpawn
 
     private static void SpawnDaemon(
         string csfExecutablePath,
-        TimeSpan? idleTimeout,
-        string workspaceRoot)
+        TimeSpan? idleTimeout)
     {
         // The child inherits the parent's stdout/stderr: a one-shot CLI parent exits
         // before the daemon produces meaningful output, while a long-lived parent
@@ -123,8 +124,7 @@ public static class DaemonAutoSpawn
 
         AppendArguments(
             idleTimeout,
-            processStartInfo,
-            workspaceRoot);
+            processStartInfo);
 
         try
         {
@@ -155,23 +155,12 @@ public static class DaemonAutoSpawn
 
     private static void AppendArguments(
         TimeSpan? idleTimeout,
-        ProcessStartInfo processStartInfo,
-        string workspaceRoot)
+        ProcessStartInfo processStartInfo)
     {
         processStartInfo
             .ArgumentList
             .Add(
                 "daemon");
-
-        processStartInfo
-            .ArgumentList
-            .Add(
-                "--workspace");
-
-        processStartInfo
-            .ArgumentList
-            .Add(
-                workspaceRoot);
 
         if (!(idleTimeout is { } configuredIdleTimeout))
         {
@@ -224,14 +213,10 @@ public static class DaemonAutoSpawn
 
     private static async Task WaitForSocketAsync(
         string csfExecutablePath,
+        string socketPath,
         TimeSpan socketWaitTimeout,
-        string workspaceRoot,
         CancellationToken cancellationToken)
     {
-        var socketPath
-            = SocketPath.For(
-                workspaceRoot);
-
         var stopwatch
             = Stopwatch.StartNew();
 

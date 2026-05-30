@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters.Semantic;
+﻿using Csf.Layout.Rewriters.Semantic;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -37,8 +37,8 @@ public sealed class RuleFactoryPrefilterTests
                 Id: "always_runs");
 
         RunPipelineOver(
-            "class C { }",
-            factory);
+            factory,
+            "class C { }");
 
         Assert.Equal(
             1,
@@ -64,8 +64,8 @@ public sealed class RuleFactoryPrefilterTests
                 PrefilterKind: SyntaxKind.SwitchStatement);
 
         RunPipelineOver(
-            "class C { void M() { } }",
-            factory);
+            factory,
+            "class C { void M() { } }");
 
         Assert.Equal(
             0,
@@ -91,8 +91,8 @@ public sealed class RuleFactoryPrefilterTests
                 PrefilterKind: SyntaxKind.SwitchStatement);
 
         RunPipelineOver(
-            "class C { int M(int x) { switch (x) { default: return 0; } } }",
-            factory);
+            factory,
+            "class C { int M(int x) { switch (x) { default: return 0; } } }");
 
         Assert.Equal(
             1,
@@ -100,8 +100,8 @@ public sealed class RuleFactoryPrefilterTests
     }
 
     private static void RunPipelineOver(
-        string source,
-        RuleFactory ruleFactory)
+        RuleFactory ruleFactory,
+        string source)
     {
         var syntaxTree
             = CSharpSyntaxTree.ParseText(

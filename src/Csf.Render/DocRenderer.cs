@@ -469,7 +469,7 @@ public sealed class DocRenderer
 
         for (var k = 0; k < lines.Count; k++)
         {
-            if (LineSuppressedAsBlankAroundDirective(lines, k))
+            if (LineSuppressedAsBlankAroundDirective(k, lines))
             {
                 continue;
             }
@@ -496,8 +496,8 @@ public sealed class DocRenderer
     }
 
     private static bool LineSuppressedAsBlankAroundDirective(
-        List<(int Start, int Length, bool IsDirective)> lines,
-        int lineIndex)
+        int lineIndex,
+        List<(int Start, int Length, bool IsDirective)> lines)
     {
         if (lines[lineIndex].Length != 0)
         {

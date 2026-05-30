@@ -75,6 +75,7 @@ public class DaemonFormatterWarmFreshParityTests
             = await warmDelegate(
                 fixturePath,
                 true,
+                null,
                 CancellationToken
                     .None);
 
@@ -82,6 +83,7 @@ public class DaemonFormatterWarmFreshParityTests
             = await freshDelegate(
                 fixturePath,
                 true,
+                null,
                 CancellationToken
                     .None);
 

@@ -42,34 +42,15 @@ public sealed class DaemonServer
     : IDisposable
 {
     /// <summary>
-    /// Delegate called to format a single file. Receives the absolute path and
-    /// <paramref name="checkOnly"/> flag; returns a <see cref="DaemonFormatResult"/>.
-    /// The server calls this per request; the delegate must be thread-safe (Phase 1:
-    /// one connection at a time via the stateless path; Phase 4 adds concurrency).
+    /// Delegate called to format a single file. Receives the absolute path,
+    /// <paramref name="checkOnly"/> flag, and an optional <c>workspaceHint</c> from
+    /// the request (used by multi-workspace delegates to route a request to the right
+    /// <see cref="WorkspaceSession"/>; ignored by single-workspace delegates); returns
+    /// a <see cref="DaemonFormatResult"/>. The server calls this per request; the
+    /// delegate must be thread-safe (Phase 1: one connection at a time via the
+    /// stateless path; Phase 4 adds concurrency).
     /// </summary>
-    private readonly Func<string, bool, CancellationToken, Task<DaemonFormatResult>> _formatDelegate;
-
-    /// <summary>
-    /// Optional callback invoked when <c>op:reload</c> arrives, used to drop the warm
-    /// session so the next format request reloads the workspace. Null in Phase 1
-    /// (stateless server — reload is a no-op acknowledgement). Phase 2 wires this to
-    /// <see cref="WorkspaceSession.Invalidate"/> so clients have an escape hatch for
-    /// sibling-source changes the mtime tracker does not see (issue #154 covers
-    /// sibling tracking in Phase 3; this hatch unblocks users until then).
-    /// </summary>
-    private readonly Action? _sessionInvalidate;
-
-    /// <summary>
-    /// Optional delegate that supplies session metadata for the <c>ping</c> response:
-    /// the ISO-8601 workspace load time and the tracked-file count. Null in Phase 1
-    /// (stateless server — reports the request time as <c>loadedAt</c> and no file count).
-    /// Phase 2 wires this to <see cref="WorkspaceSession"/> so clients can tell how
-    /// fresh the warm session is.
-    /// </summary>
-    private readonly Func<(string? LoadedAt, int? Files)>? _sessionInfo;
-
-    private readonly CancellationTokenSource _shutdownSource
-        = new();
+    private readonly Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> _formatDelegate;
 
     /// <summary>
     /// When non-null, the server cancels its own <see cref="_shutdownSource"/> after
@@ -87,6 +68,28 @@ public sealed class DaemonServer
     // atomic across all platforms.
     private long _lastActivityTicksUtc;
 
+    /// <summary>
+    /// Optional delegate that supplies session metadata for the <c>ping</c> response:
+    /// the ISO-8601 workspace load time and the tracked-file count. Null in Phase 1
+    /// (stateless server — reports the request time as <c>loadedAt</c> and no file count).
+    /// Phase 2 wires this to <see cref="WorkspaceSession"/> so clients can tell how
+    /// fresh the warm session is.
+    /// </summary>
+    private readonly Func<(string? LoadedAt, int? Files)>? _sessionInfo;
+
+    /// <summary>
+    /// Optional callback invoked when <c>op:reload</c> arrives, used to drop the warm
+    /// session so the next format request reloads the workspace. Null in Phase 1
+    /// (stateless server — reload is a no-op acknowledgement). Phase 2 wires this to
+    /// <see cref="WorkspaceSession.Invalidate"/> so clients have an escape hatch for
+    /// sibling-source changes the mtime tracker does not see (issue #154 covers
+    /// sibling tracking in Phase 3; this hatch unblocks users until then).
+    /// </summary>
+    private readonly Action? _sessionInvalidate;
+
+    private readonly CancellationTokenSource _shutdownSource
+        = new();
+
     private readonly string _socketPath;
 
     /// <summary>
@@ -101,55 +104,13 @@ public sealed class DaemonServer
     private readonly string _workspaceRoot;
 
     /// <summary>
-    /// Initializes a server bound to the socket path derived from
-    /// <paramref name="workspaceRoot"/> using the provided format delegate.
-    /// <paramref name="sessionInfo"/> is an optional delegate that returns the session's
-    /// load time and tracked-file count for the <c>ping</c> response; pass null to use
-    /// the stateless (Phase 1) behavior. <paramref name="sessionInvalidate"/> is an
-    /// optional callback that drops the warm session on <c>op:reload</c>; pass null
-    /// when there is no warm session to invalidate.
-    /// </summary>
-    public DaemonServer(
-        Func<string, bool, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
-        string workspaceRoot,
-        TimeSpan? idleTimeout = null,
-        Func<(string? LoadedAt, int? Files)>? sessionInfo = null,
-        Action? sessionInvalidate = null,
-        Func<(long Sampled, long Mismatches)>? verifyInfo = null)
-    {
-        _formatDelegate
-            = formatDelegate;
-
-        _idleTimeout
-            = idleTimeout;
-
-        _sessionInfo
-            = sessionInfo;
-
-        _sessionInvalidate
-            = sessionInvalidate;
-
-        _verifyInfo
-            = verifyInfo;
-
-        _workspaceRoot
-            = Path.GetFullPath(
-                workspaceRoot);
-
-        _socketPath
-            = Csf
-                .Daemon
-                .SocketPath
-                .For(
-                    _workspaceRoot);
-    }
-
-    /// <summary>
     /// For unit testing: initializes a server bound to an explicit socket path
-    /// instead of deriving it from a workspace root.
+    /// AND a single per-workspace root. This test ctor pre-dates the multi-workspace
+    /// daemon and continues to back per-workspace tests; the public multi-workspace
+    /// ctor (below) is for production composition.
     /// </summary>
     internal DaemonServer(
-        Func<string, bool, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string socketPath,
         string workspaceRoot,
         TimeSpan? idleTimeout = null,
@@ -176,6 +137,48 @@ public sealed class DaemonServer
         _workspaceRoot
             = Path.GetFullPath(
                 workspaceRoot);
+    }
+
+    /// <summary>
+    /// Multi-workspace ctor (#207 M1): binds <paramref name="globalSocketPath"/>
+    /// directly as the listening socket. Per-workspace routing happens inside
+    /// <paramref name="formatDelegate"/>, so the server itself holds no per-workspace
+    /// root. <paramref name="sessionInfo"/> is an optional delegate that returns the
+    /// pool's aggregate session info for the <c>ping</c> response.
+    /// <paramref name="sessionInvalidate"/> is an optional callback the daemon
+    /// invokes on <c>op:reload</c> — typically <c>WorkspaceSessionPool.InvalidateAll</c>.
+    /// </summary>
+    public DaemonServer(
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
+        string globalSocketPath,
+        TimeSpan? idleTimeout = null,
+        Func<(string? LoadedAt, int? Files)>? sessionInfo = null,
+        Action? sessionInvalidate = null,
+        Func<(long Sampled, long Mismatches)>? verifyInfo = null)
+    {
+        _formatDelegate
+            = formatDelegate;
+
+        _idleTimeout
+            = idleTimeout;
+
+        _sessionInfo
+            = sessionInfo;
+
+        _sessionInvalidate
+            = sessionInvalidate;
+
+        _socketPath
+            = globalSocketPath;
+
+        _verifyInfo
+            = verifyInfo;
+
+        // Multi-workspace mode holds no single workspace root — per-request routing
+        // happens inside formatDelegate via the request's workspaceHint. The ping
+        // response's `Workspace` field is therefore empty in multi-workspace mode.
+        _workspaceRoot
+            = string.Empty;
     }
 
     /// <summary>
@@ -280,46 +283,12 @@ public sealed class DaemonServer
         }
     }
 
-    private async Task IdleWatchdogAsync(
-        TimeSpan idleTimeout,
-        CancellationToken token)
+    private void CleanStaleSocket()
     {
-        // Check often enough to fire within ~10% of the configured idleTimeout —
-        // with a floor of 100ms so short test-timeouts (≤1s) still get a few ticks
-        // before claiming idle. The ceiling at 30s keeps very long timeouts from
-        // sleeping past a real shutdown signal.
-        var checkInterval
-            = TimeSpan.FromMilliseconds(
-                Math.Clamp(
-                    idleTimeout.TotalMilliseconds / 10,
-                    100,
-                    30_000));
-
-        using var timer
-            = new PeriodicTimer(
-                checkInterval);
-
-        while (await timer.WaitForNextTickAsync(token))
+        if (File.Exists(_socketPath))
         {
-            var lastActivityTicks
-                = System
-                    .Threading
-                    .Interlocked
-                    .Read(
-                        ref _lastActivityTicksUtc);
-
-            var idleFor
-                = DateTime.UtcNow - new DateTime(
-                    lastActivityTicks,
-                    DateTimeKind.Utc);
-
-            if (idleFor >= idleTimeout)
-            {
-                _shutdownSource
-                    .Cancel();
-
-                return;
-            }
+            File.Delete(
+                _socketPath);
         }
     }
 
@@ -332,15 +301,6 @@ public sealed class DaemonServer
                 DateTime
                     .UtcNow
                     .Ticks);
-
-    private void CleanStaleSocket()
-    {
-        if (File.Exists(_socketPath))
-        {
-            File.Delete(
-                _socketPath);
-        }
-    }
 
     private static DaemonResponse ErrorResponse(
         string message)
@@ -493,6 +453,8 @@ public sealed class DaemonServer
                 absolutePath,
                 daemonRequest
                     .Check,
+                daemonRequest
+                    .Workspace,
                 cancellationToken);
 
         return daemonFormatResult
@@ -519,7 +481,12 @@ public sealed class DaemonServer
             sessionFiles)
             = _sessionInfo is not null
                 ? _sessionInfo()
-                : (DateTimeOffset.UtcNow.ToString("o"), (int?)null);
+                : (
+                    DateTimeOffset
+                        .UtcNow
+                        .ToString(
+                            "o"),
+                    (int?)null);
 
         // Capture the verify counters in a single snapshot — calling _verifyInfo
         // twice would race against in-flight VerifyStats.Increment* writers and
@@ -576,5 +543,46 @@ public sealed class DaemonServer
             VerifyMismatches: null,
             VerifySampled: null,
             Workspace: null);
+    }
+
+    private async Task IdleWatchdogAsync(
+        TimeSpan idleTimeout,
+        CancellationToken token)
+    {
+        // Check often enough to fire within ~10% of the configured idleTimeout —
+        // with a floor of 100ms so short test-timeouts (≤1s) still get a few ticks
+        // before claiming idle. The ceiling at 30s keeps very long timeouts from
+        // sleeping past a real shutdown signal.
+        var checkInterval
+            = TimeSpan.FromMilliseconds(
+                Math.Clamp(
+                    idleTimeout.TotalMilliseconds / 10,
+                    100,
+                    30_000));
+
+        using PeriodicTimer timer
+            = new(
+                checkInterval);
+
+        while (await timer.WaitForNextTickAsync(token))
+        {
+            var lastActivityTicks
+                = System
+                    .Threading
+                    .Interlocked
+                    .Read(
+                        ref _lastActivityTicksUtc);
+
+            var idleFor
+                = DateTime.UtcNow - new DateTime(lastActivityTicks, DateTimeKind.Utc);
+
+            if (idleFor >= idleTimeout)
+            {
+                _shutdownSource
+                    .Cancel();
+
+                return;
+            }
+        }
     }
 }

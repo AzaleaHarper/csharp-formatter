@@ -326,7 +326,8 @@ public class WorkspaceSessionTests
         => new(
             Check: true,
             Op: DaemonOp.Format,
-            Path: filePath);
+            Path: filePath,
+            Workspace: null);
 
     private string WriteFile(
         string name,

@@ -30,10 +30,12 @@ public sealed class DaemonClient
     }
 
     /// <summary>
-    /// For unit testing: returns a client that targets an explicit socket path
-    /// instead of deriving one from a workspace root.
+    /// Returns a client that targets an explicit socket path instead of deriving
+    /// one from a workspace root. Used by the multi-workspace daemon client
+    /// (#207 M1) — the client targets <see cref="GlobalSocketPath.Resolve"/> —
+    /// and by unit tests that bind a server to an arbitrary path.
     /// </summary>
-    internal static DaemonClient FromExplicitPath(
+    public static DaemonClient FromExplicitPath(
         string socketPath)
     {
         DaemonClient daemonClient

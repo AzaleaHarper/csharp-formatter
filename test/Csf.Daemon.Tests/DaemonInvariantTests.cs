@@ -215,7 +215,8 @@ public class DaemonInvariantTests
             = new(
                 Check: true,
                 Op: DaemonOp.Format,
-                Path: filePath);
+                Path: filePath,
+                Workspace: null);
 
         var daemonResponse
             = await daemonClient
@@ -360,7 +361,8 @@ public class DaemonInvariantTests
                 = new(
                     Check: true,
                     Op: DaemonOp.Format,
-                    Path: filePath);
+                    Path: filePath,
+                    Workspace: null);
 
             var daemonResponse
                 = await daemonClient
@@ -452,8 +454,12 @@ public class DaemonInvariantTests
     private static async Task<DaemonFormatResult> StatelessFormatDelegate(
         string absolutePath,
         bool checkOnly,
+        string? workspaceHint,
         CancellationToken cancellationToken)
     {
+        // workspaceHint ignored — invariant test stub uses a single workspace root.
+        _ = workspaceHint;
+
         var csfConfigResolver
             = CsfConfigResolver.ForScope(
                 [

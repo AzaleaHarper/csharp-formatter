@@ -80,7 +80,8 @@ public class DaemonServerTests
             = new(
                 Check: false,
                 Op: DaemonOp.Ping,
-                Path: null);
+                Path: null,
+                Workspace: null);
 
         var daemonResponse
             = await daemonClient
@@ -157,7 +158,8 @@ public class DaemonServerTests
             = new(
                 Check: false,
                 Op: DaemonOp.Format,
-                Path: filePath);
+                Path: filePath,
+                Workspace: null);
 
         var daemonResponse
             = await daemonClient
@@ -226,7 +228,8 @@ public class DaemonServerTests
             = new(
                 Check: false,
                 Op: DaemonOp.Format,
-                Path: null);
+                Path: null,
+                Workspace: null);
 
         var daemonResponse
             = await daemonClient
@@ -261,7 +264,8 @@ public class DaemonServerTests
             = new(
                 Check: false,
                 Op: DaemonOp.Format,
-                Path: filePath);
+                Path: filePath,
+                Workspace: null);
 
         var daemonResponse
             = await daemonClient
@@ -307,7 +311,7 @@ public class DaemonServerTests
 
             using DaemonServer daemonServer
                 = new(
-                    formatDelegate: (path, check, token)
+                    formatDelegate: (path, check, workspaceHint, token)
                         => Task.FromResult(
                             new DaemonFormatResult(
                                 EndOfLine: null,
@@ -349,7 +353,8 @@ public class DaemonServerTests
                         new DaemonRequest(
                             Check: false,
                             Op: DaemonOp.Ping,
-                            Path: null));
+                            Path: null,
+                            Workspace: null));
 
             Assert.Equal(
                 DaemonStatus.Ok,
@@ -414,7 +419,8 @@ public class DaemonServerTests
             = new(
                 Check: false,
                 Op: DaemonOp.Ping,
-                Path: null);
+                Path: null,
+                Workspace: null);
 
         var daemonResponse
             = await daemonClient
@@ -521,7 +527,8 @@ public class DaemonServerTests
             = new(
                 Check: false,
                 Op: DaemonOp.Ping,
-                Path: null);
+                Path: null,
+                Workspace: null);
 
         var pingResponse
             = await daemonClient
@@ -547,7 +554,8 @@ public class DaemonServerTests
             = new(
                 Check: false,
                 Op: DaemonOp.Shutdown,
-                Path: null);
+                Path: null,
+                Workspace: null);
 
         var daemonResponse
             = await daemonClient
@@ -579,7 +587,8 @@ public class DaemonServerTests
             = new(
                 Check: false,
                 Op: "unknown-op-xyz",
-                Path: null);
+                Path: null,
+                Workspace: null);
 
         var daemonResponse
             = await daemonClient
@@ -623,8 +632,12 @@ public class DaemonServerTests
     private static async Task<DaemonFormatResult> StatelessFormatDelegate(
         string absolutePath,
         bool checkOnly,
+        string? workspaceHint,
         CancellationToken cancellationToken)
     {
+        // workspaceHint ignored — DaemonServerTests stub uses a single workspace root.
+        _ = workspaceHint;
+
         var csfConfigResolver
             = CsfConfigResolver.ForScope(
                 [

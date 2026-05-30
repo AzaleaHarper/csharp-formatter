@@ -47,12 +47,22 @@ public class ParameterReorderPrePassFingerprintTests
                 aPath,
                 "namespace Tiny { class A { } }");
 
-            await ParameterReorderPrePass.RunAsync(
-                [
-                    aPath
-                ],
-                memberReorderEnabled: true,
-                parameterReorderEnabled: true);
+            var result
+                = await ParameterReorderPrePass.RunAsync(
+                    [
+                        aPath
+                    ],
+                    memberReorderEnabled: true,
+                    parameterReorderEnabled: true);
+
+            // Caller publishes post-await — under the AsyncLocal refactor (#207 M1),
+            // writes inside an awaited callee don't flow back to the awaiter.
+            if (result.WorkspaceModel is not null)
+            {
+                SemanticModelProvider.SetActiveWorkspace(
+                    result.WorkspaceModel,
+                    result.WorkspaceFingerprint);
+            }
 
             Assert.NotNull(
                 SemanticModelProvider.CurrentWorkspaceFingerprint);

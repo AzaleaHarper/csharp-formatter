@@ -57,7 +57,7 @@ public class DaemonFormatterVerifyTests
 
         var wrappedDelegate
             = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, token) =>
+                freshDelegate: (path, check, workspaceHint, token) =>
                 {
                     freshInvocationCount++;
 
@@ -69,7 +69,7 @@ public class DaemonFormatterVerifyTests
                 verifyLog: _verifyLog,
                 verifyRate: 0.0,
                 verifyStats: verifyStats,
-                warmDelegate: (path, check, token)
+                warmDelegate: (path, check, workspaceHint, token)
                     => Task.FromResult(
                         WarmResult(
                             "warm-text")));
@@ -83,6 +83,7 @@ public class DaemonFormatterVerifyTests
                 = await wrappedDelegate(
                     "/foo.cs",
                     false,
+                    null,
                     CancellationToken
                         .None);
 
@@ -119,7 +120,7 @@ public class DaemonFormatterVerifyTests
 
         var wrappedDelegate
             = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, token)
+                freshDelegate: (path, check, workspaceHint, token)
                     => Task.FromResult(
                         WarmResult(
                             "same-text")),
@@ -127,7 +128,7 @@ public class DaemonFormatterVerifyTests
                 verifyLog: _verifyLog,
                 verifyRate: 1.0,
                 verifyStats: verifyStats,
-                warmDelegate: (path, check, token)
+                warmDelegate: (path, check, workspaceHint, token)
                     => Task.FromResult(
                         WarmResult(
                             "same-text")));
@@ -140,6 +141,7 @@ public class DaemonFormatterVerifyTests
             await wrappedDelegate(
                 "/foo.cs",
                 false,
+                null,
                 CancellationToken
                     .None);
         }
@@ -170,7 +172,7 @@ public class DaemonFormatterVerifyTests
 
         var wrappedDelegate
             = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, token)
+                freshDelegate: (path, check, workspaceHint, token)
                     => Task.FromResult(
                         WarmResult(
                             "fresh-text")),
@@ -178,7 +180,7 @@ public class DaemonFormatterVerifyTests
                 verifyLog: _verifyLog,
                 verifyRate: 1.0,
                 verifyStats: verifyStats,
-                warmDelegate: (path, check, token)
+                warmDelegate: (path, check, workspaceHint, token)
                     => Task.FromResult(
                         WarmResult(
                             "warm-text")));
@@ -187,6 +189,7 @@ public class DaemonFormatterVerifyTests
             = await wrappedDelegate(
                 "/foo.cs",
                 false,
+                null,
                 CancellationToken
                     .None);
 
@@ -232,7 +235,7 @@ public class DaemonFormatterVerifyTests
 
         var wrappedDelegate
             = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, token)
+                freshDelegate: (path, check, workspaceHint, token)
                     => Task.FromResult(
                         ResultWith(
                             DaemonFormatStatus.Changed,
@@ -241,7 +244,7 @@ public class DaemonFormatterVerifyTests
                 verifyLog: _verifyLog,
                 verifyRate: 1.0,
                 verifyStats: verifyStats,
-                warmDelegate: (path, check, token)
+                warmDelegate: (path, check, workspaceHint, token)
                     => Task.FromResult(
                         ResultWith(
                             DaemonFormatStatus.NoChange,
@@ -251,6 +254,7 @@ public class DaemonFormatterVerifyTests
             = await wrappedDelegate(
                 "/foo.cs",
                 false,
+                null,
                 CancellationToken
                     .None);
 
@@ -280,14 +284,14 @@ public class DaemonFormatterVerifyTests
 
         var wrappedDelegate
             = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, token)
+                freshDelegate: (path, check, workspaceHint, token)
                     => throw new InvalidOperationException(
                         "fresh boom"),
                 invalidate: () => invalidateInvocationCount++,
                 verifyLog: _verifyLog,
                 verifyRate: 1.0,
                 verifyStats: verifyStats,
-                warmDelegate: (path, check, token)
+                warmDelegate: (path, check, workspaceHint, token)
                     => Task.FromResult(
                         WarmResult(
                             "warm-text")));
@@ -296,6 +300,7 @@ public class DaemonFormatterVerifyTests
             = await wrappedDelegate(
                 "/foo.cs",
                 false,
+                null,
                 CancellationToken
                     .None);
 
@@ -330,7 +335,7 @@ public class DaemonFormatterVerifyTests
 
         var wrappedDelegate
             = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, token) =>
+                freshDelegate: (path, check, workspaceHint, token) =>
                 {
                     freshInvocationCount++;
 
@@ -342,7 +347,7 @@ public class DaemonFormatterVerifyTests
                 verifyLog: _verifyLog,
                 verifyRate: 1.0,
                 verifyStats: verifyStats,
-                warmDelegate: (path, check, token)
+                warmDelegate: (path, check, workspaceHint, token)
                     => throw new InvalidOperationException(
                         "warm boom"));
 
@@ -351,6 +356,7 @@ public class DaemonFormatterVerifyTests
                 () => wrappedDelegate(
                     "/foo.cs",
                     false,
+                    null,
                     CancellationToken
                         .None));
 
@@ -380,7 +386,7 @@ public class DaemonFormatterVerifyTests
 
         var wrappedDelegate
             = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, token)
+                freshDelegate: (path, check, workspaceHint, token)
                     => Task.FromResult(
                         WarmResult(
                             "fresh-text")),
@@ -388,7 +394,7 @@ public class DaemonFormatterVerifyTests
                 verifyLog: _verifyLog,
                 verifyRate: 0.0,
                 verifyStats: verifyStats,
-                warmDelegate: (path, check, token) =>
+                warmDelegate: (path, check, workspaceHint, token) =>
                 {
                     observedToken
                         = token;
@@ -404,6 +410,7 @@ public class DaemonFormatterVerifyTests
         await wrappedDelegate(
             "/foo.cs",
             false,
+            null,
             cts
                 .Token);
 
@@ -423,7 +430,7 @@ public class DaemonFormatterVerifyTests
 
         var wrappedDelegate
             = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, token) =>
+                freshDelegate: (path, check, workspaceHint, token) =>
                 {
                     observedFreshToken
                         = token;
@@ -436,7 +443,7 @@ public class DaemonFormatterVerifyTests
                 verifyLog: _verifyLog,
                 verifyRate: 1.0,
                 verifyStats: verifyStats,
-                warmDelegate: (path, check, token)
+                warmDelegate: (path, check, workspaceHint, token)
                     => Task.FromResult(
                         WarmResult(
                             "same-text")));
@@ -447,6 +454,7 @@ public class DaemonFormatterVerifyTests
         await wrappedDelegate(
             "/foo.cs",
             false,
+            null,
             cts
                 .Token);
 
@@ -466,14 +474,14 @@ public class DaemonFormatterVerifyTests
 
         var wrappedDelegate
             = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, token)
+                freshDelegate: (path, check, workspaceHint, token)
                     => throw new OperationCanceledException(
                         token),
                 invalidate: () => invalidateInvocationCount++,
                 verifyLog: _verifyLog,
                 verifyRate: 1.0,
                 verifyStats: verifyStats,
-                warmDelegate: (path, check, token)
+                warmDelegate: (path, check, workspaceHint, token)
                     => Task.FromResult(
                         WarmResult(
                             "warm-text")));
@@ -489,6 +497,7 @@ public class DaemonFormatterVerifyTests
                 () => wrappedDelegate(
                     "/foo.cs",
                     false,
+                    null,
                     cts
                         .Token));
 

@@ -16,7 +16,7 @@ public sealed record CommandLineOptions(
     IReadOnlyList<string> Paths,
     bool UseWorkspace,
     double VerifyRate,
-    string? WorkspaceRoot)
+    IReadOnlyList<string> WorkspaceRoots)
 {
     public const string HelpText
         = """
@@ -38,7 +38,10 @@ public sealed record CommandLineOptions(
 
         SUBCOMMANDS:
           daemon            Start the daemon server (binds a per-workspace Unix socket).
-                            Use  csf daemon --workspace <root>  to specify the workspace root.
+                            Use  csf daemon --workspace <root>  to pre-warm a workspace.
+                            Repeatable: pass --workspace multiple times to pre-warm several
+                            workspaces at startup. Requests for workspaces not pre-warmed
+                            still work — they lazy-load on first use.
                             Use  csf daemon --idle-timeout <duration>  to auto-shut-down after
                             <duration> of inactivity. Duration is a number followed by s/m/h
                             (e.g. 30s, 5m, 2h).
@@ -89,8 +92,8 @@ public sealed record CommandLineOptions(
         List<string> paths
             = new();
 
-        string? workspaceRoot
-            = null;
+        List<string> workspaceRoots
+            = new();
 
         var argList
             = args
@@ -233,15 +236,17 @@ public sealed record CommandLineOptions(
                         = true;
 
                     // When used as `--workspace <root>` (in daemon mode), consume the
-                    // next arg as the workspace root value.
+                    // next arg as a workspace root value and append it. Repeatable flag:
+                    // each `--workspace` adds another root for pre-warm (#207 M1).
                     if (daemonServer
                         && i + 1 < argList.Count
                         && !argList[i + 1].StartsWith('-'))
                     {
                         i++;
 
-                        workspaceRoot
-                            = argList[i];
+                        workspaceRoots
+                            .Add(
+                                argList[i]);
                     }
 
                     break;
@@ -275,7 +280,7 @@ public sealed record CommandLineOptions(
             paths,
             useWorkspace,
             verifyRate,
-            workspaceRoot);
+            workspaceRoots);
     }
 
     private static bool HasNextValue(
