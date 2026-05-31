@@ -1,5 +1,6 @@
-using Csf.Cli;
+﻿using Csf.Cli;
 using Csf.Daemon;
+using Spectre.Console.Testing;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -7,10 +8,175 @@ namespace Csf.Cli.Tests;
 public class DaemonTuiUnitTests
 {
     [Fact]
+    public void TuiEventLog_RingBufferDropsOldestWhenFull()
+    {
+        TuiState tuiState
+            = new();
+
+        for (
+            var i = 0;
+            i < TuiEventLog.Capacity + 1;
+            i++)
+        {
+            tuiState
+                .AddEvent(
+                    new TuiEventEntry(
+                        Op: "list-sessions",
+                        Status: "ok",
+                        Summary: $"i={i}",
+                        Timestamp: DateTimeOffset.UtcNow));
+        }
+
+        var entries
+            = tuiState
+                .Snapshot()
+                .EventLog;
+
+        Assert.Equal(
+            TuiEventLog.Capacity,
+            entries
+                .Count);
+
+        // The first-added entry should have been dropped.
+        Assert.DoesNotContain(
+            entries,
+            entry => entry.Summary == "i=0");
+
+        // The last-added entry should be present.
+        Assert.Contains(
+            entries,
+            entry => entry.Summary == $"i={TuiEventLog.Capacity}");
+    }
+
+    [Fact]
+    public void TuiRenderer_Disconnected_RendersDisconnectedBanner()
+    {
+        TestConsole testConsole
+            = new();
+
+        TuiSnapshot tuiSnapshot
+            = new(
+                Disconnected: true,
+                EventLog: Array.Empty<TuiEventEntry>(),
+                Evictions: null,
+                HelpVisible: false,
+                MaxSessions: null,
+                OldestLoadedAt: null,
+                SelectionIndex: 0,
+                Sessions: Array.Empty<WorkspaceSessionInfo>(),
+                VerifyMismatches: null,
+                VerifySampled: null);
+
+        var layout
+            = TuiRenderer.BuildLayout(
+                tuiSnapshot);
+
+        testConsole
+            .Write(
+                layout);
+
+        Assert.Contains(
+            "DISCONNECTED",
+            testConsole
+                .Output);
+    }
+
+    [Fact]
+    public void TuiRenderer_EmptyState_RendersNoWarmSessions()
+    {
+        TestConsole testConsole
+            = new();
+
+        TuiSnapshot tuiSnapshot
+            = new(
+                Disconnected: false,
+                EventLog: Array.Empty<TuiEventEntry>(),
+                Evictions: null,
+                HelpVisible: false,
+                MaxSessions: null,
+                OldestLoadedAt: null,
+                SelectionIndex: 0,
+                Sessions: Array.Empty<WorkspaceSessionInfo>(),
+                VerifyMismatches: null,
+                VerifySampled: null);
+
+        var layout
+            = TuiRenderer.BuildLayout(
+                tuiSnapshot);
+
+        testConsole
+            .Write(
+                layout);
+
+        var output
+            = testConsole
+                .Output;
+
+        Assert.Contains(
+            "no warm sessions",
+            output);
+
+        Assert.Contains(
+            "csf daemon",
+            output);
+    }
+
+    [Fact]
+    public void TuiState_SelectionClampsWhenSessionsShrink()
+    {
+        TuiState tuiState
+            = new();
+
+        tuiState
+            .UpdateFromList(
+                [
+                    MakeInfo(
+                        "a"),
+                    MakeInfo(
+                        "b"),
+                    MakeInfo(
+                        "c"),
+                ]);
+
+        tuiState
+            .SelectLast();
+
+        Assert.Equal(
+            2,
+            tuiState
+                .Snapshot()
+                .SelectionIndex);
+
+        // Sessions shrink to 1; selection should clamp.
+        tuiState
+            .UpdateFromList(
+                [
+                    MakeInfo(
+                        "a"),
+                ]);
+
+        Assert.Equal(
+            0,
+            tuiState
+                .Snapshot()
+                .SelectionIndex);
+    }
+
+    private static WorkspaceSessionInfo MakeInfo(
+        string workspaceRoot)
+        => new(
+            LastAcquiredAt: null,
+            LeaseCount: 0,
+            LoadedAt: "2026-05-31T00:00:00+00:00",
+            MarkedForEviction: false,
+            TrackedFileCount: 0,
+            WorkspaceRoot: workspaceRoot);
+
+    [Fact]
     public void TuiState_SelectionMovesWithinBounds()
     {
-        var tuiState
-            = new TuiState();
+        TuiState tuiState
+            = new();
 
         tuiState
             .UpdateFromList(
@@ -56,94 +222,13 @@ public class DaemonTuiUnitTests
     }
 
     [Fact]
-    public void TuiState_SelectionClampsWhenSessionsShrink()
-    {
-        var tuiState
-            = new TuiState();
-
-        tuiState
-            .UpdateFromList(
-                [
-                    MakeInfo(
-                        "a"),
-                    MakeInfo(
-                        "b"),
-                    MakeInfo(
-                        "c"),
-                ]);
-
-        tuiState
-            .SelectLast();
-
-        Assert.Equal(
-            2,
-            tuiState
-                .Snapshot()
-                .SelectionIndex);
-
-        // Sessions shrink to 1; selection should clamp.
-        tuiState
-            .UpdateFromList(
-                [
-                    MakeInfo(
-                        "a"),
-                ]);
-
-        Assert.Equal(
-            0,
-            tuiState
-                .Snapshot()
-                .SelectionIndex);
-    }
-
-    [Fact]
-    public void TuiEventLog_RingBufferDropsOldestWhenFull()
-    {
-        var tuiState
-            = new TuiState();
-
-        for (
-            var i = 0;
-            i < TuiEventLog.Capacity + 1;
-            i++)
-        {
-            tuiState
-                .AddEvent(
-                    new TuiEventEntry(
-                        Op: "list-sessions",
-                        Status: "ok",
-                        Summary: $"i={i}",
-                        Timestamp: DateTimeOffset.UtcNow));
-        }
-
-        var entries
-            = tuiState
-                .Snapshot()
-                .EventLog;
-
-        Assert.Equal(
-            TuiEventLog.Capacity,
-            entries.Count);
-
-        // The first-added entry should have been dropped.
-        Assert.DoesNotContain(
-            entries,
-            entry => entry.Summary == "i=0");
-
-        // The last-added entry should be present.
-        Assert.Contains(
-            entries,
-            entry => entry.Summary == $"i={TuiEventLog.Capacity}");
-    }
-
-    [Fact]
     public void TuiState_UpdateFromPing_PopulatesHeaderFields()
     {
-        var tuiState
-            = new TuiState();
+        TuiState tuiState
+            = new();
 
-        var pingResponse
-            = new DaemonResponse(
+        DaemonResponse daemonResponse
+            = new(
                 Deferred: null,
                 EndOfLine: null,
                 Error: null,
@@ -162,45 +247,35 @@ public class DaemonTuiUnitTests
 
         tuiState
             .UpdateFromPing(
-                pingResponse);
+                daemonResponse);
 
-        var snapshot
+        var tuiSnapshot
             = tuiState
                 .Snapshot();
 
         Assert.Equal(
             42,
-            snapshot
+            tuiSnapshot
                 .Evictions);
 
         Assert.Equal(
             16,
-            snapshot
+            tuiSnapshot
                 .MaxSessions);
 
         Assert.Equal(
             "2026-05-31T00:00:00+00:00",
-            snapshot
+            tuiSnapshot
                 .OldestLoadedAt);
 
         Assert.Equal(
             3,
-            snapshot
+            tuiSnapshot
                 .VerifyMismatches);
 
         Assert.Equal(
             127,
-            snapshot
+            tuiSnapshot
                 .VerifySampled);
     }
-
-    private static WorkspaceSessionInfo MakeInfo(
-        string workspaceRoot)
-        => new(
-            LastAcquiredAt: null,
-            LeaseCount: 0,
-            LoadedAt: "2026-05-31T00:00:00+00:00",
-            MarkedForEviction: false,
-            TrackedFileCount: 0,
-            WorkspaceRoot: workspaceRoot);
 }
