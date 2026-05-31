@@ -90,6 +90,13 @@ internal static class Program
                     CancellationToken.None);
         }
 
+        if (commandLineOptions.DaemonTui)
+        {
+            return await DaemonTuiCommand
+                .RunAsync(
+                    CancellationToken.None);
+        }
+
         if (commandLineOptions.DaemonServer)
         {
             return await RunDaemonServerAsync(
