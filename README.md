@@ -36,6 +36,8 @@ dotnet run --project src/Csf.Cli -- --help
 ```text
 csf [OPTIONS] [PATHS...]
 csf daemon [--workspace <root>]... [--idle-timeout <duration>] [--max-sessions <n>] [--session-idle <duration>] [--verify <rate>]
+csf daemon --add-workspace <root> [--json]
+csf daemon --remove-workspace <root> [--json]
 csf daemon --status [--json]
 csf daemon --tui
 ```
