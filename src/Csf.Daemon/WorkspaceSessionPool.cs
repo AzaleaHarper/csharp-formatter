@@ -6,6 +6,13 @@
 /// until all leases release. Acquire also maintains a head-to-tail LRU ordering (head =
 /// most-recently-acquired) used by eviction in later M2 tasks. M1 had no eviction
 /// (#207 M1); LRU eviction lands in M2 (later tasks in this PR).
+/// <para>
+/// Lock ordering invariant: pool <c>_lock</c> is acquired before any session
+/// <see cref="WorkspaceSession"/>'s internal lock. Session code never calls
+/// back into Pool while holding its lock — the only callback path (lease
+/// disposal → <see cref="Release"/>) runs from user code outside any session
+/// lock. Verified by inspection; spec §3.6.
+/// </para>
 /// </summary>
 public sealed class WorkspaceSessionPool
     : IDisposable
@@ -178,7 +185,11 @@ public sealed class WorkspaceSessionPool
                         tailNode);
 
                 var loadedAt
-                    = tailEntry.Session.LoadedAt ?? string.Empty;
+                    = tailEntry
+                        .Session
+                        .LastLoadedAtOrNull
+                        ?.ToString("o")
+                        ?? string.Empty;
 
                 tailEntry
                     .Session
@@ -353,7 +364,11 @@ public sealed class WorkspaceSessionPool
                         .LruNode);
 
             var loadedAt
-                = entry.Session.LoadedAt ?? string.Empty;
+                = entry
+                    .Session
+                    .LastLoadedAtOrNull
+                    ?.ToString("o")
+                    ?? string.Empty;
 
             entry
                 .Session
@@ -391,40 +406,41 @@ public sealed class WorkspaceSessionPool
             var totalTrackedFiles
                 = 0;
 
-            string? oldestLoadedAt
+            DateTimeOffset? oldestLoadedAt
                 = null;
 
             foreach (var entry in _sessions.Values)
             {
                 sessionCount++;
 
-                totalTrackedFiles
-                    += entry
-                        .Session
-                        .TrackedFileCount;
-
-                var loadedAt
+                var sessionSnapshot
                     = entry
                         .Session
-                        .LoadedAt;
+                        .LastSnapshotOrNull;
 
-                if (loadedAt is null)
+                if (sessionSnapshot is null)
                 {
                     continue;
                 }
 
+                totalTrackedFiles
+                    += sessionSnapshot
+                        .TrackedFileCount;
+
                 if (oldestLoadedAt is null
-                    || string.CompareOrdinal(loadedAt, oldestLoadedAt) < 0)
+                    || sessionSnapshot.LoadedAt < oldestLoadedAt.Value)
                 {
                     oldestLoadedAt
-                        = loadedAt;
+                        = sessionSnapshot
+                            .LoadedAt;
                 }
             }
 
             return new PoolSnapshot(
                 Evictions: _evictions,
                 MaxSessions: _maxSessions,
-                OldestLoadedAt: oldestLoadedAt,
+                OldestLoadedAt: oldestLoadedAt
+                    ?.ToString("o"),
                 SessionCount: sessionCount,
                 TotalTrackedFiles: totalTrackedFiles);
         }
@@ -435,21 +451,38 @@ public sealed class WorkspaceSessionPool
         lock (_lock)
         {
             var snapshots
-                = new List<WorkspaceSessionSnapshot>(_lruOrder.Count);
+                = new List<WorkspaceSessionSnapshot>(
+                    _lruOrder
+                        .Count);
 
             foreach (var workspaceRoot in _lruOrder)
             {
                 var entry
                     = _sessions[workspaceRoot];
 
+                // Use LastSnapshotOrNull (peek) so an op:list-sessions call
+                // never forces a LoadSession on an unloaded session — matches
+                // the pre-Phase-4 wire semantic where unloaded sessions
+                // emitted null LoadedAt and zero TrackedFileCount.
+                var sessionSnapshot
+                    = entry
+                        .Session
+                        .LastSnapshotOrNull;
+
                 snapshots
                     .Add(
                         new WorkspaceSessionSnapshot(
-                            LastAcquiredAt: entry.LastAcquiredAt,
-                            LeaseCount: entry.LeaseCount,
-                            LoadedAt: entry.Session.LoadedAt,
-                            MarkedForEviction: entry.MarkedForEviction,
-                            TrackedFileCount: entry.Session.TrackedFileCount,
+                            LastAcquiredAt: entry
+                                .LastAcquiredAt,
+                            LeaseCount: entry
+                                .LeaseCount,
+                            LoadedAt: sessionSnapshot
+                                ?.LoadedAt
+                                .ToString("o"),
+                            MarkedForEviction: entry
+                                .MarkedForEviction,
+                            TrackedFileCount: sessionSnapshot
+                                ?.TrackedFileCount ?? 0,
                             WorkspaceRoot: workspaceRoot));
             }
 
@@ -493,7 +526,11 @@ public sealed class WorkspaceSessionPool
                         nodeIterator);
 
                 var loadedAt
-                    = entry.Session.LoadedAt ?? string.Empty;
+                    = entry
+                        .Session
+                        .LastLoadedAtOrNull
+                        ?.ToString("o")
+                        ?? string.Empty;
 
                 entry
                     .Session
@@ -593,8 +630,9 @@ public readonly struct WorkspaceSessionLease
 
 /// <summary>
 /// Aggregate snapshot of the pool, returned by <see cref="WorkspaceSessionPool.Snapshot"/>
-/// for the <c>op:ping</c> response. <see cref="OldestLoadedAt"/> uses ISO-8601 ordinal
-/// comparison (string ordering matches chronological for the format the sessions emit).
+/// for the <c>op:ping</c> response. <see cref="OldestLoadedAt"/> is computed by
+/// <see cref="DateTimeOffset"/> comparison across loaded sessions and emitted as
+/// an ISO-8601 string at the wire boundary.
 /// <see cref="Evictions"/> is the lifetime count; <see cref="MaxSessions"/> mirrors the
 /// pool's cap (0 = unbounded).
 /// </summary>

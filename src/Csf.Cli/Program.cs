@@ -384,7 +384,7 @@ internal static class Program
     /// flags eagerly pre-warm the named workspaces into the
     /// <see cref="WorkspaceSessionPool"/>; their workspace state actually loads on the
     /// first format request that touches each pre-warmed root (lazy
-    /// <see cref="WorkspaceSession.EnsureFresh"/> inside the format delegate).
+    /// <see cref="WorkspaceSession.Snapshot"/> inside the format delegate).
     /// </summary>
     private static async Task<int> RunDaemonServerAsync(
         CommandLineOptions commandLineOptions)

@@ -303,6 +303,47 @@ public class WorkspaceSessionTests
             "Warm session perf win not observed — session may be reloading every request.");
     }
 
+    [Fact]
+    public void LastLoadedAtOrNull_BeforeFirstLoad_ReturnsNull()
+    {
+        using WorkspaceSession workspaceSession
+            = new(
+                _tempDir);
+
+        Assert.Null(
+            workspaceSession
+                .LastLoadedAtOrNull);
+    }
+
+    [Fact]
+    public void LastLoadedAtOrNull_AfterSnapshot_ReturnsLoadInstant()
+    {
+        using WorkspaceSession workspaceSession
+            = new(
+                _tempDir);
+
+        var before
+            = DateTimeOffset.UtcNow;
+
+        workspaceSession
+            .Snapshot();
+
+        var after
+            = DateTimeOffset.UtcNow;
+
+        var loadedAt
+            = workspaceSession
+                .LastLoadedAtOrNull;
+
+        Assert.NotNull(
+            loadedAt);
+
+        Assert.InRange(
+            loadedAt.Value,
+            before,
+            after);
+    }
+
     private void StartServer()
     {
         _session
@@ -357,5 +398,48 @@ public class WorkspaceSessionTests
                 10,
                 timeoutCts.Token);
         }
+    }
+
+    [Fact]
+    public void Snapshot_OnFreshSession_ReturnsCoherentRecord()
+    {
+        using WorkspaceSession workspaceSession
+            = new(
+                _tempDir);
+
+        var snapshot
+            = workspaceSession
+                .Snapshot();
+
+        Assert.NotNull(
+            snapshot
+                .CsfConfigResolver);
+
+        Assert.True(
+            snapshot.LoadedAt > DateTimeOffset.MinValue);
+
+        Assert.Equal(
+            1,
+            workspaceSession
+                .LoadCountForTesting);
+    }
+
+    [Fact]
+    public void Snapshot_TwiceOnFreshSession_LoadsOnlyOnce()
+    {
+        using WorkspaceSession workspaceSession
+            = new(
+                _tempDir);
+
+        workspaceSession
+            .Snapshot();
+
+        workspaceSession
+            .Snapshot();
+
+        Assert.Equal(
+            1,
+            workspaceSession
+                .LoadCountForTesting);
     }
 }

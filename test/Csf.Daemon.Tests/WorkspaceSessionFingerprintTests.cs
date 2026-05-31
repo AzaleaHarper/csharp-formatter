@@ -4,11 +4,11 @@ using Xunit;
 namespace Csf.Daemon.Tests;
 
 /// <summary>
-/// Pins the contract for <see cref="WorkspaceSession.WorkspaceFingerprint"/> — the
+/// Pins the contract for <see cref="WorkspaceSnapshot.WorkspaceFingerprint"/> — the
 /// per-session cached fingerprint that <see cref="DaemonFormatter"/> forwards on
 /// every warm format request without re-walking the workspace (closes #185).
 ///
-/// Heavy integration (asserting a non-null fingerprint after EnsureFresh loads a
+/// Heavy integration (asserting a non-null fingerprint after Snapshot loads a
 /// real project) was attempted but proved brittle in this test harness — a
 /// tempdir-hosted Tiny.csproj loads as FileOnly mode (no .sln ancestor for
 /// SolutionLocator to descend from a file path). The "happy" warm-path is
@@ -58,24 +58,24 @@ public sealed class WorkspaceSessionFingerprintTests
         // The session is freshly constructed; no LoadSession has been called.
         // WorkspaceFingerprint must report null — there is no workspace yet to
         // hash, and the daemon's warm publish path forwards this null directly
-        // to SemanticModelProvider.SetActiveWorkspace.
+        // to SemanticModelProvider.SetActiveWorkspace. Peek via LastSnapshotOrNull
+        // so the assertion does NOT force a load — that would defeat the test.
         Assert.Null(
             _session
-                .WorkspaceFingerprint);
+                .LastSnapshotOrNull
+                ?.WorkspaceFingerprint);
     }
 
     [Fact]
     public void WorkspaceFingerprint_Is_Null_In_File_Only_Mode()
     {
-        // EnsureFresh runs on a tempdir with no enclosing .sln/.csproj — ProjectLoader
+        // Snapshot runs on a tempdir with no enclosing .sln/.csproj — ProjectLoader
         // returns LoadResult.FileOnly (Model: null) and LoadSession's null-guard
         // sets WorkspaceFingerprint to null. The daemon then publishes null, and
         // FormatRunner's refuseToCache invariant fires for CrossFile rules.
-        _session
-            .EnsureFresh();
-
         Assert.Null(
             _session
+                .Snapshot()
                 .WorkspaceFingerprint);
     }
 
@@ -85,14 +85,18 @@ public sealed class WorkspaceSessionFingerprintTests
         // Resilience: a no-op invalidate cycle on a file-only session leaves
         // WorkspaceFingerprint at null. Earlier daemon-polish (#187) pinned
         // Invalidate's idempotence on LoadedAt; this is its fingerprint sibling.
+        // The post-invalidate read peeks via LastSnapshotOrNull so it doesn't
+        // immediately re-load — we want to observe the cleared state, not
+        // a second fresh load.
         _session
-            .EnsureFresh();
+            .Snapshot();
 
         _session
             .Invalidate();
 
         Assert.Null(
             _session
-                .WorkspaceFingerprint);
+                .LastSnapshotOrNull
+                ?.WorkspaceFingerprint);
     }
 }

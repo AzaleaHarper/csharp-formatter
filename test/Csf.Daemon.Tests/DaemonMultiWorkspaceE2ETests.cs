@@ -985,15 +985,19 @@ public class DaemonMultiWorkspaceE2ETests
                 daemonClient,
                 fileB);
 
+            // Peek via LastLoadedAtOrNull rather than Snapshot — the sessions are already
+            // loaded by the format requests above, and we want to observe the pre-reload
+            // / post-reload loaded state without forcing any re-load that would mask the
+            // test's intent ("did workspaceA get invalidated?").
             var loadedAtABefore
                 = pool
                     .GetSessionForTesting(
-                        workspaceA)?.LoadedAt;
+                        workspaceA)?.LastLoadedAtOrNull;
 
             var loadedAtBBefore
                 = pool
                     .GetSessionForTesting(
-                        workspaceB)?.LoadedAt;
+                        workspaceB)?.LastLoadedAtOrNull;
 
             Assert.NotNull(
                 loadedAtABefore);
@@ -1015,18 +1019,18 @@ public class DaemonMultiWorkspaceE2ETests
             var loadedAtAAfter
                 = pool
                     .GetSessionForTesting(
-                        workspaceA)?.LoadedAt;
+                        workspaceA)?.LastLoadedAtOrNull;
 
             var loadedAtBAfter
                 = pool
                     .GetSessionForTesting(
-                        workspaceB)?.LoadedAt;
+                        workspaceB)?.LastLoadedAtOrNull;
 
-            // workspaceA was invalidated → LoadedAt drops to null until next format.
+            // workspaceA was invalidated → LastLoadedAtOrNull drops to null until next format.
             Assert.Null(
                 loadedAtAAfter);
 
-            // workspaceB was untouched → LoadedAt preserved exactly.
+            // workspaceB was untouched → LastLoadedAtOrNull preserved exactly.
             Assert.Equal(
                 loadedAtBBefore,
                 loadedAtBAfter);
