@@ -128,6 +128,7 @@ public sealed class DaemonClient
     private static DaemonResponse ConnectFailedResponse(
         string message)
         => new(
+            Deferred: null,
             EndOfLine: null,
             Error: $"daemon connect failed: {message}",
             Evictions: null,
@@ -146,6 +147,7 @@ public sealed class DaemonClient
     private static DaemonResponse MalformedResponseError(
         string? responseLine)
         => new(
+            Deferred: null,
             EndOfLine: null,
             Error: $"daemon returned malformed response: {responseLine}",
             Evictions: null,

@@ -8,6 +8,9 @@ namespace Csf.Daemon;
 /// </summary>
 public static class DaemonOp
 {
+    public const string AddWorkspace
+        = "add-workspace";
+
     public const string Format
         = "format";
 
@@ -19,6 +22,9 @@ public static class DaemonOp
 
     public const string Reload
         = "reload";
+
+    public const string RemoveWorkspace
+        = "remove-workspace";
 
     public const string Shutdown
         = "shutdown";
@@ -71,9 +77,13 @@ public sealed record DaemonRequest(
 /// <see cref="Utf8Bom"/>) mirrors the file's resolved .editorconfig settings so the
 /// client can dispatch to the correct writer (<see cref="SourceFileWriter.WriteAsync"/>
 /// vs. <see cref="SourceFileWriter.WriteFinalizedAsync"/>) without re-resolving the
-/// config. Null / default values are omitted from the wire format.
+/// config. <see cref="Deferred"/> is non-null only on <c>op:remove-workspace</c>
+/// responses; <c>true</c> when active leases prevented immediate eviction and the
+/// session was marked for eviction instead. Null / default values are omitted from the
+/// wire format.
 /// </summary>
 public sealed record DaemonResponse(
+    [property: JsonPropertyName("deferred")] bool? Deferred,
     [property: JsonPropertyName("endOfLine")] string? EndOfLine,
     [property: JsonPropertyName("error")] string? Error,
     [property: JsonPropertyName("evictions")] long? Evictions,
