@@ -1,4 +1,3 @@
-// test/Csf.Daemon.Tests/WorkspaceSessionConcurrencyTests.cs
 using Xunit;
 
 namespace Csf.Daemon.Tests;
@@ -123,12 +122,11 @@ public class WorkspaceSessionConcurrencyTests
                     = workspaceSession
                         .Snapshot();
 
-                // Coherence: a captured snapshot's
-                // (LoadedAt, WorkspaceFingerprint, WorkspaceModel) must come from
-                // the same SessionState. The proxy here is that LoadedAt is never
-                // default and the model+fingerprint nullness state is consistent
-                // (both null in file-only mode, or both populated in workspace mode —
-                // an in-flight torn read would mix the two).
+                // Stress + smoke: with immutable SessionState + local capture in
+                // CaptureLocked, torn reads are structurally impossible — but this
+                // also verifies invalidator churn never produces an observably
+                // inconsistent snapshot, and that no exception escapes Snapshot
+                // under heavy write-lock contention.
                 Assert.NotEqual(
                     default,
                     snapshot
@@ -285,7 +283,7 @@ public class WorkspaceSessionConcurrencyTests
         Assert.False(
             disposeTask
                 .IsCompleted,
-            "Dispose must wait for the in-flight reader");
+            "Dispose must wait for the in-flight writer (LoadSession holds the write lock)");
 
         loadGate
             .Set();
