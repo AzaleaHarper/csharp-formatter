@@ -399,4 +399,47 @@ public class WorkspaceSessionTests
                 timeoutCts.Token);
         }
     }
+
+    [Fact]
+    public void Snapshot_OnFreshSession_ReturnsCoherentRecord()
+    {
+        using WorkspaceSession workspaceSession
+            = new(
+                _tempDir);
+
+        var snapshot
+            = workspaceSession
+                .Snapshot();
+
+        Assert.NotNull(
+            snapshot
+                .CsfConfigResolver);
+
+        Assert.True(
+            snapshot.LoadedAt > DateTimeOffset.MinValue);
+
+        Assert.Equal(
+            1,
+            workspaceSession
+                .LoadCountForTesting);
+    }
+
+    [Fact]
+    public void Snapshot_TwiceOnFreshSession_LoadsOnlyOnce()
+    {
+        using WorkspaceSession workspaceSession
+            = new(
+                _tempDir);
+
+        workspaceSession
+            .Snapshot();
+
+        workspaceSession
+            .Snapshot();
+
+        Assert.Equal(
+            1,
+            workspaceSession
+                .LoadCountForTesting);
+    }
 }
