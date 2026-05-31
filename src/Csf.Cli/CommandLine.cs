@@ -9,6 +9,8 @@ public sealed record CommandLineOptions(
     bool ClearCache,
     bool Daemon,
     bool DaemonServer,
+    bool DaemonStatus,
+    bool EmitJson,
     TimeSpan? IdleTimeout,
     int MaxSessions,
     bool NoCache,
@@ -26,6 +28,7 @@ public sealed record CommandLineOptions(
         USAGE:
           csf [OPTIONS] [PATHS...]
           csf daemon [--workspace <root>] [--idle-timeout <duration>] [--max-sessions <n>] [--verify <rate>]
+          csf daemon --status [--json]
 
         OPTIONS:
           -c, --check       Don't write changes; exit 1 if changes would be made
@@ -49,6 +52,9 @@ public sealed record CommandLineOptions(
                             Use  csf daemon --max-sessions <n>  to cap the multi-workspace
                             session pool at <n> entries (LRU evicts the least-recently-used
                             idle session when the cap is exceeded). 0 = unbounded. Default 16.
+                            Use  csf daemon --status  to print a table of warm sessions to
+                            stdout (workspace, loadedAt, files, leases, marked-for-eviction).
+                            Pair with  --json  to emit the raw protocol response for tooling.
                             Use  csf daemon --verify <rate>  to sample <rate> (0-1) of
                             requests through a second cacheless format pass, asserting
                             byte-equality. Default 0.02 (2% sampling). 0 disables;
@@ -73,6 +79,12 @@ public sealed record CommandLineOptions(
             = false;
 
         var daemonServer
+            = false;
+
+        var daemonStatus
+            = false;
+
+        var emitJson
             = false;
 
         TimeSpan? idleTimeout
@@ -187,6 +199,17 @@ public sealed record CommandLineOptions(
 
                     break;
                 }
+                case "--json":
+                {
+                    // --json gates tool-friendly output on csf daemon --status. It is
+                    // accepted here in any mode (no daemon-only guard) so future one-shot
+                    // callers can reuse it without a parser change; today only
+                    // DaemonStatusCommand consumes it.
+                    emitJson
+                        = true;
+
+                    break;
+                }
                 case "--max-sessions":
                 {
                     // The 'daemon' subcommand is parsed off the front before this
@@ -226,6 +249,23 @@ public sealed record CommandLineOptions(
                 {
                     useWorkspace
                         = false;
+
+                    break;
+                }
+                case "--status":
+                {
+                    // The 'daemon' subcommand is parsed off the front before this
+                    // loop runs, so daemonServer is always known by the time we hit
+                    // --status. Reject the flag outside daemon mode where it would
+                    // otherwise parse and be silently ignored.
+                    if (!daemonServer)
+                    {
+                        throw new ArgumentException(
+                            "--status is only valid with the 'daemon' subcommand");
+                    }
+
+                    daemonStatus
+                        = true;
 
                     break;
                 }
@@ -308,6 +348,8 @@ public sealed record CommandLineOptions(
             clearCache,
             daemon,
             daemonServer,
+            daemonStatus,
+            emitJson,
             idleTimeout,
             maxSessions,
             noCache,

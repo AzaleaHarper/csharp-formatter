@@ -818,6 +818,176 @@ public class WorkspaceSessionPoolTests
     }
 
     [Fact]
+    public void SnapshotSessions_Reports_LeaseCount()
+    {
+        using WorkspaceSessionPool pool
+            = new();
+
+        var workspaceRoot
+            = MakeDir(
+                "ws-a");
+
+        using (var firstLease = pool.Acquire(workspaceRoot))
+        {
+            var snapshot
+                = pool
+                    .SnapshotSessions()[0];
+
+            Assert.Equal(
+                1,
+                snapshot.LeaseCount);
+        }
+
+        var afterReleaseSnapshot
+            = pool
+                .SnapshotSessions()[0];
+
+        Assert.Equal(
+            0,
+            afterReleaseSnapshot.LeaseCount);
+    }
+
+    [Fact]
+    public void SnapshotSessions_Reports_LoadedAt_And_TrackedFileCount()
+    {
+        using WorkspaceSessionPool pool
+            = new();
+
+        var workspaceRoot
+            = MakeDir(
+                "ws-a");
+
+        using (var lease = pool.Acquire(workspaceRoot))
+        {
+            lease
+                .Session
+                .EnsureFresh();
+        }
+
+        var snapshot
+            = pool
+                .SnapshotSessions()[0];
+
+        Assert.NotNull(
+            snapshot.LoadedAt);
+
+        Assert.Equal(
+            0,
+            snapshot.TrackedFileCount);
+    }
+
+    [Fact]
+    public void SnapshotSessions_Reports_MarkedForEviction()
+    {
+        using WorkspaceSessionPool pool
+            = new(
+                maxSessions: 1);
+
+        var firstRoot
+            = MakeDir(
+                "ws-a");
+
+        var secondRoot
+            = MakeDir(
+                "ws-b");
+
+        using var firstLease
+            = pool
+                .Acquire(
+                    firstRoot);
+
+        pool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        var snapshots
+            = pool
+                .SnapshotSessions();
+
+        var firstSnapshot
+            = snapshots
+                .Single(
+                    s => s.WorkspaceRoot == firstRoot);
+
+        Assert.True(
+            firstSnapshot.MarkedForEviction);
+    }
+
+    [Fact]
+    public void SnapshotSessions_Returns_Empty_When_Pool_Empty()
+    {
+        using WorkspaceSessionPool pool
+            = new();
+
+        var sessions
+            = pool
+                .SnapshotSessions();
+
+        Assert.Empty(
+            sessions);
+    }
+
+    [Fact]
+    public void SnapshotSessions_Returns_Sessions_In_LRU_Order_Head_To_Tail()
+    {
+        using WorkspaceSessionPool pool
+            = new();
+
+        var firstRoot
+            = MakeDir(
+                "ws-a");
+
+        var secondRoot
+            = MakeDir(
+                "ws-b");
+
+        var thirdRoot
+            = MakeDir(
+                "ws-c");
+
+        pool
+            .Acquire(
+                firstRoot)
+            .Dispose();
+
+        pool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        pool
+            .Acquire(
+                thirdRoot)
+            .Dispose();
+
+        var snapshots
+            = pool
+                .SnapshotSessions();
+
+        Assert.Equal(
+            new[] { thirdRoot, secondRoot, firstRoot },
+            snapshots
+                .Select(s => s.WorkspaceRoot)
+                .ToArray());
+
+        pool
+            .Acquire(
+                firstRoot)
+            .Dispose();
+
+        var afterTouch
+            = pool
+                .SnapshotSessions();
+
+        Assert.Equal(
+            new[] { firstRoot, thirdRoot, secondRoot },
+            afterTouch
+                .Select(s => s.WorkspaceRoot)
+                .ToArray());
+    }
+
+    [Fact]
     public void Snapshot_Returns_Aggregate_Of_Loaded_Sessions()
     {
         using WorkspaceSessionPool workspaceSessionPool

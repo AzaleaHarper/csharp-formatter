@@ -11,6 +11,9 @@ public static class DaemonOp
     public const string Format
         = "format";
 
+    public const string ListSessions
+        = "list-sessions";
+
     public const string Ping
         = "ping";
 
@@ -78,12 +81,27 @@ public sealed record DaemonResponse(
     [property: JsonPropertyName("insertFinalNewline")] bool? InsertFinalNewline,
     [property: JsonPropertyName("loadedAt")] string? LoadedAt,
     [property: JsonPropertyName("maxSessions")] int? MaxSessions,
+    [property: JsonPropertyName("sessions")] WorkspaceSessionInfo[]? Sessions,
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("text")] string? Text,
     [property: JsonPropertyName("utf8Bom")] bool? Utf8Bom,
     [property: JsonPropertyName("verifyMismatches")] long? VerifyMismatches,
     [property: JsonPropertyName("verifySampled")] long? VerifySampled,
     [property: JsonPropertyName("workspace")] string? Workspace);
+
+/// <summary>
+/// Per-workspace session info for the <c>op:list-sessions</c> response. Mirrors the
+/// internal <see cref="WorkspaceSessionSnapshot"/> at the wire boundary so the public
+/// protocol does not leak the daemon-internal pool type. Order in the
+/// <see cref="DaemonResponse.Sessions"/> array follows the pool's LRU head→tail
+/// (most-recently-acquired first).
+/// </summary>
+public sealed record WorkspaceSessionInfo(
+    [property: JsonPropertyName("leaseCount")] int LeaseCount,
+    [property: JsonPropertyName("loadedAt")] string? LoadedAt,
+    [property: JsonPropertyName("markedForEviction")] bool MarkedForEviction,
+    [property: JsonPropertyName("trackedFileCount")] int TrackedFileCount,
+    [property: JsonPropertyName("workspaceRoot")] string WorkspaceRoot);
 
 /// <summary>
 /// Source-generated JSON context for <see cref="DaemonRequest"/> and

@@ -79,6 +79,15 @@ public sealed class DaemonServer
     private readonly Func<PoolSnapshot?>? _sessionInfo;
 
     /// <summary>
+    /// Optional delegate that returns per-workspace snapshots for the
+    /// <c>op:list-sessions</c> response (#207 M3 §2.2). Null when the server is not
+    /// pool-backed; in that case <c>op:list-sessions</c> returns an empty array.
+    /// Production composition wires this to <see cref="WorkspaceSessionPool.SnapshotSessions"/>
+    /// projected to <see cref="WorkspaceSessionInfo"/> at the wire boundary.
+    /// </summary>
+    private readonly Func<IReadOnlyList<WorkspaceSessionInfo>>? _sessionList;
+
+    /// <summary>
     /// Optional callback invoked when <c>op:reload</c> arrives, used to drop the warm
     /// session so the next format request reloads the workspace. Null in Phase 1
     /// (stateless server — reload is a no-op acknowledgement). Phase 2 wires this to
@@ -142,6 +151,9 @@ public sealed class DaemonServer
         _sessionInvalidateOne
             = null;
 
+        _sessionList
+            = null;
+
         _socketPath
             = socketPath;
 
@@ -169,6 +181,7 @@ public sealed class DaemonServer
         Func<PoolSnapshot?>? sessionInfo = null,
         Action? sessionInvalidate = null,
         Action<string>? sessionInvalidateOne = null,
+        Func<IReadOnlyList<WorkspaceSessionInfo>>? sessionList = null,
         Func<(long Sampled, long Mismatches)>? verifyInfo = null)
     {
         _formatDelegate
@@ -185,6 +198,9 @@ public sealed class DaemonServer
 
         _sessionInvalidateOne
             = sessionInvalidateOne;
+
+        _sessionList
+            = sessionList;
 
         _socketPath
             = globalSocketPath;
@@ -330,6 +346,7 @@ public sealed class DaemonServer
             InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
+            Sessions: null,
             Status: DaemonStatus.Errored,
             Text: null,
             Utf8Bom: null,
@@ -350,6 +367,7 @@ public sealed class DaemonServer
                 .InsertFinalNewline,
             LoadedAt: null,
             MaxSessions: null,
+            Sessions: null,
             Status: status,
             Text: daemonFormatResult
                 .FormattedText,
@@ -446,6 +464,7 @@ public sealed class DaemonServer
             DaemonOp.Format => await HandleFormatAsync(
                 daemonRequest,
                 cancellationToken),
+            DaemonOp.ListSessions => HandleListSessions(),
             DaemonOp.Ping => HandlePing(),
             DaemonOp.Reload => HandleReload(
                 daemonRequest),
@@ -497,6 +516,30 @@ public sealed class DaemonServer
         };
     }
 
+    private DaemonResponse HandleListSessions()
+    {
+        var sessions
+            = _sessionList
+                ?.Invoke()
+            ?? Array.Empty<WorkspaceSessionInfo>();
+
+        return new DaemonResponse(
+            EndOfLine: null,
+            Error: null,
+            Evictions: null,
+            Files: null,
+            InsertFinalNewline: null,
+            LoadedAt: null,
+            MaxSessions: null,
+            Sessions: sessions.ToArray(),
+            Status: DaemonStatus.Ok,
+            Text: null,
+            Utf8Bom: null,
+            VerifyMismatches: null,
+            VerifySampled: null,
+            Workspace: null);
+    }
+
     private DaemonResponse HandlePing()
     {
         // Pool-backed mode: snapshot the pool to report oldest LoadedAt, tracked
@@ -531,6 +574,7 @@ public sealed class DaemonServer
                         "o"),
             MaxSessions: poolSnapshot
                 ?.MaxSessions,
+            Sessions: null,
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
@@ -562,6 +606,7 @@ public sealed class DaemonServer
             InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
+            Sessions: null,
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
@@ -583,6 +628,7 @@ public sealed class DaemonServer
             InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
+            Sessions: null,
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,

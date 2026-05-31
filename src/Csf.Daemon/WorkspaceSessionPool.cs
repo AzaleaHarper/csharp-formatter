@@ -406,6 +406,32 @@ public sealed class WorkspaceSessionPool
         }
     }
 
+    public IReadOnlyList<WorkspaceSessionSnapshot> SnapshotSessions()
+    {
+        lock (_lock)
+        {
+            var snapshots
+                = new List<WorkspaceSessionSnapshot>(_lruOrder.Count);
+
+            foreach (var workspaceRoot in _lruOrder)
+            {
+                var entry
+                    = _sessions[workspaceRoot];
+
+                snapshots
+                    .Add(
+                        new WorkspaceSessionSnapshot(
+                            LeaseCount: entry.LeaseCount,
+                            LoadedAt: entry.Session.LoadedAt,
+                            MarkedForEviction: entry.MarkedForEviction,
+                            TrackedFileCount: entry.Session.TrackedFileCount,
+                            WorkspaceRoot: workspaceRoot));
+            }
+
+            return snapshots;
+        }
+    }
+
     private void DispatchEvictionEvents(
         IReadOnlyList<EvictionEvent>? events)
     {
@@ -502,4 +528,16 @@ public sealed record PoolSnapshot(
 public sealed record EvictionEvent(
     string LoadedAt,
     string Reason,
+    string WorkspaceRoot);
+
+/// <summary>
+/// Point-in-time snapshot of a single live <see cref="WorkspaceSession"/>, returned
+/// by <see cref="WorkspaceSessionPool.SnapshotSessions"/>. Order in the returned list
+/// is LRU head→tail (most-recently-acquired first).
+/// </summary>
+public sealed record WorkspaceSessionSnapshot(
+    int LeaseCount,
+    string? LoadedAt,
+    bool MarkedForEviction,
+    int TrackedFileCount,
     string WorkspaceRoot);
