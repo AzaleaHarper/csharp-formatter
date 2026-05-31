@@ -1,0 +1,205 @@
+using Csf.Daemon;
+
+namespace Csf.Cli;
+
+/// <summary>
+/// Mutable TUI state. All access must go through the public methods, which
+/// internally hold <see cref="_stateLock"/>.
+/// </summary>
+internal sealed class TuiState
+{
+    private readonly TuiEventLog _eventLog
+        = new();
+
+    private readonly object _stateLock
+        = new();
+
+    private bool _disconnected;
+
+    private long? _evictions;
+
+    private bool _helpVisible;
+
+    private int? _maxSessions;
+
+    private string? _oldestLoadedAt;
+
+    private int _selectionIndex;
+
+    private WorkspaceSessionInfo[] _sessions
+        = Array.Empty<WorkspaceSessionInfo>();
+
+    private long? _verifyMismatches;
+
+    private long? _verifySampled;
+
+    public void AddEvent(
+        TuiEventEntry entry)
+    {
+        lock (_stateLock)
+        {
+            _eventLog
+                .Add(
+                    entry);
+        }
+    }
+
+    public void SelectDown()
+    {
+        lock (_stateLock)
+        {
+            if (_sessions.Length == 0)
+            {
+                _selectionIndex
+                    = 0;
+
+                return;
+            }
+
+            _selectionIndex
+                = Math.Min(
+                    _selectionIndex + 1,
+                    _sessions.Length - 1);
+        }
+    }
+
+    public void SelectFirst()
+    {
+        lock (_stateLock)
+        {
+            _selectionIndex
+                = 0;
+        }
+    }
+
+    public void SelectLast()
+    {
+        lock (_stateLock)
+        {
+            _selectionIndex
+                = Math.Max(
+                    _sessions.Length - 1,
+                    0);
+        }
+    }
+
+    public void SelectUp()
+    {
+        lock (_stateLock)
+        {
+            _selectionIndex
+                = Math.Max(
+                    _selectionIndex - 1,
+                    0);
+        }
+    }
+
+    public void SetDisconnected(
+        bool disconnected)
+    {
+        lock (_stateLock)
+        {
+            _disconnected
+                = disconnected;
+        }
+    }
+
+    public TuiSnapshot Snapshot()
+    {
+        lock (_stateLock)
+        {
+            return new TuiSnapshot(
+                Disconnected: _disconnected,
+                Evictions: _evictions,
+                EventLog: _eventLog
+                    .Snapshot(),
+                HelpVisible: _helpVisible,
+                MaxSessions: _maxSessions,
+                OldestLoadedAt: _oldestLoadedAt,
+                SelectionIndex: _selectionIndex,
+                Sessions: _sessions,
+                VerifyMismatches: _verifyMismatches,
+                VerifySampled: _verifySampled);
+        }
+    }
+
+    public void ToggleHelp()
+    {
+        lock (_stateLock)
+        {
+            _helpVisible
+                = !_helpVisible;
+        }
+    }
+
+    public string? TryGetSelectedWorkspaceRoot()
+    {
+        lock (_stateLock)
+        {
+            if (_sessions.Length == 0)
+            {
+                return null;
+            }
+
+            return _sessions[_selectionIndex]
+                .WorkspaceRoot;
+        }
+    }
+
+    public void UpdateFromList(
+        WorkspaceSessionInfo[]? sessions)
+    {
+        lock (_stateLock)
+        {
+            _sessions
+                = sessions ?? Array.Empty<WorkspaceSessionInfo>();
+
+            if (_selectionIndex >= _sessions.Length)
+            {
+                _selectionIndex
+                    = Math.Max(
+                        _sessions.Length - 1,
+                        0);
+            }
+        }
+    }
+
+    public void UpdateFromPing(
+        DaemonResponse pingResponse)
+    {
+        lock (_stateLock)
+        {
+            _evictions
+                = pingResponse
+                    .Evictions;
+
+            _maxSessions
+                = pingResponse
+                    .MaxSessions;
+
+            _oldestLoadedAt
+                = pingResponse
+                    .LoadedAt;
+
+            _verifyMismatches
+                = pingResponse
+                    .VerifyMismatches;
+
+            _verifySampled
+                = pingResponse
+                    .VerifySampled;
+        }
+    }
+}
+
+internal sealed record TuiSnapshot(
+    bool Disconnected,
+    long? Evictions,
+    IReadOnlyList<TuiEventEntry> EventLog,
+    bool HelpVisible,
+    int? MaxSessions,
+    string? OldestLoadedAt,
+    int SelectionIndex,
+    IReadOnlyList<WorkspaceSessionInfo> Sessions,
+    long? VerifyMismatches,
+    long? VerifySampled);
