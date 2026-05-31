@@ -172,7 +172,9 @@ public sealed class WorkspaceSession
 
         // Stop watcher events FIRST so they cannot try to take the write lock
         // during teardown. Then drain any in-flight writer by acquiring and
-        // releasing the write lock once. Then dispose the lock itself.
+        // releasing the write lock once. If the drain waited on a writer that
+        // was mid-LoadSession + EnsureWatcher, that writer may have just
+        // installed a fresh _watcher — dispose it too. Then dispose the lock.
         _watcher
             ?.Dispose();
 
@@ -188,6 +190,10 @@ public sealed class WorkspaceSession
         {
             // Defensive — already racing with another Dispose.
         }
+
+        // Catch any watcher installed by the in-flight writer the drain waited on.
+        _watcher
+            ?.Dispose();
 
         _stateLock
             .Dispose();

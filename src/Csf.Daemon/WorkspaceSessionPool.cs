@@ -6,6 +6,13 @@
 /// until all leases release. Acquire also maintains a head-to-tail LRU ordering (head =
 /// most-recently-acquired) used by eviction in later M2 tasks. M1 had no eviction
 /// (#207 M1); LRU eviction lands in M2 (later tasks in this PR).
+/// <para>
+/// Lock ordering invariant: pool <c>_lock</c> is acquired before any session
+/// <see cref="WorkspaceSession"/>'s internal lock. Session code never calls
+/// back into Pool while holding its lock — the only callback path (lease
+/// disposal → <see cref="Release"/>) runs from user code outside any session
+/// lock. Verified by inspection; spec §3.6.
+/// </para>
 /// </summary>
 public sealed class WorkspaceSessionPool
     : IDisposable
@@ -453,7 +460,6 @@ public sealed class WorkspaceSessionPool
                 var entry
                     = _sessions[workspaceRoot];
 
-                // pool -> session lock order (session never re-enters pool).
                 // Use LastSnapshotOrNull (peek) so an op:list-sessions call
                 // never forces a LoadSession on an unloaded session — matches
                 // the pre-Phase-4 wire semantic where unloaded sessions
@@ -624,8 +630,9 @@ public readonly struct WorkspaceSessionLease
 
 /// <summary>
 /// Aggregate snapshot of the pool, returned by <see cref="WorkspaceSessionPool.Snapshot"/>
-/// for the <c>op:ping</c> response. <see cref="OldestLoadedAt"/> uses ISO-8601 ordinal
-/// comparison (string ordering matches chronological for the format the sessions emit).
+/// for the <c>op:ping</c> response. <see cref="OldestLoadedAt"/> is computed by
+/// <see cref="DateTimeOffset"/> comparison across loaded sessions and emitted as
+/// an ISO-8601 string at the wire boundary.
 /// <see cref="Evictions"/> is the lifetime count; <see cref="MaxSessions"/> mirrors the
 /// pool's cap (0 = unbounded).
 /// </summary>
