@@ -17,8 +17,11 @@ namespace Csf.Daemon;
 /// </list>
 /// </para>
 /// <para>
-/// Thread safety: Phase 2 is single-connection-at-a-time (one request served
-/// at a time). Phase 4 adds a reader/writer lock for concurrent requests.
+/// Thread safety: Phase 4 RW lock — multiple concurrent <see cref="Snapshot"/>
+/// callers serve from a coherent capture under a brief read lock; writers
+/// (<see cref="Invalidate"/>, the FSW callback, stale-state reloads) take
+/// the write lock briefly to swap state. Snapshots are immutable and survive
+/// across invalidations.
 /// </para>
 /// </summary>
 public sealed class WorkspaceSession
@@ -32,16 +35,41 @@ public sealed class WorkspaceSession
 
     // Eagerly drops _state when a watched file changes — covers cases the mtime-poll
     // path doesn't (new files appearing in subdirs, including .editorconfig). Null on
-    // platforms where the watcher fails to start (the mtime poll on EnsureFresh stays
+    // platforms where the watcher fails to start (the mtime poll inside Snapshot stays
     // as the unconditional fallback). Created lazily on the first load so the FSW
     // doesn't start watching until the session is actually used.
     private FileSystemWatcher? _watcher;
 
     private bool _disposed;
 
+    private readonly ReaderWriterLockSlim _stateLock
+        = new(
+            LockRecursionPolicy.NoRecursion);
+
+    // Test hooks. Production code never sets these — set only from
+    // Csf.Daemon.Tests via internalsVisibleTo. Used to:
+    //   - Count LoadSession invocations (LoadCountForTesting).
+    //   - Block inside LoadSession after entering the write lock
+    //     (OnBeforeLoadForTesting) — drives the FSW-during-load test
+    //     and the Dispose-during-snapshot test (Task 9 Tests 4 + 5).
+    //   - Run a side-effect inside Snapshot after entering the read lock
+    //     (OnAfterReadLockEnteredForTesting) — drives the no-recursion
+    //     test (Task 9 Test 6).
+    //   - Drive the FSW path directly without needing the OS to fire an
+    //     inotify event (InvokeWatcherCallbackForTesting) — keeps the
+    //     FSW-during-load test deterministic on every platform.
+    internal void InvokeWatcherCallbackForTesting()
+        => TryInvalidateFromWatcher();
+
+    internal int LoadCountForTesting { get; private set; }
+
+    internal Action? OnAfterReadLockEnteredForTesting { get; set; }
+
+    internal Action? OnBeforeLoadForTesting { get; set; }
+
     /// <summary>
     /// Initializes the session for the given <paramref name="workspaceRoot"/>.
-    /// The workspace is loaded lazily on the first call to <see cref="EnsureFresh"/>.
+    /// The workspace is loaded lazily on the first call to <see cref="Snapshot"/>.
     /// </summary>
     public WorkspaceSession(
         string workspaceRoot)
@@ -50,57 +78,133 @@ public sealed class WorkspaceSession
                 workspaceRoot);
 
     /// <summary>
-    /// The ISO-8601 time the workspace was last loaded, or null when not yet loaded.
-    /// Exposed for the ping response so clients can see how fresh the session is.
+    /// Peek at the underlying <c>SessionState</c>'s <c>LoadedAt</c> without forcing a load.
+    /// Returns null on an unloaded session. Used by <see cref="WorkspaceSessionPool"/> eviction
+    /// telemetry (populates <see cref="EvictionEvent.LoadedAt"/> without triggering a full
+    /// <c>LoadSession</c> on a session being evicted) and by tests that observe load state
+    /// without provoking it. Format-request paths must use <see cref="Snapshot"/>.
     /// </summary>
-    public string? LoadedAt
-        => _state?.LoadedAt.ToString("o");
+    public DateTimeOffset? LastLoadedAtOrNull
+    {
+        get
+        {
+            if (_disposed)
+            {
+                return null;
+            }
+
+            try
+            {
+                _stateLock
+                    .EnterReadLock();
+
+                try
+                {
+                    return _state?.LoadedAt;
+                }
+                finally
+                {
+                    _stateLock
+                        .ExitReadLock();
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+                // Race with Dispose — the lock was torn down between our outer
+                // _disposed check and EnterReadLock. Telemetry callers can
+                // tolerate a missing timestamp; return null instead of throwing.
+                return null;
+            }
+        }
+    }
 
     /// <summary>
-    /// The number of tracked source files (project + editorconfig files whose mtimes
-    /// are monitored for invalidation). Exposed for the ping response.
+    /// Peek at the underlying <c>SessionState</c> as an immutable <see cref="WorkspaceSnapshot"/>
+    /// without forcing a load. Returns null on an unloaded session, on a disposed session, or
+    /// when racing with disposal. Used by <see cref="WorkspaceSessionPool"/> aggregate methods
+    /// (<c>op:ping</c>'s <see cref="PoolSnapshot"/> and <c>op:list-sessions</c>'s per-session wire)
+    /// so those telemetry paths never trigger a <c>LoadSession</c> on an unloaded session.
+    /// Format-request paths must use <see cref="Snapshot"/> instead.
     /// </summary>
-    public int TrackedFileCount
-        => _state?.TrackedFileMtimes.Count ?? 0;
+    public WorkspaceSnapshot? LastSnapshotOrNull
+    {
+        get
+        {
+            if (_disposed)
+            {
+                return null;
+            }
 
-    /// <summary>
-    /// The active <see cref="WorkspaceModel"/> (null when in file-only mode).
-    /// Call <see cref="EnsureFresh"/> before reading this.
-    /// </summary>
-    public WorkspaceModel? WorkspaceModel
-        => _state?.WorkspaceModel;
+            try
+            {
+                _stateLock
+                    .EnterReadLock();
 
-    /// <summary>
-    /// The SHA1 fingerprint of the workspace's input file set, captured once at
-    /// load time so each warm format request can read it without re-walking every
-    /// syntax tree. Null in file-only mode (no workspace), or when no session has
-    /// been loaded yet. <see cref="DaemonFormatter"/> reads this and forwards it
-    /// to <see cref="SemanticModelProvider.SetActiveWorkspace"/>.
-    /// </summary>
-    public string? WorkspaceFingerprint
-        => _state?.WorkspaceFingerprint;
-
-    /// <summary>
-    /// The config resolver for the workspace scope (never null after <see cref="EnsureFresh"/>).
-    /// </summary>
-    public CsfConfigResolver? CsfConfigResolver
-        => _state?.CsfConfigResolver;
+                try
+                {
+                    return _state is null
+                        ? null
+                        : CaptureLocked();
+                }
+                finally
+                {
+                    _stateLock
+                        .ExitReadLock();
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+                return null;
+            }
+        }
+    }
 
     /// <inheritdoc/>
     public void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed
             = true;
 
-        _watcher?.Dispose();
+        // Stop watcher events FIRST so they cannot try to take the write lock
+        // during teardown. Then drain any in-flight writer by acquiring and
+        // releasing the write lock once. If the drain waited on a writer that
+        // was mid-LoadSession + EnsureWatcher, that writer may have just
+        // installed a fresh _watcher — dispose it too. Then dispose the lock.
+        _watcher
+            ?.Dispose();
+
+        try
+        {
+            _stateLock
+                .EnterWriteLock();
+
+            _stateLock
+                .ExitWriteLock();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Defensive — already racing with another Dispose.
+        }
+
+        // Catch any watcher installed by the in-flight writer the drain waited on.
+        _watcher
+            ?.Dispose();
+
+        _stateLock
+            .Dispose();
     }
 
     /// <summary>
-    /// Drops the cached workspace state so the next <see cref="EnsureFresh"/> call
-    /// performs a full reload. The escape hatch for sibling-<c>.cs</c>-file changes
-    /// that <see cref="IsSessionStale"/>'s mtime tracker does not catch yet (sibling
-    /// tracking lands in Phase 3 — see issue #154). Idempotent on an already-empty
-    /// session; safe to call from the daemon's <c>op:reload</c> handler.
+    /// Drops the cached workspace state so the next <see cref="Snapshot"/> call
+    /// performs a full reload. The escape hatch for state changes that the mtime
+    /// tracker does not catch (the FSW path covers sibling-<c>.cs</c>-file changes
+    /// since Phase 3; this method remains the manual <c>op:reload</c> path). Idempotent
+    /// on an already-empty session; safe to call from the daemon's <c>op:reload</c> handler.
     /// </summary>
     public void Invalidate()
     {
@@ -108,38 +212,72 @@ public sealed class WorkspaceSession
             _disposed,
             this);
 
-        _state
-            = null;
+        _stateLock
+            .EnterWriteLock();
+
+        try
+        {
+            _state
+                = null;
+        }
+        finally
+        {
+            _stateLock
+                .ExitWriteLock();
+        }
     }
 
     /// <summary>
-    /// Ensures the session is loaded and fresh. Loads the workspace on first call;
-    /// reloads when any .editorconfig or project file has changed since the last load.
-    /// Also (re)starts the file-system watcher that pro-actively drops <c>_state</c>
-    /// on .cs/.csproj/.editorconfig changes anywhere in the workspace — covers the
-    /// new-file-in-subdir case the mtime poll cannot detect. The mtime poll stays as
-    /// the unconditional fallback (per <see cref="IsSessionStale"/>) for platforms
-    /// where the watcher fails to start, and for buffered-event drops on heavy load.
-    /// Must be called before accessing <see cref="WorkspaceModel"/> or
-    /// <see cref="CsfConfigResolver"/> on each format request.
+    /// Captures the session's loaded state as an immutable <see cref="WorkspaceSnapshot"/>.
+    /// On a stale or null session, upgrades to a write lock, double-checks (another writer
+    /// may have loaded first), runs <c>LoadSession</c> if still stale, then captures.
+    /// The returned snapshot is independent of the session — callers carry it through the
+    /// rest of their format request without holding any lock. A subsequent <see cref="Invalidate"/>
+    /// or FSW invalidation does not affect snapshots already in flight; their immutable view
+    /// remains coherent for the request that captured them.
     /// </summary>
-    public void EnsureFresh()
+    public WorkspaceSnapshot Snapshot()
     {
         ObjectDisposedException.ThrowIf(
             _disposed,
             this);
 
-        if (_state is null)
-        {
-            LoadSession();
-            EnsureWatcher();
+        _stateLock
+            .EnterReadLock();
 
-            return;
+        try
+        {
+            OnAfterReadLockEnteredForTesting
+                ?.Invoke();
+
+            if (IsFreshLocked())
+            {
+                return CaptureLocked();
+            }
+        }
+        finally
+        {
+            _stateLock
+                .ExitReadLock();
         }
 
-        if (IsSessionStale())
+        _stateLock
+            .EnterWriteLock();
+
+        try
         {
-            LoadSession();
+            if (!IsFreshLocked())
+            {
+                LoadSession();
+                EnsureWatcher();
+            }
+
+            return CaptureLocked();
+        }
+        finally
+        {
+            _stateLock
+                .ExitWriteLock();
         }
     }
 
@@ -176,7 +314,7 @@ public sealed class WorkspaceSession
         {
             // Watcher startup failed — most likely an inotify exhaustion on Linux,
             // an unsupported filesystem, or insufficient permissions on the workspace
-            // root. The mtime poll on every EnsureFresh remains as the fallback path;
+            // root. The mtime poll inside Snapshot remains as the fallback path;
             // the daemon stays correct, just less reactive.
             _watcher?.Dispose();
             _watcher = null;
@@ -207,21 +345,37 @@ public sealed class WorkspaceSession
 
     private void TryInvalidateFromWatcher()
     {
-        // The watcher's thread races with Dispose; swallow ObjectDisposedException
-        // and treat it as a no-op rather than crashing the daemon's background pool.
+        if (_disposed)
+        {
+            return;
+        }
+
         try
         {
-            if (_disposed)
-            {
-                return;
-            }
+            _stateLock
+                .EnterWriteLock();
 
-            _state
-                = null;
+            try
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _state
+                    = null;
+            }
+            finally
+            {
+                _stateLock
+                    .ExitWriteLock();
+            }
         }
         catch (ObjectDisposedException)
         {
-            // Race with Dispose — already torn down; the next session lifecycle owns this.
+            // Race with Dispose — the lock was torn down between our outer
+            // _disposed check and EnterWriteLock. Treat as a benign no-op; the
+            // next session lifecycle owns this.
         }
     }
 
@@ -254,6 +408,9 @@ public sealed class WorkspaceSession
 
     private void LoadSession()
     {
+        OnBeforeLoadForTesting
+            ?.Invoke();
+
         var formattingScope
             = new List<string>
             {
@@ -290,6 +447,8 @@ public sealed class WorkspaceSession
                     workspaceModel
                         .AllFileEntries());
 
+        LoadCountForTesting++;
+
         _state
             = new SessionState(
                 csfConfigResolver,
@@ -299,9 +458,29 @@ public sealed class WorkspaceSession
                 workspaceModel);
     }
 
-    private bool IsSessionStale()
+    private WorkspaceSnapshot CaptureLocked()
+    {
+        var state
+            = _state!;
+
+        return new WorkspaceSnapshot(
+            CsfConfigResolver: state
+                .CsfConfigResolver,
+            LoadedAt: state
+                .LoadedAt,
+            TrackedFileCount: state
+                .TrackedFileMtimes
+                .Count,
+            WorkspaceFingerprint: state
+                .WorkspaceFingerprint,
+            WorkspaceModel: state
+                .WorkspaceModel);
+    }
+
+    private bool IsFreshLocked()
         => _state is not null
-            && AnyTrackedFileChanged(_state);
+            && !AnyTrackedFileChanged(
+                _state);
 
     private static bool AnyTrackedFileChanged(
         SessionState state)

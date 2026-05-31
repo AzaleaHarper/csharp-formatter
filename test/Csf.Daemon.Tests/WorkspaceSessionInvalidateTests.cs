@@ -49,41 +49,45 @@ public class WorkspaceSessionInvalidateTests
     [Fact]
     public void Invalidate_Is_Idempotent_On_A_Never_Loaded_Session()
     {
-        // The escape hatch must be safe to call before EnsureFresh has run —
-        // op:reload from a brand-new daemon client should not crash.
+        // The escape hatch must be safe to call before Snapshot has run —
+        // op:reload from a brand-new daemon client should not crash. Peek via
+        // LastLoadedAtOrNull so the assertion does NOT force a load — that
+        // would defeat the test's "never loaded" premise.
         _session
             .Invalidate();
 
         Assert.Null(
             _session
-                .LoadedAt);
+                .LastLoadedAtOrNull);
     }
 
     [Fact]
     public void Invalidate_Clears_The_LoadedAt_Snapshot()
     {
-        // After EnsureFresh the session has a non-null LoadedAt; Invalidate drops it.
-        // The NEXT EnsureFresh call would perform a fresh LoadSession() — that's the
-        // observable consequence the daemon's op:reload promises.
+        // After Snapshot the session has a non-null LoadedAt; Invalidate drops it.
+        // The NEXT Snapshot call would perform a fresh LoadSession() — that's the
+        // observable consequence the daemon's op:reload promises. Peek post-invalidate
+        // via LastLoadedAtOrNull so the assertion sees the cleared state instead of
+        // forcing an immediate re-load.
         _session
-            .EnsureFresh();
+            .Snapshot();
 
         Assert.NotNull(
             _session
-                .LoadedAt);
+                .LastLoadedAtOrNull);
 
         _session
             .Invalidate();
 
         Assert.Null(
             _session
-                .LoadedAt);
+                .LastLoadedAtOrNull);
     }
 
     [Fact]
     public void Invalidate_After_Dispose_Throws_ObjectDisposedException()
     {
-        // The session's other public mutators (EnsureFresh) throw ObjectDisposedException
+        // The session's other public mutators (Snapshot) throw ObjectDisposedException
         // after Dispose. Invalidate must match that contract — a daemon that has begun
         // shutting down must not silently absorb a stray op:reload.
         _session
