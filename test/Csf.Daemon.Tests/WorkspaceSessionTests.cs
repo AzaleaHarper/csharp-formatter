@@ -303,6 +303,47 @@ public class WorkspaceSessionTests
             "Warm session perf win not observed — session may be reloading every request.");
     }
 
+    [Fact]
+    public void LastLoadedAtOrNull_BeforeFirstLoad_ReturnsNull()
+    {
+        using WorkspaceSession workspaceSession
+            = new(
+                _tempDir);
+
+        Assert.Null(
+            workspaceSession
+                .LastLoadedAtOrNull);
+    }
+
+    [Fact]
+    public void LastLoadedAtOrNull_AfterEnsureFresh_ReturnsLoadInstant()
+    {
+        using WorkspaceSession workspaceSession
+            = new(
+                _tempDir);
+
+        var before
+            = DateTimeOffset.UtcNow;
+
+        workspaceSession
+            .EnsureFresh();
+
+        var after
+            = DateTimeOffset.UtcNow;
+
+        var loadedAt
+            = workspaceSession
+                .LastLoadedAtOrNull;
+
+        Assert.NotNull(
+            loadedAt);
+
+        Assert.InRange(
+            loadedAt.Value,
+            before,
+            after);
+    }
+
     private void StartServer()
     {
         _session
