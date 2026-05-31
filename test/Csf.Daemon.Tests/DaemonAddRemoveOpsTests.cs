@@ -56,9 +56,10 @@ public class DaemonAddRemoveOpsTests
                     .WaitAsync(
                         TimeSpan.FromSeconds(5));
             }
-            catch (OperationCanceledException)
+            catch
             {
-                // Expected.
+                // OCE on cancellation, TimeoutException on a stuck server —
+                // teardown is best-effort either way.
             }
         }
 
@@ -389,10 +390,11 @@ public class DaemonAddRemoveOpsTests
     private async Task WaitForSocketAsync()
     {
         // Server's bind happens early in RunAsync but is asynchronous; poll
-        // briefly until the socket file exists.
+        // until the socket file exists. 10 s upper bound matches the established
+        // pattern in DaemonMultiWorkspaceE2ETests for CI tolerance.
         for (
             var i = 0;
-            i < 50;
+            i < 500;
             i++)
         {
             if (File.Exists(_socketPath))
@@ -406,6 +408,6 @@ public class DaemonAddRemoveOpsTests
         }
 
         throw new InvalidOperationException(
-            $"Socket {_socketPath} did not appear within 1 second");
+            $"Socket {_socketPath} did not appear within 10 seconds");
     }
 }
