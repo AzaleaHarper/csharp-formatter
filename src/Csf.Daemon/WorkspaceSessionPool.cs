@@ -87,6 +87,10 @@ public sealed class WorkspaceSessionPool
                     existingEntry
                         .MarkedForEviction
                         = false;
+
+                    existingEntry
+                        .MarkedForEvictionReason
+                        = null;
                 }
 
                 existingEntry
@@ -491,10 +495,6 @@ public sealed class WorkspaceSessionPool
                         .MarkedForEviction
                         = true;
 
-                    entry
-                        .MarkedForEvictionReason
-                        = "manual";
-
                     // Match the existing pinned-marked LRU rotation pattern from
                     // EvictWhileOverCap: move the marked node to the head so the
                     // tail-walking eviction sweep doesn't re-examine it.
@@ -508,6 +508,12 @@ public sealed class WorkspaceSessionPool
                             entry
                                 .LruNode);
                 }
+
+                // User intent (Remove) wins over a prior LRU mark. Always set "manual" so
+                // the resulting EvictionEvent reflects who actually drove the eviction.
+                entry
+                    .MarkedForEvictionReason
+                    = "manual";
 
                 var workspaceSessionInfo
                     = SnapshotSessionInfoLocked(
@@ -814,8 +820,9 @@ public sealed record PoolSnapshot(
 /// <summary>
 /// Notification payload for a single session eviction. Delivered to the pool's
 /// <c>onEvict</c> callback AFTER the eviction is committed and the pool lock
-/// is released. <see cref="Reason"/> is "lru" for cap-driven eviction and
-/// "idle" for per-session idle eviction (#207 M4).
+/// is released. <see cref="Reason"/> is <c>"lru"</c> for cap-driven eviction,
+/// <c>"idle"</c> for per-session idle eviction (#207 M4), or <c>"manual"</c> for
+/// explicit <see cref="WorkspaceSessionPool.Remove"/> calls (#202).
 /// </summary>
 public sealed record EvictionEvent(
     string LoadedAt,
