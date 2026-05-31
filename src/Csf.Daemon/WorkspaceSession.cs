@@ -17,8 +17,11 @@ namespace Csf.Daemon;
 /// </list>
 /// </para>
 /// <para>
-/// Thread safety: Phase 2 is single-connection-at-a-time (one request served
-/// at a time). Phase 4 adds a reader/writer lock for concurrent requests.
+/// Thread safety: Phase 4 RW lock — multiple concurrent <see cref="Snapshot"/>
+/// callers serve from a coherent capture under a brief read lock; writers
+/// (<see cref="Invalidate"/>, the FSW callback, stale-state reloads) take
+/// the write lock briefly to swap state. Snapshots are immutable and survive
+/// across invalidations.
 /// </para>
 /// </summary>
 public sealed class WorkspaceSession
@@ -32,7 +35,7 @@ public sealed class WorkspaceSession
 
     // Eagerly drops _state when a watched file changes — covers cases the mtime-poll
     // path doesn't (new files appearing in subdirs, including .editorconfig). Null on
-    // platforms where the watcher fails to start (the mtime poll on EnsureFresh stays
+    // platforms where the watcher fails to start (the mtime poll inside Snapshot stays
     // as the unconditional fallback). Created lazily on the first load so the FSW
     // doesn't start watching until the session is actually used.
     private FileSystemWatcher? _watcher;
@@ -66,7 +69,7 @@ public sealed class WorkspaceSession
 
     /// <summary>
     /// Initializes the session for the given <paramref name="workspaceRoot"/>.
-    /// The workspace is loaded lazily on the first call to <see cref="EnsureFresh"/>.
+    /// The workspace is loaded lazily on the first call to <see cref="Snapshot"/>.
     /// </summary>
     public WorkspaceSession(
         string workspaceRoot)
@@ -156,43 +159,6 @@ public sealed class WorkspaceSession
         }
     }
 
-    /// <summary>
-    /// The ISO-8601 time the workspace was last loaded, or null when not yet loaded.
-    /// Exposed for the ping response so clients can see how fresh the session is.
-    /// </summary>
-    public string? LoadedAt
-        => _state?.LoadedAt.ToString("o");
-
-    /// <summary>
-    /// The number of tracked source files (project + editorconfig files whose mtimes
-    /// are monitored for invalidation). Exposed for the ping response.
-    /// </summary>
-    public int TrackedFileCount
-        => _state?.TrackedFileMtimes.Count ?? 0;
-
-    /// <summary>
-    /// The active <see cref="WorkspaceModel"/> (null when in file-only mode).
-    /// Call <see cref="EnsureFresh"/> before reading this.
-    /// </summary>
-    public WorkspaceModel? WorkspaceModel
-        => _state?.WorkspaceModel;
-
-    /// <summary>
-    /// The SHA1 fingerprint of the workspace's input file set, captured once at
-    /// load time so each warm format request can read it without re-walking every
-    /// syntax tree. Null in file-only mode (no workspace), or when no session has
-    /// been loaded yet. <see cref="DaemonFormatter"/> reads this and forwards it
-    /// to <see cref="SemanticModelProvider.SetActiveWorkspace"/>.
-    /// </summary>
-    public string? WorkspaceFingerprint
-        => _state?.WorkspaceFingerprint;
-
-    /// <summary>
-    /// The config resolver for the workspace scope (never null after <see cref="EnsureFresh"/>).
-    /// </summary>
-    public CsfConfigResolver? CsfConfigResolver
-        => _state?.CsfConfigResolver;
-
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -228,11 +194,11 @@ public sealed class WorkspaceSession
     }
 
     /// <summary>
-    /// Drops the cached workspace state so the next <see cref="EnsureFresh"/> call
-    /// performs a full reload. The escape hatch for sibling-<c>.cs</c>-file changes
-    /// that <see cref="IsSessionStale"/>'s mtime tracker does not catch yet (sibling
-    /// tracking lands in Phase 3 — see issue #154). Idempotent on an already-empty
-    /// session; safe to call from the daemon's <c>op:reload</c> handler.
+    /// Drops the cached workspace state so the next <see cref="Snapshot"/> call
+    /// performs a full reload. The escape hatch for state changes that the mtime
+    /// tracker does not catch (the FSW path covers sibling-<c>.cs</c>-file changes
+    /// since Phase 3; this method remains the manual <c>op:reload</c> path). Idempotent
+    /// on an already-empty session; safe to call from the daemon's <c>op:reload</c> handler.
     /// </summary>
     public void Invalidate()
     {
@@ -309,37 +275,6 @@ public sealed class WorkspaceSession
         }
     }
 
-    /// <summary>
-    /// Ensures the session is loaded and fresh. Loads the workspace on first call;
-    /// reloads when any .editorconfig or project file has changed since the last load.
-    /// Also (re)starts the file-system watcher that pro-actively drops <c>_state</c>
-    /// on .cs/.csproj/.editorconfig changes anywhere in the workspace — covers the
-    /// new-file-in-subdir case the mtime poll cannot detect. The mtime poll stays as
-    /// the unconditional fallback (per <see cref="IsSessionStale"/>) for platforms
-    /// where the watcher fails to start, and for buffered-event drops on heavy load.
-    /// Must be called before accessing <see cref="WorkspaceModel"/> or
-    /// <see cref="CsfConfigResolver"/> on each format request.
-    /// </summary>
-    public void EnsureFresh()
-    {
-        ObjectDisposedException.ThrowIf(
-            _disposed,
-            this);
-
-        if (_state is null)
-        {
-            LoadSession();
-            EnsureWatcher();
-
-            return;
-        }
-
-        if (IsSessionStale())
-        {
-            LoadSession();
-        }
-    }
-
     private void EnsureWatcher()
     {
         if (_watcher is not null)
@@ -373,7 +308,7 @@ public sealed class WorkspaceSession
         {
             // Watcher startup failed — most likely an inotify exhaustion on Linux,
             // an unsupported filesystem, or insufficient permissions on the workspace
-            // root. The mtime poll on every EnsureFresh remains as the fallback path;
+            // root. The mtime poll inside Snapshot remains as the fallback path;
             // the daemon stays correct, just less reactive.
             _watcher?.Dispose();
             _watcher = null;
@@ -540,10 +475,6 @@ public sealed class WorkspaceSession
         => _state is not null
             && !AnyTrackedFileChanged(
                 _state);
-
-    private bool IsSessionStale()
-        => _state is not null
-            && AnyTrackedFileChanged(_state);
 
     private static bool AnyTrackedFileChanged(
         SessionState state)

@@ -221,15 +221,17 @@ public class WorkspaceSessionPoolTests
             = workspaceSessionLease
                 .Session;
 
+        // Snapshot() to force a load — the test needs the session to be in a loaded
+        // state before pool dispose, so disposal actually has something to tear down.
         workspaceSession
-            .EnsureFresh();
+            .Snapshot();
 
         workspaceSessionPool
             .Dispose();
 
-        // After pool dispose, calling EnsureFresh on a session that was in the pool
+        // After pool dispose, calling Snapshot on a session that was in the pool
         // must throw ObjectDisposedException — the session was disposed by the pool.
-        Assert.Throws<ObjectDisposedException>(() => workspaceSession.EnsureFresh());
+        Assert.Throws<ObjectDisposedException>(() => workspaceSession.Snapshot());
     }
 
     [Fact]
@@ -285,8 +287,9 @@ public class WorkspaceSessionPoolTests
             poolSnapshot
                 .Evictions);
 
-        // The evicted session should now throw on use
-        Assert.Throws<ObjectDisposedException>(() => workspaceSession.EnsureFresh());
+        // The evicted session should now throw on use — Snapshot is the post-Phase-4
+        // public mutator that throws ObjectDisposedException after Dispose.
+        Assert.Throws<ObjectDisposedException>(() => workspaceSession.Snapshot());
     }
 
     [Fact]
@@ -509,10 +512,12 @@ public class WorkspaceSessionPoolTests
     private static bool IsSessionDisposed(
         WorkspaceSession session)
     {
+        // Snapshot is the public post-Phase-4 mutator that throws ObjectDisposedException
+        // on a disposed session — use it as the "is this session disposed?" probe.
         try
         {
             session
-                .EnsureFresh();
+                .Snapshot();
 
             return false;
         }
@@ -554,30 +559,34 @@ public class WorkspaceSessionPoolTests
             = secondLease
                 .Session;
 
+        // Snapshot() to force a load on each session — the test needs both in a loaded
+        // state so InvalidateAll() has something to clear.
         firstSession
-            .EnsureFresh();
+            .Snapshot();
 
         secondSession
-            .EnsureFresh();
+            .Snapshot();
 
         Assert.NotNull(
             firstSession
-                .LoadedAt);
+                .LastLoadedAtOrNull);
 
         Assert.NotNull(
             secondSession
-                .LoadedAt);
+                .LastLoadedAtOrNull);
 
         workspaceSessionPool
             .InvalidateAll();
 
+        // Peek post-invalidate via LastLoadedAtOrNull so the assertion observes the
+        // cleared state instead of forcing an immediate re-load.
         Assert.Null(
             firstSession
-                .LoadedAt);
+                .LastLoadedAtOrNull);
 
         Assert.Null(
             secondSession
-                .LoadedAt);
+                .LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -611,13 +620,14 @@ public class WorkspaceSessionPoolTests
         firstLease
             .Dispose();
 
-        // Session still alive — EnsureFresh does not throw
+        // Session still alive — Snapshot does not throw (it's the post-Phase-4 public
+        // mutator that throws ObjectDisposedException if the session was disposed).
         var exception
             = Record.Exception(
                 () =>
                     secondLease
                         .Session
-                        .EnsureFresh());
+                        .Snapshot());
 
         Assert.Null(
             exception);
@@ -705,11 +715,14 @@ public class WorkspaceSessionPoolTests
             = MakeDir(
                 "ws-b");
 
+        // Snapshot() to force a load — the eviction callback's LoadedAt field is sourced
+        // from the session's loaded state, so the test needs the session loaded before
+        // we trigger eviction.
         using (var firstLease = pool.Acquire(firstRoot))
         {
             firstLease
                 .Session
-                .EnsureFresh();
+                .Snapshot();
         }
 
         pool
@@ -731,6 +744,8 @@ public class WorkspaceSessionPoolTests
             "lru",
             evictionEvent.Reason);
 
+        // evictionEvent.LoadedAt is the EvictionEvent wire record's field (not the
+        // deleted WorkspaceSession.LoadedAt getter) — that's why this still reads .LoadedAt.
         Assert.NotNull(
             evictionEvent.LoadedAt);
     }
@@ -794,6 +809,8 @@ public class WorkspaceSessionPoolTests
 
         WorkspaceSession workspaceSession;
 
+        // Snapshot() to force a load — the test verifies that Invalidate() clears the
+        // loaded state, so we need a loaded state to clear.
         using (var lease = pool.Acquire(workspaceRoot))
         {
             workspaceSession
@@ -801,20 +818,22 @@ public class WorkspaceSessionPoolTests
                     .Session;
 
             workspaceSession
-                .EnsureFresh();
+                .Snapshot();
         }
 
         Assert.NotNull(
             workspaceSession
-                .LoadedAt);
+                .LastLoadedAtOrNull);
 
         pool
             .Invalidate(
                 workspaceRoot);
 
+        // Peek post-invalidate via LastLoadedAtOrNull so the assertion observes the
+        // cleared state instead of forcing an immediate re-load.
         Assert.Null(
             workspaceSession
-                .LoadedAt);
+                .LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -857,13 +876,17 @@ public class WorkspaceSessionPoolTests
             = MakeDir(
                 "ws-a");
 
+        // Snapshot() to force a load — SnapshotSessions reports per-session LoadedAt
+        // populated from the session's loaded state, which requires a forced load here.
         using (var lease = pool.Acquire(workspaceRoot))
         {
             lease
                 .Session
-                .EnsureFresh();
+                .Snapshot();
         }
 
+        // snapshot.LoadedAt / snapshot.TrackedFileCount are on the WorkspaceSessionSnapshot
+        // wire record (not the deleted WorkspaceSession getters), so they remain readable.
         var snapshot
             = pool
                 .SnapshotSessions()[0];
@@ -1280,11 +1303,17 @@ public class WorkspaceSessionPoolTests
             = secondLease
                 .Session;
 
-        firstSession
-            .EnsureFresh();
+        // Snapshot() to force a load — the test sums each session's TrackedFileCount
+        // and checks it matches the pool aggregate. We capture each session's snapshot
+        // into a local so we read TrackedFileCount from one coherent view (avoids torn
+        // reads if the FSW or a sibling test fires an invalidation between assertions).
+        var firstSnapshot
+            = firstSession
+                .Snapshot();
 
-        secondSession
-            .EnsureFresh();
+        var secondSnapshot
+            = secondSession
+                .Snapshot();
 
         var populatedSnapshot
             = workspaceSessionPool
@@ -1296,7 +1325,7 @@ public class WorkspaceSessionPoolTests
                 .SessionCount);
 
         Assert.Equal(
-            firstSession.TrackedFileCount + secondSession.TrackedFileCount,
+            firstSnapshot.TrackedFileCount + secondSnapshot.TrackedFileCount,
             populatedSnapshot
                 .TotalTrackedFiles);
 

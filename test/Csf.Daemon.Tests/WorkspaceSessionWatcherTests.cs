@@ -13,7 +13,7 @@ namespace Csf.Daemon.Tests;
 /// </summary>
 /// <remarks>
 /// FSW events are asynchronous and platform-flavoured: this suite uses a
-/// generous wait + retry loop on the observable property (<c>LoadedAt</c>
+/// generous wait + retry loop on the observable property (<c>LastLoadedAtOrNull</c>
 /// becoming null) rather than asserting on a tight time bound. The mtime
 /// poll fallback is still tested by the existing
 /// <c>WorkspaceSessionTests</c> harness — this suite covers only what the
