@@ -1,0 +1,155 @@
+using Csf.Daemon;
+
+namespace Csf.Cli;
+
+/// <summary>
+/// Composition root for <c>csf daemon --add-workspace &lt;root&gt;</c> and
+/// <c>csf daemon --remove-workspace &lt;root&gt;</c>. Connects to the global
+/// daemon socket (auto-spawning when needed), sends the matching op, and prints
+/// either a single-row table (default) or the raw protocol response
+/// (<c>--json</c>) to stdout. Returns <c>0</c> on success, <c>1</c> on errored
+/// response or unreachable daemon.
+/// </summary>
+public static class DaemonAdminCommand
+{
+    public static Task<int> AddWorkspaceAsync(
+        string workspaceRoot,
+        bool emitJson,
+        CancellationToken cancellationToken)
+        => RunAdminOpAsync(
+            emitJson: emitJson,
+            op: DaemonOp.AddWorkspace,
+            successTextLine: $"csf daemon: added workspace {workspaceRoot}",
+            workspaceRoot: workspaceRoot,
+            cancellationToken: cancellationToken);
+
+    public static Task<int> RemoveWorkspaceAsync(
+        string workspaceRoot,
+        bool emitJson,
+        CancellationToken cancellationToken)
+        => RunAdminOpAsync(
+            emitJson: emitJson,
+            op: DaemonOp.RemoveWorkspace,
+            successTextLine: $"csf daemon: removed workspace {workspaceRoot}",
+            workspaceRoot: workspaceRoot,
+            cancellationToken: cancellationToken);
+
+    private static async Task<int> RunAdminOpAsync(
+        bool emitJson,
+        string op,
+        string successTextLine,
+        string workspaceRoot,
+        CancellationToken cancellationToken)
+    {
+        DaemonClient daemonClient;
+
+        try
+        {
+            daemonClient
+                = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
+                    cancellationToken: cancellationToken,
+                    csfExecutablePath: ResolveSelfExecutablePath());
+        }
+        catch (InvalidOperationException exception)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf: daemon not running and auto-spawn failed: {exception
+                        .Message}");
+
+            return 1;
+        }
+
+        DaemonRequest daemonRequest
+            = new(
+                Check: false,
+                Op: op,
+                Path: null,
+                Workspace: workspaceRoot);
+
+        var daemonResponse
+            = await daemonClient
+                .SendAsync(
+                    daemonRequest,
+                    cancellationToken);
+
+        if (DaemonReturnedError(daemonResponse))
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf: daemon error: {daemonResponse
+                        .Error ?? "(no error message)"}");
+
+            return 1;
+        }
+
+        if (emitJson)
+        {
+            Console
+                .Out
+                .WriteLine(
+                    DaemonSerializer.SerializeResponse(
+                        daemonResponse));
+
+            return 0;
+        }
+
+        PrintTextResponse(
+            daemonResponse,
+            successTextLine);
+
+        return 0;
+    }
+
+    private static bool DaemonReturnedError(
+        DaemonResponse daemonResponse)
+        => daemonResponse.Status == DaemonStatus.Errored;
+
+    private static string ResolveSelfExecutablePath()
+        => Environment
+            .ProcessPath
+            ?? throw new InvalidOperationException(
+                "Could not resolve the running csf executable path (Environment.ProcessPath is null).");
+
+    private static void PrintTextResponse(
+        DaemonResponse daemonResponse,
+        string successTextLine)
+    {
+        if (daemonResponse.Deferred is true)
+        {
+            Console
+                .Out
+                .WriteLine(
+                    $"{successTextLine} (marked for eviction; will dispose when in-flight requests release)");
+        }
+        else
+        {
+            Console
+                .Out
+                .WriteLine(
+                    successTextLine);
+        }
+
+        var sessions
+            = daemonResponse.Sessions ?? Array.Empty<WorkspaceSessionInfo>();
+
+        if (sessions.Length == 0)
+        {
+            return;
+        }
+
+        Console
+            .Out
+            .WriteLine(
+                DaemonSessionTablePrinter.Header);
+
+        foreach (var workspaceSessionInfo in sessions)
+        {
+            DaemonSessionTablePrinter.PrintRow(
+                workspaceSessionInfo,
+                Console.Out);
+        }
+    }
+}
