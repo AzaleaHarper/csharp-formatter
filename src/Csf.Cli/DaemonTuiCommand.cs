@@ -230,11 +230,22 @@ public static class DaemonTuiCommand
                 = Console.ReadKey(
                     intercept: true);
 
-            var shouldContinue
-                = await keyHandler
-                    .HandleKeyAsync(
-                        keyInfo,
-                        cancellationToken);
+            bool shouldContinue;
+
+            try
+            {
+                shouldContinue
+                    = await keyHandler
+                        .HandleKeyAsync(
+                            keyInfo,
+                            cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                // Ctrl-C arrived mid-action (e.g. inside the modal `a` prompt
+                // or an in-flight op:add round-trip). Exit cleanly with 0.
+                return 0;
+            }
 
             RefreshDisplay(
                 liveDisplayContext,
