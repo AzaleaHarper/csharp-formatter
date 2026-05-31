@@ -39,6 +39,10 @@ public sealed class WorkspaceSession
 
     private bool _disposed;
 
+    private readonly ReaderWriterLockSlim _stateLock
+        = new(
+            LockRecursionPolicy.NoRecursion);
+
     /// <summary>
     /// Initializes the session for the given <paramref name="workspaceRoot"/>.
     /// The workspace is loaded lazily on the first call to <see cref="EnsureFresh"/>.
@@ -48,6 +52,37 @@ public sealed class WorkspaceSession
         => _workspaceRoot
             = Path.GetFullPath(
                 workspaceRoot);
+
+    /// <summary>
+    /// Peek at the underlying <c>SessionState</c>'s <c>LoadedAt</c> without forcing a load.
+    /// Returns null on an unloaded session. Used by <see cref="WorkspaceSessionPool"/> eviction
+    /// telemetry to populate <see cref="EvictionEvent.LoadedAt"/> without triggering a full
+    /// <c>LoadSession</c> on a session that is being evicted. Format-request paths must use
+    /// <see cref="Snapshot"/> instead — this peek is intentionally for telemetry only.
+    /// </summary>
+    public DateTimeOffset? LastLoadedAtOrNull
+    {
+        get
+        {
+            if (_disposed)
+            {
+                return null;
+            }
+
+            _stateLock
+                .EnterReadLock();
+
+            try
+            {
+                return _state?.LoadedAt;
+            }
+            finally
+            {
+                _stateLock
+                    .ExitReadLock();
+            }
+        }
+    }
 
     /// <summary>
     /// The ISO-8601 time the workspace was last loaded, or null when not yet loaded.
