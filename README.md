@@ -29,6 +29,56 @@ dotnet run --project src/Csf.Cli -- --check src/
 dotnet run --project src/Csf.Cli -- --help
 ```
 
+## CLI reference
+
+`csf` has two top-level modes: a stateless **one-shot** formatter (the default), and a long-lived **daemon** that holds warm workspace sessions across requests. The full grammar:
+
+```text
+csf [OPTIONS] [PATHS...]
+csf daemon [--workspace <root>]... [--idle-timeout <duration>] [--max-sessions <n>] [--session-idle <duration>] [--verify <rate>]
+csf daemon --status [--json]
+```
+
+### One-shot options
+
+| Flag | Description |
+|------|-------------|
+| `-c`, `--check` | Don't write changes; exit 1 if any file would be reformatted. CI-friendly. |
+| `--daemon` | Route the format through a running `csf daemon` over its Unix socket instead of formatting in-process. Spawns the daemon automatically if not already running. |
+| `--workspace` | Enable semantic rewrites backed by a per-file `SemanticModel` (default). |
+| `--no-workspace` | Disable the semantic layer; semantic rewriters degrade to warnings and fall back to a BCL-only compilation. |
+| `--no-cache` | Disable the incremental format cache for this run. |
+| `--clear-cache` | Delete each target repo's `.csf-cache/` and exit without formatting. |
+| `-V`, `--version` | Print the version and exit. |
+| `-h`, `--help`, `-?` | Show the built-in help text and exit. |
+
+`PATHS` are files, directories (formatted recursively), or globs. Multiple paths are accepted.
+
+### `csf daemon` — server mode
+
+Starts a daemon that listens on a per-workspace Unix domain socket. Requests for workspaces that weren't pre-warmed still work — they lazy-load on first use, then stay warm under the LRU pool until evicted.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--workspace <root>` | none | Pre-warm a workspace at startup. Repeatable: pass multiple times to pre-warm several workspaces. |
+| `--idle-timeout <duration>` | disabled | Auto-shut-down the daemon process after this much idle time. Duration is a number with an `s` / `m` / `h` suffix (e.g. `30s`, `5m`, `2h`). |
+| `--max-sessions <n>` | `16` | Cap the multi-workspace session pool at `n` entries. LRU evicts the least-recently-used idle session when the cap is exceeded. `0` means unbounded. |
+| `--session-idle <duration>` | disabled | Evict idle warm sessions from the pool after this long without an acquire. Per-session, distinct from `--idle-timeout`'s process-wide shutdown. Same `s` / `m` / `h` grammar. |
+| `--verify <rate>` | `0.02` | Sample `rate` (0–1) of requests through a second cacheless format pass and assert byte-equality against the warm result. `0` disables; `1.0` verifies every request (CI / soak mode). Mismatches go to stderr and `${XDG_STATE_HOME:-~/.local/state}/csf/verify-mismatches.log`. |
+
+Multiple concurrent format requests are served in parallel:
+- Across distinct workspaces, requests run fully independently (per-request `AsyncLocal` workspace publish).
+- Within the same workspace, requests share an immutable `WorkspaceSnapshot` captured under a brief read lock; the format itself runs without holding any session lock. Writers (`op:reload`, file-system watcher) take a short write lock to swap state.
+
+### `csf daemon --status` — admin verb
+
+Reads the running daemon's session table and prints one row per warm workspace: workspace root, `loadedAt` (ISO-8601), tracked-file count, lease count, and the eviction marker. Suitable for ad-hoc inspection and TUI integrations.
+
+| Flag | Description |
+|------|-------------|
+| `--status` | Print the warm-session table to stdout. |
+| `--json` | Emit the raw protocol response as JSON instead of the formatted table. Pair with `--status` for tool integrations. |
+
 ## Pre-commit hook
 
 The repo is formatted by its own formatter and kept that way. A tracked
