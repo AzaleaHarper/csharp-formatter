@@ -70,6 +70,26 @@ internal static class Program
                     cancellationToken: CancellationToken.None);
         }
 
+        if (commandLineOptions.DaemonAddWorkspace is { } addRoot)
+        {
+            return await DaemonAdminCommand
+                .AddWorkspaceAsync(
+                    addRoot,
+                    commandLineOptions
+                        .EmitJson,
+                    CancellationToken.None);
+        }
+
+        if (commandLineOptions.DaemonRemoveWorkspace is { } removeRoot)
+        {
+            return await DaemonAdminCommand
+                .RemoveWorkspaceAsync(
+                    removeRoot,
+                    commandLineOptions
+                        .EmitJson,
+                    CancellationToken.None);
+        }
+
         if (commandLineOptions.DaemonServer)
         {
             return await RunDaemonServerAsync(
