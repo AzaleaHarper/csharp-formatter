@@ -218,6 +218,10 @@ public sealed class WorkspaceSessionPool
                     .MarkedForEviction
                     = true;
 
+                tailEntry
+                    .MarkedForEvictionReason
+                    = "lru";
+
                 // Rotate the pinned-marked node to the head so the next iteration
                 // sees the next-oldest tail. The deferred-Dispose in Release will
                 // remove this node entirely once the lease releases.
@@ -379,7 +383,9 @@ public sealed class WorkspaceSessionPool
             evictionEvent
                 = new EvictionEvent(
                     LoadedAt: loadedAt,
-                    Reason: "lru",
+                    Reason: entry
+                        .MarkedForEvictionReason
+                        ?? "lru",
                     WorkspaceRoot: entry
                         .LruNode
                         .Value);
@@ -394,6 +400,137 @@ public sealed class WorkspaceSessionPool
             [
                 evictionEvent
             ]);
+    }
+
+    /// <summary>
+    /// Removes <paramref name="workspaceRoot"/> from the pool. Idempotent: returns
+    /// <see cref="RemoveOutcome.Affected"/> = false when the workspace is absent.
+    /// When the session has no active leases, removal is immediate and synchronous
+    /// (returns <see cref="RemoveOutcome.Deferred"/> = false). When active leases
+    /// exist, the entry is marked for eviction and disposed by the lease-release path
+    /// (returns <see cref="RemoveOutcome.Deferred"/> = true). Emits an
+    /// <see cref="EvictionEvent"/> with <see cref="EvictionEvent.Reason"/> =
+    /// <c>"manual"</c> when the session is actually disposed.
+    /// </summary>
+    public RemoveOutcome Remove(
+        string workspaceRoot)
+    {
+        var absoluteRoot
+            = Path.GetFullPath(
+                workspaceRoot);
+
+        EvictionEvent? evictionEvent
+            = null;
+
+        RemoveOutcome removeOutcome;
+
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return new RemoveOutcome(
+                    Affected: false,
+                    Deferred: false,
+                    SessionInfo: null);
+            }
+
+            if (!_sessions.TryGetValue(absoluteRoot, out var entry))
+            {
+                return new RemoveOutcome(
+                    Affected: false,
+                    Deferred: false,
+                    SessionInfo: null);
+            }
+
+            if (entry.LeaseCount == 0)
+            {
+                var workspaceSessionInfo
+                    = SnapshotSessionInfoLocked(
+                        entry,
+                        workspaceRoot: absoluteRoot);
+
+                _sessions
+                    .Remove(
+                        absoluteRoot);
+
+                _lruOrder
+                    .Remove(
+                        entry
+                            .LruNode);
+
+                var loadedAt
+                    = entry
+                        .Session
+                        .LastLoadedAtOrNull
+                        ?.ToString("o")
+                        ?? string.Empty;
+
+                entry
+                    .Session
+                    .Dispose();
+
+                _evictions++;
+
+                evictionEvent
+                    = new EvictionEvent(
+                        LoadedAt: loadedAt,
+                        Reason: "manual",
+                        WorkspaceRoot: absoluteRoot);
+
+                removeOutcome
+                    = new RemoveOutcome(
+                        Affected: true,
+                        Deferred: false,
+                        SessionInfo: workspaceSessionInfo);
+            }
+            else
+            {
+                if (!entry.MarkedForEviction)
+                {
+                    entry
+                        .MarkedForEviction
+                        = true;
+
+                    entry
+                        .MarkedForEvictionReason
+                        = "manual";
+
+                    // Match the existing pinned-marked LRU rotation pattern from
+                    // EvictWhileOverCap: move the marked node to the head so the
+                    // tail-walking eviction sweep doesn't re-examine it.
+                    _lruOrder
+                        .Remove(
+                            entry
+                                .LruNode);
+
+                    _lruOrder
+                        .AddFirst(
+                            entry
+                                .LruNode);
+                }
+
+                var workspaceSessionInfo
+                    = SnapshotSessionInfoLocked(
+                        entry,
+                        workspaceRoot: absoluteRoot);
+
+                removeOutcome
+                    = new RemoveOutcome(
+                        Affected: true,
+                        Deferred: true,
+                        SessionInfo: workspaceSessionInfo);
+            }
+        }
+
+        if (evictionEvent is not null)
+        {
+            DispatchEvictionEvents(
+                [
+                    evictionEvent
+                ]);
+        }
+
+        return removeOutcome;
     }
 
     public PoolSnapshot Snapshot()
@@ -488,6 +625,31 @@ public sealed class WorkspaceSessionPool
 
             return snapshots;
         }
+    }
+
+    private static WorkspaceSessionInfo SnapshotSessionInfoLocked(
+        Entry entry,
+        string workspaceRoot)
+    {
+        var workspaceSnapshot
+            = entry
+                .Session
+                .LastSnapshotOrNull;
+
+        return new WorkspaceSessionInfo(
+            LastAcquiredAt: entry
+                .LastAcquiredAt
+                .ToString("o"),
+            LeaseCount: entry
+                .LeaseCount,
+            LoadedAt: workspaceSnapshot
+                ?.LoadedAt
+                .ToString("o"),
+            MarkedForEviction: entry
+                .MarkedForEviction,
+            TrackedFileCount: workspaceSnapshot
+                ?.TrackedFileCount ?? 0,
+            WorkspaceRoot: workspaceRoot);
     }
 
     private List<EvictionEvent> SweepIdleSessions()
@@ -588,6 +750,12 @@ public sealed class WorkspaceSessionPool
 
         public bool MarkedForEviction;
 
+        // When MarkedForEviction is set, this records why. "lru" for cap-driven
+        // pinned-marking (set by EvictWhileOverCap), "manual" for a Remove call.
+        // Null until first marking; once non-null, drives the EvictionEvent emitted
+        // by Release when the last lease releases.
+        public string? MarkedForEvictionReason;
+
         public required LinkedListNode<string> LruNode { get; init; }
 
         public required WorkspaceSession Session { get; init; }
@@ -653,6 +821,19 @@ public sealed record EvictionEvent(
     string LoadedAt,
     string Reason,
     string WorkspaceRoot);
+
+/// <summary>
+/// Outcome of a <see cref="WorkspaceSessionPool.Remove"/> call. <see cref="Affected"/>
+/// is true iff the workspace was present in the pool. <see cref="Deferred"/> is true
+/// when active leases prevented immediate disposal — the entry is marked-for-eviction
+/// and will be disposed when the last lease releases. <see cref="SessionInfo"/> is the
+/// wire-shape info for the affected (or just-marked) session; null when
+/// <see cref="Affected"/> is false.
+/// </summary>
+public sealed record RemoveOutcome(
+    bool Affected,
+    bool Deferred,
+    WorkspaceSessionInfo? SessionInfo);
 
 /// <summary>
 /// Point-in-time snapshot of a single live <see cref="WorkspaceSession"/>, returned
