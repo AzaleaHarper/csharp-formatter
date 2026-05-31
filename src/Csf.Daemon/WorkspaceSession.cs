@@ -80,9 +80,9 @@ public sealed class WorkspaceSession
     /// <summary>
     /// Peek at the underlying <c>SessionState</c>'s <c>LoadedAt</c> without forcing a load.
     /// Returns null on an unloaded session. Used by <see cref="WorkspaceSessionPool"/> eviction
-    /// telemetry to populate <see cref="EvictionEvent.LoadedAt"/> without triggering a full
-    /// <c>LoadSession</c> on a session that is being evicted. Format-request paths must use
-    /// <see cref="Snapshot"/> instead — this peek is intentionally for telemetry only.
+    /// telemetry (populates <see cref="EvictionEvent.LoadedAt"/> without triggering a full
+    /// <c>LoadSession</c> on a session being evicted) and by tests that observe load state
+    /// without provoking it. Format-request paths must use <see cref="Snapshot"/>.
     /// </summary>
     public DateTimeOffset? LastLoadedAtOrNull
     {

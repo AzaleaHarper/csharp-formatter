@@ -11,7 +11,7 @@ namespace Csf.Daemon.Tests;
 /// produces byte-for-byte the same output as a direct in-process <see cref="FormatRunner"/>
 /// call across every base fixture. If this test fails, the warm session has diverged
 /// from the cold one — a correctness violation introduced by session-caching changes
-/// (LoadSession / EnsureFresh / Invalidate / the cached <c>WorkspaceFingerprint</c>).
+/// (LoadSession / Snapshot / Invalidate / the cached <c>WorkspaceFingerprint</c>).
 /// </summary>
 /// <remarks>
 /// <para>
