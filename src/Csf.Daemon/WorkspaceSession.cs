@@ -69,17 +69,27 @@ public sealed class WorkspaceSession
                 return null;
             }
 
-            _stateLock
-                .EnterReadLock();
-
             try
             {
-                return _state?.LoadedAt;
-            }
-            finally
-            {
                 _stateLock
-                    .ExitReadLock();
+                    .EnterReadLock();
+
+                try
+                {
+                    return _state?.LoadedAt;
+                }
+                finally
+                {
+                    _stateLock
+                        .ExitReadLock();
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+                // Race with Dispose — the lock was torn down between our outer
+                // _disposed check and EnterReadLock. Telemetry callers can
+                // tolerate a missing timestamp; return null instead of throwing.
+                return null;
             }
         }
     }
@@ -124,10 +134,35 @@ public sealed class WorkspaceSession
     /// <inheritdoc/>
     public void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed
             = true;
 
-        _watcher?.Dispose();
+        // Stop watcher events FIRST so they cannot try to take the write lock
+        // during teardown. Then drain any in-flight writer by acquiring and
+        // releasing the write lock once. Then dispose the lock itself.
+        _watcher
+            ?.Dispose();
+
+        try
+        {
+            _stateLock
+                .EnterWriteLock();
+
+            _stateLock
+                .ExitWriteLock();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Defensive — already racing with another Dispose.
+        }
+
+        _stateLock
+            .Dispose();
     }
 
     /// <summary>
@@ -143,8 +178,19 @@ public sealed class WorkspaceSession
             _disposed,
             this);
 
-        _state
-            = null;
+        _stateLock
+            .EnterWriteLock();
+
+        try
+        {
+            _state
+                = null;
+        }
+        finally
+        {
+            _stateLock
+                .ExitWriteLock();
+        }
     }
 
     /// <summary>
@@ -242,21 +288,37 @@ public sealed class WorkspaceSession
 
     private void TryInvalidateFromWatcher()
     {
-        // The watcher's thread races with Dispose; swallow ObjectDisposedException
-        // and treat it as a no-op rather than crashing the daemon's background pool.
+        if (_disposed)
+        {
+            return;
+        }
+
         try
         {
-            if (_disposed)
-            {
-                return;
-            }
+            _stateLock
+                .EnterWriteLock();
 
-            _state
-                = null;
+            try
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _state
+                    = null;
+            }
+            finally
+            {
+                _stateLock
+                    .ExitWriteLock();
+            }
         }
         catch (ObjectDisposedException)
         {
-            // Race with Dispose — already torn down; the next session lifecycle owns this.
+            // Race with Dispose — the lock was torn down between our outer
+            // _disposed check and EnterWriteLock. Treat as a benign no-op; the
+            // next session lifecycle owns this.
         }
     }
 
