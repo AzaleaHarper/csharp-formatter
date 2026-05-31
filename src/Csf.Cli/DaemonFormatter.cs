@@ -399,33 +399,23 @@ public static class DaemonFormatter
         WorkspaceSession workspaceSession,
         CancellationToken cancellationToken)
     {
-        // Validate/refresh the session for this request. This is a mtime check
-        // on tracked .editorconfig and .csproj files — cheap when nothing changed,
-        // a full reload when any tracked file has been modified.
-        workspaceSession.EnsureFresh();
-
-        var csfConfigResolver
-            = workspaceSession.CsfConfigResolver
-            ?? CsfConfigResolver.ForScope(
-                [absolutePath]);
+        var workspaceSnapshot
+            = workspaceSession
+                .Snapshot();
 
         var csfOptions
-            = csfConfigResolver
+            = workspaceSnapshot
+                .CsfConfigResolver
                 .For(
                     absolutePath);
 
-        // Publish the warm workspace so SemanticModelProvider.ForSingleTree
-        // uses project-scoped compilations (with project references, NuGet packages,
-        // and framework refs) instead of the BCL-only fallback. We set and clear
-        // around the format call so stale state is not left behind between requests.
-        // Phase 4 will introduce a reader/writer lock for concurrent access.
-        //
-        // Both WorkspaceModel and WorkspaceFingerprint are read from the warm session
-        // — WorkspaceFingerprint is computed ONCE at LoadSession time and cached on
-        // SessionState, not recomputed per request (#185).
+        // Publish the warm workspace so SemanticModelProvider.ForSingleTree uses
+        // project-scoped compilations. AsyncLocal scope (M1) keeps this per-request.
         SemanticModelProvider.SetActiveWorkspace(
-            workspaceSession.WorkspaceModel,
-            workspaceSession.WorkspaceFingerprint);
+            workspaceSnapshot
+                .WorkspaceModel,
+            workspaceSnapshot
+                .WorkspaceFingerprint);
 
         try
         {
@@ -433,20 +423,13 @@ public static class DaemonFormatter
                 = new(
                     memberReorderEnabled: csfOptions
                         .ReorderMembers,
-                    resolver: csfConfigResolver);
+                    resolver: workspaceSnapshot
+                        .CsfConfigResolver);
 
-            // useWorkspace stays true even when no project loaded: the one-shot CLI
-            // (Program.cs) runs semantic rewriters with the BCL-only
-            // SemanticModelProvider fallback in that case, and the daemon must match it
-            // byte-identically (csf-daemon spec §1 non-negotiable invariant).
-            // SemanticModelProvider.ForSingleTree handles the no-workspace case by
-            // falling back to the shared BCL compilation — the same code path the
-            // one-shot CLI hits. `--no-workspace` is parsed by the shared CLI arg loop
-            // (CommandLine.cs) but RunDaemonServerAsync never reads
-            // commandLineOptions.UseWorkspace — the daemon's warm path always runs with
-            // workspace enabled regardless of CLI args, so an unconditional `true` here
-            // is correct. Each semantic rewriter has its own safety floor that makes
-            // BCL fallback sound (see warm/fresh divergence design spec §1.1, gitea #203).
+            // useWorkspace stays true even when WorkspaceModel is null: csf's
+            // semantic rewriters use the BCL-only SemanticModelProvider fallback in
+            // that case, matching the one-shot CLI's behavior byte-identically (the
+            // csf-daemon spec §1 non-negotiable invariant).
             var formatResult
                 = await formatRunner
                     .FormatAsync(
@@ -458,7 +441,8 @@ public static class DaemonFormatter
 
             return ToFormatResult(
                 formatResult,
-                csfOptions.Whitespace);
+                csfOptions
+                    .Whitespace);
         }
         finally
         {
