@@ -47,20 +47,22 @@ public sealed class WorkspaceSession
     // Csf.Daemon.Tests via internalsVisibleTo. Used to:
     //   - Count LoadSession invocations (LoadCountForTesting).
     //   - Block inside LoadSession after entering the write lock
-    //     (OnBeforeLoadForTesting) — drives the FSW-during-load race test.
-    //   - Block inside Snapshot after entering the read lock
-    //     (OnAfterReadLockEnteredForTesting) — drives the Dispose-during-snapshot test.
-    //   - Drive the FSW path directly without needing the OS to fire an inotify
-    //     event (InvokeWatcherCallbackForTesting) — keeps the FSW-during-load
-    //     test deterministic on every platform.
+    //     (OnBeforeLoadForTesting) — drives the FSW-during-load test
+    //     and the Dispose-during-snapshot test (Task 9 Tests 4 + 5).
+    //   - Run a side-effect inside Snapshot after entering the read lock
+    //     (OnAfterReadLockEnteredForTesting) — drives the no-recursion
+    //     test (Task 9 Test 6).
+    //   - Drive the FSW path directly without needing the OS to fire an
+    //     inotify event (InvokeWatcherCallbackForTesting) — keeps the
+    //     FSW-during-load test deterministic on every platform.
     internal void InvokeWatcherCallbackForTesting()
         => TryInvalidateFromWatcher();
+
+    internal int LoadCountForTesting { get; private set; }
 
     internal Action? OnAfterReadLockEnteredForTesting { get; set; }
 
     internal Action? OnBeforeLoadForTesting { get; set; }
-
-    internal int LoadCountForTesting { get; private set; }
 
     /// <summary>
     /// Initializes the session for the given <paramref name="workspaceRoot"/>.
