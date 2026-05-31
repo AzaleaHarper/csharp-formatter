@@ -178,7 +178,11 @@ public sealed class WorkspaceSessionPool
                         tailNode);
 
                 var loadedAt
-                    = tailEntry.Session.LoadedAt ?? string.Empty;
+                    = tailEntry
+                        .Session
+                        .LastLoadedAtOrNull
+                        ?.ToString("o")
+                        ?? string.Empty;
 
                 tailEntry
                     .Session
@@ -353,7 +357,11 @@ public sealed class WorkspaceSessionPool
                         .LruNode);
 
             var loadedAt
-                = entry.Session.LoadedAt ?? string.Empty;
+                = entry
+                    .Session
+                    .LastLoadedAtOrNull
+                    ?.ToString("o")
+                    ?? string.Empty;
 
             entry
                 .Session
@@ -391,40 +399,36 @@ public sealed class WorkspaceSessionPool
             var totalTrackedFiles
                 = 0;
 
-            string? oldestLoadedAt
+            DateTimeOffset? oldestLoadedAt
                 = null;
 
             foreach (var entry in _sessions.Values)
             {
                 sessionCount++;
 
-                totalTrackedFiles
-                    += entry
-                        .Session
-                        .TrackedFileCount;
-
-                var loadedAt
+                var sessionSnapshot
                     = entry
                         .Session
-                        .LoadedAt;
+                        .Snapshot();
 
-                if (loadedAt is null)
-                {
-                    continue;
-                }
+                totalTrackedFiles
+                    += sessionSnapshot
+                        .TrackedFileCount;
 
                 if (oldestLoadedAt is null
-                    || string.CompareOrdinal(loadedAt, oldestLoadedAt) < 0)
+                    || sessionSnapshot.LoadedAt < oldestLoadedAt.Value)
                 {
                     oldestLoadedAt
-                        = loadedAt;
+                        = sessionSnapshot
+                            .LoadedAt;
                 }
             }
 
             return new PoolSnapshot(
                 Evictions: _evictions,
                 MaxSessions: _maxSessions,
-                OldestLoadedAt: oldestLoadedAt,
+                OldestLoadedAt: oldestLoadedAt
+                    ?.ToString("o"),
                 SessionCount: sessionCount,
                 TotalTrackedFiles: totalTrackedFiles);
         }
@@ -435,21 +439,35 @@ public sealed class WorkspaceSessionPool
         lock (_lock)
         {
             var snapshots
-                = new List<WorkspaceSessionSnapshot>(_lruOrder.Count);
+                = new List<WorkspaceSessionSnapshot>(
+                    _lruOrder
+                        .Count);
 
             foreach (var workspaceRoot in _lruOrder)
             {
                 var entry
                     = _sessions[workspaceRoot];
 
+                // pool -> session lock order (session never re-enters pool).
+                var sessionSnapshot
+                    = entry
+                        .Session
+                        .Snapshot();
+
                 snapshots
                     .Add(
                         new WorkspaceSessionSnapshot(
-                            LastAcquiredAt: entry.LastAcquiredAt,
-                            LeaseCount: entry.LeaseCount,
-                            LoadedAt: entry.Session.LoadedAt,
-                            MarkedForEviction: entry.MarkedForEviction,
-                            TrackedFileCount: entry.Session.TrackedFileCount,
+                            LastAcquiredAt: entry
+                                .LastAcquiredAt,
+                            LeaseCount: entry
+                                .LeaseCount,
+                            LoadedAt: sessionSnapshot
+                                .LoadedAt
+                                .ToString("o"),
+                            MarkedForEviction: entry
+                                .MarkedForEviction,
+                            TrackedFileCount: sessionSnapshot
+                                .TrackedFileCount,
                             WorkspaceRoot: workspaceRoot));
             }
 
@@ -493,7 +511,11 @@ public sealed class WorkspaceSessionPool
                         nodeIterator);
 
                 var loadedAt
-                    = entry.Session.LoadedAt ?? string.Empty;
+                    = entry
+                        .Session
+                        .LastLoadedAtOrNull
+                        ?.ToString("o")
+                        ?? string.Empty;
 
                 entry
                     .Session
