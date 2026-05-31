@@ -39,6 +39,17 @@ public class WorkspaceSessionPoolConcurrencyTests
             .WriteAllText(
                 _sourcePath,
                 SourceWithTrailingSpaces);
+
+        // Drop an empty .sln so WorkspaceResolver.WalkUp resolves _tempDir as the
+        // workspace root — without this, MultiWorkspaceFormatAsync falls back to the
+        // stateless path and never acquires a pool session, defeating the test's
+        // entire purpose. Mirrors the pattern in DaemonMultiWorkspaceE2ETests.MakeWorkspace.
+        File
+            .WriteAllText(
+                Path.Combine(
+                    _tempDir,
+                    "All.sln"),
+                string.Empty);
     }
 
     public void Dispose()
@@ -64,10 +75,14 @@ public class WorkspaceSessionPoolConcurrencyTests
         using WorkspaceSessionPool workspaceSessionPool
             = new();
 
+        var formatDelegate
+            = DaemonFormatter.MultiWorkspaceWarm(
+                workspaceSessionPool);
+
         var baseline
             = await FormatOnceAsync(
-                workspaceSessionPool,
-                _sourcePath);
+                _sourcePath,
+                formatDelegate);
 
         Assert.Equal(
             DaemonFormatStatus.Changed,
@@ -86,8 +101,8 @@ public class WorkspaceSessionPoolConcurrencyTests
                         100)
                     .Select(
                         _ => FormatOnceAsync(
-                            workspaceSessionPool,
-                            _sourcePath)));
+                            _sourcePath,
+                            formatDelegate)));
 
         foreach (var concurrentResult in concurrentResults)
         {
@@ -103,6 +118,16 @@ public class WorkspaceSessionPoolConcurrencyTests
                 concurrentResult
                     .FormattedText);
         }
+
+        // Regression guard: confirm the pool was actually exercised. Without the
+        // All.sln marker added in the fixture, WalkUp returns null and every format
+        // short-circuits to the stateless path — leaving SessionCount == 0 and
+        // silently passing the byte-identical assertion. This probe catches that.
+        Assert.Equal(
+            1,
+            workspaceSessionPool
+                .Snapshot()
+                .SessionCount);
     }
 
     [Fact]
@@ -111,10 +136,14 @@ public class WorkspaceSessionPoolConcurrencyTests
         using WorkspaceSessionPool workspaceSessionPool
             = new();
 
+        var formatDelegate
+            = DaemonFormatter.MultiWorkspaceWarm(
+                workspaceSessionPool);
+
         var baseline
             = await FormatOnceAsync(
-                workspaceSessionPool,
-                _sourcePath);
+                _sourcePath,
+                formatDelegate);
 
         using var cancellationTokenSource
             = new CancellationTokenSource(
@@ -148,8 +177,8 @@ public class WorkspaceSessionPoolConcurrencyTests
                         50)
                     .Select(
                         _ => FormatOnceAsync(
-                            workspaceSessionPool,
-                            _sourcePath)));
+                            _sourcePath,
+                            formatDelegate)));
 
         cancellationTokenSource
             .Cancel();
@@ -182,20 +211,38 @@ public class WorkspaceSessionPoolConcurrencyTests
                 concurrentResult
                     .FormattedText);
         }
+
+        // Regression guard: confirm the pool was actually exercised AND reloads
+        // happened. The spec mandates 1 < LoadCount < 50 — at least one Invalidate
+        // took effect (so the session reloaded), but not every request triggered
+        // one (which would mean the snapshot path didn't amortize at all).
+        Assert.Equal(
+            1,
+            workspaceSessionPool
+                .Snapshot()
+                .SessionCount);
+
+        var workspaceSession
+            = workspaceSessionPool
+                .GetSessionForTesting(
+                    _tempDir);
+
+        Assert.NotNull(
+            workspaceSession);
+
+        Assert.InRange(
+            workspaceSession
+                .LoadCountForTesting,
+            2,
+            49);
     }
 
     private static async Task<DaemonFormatResult> FormatOnceAsync(
-        WorkspaceSessionPool workspaceSessionPool,
-        string absolutePath)
-    {
-        var multiWorkspaceWarm
-            = DaemonFormatter.MultiWorkspaceWarm(
-                workspaceSessionPool);
-
-        return await multiWorkspaceWarm(
+        string absolutePath,
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate)
+        => await formatDelegate(
             absolutePath,
             /* checkOnly: */ false,
             /* workspaceHint: */ null,
             CancellationToken.None);
-    }
 }
