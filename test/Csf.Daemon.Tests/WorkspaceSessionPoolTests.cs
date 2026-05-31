@@ -988,6 +988,243 @@ public class WorkspaceSessionPoolTests
     }
 
     [Fact]
+    public void SessionIdle_Zero_Disables_Sweep()
+    {
+        using WorkspaceSessionPool pool
+            = new(
+                sessionIdle: TimeSpan.Zero);
+
+        var firstRoot
+            = MakeDir(
+                "ws-a");
+
+        var secondRoot
+            = MakeDir(
+                "ws-b");
+
+        pool
+            .Acquire(
+                firstRoot)
+            .Dispose();
+
+        Thread
+            .Sleep(
+                200);
+
+        pool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        var snapshot
+            = pool
+                .Snapshot();
+
+        Assert.Equal(
+            2,
+            snapshot.SessionCount);
+
+        Assert.Equal(
+            0L,
+            snapshot.Evictions);
+    }
+
+    [Fact]
+    public void SessionIdle_Evicts_Unpinned_Idle_Session()
+    {
+        using WorkspaceSessionPool pool
+            = new(
+                sessionIdle: TimeSpan.FromMilliseconds(100));
+
+        var firstRoot
+            = MakeDir(
+                "ws-a");
+
+        var secondRoot
+            = MakeDir(
+                "ws-b");
+
+        pool
+            .Acquire(
+                firstRoot)
+            .Dispose();
+
+        Thread
+            .Sleep(
+                300);
+
+        pool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        var snapshot
+            = pool
+                .Snapshot();
+
+        Assert.Equal(
+            1,
+            snapshot.SessionCount);
+
+        Assert.Equal(
+            1L,
+            snapshot.Evictions);
+    }
+
+    [Fact]
+    public void SessionIdle_Does_Not_Evict_Pinned_Idle_Session()
+    {
+        using WorkspaceSessionPool pool
+            = new(
+                sessionIdle: TimeSpan.FromMilliseconds(100));
+
+        var firstRoot
+            = MakeDir(
+                "ws-a");
+
+        var secondRoot
+            = MakeDir(
+                "ws-b");
+
+        using var firstLease
+            = pool
+                .Acquire(
+                    firstRoot);
+
+        Thread
+            .Sleep(
+                300);
+
+        pool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        var snapshot
+            = pool
+                .Snapshot();
+
+        Assert.Equal(
+            2,
+            snapshot.SessionCount);
+
+        Assert.Equal(
+            0L,
+            snapshot.Evictions);
+    }
+
+    [Fact]
+    public void SessionIdle_Updates_LastAcquiredAt_On_ReAcquire()
+    {
+        using WorkspaceSessionPool pool
+            = new(
+                sessionIdle: TimeSpan.FromMilliseconds(200));
+
+        var firstRoot
+            = MakeDir(
+                "ws-a");
+
+        var secondRoot
+            = MakeDir(
+                "ws-b");
+
+        pool
+            .Acquire(
+                firstRoot)
+            .Dispose();
+
+        Thread
+            .Sleep(
+                150);
+
+        pool
+            .Acquire(
+                firstRoot)
+            .Dispose();   // Re-touch resets LastAcquiredAt
+
+        Thread
+            .Sleep(
+                150);
+
+        pool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        // A's last touch was ~150ms ago, well under 200ms threshold → NOT evicted
+        var snapshot
+            = pool
+                .Snapshot();
+
+        Assert.Equal(
+            2,
+            snapshot.SessionCount);
+    }
+
+    [Fact]
+    public void SnapshotSessions_Reports_LastAcquiredAt()
+    {
+        using WorkspaceSessionPool pool
+            = new();
+
+        var workspaceRoot
+            = MakeDir(
+                "ws-a");
+
+        var before
+            = DateTimeOffset
+                .UtcNow;
+
+        pool
+            .Acquire(
+                workspaceRoot)
+            .Dispose();
+
+        var snapshot
+            = pool
+                .SnapshotSessions()[0];
+
+        Assert.True(
+            snapshot.LastAcquiredAt >= before);
+
+        Assert.True(
+            snapshot.LastAcquiredAt <= DateTimeOffset.UtcNow);
+    }
+
+    [Fact]
+    public void OnEvict_Fires_With_Idle_Reason_For_Idle_Eviction()
+    {
+        var capturedEvents
+            = new List<EvictionEvent>();
+
+        using WorkspaceSessionPool pool
+            = new(
+                sessionIdle: TimeSpan.FromMilliseconds(100),
+                onEvict: evictionEvent => capturedEvents.Add(evictionEvent));
+
+        pool
+            .Acquire(
+                MakeDir("ws-a"))
+            .Dispose();
+
+        Thread
+            .Sleep(
+                300);
+
+        pool
+            .Acquire(
+                MakeDir("ws-b"))
+            .Dispose();
+
+        Assert.Single(
+            capturedEvents);
+
+        Assert.Equal(
+            "idle",
+            capturedEvents[0].Reason);
+    }
+
+    [Fact]
     public void Snapshot_Returns_Aggregate_Of_Loaded_Sessions()
     {
         using WorkspaceSessionPool workspaceSessionPool

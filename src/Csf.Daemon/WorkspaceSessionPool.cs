@@ -28,15 +28,21 @@ public sealed class WorkspaceSessionPool
         = new(
             StringComparer.Ordinal);
 
+    private readonly TimeSpan _sessionIdle;
+
     public WorkspaceSessionPool(
         int maxSessions = 16,
-        Action<EvictionEvent>? onEvict = null)
+        Action<EvictionEvent>? onEvict = null,
+        TimeSpan? sessionIdle = null)
     {
         _maxSessions
             = maxSessions;
 
         _onEvict
             = onEvict;
+
+        _sessionIdle
+            = sessionIdle ?? TimeSpan.Zero;
     }
 
     public WorkspaceSessionLease Acquire(
@@ -46,7 +52,7 @@ public sealed class WorkspaceSessionPool
             = Path.GetFullPath(
                 workspaceRoot);
 
-        List<EvictionEvent>? pendingEvents;
+        List<EvictionEvent> pendingEvents;
 
         WorkspaceSessionLease workspaceSessionLease;
 
@@ -77,6 +83,10 @@ public sealed class WorkspaceSessionPool
                 }
 
                 existingEntry
+                    .LastAcquiredAt
+                    = DateTimeOffset.UtcNow;
+
+                existingEntry
                     .LeaseCount++;
 
                 return new WorkspaceSessionLease(
@@ -85,7 +95,17 @@ public sealed class WorkspaceSessionPool
             }
 
             pendingEvents
+                = SweepIdleSessions();
+
+            var capEvents
                 = EvictWhileOverCap();
+
+            if (capEvents is not null)
+            {
+                pendingEvents
+                    .AddRange(
+                        capEvents);
+            }
 
             var lruNode
                 = _lruOrder
@@ -99,6 +119,10 @@ public sealed class WorkspaceSessionPool
                     Session = new WorkspaceSession(
                         absoluteRoot),
                 };
+
+            entry
+                .LastAcquiredAt
+                = DateTimeOffset.UtcNow;
 
             entry
                 .LeaseCount++;
@@ -421,6 +445,7 @@ public sealed class WorkspaceSessionPool
                 snapshots
                     .Add(
                         new WorkspaceSessionSnapshot(
+                            LastAcquiredAt: entry.LastAcquiredAt,
                             LeaseCount: entry.LeaseCount,
                             LoadedAt: entry.Session.LoadedAt,
                             MarkedForEviction: entry.MarkedForEviction,
@@ -430,6 +455,65 @@ public sealed class WorkspaceSessionPool
 
             return snapshots;
         }
+    }
+
+    private List<EvictionEvent> SweepIdleSessions()
+    {
+        if (_sessionIdle <= TimeSpan.Zero)
+        {
+            return [];
+        }
+
+        var threshold
+            = DateTimeOffset.UtcNow - _sessionIdle;
+
+        var pendingEvents
+            = new List<EvictionEvent>();
+
+        var nodeIterator
+            = _lruOrder.Last;
+
+        while (nodeIterator is not null)
+        {
+            var previous
+                = nodeIterator.Previous;
+
+            var entry
+                = _sessions[nodeIterator.Value];
+
+            if (entry.LeaseCount == 0
+                && entry.LastAcquiredAt < threshold)
+            {
+                _sessions
+                    .Remove(
+                        nodeIterator.Value);
+
+                _lruOrder
+                    .Remove(
+                        nodeIterator);
+
+                var loadedAt
+                    = entry.Session.LoadedAt ?? string.Empty;
+
+                entry
+                    .Session
+                    .Dispose();
+
+                _evictions++;
+
+                pendingEvents
+                    .Add(
+                        new EvictionEvent(
+                            LoadedAt: loadedAt,
+                            Reason: "idle",
+                            WorkspaceRoot: nodeIterator.Value));
+            }
+
+            nodeIterator
+                = previous;
+        }
+
+        return pendingEvents;
     }
 
     private void DispatchEvictionEvents(
@@ -461,6 +545,8 @@ public sealed class WorkspaceSessionPool
 
     internal sealed class Entry
     {
+        public DateTimeOffset LastAcquiredAt;
+
         public int LeaseCount;
 
         public bool MarkedForEviction;
@@ -522,8 +608,8 @@ public sealed record PoolSnapshot(
 /// <summary>
 /// Notification payload for a single session eviction. Delivered to the pool's
 /// <c>onEvict</c> callback AFTER the eviction is committed and the pool lock
-/// is released. <see cref="Reason"/> is currently always "lru"; M4 will add
-/// "idle" for per-session idle eviction.
+/// is released. <see cref="Reason"/> is "lru" for cap-driven eviction and
+/// "idle" for per-session idle eviction (#207 M4).
 /// </summary>
 public sealed record EvictionEvent(
     string LoadedAt,
@@ -536,6 +622,7 @@ public sealed record EvictionEvent(
 /// is LRU head→tail (most-recently-acquired first).
 /// </summary>
 public sealed record WorkspaceSessionSnapshot(
+    DateTimeOffset LastAcquiredAt,
     int LeaseCount,
     string? LoadedAt,
     bool MarkedForEviction,

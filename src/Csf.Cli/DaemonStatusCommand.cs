@@ -3,12 +3,12 @@ using Csf.Daemon;
 namespace Csf.Cli;
 
 /// <summary>
-/// Composition root for <c>csf daemon --status</c> (#207 M3 slice 3). Connects
-/// to the global daemon socket (auto-spawning a daemon when one is not already
-/// listening), sends <see cref="DaemonOp.ListSessions"/>, and writes a
-/// tab-separated table — or, when <c>emitJson</c> is set, the raw protocol
-/// response — to stdout. Returns <c>0</c> on success; <c>1</c> when the daemon
-/// cannot be reached, when auto-spawn fails, or when the daemon reports an
+/// Composition root for <c>csf daemon --status</c> (#207 M3 slice 3, IDLE column
+/// added in M4 slice 2). Connects to the global daemon socket (auto-spawning a
+/// daemon when one is not already listening), sends <see cref="DaemonOp.ListSessions"/>,
+/// and writes a tab-separated table — or, when <c>emitJson</c> is set, the raw
+/// protocol response — to stdout. Returns <c>0</c> on success; <c>1</c> when the
+/// daemon cannot be reached, when auto-spawn fails, or when the daemon reports an
 /// error response.
 /// </summary>
 public static class DaemonStatusCommand
@@ -117,13 +117,14 @@ public static class DaemonStatusCommand
             return;
         }
 
-        // Column widths chosen to fit a typical 80-col terminal: workspace path
-        // gets 50 chars (most absolute paths), loadedAt gets 30 (ISO-8601 with
-        // millis is 24), and the int columns are right-aligned for scan-ability.
+        // Column widths chosen to fit a typical terminal: workspace path
+        // gets 38 chars, loadedAt gets 28 (ISO-8601 with millis is 24), the
+        // int columns are right-aligned for scan-ability, and IDLE shows
+        // "Nm Ns" since the most-recent session acquisition (#207 M4 slice 2).
         Console
             .Out
             .WriteLine(
-                "WORKSPACE                                          LOADED                          FILES   LEASES   MARKED");
+                "WORKSPACE                              LOADED                       FILES   LEASES   IDLE        MARKED");
 
         foreach (var workspaceSessionInfo in sessions)
         {
@@ -132,14 +133,39 @@ public static class DaemonStatusCommand
         }
     }
 
+    // Renders LastAcquiredAt (ISO-8601 wire string) as elapsed "Nm Ns" since now.
+    // Returns "-" when the wire field is missing or unparseable; clamps negative
+    // deltas (clock skew) to zero rather than printing a confusing negative value.
+    private static string FormatIdle(
+        string? lastAcquiredAt)
+    {
+        if (lastAcquiredAt is null
+            || !DateTimeOffset.TryParse(lastAcquiredAt, out var lastAcquired))
+        {
+            return "-";
+        }
+
+        var idle
+            = DateTimeOffset.UtcNow - lastAcquired;
+
+        if (idle < TimeSpan.Zero)
+        {
+            idle
+                = TimeSpan.Zero;
+        }
+
+        return $"{(int)idle.TotalMinutes}m {idle.Seconds}s";
+    }
+
     private static void WriteSessionRow(
         WorkspaceSessionInfo workspaceSessionInfo)
         => Console
             .Out
             .WriteLine(
-                $"{workspaceSessionInfo.WorkspaceRoot,-50} "
-                + $"{workspaceSessionInfo.LoadedAt ?? "",-30} "
+                $"{workspaceSessionInfo.WorkspaceRoot,-38} "
+                + $"{workspaceSessionInfo.LoadedAt ?? "",-28} "
                 + $"{workspaceSessionInfo.TrackedFileCount,7}  "
                 + $"{workspaceSessionInfo.LeaseCount,7}   "
+                + $"{FormatIdle(workspaceSessionInfo.LastAcquiredAt),-10}  "
                 + $"{(workspaceSessionInfo.MarkedForEviction ? "marked" : "")}");
 }

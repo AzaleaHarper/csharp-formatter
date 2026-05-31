@@ -261,6 +261,7 @@ public class DaemonMultiWorkspaceE2ETests
     private static WorkspaceSessionInfo SnapshotToInfo(
         WorkspaceSessionSnapshot workspaceSessionSnapshot)
         => new(
+            LastAcquiredAt: workspaceSessionSnapshot.LastAcquiredAt.ToString("o"),
             LeaseCount: workspaceSessionSnapshot.LeaseCount,
             LoadedAt: workspaceSessionSnapshot.LoadedAt,
             MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,

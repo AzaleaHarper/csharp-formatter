@@ -14,6 +14,7 @@ public sealed record CommandLineOptions(
     TimeSpan? IdleTimeout,
     int MaxSessions,
     bool NoCache,
+    TimeSpan SessionIdle,
     bool ShowHelp,
     bool ShowVersion,
     IReadOnlyList<string> Paths,
@@ -27,7 +28,7 @@ public sealed record CommandLineOptions(
 
         USAGE:
           csf [OPTIONS] [PATHS...]
-          csf daemon [--workspace <root>] [--idle-timeout <duration>] [--max-sessions <n>] [--verify <rate>]
+          csf daemon [--workspace <root>] [--idle-timeout <duration>] [--max-sessions <n>] [--session-idle <duration>] [--verify <rate>]
           csf daemon --status [--json]
 
         OPTIONS:
@@ -52,6 +53,11 @@ public sealed record CommandLineOptions(
                             Use  csf daemon --max-sessions <n>  to cap the multi-workspace
                             session pool at <n> entries (LRU evicts the least-recently-used
                             idle session when the cap is exceeded). 0 = unbounded. Default 16.
+                            Use  csf daemon --session-idle <duration>  to evict idle warm
+                            workspace sessions from the pool after <duration> of inactivity
+                            (per-session, distinct from --idle-timeout's process-wide
+                            shutdown). Duration is a number followed by s/m/h (e.g. 30s, 5m,
+                            2h). Default disabled (sessions live until LRU or shutdown).
                             Use  csf daemon --status  to print a table of warm sessions to
                             stdout (workspace, loadedAt, files, leases, marked-for-eviction).
                             Pair with  --json  to emit the raw protocol response for tooling.
@@ -95,6 +101,9 @@ public sealed record CommandLineOptions(
 
         var noCache
             = false;
+
+        var sessionIdle
+            = TimeSpan.Zero;
 
         var showHelp
             = false;
@@ -195,6 +204,7 @@ public sealed record CommandLineOptions(
 
                     idleTimeout
                         = ParseDuration(
+                            "--idle-timeout",
                             argList[i]);
 
                     break;
@@ -249,6 +259,35 @@ public sealed record CommandLineOptions(
                 {
                     useWorkspace
                         = false;
+
+                    break;
+                }
+                case "--session-idle":
+                {
+                    // The 'daemon' subcommand is parsed off the front before this
+                    // loop runs, so daemonServer is always known by the time we hit
+                    // --session-idle. Reject the flag outside daemon mode where it
+                    // would otherwise parse and be silently ignored.
+                    if (!daemonServer)
+                    {
+                        throw new ArgumentException(
+                            "--session-idle is only valid with the 'daemon' subcommand");
+                    }
+
+                    if (!HasNextValue(
+                        argList,
+                        i))
+                    {
+                        throw new ArgumentException(
+                            "Option --session-idle requires a value (e.g. 30s, 5m, 2h)");
+                    }
+
+                    i++;
+
+                    sessionIdle
+                        = ParseDuration(
+                            "--session-idle",
+                            argList[i]);
 
                     break;
                 }
@@ -353,6 +392,7 @@ public sealed record CommandLineOptions(
             idleTimeout,
             maxSessions,
             noCache,
+            sessionIdle,
             showHelp,
             showVersion,
             paths,
@@ -370,9 +410,10 @@ public sealed record CommandLineOptions(
                     '-');
 
     private static ArgumentException InvalidDuration(
+        string flagName,
         string raw)
         => new(
-            $"Invalid --idle-timeout value: '{raw}'. Expected a number followed by s, m, or h (e.g. 30s, 5m, 2h).");
+            $"Invalid {flagName} value: '{raw}'. Expected a number followed by s, m, or h (e.g. 30s, 5m, 2h).");
 
     private static ArgumentException InvalidMaxSessions(
         string raw)
@@ -391,11 +432,13 @@ public sealed record CommandLineOptions(
     /// silent fallback to a default unit.
     /// </summary>
     private static TimeSpan ParseDuration(
+        string flagName,
         string raw)
     {
         if (string.IsNullOrEmpty(raw))
         {
             throw InvalidDuration(
+                flagName,
                 raw);
         }
 
@@ -412,6 +455,7 @@ public sealed record CommandLineOptions(
             || numericValue <= 0)
         {
             throw InvalidDuration(
+                flagName,
                 raw);
         }
 
@@ -423,7 +467,7 @@ public sealed record CommandLineOptions(
                 numericValue),
             's' => TimeSpan.FromSeconds(
                 numericValue),
-            _ => throw InvalidDuration(raw),
+            _ => throw InvalidDuration(flagName, raw),
         };
     }
 
