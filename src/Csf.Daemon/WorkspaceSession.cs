@@ -116,6 +116,47 @@ public sealed class WorkspaceSession
     }
 
     /// <summary>
+    /// Peek at the underlying <c>SessionState</c> as an immutable <see cref="WorkspaceSnapshot"/>
+    /// without forcing a load. Returns null on an unloaded session, on a disposed session, or
+    /// when racing with disposal. Used by <see cref="WorkspaceSessionPool"/> aggregate methods
+    /// (<c>op:ping</c>'s <see cref="PoolSnapshot"/> and <c>op:list-sessions</c>'s per-session wire)
+    /// so those telemetry paths never trigger a <c>LoadSession</c> on an unloaded session.
+    /// Format-request paths must use <see cref="Snapshot"/> instead.
+    /// </summary>
+    public WorkspaceSnapshot? LastSnapshotOrNull
+    {
+        get
+        {
+            if (_disposed)
+            {
+                return null;
+            }
+
+            try
+            {
+                _stateLock
+                    .EnterReadLock();
+
+                try
+                {
+                    return _state is null
+                        ? null
+                        : CaptureLocked();
+                }
+                finally
+                {
+                    _stateLock
+                        .ExitReadLock();
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+                return null;
+            }
+        }
+    }
+
+    /// <summary>
     /// The ISO-8601 time the workspace was last loaded, or null when not yet loaded.
     /// Exposed for the ping response so clients can see how fresh the session is.
     /// </summary>

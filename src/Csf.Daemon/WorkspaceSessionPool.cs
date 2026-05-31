@@ -409,7 +409,12 @@ public sealed class WorkspaceSessionPool
                 var sessionSnapshot
                     = entry
                         .Session
-                        .Snapshot();
+                        .LastSnapshotOrNull;
+
+                if (sessionSnapshot is null)
+                {
+                    continue;
+                }
 
                 totalTrackedFiles
                     += sessionSnapshot
@@ -449,10 +454,14 @@ public sealed class WorkspaceSessionPool
                     = _sessions[workspaceRoot];
 
                 // pool -> session lock order (session never re-enters pool).
+                // Use LastSnapshotOrNull (peek) so an op:list-sessions call
+                // never forces a LoadSession on an unloaded session — matches
+                // the pre-Phase-4 wire semantic where unloaded sessions
+                // emitted null LoadedAt and zero TrackedFileCount.
                 var sessionSnapshot
                     = entry
                         .Session
-                        .Snapshot();
+                        .LastSnapshotOrNull;
 
                 snapshots
                     .Add(
@@ -462,12 +471,12 @@ public sealed class WorkspaceSessionPool
                             LeaseCount: entry
                                 .LeaseCount,
                             LoadedAt: sessionSnapshot
-                                .LoadedAt
+                                ?.LoadedAt
                                 .ToString("o"),
                             MarkedForEviction: entry
                                 .MarkedForEviction,
                             TrackedFileCount: sessionSnapshot
-                                .TrackedFileCount,
+                                ?.TrackedFileCount ?? 0,
                             WorkspaceRoot: workspaceRoot));
             }
 
