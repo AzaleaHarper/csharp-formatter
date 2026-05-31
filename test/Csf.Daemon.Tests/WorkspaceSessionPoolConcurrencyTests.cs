@@ -145,6 +145,14 @@ public class WorkspaceSessionPoolConcurrencyTests
                 _sourcePath,
                 formatDelegate);
 
+        // Guarantee at least one reload lands during the concurrent window — the
+        // background reload loop's first Invalidate could otherwise happen AFTER
+        // all 50 formats complete on a fast machine, which would leave LoadCount
+        // at 1 and fail the InRange assertion below.
+        workspaceSessionPool
+            .Invalidate(
+                _tempDir);
+
         using var cancellationTokenSource
             = new CancellationTokenSource(
                 TimeSpan.FromSeconds(5));
