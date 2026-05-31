@@ -316,7 +316,7 @@ public class WorkspaceSessionTests
     }
 
     [Fact]
-    public void LastLoadedAtOrNull_AfterEnsureFresh_ReturnsLoadInstant()
+    public void LastLoadedAtOrNull_AfterSnapshot_ReturnsLoadInstant()
     {
         using WorkspaceSession workspaceSession
             = new(
@@ -326,7 +326,7 @@ public class WorkspaceSessionTests
             = DateTimeOffset.UtcNow;
 
         workspaceSession
-            .EnsureFresh();
+            .Snapshot();
 
         var after
             = DateTimeOffset.UtcNow;
