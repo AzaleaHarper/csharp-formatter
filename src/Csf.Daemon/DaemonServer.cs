@@ -339,6 +339,7 @@ public sealed class DaemonServer
     private static DaemonResponse ErrorResponse(
         string message)
         => new(
+            Deferred: null,
             EndOfLine: null,
             Error: message,
             Evictions: null,
@@ -358,6 +359,7 @@ public sealed class DaemonServer
         string status,
         DaemonFormatResult daemonFormatResult)
         => new(
+            Deferred: null,
             EndOfLine: daemonFormatResult
                 .EndOfLine,
             Error: null,
@@ -524,6 +526,7 @@ public sealed class DaemonServer
             ?? Array.Empty<WorkspaceSessionInfo>();
 
         return new DaemonResponse(
+            Deferred: null,
             EndOfLine: null,
             Error: null,
             Evictions: null,
@@ -558,6 +561,7 @@ public sealed class DaemonServer
                 ?.Invoke();
 
         return new DaemonResponse(
+            Deferred: null,
             EndOfLine: null,
             Error: null,
             Evictions: poolSnapshot
@@ -599,6 +603,7 @@ public sealed class DaemonServer
         }
 
         return new(
+            Deferred: null,
             EndOfLine: null,
             Error: null,
             Evictions: null,
@@ -621,6 +626,7 @@ public sealed class DaemonServer
             .Cancel();
 
         return new DaemonResponse(
+            Deferred: null,
             EndOfLine: null,
             Error: null,
             Evictions: null,
