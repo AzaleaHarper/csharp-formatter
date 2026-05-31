@@ -12,6 +12,7 @@ public sealed record CommandLineOptions(
     string? DaemonRemoveWorkspace,
     bool DaemonServer,
     bool DaemonStatus,
+    bool DaemonTui,
     bool EmitJson,
     TimeSpan? IdleTimeout,
     int MaxSessions,
@@ -34,6 +35,7 @@ public sealed record CommandLineOptions(
           csf daemon --add-workspace <root> [--json]
           csf daemon --remove-workspace <root> [--json]
           csf daemon --status [--json]
+          csf daemon --tui
 
         OPTIONS:
           -c, --check       Don't write changes; exit 1 if changes would be made
@@ -82,6 +84,11 @@ public sealed record CommandLineOptions(
                             eviction and disposed when the last lease releases — the
                             response indicates  deferred: true . Idempotent on absent
                             workspaces (returns ok with no affected sessions).
+                            Use  csf daemon --tui  to open an interactive dashboard
+                            of the running daemon: a live session table (auto-refreshes
+                            every second) plus a JSON event log of operations, with
+                            vim-style key bindings (j/k select, a add, d remove, r
+                            reload, g/G top/bot, ? help, q quit).
 
         PATHS: files, directories (recursive), or globs.
 
@@ -110,6 +117,9 @@ public sealed record CommandLineOptions(
             = false;
 
         var daemonStatus
+            = false;
+
+        var daemonTui
             = false;
 
         var emitJson
@@ -376,6 +386,19 @@ public sealed record CommandLineOptions(
 
                     break;
                 }
+                case "--tui":
+                {
+                    if (!daemonServer)
+                    {
+                        throw new ArgumentException(
+                            "--tui is only valid with the 'daemon' subcommand");
+                    }
+
+                    daemonTui
+                        = true;
+
+                    break;
+                }
                 case "--verify":
                 {
                     // The 'daemon' subcommand is parsed off the front before this
@@ -460,6 +483,13 @@ public sealed record CommandLineOptions(
                     "--status");
         }
 
+        if (daemonTui)
+        {
+            adminVerbs
+                .Add(
+                    "--tui");
+        }
+
         if (daemonAddWorkspace is not null)
         {
             adminVerbs
@@ -488,6 +518,7 @@ public sealed record CommandLineOptions(
             daemonRemoveWorkspace,
             daemonServer,
             daemonStatus,
+            daemonTui,
             emitJson,
             idleTimeout,
             maxSessions,
