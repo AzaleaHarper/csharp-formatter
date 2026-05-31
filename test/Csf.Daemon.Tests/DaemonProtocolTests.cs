@@ -14,6 +14,7 @@ public class DaemonProtocolTests
     {
         DaemonResponse changedResponse
             = new(
+                Deferred: null,
                 EndOfLine: null,
                 Error: null,
                 Evictions: null,
@@ -129,6 +130,7 @@ public class DaemonProtocolTests
     {
         var original
             = new DaemonResponse(
+                Deferred: null,
                 EndOfLine: null,
                 Error: null,
                 Evictions: null,
@@ -193,6 +195,7 @@ public class DaemonProtocolTests
     {
         DaemonResponse erroredResponse
             = new(
+                Deferred: null,
                 EndOfLine: null,
                 Error: "parse error: unexpected token",
                 Evictions: null,
@@ -272,6 +275,7 @@ public class DaemonProtocolTests
     {
         DaemonResponse noChangeResponse
             = new(
+                Deferred: null,
                 EndOfLine: null,
                 Error: null,
                 Evictions: null,
@@ -330,6 +334,7 @@ public class DaemonProtocolTests
     {
         DaemonResponse daemonResponse
             = new(
+                Deferred: null,
                 EndOfLine: null,
                 Error: null,
                 Evictions: null,
@@ -402,6 +407,7 @@ public class DaemonProtocolTests
     {
         DaemonResponse pingResponse
             = new(
+                Deferred: null,
                 EndOfLine: null,
                 Error: null,
                 Evictions: null,

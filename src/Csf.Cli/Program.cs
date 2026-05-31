@@ -70,6 +70,26 @@ internal static class Program
                     cancellationToken: CancellationToken.None);
         }
 
+        if (commandLineOptions.DaemonAddWorkspace is { } addRoot)
+        {
+            return await DaemonAdminCommand
+                .AddWorkspaceAsync(
+                    addRoot,
+                    commandLineOptions
+                        .EmitJson,
+                    CancellationToken.None);
+        }
+
+        if (commandLineOptions.DaemonRemoveWorkspace is { } removeRoot)
+        {
+            return await DaemonAdminCommand
+                .RemoveWorkspaceAsync(
+                    removeRoot,
+                    commandLineOptions
+                        .EmitJson,
+                    CancellationToken.None);
+        }
+
         if (commandLineOptions.DaemonServer)
         {
             return await RunDaemonServerAsync(
@@ -450,6 +470,24 @@ internal static class Program
                 globalSocketPath: globalSocketPath,
                 idleTimeout: commandLineOptions
                     .IdleTimeout,
+                sessionAddEager: workspaceRoot =>
+                {
+                    var workspaceSnapshot
+                        = workspaceSessionPool
+                            .AddEagerly(
+                                workspaceRoot);
+
+                    return new WorkspaceSessionInfo(
+                        LastAcquiredAt: null,
+                        LeaseCount: 0,
+                        LoadedAt: workspaceSnapshot
+                            .LoadedAt
+                            .ToString("o"),
+                        MarkedForEviction: false,
+                        TrackedFileCount: workspaceSnapshot
+                            .TrackedFileCount,
+                        WorkspaceRoot: workspaceRoot);
+                },
                 sessionInfo: () => workspaceSessionPool
                     .Snapshot(),
                 sessionInvalidate: workspaceSessionPool
@@ -460,6 +498,7 @@ internal static class Program
                     .SnapshotSessions()
                     .Select(WorkspaceSessionSnapshotToInfo)
                     .ToList(),
+                sessionRemove: workspaceSessionPool.Remove,
                 verifyInfo: verifyEnabled
                     ? () => (verifyStats.Sampled, verifyStats.Mismatches)
                     : null);

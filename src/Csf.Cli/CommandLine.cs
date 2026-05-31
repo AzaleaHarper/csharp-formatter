@@ -8,6 +8,8 @@ public sealed record CommandLineOptions(
     bool CheckOnly,
     bool ClearCache,
     bool Daemon,
+    string? DaemonAddWorkspace,
+    string? DaemonRemoveWorkspace,
     bool DaemonServer,
     bool DaemonStatus,
     bool EmitJson,
@@ -29,6 +31,8 @@ public sealed record CommandLineOptions(
         USAGE:
           csf [OPTIONS] [PATHS...]
           csf daemon [--workspace <root>] [--idle-timeout <duration>] [--max-sessions <n>] [--session-idle <duration>] [--verify <rate>]
+          csf daemon --add-workspace <root> [--json]
+          csf daemon --remove-workspace <root> [--json]
           csf daemon --status [--json]
 
         OPTIONS:
@@ -66,6 +70,18 @@ public sealed record CommandLineOptions(
                             byte-equality. Default 0.02 (2% sampling). 0 disables;
                             1.0 verifies every request (CI / soak mode). Mismatches are
                             logged to stderr and to ${XDG_STATE_HOME:-~/.local/state}/csf/verify-mismatches.log.
+                            Use  csf daemon --add-workspace <root>  to eagerly pre-warm
+                            a new workspace into the pool. The server loads the workspace
+                            synchronously and the response carries the loaded session info
+                            (loadedAt, trackedFileCount). Idempotent: re-adding an already
+                            warm workspace returns its existing state without reloading.
+                            Pair with  --json  for tool integrations.
+                            Use  csf daemon --remove-workspace <root>  to evict a warm
+                            workspace from the pool. If no requests are in flight, removal
+                            is immediate. If active leases exist, the entry is marked for
+                            eviction and disposed when the last lease releases — the
+                            response indicates  deferred: true . Idempotent on absent
+                            workspaces (returns ok with no affected sessions).
 
         PATHS: files, directories (recursive), or globs.
 
@@ -83,6 +99,12 @@ public sealed record CommandLineOptions(
 
         var daemon
             = false;
+
+        string? daemonAddWorkspace
+            = null;
+
+        string? daemonRemoveWorkspace
+            = null;
 
         var daemonServer
             = false;
@@ -149,6 +171,29 @@ public sealed record CommandLineOptions(
 
             switch (arg)
             {
+                case "--add-workspace":
+                {
+                    if (!daemonServer)
+                    {
+                        throw new ArgumentException(
+                            "--add-workspace is only valid with the 'daemon' subcommand");
+                    }
+
+                    if (!HasNextValue(
+                        argList,
+                        i))
+                    {
+                        throw new ArgumentException(
+                            "Option --add-workspace requires a workspace root path");
+                    }
+
+                    i++;
+
+                    daemonAddWorkspace
+                        = argList[i];
+
+                    break;
+                }
                 case "--check":
                 case "-c":
                 {
@@ -259,6 +304,29 @@ public sealed record CommandLineOptions(
                 {
                     useWorkspace
                         = false;
+
+                    break;
+                }
+                case "--remove-workspace":
+                {
+                    if (!daemonServer)
+                    {
+                        throw new ArgumentException(
+                            "--remove-workspace is only valid with the 'daemon' subcommand");
+                    }
+
+                    if (!HasNextValue(
+                        argList,
+                        i))
+                    {
+                        throw new ArgumentException(
+                            "Option --remove-workspace requires a workspace root path");
+                    }
+
+                    i++;
+
+                    daemonRemoveWorkspace
+                        = argList[i];
 
                     break;
                 }
@@ -382,10 +450,42 @@ public sealed record CommandLineOptions(
             }
         }
 
+        List<string> adminVerbs
+            = [];
+
+        if (daemonStatus)
+        {
+            adminVerbs
+                .Add(
+                    "--status");
+        }
+
+        if (daemonAddWorkspace is not null)
+        {
+            adminVerbs
+                .Add(
+                    "--add-workspace");
+        }
+
+        if (daemonRemoveWorkspace is not null)
+        {
+            adminVerbs
+                .Add(
+                    "--remove-workspace");
+        }
+
+        if (adminVerbs.Count > 1)
+        {
+            throw new ArgumentException(
+                $"Admin verbs are mutually exclusive; got: {string.Join(", ", adminVerbs)}");
+        }
+
         return new CommandLineOptions(
             checkOnly,
             clearCache,
             daemon,
+            daemonAddWorkspace,
+            daemonRemoveWorkspace,
             daemonServer,
             daemonStatus,
             emitJson,

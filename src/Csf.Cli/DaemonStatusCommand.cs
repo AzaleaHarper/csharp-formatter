@@ -68,8 +68,9 @@ public static class DaemonStatusCommand
         }
         else
         {
-            WriteSessionTable(
-                daemonResponse);
+            DaemonSessionTablePrinter.PrintTable(
+                daemonResponse.Sessions ?? Array.Empty<WorkspaceSessionInfo>(),
+                Console.Out);
         }
 
         return 0;
@@ -100,72 +101,4 @@ public static class DaemonStatusCommand
             .WriteLine(
                 DaemonSerializer.SerializeResponse(
                     daemonResponse));
-
-    private static void WriteSessionTable(
-        DaemonResponse daemonResponse)
-    {
-        var sessions
-            = daemonResponse.Sessions ?? [];
-
-        if (sessions.Length == 0)
-        {
-            Console
-                .Out
-                .WriteLine(
-                    "(no warm sessions)");
-
-            return;
-        }
-
-        // Column widths chosen to fit a typical terminal: workspace path
-        // gets 38 chars, loadedAt gets 28 (ISO-8601 with millis is 24), the
-        // int columns are right-aligned for scan-ability, and IDLE shows
-        // "Nm Ns" since the most-recent session acquisition (#207 M4 slice 2).
-        Console
-            .Out
-            .WriteLine(
-                "WORKSPACE                              LOADED                       FILES   LEASES   IDLE        MARKED");
-
-        foreach (var workspaceSessionInfo in sessions)
-        {
-            WriteSessionRow(
-                workspaceSessionInfo);
-        }
-    }
-
-    // Renders LastAcquiredAt (ISO-8601 wire string) as elapsed "Nm Ns" since now.
-    // Returns "-" when the wire field is missing or unparseable; clamps negative
-    // deltas (clock skew) to zero rather than printing a confusing negative value.
-    private static string FormatIdle(
-        string? lastAcquiredAt)
-    {
-        if (lastAcquiredAt is null
-            || !DateTimeOffset.TryParse(lastAcquiredAt, out var lastAcquired))
-        {
-            return "-";
-        }
-
-        var idle
-            = DateTimeOffset.UtcNow - lastAcquired;
-
-        if (idle < TimeSpan.Zero)
-        {
-            idle
-                = TimeSpan.Zero;
-        }
-
-        return $"{(int)idle.TotalMinutes}m {idle.Seconds}s";
-    }
-
-    private static void WriteSessionRow(
-        WorkspaceSessionInfo workspaceSessionInfo)
-        => Console
-            .Out
-            .WriteLine(
-                $"{workspaceSessionInfo.WorkspaceRoot,-38} "
-                + $"{workspaceSessionInfo.LoadedAt ?? "",-28} "
-                + $"{workspaceSessionInfo.TrackedFileCount,7}  "
-                + $"{workspaceSessionInfo.LeaseCount,7}   "
-                + $"{FormatIdle(workspaceSessionInfo.LastAcquiredAt),-10}  "
-                + $"{(workspaceSessionInfo.MarkedForEviction ? "marked" : "")}");
 }
