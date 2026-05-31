@@ -283,4 +283,67 @@ public class WorkspaceSessionPoolAddRemoveTests
             evictionEvents[0]
                 .Reason);
     }
+
+    [Fact]
+    public void Remove_OnLruMarkedSession_PromotesReasonToManual()
+    {
+        var evictionEvents
+            = new List<EvictionEvent>();
+
+        using WorkspaceSessionPool workspaceSessionPool
+            = new(
+                maxSessions: 1,
+                onEvict: evictionEvents.Add);
+
+        var firstRoot
+            = MakeWorkspace(
+                "ws-first");
+
+        var secondRoot
+            = MakeWorkspace(
+                "ws-second");
+
+        // Pin the first workspace; LRU eviction will mark it (not dispose because pinned).
+        var firstLease
+            = workspaceSessionPool
+                .Acquire(
+                    firstRoot);
+
+        // Acquiring the second workspace at cap=1 triggers EvictWhileOverCap, which
+        // sees the tail (firstRoot) is pinned and marks it for eviction with
+        // Reason = "lru".
+        workspaceSessionPool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        // Sanity check: the first entry should now be marked-for-eviction with the "lru" reason.
+        Assert.Empty(
+            evictionEvents);
+
+        // Now user explicitly Removes the LRU-marked entry. User intent should win:
+        // the final EvictionEvent must carry Reason = "manual", not "lru".
+        var removeOutcome
+            = workspaceSessionPool
+                .Remove(
+                    firstRoot);
+
+        Assert.True(
+            removeOutcome
+                .Affected
+            && removeOutcome
+                .Deferred);
+
+        // Release the lease — eviction completes with the promoted "manual" reason.
+        firstLease
+            .Dispose();
+
+        Assert.Single(
+            evictionEvents);
+
+        Assert.Equal(
+            "manual",
+            evictionEvents[0]
+                .Reason);
+    }
 }
