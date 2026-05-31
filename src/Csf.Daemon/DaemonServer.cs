@@ -69,13 +69,14 @@ public sealed class DaemonServer
     private long _lastActivityTicksUtc;
 
     /// <summary>
-    /// Optional delegate that supplies session metadata for the <c>ping</c> response:
-    /// the ISO-8601 workspace load time and the tracked-file count. Null in Phase 1
-    /// (stateless server — reports the request time as <c>loadedAt</c> and no file count).
-    /// Phase 2 wires this to <see cref="WorkspaceSession"/> so clients can tell how
-    /// fresh the warm session is.
+    /// Optional delegate that returns the pool's aggregate <see cref="PoolSnapshot"/>
+    /// for the <c>ping</c> response: oldest <c>LoadedAt</c>, total tracked files,
+    /// lifetime evictions, and the pool cap. Null in Phase 1 (stateless server — the
+    /// server reports the request time as <c>loadedAt</c> and omits the pool fields).
+    /// Phase 2 wires this to <see cref="WorkspaceSessionPool.Snapshot"/> so clients
+    /// can read pool freshness + memory pressure (#207 M2).
     /// </summary>
-    private readonly Func<(string? LoadedAt, int? Files)>? _sessionInfo;
+    private readonly Func<PoolSnapshot?>? _sessionInfo;
 
     /// <summary>
     /// Optional callback invoked when <c>op:reload</c> arrives, used to drop the warm
@@ -86,6 +87,16 @@ public sealed class DaemonServer
     /// sibling tracking in Phase 3; this hatch unblocks users until then).
     /// </summary>
     private readonly Action? _sessionInvalidate;
+
+    /// <summary>
+    /// Optional callback invoked when <c>op:reload</c> arrives with a non-null
+    /// <see cref="DaemonRequest.Workspace"/>, used to drop only that one warm
+    /// workspace session instead of the whole pool (#207 M2 §2.3). Null when the
+    /// server is not pool-backed; in that case targeted reload falls back to the
+    /// pool-wide <see cref="_sessionInvalidate"/>. Production composition wires
+    /// this to <see cref="WorkspaceSessionPool.Invalidate"/>.
+    /// </summary>
+    private readonly Action<string>? _sessionInvalidateOne;
 
     private readonly CancellationTokenSource _shutdownSource
         = new();
@@ -128,6 +139,9 @@ public sealed class DaemonServer
         _sessionInvalidate
             = null;
 
+        _sessionInvalidateOne
+            = null;
+
         _socketPath
             = socketPath;
 
@@ -152,8 +166,9 @@ public sealed class DaemonServer
         Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string globalSocketPath,
         TimeSpan? idleTimeout = null,
-        Func<(string? LoadedAt, int? Files)>? sessionInfo = null,
+        Func<PoolSnapshot?>? sessionInfo = null,
         Action? sessionInvalidate = null,
+        Action<string>? sessionInvalidateOne = null,
         Func<(long Sampled, long Mismatches)>? verifyInfo = null)
     {
         _formatDelegate
@@ -167,6 +182,9 @@ public sealed class DaemonServer
 
         _sessionInvalidate
             = sessionInvalidate;
+
+        _sessionInvalidateOne
+            = sessionInvalidateOne;
 
         _socketPath
             = globalSocketPath;
@@ -307,9 +325,11 @@ public sealed class DaemonServer
         => new(
             EndOfLine: null,
             Error: message,
+            Evictions: null,
             Files: null,
             InsertFinalNewline: null,
             LoadedAt: null,
+            MaxSessions: null,
             Status: DaemonStatus.Errored,
             Text: null,
             Utf8Bom: null,
@@ -324,10 +344,12 @@ public sealed class DaemonServer
             EndOfLine: daemonFormatResult
                 .EndOfLine,
             Error: null,
+            Evictions: null,
             Files: null,
             InsertFinalNewline: daemonFormatResult
                 .InsertFinalNewline,
             LoadedAt: null,
+            MaxSessions: null,
             Status: status,
             Text: daemonFormatResult
                 .FormattedText,
@@ -425,7 +447,8 @@ public sealed class DaemonServer
                 daemonRequest,
                 cancellationToken),
             DaemonOp.Ping => HandlePing(),
-            DaemonOp.Reload => HandleReload(),
+            DaemonOp.Reload => HandleReload(
+                daemonRequest),
             DaemonOp.Shutdown => HandleShutdown(),
             _ => ErrorResponse(
                 $"unknown op: {daemonRequest
@@ -476,48 +499,69 @@ public sealed class DaemonServer
 
     private DaemonResponse HandlePing()
     {
-        var (
-            sessionLoadedAt,
-            sessionFiles)
-            = _sessionInfo is not null
-                ? _sessionInfo()
-                : (
-                    DateTimeOffset
-                        .UtcNow
-                        .ToString(
-                            "o"),
-                    (int?)null);
+        // Pool-backed mode: snapshot the pool to report oldest LoadedAt, tracked
+        // files, lifetime evictions, and the cap. Stateless mode (no _sessionInfo):
+        // report request-time as loadedAt and omit pool fields so older clients
+        // still see a populated LoadedAt.
+        var poolSnapshot
+            = _sessionInfo
+                ?.Invoke();
 
         // Capture the verify counters in a single snapshot — calling _verifyInfo
         // twice would race against in-flight VerifyStats.Increment* writers and
         // could report inconsistent (Sampled, Mismatches) pairs to the client.
         var verifySnapshot
-            = _verifyInfo?.Invoke();
+            = _verifyInfo
+                ?.Invoke();
 
         return new DaemonResponse(
             EndOfLine: null,
             Error: null,
-            Files: sessionFiles,
+            Evictions: poolSnapshot
+                ?.Evictions,
+            Files: poolSnapshot
+                ?.TotalTrackedFiles,
             InsertFinalNewline: null,
-            LoadedAt: sessionLoadedAt,
+            LoadedAt: poolSnapshot is not null
+                ? poolSnapshot
+                    .OldestLoadedAt
+                : DateTimeOffset
+                    .UtcNow
+                    .ToString(
+                        "o"),
+            MaxSessions: poolSnapshot
+                ?.MaxSessions,
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
-            VerifyMismatches: verifySnapshot?.Mismatches,
-            VerifySampled: verifySnapshot?.Sampled,
+            VerifyMismatches: verifySnapshot
+                ?.Mismatches,
+            VerifySampled: verifySnapshot
+                ?.Sampled,
             Workspace: _workspaceRoot);
     }
 
-    private DaemonResponse HandleReload()
+    private DaemonResponse HandleReload(
+        DaemonRequest daemonRequest)
     {
-        _sessionInvalidate?.Invoke();
+        if (daemonRequest
+                .Workspace is { } workspaceHint)
+        {
+            _sessionInvalidateOne?.Invoke(workspaceHint);
+        }
+        else
+        {
+            _sessionInvalidate?.Invoke();
+        }
 
         return new(
             EndOfLine: null,
             Error: null,
+            Evictions: null,
             Files: null,
             InsertFinalNewline: null,
             LoadedAt: null,
+            MaxSessions: null,
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
@@ -534,9 +578,11 @@ public sealed class DaemonServer
         return new DaemonResponse(
             EndOfLine: null,
             Error: null,
+            Evictions: null,
             Files: null,
             InsertFinalNewline: null,
             LoadedAt: null,
+            MaxSessions: null,
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,

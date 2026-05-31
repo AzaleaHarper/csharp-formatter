@@ -130,9 +130,11 @@ public sealed class DaemonClient
         => new(
             EndOfLine: null,
             Error: $"daemon connect failed: {message}",
+            Evictions: null,
             Files: null,
             InsertFinalNewline: null,
             LoadedAt: null,
+            MaxSessions: null,
             Status: DaemonStatus.Errored,
             Text: null,
             Utf8Bom: null,
@@ -145,9 +147,11 @@ public sealed class DaemonClient
         => new(
             EndOfLine: null,
             Error: $"daemon returned malformed response: {responseLine}",
+            Evictions: null,
             Files: null,
             InsertFinalNewline: null,
             LoadedAt: null,
+            MaxSessions: null,
             Status: DaemonStatus.Errored,
             Text: null,
             Utf8Bom: null,

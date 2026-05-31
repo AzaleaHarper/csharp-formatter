@@ -10,6 +10,7 @@ public sealed record CommandLineOptions(
     bool Daemon,
     bool DaemonServer,
     TimeSpan? IdleTimeout,
+    int MaxSessions,
     bool NoCache,
     bool ShowHelp,
     bool ShowVersion,
@@ -24,7 +25,7 @@ public sealed record CommandLineOptions(
 
         USAGE:
           csf [OPTIONS] [PATHS...]
-          csf daemon [--workspace <root>] [--idle-timeout <duration>] [--verify <rate>]
+          csf daemon [--workspace <root>] [--idle-timeout <duration>] [--max-sessions <n>] [--verify <rate>]
 
         OPTIONS:
           -c, --check       Don't write changes; exit 1 if changes would be made
@@ -45,6 +46,9 @@ public sealed record CommandLineOptions(
                             Use  csf daemon --idle-timeout <duration>  to auto-shut-down after
                             <duration> of inactivity. Duration is a number followed by s/m/h
                             (e.g. 30s, 5m, 2h).
+                            Use  csf daemon --max-sessions <n>  to cap the multi-workspace
+                            session pool at <n> entries (LRU evicts the least-recently-used
+                            idle session when the cap is exceeded). 0 = unbounded. Default 16.
                             Use  csf daemon --verify <rate>  to sample <rate> (0-1) of
                             requests through a second cacheless format pass, asserting
                             byte-equality. Default 0.02 (2% sampling). 0 disables;
@@ -73,6 +77,9 @@ public sealed record CommandLineOptions(
 
         TimeSpan? idleTimeout
             = null;
+
+        var maxSessions
+            = 16;
 
         var noCache
             = false;
@@ -180,6 +187,34 @@ public sealed record CommandLineOptions(
 
                     break;
                 }
+                case "--max-sessions":
+                {
+                    // The 'daemon' subcommand is parsed off the front before this
+                    // loop runs, so daemonServer is always known by the time we hit
+                    // --max-sessions. Reject the flag outside daemon mode where it
+                    // would otherwise parse and be silently ignored.
+                    if (!daemonServer)
+                    {
+                        throw new ArgumentException(
+                            "--max-sessions is only valid with the 'daemon' subcommand");
+                    }
+
+                    if (!HasNextValue(
+                        argList,
+                        i))
+                    {
+                        throw new ArgumentException(
+                            "Option --max-sessions requires a non-negative integer (0 = unbounded)");
+                    }
+
+                    i++;
+
+                    maxSessions
+                        = ParseMaxSessions(
+                            argList[i]);
+
+                    break;
+                }
                 case "--no-cache":
                 {
                     noCache
@@ -274,6 +309,7 @@ public sealed record CommandLineOptions(
             daemon,
             daemonServer,
             idleTimeout,
+            maxSessions,
             noCache,
             showHelp,
             showVersion,
@@ -295,6 +331,11 @@ public sealed record CommandLineOptions(
         string raw)
         => new(
             $"Invalid --idle-timeout value: '{raw}'. Expected a number followed by s, m, or h (e.g. 30s, 5m, 2h).");
+
+    private static ArgumentException InvalidMaxSessions(
+        string raw)
+        => new(
+            $"Invalid --max-sessions value: '{raw}'. Expected a non-negative integer (0 = unbounded).");
 
     private static ArgumentException InvalidVerifyRate(
         string raw)
@@ -342,6 +383,25 @@ public sealed record CommandLineOptions(
                 numericValue),
             _ => throw InvalidDuration(raw),
         };
+    }
+
+    /// <summary>
+    /// Parses a non-negative integer cap for the multi-workspace session pool.
+    /// <c>0</c> is accepted and signals "unbounded" to the pool ctor. Negative
+    /// values, non-integers, and empty input throw with a clear actionable
+    /// message — silently clamping would mask user error.
+    /// </summary>
+    private static int ParseMaxSessions(
+        string raw)
+    {
+        if (!int.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var maxSessions)
+            || maxSessions < 0)
+        {
+            throw InvalidMaxSessions(
+                raw);
+        }
+
+        return maxSessions;
     }
 
     /// <summary>

@@ -1,143 +1,505 @@
-using System.Collections.Concurrent;
-
-namespace Csf.Daemon;
+﻿namespace Csf.Daemon;
 
 /// <summary>
 /// Holds <see cref="WorkspaceSession"/> instances keyed by absolute workspace root.
-/// Lazy-loads sessions on first <see cref="GetOrAdd"/>; M1 has no eviction so the
-/// dictionary grows monotonically (#207 M1; LRU is M2).
+/// Acquire returns a <see cref="WorkspaceSessionLease"/>; the underlying session lives
+/// until all leases release. Acquire also maintains a head-to-tail LRU ordering (head =
+/// most-recently-acquired) used by eviction in later M2 tasks. M1 had no eviction
+/// (#207 M1); LRU eviction lands in M2 (later tasks in this PR).
 /// </summary>
 public sealed class WorkspaceSessionPool
     : IDisposable
 {
-    // Lazy<T> with ExecutionAndPublication guards against the ConcurrentDictionary
-    // GetOrAdd race: the dictionary's factory delegate may run twice in a tight
-    // concurrent window, but only one Lazy<>.Value materialisation actually
-    // constructs the WorkspaceSession (and its FileSystemWatcher). Without this,
-    // racing GetOrAdd calls could leak watchers.
-    private readonly ConcurrentDictionary<string, Lazy<WorkspaceSession>> _sessions
+    private long _evictions;
+
+    private bool _isDisposed;
+
+    private readonly object _lock
+        = new();
+
+    private readonly LinkedList<string> _lruOrder
+        = new();
+
+    private readonly int _maxSessions;
+
+    private readonly Action<EvictionEvent>? _onEvict;
+
+    private readonly Dictionary<string, Entry> _sessions
         = new(
             StringComparer.Ordinal);
 
-    private bool _disposed;
-
-    public void Dispose()
+    public WorkspaceSessionPool(
+        int maxSessions = 16,
+        Action<EvictionEvent>? onEvict = null)
     {
-        if (_disposed)
-        {
-            return;
-        }
+        _maxSessions
+            = maxSessions;
 
-        _disposed
-            = true;
-
-        foreach (var entry in _sessions.Values)
-        {
-            if (entry.IsValueCreated)
-            {
-                entry
-                    .Value
-                    .Dispose();
-            }
-        }
-
-        _sessions
-            .Clear();
+        _onEvict
+            = onEvict;
     }
 
-    public WorkspaceSession GetOrAdd(
+    public WorkspaceSessionLease Acquire(
         string workspaceRoot)
     {
-        ObjectDisposedException.ThrowIf(
-            _disposed,
-            this);
-
         var absoluteRoot
             = Path.GetFullPath(
                 workspaceRoot);
 
-        return _sessions
-            .GetOrAdd(
-                absoluteRoot,
-                root => new Lazy<WorkspaceSession>(
-                    () => new WorkspaceSession(
-                        root),
-                    LazyThreadSafetyMode
-                        .ExecutionAndPublication))
-            .Value;
+        List<EvictionEvent>? pendingEvents;
+
+        WorkspaceSessionLease workspaceSessionLease;
+
+        lock (_lock)
+        {
+            ObjectDisposedException.ThrowIf(
+                _isDisposed,
+                this);
+
+            if (_sessions.TryGetValue(absoluteRoot, out var existingEntry))
+            {
+                // Touch: move LRU node to head
+                _lruOrder
+                    .Remove(
+                        existingEntry
+                            .LruNode);
+
+                _lruOrder
+                    .AddFirst(
+                        existingEntry
+                            .LruNode);
+
+                if (existingEntry.MarkedForEviction)
+                {
+                    existingEntry
+                        .MarkedForEviction
+                        = false;
+                }
+
+                existingEntry
+                    .LeaseCount++;
+
+                return new WorkspaceSessionLease(
+                    this,
+                    existingEntry);
+            }
+
+            pendingEvents
+                = EvictWhileOverCap();
+
+            var lruNode
+                = _lruOrder
+                    .AddFirst(
+                        absoluteRoot);
+
+            Entry entry
+                = new()
+                {
+                    LruNode = lruNode,
+                    Session = new WorkspaceSession(
+                        absoluteRoot),
+                };
+
+            entry
+                .LeaseCount++;
+
+            _sessions[absoluteRoot]
+                = entry;
+
+            workspaceSessionLease
+                = new WorkspaceSessionLease(
+                    this,
+                    entry);
+        }
+
+        DispatchEvictionEvents(
+            pendingEvents);
+
+        return workspaceSessionLease;
     }
 
-    public void InvalidateAll()
+    private List<EvictionEvent>? EvictWhileOverCap()
     {
-        foreach (var entry in _sessions.Values)
+        if (_maxSessions == 0)
         {
-            if (entry.IsValueCreated)
+            return null;
+        }
+
+        List<EvictionEvent>? pendingEvents
+            = null;
+
+        while (_sessions.Count >= _maxSessions)
+        {
+            var tailNode
+                = _lruOrder
+                    .Last;
+
+            if (tailNode is null)
+            {
+                return pendingEvents;
+            }
+
+            var tailEntry
+                = _sessions[tailNode.Value];
+
+            if (tailEntry.LeaseCount == 0)
+            {
+                _sessions
+                    .Remove(
+                        tailNode
+                            .Value);
+
+                _lruOrder
+                    .Remove(
+                        tailNode);
+
+                var loadedAt
+                    = tailEntry.Session.LoadedAt ?? string.Empty;
+
+                tailEntry
+                    .Session
+                    .Dispose();
+
+                _evictions++;
+
+                pendingEvents
+                    ??= [];
+
+                pendingEvents
+                    .Add(
+                        new EvictionEvent(
+                            LoadedAt: loadedAt,
+                            Reason: "lru",
+                            WorkspaceRoot: tailNode
+                                .Value));
+
+                continue;
+            }
+
+            if (!tailEntry
+                .MarkedForEviction)
+            {
+                tailEntry
+                    .MarkedForEviction
+                    = true;
+
+                // Rotate the pinned-marked node to the head so the next iteration
+                // sees the next-oldest tail. The deferred-Dispose in Release will
+                // remove this node entirely once the lease releases.
+                _lruOrder
+                    .Remove(
+                        tailNode);
+
+                _lruOrder
+                    .AddFirst(
+                        tailNode);
+
+                continue;
+            }
+
+            // All tail candidates are pinned + already marked — accept over-cap
+            return pendingEvents;
+        }
+
+        return pendingEvents;
+    }
+
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _isDisposed
+                = true;
+
+            foreach (var entry in _sessions.Values)
             {
                 entry
-                    .Value
+                    .Session
+                    .Dispose();
+            }
+
+            _sessions
+                .Clear();
+
+            _lruOrder
+                .Clear();
+        }
+    }
+
+    internal WorkspaceSession? GetSessionForTesting(
+        string workspaceRoot)
+    {
+        var absoluteRoot
+            = Path.GetFullPath(
+                workspaceRoot);
+
+        lock (_lock)
+        {
+            return _sessions
+                .TryGetValue(
+                    absoluteRoot,
+                    out var entry)
+                ? entry
+                    .Session
+                : null;
+        }
+    }
+
+    internal IReadOnlyList<string> Internal_LruOrderForTesting()
+    {
+        lock (_lock)
+        {
+            return _lruOrder
+                .ToList();
+        }
+    }
+
+    public void Invalidate(
+        string workspaceRoot)
+    {
+        var absoluteRoot
+            = Path.GetFullPath(
+                workspaceRoot);
+
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            if (_sessions.TryGetValue(absoluteRoot, out var entry))
+            {
+                entry
+                    .Session
                     .Invalidate();
             }
         }
     }
 
-    public PoolSnapshot Snapshot()
+    public void InvalidateAll()
     {
-        var sessionCount
-            = 0;
-
-        var totalTrackedFiles
-            = 0;
-
-        string? oldestLoadedAt
-            = null;
-
-        foreach (var entry in _sessions.Values)
+        lock (_lock)
         {
-            if (!entry
-                .IsValueCreated)
+            foreach (var entry in _sessions.Values)
             {
-                continue;
-            }
-
-            sessionCount++;
-
-            var session
-                = entry
-                    .Value;
-
-            totalTrackedFiles += session
-                .TrackedFileCount;
-
-            var loadedAt
-                = session
-                    .LoadedAt;
-
-            if (loadedAt is null)
-            {
-                continue;
-            }
-
-            if (oldestLoadedAt is null
-                || string.CompareOrdinal(loadedAt, oldestLoadedAt) < 0)
-            {
-                oldestLoadedAt
-                    = loadedAt;
+                entry
+                    .Session
+                    .Invalidate();
             }
         }
-
-        return new PoolSnapshot(
-            oldestLoadedAt,
-            sessionCount,
-            totalTrackedFiles);
     }
+
+    internal void Release(
+        Entry entry)
+    {
+        EvictionEvent? evictionEvent
+            = null;
+
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            entry
+                .LeaseCount--;
+
+            if (entry.LeaseCount > 0
+                || !entry.MarkedForEviction)
+            {
+                return;
+            }
+
+            _sessions
+                .Remove(
+                    entry
+                        .LruNode
+                        .Value);
+
+            _lruOrder
+                .Remove(
+                    entry
+                        .LruNode);
+
+            var loadedAt
+                = entry.Session.LoadedAt ?? string.Empty;
+
+            entry
+                .Session
+                .Dispose();
+
+            _evictions++;
+
+            evictionEvent
+                = new EvictionEvent(
+                    LoadedAt: loadedAt,
+                    Reason: "lru",
+                    WorkspaceRoot: entry
+                        .LruNode
+                        .Value);
+        }
+
+        if (evictionEvent is null)
+        {
+            return;
+        }
+
+        DispatchEvictionEvents(
+            [
+                evictionEvent
+            ]);
+    }
+
+    public PoolSnapshot Snapshot()
+    {
+        lock (_lock)
+        {
+            var sessionCount
+                = 0;
+
+            var totalTrackedFiles
+                = 0;
+
+            string? oldestLoadedAt
+                = null;
+
+            foreach (var entry in _sessions.Values)
+            {
+                sessionCount++;
+
+                totalTrackedFiles
+                    += entry
+                        .Session
+                        .TrackedFileCount;
+
+                var loadedAt
+                    = entry
+                        .Session
+                        .LoadedAt;
+
+                if (loadedAt is null)
+                {
+                    continue;
+                }
+
+                if (oldestLoadedAt is null
+                    || string.CompareOrdinal(loadedAt, oldestLoadedAt) < 0)
+                {
+                    oldestLoadedAt
+                        = loadedAt;
+                }
+            }
+
+            return new PoolSnapshot(
+                Evictions: _evictions,
+                MaxSessions: _maxSessions,
+                OldestLoadedAt: oldestLoadedAt,
+                SessionCount: sessionCount,
+                TotalTrackedFiles: totalTrackedFiles);
+        }
+    }
+
+    private void DispatchEvictionEvents(
+        IReadOnlyList<EvictionEvent>? events)
+    {
+        if (events is null
+            || _onEvict is null)
+        {
+            return;
+        }
+
+        foreach (var evictionEvent in events)
+        {
+            try
+            {
+                _onEvict(
+                    evictionEvent);
+            }
+            catch (Exception exception)
+            {
+                Console
+                    .Error
+                    .WriteLine(
+                        $"csf daemon: onEvict callback failed: {exception
+                            .Message}");
+            }
+        }
+    }
+
+    internal sealed class Entry
+    {
+        public int LeaseCount;
+
+        public bool MarkedForEviction;
+
+        public required LinkedListNode<string> LruNode { get; init; }
+
+        public required WorkspaceSession Session { get; init; }
+    }
+}
+
+/// <summary>
+/// Refcounted lease over a <see cref="WorkspaceSession"/>. Acquired via
+/// <see cref="WorkspaceSessionPool.Acquire"/>; releases the refcount on
+/// <see cref="Dispose"/>. Use with <c>using</c>. Single-Dispose; double-Dispose
+/// corrupts the pool invariant.
+/// </summary>
+public readonly struct WorkspaceSessionLease
+    : IDisposable
+{
+    private readonly WorkspaceSessionPool.Entry _entry;
+
+    private readonly WorkspaceSessionPool _pool;
+
+    internal WorkspaceSessionLease(
+        WorkspaceSessionPool pool,
+        WorkspaceSessionPool.Entry entry)
+    {
+        _entry
+            = entry;
+
+        _pool
+            = pool;
+    }
+
+    public WorkspaceSession Session
+        => _entry
+            .Session;
+
+    public void Dispose()
+        => _pool
+            .Release(
+                _entry);
 }
 
 /// <summary>
 /// Aggregate snapshot of the pool, returned by <see cref="WorkspaceSessionPool.Snapshot"/>
 /// for the <c>op:ping</c> response. <see cref="OldestLoadedAt"/> uses ISO-8601 ordinal
 /// comparison (string ordering matches chronological for the format the sessions emit).
+/// <see cref="Evictions"/> is the lifetime count; <see cref="MaxSessions"/> mirrors the
+/// pool's cap (0 = unbounded).
 /// </summary>
 public sealed record PoolSnapshot(
+    long Evictions,
+    int MaxSessions,
     string? OldestLoadedAt,
     int SessionCount,
     int TotalTrackedFiles);
+
+/// <summary>
+/// Notification payload for a single session eviction. Delivered to the pool's
+/// <c>onEvict</c> callback AFTER the eviction is committed and the pool lock
+/// is released. <see cref="Reason"/> is currently always "lru"; M4 will add
+/// "idle" for per-session idle eviction.
+/// </summary>
+public sealed record EvictionEvent(
+    string LoadedAt,
+    string Reason,
+    string WorkspaceRoot);

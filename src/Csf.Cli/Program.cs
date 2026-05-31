@@ -383,7 +383,10 @@ internal static class Program
                 $"csf daemon: socket={globalSocketPath}");
 
         using WorkspaceSessionPool workspaceSessionPool
-            = new();
+            = new(
+                maxSessions: commandLineOptions
+                    .MaxSessions,
+                onEvict: WriteEvictionToStderr);
 
         foreach (var root in commandLineOptions.WorkspaceRoots)
         {
@@ -391,9 +394,10 @@ internal static class Program
                 = Path.GetFullPath(
                     root);
 
-            workspaceSessionPool
-                .GetOrAdd(
-                    absoluteRoot);
+            using var workspaceSessionLease
+                = workspaceSessionPool
+                    .Acquire(
+                        absoluteRoot);
 
             await Console
                 .Error
@@ -428,9 +432,12 @@ internal static class Program
                 globalSocketPath: globalSocketPath,
                 idleTimeout: commandLineOptions
                     .IdleTimeout,
-                sessionInfo: () => PoolSnapshotToSessionInfo(workspaceSessionPool.Snapshot()),
+                sessionInfo: () => workspaceSessionPool
+                    .Snapshot(),
                 sessionInvalidate: workspaceSessionPool
                     .InvalidateAll,
+                sessionInvalidateOne: workspaceSessionPool
+                    .Invalidate,
                 verifyInfo: verifyEnabled
                     ? () => (verifyStats.Sampled, verifyStats.Mismatches)
                     : null);
@@ -465,14 +472,6 @@ internal static class Program
 
         return 0;
     }
-
-    // Adapts PoolSnapshot to the (LoadedAt, Files) tuple DaemonServer's sessionInfo
-    // delegate expects. Aggregates across all loaded sessions in the pool — the
-    // ping response reports the oldest-loaded session and the total tracked-file
-    // count, matching the spec § 3.2 multi-workspace ping shape.
-    private static (string? LoadedAt, int? Files) PoolSnapshotToSessionInfo(
-        PoolSnapshot poolSnapshot)
-        => (poolSnapshot.OldestLoadedAt, poolSnapshot.TotalTrackedFiles);
 
     /// <summary>
     /// Runs the daemon client path (the <c>csf &lt;path&gt; --daemon</c> flag).
@@ -723,4 +722,14 @@ internal static class Program
                         .Path}: {warning}");
         }
     }
+
+    // The pool's onEvict callback (#207 M2 slice 7): one stderr line per LRU eviction
+    // gives operators a visible trail of which workspaces were dropped, when they were
+    // first loaded, and why — without forcing a separate logging dependency.
+    private static void WriteEvictionToStderr(
+        EvictionEvent evictionEvent)
+        => Console
+            .Error
+            .WriteLine(
+                $"csf daemon: evicted " + $"workspace={evictionEvent.WorkspaceRoot} " + $"loadedAt={evictionEvent.LoadedAt} " + $"reason={evictionEvent.Reason}");
 }
