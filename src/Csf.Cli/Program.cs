@@ -401,7 +401,10 @@ internal static class Program
             = new(
                 maxSessions: commandLineOptions
                     .MaxSessions,
-                onEvict: WriteEvictionToStderr);
+                onEvict: WriteEvictionToStderr,
+                sessionIdle: commandLineOptions.SessionIdle == TimeSpan.Zero
+                    ? null
+                    : commandLineOptions.SessionIdle);
 
         foreach (var root in commandLineOptions.WorkspaceRoots)
         {
@@ -748,6 +751,7 @@ internal static class Program
     private static WorkspaceSessionInfo WorkspaceSessionSnapshotToInfo(
         WorkspaceSessionSnapshot workspaceSessionSnapshot)
         => new(
+            LastAcquiredAt: workspaceSessionSnapshot.LastAcquiredAt.ToString("o"),
             LeaseCount: workspaceSessionSnapshot.LeaseCount,
             LoadedAt: workspaceSessionSnapshot.LoadedAt,
             MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,

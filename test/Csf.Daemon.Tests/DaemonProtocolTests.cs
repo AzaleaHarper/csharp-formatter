@@ -139,12 +139,14 @@ public class DaemonProtocolTests
                 Sessions:
                 [
                     new WorkspaceSessionInfo(
+                        LastAcquiredAt: "2026-05-31T14:23:11Z",
                         LeaseCount: 1,
                         LoadedAt: "2026-05-31T14:23:11Z",
                         MarkedForEviction: false,
                         TrackedFileCount: 1342,
                         WorkspaceRoot: "/abs/foo"),
                     new WorkspaceSessionInfo(
+                        LastAcquiredAt: "2026-05-31T14:20:05Z",
                         LeaseCount: 0,
                         LoadedAt: "2026-05-31T14:20:05Z",
                         MarkedForEviction: true,

@@ -97,6 +97,7 @@ public sealed record DaemonResponse(
 /// (most-recently-acquired first).
 /// </summary>
 public sealed record WorkspaceSessionInfo(
+    [property: JsonPropertyName("lastAcquiredAt")] string? LastAcquiredAt,
     [property: JsonPropertyName("leaseCount")] int LeaseCount,
     [property: JsonPropertyName("loadedAt")] string? LoadedAt,
     [property: JsonPropertyName("markedForEviction")] bool MarkedForEviction,
