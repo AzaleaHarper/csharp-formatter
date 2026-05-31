@@ -69,6 +69,14 @@ public sealed class DaemonServer
     private long _lastActivityTicksUtc;
 
     /// <summary>
+    /// Optional delegate invoked when <c>op:add-workspace</c> arrives. Eagerly loads
+    /// the named workspace and returns the wire-shape info for the response. Null
+    /// when the server is not pool-backed (single-workspace test mode); in that case
+    /// <c>op:add-workspace</c> returns <c>errored</c>.
+    /// </summary>
+    private readonly Func<string, WorkspaceSessionInfo>? _sessionAddEager;
+
+    /// <summary>
     /// Optional delegate that returns the pool's aggregate <see cref="PoolSnapshot"/>
     /// for the <c>ping</c> response: oldest <c>LoadedAt</c>, total tracked files,
     /// lifetime evictions, and the pool cap. Null in Phase 1 (stateless server — the
@@ -77,15 +85,6 @@ public sealed class DaemonServer
     /// can read pool freshness + memory pressure (#207 M2).
     /// </summary>
     private readonly Func<PoolSnapshot?>? _sessionInfo;
-
-    /// <summary>
-    /// Optional delegate that returns per-workspace snapshots for the
-    /// <c>op:list-sessions</c> response (#207 M3 §2.2). Null when the server is not
-    /// pool-backed; in that case <c>op:list-sessions</c> returns an empty array.
-    /// Production composition wires this to <see cref="WorkspaceSessionPool.SnapshotSessions"/>
-    /// projected to <see cref="WorkspaceSessionInfo"/> at the wire boundary.
-    /// </summary>
-    private readonly Func<IReadOnlyList<WorkspaceSessionInfo>>? _sessionList;
 
     /// <summary>
     /// Optional callback invoked when <c>op:reload</c> arrives, used to drop the warm
@@ -106,6 +105,23 @@ public sealed class DaemonServer
     /// this to <see cref="WorkspaceSessionPool.Invalidate"/>.
     /// </summary>
     private readonly Action<string>? _sessionInvalidateOne;
+
+    /// <summary>
+    /// Optional delegate that returns per-workspace snapshots for the
+    /// <c>op:list-sessions</c> response (#207 M3 §2.2). Null when the server is not
+    /// pool-backed; in that case <c>op:list-sessions</c> returns an empty array.
+    /// Production composition wires this to <see cref="WorkspaceSessionPool.SnapshotSessions"/>
+    /// projected to <see cref="WorkspaceSessionInfo"/> at the wire boundary.
+    /// </summary>
+    private readonly Func<IReadOnlyList<WorkspaceSessionInfo>>? _sessionList;
+
+    /// <summary>
+    /// Optional delegate invoked when <c>op:remove-workspace</c> arrives. Removes the
+    /// named workspace from the pool (synchronous when idle, deferred when leased).
+    /// Null when the server is not pool-backed; in that case <c>op:remove-workspace</c>
+    /// returns <c>errored</c>.
+    /// </summary>
+    private readonly Func<string, RemoveOutcome>? _sessionRemove;
 
     private readonly CancellationTokenSource _shutdownSource
         = new();
@@ -142,6 +158,9 @@ public sealed class DaemonServer
         _idleTimeout
             = idleTimeout;
 
+        _sessionAddEager
+            = null;
+
         _sessionInfo
             = null;
 
@@ -152,6 +171,9 @@ public sealed class DaemonServer
             = null;
 
         _sessionList
+            = null;
+
+        _sessionRemove
             = null;
 
         _socketPath
@@ -178,10 +200,12 @@ public sealed class DaemonServer
         Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string globalSocketPath,
         TimeSpan? idleTimeout = null,
+        Func<string, WorkspaceSessionInfo>? sessionAddEager = null,
         Func<PoolSnapshot?>? sessionInfo = null,
         Action? sessionInvalidate = null,
         Action<string>? sessionInvalidateOne = null,
         Func<IReadOnlyList<WorkspaceSessionInfo>>? sessionList = null,
+        Func<string, RemoveOutcome>? sessionRemove = null,
         Func<(long Sampled, long Mismatches)>? verifyInfo = null)
     {
         _formatDelegate
@@ -189,6 +213,9 @@ public sealed class DaemonServer
 
         _idleTimeout
             = idleTimeout;
+
+        _sessionAddEager
+            = sessionAddEager;
 
         _sessionInfo
             = sessionInfo;
@@ -201,6 +228,9 @@ public sealed class DaemonServer
 
         _sessionList
             = sessionList;
+
+        _sessionRemove
+            = sessionRemove;
 
         _socketPath
             = globalSocketPath;
@@ -379,6 +409,53 @@ public sealed class DaemonServer
             VerifySampled: null,
             Workspace: null);
 
+    private DaemonResponse HandleAddWorkspace(
+        DaemonRequest daemonRequest)
+    {
+        if (string.IsNullOrEmpty(daemonRequest.Workspace))
+        {
+            return ErrorResponse(
+                "add-workspace request missing workspace");
+        }
+
+        if (_sessionAddEager is null)
+        {
+            return ErrorResponse(
+                "add-workspace not supported by this server (single-workspace test mode)");
+        }
+
+        try
+        {
+            var workspaceSessionInfo
+                = _sessionAddEager(
+                    daemonRequest
+                        .Workspace);
+
+            return new DaemonResponse(
+                Deferred: null,
+                EndOfLine: null,
+                Error: null,
+                Evictions: null,
+                Files: null,
+                InsertFinalNewline: null,
+                LoadedAt: null,
+                MaxSessions: null,
+                Sessions: [workspaceSessionInfo],
+                Status: DaemonStatus.Ok,
+                Text: null,
+                Utf8Bom: null,
+                VerifyMismatches: null,
+                VerifySampled: null,
+                Workspace: null);
+        }
+        catch (Exception exception)
+        {
+            return ErrorResponse(
+                exception
+                    .Message);
+        }
+    }
+
     private async Task HandleConnectionAsync(
         Socket connection,
         CancellationToken cancellationToken)
@@ -463,12 +540,16 @@ public sealed class DaemonServer
         return daemonRequest
             .Op switch
         {
+            DaemonOp.AddWorkspace => HandleAddWorkspace(
+                daemonRequest),
             DaemonOp.Format => await HandleFormatAsync(
                 daemonRequest,
                 cancellationToken),
             DaemonOp.ListSessions => HandleListSessions(),
             DaemonOp.Ping => HandlePing(),
             DaemonOp.Reload => HandleReload(
+                daemonRequest),
+            DaemonOp.RemoveWorkspace => HandleRemoveWorkspace(
                 daemonRequest),
             DaemonOp.Shutdown => HandleShutdown(),
             _ => ErrorResponse(
@@ -612,6 +693,53 @@ public sealed class DaemonServer
             LoadedAt: null,
             MaxSessions: null,
             Sessions: null,
+            Status: DaemonStatus.Ok,
+            Text: null,
+            Utf8Bom: null,
+            VerifyMismatches: null,
+            VerifySampled: null,
+            Workspace: null);
+    }
+
+    private DaemonResponse HandleRemoveWorkspace(
+        DaemonRequest daemonRequest)
+    {
+        if (string.IsNullOrEmpty(daemonRequest.Workspace))
+        {
+            return ErrorResponse(
+                "remove-workspace request missing workspace");
+        }
+
+        if (_sessionRemove is null)
+        {
+            return ErrorResponse(
+                "remove-workspace not supported by this server (single-workspace test mode)");
+        }
+
+        var removeOutcome
+            = _sessionRemove(
+                daemonRequest
+                    .Workspace);
+
+        var sessions
+            = removeOutcome.SessionInfo is null
+                ? Array.Empty<WorkspaceSessionInfo>()
+                : [
+                    removeOutcome
+                        .SessionInfo
+                ];
+
+        return new DaemonResponse(
+            Deferred: removeOutcome
+                .Deferred,
+            EndOfLine: null,
+            Error: null,
+            Evictions: null,
+            Files: null,
+            InsertFinalNewline: null,
+            LoadedAt: null,
+            MaxSessions: null,
+            Sessions: sessions,
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
