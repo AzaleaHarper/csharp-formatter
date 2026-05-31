@@ -43,6 +43,25 @@ public sealed class WorkspaceSession
         = new(
             LockRecursionPolicy.NoRecursion);
 
+    // Test hooks. Production code never sets these — set only from
+    // Csf.Daemon.Tests via internalsVisibleTo. Used to:
+    //   - Count LoadSession invocations (LoadCountForTesting).
+    //   - Block inside LoadSession after entering the write lock
+    //     (OnBeforeLoadForTesting) — drives the FSW-during-load race test.
+    //   - Block inside Snapshot after entering the read lock
+    //     (OnAfterReadLockEnteredForTesting) — drives the Dispose-during-snapshot test.
+    //   - Drive the FSW path directly without needing the OS to fire an inotify
+    //     event (InvokeWatcherCallbackForTesting) — keeps the FSW-during-load
+    //     test deterministic on every platform.
+    internal void InvokeWatcherCallbackForTesting()
+        => TryInvalidateFromWatcher();
+
+    internal Action? OnAfterReadLockEnteredForTesting { get; set; }
+
+    internal Action? OnBeforeLoadForTesting { get; set; }
+
+    internal int LoadCountForTesting { get; private set; }
+
     /// <summary>
     /// Initializes the session for the given <paramref name="workspaceRoot"/>.
     /// The workspace is loaded lazily on the first call to <see cref="EnsureFresh"/>.
@@ -185,6 +204,60 @@ public sealed class WorkspaceSession
         {
             _state
                 = null;
+        }
+        finally
+        {
+            _stateLock
+                .ExitWriteLock();
+        }
+    }
+
+    /// <summary>
+    /// Captures the session's loaded state as an immutable <see cref="WorkspaceSnapshot"/>.
+    /// On a stale or null session, upgrades to a write lock, double-checks (another writer
+    /// may have loaded first), runs <c>LoadSession</c> if still stale, then captures.
+    /// The returned snapshot is independent of the session — callers carry it through the
+    /// rest of their format request without holding any lock. A subsequent <see cref="Invalidate"/>
+    /// or FSW invalidation does not affect snapshots already in flight; their immutable view
+    /// remains coherent for the request that captured them.
+    /// </summary>
+    public WorkspaceSnapshot Snapshot()
+    {
+        ObjectDisposedException.ThrowIf(
+            _disposed,
+            this);
+
+        _stateLock
+            .EnterReadLock();
+
+        try
+        {
+            OnAfterReadLockEnteredForTesting
+                ?.Invoke();
+
+            if (IsFreshLocked())
+            {
+                return CaptureLocked();
+            }
+        }
+        finally
+        {
+            _stateLock
+                .ExitReadLock();
+        }
+
+        _stateLock
+            .EnterWriteLock();
+
+        try
+        {
+            if (!IsFreshLocked())
+            {
+                LoadSession();
+                EnsureWatcher();
+            }
+
+            return CaptureLocked();
         }
         finally
         {
@@ -351,6 +424,9 @@ public sealed class WorkspaceSession
 
     private void LoadSession()
     {
+        OnBeforeLoadForTesting
+            ?.Invoke();
+
         var formattingScope
             = new List<string>
             {
@@ -387,6 +463,8 @@ public sealed class WorkspaceSession
                     workspaceModel
                         .AllFileEntries());
 
+        LoadCountForTesting++;
+
         _state
             = new SessionState(
                 csfConfigResolver,
@@ -395,6 +473,30 @@ public sealed class WorkspaceSession
                 workspaceFingerprint,
                 workspaceModel);
     }
+
+    private WorkspaceSnapshot CaptureLocked()
+    {
+        var state
+            = _state!;
+
+        return new WorkspaceSnapshot(
+            CsfConfigResolver: state
+                .CsfConfigResolver,
+            LoadedAt: state
+                .LoadedAt,
+            TrackedFileCount: state
+                .TrackedFileMtimes
+                .Count,
+            WorkspaceFingerprint: state
+                .WorkspaceFingerprint,
+            WorkspaceModel: state
+                .WorkspaceModel);
+    }
+
+    private bool IsFreshLocked()
+        => _state is not null
+            && !AnyTrackedFileChanged(
+                _state);
 
     private bool IsSessionStale()
         => _state is not null
