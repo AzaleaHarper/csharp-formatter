@@ -153,6 +153,28 @@ public sealed class WorkspaceSessionPool
         return workspaceSessionLease;
     }
 
+    /// <summary>
+    /// Adds <paramref name="workspaceRoot"/> to the pool and eagerly loads it.
+    /// Idempotent: re-adding an already-loaded workspace returns the existing
+    /// snapshot without reloading. Returns the captured
+    /// <see cref="WorkspaceSnapshot"/> for the loaded session. Throws
+    /// <see cref="ObjectDisposedException"/> if the pool is disposed. Propagates
+    /// exceptions from <see cref="WorkspaceSession.Snapshot"/>'s LoadSession path
+    /// — the caller (typically <see cref="DaemonServer"/>'s add-workspace handler)
+    /// catches and turns them into an <c>errored</c> response.
+    /// </summary>
+    public WorkspaceSnapshot AddEagerly(
+        string workspaceRoot)
+    {
+        using var workspaceSessionLease
+            = Acquire(
+                workspaceRoot);
+
+        return workspaceSessionLease
+            .Session
+            .Snapshot();
+    }
+
     private List<EvictionEvent>? EvictWhileOverCap()
     {
         if (_maxSessions == 0)

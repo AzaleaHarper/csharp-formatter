@@ -66,6 +66,135 @@ public class WorkspaceSessionPoolAddRemoveTests
     }
 
     [Fact]
+    public void AddEagerly_OnAlreadyLoadedWorkspace_ReusesExistingSession()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new();
+
+        var workspaceRoot
+            = MakeWorkspace(
+                "ws-add-twice");
+
+        var firstSnapshot
+            = workspaceSessionPool
+                .AddEagerly(
+                    workspaceRoot);
+
+        var secondSnapshot
+            = workspaceSessionPool
+                .AddEagerly(
+                    workspaceRoot);
+
+        Assert.Equal(
+            firstSnapshot.LoadedAt,
+            secondSnapshot.LoadedAt);
+
+        Assert.Equal(
+            1,
+            workspaceSessionPool
+                .Snapshot()
+                .SessionCount);
+
+        var workspaceSession
+            = workspaceSessionPool
+                .GetSessionForTesting(
+                    workspaceRoot);
+
+        Assert.Equal(
+            1,
+            workspaceSession!
+                .LoadCountForTesting);
+    }
+
+    [Fact]
+    public void AddEagerly_OnFreshPool_LoadsAndRegisters()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new();
+
+        var workspaceRoot
+            = MakeWorkspace(
+                "ws-add-fresh");
+
+        var workspaceSnapshot
+            = workspaceSessionPool
+                .AddEagerly(
+                    workspaceRoot);
+
+        Assert.True(
+            workspaceSnapshot.LoadedAt > DateTimeOffset.MinValue);
+
+        Assert.Equal(
+            1,
+            workspaceSessionPool
+                .Snapshot()
+                .SessionCount);
+
+        var workspaceSession
+            = workspaceSessionPool
+                .GetSessionForTesting(
+                    workspaceRoot);
+
+        Assert.NotNull(
+            workspaceSession);
+
+        Assert.Equal(
+            1,
+            workspaceSession!
+                .LoadCountForTesting);
+    }
+
+    [Fact]
+    public void AddEagerly_WithSessionAlreadyAcquiredButUnloaded_LoadsExistingEntry()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new();
+
+        var workspaceRoot
+            = MakeWorkspace(
+                "ws-add-existing-unloaded");
+
+        // Acquire + Release without calling Snapshot — creates the Entry, _state stays null.
+        workspaceSessionPool
+            .Acquire(
+                workspaceRoot)
+            .Dispose();
+
+        var workspaceSession
+            = workspaceSessionPool
+                .GetSessionForTesting(
+                    workspaceRoot);
+
+        Assert.NotNull(
+            workspaceSession);
+
+        Assert.Equal(
+            0,
+            workspaceSession!
+                .LoadCountForTesting);
+
+        // AddEagerly on the existing entry triggers the load.
+        var workspaceSnapshot
+            = workspaceSessionPool
+                .AddEagerly(
+                    workspaceRoot);
+
+        Assert.True(
+            workspaceSnapshot.LoadedAt > DateTimeOffset.MinValue);
+
+        Assert.Equal(
+            1,
+            workspaceSession
+                .LoadCountForTesting);
+
+        Assert.Equal(
+            1,
+            workspaceSessionPool
+                .Snapshot()
+                .SessionCount);
+    }
+
+    [Fact]
     public void Remove_OnAbsentWorkspace_ReturnsUnaffected()
     {
         using WorkspaceSessionPool workspaceSessionPool
