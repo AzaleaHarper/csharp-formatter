@@ -176,26 +176,43 @@ public static class DaemonFormatter
             var workspaceRoot
                 = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
 
-            var session
-                = workspaceRoot is null
-                    ? null
-                    : pool.GetOrAdd(workspaceRoot);
+            if (workspaceRoot is null)
+            {
+                var statelessWrapper
+                    = WarmWithVerifyCore(
+                        freshDelegate: FormatFileStatelessAsync,
+                        invalidate: () => { },
+                        verifyLog: verifyLog,
+                        verifyRate: verifyRate,
+                        verifyStats: verifyStats,
+                        warmDelegate: Stateless());
 
-            var perRequestWarmDelegate
-                = session is null
-                    ? Stateless()
-                    : Warm(session);
+                return await statelessWrapper(
+                    absolutePath,
+                    checkOnly,
+                    workspaceHint,
+                    cancellationToken);
+            }
+
+            // Hold the lease across warm + verify so eviction (later in M2) cannot
+            // dispose the underlying session mid-double-format.
+            using var lease
+                = pool
+                    .Acquire(
+                        workspaceRoot);
 
             var wrapper
                 = WarmWithVerifyCore(
                     freshDelegate: FormatFileStatelessAsync,
-                    invalidate: session is null
-                        ? () => { }
-                        : session.Invalidate,
+                    invalidate: lease
+                        .Session
+                        .Invalidate,
                     verifyLog: verifyLog,
                     verifyRate: verifyRate,
                     verifyStats: verifyStats,
-                    warmDelegate: perRequestWarmDelegate);
+                    warmDelegate: Warm(
+                        lease
+                            .Session));
 
             return await wrapper(
                 absolutePath,
@@ -223,15 +240,16 @@ public static class DaemonFormatter
                 cancellationToken);
         }
 
-        var session
+        using var lease
             = pool
-                .GetOrAdd(
+                .Acquire(
                     workspaceRoot);
 
         return await FormatFileWarmAsync(
             absolutePath,
             checkOnly,
-            session,
+            lease
+                .Session,
             cancellationToken);
     }
 

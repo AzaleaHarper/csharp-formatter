@@ -60,7 +60,10 @@ public sealed record DaemonRequest(
 /// non-null on <c>errored</c>.
 /// For <c>op:"ping"</c>: <see cref="Status"/> is <c>ok</c>; <see cref="Workspace"/>
 /// is the resolved workspace root; <see cref="LoadedAt"/> is the ISO-8601 load time;
-/// <see cref="Files"/> is the number of tracked source files.
+/// <see cref="Files"/> is the number of tracked source files;
+/// <see cref="Evictions"/> is the pool's lifetime LRU-eviction count and
+/// <see cref="MaxSessions"/> mirrors the pool cap (0 = unbounded) so clients can read
+/// memory pressure (#207 M2).
 /// Whitespace metadata (<see cref="EndOfLine"/>, <see cref="InsertFinalNewline"/>,
 /// <see cref="Utf8Bom"/>) mirrors the file's resolved .editorconfig settings so the
 /// client can dispatch to the correct writer (<see cref="SourceFileWriter.WriteAsync"/>
@@ -70,9 +73,11 @@ public sealed record DaemonRequest(
 public sealed record DaemonResponse(
     [property: JsonPropertyName("endOfLine")] string? EndOfLine,
     [property: JsonPropertyName("error")] string? Error,
+    [property: JsonPropertyName("evictions")] long? Evictions,
     [property: JsonPropertyName("files")] int? Files,
     [property: JsonPropertyName("insertFinalNewline")] bool? InsertFinalNewline,
     [property: JsonPropertyName("loadedAt")] string? LoadedAt,
+    [property: JsonPropertyName("maxSessions")] int? MaxSessions,
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("text")] string? Text,
     [property: JsonPropertyName("utf8Bom")] bool? Utf8Bom,
