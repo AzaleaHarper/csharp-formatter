@@ -21,6 +21,7 @@ public class DaemonProtocolTests
                 InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
+                Sessions: null,
                 Status: DaemonStatus.Changed,
                 Text: "namespace Foo;\n",
                 Utf8Bom: null,
@@ -124,6 +125,68 @@ public class DaemonProtocolTests
     }
 
     [Fact]
+    public void DaemonResponse_ListSessions_RoundTrip()
+    {
+        var original
+            = new DaemonResponse(
+                EndOfLine: null,
+                Error: null,
+                Evictions: null,
+                Files: null,
+                InsertFinalNewline: null,
+                LoadedAt: null,
+                MaxSessions: null,
+                Sessions:
+                [
+                    new WorkspaceSessionInfo(
+                        LeaseCount: 1,
+                        LoadedAt: "2026-05-31T14:23:11Z",
+                        MarkedForEviction: false,
+                        TrackedFileCount: 1342,
+                        WorkspaceRoot: "/abs/foo"),
+                    new WorkspaceSessionInfo(
+                        LeaseCount: 0,
+                        LoadedAt: "2026-05-31T14:20:05Z",
+                        MarkedForEviction: true,
+                        TrackedFileCount: 187,
+                        WorkspaceRoot: "/abs/bar"),
+                ],
+                Status: DaemonStatus.Ok,
+                Text: null,
+                Utf8Bom: null,
+                VerifyMismatches: null,
+                VerifySampled: null,
+                Workspace: null);
+
+        var serialized
+            = DaemonSerializer
+                .SerializeResponse(
+                    original);
+
+        var roundTripped
+            = DaemonSerializer
+                .DeserializeResponse(
+                    serialized);
+
+        Assert.NotNull(
+            roundTripped);
+
+        Assert.NotNull(
+            roundTripped.Sessions);
+
+        Assert.Equal(
+            2,
+            roundTripped.Sessions.Length);
+
+        Assert.Equal(
+            "/abs/foo",
+            roundTripped.Sessions[0].WorkspaceRoot);
+
+        Assert.True(
+            roundTripped.Sessions[1].MarkedForEviction);
+    }
+
+    [Fact]
     public void Errored_Response_Round_Trips()
     {
         DaemonResponse erroredResponse
@@ -135,6 +198,7 @@ public class DaemonProtocolTests
                 InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
+                Sessions: null,
                 Status: DaemonStatus.Errored,
                 Text: null,
                 Utf8Bom: null,
@@ -213,6 +277,7 @@ public class DaemonProtocolTests
                 InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
+                Sessions: null,
                 Status: DaemonStatus.NoChange,
                 Text: "namespace Foo;\n",
                 Utf8Bom: null,
@@ -270,6 +335,7 @@ public class DaemonProtocolTests
                 InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
+                Sessions: null,
                 Status: DaemonStatus.NoChange,
                 Text: null,
                 Utf8Bom: null,
@@ -341,6 +407,7 @@ public class DaemonProtocolTests
                 InsertFinalNewline: null,
                 LoadedAt: "2026-05-28T00:00:00Z",
                 MaxSessions: null,
+                Sessions: null,
                 Status: DaemonStatus.Ok,
                 Text: null,
                 Utf8Bom: null,

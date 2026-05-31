@@ -153,8 +153,9 @@ public class DaemonMultiWorkspaceE2ETests
                 workspaceSessionPool);
 
         // Use the public multi-workspace ctor so sessionInfo + sessionInvalidate
-        // are wired to the pool — mirrors the Program.cs composition so the
-        // aggregate-ping + reload tests observe production behavior.
+        // + sessionList are wired to the pool — mirrors the Program.cs composition
+        // so the aggregate-ping + reload + list-sessions tests observe production
+        // behavior.
         DaemonServer daemonServer
             = new(
                 formatDelegate: formatDelegate,
@@ -164,7 +165,11 @@ public class DaemonMultiWorkspaceE2ETests
                 sessionInvalidate: workspaceSessionPool
                     .InvalidateAll,
                 sessionInvalidateOne: workspaceSessionPool
-                    .Invalidate);
+                    .Invalidate,
+                sessionList: () => workspaceSessionPool
+                    .SnapshotSessions()
+                    .Select(SnapshotToInfo)
+                    .ToList());
 
         var serverTask
             = daemonServer
@@ -248,6 +253,141 @@ public class DaemonMultiWorkspaceE2ETests
         DaemonClient client,
         string filePath)
         => await client.SendAsync(new DaemonRequest(Check: true, Op: DaemonOp.Format, Path: filePath, Workspace: null));
+
+    private static async Task<DaemonResponse> SendListSessionsAsync(
+        DaemonClient client)
+        => await client.SendAsync(new DaemonRequest(Check: false, Op: DaemonOp.ListSessions, Path: null, Workspace: null));
+
+    private static WorkspaceSessionInfo SnapshotToInfo(
+        WorkspaceSessionSnapshot workspaceSessionSnapshot)
+        => new(
+            LeaseCount: workspaceSessionSnapshot.LeaseCount,
+            LoadedAt: workspaceSessionSnapshot.LoadedAt,
+            MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,
+            TrackedFileCount: workspaceSessionSnapshot.TrackedFileCount,
+            WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
+
+    [Fact]
+    public async Task ListSessions_Empty_Pool_Returns_Empty_Array()
+    {
+        var (
+            server,
+            serverTask,
+            socketPath,
+            _)
+            = await StartServerAsync();
+
+        try
+        {
+            var daemonClient
+                = DaemonClient.FromExplicitPath(
+                    socketPath);
+
+            var response
+                = await SendListSessionsAsync(
+                    daemonClient);
+
+            Assert.NotNull(
+                response
+                    .Sessions);
+
+            Assert.Empty(
+                response
+                    .Sessions);
+        }
+        finally
+        {
+            server
+                .Dispose();
+
+            await SafelyAwaitAsync(
+                serverTask);
+        }
+    }
+
+    [Fact]
+    public async Task ListSessions_Returns_All_Warm_Sessions()
+    {
+        var firstRoot
+            = MakeWorkspace(
+                "ws-a");
+
+        var secondRoot
+            = MakeWorkspace(
+                "ws-b");
+
+        var (
+            server,
+            serverTask,
+            socketPath,
+            _)
+            = await StartServerAsync();
+
+        try
+        {
+            var daemonClient
+                = DaemonClient.FromExplicitPath(
+                    socketPath);
+
+            await daemonClient
+                .SendAsync(
+                    new DaemonRequest(
+                        Check: true,
+                        Op: DaemonOp.Format,
+                        Path: WriteFixture(
+                            firstRoot,
+                            "A.cs",
+                            "namespace Foo;\n\npublic class A { }\n"),
+                        Workspace: firstRoot));
+
+            await daemonClient
+                .SendAsync(
+                    new DaemonRequest(
+                        Check: true,
+                        Op: DaemonOp.Format,
+                        Path: WriteFixture(
+                            secondRoot,
+                            "B.cs",
+                            "namespace Foo;\n\npublic class B { }\n"),
+                        Workspace: secondRoot));
+
+            var response
+                = await SendListSessionsAsync(
+                    daemonClient);
+
+            Assert.NotNull(
+                response
+                    .Sessions);
+
+            Assert.Equal(
+                2,
+                response
+                    .Sessions
+                    .Length);
+
+            // Pool returns LRU head→tail (most-recently-acquired first), so the
+            // second workspace formatted comes back first.
+            Assert.Equal(
+                secondRoot,
+                response
+                    .Sessions[0]
+                    .WorkspaceRoot);
+
+            Assert.Equal(
+                firstRoot,
+                response
+                    .Sessions[1]
+                    .WorkspaceRoot);
+        }
+        finally
+        {
+            server
+                .Dispose();
+
+            await SafelyAwaitAsync(
+                serverTask);
+        }
+    }
 
     [Fact]
     public async Task Op_Ping_Returns_Aggregate_Across_Pool()

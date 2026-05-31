@@ -55,6 +55,21 @@ internal static class Program
             return 0;
         }
 
+        // --status is a daemon-mode flag (parser enforces this), so it lives in
+        // the DaemonServer branch — but it must short-circuit BEFORE
+        // RunDaemonServerAsync, which would otherwise bind the socket itself.
+        // DaemonStatusCommand is the CLIENT that talks to a running daemon, not
+        // the server.
+        if (commandLineOptions.DaemonServer
+            && commandLineOptions.DaemonStatus)
+        {
+            return await DaemonStatusCommand
+                .RunAsync(
+                    emitJson: commandLineOptions
+                        .EmitJson,
+                    cancellationToken: CancellationToken.None);
+        }
+
         if (commandLineOptions.DaemonServer)
         {
             return await RunDaemonServerAsync(
@@ -438,6 +453,10 @@ internal static class Program
                     .InvalidateAll,
                 sessionInvalidateOne: workspaceSessionPool
                     .Invalidate,
+                sessionList: () => workspaceSessionPool
+                    .SnapshotSessions()
+                    .Select(WorkspaceSessionSnapshotToInfo)
+                    .ToList(),
                 verifyInfo: verifyEnabled
                     ? () => (verifyStats.Sampled, verifyStats.Mismatches)
                     : null);
@@ -722,6 +741,18 @@ internal static class Program
                         .Path}: {warning}");
         }
     }
+
+    // Projection helper for the sessionList callback (#207 M3 §2.2). Keeps the
+    // pool-internal WorkspaceSessionSnapshot from leaking into the wire protocol;
+    // WorkspaceSessionInfo is the public-facing protocol record.
+    private static WorkspaceSessionInfo WorkspaceSessionSnapshotToInfo(
+        WorkspaceSessionSnapshot workspaceSessionSnapshot)
+        => new(
+            LeaseCount: workspaceSessionSnapshot.LeaseCount,
+            LoadedAt: workspaceSessionSnapshot.LoadedAt,
+            MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,
+            TrackedFileCount: workspaceSessionSnapshot.TrackedFileCount,
+            WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
 
     // The pool's onEvict callback (#207 M2 slice 7): one stderr line per LRU eviction
     // gives operators a visible trail of which workspaces were dropped, when they were
