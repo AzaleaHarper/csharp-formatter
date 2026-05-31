@@ -37,6 +37,7 @@ dotnet run --project src/Csf.Cli -- --help
 csf [OPTIONS] [PATHS...]
 csf daemon [--workspace <root>]... [--idle-timeout <duration>] [--max-sessions <n>] [--session-idle <duration>] [--verify <rate>]
 csf daemon --status [--json]
+csf daemon --tui
 ```
 
 ### One-shot options
@@ -78,6 +79,44 @@ Reads the running daemon's session table and prints one row per warm workspace: 
 |------|-------------|
 | `--status` | Print the warm-session table to stdout. |
 | `--json` | Emit the raw protocol response as JSON instead of the formatted table. Pair with `--status` for tool integrations. |
+
+### `csf daemon --tui` — interactive dashboard
+
+Launches a full-screen terminal UI for the running daemon:
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ csf daemon — 3 sessions · 12 evictions · verify 2/127                │
+├──────────────────────────────────────────────────────────────────────┤
+│  WORKSPACE                       LOADED       FILES LEASES  IDLE  M  │
+│> /home/.../proj-a                2026-05-31…    124      0  2m 4s  -  │
+│  /home/.../proj-b                2026-05-30…     45      1  0m 5s  -  │
+├──────────────────────────────────────────────────────────────────────┤
+│ Event log                                                            │
+│ 17:42:01  list-sessions          ok       (3 entries)                │
+│ 17:42:05  add-workspace          ok       loadedAt=…                 │
+├──────────────────────────────────────────────────────────────────────┤
+│ [j/k]select [a]add [d]remove [r]reload [g/G]top/bot [?]help [q]quit │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+The table auto-refreshes every second from `op:list-sessions`; the header shows the pool aggregate from `op:ping`. The event log records every TUI-initiated op (add / remove / reload) with the response status and a one-line summary.
+
+Vim-style key bindings:
+
+| Key | Action |
+|---|---|
+| `j` / `↓` | Select next row |
+| `k` / `↑` | Select previous row |
+| `g` | Jump to first row |
+| `G` | Jump to last row |
+| `a` | Add workspace (prompts for root path) |
+| `d` | Remove selected workspace (deferred if leased) |
+| `r` | Reload selected workspace |
+| `?` | Toggle help row |
+| `q`, `Esc`, `Ctrl-C` | Quit |
+
+Auto-spawns the daemon if one isn't already running, matching the existing `--status` / `--add-workspace` / `--remove-workspace` admin verbs.
 
 ## Pre-commit hook
 
