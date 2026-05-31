@@ -64,12 +64,12 @@ public sealed class WorkspaceSessionWatcherTests
     [Fact]
     public async Task Watcher_Invalidates_On_New_Cs_File()
     {
-        // Trigger a first load so LoadedAt becomes non-null + the watcher starts.
-        // Writing a .cs file into the (now-watched) workspace must drop the cached
-        // state — observable via LoadedAt going null without the test having to
-        // call Invalidate() itself.
+        // Trigger a first load so LastLoadedAtOrNull becomes non-null + the watcher
+        // starts. Writing a .cs file into the (now-watched) workspace must drop the
+        // cached state — observable via LastLoadedAtOrNull going null without the
+        // test having to call Invalidate() itself.
         _session
-            .EnsureFresh();
+            .Snapshot();
 
         await WaitForLoadedAsync();
 
@@ -84,14 +84,14 @@ public sealed class WorkspaceSessionWatcherTests
 
         Assert.True(
             observed,
-            "WorkspaceFingerprint/LoadedAt did not become null within the watcher settle window — the FSW eager-invalidation path did not fire (or the platform's watcher dropped the event).");
+            "WorkspaceFingerprint/LastLoadedAtOrNull did not become null within the watcher settle window — the FSW eager-invalidation path did not fire (or the platform's watcher dropped the event).");
     }
 
     [Fact]
     public async Task Watcher_Invalidates_On_New_EditorConfig()
     {
         _session
-            .EnsureFresh();
+            .Snapshot();
 
         await WaitForLoadedAsync();
 
@@ -116,7 +116,7 @@ public sealed class WorkspaceSessionWatcherTests
         // (.cs, .csproj, .editorconfig). A README.md write should leave the
         // session loaded.
         _session
-            .EnsureFresh();
+            .Snapshot();
 
         await WaitForLoadedAsync();
 
@@ -127,25 +127,27 @@ public sealed class WorkspaceSessionWatcherTests
             "# unrelated");
 
         // Give the watcher a moment in case it WERE going to fire spuriously,
-        // then assert LoadedAt is still non-null.
+        // then assert LastLoadedAtOrNull is still non-null. Peek rather than
+        // Snapshot so we don't auto-reload and mask a watcher misfire.
         await Task.Delay(
             300);
 
         Assert.NotNull(
             _session
-                .LoadedAt);
+                .LastLoadedAtOrNull);
     }
 
     private async Task WaitForLoadedAsync()
     {
-        // Wait until LoadedAt has settled to a non-null value. File-only mode
-        // sets a real LoadedAt even though WorkspaceModel is null, so this is
-        // robust across both real-project and tempdir paths.
+        // Wait until LastLoadedAtOrNull has settled to a non-null value. File-only
+        // mode sets a real LoadedAt even though WorkspaceModel is null, so this is
+        // robust across both real-project and tempdir paths. Peek-only — Snapshot
+        // would force a load and short-circuit the test's observation window.
         using CancellationTokenSource timeout
             = new(
                 WatcherSettleTimeout);
 
-        while (_session.LoadedAt is null)
+        while (_session.LastLoadedAtOrNull is null)
         {
             await Task.Delay(
                 10,
@@ -161,7 +163,7 @@ public sealed class WorkspaceSessionWatcherTests
 
         try
         {
-            while (_session.LoadedAt is not null)
+            while (_session.LastLoadedAtOrNull is not null)
             {
                 await Task.Delay(
                     25,
