@@ -359,10 +359,13 @@ public class CorpusTests
             // Pass 1: format, then commit the result as the idempotency
             // baseline. --no-cache is REQUIRED — with the cache on, pass 2 would
             // be served pass 1's cached output and the test would pass without
-            // exercising idempotency at all.
+            // exercising idempotency at all. --no-daemon keeps this an in-process
+            // one-shot: the daemon is the default execution path now, but this
+            // test must not auto-spawn one onto the (possibly CI) host.
             await Program.Main(
                 [
                     "--no-cache",
+                    "--no-daemon",
                     worktreeCorpus
                 ]);
 
@@ -382,6 +385,7 @@ public class CorpusTests
             await Program.Main(
                 [
                     "--no-cache",
+                    "--no-daemon",
                     worktreeCorpus
                 ]);
 

@@ -147,13 +147,293 @@ internal static class Program
             return 0;
         }
 
-        if (commandLineOptions.Daemon)
+        if (ShouldUseDaemon(commandLineOptions))
         {
             return await RunDaemonClientAsync(
                 commandLineOptions,
                 files);
         }
 
+        return await RunInProcessAsync(
+            commandLineOptions,
+            files);
+    }
+
+    // -------------------------------------------------------------------------
+    // Daemon: server + client
+    // -------------------------------------------------------------------------
+    /// <summary>
+    /// Runs the daemon server (the <c>csf daemon [--workspace root]...</c> subcommand).
+    /// Binds the shared <see cref="GlobalSocketPath"/> and serves format requests for
+    /// any workspace via per-request routing (#207 M1). Repeatable <c>--workspace</c>
+    /// flags eagerly pre-warm the named workspaces into the
+    /// <see cref="WorkspaceSessionPool"/>; their workspace state actually loads on the
+    /// first format request that touches each pre-warmed root (lazy
+    /// <see cref="WorkspaceSession.Snapshot"/> inside the format delegate).
+    /// </summary>
+    private static async Task<int> RunDaemonServerAsync(
+        CommandLineOptions commandLineOptions)
+    {
+        var globalSocketPath
+            = GlobalSocketPath.Resolve();
+
+        await Console
+            .Error
+            .WriteLineAsync(
+                $"csf daemon: socket={globalSocketPath}");
+
+        using WorkspaceSessionPool workspaceSessionPool
+            = new(
+                maxSessions: commandLineOptions
+                    .MaxSessions,
+                onEvict: WriteEvictionToStderr,
+                sessionIdle: commandLineOptions.SessionIdle == TimeSpan.Zero
+                    ? null
+                    : commandLineOptions
+                        .SessionIdle);
+
+        foreach (var root in commandLineOptions.WorkspaceRoots)
+        {
+            var absoluteRoot
+                = Path.GetFullPath(
+                    root);
+
+            using var workspaceSessionLease
+                = workspaceSessionPool
+                    .Acquire(
+                        absoluteRoot);
+
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf daemon: prewarm={absoluteRoot}");
+        }
+
+        VerifyStats verifyStats
+            = new();
+
+        VerifyLog verifyLog
+            = new(
+                VerifyLog.DefaultPath());
+
+        var verifyEnabled
+            = commandLineOptions.VerifyRate > 0;
+
+        var formatDelegate
+            = verifyEnabled
+                ? DaemonFormatter.MultiWorkspaceWarmWithVerify(
+                    pool: workspaceSessionPool,
+                    verifyLog: verifyLog,
+                    verifyRate: commandLineOptions
+                        .VerifyRate,
+                    verifyStats: verifyStats)
+                : DaemonFormatter.MultiWorkspaceWarm(
+                    workspaceSessionPool);
+
+        using DaemonServer daemonServer
+            = new(
+                formatDelegate: formatDelegate,
+                globalSocketPath: globalSocketPath,
+                identity: FormatBuildIdentity
+                    .Current
+                    .ToString(),
+                idleTimeout: commandLineOptions
+                    .IdleTimeout,
+                sessionAddEager: workspaceRoot =>
+                    {
+                        var workspaceSnapshot
+                            = workspaceSessionPool
+                                .AddEagerly(
+                                    workspaceRoot);
+
+                        return new WorkspaceSessionInfo(
+                            LastAcquiredAt: null,
+                            LeaseCount: 0,
+                            LoadedAt: workspaceSnapshot
+                                .LoadedAt
+                                .ToString(
+                                    "o"),
+                            MarkedForEviction: false,
+                            TrackedFileCount: workspaceSnapshot
+                                .TrackedFileCount,
+                            WorkspaceRoot: workspaceRoot);
+                    },
+                sessionInfo: () => workspaceSessionPool.Snapshot(),
+                sessionInvalidate: workspaceSessionPool
+                    .InvalidateAll,
+                sessionInvalidateOne: workspaceSessionPool
+                    .Invalidate,
+                sessionList: () =>
+                    workspaceSessionPool
+                        .SnapshotSessions()
+                        .Select(
+                            WorkspaceSessionSnapshotToInfo)
+                        .ToList(),
+                sessionRemove: workspaceSessionPool
+                    .Remove,
+                verifyInfo: verifyEnabled
+                    ? () => (verifyStats.Sampled, verifyStats.Mismatches)
+                    : null);
+
+        if (verifyEnabled)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf daemon: verify-rate={commandLineOptions
+                        .VerifyRate}");
+        }
+
+        using CancellationTokenSource cts
+            = new();
+
+        Console.CancelKeyPress
+            += (_, e) =>
+                {
+                    e
+                        .Cancel
+                        = true;
+
+                    cts
+                        .Cancel();
+                };
+
+        await daemonServer
+            .RunAsync(
+                cts
+                    .Token);
+
+        return 0;
+    }
+
+    /// <summary>
+    /// Runs the daemon client path — now the DEFAULT for <c>csf &lt;path&gt;</c>
+    /// (the in-process formatter survives only as the <c>--no-daemon</c> opt-out).
+    /// Auto-spawns the immortal daemon when none is running (no <c>--idle-timeout</c>:
+    /// the daemon lives until <c>csf daemon --stop</c>, a version-mismatch restart, or
+    /// a kill), then sends a format request per file with <c>Workspace: null</c> — the
+    /// daemon walks up from each path to discover the workspace (#207 M1).
+    /// <para>
+    /// Resilient fallback: if the daemon cannot be reached and a spawn fails (sandbox,
+    /// permission), a single stderr warning is emitted and formatting falls back to
+    /// <see cref="RunInProcessAsync"/> — never silent, never a hard failure.
+    /// </para>
+    /// </summary>
+    private static async Task<int> RunDaemonClientAsync(
+        CommandLineOptions commandLineOptions,
+        List<string> files)
+    {
+        DaemonClient daemonClient;
+
+        try
+        {
+            daemonClient
+                = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
+                    DaemonAutoSpawn.ResolveSelfExecutablePath());
+        }
+        catch (InvalidOperationException invalidOperationException)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf: daemon unavailable ({invalidOperationException
+                        .Message}); formatting in-process");
+
+            return await RunInProcessAsync(
+                commandLineOptions,
+                files);
+        }
+
+        var changedCount
+            = 0;
+
+        var erroredCount
+            = 0;
+
+        foreach (var file in files)
+        {
+            var absolutePath
+                = Path.GetFullPath(
+                    file);
+
+            DaemonRequest daemonRequest
+                = new(
+                    Check: commandLineOptions
+                        .CheckOnly,
+                    Op: DaemonOp.Format,
+                    Path: absolutePath,
+                    Workspace: null);
+
+            var daemonResponse
+                = await daemonClient
+                    .SendAsync(
+                        daemonRequest);
+
+            switch (daemonResponse.Status)
+            {
+                case DaemonStatus.Changed:
+                {
+                    changedCount++;
+
+                    await ApplyDaemonResultAsync(
+                        absolutePath,
+                        commandLineOptions
+                            .CheckOnly,
+                        daemonResponse);
+
+                    break;
+                }
+                case DaemonStatus.Errored:
+                {
+                    erroredCount++;
+
+                    await Console
+                        .Error
+                        .WriteLineAsync(
+                            $"error: {absolutePath}: {daemonResponse
+                                .Error}");
+
+                    break;
+                }
+                case DaemonStatus.NoChange:
+                {
+                    // Silent in non-verbose mode.
+                    break;
+                }
+            }
+        }
+
+        if (erroredCount > 0)
+        {
+            return 2;
+        }
+
+        if (CheckModeFoundChanges(changedCount, commandLineOptions.CheckOnly))
+        {
+            return 1;
+        }
+
+        return 0;
+    }
+
+    // 1c: extracted exit-code condition per rule 2.
+    private static bool CheckModeFoundChanges(
+        int changedCount,
+        bool checkOnly)
+        => checkOnly
+            && changedCount > 0;
+
+    // -------------------------------------------------------------------------
+    // In-process formatter (the --no-daemon path AND the daemon-unavailable
+    // fallback). Owns the cache-identity setup, .editorconfig resolution, and the
+    // parallel format loop. Extracted from Main so the two callers share it (DRY).
+    // Internal so the fallback target can be exercised directly in tests without
+    // standing up a daemon socket.
+    // -------------------------------------------------------------------------
+    internal static async Task<int> RunInProcessAsync(
+        CommandLineOptions commandLineOptions,
+        List<string> files)
+    {
         // Namespace the format cache by the identity of every assembly that
         // shapes formatted output, so a change to any of them invalidates it.
         // (FormatCache's own MVID does not move when only Csf.Layout/Workspace
@@ -388,245 +668,14 @@ internal static class Program
         return 0;
     }
 
-    // -------------------------------------------------------------------------
-    // Daemon: server + client
-    // -------------------------------------------------------------------------
-    /// <summary>
-    /// Runs the daemon server (the <c>csf daemon [--workspace root]...</c> subcommand).
-    /// Binds the shared <see cref="GlobalSocketPath"/> and serves format requests for
-    /// any workspace via per-request routing (#207 M1). Repeatable <c>--workspace</c>
-    /// flags eagerly pre-warm the named workspaces into the
-    /// <see cref="WorkspaceSessionPool"/>; their workspace state actually loads on the
-    /// first format request that touches each pre-warmed root (lazy
-    /// <see cref="WorkspaceSession.Snapshot"/> inside the format delegate).
-    /// </summary>
-    private static async Task<int> RunDaemonServerAsync(
+    // The routing decision (spec § 1): the daemon is the default execution path;
+    // formatting runs in-process only when the user opts out via --no-daemon (or
+    // the CSF_NO_DAEMON env, which CommandLineOptions.Parse folds into NoDaemon).
+    // Extracted per rule 2 so the branch reads as a sentence and the decision has
+    // a single tested seam.
+    internal static bool ShouldUseDaemon(
         CommandLineOptions commandLineOptions)
-    {
-        var globalSocketPath
-            = GlobalSocketPath.Resolve();
-
-        await Console
-            .Error
-            .WriteLineAsync(
-                $"csf daemon: socket={globalSocketPath}");
-
-        using WorkspaceSessionPool workspaceSessionPool
-            = new(
-                maxSessions: commandLineOptions
-                    .MaxSessions,
-                onEvict: WriteEvictionToStderr,
-                sessionIdle: commandLineOptions.SessionIdle == TimeSpan.Zero
-                    ? null
-                    : commandLineOptions
-                        .SessionIdle);
-
-        foreach (var root in commandLineOptions.WorkspaceRoots)
-        {
-            var absoluteRoot
-                = Path.GetFullPath(
-                    root);
-
-            using var workspaceSessionLease
-                = workspaceSessionPool
-                    .Acquire(
-                        absoluteRoot);
-
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"csf daemon: prewarm={absoluteRoot}");
-        }
-
-        VerifyStats verifyStats
-            = new();
-
-        VerifyLog verifyLog
-            = new(
-                VerifyLog.DefaultPath());
-
-        var verifyEnabled
-            = commandLineOptions.VerifyRate > 0;
-
-        var formatDelegate
-            = verifyEnabled
-                ? DaemonFormatter.MultiWorkspaceWarmWithVerify(
-                    pool: workspaceSessionPool,
-                    verifyLog: verifyLog,
-                    verifyRate: commandLineOptions
-                        .VerifyRate,
-                    verifyStats: verifyStats)
-                : DaemonFormatter.MultiWorkspaceWarm(
-                    workspaceSessionPool);
-
-        using DaemonServer daemonServer
-            = new(
-                formatDelegate: formatDelegate,
-                globalSocketPath: globalSocketPath,
-                identity: FormatBuildIdentity
-                    .Current
-                    .ToString(),
-                idleTimeout: commandLineOptions
-                    .IdleTimeout,
-                sessionAddEager: workspaceRoot =>
-                    {
-                        var workspaceSnapshot
-                            = workspaceSessionPool
-                                .AddEagerly(
-                                    workspaceRoot);
-
-                        return new WorkspaceSessionInfo(
-                            LastAcquiredAt: null,
-                            LeaseCount: 0,
-                            LoadedAt: workspaceSnapshot
-                                .LoadedAt
-                                .ToString(
-                                    "o"),
-                            MarkedForEviction: false,
-                            TrackedFileCount: workspaceSnapshot
-                                .TrackedFileCount,
-                            WorkspaceRoot: workspaceRoot);
-                    },
-                sessionInfo: () => workspaceSessionPool.Snapshot(),
-                sessionInvalidate: workspaceSessionPool
-                    .InvalidateAll,
-                sessionInvalidateOne: workspaceSessionPool
-                    .Invalidate,
-                sessionList: () =>
-                    workspaceSessionPool
-                        .SnapshotSessions()
-                        .Select(
-                            WorkspaceSessionSnapshotToInfo)
-                        .ToList(),
-                sessionRemove: workspaceSessionPool
-                    .Remove,
-                verifyInfo: verifyEnabled
-                    ? () => (verifyStats.Sampled, verifyStats.Mismatches)
-                    : null);
-
-        if (verifyEnabled)
-        {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"csf daemon: verify-rate={commandLineOptions
-                        .VerifyRate}");
-        }
-
-        using CancellationTokenSource cts
-            = new();
-
-        Console.CancelKeyPress
-            += (_, e) =>
-                {
-                    e
-                        .Cancel
-                        = true;
-
-                    cts
-                        .Cancel();
-                };
-
-        await daemonServer
-            .RunAsync(
-                cts
-                    .Token);
-
-        return 0;
-    }
-
-    /// <summary>
-    /// Runs the daemon client path (the <c>csf &lt;path&gt; --daemon</c> flag).
-    /// Connects to the shared <see cref="GlobalSocketPath"/> and sends a format
-    /// request per file with <c>Workspace: null</c> — the daemon walks up from
-    /// each path to discover the workspace (#207 M1).
-    /// </summary>
-    private static async Task<int> RunDaemonClientAsync(
-        CommandLineOptions commandLineOptions,
-        List<string> files)
-    {
-        var daemonClient
-            = DaemonClient.FromExplicitPath(
-                GlobalSocketPath.Resolve());
-
-        var changedCount
-            = 0;
-
-        var erroredCount
-            = 0;
-
-        foreach (var file in files)
-        {
-            var absolutePath
-                = Path.GetFullPath(
-                    file);
-
-            DaemonRequest daemonRequest
-                = new(
-                    Check: commandLineOptions
-                        .CheckOnly,
-                    Op: DaemonOp.Format,
-                    Path: absolutePath,
-                    Workspace: null);
-
-            var daemonResponse
-                = await daemonClient
-                    .SendAsync(
-                        daemonRequest);
-
-            switch (daemonResponse.Status)
-            {
-                case DaemonStatus.Changed:
-                {
-                    changedCount++;
-
-                    await ApplyDaemonResultAsync(
-                        absolutePath,
-                        commandLineOptions
-                            .CheckOnly,
-                        daemonResponse);
-
-                    break;
-                }
-                case DaemonStatus.Errored:
-                {
-                    erroredCount++;
-
-                    await Console
-                        .Error
-                        .WriteLineAsync(
-                            $"error: {absolutePath}: {daemonResponse
-                                .Error}");
-
-                    break;
-                }
-                case DaemonStatus.NoChange:
-                {
-                    // Silent in non-verbose mode.
-                    break;
-                }
-            }
-        }
-
-        if (erroredCount > 0)
-        {
-            return 2;
-        }
-
-        if (CheckModeFoundChanges(changedCount, commandLineOptions.CheckOnly))
-        {
-            return 1;
-        }
-
-        return 0;
-    }
-
-    // 1c: extracted exit-code condition per rule 2.
-    private static bool CheckModeFoundChanges(
-        int changedCount,
-        bool checkOnly)
-        => checkOnly
-            && changedCount > 0;
+        => !commandLineOptions.NoDaemon;
 
     private static async Task ApplyDaemonResultAsync(
         string absolutePath,

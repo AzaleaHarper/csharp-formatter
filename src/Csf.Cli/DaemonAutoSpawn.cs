@@ -24,6 +24,17 @@ public static class DaemonAutoSpawn
             50);
 
     /// <summary>
+    /// Resolves the absolute path of the currently running csf executable
+    /// (<see cref="Environment.ProcessPath"/>) — the spawn target for an
+    /// auto-spawned daemon. Spawning the same binary the caller is running
+    /// guarantees the daemon matches the caller's build: no PATH lookup, no
+    /// version drift. Throws when the runtime cannot report the process path.
+    /// </summary>
+    /// <exception cref="InvalidOperationException"><see cref="Environment.ProcessPath"/> is null.</exception>
+    public static string ResolveSelfExecutablePath()
+        => Environment.ProcessPath ?? throw new InvalidOperationException("""Could not resolve the running csf executable path (Environment.ProcessPath is null).""");
+
+    /// <summary>
     /// Returns a <see cref="DaemonClient"/> targeting the shared multi-workspace
     /// daemon. Connects to an already-running daemon when one exists and its build
     /// identity matches this client's; otherwise spawns <c>csf daemon</c> (passing

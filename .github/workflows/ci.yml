@@ -70,7 +70,8 @@ jobs:
             | sort
           )
           echo "checking ${#files[@]} files"
-          dotnet src/Csf.Cli/bin/Release/net9.0/csf.dll --check "${files[@]}"
+          # --no-daemon: a CI one-shot must not auto-spawn the daemon.
+          dotnet src/Csf.Cli/bin/Release/net9.0/csf.dll --no-daemon --check "${files[@]}"
 
   aot-publish:
     name: NativeAOT Publish

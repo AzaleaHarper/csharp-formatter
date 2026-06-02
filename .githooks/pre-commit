@@ -40,8 +40,9 @@ if ! dotnet build src/Csf.Cli -c Release --nologo -v quiet >/dev/null; then
 fi
 
 # Format in whole-set (workspace) mode so cross-file parameter-reorder call
-# sites stay consistent across the staged set.
-if ! dotnet "$csf_dll" "${staged[@]}" >/dev/null; then
+# sites stay consistent across the staged set. --no-daemon keeps the hook a
+# deterministic one-shot: no auto-spawned daemon lingering after a commit.
+if ! dotnet "$csf_dll" --no-daemon "${staged[@]}" >/dev/null; then
   echo "pre-commit: csf formatter reported an error — commit aborted" >&2
   exit 1
 fi

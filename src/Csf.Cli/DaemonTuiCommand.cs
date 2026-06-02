@@ -24,7 +24,7 @@ public static class DaemonTuiCommand
             daemonClient
                 = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
                     cancellationToken: cancellationToken,
-                    csfExecutablePath: ResolveSelfExecutablePath());
+                    csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
         }
         catch (InvalidOperationException exception)
         {
@@ -65,9 +65,6 @@ public static class DaemonTuiCommand
             shutdownTokenSource
                 .Token);
     }
-
-    private static string ResolveSelfExecutablePath()
-        => Environment.ProcessPath ?? throw new InvalidOperationException("""Could not resolve the running csf executable path (Environment.ProcessPath is null).""");
 
     private static void RefreshDisplay(
         LiveDisplayContext liveDisplayContext,

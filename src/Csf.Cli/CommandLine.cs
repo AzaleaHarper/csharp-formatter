@@ -7,7 +7,6 @@
 public sealed record CommandLineOptions(
     bool CheckOnly,
     bool ClearCache,
-    bool Daemon,
     string? DaemonAddWorkspace,
     string? DaemonRemoveWorkspace,
     bool DaemonServer,
@@ -17,6 +16,7 @@ public sealed record CommandLineOptions(
     TimeSpan? IdleTimeout,
     int MaxSessions,
     bool NoCache,
+    bool NoDaemon,
     TimeSpan SessionIdle,
     bool ShowHelp,
     bool ShowVersion,
@@ -39,7 +39,7 @@ public sealed record CommandLineOptions(
 
         OPTIONS:
           -c, --check       Don't write changes; exit 1 if changes would be made
-              --daemon      Format via the daemon (connect to a running csf daemon)
+              --no-daemon   Format in-process instead of via the daemon (the daemon is the default)
               --workspace   Enable semantic rewrites via a per-file SemanticModel (default)
               --no-workspace  Disable the semantic layer; semantic rewrites degrade to warnings
               --no-cache    Disable the incremental format cache for this run
@@ -104,9 +104,6 @@ public sealed record CommandLineOptions(
         var clearCache
             = false;
 
-        var daemon
-            = false;
-
         string? daemonAddWorkspace
             = null;
 
@@ -132,6 +129,9 @@ public sealed record CommandLineOptions(
             = 16;
 
         var noCache
+            = false;
+
+        var noDaemon
             = false;
 
         var sessionIdle
@@ -219,13 +219,6 @@ public sealed record CommandLineOptions(
 
                     break;
                 }
-                case "--daemon":
-                {
-                    daemon
-                        = true;
-
-                    break;
-                }
                 case "--help":
                 case "-h":
                 case "-?":
@@ -306,6 +299,13 @@ public sealed record CommandLineOptions(
                 case "--no-cache":
                 {
                     noCache
+                        = true;
+
+                    break;
+                }
+                case "--no-daemon":
+                {
+                    noDaemon
                         = true;
 
                     break;
@@ -512,10 +512,18 @@ public sealed record CommandLineOptions(
                     adminVerbs)}");
         }
 
+        // The env opt-out composes with the flag: either one forces in-process
+        // formatting. CI runners that can't always rewrite argv (and the test
+        // suites) set CSF_NO_DAEMON=1 to keep one-shot invocations off the daemon.
+        if (IsCsfNoDaemonEnvSet())
+        {
+            noDaemon
+                = true;
+        }
+
         return new CommandLineOptions(
             checkOnly,
             clearCache,
-            daemon,
             daemonAddWorkspace,
             daemonRemoveWorkspace,
             daemonServer,
@@ -525,6 +533,7 @@ public sealed record CommandLineOptions(
             idleTimeout,
             maxSessions,
             noCache,
+            noDaemon,
             sessionIdle,
             showHelp,
             showVersion,
@@ -532,6 +541,24 @@ public sealed record CommandLineOptions(
             useWorkspace,
             verifyRate,
             workspaceRoots);
+    }
+
+    // CSF_NO_DAEMON is honored as a secondary opt-out so CI runners and test
+    // harnesses that can't always rewrite argv can still force in-process
+    // formatting. Empty / "0" / "false" are treated as unset; anything else is
+    // truthy, matching the usual shell convention for an opt-in env switch.
+    private static bool IsCsfNoDaemonEnvSet()
+    {
+        var csfNoDaemon
+            = Environment.GetEnvironmentVariable(
+                "CSF_NO_DAEMON");
+
+        if (string.IsNullOrEmpty(csfNoDaemon))
+        {
+            return false;
+        }
+
+        return !string.Equals(csfNoDaemon, "0", StringComparison.Ordinal) && !string.Equals(csfNoDaemon, "false", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool HasNextValue(
