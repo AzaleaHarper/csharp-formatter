@@ -16,8 +16,10 @@ public static class DaemonFormatter
     /// resolves the workspace root (via the request's <c>workspaceHint</c> or
     /// <see cref="Csf.Daemon.WorkspaceResolver.WalkUp"/>), gets-or-creates the
     /// corresponding <see cref="Csf.Daemon.WorkspaceSession"/> from
-    /// <paramref name="pool"/>, and formats. Null workspace root → file-only mode
-    /// (no session). Used by the multi-workspace daemon (#207 M1).
+    /// <paramref name="pool"/>, and formats. <see cref="Csf.Daemon.WorkspaceResolver.WalkUp"/>
+    /// is total, so every request pools — a marker-less path resolves to its own
+    /// directory, whose session degrades to file-only/syntactic mode. Used by the
+    /// multi-workspace daemon (#207 M1).
     /// </summary>
     public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> MultiWorkspaceWarm(
         Csf.Daemon.WorkspaceSessionPool pool)
@@ -39,28 +41,10 @@ public static class DaemonFormatter
             {
                 // Resolve once; route the verify wrapper through the per-request
                 // session so the invalidate action targets ONLY this workspace.
+                // WalkUp is total (daemon-default spec §4) — a marker-less path
+                // resolves to its own directory, so every request pools.
                 var workspaceRoot
                     = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
-
-                if (workspaceRoot is null)
-                {
-                    var statelessWrapper
-                        = WarmWithVerifyCore(
-                            freshDelegate: FormatFileStatelessAsync,
-                            invalidate: () =>
-                                {
-                                },
-                            verifyLog: verifyLog,
-                            verifyRate: verifyRate,
-                            verifyStats: verifyStats,
-                            warmDelegate: Stateless());
-
-                    return await statelessWrapper(
-                        absolutePath,
-                        checkOnly,
-                        workspaceHint,
-                        cancellationToken);
-                }
 
                 // Hold the lease across warm + verify so eviction (later in M2) cannot
                 // dispose the underlying session mid-double-format.
@@ -424,17 +408,10 @@ public static class DaemonFormatter
         string? workspaceHint,
         CancellationToken cancellationToken)
     {
+        // WalkUp is total (daemon-default spec §4) — a marker-less path resolves
+        // to its own directory, so every request acquires a pooled session.
         var workspaceRoot
             = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
-
-        if (workspaceRoot is null)
-        {
-            return await FormatFileStatelessAsync(
-                absolutePath,
-                checkOnly,
-                workspaceHint: null,
-                cancellationToken);
-        }
 
         using var workspaceSessionLease
             = pool

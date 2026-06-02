@@ -288,62 +288,6 @@ public class DaemonMultiWorkspaceE2ETests
     }
 
     [Fact]
-    public async Task File_Only_Mode_When_Walk_Up_Finds_Nothing()
-    {
-        var orphan
-            = WriteFixture(
-                Path.Combine(
-                    _tempRoot,
-                    "no-marker"),
-                "Y.cs",
-                "namespace Foo;\n\npublic class Y { }\n");
-
-        var (
-            server,
-            serverTask,
-            socketPath,
-            pool)
-            = await StartServerAsync();
-
-        try
-        {
-            var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
-
-            var response
-                = await SendFormatAsync(
-                    daemonClient,
-                    orphan);
-
-            Assert.NotEqual(
-                DaemonStatus.Errored,
-                response
-                    .Status);
-
-            // No workspace was found → no session created in the pool.
-            Assert.Equal(
-                0,
-                pool
-                    .Snapshot()
-                    .SessionCount);
-        }
-        finally
-        {
-            server
-                .Dispose();
-
-            await SafelyAwaitAsync(
-                serverTask);
-        }
-    }
-
-    private static async Task<DaemonResponse> SendFormatAsync(
-        DaemonClient client,
-        string filePath)
-        => await client.SendAsync(new DaemonRequest(Check: true, Op: DaemonOp.Format, Path: filePath, Workspace: null));
-
-    [Fact]
     public async Task ListSessions_Empty_Pool_Returns_Empty_Array()
     {
         var (
@@ -488,6 +432,65 @@ public class DaemonMultiWorkspaceE2ETests
 
         return filePath;
     }
+
+    [Fact]
+    public async Task Marker_Less_Path_Pools_Its_Own_Directory()
+    {
+        var orphan
+            = WriteFixture(
+                Path.Combine(
+                    _tempRoot,
+                    "no-marker"),
+                "Y.cs",
+                "namespace Foo;\n\npublic class Y { }\n");
+
+        var (
+            server,
+            serverTask,
+            socketPath,
+            pool)
+            = await StartServerAsync();
+
+        try
+        {
+            var daemonClient
+                = DaemonClient.FromExplicitPath(
+                    socketPath);
+
+            var response
+                = await SendFormatAsync(
+                    daemonClient,
+                    orphan);
+
+            Assert.NotEqual(
+                DaemonStatus.Errored,
+                response
+                    .Status);
+
+            // WalkUp is total (daemon-default spec §4): no .sln/.csproj up-tree →
+            // the orphan resolves to its own directory, which IS pooled. The
+            // synthesized root loads no Compilation, so the session degrades to
+            // file-only/syntactic mode — but it is a real, counted pool session.
+            Assert.Equal(
+                1,
+                pool
+                    .Snapshot()
+                    .SessionCount);
+        }
+        finally
+        {
+            server
+                .Dispose();
+
+            await SafelyAwaitAsync(
+                serverTask);
+        }
+    }
+
+    private static async Task<DaemonResponse> SendFormatAsync(
+        DaemonClient client,
+        string filePath)
+        => await client.SendAsync(new DaemonRequest(Check: true, Op: DaemonOp.Format, Path: filePath, Workspace: null));
 
     [Fact]
     public async Task Op_Ping_Returns_Aggregate_Across_Pool()
