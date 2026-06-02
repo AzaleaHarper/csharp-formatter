@@ -1,4 +1,4 @@
-// src/Csf.Daemon/WorkspaceSnapshot.cs
+﻿// src/Csf.Daemon/WorkspaceSnapshot.cs
 using Csf.Workspace;
 using Csf.Workspace.Loading;
 

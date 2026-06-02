@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Csf.Layout.Rewriters.Semantic;
 using Xunit;
 
@@ -27,6 +27,7 @@ public class RuleScopeTests
                 .Select(ruleFactory => ruleFactory.Id)
                 .ToList();
 
-        Assert.Empty(crossFileIds);
+        Assert.Empty(
+            crossFileIds);
     }
 }

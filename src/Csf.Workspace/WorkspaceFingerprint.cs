@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -12,11 +12,6 @@ namespace Csf.Workspace;
 /// </summary>
 public static class WorkspaceFingerprint
 {
-    /// <summary>One file's identifying pair for the fingerprint computation.</summary>
-    public sealed record FileEntry(
-        string Path,
-        string Source);
-
     /// <summary>
     /// The SHA1-hex of a path-sorted, content-derived hash of <paramref name="files"/>.
     /// Order-independent (callers may pass files in any order). Two-stage: each file's
@@ -31,7 +26,9 @@ public static class WorkspaceFingerprint
             = files
                 .OrderBy(
                     fileEntry => fileEntry.Path,
-                    System.StringComparer.Ordinal);
+                    System
+                        .StringComparer
+                        .Ordinal);
 
         using var incrementalHash
             = IncrementalHash.CreateHash(
@@ -44,9 +41,11 @@ public static class WorkspaceFingerprint
                 incrementalHash);
         }
 
-        return System.Convert.ToHexStringLower(
-            incrementalHash
-                .GetHashAndReset());
+        return System
+            .Convert
+            .ToHexStringLower(
+                incrementalHash
+                    .GetHashAndReset());
     }
 
     private static void AbsorbPathAndContent(
@@ -58,12 +57,14 @@ public static class WorkspaceFingerprint
                 Encoding
                     .UTF8
                     .GetBytes(
-                        fileEntry.Path));
+                        fileEntry
+                            .Path));
 
         incrementalHash
             .AppendData(
                 Sha1Of(
-                    fileEntry.Source));
+                    fileEntry
+                        .Source));
     }
 
     // SHA1 here is a non-security cache-invalidation fingerprint, not a credential
@@ -87,4 +88,9 @@ public static class WorkspaceFingerprint
         return incrementalHash
             .GetHashAndReset();
     }
+
+    /// <summary>One file's identifying pair for the fingerprint computation.</summary>
+    public sealed record FileEntry(
+        string Path,
+        string Source);
 }

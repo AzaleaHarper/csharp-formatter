@@ -1,4 +1,4 @@
-using Csf.Cli;
+﻿using Csf.Cli;
 using Xunit;
 
 namespace Csf.Daemon.Tests;
@@ -26,9 +26,9 @@ public sealed class WorkspaceSessionWatcherTests
         = TimeSpan.FromSeconds(
             3);
 
-    private readonly string _tempDir;
-
     private readonly WorkspaceSession _session;
+
+    private readonly string _tempDir;
 
     public WorkspaceSessionWatcherTests()
     {
@@ -59,54 +59,6 @@ public sealed class WorkspaceSessionWatcherTests
                 _tempDir,
                 recursive: true);
         }
-    }
-
-    [Fact]
-    public async Task Watcher_Invalidates_On_New_Cs_File()
-    {
-        // Trigger a first load so LastLoadedAtOrNull becomes non-null + the watcher
-        // starts. Writing a .cs file into the (now-watched) workspace must drop the
-        // cached state — observable via LastLoadedAtOrNull going null without the
-        // test having to call Invalidate() itself.
-        _session
-            .Snapshot();
-
-        await WaitForLoadedAsync();
-
-        File.WriteAllText(
-            Path.Combine(
-                _tempDir,
-                "Sibling.cs"),
-            "namespace Sibling { class S { } }");
-
-        var observed
-            = await WaitForInvalidationAsync();
-
-        Assert.True(
-            observed,
-            "WorkspaceFingerprint/LastLoadedAtOrNull did not become null within the watcher settle window — the FSW eager-invalidation path did not fire (or the platform's watcher dropped the event).");
-    }
-
-    [Fact]
-    public async Task Watcher_Invalidates_On_New_EditorConfig()
-    {
-        _session
-            .Snapshot();
-
-        await WaitForLoadedAsync();
-
-        File.WriteAllText(
-            Path.Combine(
-                _tempDir,
-                ".editorconfig"),
-            "[*.cs]\nindent_size = 2\n");
-
-        var observed
-            = await WaitForInvalidationAsync();
-
-        Assert.True(
-            observed,
-            "Adding a .editorconfig did not trigger eager invalidation — this is the case the warm-path resolver-staleness limitation covers, and the slice of #154 the watcher closes.");
     }
 
     [Fact]
@@ -147,12 +99,40 @@ public sealed class WorkspaceSessionWatcherTests
             = new(
                 WatcherSettleTimeout);
 
-        while (_session.LastLoadedAtOrNull is null)
+        while (_session
+                .LastLoadedAtOrNull is null)
         {
             await Task.Delay(
                 10,
-                timeout.Token);
+                timeout
+                    .Token);
         }
+    }
+
+    [Fact]
+    public async Task Watcher_Invalidates_On_New_Cs_File()
+    {
+        // Trigger a first load so LastLoadedAtOrNull becomes non-null + the watcher
+        // starts. Writing a .cs file into the (now-watched) workspace must drop the
+        // cached state — observable via LastLoadedAtOrNull going null without the
+        // test having to call Invalidate() itself.
+        _session
+            .Snapshot();
+
+        await WaitForLoadedAsync();
+
+        File.WriteAllText(
+            Path.Combine(
+                _tempDir,
+                "Sibling.cs"),
+            "namespace Sibling { class S { } }");
+
+        var observed
+            = await WaitForInvalidationAsync();
+
+        Assert.True(
+            observed,
+            """WorkspaceFingerprint/LastLoadedAtOrNull did not become null within the watcher settle window — the FSW eager-invalidation path did not fire (or the platform's watcher dropped the event).""");
     }
 
     private async Task<bool> WaitForInvalidationAsync()
@@ -163,11 +143,13 @@ public sealed class WorkspaceSessionWatcherTests
 
         try
         {
-            while (_session.LastLoadedAtOrNull is not null)
+            while (_session
+                    .LastLoadedAtOrNull is not null)
             {
                 await Task.Delay(
                     25,
-                    timeout.Token);
+                    timeout
+                        .Token);
             }
 
             return true;
@@ -176,5 +158,27 @@ public sealed class WorkspaceSessionWatcherTests
         {
             return false;
         }
+    }
+
+    [Fact]
+    public async Task Watcher_Invalidates_On_New_EditorConfig()
+    {
+        _session
+            .Snapshot();
+
+        await WaitForLoadedAsync();
+
+        File.WriteAllText(
+            Path.Combine(
+                _tempDir,
+                ".editorconfig"),
+            "[*.cs]\nindent_size = 2\n");
+
+        var observed
+            = await WaitForInvalidationAsync();
+
+        Assert.True(
+            observed,
+            """Adding a .editorconfig did not trigger eager invalidation — this is the case the warm-path resolver-staleness limitation covers, and the slice of #154 the watcher closes.""");
     }
 }

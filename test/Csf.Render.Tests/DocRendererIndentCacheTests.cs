@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Xunit;
 
 namespace Csf.Render.Tests;
@@ -14,131 +14,33 @@ namespace Csf.Render.Tests;
 public class DocRendererIndentCacheTests
 {
     [Fact]
-    public void IndentStringFor_Returns_Same_Instance_For_Repeated_Calls_At_Default()
+    public void Different_Renderer_Instances_Have_Independent_Caches()
     {
-        // Default config: 4-space indent. Two calls at the same level must return the
-        // exact same string instance — the whole point of the cache.
-        var docRenderer
-            = new DocRenderer();
+        // Each renderer owns its own cache, tied to its resolved config. Two
+        // renderers at the same width may produce equal CONTENTS but, having been
+        // built independently, must not be required to share string instances.
+        // (This documents that the cache is per-instance, NOT a global static.)
+        DocRenderer first
+            = new();
 
-        var first
-            = docRenderer
-                .IndentStringFor(3);
+        DocRenderer second
+            = new();
 
-        var second
-            = docRenderer
-                .IndentStringFor(3);
+        var firstIndent
+            = first
+                .IndentStringFor(
+                    3);
 
-        Assert.Same(
-            first,
-            second);
+        var secondIndent
+            = second
+                .IndentStringFor(
+                    3);
 
         Assert.Equal(
-            new string(' ', 12),
-            first);
-    }
+            firstIndent,
+            secondIndent);
+        // Reference equality NOT guaranteed across instances — that's the design.
 
-    [Fact]
-    public void IndentStringFor_Returns_Same_Instance_For_Repeated_Calls_At_Non_Default_Width()
-    {
-        // The v2 design's specific motivation: a repo configured with indent_size = 2
-        // (via .editorconfig) ALSO gets a cached indent — not just the default width.
-        // This is the case the v1 (global-static, hardcoded-width-4) design missed.
-        var docRenderer
-            = new DocRenderer(
-                indentWidth: 2);
-
-        var first
-            = docRenderer
-                .IndentStringFor(3);
-
-        var second
-            = docRenderer
-                .IndentStringFor(3);
-
-        Assert.Same(
-            first,
-            second);
-
-        Assert.Equal(
-            new string(' ', 6),
-            first);
-    }
-
-    [Fact]
-    public void IndentStringFor_Returns_Same_Instance_For_Repeated_Tab_Calls()
-    {
-        // Tab indent: indentWidth is irrelevant (one tab per level). Cache hits on
-        // (Tab, level) regardless of the width passed.
-        var docRenderer
-            = new DocRenderer(
-                indentStyle: IndentStyle.Tab);
-
-        var first
-            = docRenderer
-                .IndentStringFor(5);
-
-        var second
-            = docRenderer
-                .IndentStringFor(5);
-
-        Assert.Same(
-            first,
-            second);
-
-        Assert.Equal(
-            new string('\t', 5),
-            first);
-    }
-
-    [Fact]
-    public void IndentStringFor_Returns_Same_Instance_At_Level_Zero()
-    {
-        // Level 0 → empty string. Both calls return the same instance (in .NET,
-        // `new string(' ', 0)` is the interned String.Empty — natural identity).
-        var docRenderer
-            = new DocRenderer();
-
-        var first
-            = docRenderer
-                .IndentStringFor(0);
-
-        var second
-            = docRenderer
-                .IndentStringFor(0);
-
-        Assert.Same(
-            first,
-            second);
-
-        Assert.Equal(
-            string.Empty,
-            first);
-    }
-
-    [Fact]
-    public void IndentStringFor_Grows_The_Cache_For_Levels_Beyond_Initial_Capacity()
-    {
-        // Initial cache covers levels 0..15. Asking for level 30 must grow the
-        // backing array; a second call at level 30 then hits the grown cache.
-        var docRenderer
-            = new DocRenderer();
-
-        var first
-            = docRenderer
-                .IndentStringFor(30);
-
-        var second
-            = docRenderer
-                .IndentStringFor(30);
-
-        Assert.Same(
-            first,
-            second);
-
-        Assert.Equal(
-            new string(' ', 120),
-            first);
     }
 
     [Fact]
@@ -148,77 +50,34 @@ public class DocRendererIndentCacheTests
         // identity of every PRE-EXISTING entry must be preserved. Array.Resize copies
         // the prior references in place, but the test pins it so a refactor cannot
         // accidentally swap to a "fresh-rebuild" strategy that breaks identity.
-        var docRenderer
-            = new DocRenderer();
+        DocRenderer docRenderer
+            = new();
 
         var earlyEntry
             = docRenderer
-                .IndentStringFor(5);
+                .IndentStringFor(
+                    5);
 
         // Force a growth past 5.
         var deepEntry
             = docRenderer
-                .IndentStringFor(30);
+                .IndentStringFor(
+                    30);
 
         var earlyEntryAfterGrowth
             = docRenderer
-                .IndentStringFor(5);
+                .IndentStringFor(
+                    5);
 
         Assert.Same(
             earlyEntry,
             earlyEntryAfterGrowth);
 
         Assert.Equal(
-            new string(' ', 120),
+            new string(
+                ' ',
+                120),
             deepEntry);
-    }
-
-    [Fact]
-    public void IndentStringFor_Returns_Correct_Content_For_Non_Default_Width()
-    {
-        // Content-correctness when the cache does fire on a non-default width.
-        var docRenderer
-            = new DocRenderer(
-                indentWidth: 2);
-
-        var indent
-            = docRenderer
-                .IndentStringFor(4);
-
-        Assert.Equal(
-            new string(' ', 8),
-            indent);
-    }
-
-    [Fact]
-    public void IndentStringFor_Returns_Correct_Content_For_Tab()
-    {
-        var docRenderer
-            = new DocRenderer(
-                indentStyle: IndentStyle.Tab);
-
-        var indent
-            = docRenderer
-                .IndentStringFor(5);
-
-        Assert.Equal(
-            new string('\t', 5),
-            indent);
-    }
-
-    [Fact]
-    public void IndentStringFor_Returns_Correct_Content_For_High_Level_After_Growth()
-    {
-        var docRenderer
-            = new DocRenderer();
-
-        var indent
-            = docRenderer
-                .IndentStringFor(30);
-
-        Assert.Equal(
-            new string(' ', 120),
-            indent);
     }
 
     [Fact]
@@ -226,12 +85,13 @@ public class DocRendererIndentCacheTests
     {
         // Defensive: existing behaviour clamps negative levels to 0. The cache must
         // preserve that — never throw, always return empty for a negative input.
-        var docRenderer
-            = new DocRenderer();
+        DocRenderer docRenderer
+            = new();
 
         var indent
             = docRenderer
-                .IndentStringFor(-3);
+                .IndentStringFor(
+                    -3);
 
         Assert.Equal(
             string.Empty,
@@ -239,30 +99,205 @@ public class DocRendererIndentCacheTests
     }
 
     [Fact]
-    public void Different_Renderer_Instances_Have_Independent_Caches()
+    public void IndentStringFor_Grows_The_Cache_For_Levels_Beyond_Initial_Capacity()
     {
-        // Each renderer owns its own cache, tied to its resolved config. Two
-        // renderers at the same width may produce equal CONTENTS but, having been
-        // built independently, must not be required to share string instances.
-        // (This documents that the cache is per-instance, NOT a global static.)
+        // Initial cache covers levels 0..15. Asking for level 30 must grow the
+        // backing array; a second call at level 30 then hits the grown cache.
+        DocRenderer docRenderer
+            = new();
+
         var first
-            = new DocRenderer();
+            = docRenderer
+                .IndentStringFor(
+                    30);
 
         var second
-            = new DocRenderer();
+            = docRenderer
+                .IndentStringFor(
+                    30);
 
-        var firstIndent
-            = first
-                .IndentStringFor(3);
-
-        var secondIndent
-            = second
-                .IndentStringFor(3);
+        Assert.Same(
+            first,
+            second);
 
         Assert.Equal(
-            firstIndent,
-            secondIndent);
+            new string(
+                ' ',
+                120),
+            first);
+    }
 
-        // Reference equality NOT guaranteed across instances — that's the design.
+    [Fact]
+    public void IndentStringFor_Returns_Correct_Content_For_High_Level_After_Growth()
+    {
+        DocRenderer docRenderer
+            = new();
+
+        var indent
+            = docRenderer
+                .IndentStringFor(
+                    30);
+
+        Assert.Equal(
+            new string(
+                ' ',
+                120),
+            indent);
+    }
+
+    [Fact]
+    public void IndentStringFor_Returns_Correct_Content_For_Non_Default_Width()
+    {
+        // Content-correctness when the cache does fire on a non-default width.
+        DocRenderer docRenderer
+            = new(
+                indentWidth: 2);
+
+        var indent
+            = docRenderer
+                .IndentStringFor(
+                    4);
+
+        Assert.Equal(
+            new string(
+                ' ',
+                8),
+            indent);
+    }
+
+    [Fact]
+    public void IndentStringFor_Returns_Correct_Content_For_Tab()
+    {
+        DocRenderer docRenderer
+            = new(
+                indentStyle: IndentStyle.Tab);
+
+        var indent
+            = docRenderer
+                .IndentStringFor(
+                    5);
+
+        Assert.Equal(
+            new string(
+                '\t',
+                5),
+            indent);
+    }
+
+    [Fact]
+    public void IndentStringFor_Returns_Same_Instance_At_Level_Zero()
+    {
+        // Level 0 → empty string. Both calls return the same instance (in .NET,
+        // `new string(' ', 0)` is the interned String.Empty — natural identity).
+        DocRenderer docRenderer
+            = new();
+
+        var first
+            = docRenderer
+                .IndentStringFor(
+                    0);
+
+        var second
+            = docRenderer
+                .IndentStringFor(
+                    0);
+
+        Assert.Same(
+            first,
+            second);
+
+        Assert.Equal(
+            string.Empty,
+            first);
+    }
+
+    [Fact]
+    public void IndentStringFor_Returns_Same_Instance_For_Repeated_Calls_At_Default()
+    {
+        // Default config: 4-space indent. Two calls at the same level must return the
+        // exact same string instance — the whole point of the cache.
+        DocRenderer docRenderer
+            = new();
+
+        var first
+            = docRenderer
+                .IndentStringFor(
+                    3);
+
+        var second
+            = docRenderer
+                .IndentStringFor(
+                    3);
+
+        Assert.Same(
+            first,
+            second);
+
+        Assert.Equal(
+            new string(
+                ' ',
+                12),
+            first);
+    }
+
+    [Fact]
+    public void IndentStringFor_Returns_Same_Instance_For_Repeated_Calls_At_Non_Default_Width()
+    {
+        // The v2 design's specific motivation: a repo configured with indent_size = 2
+        // (via .editorconfig) ALSO gets a cached indent — not just the default width.
+        // This is the case the v1 (global-static, hardcoded-width-4) design missed.
+        DocRenderer docRenderer
+            = new(
+                indentWidth: 2);
+
+        var first
+            = docRenderer
+                .IndentStringFor(
+                    3);
+
+        var second
+            = docRenderer
+                .IndentStringFor(
+                    3);
+
+        Assert.Same(
+            first,
+            second);
+
+        Assert.Equal(
+            new string(
+                ' ',
+                6),
+            first);
+    }
+
+    [Fact]
+    public void IndentStringFor_Returns_Same_Instance_For_Repeated_Tab_Calls()
+    {
+        // Tab indent: indentWidth is irrelevant (one tab per level). Cache hits on
+        // (Tab, level) regardless of the width passed.
+        DocRenderer docRenderer
+            = new(
+                indentStyle: IndentStyle.Tab);
+
+        var first
+            = docRenderer
+                .IndentStringFor(
+                    5);
+
+        var second
+            = docRenderer
+                .IndentStringFor(
+                    5);
+
+        Assert.Same(
+            first,
+            second);
+
+        Assert.Equal(
+            new string(
+                '\t',
+                5),
+            first);
     }
 }

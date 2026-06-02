@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Threading.Tasks;
 using Csf.Cli;
 using Csf.Workspace;
@@ -9,14 +9,17 @@ namespace Csf.Cli.Tests;
 // Serialized via the assembly-local ActiveWorkspaceCollection: this test mutates the
 // process-global SemanticModelProvider static and must not overlap with future
 // Csf.Cli.Tests classes that touch the same state (see #186).
-[Collection("ActiveWorkspace")]
+[Collection(
+    "ActiveWorkspace")]
 public class ParameterReorderPrePassFingerprintTests
 {
     [Fact]
     public async Task RunAsync_Publishes_A_Fingerprint_When_A_Workspace_Loads()
     {
         // Start clean.
-        SemanticModelProvider.SetActiveWorkspace(workspace: null, workspaceFingerprint: null);
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: null,
+            workspaceFingerprint: null);
 
         var directoryInfo
             = Directory.CreateTempSubdirectory(
@@ -57,11 +60,14 @@ public class ParameterReorderPrePassFingerprintTests
 
             // Caller publishes post-await — under the AsyncLocal refactor (#207 M1),
             // writes inside an awaited callee don't flow back to the awaiter.
-            if (result.WorkspaceModel is not null)
+            if (result
+                    .WorkspaceModel is not null)
             {
                 SemanticModelProvider.SetActiveWorkspace(
-                    result.WorkspaceModel,
-                    result.WorkspaceFingerprint);
+                    result
+                        .WorkspaceModel,
+                    result
+                        .WorkspaceFingerprint);
             }
 
             Assert.NotNull(
@@ -69,12 +75,16 @@ public class ParameterReorderPrePassFingerprintTests
 
             Assert.Equal(
                 40,
-                SemanticModelProvider.CurrentWorkspaceFingerprint!.Length);
+                SemanticModelProvider.CurrentWorkspaceFingerprint!
+                    .Length);
         }
         finally
         {
             // Cleanup.
-            SemanticModelProvider.SetActiveWorkspace(workspace: null, workspaceFingerprint: null);
+            SemanticModelProvider.SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
+
             directoryInfo
                 .Delete(
                     recursive: true);

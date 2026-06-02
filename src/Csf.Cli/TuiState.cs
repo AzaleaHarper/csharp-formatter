@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Csf.Daemon;
 
 namespace Csf.Cli;
@@ -15,16 +15,13 @@ internal sealed class TuiState
     private readonly TuiEventLog _eventLog
         = new();
 
-    private readonly object _stateLock
-        = new();
-
-    private bool _addModalVisible;
-
-    private bool _disconnected;
-
     private long? _evictions;
 
-    private bool _helpVisible;
+    private bool _isAddModalVisible;
+
+    private bool _isDisconnected;
+
+    private bool _isHelpVisible;
 
     private int? _maxSessions;
 
@@ -34,6 +31,9 @@ internal sealed class TuiState
 
     private WorkspaceSessionInfo[] _sessions
         = Array.Empty<WorkspaceSessionInfo>();
+
+    private readonly object _stateLock
+        = new();
 
     private long? _verifyMismatches;
 
@@ -54,7 +54,7 @@ internal sealed class TuiState
     {
         lock (_stateLock)
         {
-            _addModalVisible
+            _isAddModalVisible
                 = false;
         }
     }
@@ -75,7 +75,7 @@ internal sealed class TuiState
             _addModalInput
                 .Clear();
 
-            _addModalVisible
+            _isAddModalVisible
                 = true;
         }
     }
@@ -149,7 +149,7 @@ internal sealed class TuiState
     {
         lock (_stateLock)
         {
-            _disconnected
+            _isDisconnected
                 = disconnected;
         }
     }
@@ -161,12 +161,12 @@ internal sealed class TuiState
             return new TuiSnapshot(
                 AddModalInput: _addModalInput
                     .ToString(),
-                AddModalVisible: _addModalVisible,
-                Disconnected: _disconnected,
-                Evictions: _evictions,
+                AddModalVisible: _isAddModalVisible,
+                Disconnected: _isDisconnected,
                 EventLog: _eventLog
                     .Snapshot(),
-                HelpVisible: _helpVisible,
+                Evictions: _evictions,
+                HelpVisible: _isHelpVisible,
                 MaxSessions: _maxSessions,
                 OldestLoadedAt: _oldestLoadedAt,
                 SelectionIndex: _selectionIndex,
@@ -180,8 +180,8 @@ internal sealed class TuiState
     {
         lock (_stateLock)
         {
-            _helpVisible
-                = !_helpVisible;
+            _isHelpVisible
+                = !_isHelpVisible;
         }
     }
 

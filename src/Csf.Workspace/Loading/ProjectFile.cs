@@ -29,15 +29,6 @@ public sealed partial record ProjectFile(
     IReadOnlyList<ProjectReferenceEntry> ProjectReferences,
     IReadOnlyList<TargetFramework> TargetFrameworks)
 {
-    /// <summary>
-    /// The plain file paths of every <see cref="ProjectReferences"/> entry. Provided as a
-    /// convenience for consumers (e.g. <see cref="SolutionLocator"/>) that only need to
-    /// walk the reference graph and don't care about per-edge <c>PrivateAssets</c>
-    /// metadata.
-    /// </summary>
-    public IEnumerable<string> ProjectReferencePaths
-        => ProjectReferences.Select(entry => entry.Path);
-
     // An effective C# major high enough to permit any feature csf emits, used
     // for the <LangVersion> aliases latest / latestMajor / preview / default.
     private const int UnboundedCSharpMajor
@@ -75,6 +66,16 @@ public sealed partial record ProjectFile(
     public CSharpVersion EffectiveCSharpVersion
         => new(
             EffectiveCSharpMajor);
+
+    /// <summary>
+    /// The plain file paths of every <see cref="ProjectReferences"/> entry. Provided as a
+    /// convenience for consumers (e.g. <see cref="SolutionLocator"/>) that only need to
+    /// walk the reference graph and don't care about per-edge <c>PrivateAssets</c>
+    /// metadata.
+    /// </summary>
+    public IEnumerable<string> ProjectReferencePaths
+        => ProjectReferences
+            .Select(entry => entry.Path);
 
     /// <summary>
     /// The preprocessor constants in effect for <paramref name="targetFramework"/>:
@@ -551,6 +552,18 @@ public sealed partial record ProjectFile(
         @"'?\$\(TargetFramework\)'?\s*==\s*'([^']+)'")]
     private static partial Regex TargetFrameworkConditionRegex();
 
+    // ElementsNamed overload that descends from a single XElement (for nested element
+    // lookups). The XDocument overload above descends from the document root; both
+    // share the LocalName-only match.
+    private static IEnumerable<XElement> ElementsNamed(
+        string localName,
+        XElement parent)
+    {
+        return parent
+            .Descendants()
+            .Where(element => element.Name.LocalName == localName);
+    }
+
     // Maps the explicit <LangVersion> string to "supports file-scoped
     // namespaces". Numeric forms (10, 10.0, 11, 12, 13) compare against 10;
     // the SDK aliases latest / latestMajor / preview always do; default and
@@ -654,6 +667,34 @@ public sealed partial record ProjectFile(
         return relativePath.StartsWith($"obj{separator}", StringComparison.Ordinal) || relativePath.StartsWith($"bin{separator}", StringComparison.Ordinal);
     }
 
+    // PrivateAssets="All" (case-insensitive) on a ProjectReference means: consumers of
+    // THIS project don't see the reference's transitive closure. MSBuild allows the
+    // value as either an XML attribute or a nested element; both are accepted, child
+    // element wins if both are present (matches MSBuild precedence).
+    private static bool IsPrivateAssetsAll(
+        XElement projectReferenceElement)
+    {
+        var fromChild
+            = ElementsNamed(
+                "PrivateAssets",
+                projectReferenceElement)
+                .Select(element => element.Value)
+                .FirstOrDefault();
+
+        var fromAttribute
+            = projectReferenceElement
+                .Attribute(
+                    "PrivateAssets")?.Value;
+
+        var value
+            = fromChild ?? fromAttribute;
+
+        return string.Equals(
+            value?.Trim(),
+            "all",
+            StringComparison.OrdinalIgnoreCase);
+    }
+
     // Maps the `<Nullable>` string to its NullableContextOptions value: enable →
     // Enable, disable → Disable, annotations → Annotations, warnings → Warnings.
     // null / empty / unknown → Disable, keeping the formatter conservative (it never
@@ -677,19 +718,19 @@ public sealed partial record ProjectFile(
         string projectDirectory,
         XDocument xDocument)
     {
-        var entries
-            = new List<ProjectReferenceEntry>();
+        List<ProjectReferenceEntry> entries
+            = new();
 
-        var seenPaths
-            = new HashSet<string>(
+        HashSet<string> seenPaths
+            = new(
                 StringComparer.Ordinal);
 
         foreach (var element in ElementsNamed("ProjectReference", xDocument))
         {
             var include
                 = element
-                    .Attribute("Include")?
-                    .Value;
+                    .Attribute(
+                        "Include")?.Value;
 
             if (string.IsNullOrEmpty(include))
             {
@@ -701,7 +742,9 @@ public sealed partial record ProjectFile(
                     projectDirectory,
                     include);
 
-            if (!seenPaths.Add(path))
+            if (!seenPaths
+                .Add(
+                    path))
             {
                 continue;
             }
@@ -715,46 +758,6 @@ public sealed partial record ProjectFile(
         }
 
         return entries;
-    }
-
-    // PrivateAssets="All" (case-insensitive) on a ProjectReference means: consumers of
-    // THIS project don't see the reference's transitive closure. MSBuild allows the
-    // value as either an XML attribute or a nested element; both are accepted, child
-    // element wins if both are present (matches MSBuild precedence).
-    private static bool IsPrivateAssetsAll(
-        XElement projectReferenceElement)
-    {
-        var fromChild
-            = ElementsNamed(
-                    "PrivateAssets",
-                    projectReferenceElement)
-                .Select(element => element.Value)
-                .FirstOrDefault();
-
-        var fromAttribute
-            = projectReferenceElement
-                .Attribute("PrivateAssets")?
-                .Value;
-
-        var value
-            = fromChild ?? fromAttribute;
-
-        return string.Equals(
-            value?.Trim(),
-            "all",
-            StringComparison.OrdinalIgnoreCase);
-    }
-
-    // ElementsNamed overload that descends from a single XElement (for nested element
-    // lookups). The XDocument overload above descends from the document root; both
-    // share the LocalName-only match.
-    private static IEnumerable<XElement> ElementsNamed(
-        string localName,
-        XElement parent)
-    {
-        return parent
-            .Descendants()
-            .Where(element => element.Name.LocalName == localName);
     }
 
     private static string[] SplitList(

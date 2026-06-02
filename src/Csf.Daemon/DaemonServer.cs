@@ -440,7 +440,9 @@ public sealed class DaemonServer
                 InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
-                Sessions: [workspaceSessionInfo],
+                Sessions: [
+                    workspaceSessionInfo
+                ],
                 Status: DaemonStatus.Ok,
                 Text: null,
                 Utf8Bom: null,
@@ -602,9 +604,7 @@ public sealed class DaemonServer
     private DaemonResponse HandleListSessions()
     {
         var sessions
-            = _sessionList
-                ?.Invoke()
-            ?? Array.Empty<WorkspaceSessionInfo>();
+            = _sessionList?.Invoke() ?? Array.Empty<WorkspaceSessionInfo>();
 
         return new DaemonResponse(
             Deferred: null,
@@ -615,7 +615,8 @@ public sealed class DaemonServer
             InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
-            Sessions: sessions.ToArray(),
+            Sessions: sessions
+                .ToArray(),
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
@@ -631,24 +632,20 @@ public sealed class DaemonServer
         // report request-time as loadedAt and omit pool fields so older clients
         // still see a populated LoadedAt.
         var poolSnapshot
-            = _sessionInfo
-                ?.Invoke();
+            = _sessionInfo?.Invoke();
 
         // Capture the verify counters in a single snapshot — calling _verifyInfo
         // twice would race against in-flight VerifyStats.Increment* writers and
         // could report inconsistent (Sampled, Mismatches) pairs to the client.
         var verifySnapshot
-            = _verifyInfo
-                ?.Invoke();
+            = _verifyInfo?.Invoke();
 
         return new DaemonResponse(
             Deferred: null,
             EndOfLine: null,
             Error: null,
-            Evictions: poolSnapshot
-                ?.Evictions,
-            Files: poolSnapshot
-                ?.TotalTrackedFiles,
+            Evictions: poolSnapshot?.Evictions,
+            Files: poolSnapshot?.TotalTrackedFiles,
             InsertFinalNewline: null,
             LoadedAt: poolSnapshot is not null
                 ? poolSnapshot
@@ -657,16 +654,13 @@ public sealed class DaemonServer
                     .UtcNow
                     .ToString(
                         "o"),
-            MaxSessions: poolSnapshot
-                ?.MaxSessions,
+            MaxSessions: poolSnapshot?.MaxSessions,
             Sessions: null,
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
-            VerifyMismatches: verifySnapshot
-                ?.Mismatches,
-            VerifySampled: verifySnapshot
-                ?.Sampled,
+            VerifyMismatches: verifySnapshot?.Mismatches,
+            VerifySampled: verifySnapshot?.Sampled,
             Workspace: _workspaceRoot);
     }
 
@@ -722,7 +716,8 @@ public sealed class DaemonServer
                     .Workspace);
 
         var sessions
-            = removeOutcome.SessionInfo is null
+            = removeOutcome
+                .SessionInfo is null
                 ? Array.Empty<WorkspaceSessionInfo>()
                 : [
                     removeOutcome

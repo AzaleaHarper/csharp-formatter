@@ -507,7 +507,9 @@ public sealed record CommandLineOptions(
         if (adminVerbs.Count > 1)
         {
             throw new ArgumentException(
-                $"Admin verbs are mutually exclusive; got: {string.Join(", ", adminVerbs)}");
+                $"Admin verbs are mutually exclusive; got: {string.Join(
+                    ", ",
+                    adminVerbs)}");
         }
 
         return new CommandLineOptions(

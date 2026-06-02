@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Daemon.Tests;
 
@@ -62,6 +62,36 @@ public class WorkspaceResolverTests
                 filePath));
     }
 
+    private string MakeDir(
+        string relativePath)
+    {
+        var directoryPath
+            = Path.Combine(
+                _tempRoot,
+                relativePath);
+
+        Directory.CreateDirectory(
+            directoryPath);
+
+        return directoryPath;
+    }
+
+    private static string Touch(
+        string directoryPath,
+        string fileName)
+    {
+        var filePath
+            = Path.Combine(
+                directoryPath,
+                fileName);
+
+        File.WriteAllText(
+            filePath,
+            "");
+
+        return filePath;
+    }
+
     [Fact]
     public void WalkUp_Finds_Slnx_In_Parent()
     {
@@ -83,6 +113,20 @@ public class WorkspaceResolverTests
             slnxDir,
             WorkspaceResolver.WalkUp(
                 filePath));
+    }
+
+    [Fact]
+    public void WalkUp_Handles_Nonexistent_Path_Gracefully()
+    {
+        var nonexistent
+            = Path.Combine(
+                _tempRoot,
+                "does-not-exist",
+                "ghost.cs");
+
+        Assert.Null(
+            WorkspaceResolver.WalkUp(
+                nonexistent));
     }
 
     [Fact]
@@ -157,20 +201,6 @@ public class WorkspaceResolverTests
     }
 
     [Fact]
-    public void WalkUp_Handles_Nonexistent_Path_Gracefully()
-    {
-        var nonexistent
-            = Path.Combine(
-                _tempRoot,
-                "does-not-exist",
-                "ghost.cs");
-
-        Assert.Null(
-            WorkspaceResolver.WalkUp(
-                nonexistent));
-    }
-
-    [Fact]
     public void WalkUp_Stops_At_Filesystem_Root()
     {
         var filePath
@@ -182,35 +212,5 @@ public class WorkspaceResolverTests
         Assert.Null(
             WorkspaceResolver.WalkUp(
                 filePath));
-    }
-
-    private string MakeDir(
-        string relativePath)
-    {
-        var directoryPath
-            = Path.Combine(
-                _tempRoot,
-                relativePath);
-
-        Directory.CreateDirectory(
-            directoryPath);
-
-        return directoryPath;
-    }
-
-    private static string Touch(
-        string directoryPath,
-        string fileName)
-    {
-        var filePath
-            = Path.Combine(
-                directoryPath,
-                fileName);
-
-        File.WriteAllText(
-            filePath,
-            "");
-
-        return filePath;
     }
 }

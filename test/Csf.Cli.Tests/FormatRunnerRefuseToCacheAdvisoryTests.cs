@@ -1,4 +1,4 @@
-using Csf.Cli;
+﻿using Csf.Cli;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -20,7 +20,8 @@ namespace Csf.Cli.Tests;
 /// <c>DisableParallelization</c> contract is the right vehicle, even though
 /// this advisory does not itself touch <see cref="Csf.Workspace.SemanticModelProvider"/>.
 /// </remarks>
-[Collection("ActiveWorkspace")]
+[Collection(
+    "ActiveWorkspace")]
 public sealed class FormatRunnerRefuseToCacheAdvisoryTests
     : IDisposable
 {
@@ -29,24 +30,9 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
     public FormatRunnerRefuseToCacheAdvisoryTests()
     {
         _originalSink
-            = FormatRunner
-                .RefuseToCacheAdvisorySink;
+            = FormatRunner.RefuseToCacheAdvisorySink;
 
-        FormatRunner
-            .ResetRefuseToCacheAdvisoryStateForTesting();
-    }
-
-    public void Dispose()
-    {
-        GC.SuppressFinalize(
-            this);
-
-        FormatRunner
-            .RefuseToCacheAdvisorySink
-            = _originalSink;
-
-        FormatRunner
-            .ResetRefuseToCacheAdvisoryStateForTesting();
+        FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
     }
 
     [Fact]
@@ -55,21 +41,18 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
         // The dedup contract: parallel format loop may call this from multiple files
         // in the same run, but the user must only see ONE stderr line. Subsequent
         // calls are no-ops.
-        var capturedMessages
-            = new List<string>();
+        List<string> capturedMessages
+            = new();
 
-        FormatRunner
-            .RefuseToCacheAdvisorySink
-            = capturedMessages.Add;
+        FormatRunner.RefuseToCacheAdvisorySink
+            = capturedMessages
+                .Add;
 
-        FormatRunner
-            .FireRefuseToCacheAdvisoryOnce();
+        FormatRunner.FireRefuseToCacheAdvisoryOnce();
 
-        FormatRunner
-            .FireRefuseToCacheAdvisoryOnce();
+        FormatRunner.FireRefuseToCacheAdvisoryOnce();
 
-        FormatRunner
-            .FireRefuseToCacheAdvisoryOnce();
+        FormatRunner.FireRefuseToCacheAdvisoryOnce();
 
         Assert.Single(
             capturedMessages);
@@ -82,15 +65,14 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
         // be able to identify the trigger (CrossFile rule) and the consequence
         // (cache disabled). Locks the wording's intent without pinning the exact
         // sentence (small variations are acceptable; the keywords are not).
-        var capturedMessages
-            = new List<string>();
+        List<string> capturedMessages
+            = new();
 
-        FormatRunner
-            .RefuseToCacheAdvisorySink
-            = capturedMessages.Add;
+        FormatRunner.RefuseToCacheAdvisorySink
+            = capturedMessages
+                .Add;
 
-        FormatRunner
-            .FireRefuseToCacheAdvisoryOnce();
+        FormatRunner.FireRefuseToCacheAdvisoryOnce();
 
         var message
             = Assert.Single(
@@ -107,6 +89,17 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
             StringComparison.OrdinalIgnoreCase);
     }
 
+    public void Dispose()
+    {
+        GC.SuppressFinalize(
+            this);
+
+        FormatRunner.RefuseToCacheAdvisorySink
+            = _originalSink;
+
+        FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
+    }
+
     [Fact]
     public void ResetRefuseToCacheAdvisoryStateForTesting_Allows_Re_Fire()
     {
@@ -114,27 +107,25 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
         // each test starts from a clean state. Without this, a single test in
         // the test run would fire the advisory and every subsequent test would
         // observe an empty capture buffer.
-        var capturedMessages
-            = new List<string>();
+        List<string> capturedMessages
+            = new();
 
-        FormatRunner
-            .RefuseToCacheAdvisorySink
-            = capturedMessages.Add;
+        FormatRunner.RefuseToCacheAdvisorySink
+            = capturedMessages
+                .Add;
 
-        FormatRunner
-            .FireRefuseToCacheAdvisoryOnce();
+        FormatRunner.FireRefuseToCacheAdvisoryOnce();
 
         Assert.Single(
             capturedMessages);
 
-        FormatRunner
-            .ResetRefuseToCacheAdvisoryStateForTesting();
+        FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
 
-        FormatRunner
-            .FireRefuseToCacheAdvisoryOnce();
+        FormatRunner.FireRefuseToCacheAdvisoryOnce();
 
         Assert.Equal(
             2,
-            capturedMessages.Count);
+            capturedMessages
+                .Count);
     }
 }

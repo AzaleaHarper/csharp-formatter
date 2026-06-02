@@ -134,6 +134,36 @@ public sealed class BoolPrefixRewriterTests
     }
 
     [Fact]
+    public void Does_Not_Rename_The_Program_Entry_Point_Main()
+    {
+        // A static parameterless `bool Main()` is a valid program entry point; renaming it
+        // to `IsMain` removes the entry point and breaks the build (CS5001). It must be left
+        // alone despite returning bool and lacking an Is/Has/Can/Should prefix.
+        const string source
+            = """
+            class Program
+            {
+                static bool Main()
+                {
+                    return true;
+                }
+            }
+            """;
+
+        var output
+            = Rewrite(
+                source);
+
+        Assert.Contains(
+            "Main()",
+            output);
+
+        Assert.DoesNotContain(
+            "IsMain",
+            output);
+    }
+
+    [Fact]
     public void Leaves_Internal_Bool_Member_Unchanged()
     {
         // An internal member can be referenced from another file in the same assembly;
@@ -267,36 +297,6 @@ public sealed class BoolPrefixRewriterTests
 
         Assert.Contains(
             "return IsReady<int>();",
-            output);
-    }
-
-    [Fact]
-    public void Does_Not_Rename_The_Program_Entry_Point_Main()
-    {
-        // A static parameterless `bool Main()` is a valid program entry point; renaming it
-        // to `IsMain` removes the entry point and breaks the build (CS5001). It must be left
-        // alone despite returning bool and lacking an Is/Has/Can/Should prefix.
-        const string source
-            = """
-            class Program
-            {
-                static bool Main()
-                {
-                    return true;
-                }
-            }
-            """;
-
-        var output
-            = Rewrite(
-                source);
-
-        Assert.Contains(
-            "Main()",
-            output);
-
-        Assert.DoesNotContain(
-            "IsMain",
             output);
     }
 

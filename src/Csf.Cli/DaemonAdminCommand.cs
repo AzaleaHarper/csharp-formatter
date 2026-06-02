@@ -1,4 +1,4 @@
-using Csf.Daemon;
+﻿using Csf.Daemon;
 
 namespace Csf.Cli;
 
@@ -16,23 +16,7 @@ public static class DaemonAdminCommand
         string workspaceRoot,
         bool emitJson,
         CancellationToken cancellationToken)
-        => RunAdminOpAsync(
-            emitJson: emitJson,
-            op: DaemonOp.AddWorkspace,
-            successTextLine: $"csf daemon: added workspace {workspaceRoot}",
-            workspaceRoot: workspaceRoot,
-            cancellationToken: cancellationToken);
-
-    public static Task<int> RemoveWorkspaceAsync(
-        string workspaceRoot,
-        bool emitJson,
-        CancellationToken cancellationToken)
-        => RunAdminOpAsync(
-            emitJson: emitJson,
-            op: DaemonOp.RemoveWorkspace,
-            successTextLine: $"csf daemon: removed workspace {workspaceRoot}",
-            workspaceRoot: workspaceRoot,
-            cancellationToken: cancellationToken);
+        => RunAdminOpAsync(cancellationToken: cancellationToken, emitJson: emitJson, op: DaemonOp.AddWorkspace, successTextLine: $"csf daemon: added workspace {workspaceRoot}", workspaceRoot: workspaceRoot);
 
     private static async Task<int> RunAdminOpAsync(
         bool emitJson,
@@ -79,8 +63,7 @@ public static class DaemonAdminCommand
             await Console
                 .Error
                 .WriteLineAsync(
-                    $"csf: daemon error: {daemonResponse
-                        .Error ?? "(no error message)"}");
+                    $"csf: daemon error: {daemonResponse.Error ?? "(no error message)"}");
 
             return 1;
         }
@@ -103,21 +86,25 @@ public static class DaemonAdminCommand
         return 0;
     }
 
+    private static string ResolveSelfExecutablePath()
+        => Environment.ProcessPath ?? throw new InvalidOperationException("""Could not resolve the running csf executable path (Environment.ProcessPath is null).""");
+
+    public static Task<int> RemoveWorkspaceAsync(
+        string workspaceRoot,
+        bool emitJson,
+        CancellationToken cancellationToken)
+        => RunAdminOpAsync(cancellationToken: cancellationToken, emitJson: emitJson, op: DaemonOp.RemoveWorkspace, successTextLine: $"csf daemon: removed workspace {workspaceRoot}", workspaceRoot: workspaceRoot);
+
     private static bool DaemonReturnedError(
         DaemonResponse daemonResponse)
         => daemonResponse.Status == DaemonStatus.Errored;
-
-    private static string ResolveSelfExecutablePath()
-        => Environment
-            .ProcessPath
-            ?? throw new InvalidOperationException(
-                "Could not resolve the running csf executable path (Environment.ProcessPath is null).");
 
     private static void PrintTextResponse(
         DaemonResponse daemonResponse,
         string successTextLine)
     {
-        if (daemonResponse.Deferred is true)
+        if (daemonResponse
+                .Deferred is true)
         {
             Console
                 .Out

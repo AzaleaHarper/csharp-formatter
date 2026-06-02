@@ -1,4 +1,4 @@
-namespace Csf.Daemon;
+﻿namespace Csf.Daemon;
 
 /// <summary>
 /// Resolves the multi-workspace daemon's shared Unix domain socket path:

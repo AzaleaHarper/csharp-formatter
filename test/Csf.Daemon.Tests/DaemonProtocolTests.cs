@@ -82,6 +82,75 @@ public class DaemonProtocolTests
                 .Check);
     }
 
+    [Fact]
+    public void DaemonResponse_ListSessions_RoundTrip()
+    {
+        DaemonResponse original
+            = new(
+                Deferred: null,
+                EndOfLine: null,
+                Error: null,
+                Evictions: null,
+                Files: null,
+                InsertFinalNewline: null,
+                LoadedAt: null,
+                MaxSessions: null,
+                Sessions: [
+                    new WorkspaceSessionInfo(
+                        LastAcquiredAt: "2026-05-31T14:23:11Z",
+                        LeaseCount: 1,
+                        LoadedAt: "2026-05-31T14:23:11Z",
+                        MarkedForEviction: false,
+                        TrackedFileCount: 1342,
+                        WorkspaceRoot: "/abs/foo"),
+                    new WorkspaceSessionInfo(
+                        LastAcquiredAt: "2026-05-31T14:20:05Z",
+                        LeaseCount: 0,
+                        LoadedAt: "2026-05-31T14:20:05Z",
+                        MarkedForEviction: true,
+                        TrackedFileCount: 187,
+                        WorkspaceRoot: "/abs/bar"),
+                ],
+                Status: DaemonStatus.Ok,
+                Text: null,
+                Utf8Bom: null,
+                VerifyMismatches: null,
+                VerifySampled: null,
+                Workspace: null);
+
+        var serialized
+            = DaemonSerializer.SerializeResponse(
+                original);
+
+        var roundTripped
+            = DaemonSerializer.DeserializeResponse(
+                serialized);
+
+        Assert.NotNull(
+            roundTripped);
+
+        Assert.NotNull(
+            roundTripped
+                .Sessions);
+
+        Assert.Equal(
+            2,
+            roundTripped
+                .Sessions
+                .Length);
+
+        Assert.Equal(
+            "/abs/foo",
+            roundTripped
+                .Sessions[0]
+                .WorkspaceRoot);
+
+        Assert.True(
+            roundTripped
+                .Sessions[1]
+                .MarkedForEviction);
+    }
+
     // --- Malformed input ---
     [Theory]
     [InlineData(
@@ -123,71 +192,6 @@ public class DaemonProtocolTests
 
         Assert.Null(
             daemonResponse);
-    }
-
-    [Fact]
-    public void DaemonResponse_ListSessions_RoundTrip()
-    {
-        var original
-            = new DaemonResponse(
-                Deferred: null,
-                EndOfLine: null,
-                Error: null,
-                Evictions: null,
-                Files: null,
-                InsertFinalNewline: null,
-                LoadedAt: null,
-                MaxSessions: null,
-                Sessions:
-                [
-                    new WorkspaceSessionInfo(
-                        LastAcquiredAt: "2026-05-31T14:23:11Z",
-                        LeaseCount: 1,
-                        LoadedAt: "2026-05-31T14:23:11Z",
-                        MarkedForEviction: false,
-                        TrackedFileCount: 1342,
-                        WorkspaceRoot: "/abs/foo"),
-                    new WorkspaceSessionInfo(
-                        LastAcquiredAt: "2026-05-31T14:20:05Z",
-                        LeaseCount: 0,
-                        LoadedAt: "2026-05-31T14:20:05Z",
-                        MarkedForEviction: true,
-                        TrackedFileCount: 187,
-                        WorkspaceRoot: "/abs/bar"),
-                ],
-                Status: DaemonStatus.Ok,
-                Text: null,
-                Utf8Bom: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
-                Workspace: null);
-
-        var serialized
-            = DaemonSerializer
-                .SerializeResponse(
-                    original);
-
-        var roundTripped
-            = DaemonSerializer
-                .DeserializeResponse(
-                    serialized);
-
-        Assert.NotNull(
-            roundTripped);
-
-        Assert.NotNull(
-            roundTripped.Sessions);
-
-        Assert.Equal(
-            2,
-            roundTripped.Sessions.Length);
-
-        Assert.Equal(
-            "/abs/foo",
-            roundTripped.Sessions[0].WorkspaceRoot);
-
-        Assert.True(
-            roundTripped.Sessions[1].MarkedForEviction);
     }
 
     [Fact]

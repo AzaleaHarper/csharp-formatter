@@ -1,4 +1,4 @@
-namespace Csf.Daemon;
+﻿namespace Csf.Daemon;
 
 /// <summary>
 /// Resolves the workspace root for a file's path by walking up the directory tree.
@@ -59,12 +59,7 @@ public static class WorkspaceResolver
         {
             foreach (var pattern in searchPatterns)
             {
-                if (Directory
-                    .EnumerateFiles(
-                        directory,
-                        pattern,
-                        SearchOption.TopDirectoryOnly)
-                    .Any())
+                if (Directory.EnumerateFiles(directory, pattern, SearchOption.TopDirectoryOnly).Any())
                 {
                     return true;
                 }
@@ -88,9 +83,7 @@ public static class WorkspaceResolver
             directory is not null;
             directory = Path.GetDirectoryName(directory))
         {
-            if (DirectoryHasAny(
-                directory,
-                searchPatterns))
+            if (DirectoryHasAny(directory, searchPatterns))
             {
                 return directory;
             }

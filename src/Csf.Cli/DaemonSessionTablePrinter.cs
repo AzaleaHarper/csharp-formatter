@@ -1,4 +1,4 @@
-using Csf.Daemon;
+﻿using Csf.Daemon;
 
 namespace Csf.Cli;
 
@@ -10,7 +10,44 @@ namespace Csf.Cli;
 public static class DaemonSessionTablePrinter
 {
     public const string Header
-        = "WORKSPACE                              LOADED                       FILES   LEASES   IDLE        MARKED";
+        = """WORKSPACE                              LOADED                       FILES   LEASES   IDLE        MARKED""";
+
+    /// <summary>
+    /// Writes one session row to <paramref name="textWriter"/>. Used directly by
+    /// <see cref="DaemonAdminCommand"/>'s single-row responses for add/remove.
+    /// </summary>
+    public static void PrintRow(
+        WorkspaceSessionInfo workspaceSessionInfo,
+        TextWriter textWriter)
+        => textWriter
+            .WriteLine(
+                $"{workspaceSessionInfo.WorkspaceRoot, -38} " + $"{workspaceSessionInfo.LoadedAt ?? "", -28} " + $"{workspaceSessionInfo.TrackedFileCount, 7}  " + $"{workspaceSessionInfo.LeaseCount, 7}   " + $"{FormatIdle(workspaceSessionInfo.LastAcquiredAt), -10}  " + $"{(workspaceSessionInfo.MarkedForEviction ? "marked" : "")}");
+
+    // Renders LastAcquiredAt (ISO-8601 wire string) as elapsed "Nm Ns" since now.
+    // Returns "-" when the wire field is missing or unparseable; clamps negative
+    // deltas (clock skew) to zero rather than printing a confusing negative value.
+    private static string FormatIdle(
+        string? lastAcquiredAt)
+    {
+        if (lastAcquiredAt is null
+            || !DateTimeOffset.TryParse(lastAcquiredAt, out var lastAcquired))
+        {
+            return "-";
+        }
+
+        var idle
+            = DateTimeOffset.UtcNow - lastAcquired;
+
+        if (idle < TimeSpan.Zero)
+        {
+            idle
+                = TimeSpan.Zero;
+        }
+
+        return $"{(int)idle
+            .TotalMinutes}m {idle
+            .Seconds}s";
+    }
 
     /// <summary>
     /// Writes the header then one row per session to <paramref name="textWriter"/>.
@@ -39,45 +76,5 @@ public static class DaemonSessionTablePrinter
                 workspaceSessionInfo,
                 textWriter);
         }
-    }
-
-    /// <summary>
-    /// Writes one session row to <paramref name="textWriter"/>. Used directly by
-    /// <see cref="DaemonAdminCommand"/>'s single-row responses for add/remove.
-    /// </summary>
-    public static void PrintRow(
-        WorkspaceSessionInfo workspaceSessionInfo,
-        TextWriter textWriter)
-        => textWriter
-            .WriteLine(
-                $"{workspaceSessionInfo.WorkspaceRoot,-38} "
-                + $"{workspaceSessionInfo.LoadedAt ?? "",-28} "
-                + $"{workspaceSessionInfo.TrackedFileCount,7}  "
-                + $"{workspaceSessionInfo.LeaseCount,7}   "
-                + $"{FormatIdle(workspaceSessionInfo.LastAcquiredAt),-10}  "
-                + $"{(workspaceSessionInfo.MarkedForEviction ? "marked" : "")}");
-
-    // Renders LastAcquiredAt (ISO-8601 wire string) as elapsed "Nm Ns" since now.
-    // Returns "-" when the wire field is missing or unparseable; clamps negative
-    // deltas (clock skew) to zero rather than printing a confusing negative value.
-    private static string FormatIdle(
-        string? lastAcquiredAt)
-    {
-        if (lastAcquiredAt is null
-            || !DateTimeOffset.TryParse(lastAcquiredAt, out var lastAcquired))
-        {
-            return "-";
-        }
-
-        var idle
-            = DateTimeOffset.UtcNow - lastAcquired;
-
-        if (idle < TimeSpan.Zero)
-        {
-            idle
-                = TimeSpan.Zero;
-        }
-
-        return $"{(int)idle.TotalMinutes}m {idle.Seconds}s";
     }
 }

@@ -45,7 +45,8 @@ internal static class TuiRenderer
 
         layout["Sessions"]
             .Update(
-                snapshot.AddModalVisible
+                snapshot
+                    .AddModalVisible
                     ? (IRenderable)BuildAddModalPanel(
                         snapshot)
                     : (IRenderable)BuildSessionsTable(
@@ -64,39 +65,15 @@ internal static class TuiRenderer
         return layout;
     }
 
-    private static Panel BuildAddModalPanel(
-        TuiSnapshot snapshot)
-    {
-        var prompt
-            = $"{TuiTheme.Themed(TuiTheme.Foreground, "Workspace root:")}";
-
-        var inputLine
-            = $"{TuiTheme.Themed(TuiTheme.Highlight, Markup.Escape(snapshot.AddModalInput))}{TuiTheme.Themed(TuiTheme.Accent, "█")}";
-
-        var hint
-            = TuiTheme.Themed(
-                TuiTheme.Dim,
-                "[[Enter]] add  [[Esc]] cancel");
-
-        var body
-            = new Markup(
-                $"{prompt}\n{inputLine}\n\n{hint}");
-
-        return new Panel(
-                body)
-            .Header(
-                "Add workspace")
-            .BorderColor(
-                TuiTheme.TableBorder);
-    }
-
     private static Markup BuildHeader(
         TuiSnapshot snapshot)
     {
         if (snapshot.Disconnected)
         {
             return new Markup(
-                TuiTheme.Themed(TuiTheme.Error, "csf daemon — DISCONNECTED, retrying…"));
+                TuiTheme.Themed(
+                    TuiTheme.Error,
+                    "csf daemon — DISCONNECTED, retrying…"));
         }
 
         var sessionCount
@@ -107,7 +84,9 @@ internal static class TuiRenderer
         List<string> headerParts
             = new()
             {
-                TuiTheme.Themed(TuiTheme.Accent, "csf daemon"),
+                TuiTheme.Themed(
+                    TuiTheme.Accent,
+                    "csf daemon"),
                 $"{sessionCount} sessions",
             };
 
@@ -125,20 +104,58 @@ internal static class TuiRenderer
             var verifyMismatches
                 = snapshot.VerifyMismatches ?? 0;
 
-            var verifyChipColor
+            var color
                 = verifyMismatches > 0
                     ? TuiTheme.Warning
                     : TuiTheme.Dim;
 
             headerParts
                 .Add(
-                    TuiTheme.Themed(verifyChipColor, $"verify {verifyMismatches}/{verifySampled}"));
+                    TuiTheme.Themed(
+                        color,
+                        $"verify {verifyMismatches}/{verifySampled}"));
         }
 
         return new Markup(
             string.Join(
-                $" {TuiTheme.Themed(TuiTheme.Dim, "·")} ",
+                $" {TuiTheme.Themed(
+                    TuiTheme.Dim,
+                    "·")} ",
                 headerParts));
+    }
+
+    private static Panel BuildAddModalPanel(
+        TuiSnapshot snapshot)
+    {
+        var prompt
+            = $"{TuiTheme.Themed(
+                TuiTheme.Foreground,
+                "Workspace root:")}";
+
+        var inputLine
+            = $"{TuiTheme.Themed(
+                TuiTheme.Highlight,
+                Markup.Escape(
+                    snapshot
+                        .AddModalInput))}{TuiTheme.Themed(
+                TuiTheme.Accent,
+                "█")}";
+
+        var hint
+            = TuiTheme.Themed(
+                TuiTheme.Dim,
+                "[[Enter]] add  [[Esc]] cancel");
+
+        Markup markup
+            = new(
+                $"{prompt}\n{inputLine}\n\n{hint}");
+
+        return new Panel(
+            markup)
+            .Header(
+                "Add workspace")
+            .BorderColor(
+                TuiTheme.TableBorder);
     }
 
     private static Table BuildSessionsTable(
@@ -158,27 +175,39 @@ internal static class TuiRenderer
 
         table
             .AddColumn(
-                TuiTheme.Themed(TuiTheme.TableHeader, "Workspace"));
+                TuiTheme.Themed(
+                    TuiTheme.TableHeader,
+                    "Workspace"));
 
         table
             .AddColumn(
-                TuiTheme.Themed(TuiTheme.TableHeader, "Loaded"));
+                TuiTheme.Themed(
+                    TuiTheme.TableHeader,
+                    "Loaded"));
 
         table
             .AddColumn(
-                TuiTheme.Themed(TuiTheme.TableHeader, "Files"));
+                TuiTheme.Themed(
+                    TuiTheme.TableHeader,
+                    "Files"));
 
         table
             .AddColumn(
-                TuiTheme.Themed(TuiTheme.TableHeader, "Leases"));
+                TuiTheme.Themed(
+                    TuiTheme.TableHeader,
+                    "Leases"));
 
         table
             .AddColumn(
-                TuiTheme.Themed(TuiTheme.TableHeader, "Idle"));
+                TuiTheme.Themed(
+                    TuiTheme.TableHeader,
+                    "Idle"));
 
         table
             .AddColumn(
-                TuiTheme.Themed(TuiTheme.TableHeader, "Marked"));
+                TuiTheme.Themed(
+                    TuiTheme.TableHeader,
+                    "Marked"));
 
         if (snapshot.Sessions.Count == 0)
         {
@@ -209,19 +238,28 @@ internal static class TuiRenderer
 
             var selectionMarker
                 = isSelected
-                    ? TuiTheme.Themed(TuiTheme.Accent, ">")
+                    ? TuiTheme.Themed(
+                        TuiTheme.Accent,
+                        ">")
                     : " ";
 
             var workspaceCell
                 = isSelected
-                    ? TuiTheme.Themed(TuiTheme.Highlight, Markup.Escape(workspaceSessionInfo.WorkspaceRoot))
+                    ? TuiTheme.Themed(
+                        TuiTheme.Highlight,
+                        Markup.Escape(
+                            workspaceSessionInfo
+                                .WorkspaceRoot))
                     : Markup.Escape(
                         workspaceSessionInfo
                             .WorkspaceRoot);
 
             var markedCell
-                = workspaceSessionInfo.MarkedForEviction
-                    ? TuiTheme.Themed(TuiTheme.Marker, "marked")
+                = workspaceSessionInfo
+                    .MarkedForEviction
+                    ? TuiTheme.Themed(
+                        TuiTheme.Marker,
+                        "marked")
                     : "";
 
             table
@@ -245,31 +283,6 @@ internal static class TuiRenderer
         return table;
     }
 
-    private static string BuildEventLogLine(
-        TuiEventEntry entry)
-    {
-        var timestamp
-            = TuiTheme.Themed(TuiTheme.Dim, entry.Timestamp.ToLocalTime().ToString("HH:mm:ss"));
-
-        var op
-            = Markup.Escape(
-                entry.Op.PadRight(
-                    22));
-
-        var statusColor
-            = StatusColor(
-                entry.Status);
-
-        var status
-            = TuiTheme.Themed(statusColor, Markup.Escape(entry.Status.PadRight(8)));
-
-        var summary
-            = Markup.Escape(
-                entry.Summary);
-
-        return $"{timestamp}  {op} {status} {summary}";
-    }
-
     private static Panel BuildEventLogPanel(
         TuiSnapshot snapshot)
     {
@@ -277,7 +290,9 @@ internal static class TuiRenderer
         {
             return new Panel(
                 new Markup(
-                    TuiTheme.Themed(TuiTheme.Dim, "(no events yet)")))
+                    TuiTheme.Themed(
+                        TuiTheme.Dim,
+                        "(no events yet)")))
                 .Header(
                     "Event log");
         }
@@ -286,7 +301,8 @@ internal static class TuiRenderer
             = snapshot
                 .EventLog
                 .Reverse()
-                .Select(BuildEventLogLine);
+                .Select(
+                    BuildEventLogLine);
 
         return new Panel(
             new Markup(
@@ -303,12 +319,67 @@ internal static class TuiRenderer
         if (snapshot.HelpVisible)
         {
             return new Markup(
-                TuiTheme.Themed(TuiTheme.Dim, "j/k select · g/G top/bot · a add · d remove · r reload · ? toggle help · q quit"));
+                TuiTheme.Themed(
+                    TuiTheme.Dim,
+                    """j/k select · g/G top/bot · a add · d remove · r reload · ? toggle help · q quit"""));
         }
 
         return new Markup(
-            TuiTheme.Themed(TuiTheme.Dim, "[[j/k]]select [[a]]add [[d]]remove [[r]]reload [[g/G]]top/bot [[?]]help [[q]]quit"));
+            TuiTheme.Themed(
+                TuiTheme.Dim,
+                """[[j/k]]select [[a]]add [[d]]remove [[r]]reload [[g/G]]top/bot [[?]]help [[q]]quit"""));
     }
+
+    private static string BuildEventLogLine(
+        TuiEventEntry entry)
+    {
+        var timestamp
+            = TuiTheme.Themed(
+                TuiTheme.Dim,
+                entry
+                    .Timestamp
+                    .ToLocalTime()
+                    .ToString(
+                        "HH:mm:ss"));
+
+        var op
+            = Markup.Escape(
+                entry
+                    .Op
+                    .PadRight(
+                        22));
+
+        var color
+            = StatusColor(
+                entry
+                    .Status);
+
+        var status
+            = TuiTheme.Themed(
+                color,
+                Markup.Escape(
+                    entry
+                        .Status
+                        .PadRight(
+                            8)));
+
+        var summary
+            = Markup.Escape(
+                entry
+                    .Summary);
+
+        return $"{timestamp}  {op} {status} {summary}";
+    }
+
+    private static Color StatusColor(
+        string status)
+        => status switch
+        {
+            "errored" => TuiTheme.Error,
+            "ok" => TuiTheme.Success,
+            "skipped" => TuiTheme.Warning,
+            _ => TuiTheme.Dim,
+        };
 
     private static string FormatIdle(
         string? lastAcquiredAt)
@@ -332,14 +403,4 @@ internal static class TuiRenderer
             .TotalMinutes}m {idle
             .Seconds}s";
     }
-
-    private static Color StatusColor(
-        string status)
-        => status switch
-        {
-            "errored" => TuiTheme.Error,
-            "ok" => TuiTheme.Success,
-            "skipped" => TuiTheme.Warning,
-            _ => TuiTheme.Dim,
-        };
 }

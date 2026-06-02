@@ -45,10 +45,6 @@ public sealed record FormatResult(
 /// </summary>
 public sealed class FormatRunner
 {
-    // Process-scope flag that gates the refuse-to-cache stderr advisory to once per run
-    // (0 = not fired, 1 = already fired). Reset via ResetRefuseToCacheAdvisoryStateForTesting.
-    private static int _refuseToCacheAdvisoryFired;
-
     /// <summary>
     /// Sink for the once-per-run advisory emitted when a CrossFile rule fires without
     /// a workspace fingerprint published — see <see cref="FireRefuseToCacheAdvisoryOnce"/>.
@@ -56,7 +52,15 @@ public sealed class FormatRunner
     /// wire can be exercised without writing to stderr.
     /// </summary>
     internal static Action<string> RefuseToCacheAdvisorySink
-        = message => Console.Error.WriteLine(message);
+        = message =>
+            Console
+                .Error
+                .WriteLine(
+                    message);
+
+    // Process-scope flag that gates the refuse-to-cache stderr advisory to once per run
+    // (0 = not fired, 1 = already fired). Reset via ResetRefuseToCacheAdvisoryStateForTesting.
+    private static int _refuseToCacheAdvisoryFired;
 
     private readonly FormatCache? _cache;
 
@@ -88,6 +92,22 @@ public sealed class FormatRunner
 
         _resolver
             = resolver;
+    }
+
+    /// <summary>
+    /// Emits the refuse-to-cache stderr advisory once per process run. Subsequent
+    /// invocations are no-ops. Atomically dedupes via <see cref="System.Threading.Interlocked.Exchange(ref int, int)"/>
+    /// so the message lands at most once even across the parallel format loop.
+    /// </summary>
+    internal static void FireRefuseToCacheAdvisoryOnce()
+    {
+        if (System.Threading.Interlocked.Exchange(ref _refuseToCacheAdvisoryFired, 1) != 0)
+        {
+            return;
+        }
+
+        RefuseToCacheAdvisorySink(
+            "csf: a cross-file rule is enabled but no workspace fingerprint is available " + "(--no-workspace mode, or workspace failed to load fully Sound). " + "Cache is disabled for this run; format output is still correct.");
     }
 
     /// <summary>
@@ -265,7 +285,8 @@ public sealed class FormatRunner
             // if non-empty, we build the model (possibly unnecessarily on an old-C# file,
             // but never wrongly skip it).
             var semanticModelNeeded
-                = _isMemberReorderEnabled || SemanticRewriterPipeline.RuleIds(csfOptions.DisabledRuleIds).Count > 0;
+                = _isMemberReorderEnabled
+                    || SemanticRewriterPipeline.RuleIds(csfOptions.DisabledRuleIds).Count > 0;
 
             var model
                 = semanticModelNeeded
@@ -595,6 +616,18 @@ public sealed class FormatRunner
                 .Utf8Bom;
 
     /// <summary>
+    /// Resets the process-scope "advisory already fired" flag so the next refuse-to-cache
+    /// branch re-emits. Test seam only — production code must not call this.
+    /// </summary>
+    internal static void ResetRefuseToCacheAdvisoryStateForTesting()
+        => System
+            .Threading
+            .Interlocked
+            .Exchange(
+                ref _refuseToCacheAdvisoryFired,
+                0);
+
+    /// <summary>
     /// Shared tail for both the cache-hit and freshly-formatted paths: reports
     /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
     /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
@@ -725,39 +758,4 @@ public sealed class FormatRunner
             rewrittenRoot
                 .SyntaxTree);
     }
-
-    /// <summary>
-    /// Emits the refuse-to-cache stderr advisory once per process run. Subsequent
-    /// invocations are no-ops. Atomically dedupes via <see cref="System.Threading.Interlocked.Exchange(ref int, int)"/>
-    /// so the message lands at most once even across the parallel format loop.
-    /// </summary>
-    internal static void FireRefuseToCacheAdvisoryOnce()
-    {
-        if (System
-            .Threading
-            .Interlocked
-            .Exchange(
-                ref _refuseToCacheAdvisoryFired,
-                1) != 0)
-        {
-            return;
-        }
-
-        RefuseToCacheAdvisorySink(
-            "csf: a cross-file rule is enabled but no workspace fingerprint is available "
-                + "(--no-workspace mode, or workspace failed to load fully Sound). "
-                + "Cache is disabled for this run; format output is still correct.");
-    }
-
-    /// <summary>
-    /// Resets the process-scope "advisory already fired" flag so the next refuse-to-cache
-    /// branch re-emits. Test seam only — production code must not call this.
-    /// </summary>
-    internal static void ResetRefuseToCacheAdvisoryStateForTesting()
-        => System
-            .Threading
-            .Interlocked
-            .Exchange(
-                ref _refuseToCacheAdvisoryFired,
-                0);
 }

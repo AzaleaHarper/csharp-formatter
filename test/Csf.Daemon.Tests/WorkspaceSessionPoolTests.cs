@@ -189,6 +189,81 @@ public class WorkspaceSessionPoolTests
                 .SessionCount);
     }
 
+    [Fact]
+    public void Deferred_Dispose_Fires_When_Marked_Lease_Releases()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new(
+                maxSessions: 1);
+
+        var firstRoot
+            = MakeDir(
+                "ws-a");
+
+        var secondRoot
+            = MakeDir(
+                "ws-b");
+
+        var workspaceSessionLease
+            = workspaceSessionPool
+                .Acquire(
+                    firstRoot);
+
+        // Acquire B over cap=1 → A pinned → mark A, accept over-cap, insert B
+        workspaceSessionPool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        // A is still alive (pinned)
+        Assert.False(
+            IsSessionDisposed(
+                workspaceSessionLease
+                    .Session));
+
+        Assert.Equal(
+            0L,
+            workspaceSessionPool
+                .Snapshot()
+                .Evictions);
+
+        // Release A's lease → deferred Dispose fires
+        workspaceSessionLease
+            .Dispose();
+
+        var poolSnapshot
+            = workspaceSessionPool
+                .Snapshot();
+
+        Assert.Equal(
+            1,
+            poolSnapshot
+                .SessionCount);
+
+        Assert.Equal(
+            1L,
+            poolSnapshot
+                .Evictions);
+    }
+
+    private static bool IsSessionDisposed(
+        WorkspaceSession session)
+    {
+        // Snapshot is the public post-Phase-4 mutator that throws ObjectDisposedException
+        // on a disposed session — use it as the "is this session disposed?" probe.
+        try
+        {
+            session
+                .Snapshot();
+
+            return false;
+        }
+        catch (ObjectDisposedException)
+        {
+            return true;
+        }
+    }
+
     public void Dispose()
     {
         GC.SuppressFinalize(
@@ -232,6 +307,55 @@ public class WorkspaceSessionPoolTests
         // After pool dispose, calling Snapshot on a session that was in the pool
         // must throw ObjectDisposedException — the session was disposed by the pool.
         Assert.Throws<ObjectDisposedException>(() => workspaceSession.Snapshot());
+    }
+
+    [Fact]
+    public void Eviction_All_Pinned_Accepts_Temporary_Overcap()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new(
+                maxSessions: 2);
+
+        var firstLease
+            = workspaceSessionPool
+                .Acquire(
+                    MakeDir(
+                        "ws-a"));
+
+        var secondLease
+            = workspaceSessionPool
+                .Acquire(
+                    MakeDir(
+                        "ws-b"));
+
+        var thirdLease
+            = workspaceSessionPool
+                .Acquire(
+                    MakeDir(
+                        "ws-c"));
+
+        var poolSnapshot
+            = workspaceSessionPool
+                .Snapshot();
+
+        Assert.Equal(
+            3,
+            poolSnapshot
+                .SessionCount);
+
+        Assert.Equal(
+            0L,
+            poolSnapshot
+                .Evictions);
+
+        firstLease
+            .Dispose();
+
+        secondLease
+            .Dispose();
+
+        thirdLease
+            .Dispose();
     }
 
     [Fact]
@@ -293,53 +417,9 @@ public class WorkspaceSessionPoolTests
     }
 
     [Fact]
-    public void Eviction_All_Pinned_Accepts_Temporary_Overcap()
-    {
-        using WorkspaceSessionPool pool
-            = new(
-                maxSessions: 2);
-
-        var firstLease
-            = pool
-                .Acquire(
-                    MakeDir("ws-a"));
-
-        var secondLease
-            = pool
-                .Acquire(
-                    MakeDir("ws-b"));
-
-        var thirdLease
-            = pool
-                .Acquire(
-                    MakeDir("ws-c"));
-
-        var snapshot
-            = pool
-                .Snapshot();
-
-        Assert.Equal(
-            3,
-            snapshot.SessionCount);
-
-        Assert.Equal(
-            0L,
-            snapshot.Evictions);
-
-        firstLease
-            .Dispose();
-
-        secondLease
-            .Dispose();
-
-        thirdLease
-            .Dispose();
-    }
-
-    [Fact]
     public void Eviction_Skips_Pinned_Entry_Evicts_Next_Oldest()
     {
-        using WorkspaceSessionPool pool
+        using WorkspaceSessionPool workspaceSessionPool
             = new(
                 maxSessions: 2);
 
@@ -356,175 +436,55 @@ public class WorkspaceSessionPoolTests
                 "ws-c");
 
         // Hold A pinned; release B; acquire C → A pinned, B is unpinned LRU-tail-after-A
-        var firstLease
-            = pool
+        var workspaceSessionLease
+            = workspaceSessionPool
                 .Acquire(
                     firstRoot);
 
-        WorkspaceSession secondSession;
+        WorkspaceSession workspaceSession;
 
         // Capture B's session, then release the lease so B has LeaseCount=0
-        using (var secondLease = pool.Acquire(secondRoot))
+        using (var secondLease = workspaceSessionPool.Acquire(secondRoot))
         {
-            secondSession
+            workspaceSession
                 = secondLease
                     .Session;
         }
 
         // LRU is: B (head, unpinned) ← A (tail, pinned)
         // Acquire C → cap exceeded → walk from tail → A pinned, mark+rotate → B unpinned, evict
-        pool
+        workspaceSessionPool
             .Acquire(
                 thirdRoot)
             .Dispose();
 
-        var snapshot
-            = pool
+        var poolSnapshot
+            = workspaceSessionPool
                 .Snapshot();
 
         // SessionCount: A (still pinned, marked), C (newly added). B was disposed.
         Assert.Equal(
             2,
-            snapshot.SessionCount);
+            poolSnapshot
+                .SessionCount);
 
         Assert.Equal(
             1L,
-            snapshot.Evictions);
+            poolSnapshot
+                .Evictions);
 
         // firstSession (A) is alive — its lease is still held
         Assert.False(
             IsSessionDisposed(
-                firstLease.Session));
+                workspaceSessionLease
+                    .Session));
 
         Assert.True(
             IsSessionDisposed(
-                secondSession));
+                workspaceSession));
 
-        firstLease
+        workspaceSessionLease
             .Dispose();
-    }
-
-    [Fact]
-    public void Deferred_Dispose_Fires_When_Marked_Lease_Releases()
-    {
-        using WorkspaceSessionPool pool
-            = new(
-                maxSessions: 1);
-
-        var firstRoot
-            = MakeDir(
-                "ws-a");
-
-        var secondRoot
-            = MakeDir(
-                "ws-b");
-
-        var firstLease
-            = pool
-                .Acquire(
-                    firstRoot);
-
-        // Acquire B over cap=1 → A pinned → mark A, accept over-cap, insert B
-        pool
-            .Acquire(
-                secondRoot)
-            .Dispose();
-
-        // A is still alive (pinned)
-        Assert.False(
-            IsSessionDisposed(
-                firstLease.Session));
-
-        Assert.Equal(
-            0L,
-            pool
-                .Snapshot()
-                .Evictions);
-
-        // Release A's lease → deferred Dispose fires
-        firstLease
-            .Dispose();
-
-        var snapshot
-            = pool
-                .Snapshot();
-
-        Assert.Equal(
-            1,
-            snapshot.SessionCount);
-
-        Assert.Equal(
-            1L,
-            snapshot.Evictions);
-    }
-
-    [Fact]
-    public void ReAcquire_Clears_MarkedForEviction()
-    {
-        using WorkspaceSessionPool pool
-            = new(
-                maxSessions: 1);
-
-        var firstRoot
-            = MakeDir(
-                "ws-a");
-
-        var secondRoot
-            = MakeDir(
-                "ws-b");
-
-        var firstLease
-            = pool
-                .Acquire(
-                    firstRoot);
-
-        // Mark A by exceeding cap
-        pool
-            .Acquire(
-                secondRoot)
-            .Dispose();
-
-        // Re-Acquire A — should un-mark
-        var firstLeaseSecond
-            = pool
-                .Acquire(
-                    firstRoot);
-
-        // Release both A leases
-        firstLease
-            .Dispose();
-
-        firstLeaseSecond
-            .Dispose();
-
-        // A should NOT be disposed — re-use cleared the mark
-        Assert.False(
-            IsSessionDisposed(
-                firstLeaseSecond.Session));
-
-        Assert.Equal(
-            0L,
-            pool
-                .Snapshot()
-                .Evictions);
-    }
-
-    private static bool IsSessionDisposed(
-        WorkspaceSession session)
-    {
-        // Snapshot is the public post-Phase-4 mutator that throws ObjectDisposedException
-        // on a disposed session — use it as the "is this session disposed?" probe.
-        try
-        {
-            session
-                .Snapshot();
-
-            return false;
-        }
-        catch (ObjectDisposedException)
-        {
-            return true;
-        }
     }
 
     [Fact]
@@ -683,26 +643,46 @@ public class WorkspaceSessionPoolTests
     }
 
     [Fact]
-    public void Snapshot_MaxSessions_Reflects_Ctor_Arg()
+    public void OnEvict_Callback_Exception_Swallowed()
     {
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                maxSessions: 7);
+                maxSessions: 1,
+                onEvict: _ => throw new InvalidOperationException("boom"));
+
+        workspaceSessionPool
+            .Acquire(
+                MakeDir(
+                    "ws-a"))
+            .Dispose();
+
+        // Callback throws; pool stays consistent
+        var exception
+            = Record.Exception(
+                () =>
+                    workspaceSessionPool
+                        .Acquire(
+                            MakeDir(
+                                "ws-b"))
+                        .Dispose());
+
+        Assert.Null(
+            exception);
 
         Assert.Equal(
-            7,
+            1L,
             workspaceSessionPool
                 .Snapshot()
-                .MaxSessions);
+                .Evictions);
     }
 
     [Fact]
     public void OnEvict_Callback_Fires_With_Correct_Payload()
     {
-        var capturedEvents
-            = new List<EvictionEvent>();
+        List<EvictionEvent> capturedEvents
+            = new();
 
-        using WorkspaceSessionPool pool
+        using WorkspaceSessionPool workspaceSessionPool
             = new(
                 maxSessions: 1,
                 onEvict: evictionEvent => capturedEvents.Add(evictionEvent));
@@ -718,14 +698,14 @@ public class WorkspaceSessionPoolTests
         // Snapshot() to force a load — the eviction callback's LoadedAt field is sourced
         // from the session's loaded state, so the test needs the session loaded before
         // we trigger eviction.
-        using (var firstLease = pool.Acquire(firstRoot))
+        using (var firstLease = workspaceSessionPool.Acquire(firstRoot))
         {
             firstLease
                 .Session
                 .Snapshot();
         }
 
-        pool
+        workspaceSessionPool
             .Acquire(
                 secondRoot)
             .Dispose();
@@ -738,171 +718,61 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             firstRoot,
-            evictionEvent.WorkspaceRoot);
+            evictionEvent
+                .WorkspaceRoot);
 
         Assert.Equal(
             "lru",
-            evictionEvent.Reason);
+            evictionEvent
+                .Reason);
 
         // evictionEvent.LoadedAt is the EvictionEvent wire record's field (not the
         // deleted WorkspaceSession.LoadedAt getter) — that's why this still reads .LoadedAt.
         Assert.NotNull(
-            evictionEvent.LoadedAt);
+            evictionEvent
+                .LoadedAt);
     }
 
     [Fact]
-    public void OnEvict_Callback_Exception_Swallowed()
+    public void OnEvict_Fires_With_Idle_Reason_For_Idle_Eviction()
     {
-        using WorkspaceSessionPool pool
-            = new(
-                maxSessions: 1,
-                onEvict: _ => throw new InvalidOperationException("boom"));
+        List<EvictionEvent> capturedEvents
+            = new();
 
-        pool
+        using WorkspaceSessionPool workspaceSessionPool
+            = new(
+                onEvict: evictionEvent => capturedEvents.Add(evictionEvent),
+                sessionIdle: TimeSpan.FromMilliseconds(
+                    100));
+
+        workspaceSessionPool
             .Acquire(
-                MakeDir("ws-a"))
+                MakeDir(
+                    "ws-a"))
             .Dispose();
 
-        // Callback throws; pool stays consistent
-        var exception
-            = Record.Exception(
-                () => pool
-                    .Acquire(
-                        MakeDir("ws-b"))
-                    .Dispose());
+        Thread.Sleep(
+            300);
 
-        Assert.Null(
-            exception);
+        workspaceSessionPool
+            .Acquire(
+                MakeDir(
+                    "ws-b"))
+            .Dispose();
 
-        Assert.Equal(
-            1L,
-            pool
-                .Snapshot()
-                .Evictions);
-    }
-
-    [Fact]
-    public void Targeted_Invalidate_Absent_Workspace_NoOp()
-    {
-        using WorkspaceSessionPool pool
-            = new();
-
-        var exception
-            = Record.Exception(
-                () => pool
-                    .Invalidate(
-                        "/nonexistent/workspace"));
-
-        Assert.Null(
-            exception);
-    }
-
-    [Fact]
-    public void Targeted_Invalidate_Present_Workspace()
-    {
-        using WorkspaceSessionPool pool
-            = new();
-
-        var workspaceRoot
-            = MakeDir(
-                "ws-a");
-
-        WorkspaceSession workspaceSession;
-
-        // Snapshot() to force a load — the test verifies that Invalidate() clears the
-        // loaded state, so we need a loaded state to clear.
-        using (var lease = pool.Acquire(workspaceRoot))
-        {
-            workspaceSession
-                = lease
-                    .Session;
-
-            workspaceSession
-                .Snapshot();
-        }
-
-        Assert.NotNull(
-            workspaceSession
-                .LastLoadedAtOrNull);
-
-        pool
-            .Invalidate(
-                workspaceRoot);
-
-        // Peek post-invalidate via LastLoadedAtOrNull so the assertion observes the
-        // cleared state instead of forcing an immediate re-load.
-        Assert.Null(
-            workspaceSession
-                .LastLoadedAtOrNull);
-    }
-
-    [Fact]
-    public void SnapshotSessions_Reports_LeaseCount()
-    {
-        using WorkspaceSessionPool pool
-            = new();
-
-        var workspaceRoot
-            = MakeDir(
-                "ws-a");
-
-        using (var firstLease = pool.Acquire(workspaceRoot))
-        {
-            var snapshot
-                = pool
-                    .SnapshotSessions()[0];
-
-            Assert.Equal(
-                1,
-                snapshot.LeaseCount);
-        }
-
-        var afterReleaseSnapshot
-            = pool
-                .SnapshotSessions()[0];
+        Assert.Single(
+            capturedEvents);
 
         Assert.Equal(
-            0,
-            afterReleaseSnapshot.LeaseCount);
+            "idle",
+            capturedEvents[0]
+                .Reason);
     }
 
     [Fact]
-    public void SnapshotSessions_Reports_LoadedAt_And_TrackedFileCount()
+    public void ReAcquire_Clears_MarkedForEviction()
     {
-        using WorkspaceSessionPool pool
-            = new();
-
-        var workspaceRoot
-            = MakeDir(
-                "ws-a");
-
-        // Snapshot() to force a load — SnapshotSessions reports per-session LoadedAt
-        // populated from the session's loaded state, which requires a forced load here.
-        using (var lease = pool.Acquire(workspaceRoot))
-        {
-            lease
-                .Session
-                .Snapshot();
-        }
-
-        // snapshot.LoadedAt / snapshot.TrackedFileCount are on the WorkspaceSessionSnapshot
-        // wire record (not the deleted WorkspaceSession getters), so they remain readable.
-        var snapshot
-            = pool
-                .SnapshotSessions()[0];
-
-        Assert.NotNull(
-            snapshot.LoadedAt);
-
-        Assert.Equal(
-            0,
-            snapshot.TrackedFileCount);
-    }
-
-    [Fact]
-    public void SnapshotSessions_Reports_MarkedForEviction()
-    {
-        using WorkspaceSessionPool pool
+        using WorkspaceSessionPool workspaceSessionPool
             = new(
                 maxSessions: 1);
 
@@ -914,37 +784,364 @@ public class WorkspaceSessionPoolTests
             = MakeDir(
                 "ws-b");
 
-        using var firstLease
-            = pool
+        var firstLease
+            = workspaceSessionPool
                 .Acquire(
                     firstRoot);
 
-        pool
+        // Mark A by exceeding cap
+        workspaceSessionPool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        // Re-Acquire A — should un-mark
+        var firstLeaseSecond
+            = workspaceSessionPool
+                .Acquire(
+                    firstRoot);
+
+        // Release both A leases
+        firstLease
+            .Dispose();
+
+        firstLeaseSecond
+            .Dispose();
+
+        // A should NOT be disposed — re-use cleared the mark
+        Assert.False(
+            IsSessionDisposed(
+                firstLeaseSecond
+                    .Session));
+
+        Assert.Equal(
+            0L,
+            workspaceSessionPool
+                .Snapshot()
+                .Evictions);
+    }
+
+    [Fact]
+    public void SessionIdle_Does_Not_Evict_Pinned_Idle_Session()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new(
+                sessionIdle: TimeSpan.FromMilliseconds(
+                    100));
+
+        var firstRoot
+            = MakeDir(
+                "ws-a");
+
+        var secondRoot
+            = MakeDir(
+                "ws-b");
+
+        using var workspaceSessionLease
+            = workspaceSessionPool
+                .Acquire(
+                    firstRoot);
+
+        Thread.Sleep(
+            300);
+
+        workspaceSessionPool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        var poolSnapshot
+            = workspaceSessionPool
+                .Snapshot();
+
+        Assert.Equal(
+            2,
+            poolSnapshot
+                .SessionCount);
+
+        Assert.Equal(
+            0L,
+            poolSnapshot
+                .Evictions);
+    }
+
+    [Fact]
+    public void SessionIdle_Evicts_Unpinned_Idle_Session()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new(
+                sessionIdle: TimeSpan.FromMilliseconds(
+                    100));
+
+        var firstRoot
+            = MakeDir(
+                "ws-a");
+
+        var secondRoot
+            = MakeDir(
+                "ws-b");
+
+        workspaceSessionPool
+            .Acquire(
+                firstRoot)
+            .Dispose();
+
+        Thread.Sleep(
+            300);
+
+        workspaceSessionPool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        var poolSnapshot
+            = workspaceSessionPool
+                .Snapshot();
+
+        Assert.Equal(
+            1,
+            poolSnapshot
+                .SessionCount);
+
+        Assert.Equal(
+            1L,
+            poolSnapshot
+                .Evictions);
+    }
+
+    [Fact]
+    public void SessionIdle_Updates_LastAcquiredAt_On_ReAcquire()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new(
+                sessionIdle: TimeSpan.FromMilliseconds(
+                    200));
+
+        var firstRoot
+            = MakeDir(
+                "ws-a");
+
+        var secondRoot
+            = MakeDir(
+                "ws-b");
+
+        workspaceSessionPool
+            .Acquire(
+                firstRoot)
+            .Dispose();
+
+        Thread.Sleep(
+            150);
+
+        workspaceSessionPool
+            .Acquire(
+                firstRoot)
+            .Dispose(); // Re-touch resets LastAcquiredAt
+
+        Thread.Sleep(
+            150);
+
+        workspaceSessionPool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        // A's last touch was ~150ms ago, well under 200ms threshold → NOT evicted
+        var poolSnapshot
+            = workspaceSessionPool
+                .Snapshot();
+
+        Assert.Equal(
+            2,
+            poolSnapshot
+                .SessionCount);
+    }
+
+    [Fact]
+    public void SessionIdle_Zero_Disables_Sweep()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new(
+                sessionIdle: TimeSpan.Zero);
+
+        var firstRoot
+            = MakeDir(
+                "ws-a");
+
+        var secondRoot
+            = MakeDir(
+                "ws-b");
+
+        workspaceSessionPool
+            .Acquire(
+                firstRoot)
+            .Dispose();
+
+        Thread.Sleep(
+            200);
+
+        workspaceSessionPool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        var poolSnapshot
+            = workspaceSessionPool
+                .Snapshot();
+
+        Assert.Equal(
+            2,
+            poolSnapshot
+                .SessionCount);
+
+        Assert.Equal(
+            0L,
+            poolSnapshot
+                .Evictions);
+    }
+
+    [Fact]
+    public void SnapshotSessions_Reports_LastAcquiredAt()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new();
+
+        var workspaceRoot
+            = MakeDir(
+                "ws-a");
+
+        var before
+            = DateTimeOffset.UtcNow;
+
+        workspaceSessionPool
+            .Acquire(
+                workspaceRoot)
+            .Dispose();
+
+        var snapshot
+            = workspaceSessionPool
+                .SnapshotSessions()[0];
+
+        Assert.True(
+            snapshot.LastAcquiredAt >= before);
+
+        Assert.True(
+            snapshot.LastAcquiredAt <= DateTimeOffset.UtcNow);
+    }
+
+    [Fact]
+    public void SnapshotSessions_Reports_LeaseCount()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new();
+
+        var workspaceRoot
+            = MakeDir(
+                "ws-a");
+
+        using (var firstLease = workspaceSessionPool.Acquire(workspaceRoot))
+        {
+            var snapshot
+                = workspaceSessionPool
+                    .SnapshotSessions()[0];
+
+            Assert.Equal(
+                1,
+                snapshot
+                    .LeaseCount);
+        }
+
+        var afterReleaseSnapshot
+            = workspaceSessionPool
+                .SnapshotSessions()[0];
+
+        Assert.Equal(
+            0,
+            afterReleaseSnapshot
+                .LeaseCount);
+    }
+
+    [Fact]
+    public void SnapshotSessions_Reports_LoadedAt_And_TrackedFileCount()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new();
+
+        var workspaceRoot
+            = MakeDir(
+                "ws-a");
+
+        // Snapshot() to force a load — SnapshotSessions reports per-session LoadedAt
+        // populated from the session's loaded state, which requires a forced load here.
+        using (var lease = workspaceSessionPool.Acquire(workspaceRoot))
+        {
+            lease
+                .Session
+                .Snapshot();
+        }
+
+        // snapshot.LoadedAt / snapshot.TrackedFileCount are on the WorkspaceSessionSnapshot
+        // wire record (not the deleted WorkspaceSession getters), so they remain readable.
+        var snapshot
+            = workspaceSessionPool
+                .SnapshotSessions()[0];
+
+        Assert.NotNull(
+            snapshot
+                .LoadedAt);
+
+        Assert.Equal(
+            0,
+            snapshot
+                .TrackedFileCount);
+    }
+
+    [Fact]
+    public void SnapshotSessions_Reports_MarkedForEviction()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new(
+                maxSessions: 1);
+
+        var firstRoot
+            = MakeDir(
+                "ws-a");
+
+        var secondRoot
+            = MakeDir(
+                "ws-b");
+
+        using var workspaceSessionLease
+            = workspaceSessionPool
+                .Acquire(
+                    firstRoot);
+
+        workspaceSessionPool
             .Acquire(
                 secondRoot)
             .Dispose();
 
         var snapshots
-            = pool
+            = workspaceSessionPool
                 .SnapshotSessions();
 
         var firstSnapshot
             = snapshots
-                .Single(
-                    s => s.WorkspaceRoot == firstRoot);
+                .Single(s => s.WorkspaceRoot == firstRoot);
 
         Assert.True(
-            firstSnapshot.MarkedForEviction);
+            firstSnapshot
+                .MarkedForEviction);
     }
 
     [Fact]
     public void SnapshotSessions_Returns_Empty_When_Pool_Empty()
     {
-        using WorkspaceSessionPool pool
+        using WorkspaceSessionPool workspaceSessionPool
             = new();
 
         var sessions
-            = pool
+            = workspaceSessionPool
                 .SnapshotSessions();
 
         Assert.Empty(
@@ -954,7 +1151,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void SnapshotSessions_Returns_Sessions_In_LRU_Order_Head_To_Tail()
     {
-        using WorkspaceSessionPool pool
+        using WorkspaceSessionPool workspaceSessionPool
             = new();
 
         var firstRoot
@@ -969,282 +1166,69 @@ public class WorkspaceSessionPoolTests
             = MakeDir(
                 "ws-c");
 
-        pool
+        workspaceSessionPool
             .Acquire(
                 firstRoot)
             .Dispose();
 
-        pool
+        workspaceSessionPool
             .Acquire(
                 secondRoot)
             .Dispose();
 
-        pool
+        workspaceSessionPool
             .Acquire(
                 thirdRoot)
             .Dispose();
 
         var snapshots
-            = pool
+            = workspaceSessionPool
                 .SnapshotSessions();
 
         Assert.Equal(
-            new[] { thirdRoot, secondRoot, firstRoot },
+            new[]
+            {
+                thirdRoot,
+                secondRoot,
+                firstRoot,
+            },
             snapshots
                 .Select(s => s.WorkspaceRoot)
                 .ToArray());
 
-        pool
+        workspaceSessionPool
             .Acquire(
                 firstRoot)
             .Dispose();
 
         var afterTouch
-            = pool
+            = workspaceSessionPool
                 .SnapshotSessions();
 
         Assert.Equal(
-            new[] { firstRoot, thirdRoot, secondRoot },
+            new[]
+            {
+                firstRoot,
+                thirdRoot,
+                secondRoot,
+            },
             afterTouch
                 .Select(s => s.WorkspaceRoot)
                 .ToArray());
     }
 
     [Fact]
-    public void SessionIdle_Zero_Disables_Sweep()
+    public void Snapshot_MaxSessions_Reflects_Ctor_Arg()
     {
-        using WorkspaceSessionPool pool
+        using WorkspaceSessionPool workspaceSessionPool
             = new(
-                sessionIdle: TimeSpan.Zero);
-
-        var firstRoot
-            = MakeDir(
-                "ws-a");
-
-        var secondRoot
-            = MakeDir(
-                "ws-b");
-
-        pool
-            .Acquire(
-                firstRoot)
-            .Dispose();
-
-        Thread
-            .Sleep(
-                200);
-
-        pool
-            .Acquire(
-                secondRoot)
-            .Dispose();
-
-        var snapshot
-            = pool
-                .Snapshot();
+                maxSessions: 7);
 
         Assert.Equal(
-            2,
-            snapshot.SessionCount);
-
-        Assert.Equal(
-            0L,
-            snapshot.Evictions);
-    }
-
-    [Fact]
-    public void SessionIdle_Evicts_Unpinned_Idle_Session()
-    {
-        using WorkspaceSessionPool pool
-            = new(
-                sessionIdle: TimeSpan.FromMilliseconds(100));
-
-        var firstRoot
-            = MakeDir(
-                "ws-a");
-
-        var secondRoot
-            = MakeDir(
-                "ws-b");
-
-        pool
-            .Acquire(
-                firstRoot)
-            .Dispose();
-
-        Thread
-            .Sleep(
-                300);
-
-        pool
-            .Acquire(
-                secondRoot)
-            .Dispose();
-
-        var snapshot
-            = pool
-                .Snapshot();
-
-        Assert.Equal(
-            1,
-            snapshot.SessionCount);
-
-        Assert.Equal(
-            1L,
-            snapshot.Evictions);
-    }
-
-    [Fact]
-    public void SessionIdle_Does_Not_Evict_Pinned_Idle_Session()
-    {
-        using WorkspaceSessionPool pool
-            = new(
-                sessionIdle: TimeSpan.FromMilliseconds(100));
-
-        var firstRoot
-            = MakeDir(
-                "ws-a");
-
-        var secondRoot
-            = MakeDir(
-                "ws-b");
-
-        using var firstLease
-            = pool
-                .Acquire(
-                    firstRoot);
-
-        Thread
-            .Sleep(
-                300);
-
-        pool
-            .Acquire(
-                secondRoot)
-            .Dispose();
-
-        var snapshot
-            = pool
-                .Snapshot();
-
-        Assert.Equal(
-            2,
-            snapshot.SessionCount);
-
-        Assert.Equal(
-            0L,
-            snapshot.Evictions);
-    }
-
-    [Fact]
-    public void SessionIdle_Updates_LastAcquiredAt_On_ReAcquire()
-    {
-        using WorkspaceSessionPool pool
-            = new(
-                sessionIdle: TimeSpan.FromMilliseconds(200));
-
-        var firstRoot
-            = MakeDir(
-                "ws-a");
-
-        var secondRoot
-            = MakeDir(
-                "ws-b");
-
-        pool
-            .Acquire(
-                firstRoot)
-            .Dispose();
-
-        Thread
-            .Sleep(
-                150);
-
-        pool
-            .Acquire(
-                firstRoot)
-            .Dispose();   // Re-touch resets LastAcquiredAt
-
-        Thread
-            .Sleep(
-                150);
-
-        pool
-            .Acquire(
-                secondRoot)
-            .Dispose();
-
-        // A's last touch was ~150ms ago, well under 200ms threshold → NOT evicted
-        var snapshot
-            = pool
-                .Snapshot();
-
-        Assert.Equal(
-            2,
-            snapshot.SessionCount);
-    }
-
-    [Fact]
-    public void SnapshotSessions_Reports_LastAcquiredAt()
-    {
-        using WorkspaceSessionPool pool
-            = new();
-
-        var workspaceRoot
-            = MakeDir(
-                "ws-a");
-
-        var before
-            = DateTimeOffset
-                .UtcNow;
-
-        pool
-            .Acquire(
-                workspaceRoot)
-            .Dispose();
-
-        var snapshot
-            = pool
-                .SnapshotSessions()[0];
-
-        Assert.True(
-            snapshot.LastAcquiredAt >= before);
-
-        Assert.True(
-            snapshot.LastAcquiredAt <= DateTimeOffset.UtcNow);
-    }
-
-    [Fact]
-    public void OnEvict_Fires_With_Idle_Reason_For_Idle_Eviction()
-    {
-        var capturedEvents
-            = new List<EvictionEvent>();
-
-        using WorkspaceSessionPool pool
-            = new(
-                sessionIdle: TimeSpan.FromMilliseconds(100),
-                onEvict: evictionEvent => capturedEvents.Add(evictionEvent));
-
-        pool
-            .Acquire(
-                MakeDir("ws-a"))
-            .Dispose();
-
-        Thread
-            .Sleep(
-                300);
-
-        pool
-            .Acquire(
-                MakeDir("ws-b"))
-            .Dispose();
-
-        Assert.Single(
-            capturedEvents);
-
-        Assert.Equal(
-            "idle",
-            capturedEvents[0].Reason);
+            7,
+            workspaceSessionPool
+                .Snapshot()
+                .MaxSessions);
     }
 
     [Fact]
@@ -1332,5 +1316,57 @@ public class WorkspaceSessionPoolTests
         Assert.NotNull(
             populatedSnapshot
                 .OldestLoadedAt);
+    }
+
+    [Fact]
+    public void Targeted_Invalidate_Absent_Workspace_NoOp()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new();
+
+        var exception
+            = Record.Exception(() => workspaceSessionPool.Invalidate("/nonexistent/workspace"));
+
+        Assert.Null(
+            exception);
+    }
+
+    [Fact]
+    public void Targeted_Invalidate_Present_Workspace()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new();
+
+        var workspaceRoot
+            = MakeDir(
+                "ws-a");
+
+        WorkspaceSession workspaceSession;
+
+        // Snapshot() to force a load — the test verifies that Invalidate() clears the
+        // loaded state, so we need a loaded state to clear.
+        using (var lease = workspaceSessionPool.Acquire(workspaceRoot))
+        {
+            workspaceSession
+                = lease
+                    .Session;
+
+            workspaceSession
+                .Snapshot();
+        }
+
+        Assert.NotNull(
+            workspaceSession
+                .LastLoadedAtOrNull);
+
+        workspaceSessionPool
+            .Invalidate(
+                workspaceRoot);
+
+        // Peek post-invalidate via LastLoadedAtOrNull so the assertion observes the
+        // cleared state instead of forcing an immediate re-load.
+        Assert.Null(
+            workspaceSession
+                .LastLoadedAtOrNull);
     }
 }

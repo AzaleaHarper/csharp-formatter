@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Cli.Tests;
 
@@ -12,7 +12,12 @@ namespace Csf.Cli.Tests;
 public class CommandLineWorkspaceRootsTests
 {
     private static readonly string[] ExpectedRoots
-        = { "/foo", "/bar", "/baz" };
+        =
+        {
+            "/foo",
+            "/bar",
+            "/baz",
+        };
 
     [Fact]
     public void Repeated_Workspace_Flag_Appends_To_WorkspaceRoots()

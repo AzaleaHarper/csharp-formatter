@@ -1,4 +1,4 @@
-using Csf.Daemon;
+﻿using Csf.Daemon;
 
 namespace Csf.Cli;
 
@@ -55,8 +55,7 @@ public static class DaemonStatusCommand
             await Console
                 .Error
                 .WriteLineAsync(
-                    $"csf: daemon error: {daemonResponse
-                        .Error ?? "(no error message)"}");
+                    $"csf: daemon error: {daemonResponse.Error ?? "(no error message)"}");
 
             return 1;
         }
@@ -76,23 +75,20 @@ public static class DaemonStatusCommand
         return 0;
     }
 
-    // Predicate for control-flow extraction (rule 2). An empty pool returns
-    // status=ok with sessions=[], which is the happy "no warm sessions" path —
-    // we only fail when the daemon itself signals errored.
-    private static bool DaemonReturnedError(
-        DaemonResponse daemonResponse)
-        => daemonResponse.Status == DaemonStatus.Errored;
-
     // Environment.ProcessPath is the absolute path of the currently running
     // executable (e.g. ~/.dotnet/tools/csf or the AOT-published csf binary).
     // When csf is invoked as `csf daemon --status`, spawning the same binary
     // with `daemon` produces a daemon that matches the caller's version — no
     // PATH lookup, no version drift between client and server.
     private static string ResolveSelfExecutablePath()
-        => Environment
-            .ProcessPath
-            ?? throw new InvalidOperationException(
-                "Could not resolve the running csf executable path (Environment.ProcessPath is null).");
+        => Environment.ProcessPath ?? throw new InvalidOperationException("""Could not resolve the running csf executable path (Environment.ProcessPath is null).""");
+
+    // Predicate for control-flow extraction (rule 2). An empty pool returns
+    // status=ok with sessions=[], which is the happy "no warm sessions" path —
+    // we only fail when the daemon itself signals errored.
+    private static bool DaemonReturnedError(
+        DaemonResponse daemonResponse)
+        => daemonResponse.Status == DaemonStatus.Errored;
 
     private static void WriteJsonResponse(
         DaemonResponse daemonResponse)

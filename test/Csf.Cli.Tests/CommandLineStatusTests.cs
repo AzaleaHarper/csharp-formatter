@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Cli.Tests;
 
@@ -12,13 +12,7 @@ public class CommandLineStatusTests
 {
     [Fact]
     public void Status_Flag_Outside_Daemon_Mode_Throws()
-        => Assert.Throws<ArgumentException>(
-            () => CommandLineOptions
-                .Parse(
-                    [
-                        "foo.cs",
-                        "--status"
-                    ]));
+        => Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["foo.cs", "--status"]));
 
     [Fact]
     public void Status_Flag_Sets_DaemonStatus_In_Daemon_Mode()

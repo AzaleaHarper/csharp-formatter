@@ -1,4 +1,4 @@
-namespace Csf.Layout.Rewriters.Semantic;
+﻿namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// Whether a rewriter's output for one file can depend on other files in the workspace.
@@ -13,7 +13,6 @@ public enum RuleScope
 {
     /// <summary>Output depends only on this file's content + the resolved config.</summary>
     IntraFile,
-
     /// <summary>
     /// Output may depend on other files' content (cross-file symbol resolution,
     /// cross-file rename, etc.). Files formatted with this rule enabled have their

@@ -1,4 +1,4 @@
-using Csf.Cli;
+﻿using Csf.Cli;
 using Xunit;
 
 namespace Csf.Daemon.Tests;
@@ -18,9 +18,9 @@ namespace Csf.Daemon.Tests;
 public sealed class WorkspaceSessionFingerprintTests
     : IDisposable
 {
-    private readonly string _tempDir;
-
     private readonly WorkspaceSession _session;
+
+    private readonly string _tempDir;
 
     public WorkspaceSessionFingerprintTests()
     {
@@ -39,7 +39,8 @@ public sealed class WorkspaceSessionFingerprintTests
 
     public void Dispose()
     {
-        GC.SuppressFinalize(this);
+        GC.SuppressFinalize(
+            this);
 
         _session
             .Dispose();
@@ -62,8 +63,7 @@ public sealed class WorkspaceSessionFingerprintTests
         // so the assertion does NOT force a load — that would defeat the test.
         Assert.Null(
             _session
-                .LastSnapshotOrNull
-                ?.WorkspaceFingerprint);
+                .LastSnapshotOrNull?.WorkspaceFingerprint);
     }
 
     [Fact]
@@ -96,7 +96,6 @@ public sealed class WorkspaceSessionFingerprintTests
 
         Assert.Null(
             _session
-                .LastSnapshotOrNull
-                ?.WorkspaceFingerprint);
+                .LastSnapshotOrNull?.WorkspaceFingerprint);
     }
 }

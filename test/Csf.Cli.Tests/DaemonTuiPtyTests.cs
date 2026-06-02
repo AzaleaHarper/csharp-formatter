@@ -1291,6 +1291,34 @@ internal static class PtyTuiTestHelpers
         }
     }
 
+    // The TUI draws inside Spectre panels that word-wrap long rows and frame
+    // them with box-drawing borders, so a single logical string (e.g.
+    // "add-workspace <path>") is split across lines by a │ border, padding, and
+    // a newline. Collapse the raw terminal bytes to their visible text — ANSI
+    // escapes stripped, vertical borders dropped, whitespace runs squeezed to a
+    // single space — so substring assertions survive panel wrapping at any
+    // terminal width.
+    public static string NormalizeVisibleText(
+        string raw)
+    {
+        var withoutAnsi
+            = Regex.Replace(
+                raw,
+                "\x1b(\\[[0-9;?]*[A-Za-z]|[=>])",
+                "");
+
+        var withoutBorders
+            = withoutAnsi
+                .Replace(
+                    '│',
+                    ' ');
+
+        return Regex.Replace(
+            withoutBorders,
+            "\\s+",
+            " ");
+    }
+
     /// <summary>
     /// Spawns <c>script(1) -q -e -f -c "csf daemon --tui" /dev/null</c> with
     /// <paramref name="xdgRuntimeDir"/> injected so the TUI talks to the right
@@ -1369,34 +1397,6 @@ internal static class PtyTuiTestHelpers
             await Task.Delay(
                 PerKeyDelay);
         }
-    }
-
-    // The TUI draws inside Spectre panels that word-wrap long rows and frame
-    // them with box-drawing borders, so a single logical string (e.g.
-    // "add-workspace <path>") is split across lines by a │ border, padding, and
-    // a newline. Collapse the raw terminal bytes to their visible text — ANSI
-    // escapes stripped, vertical borders dropped, whitespace runs squeezed to a
-    // single space — so substring assertions survive panel wrapping at any
-    // terminal width.
-    public static string NormalizeVisibleText(
-        string raw)
-    {
-        var withoutAnsi
-            = Regex.Replace(
-                raw,
-                "\x1b(\\[[0-9;?]*[A-Za-z]|[=>])",
-                "");
-
-        var withoutBorders
-            = withoutAnsi
-                .Replace(
-                    '│',
-                    ' ');
-
-        return Regex.Replace(
-            withoutBorders,
-            "\\s+",
-            " ");
     }
 
     public static async Task WaitForOutputAsync(

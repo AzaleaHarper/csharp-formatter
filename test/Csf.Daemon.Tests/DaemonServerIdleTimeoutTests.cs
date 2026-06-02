@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using Csf.Cli;
 using Xunit;
 
@@ -20,12 +20,12 @@ namespace Csf.Daemon.Tests;
 public sealed class DaemonServerIdleTimeoutTests
     : IDisposable
 {
-    private readonly string _tempDir;
+    private readonly CancellationTokenSource _cts
+        = new();
 
     private readonly string _socketPath;
 
-    private readonly CancellationTokenSource _cts
-        = new();
+    private readonly string _tempDir;
 
     public DaemonServerIdleTimeoutTests()
     {
@@ -63,13 +63,51 @@ public sealed class DaemonServerIdleTimeoutTests
     }
 
     [Fact]
+    public async Task RunAsync_Does_Not_Self_Exit_When_IdleTimeout_Is_Null()
+    {
+        // Without a configured timeout the server must run until externally cancelled.
+        // Regression guard: the default behaviour of every daemon test prior to this
+        // PR depends on no self-shutdown.
+        using DaemonServer daemonServer
+            = new(
+                NoopDelegate,
+                _socketPath,
+                _tempDir,
+                idleTimeout: null);
+
+        var runTask
+            = daemonServer
+                .RunAsync(
+                    _cts
+                        .Token);
+
+        // Wait long enough that an erroneously-active watchdog would have fired.
+        var completed
+            = await Task.WhenAny(
+                runTask,
+                Task.Delay(
+                    TimeSpan.FromMilliseconds(
+                        500)));
+
+        Assert.NotSame(
+            runTask,
+            completed);
+
+        // Tear it down explicitly via cancellation; runTask should then complete.
+        _cts
+            .Cancel();
+
+        await runTask;
+    }
+
+    [Fact]
     public async Task RunAsync_Exits_When_Idle_Beyond_Configured_Timeout()
     {
         // Short timeout — the watchdog ticks at idleTimeout/10 (floor 100ms), so
         // 300ms means the first tick fires at ~100ms and observes idle ≥ 300ms by
         // tick three (~300ms wall). RunAsync must return without us cancelling _cts.
-        using var server
-            = new DaemonServer(
+        using DaemonServer daemonServer
+            = new(
                 NoopDelegate,
                 _socketPath,
                 _tempDir,
@@ -80,18 +118,17 @@ public sealed class DaemonServerIdleTimeoutTests
             = Stopwatch.StartNew();
 
         var runTask
-            = server
+            = daemonServer
                 .RunAsync(
                     _cts
                         .Token);
 
         var completed
-            = await Task
-                .WhenAny(
-                    runTask,
-                    Task.Delay(
-                        TimeSpan.FromSeconds(
-                            5)));
+            = await Task.WhenAny(
+                runTask,
+                Task.Delay(
+                    TimeSpan.FromSeconds(
+                        5)));
 
         Assert.Same(
             runTask,
@@ -106,50 +143,13 @@ public sealed class DaemonServerIdleTimeoutTests
 
         Assert.True(
             stopwatch.ElapsedMilliseconds >= 250,
-            $"Server exited too early ({stopwatch.ElapsedMilliseconds}ms); idle watchdog may be firing before the configured 300ms timeout.");
+            $"Server exited too early ({stopwatch
+                .ElapsedMilliseconds}ms); idle watchdog may be firing before the configured 300ms timeout.");
 
         Assert.True(
             stopwatch.ElapsedMilliseconds < 5_000,
-            $"Server did not exit within 5s of becoming idle ({stopwatch.ElapsedMilliseconds}ms) — watchdog likely never observed the idle window.");
-    }
-
-    [Fact]
-    public async Task RunAsync_Does_Not_Self_Exit_When_IdleTimeout_Is_Null()
-    {
-        // Without a configured timeout the server must run until externally cancelled.
-        // Regression guard: the default behaviour of every daemon test prior to this
-        // PR depends on no self-shutdown.
-        using var server
-            = new DaemonServer(
-                NoopDelegate,
-                _socketPath,
-                _tempDir,
-                idleTimeout: null);
-
-        var runTask
-            = server
-                .RunAsync(
-                    _cts
-                        .Token);
-
-        // Wait long enough that an erroneously-active watchdog would have fired.
-        var completed
-            = await Task
-                .WhenAny(
-                    runTask,
-                    Task.Delay(
-                        TimeSpan.FromMilliseconds(
-                            500)));
-
-        Assert.NotSame(
-            runTask,
-            completed);
-
-        // Tear it down explicitly via cancellation; runTask should then complete.
-        _cts
-            .Cancel();
-
-        await runTask;
+            $"Server did not exit within 5s of becoming idle ({stopwatch
+                .ElapsedMilliseconds}ms) — watchdog likely never observed the idle window.");
     }
 
     private static Task<DaemonFormatResult> NoopDelegate(
@@ -157,12 +157,5 @@ public sealed class DaemonServerIdleTimeoutTests
         bool checkOnly,
         string? workspaceHint,
         CancellationToken cancellationToken)
-        => Task.FromResult(
-            new DaemonFormatResult(
-                EndOfLine: null,
-                ErrorMessage: null,
-                FormattedText: null,
-                InsertFinalNewline: null,
-                Status: DaemonFormatStatus.NoChange,
-                Utf8Bom: null));
+        => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: null, InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null));
 }

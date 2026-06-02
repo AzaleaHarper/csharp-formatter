@@ -1140,7 +1140,8 @@ public static class ProjectLoader
 
                 pending
                     .Enqueue(
-                        entry.Path);
+                        entry
+                            .Path);
             }
         }
 

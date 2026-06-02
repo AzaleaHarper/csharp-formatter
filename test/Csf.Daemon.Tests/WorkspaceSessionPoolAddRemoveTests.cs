@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Daemon.Tests;
 
@@ -19,50 +19,8 @@ public class WorkspaceSessionPoolAddRemoveTests
                 Path.GetTempPath(),
                 $"csf-pool-add-remove-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempRoot);
-    }
-
-    public void Dispose()
-    {
-        GC.SuppressFinalize(this);
-
-        try
-        {
-            Directory
-                .Delete(
-                    _tempRoot,
-                    recursive: true);
-        }
-        catch
-        {
-            // Best-effort cleanup.
-        }
-    }
-
-    private string MakeWorkspace(
-        string name)
-    {
-        var workspaceRoot
-            = Path.Combine(
-                _tempRoot,
-                name);
-
-        Directory
-            .CreateDirectory(
-                workspaceRoot);
-
-        // Drop an empty .sln so AddEagerly's downstream WalkUp/load doesn't
-        // file-only-mode itself out — and so LoadCountForTesting actually fires.
-        File
-            .WriteAllText(
-                Path.Combine(
-                    workspaceRoot,
-                    "All.sln"),
-                string.Empty);
-
-        return workspaceRoot;
+        Directory.CreateDirectory(
+            _tempRoot);
     }
 
     [Fact]
@@ -86,8 +44,10 @@ public class WorkspaceSessionPoolAddRemoveTests
                     workspaceRoot);
 
         Assert.Equal(
-            firstSnapshot.LoadedAt,
-            secondSnapshot.LoadedAt);
+            firstSnapshot
+                .LoadedAt,
+            secondSnapshot
+                .LoadedAt);
 
         Assert.Equal(
             1,
@@ -104,6 +64,28 @@ public class WorkspaceSessionPoolAddRemoveTests
             1,
             workspaceSession!
                 .LoadCountForTesting);
+    }
+
+    private string MakeWorkspace(
+        string name)
+    {
+        var workspaceRoot
+            = Path.Combine(
+                _tempRoot,
+                name);
+
+        Directory.CreateDirectory(
+            workspaceRoot);
+
+        // Drop an empty .sln so AddEagerly's downstream WalkUp/load doesn't
+        // file-only-mode itself out — and so LoadCountForTesting actually fires.
+        File.WriteAllText(
+            Path.Combine(
+                workspaceRoot,
+                "All.sln"),
+            string.Empty);
+
+        return workspaceRoot;
     }
 
     [Fact]
@@ -194,6 +176,79 @@ public class WorkspaceSessionPoolAddRemoveTests
                 .SessionCount);
     }
 
+    public void Dispose()
+    {
+        GC.SuppressFinalize(
+            this);
+
+        try
+        {
+            Directory.Delete(
+                _tempRoot,
+                recursive: true);
+        }
+        catch
+        {
+            // Best-effort cleanup.
+
+        }
+    }
+
+    [Fact]
+    public void Remove_OfMarkedSession_StaysIdempotent()
+    {
+        List<EvictionEvent> evictionEvents
+            = new();
+
+        using WorkspaceSessionPool workspaceSessionPool
+            = new(
+                onEvict: evictionEvents
+                    .Add);
+
+        var workspaceRoot
+            = MakeWorkspace(
+                "ws-idempotent");
+
+        // Single-Dispose lease: bind without `using` so the explicit Dispose
+        // below is the only release — `WorkspaceSessionLease` is single-shot.
+        var workspaceSessionLease
+            = workspaceSessionPool
+                .Acquire(
+                    workspaceRoot);
+
+        var firstOutcome
+            = workspaceSessionPool
+                .Remove(
+                    workspaceRoot);
+
+        var secondOutcome
+            = workspaceSessionPool
+                .Remove(
+                    workspaceRoot);
+
+        Assert.True(
+            firstOutcome.Affected && firstOutcome.Deferred);
+
+        Assert.True(
+            secondOutcome.Affected && secondOutcome.Deferred);
+
+        // No double-event before the lease releases.
+        Assert.Empty(
+            evictionEvents);
+
+        // Single event when the lease finally releases.
+        workspaceSessionLease
+            .Dispose();
+
+        Assert.Single(
+            evictionEvents);
+
+        Assert.Equal(
+            "manual",
+            evictionEvents[0]
+                .Reason);
+    }
+
     [Fact]
     public void Remove_OnAbsentWorkspace_ReturnsUnaffected()
     {
@@ -227,12 +282,13 @@ public class WorkspaceSessionPoolAddRemoveTests
     [Fact]
     public void Remove_OnIdleSession_DisposesImmediately()
     {
-        var evictionEvents
-            = new List<EvictionEvent>();
+        List<EvictionEvent> evictionEvents
+            = new();
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                onEvict: evictionEvents.Add);
+                onEvict: evictionEvents
+                    .Add);
 
         var workspaceRoot
             = MakeWorkspace(
@@ -282,14 +338,76 @@ public class WorkspaceSessionPoolAddRemoveTests
     }
 
     [Fact]
-    public void Remove_OnPinnedSession_MarksForEvictionDeferred()
+    public void Remove_OnLruMarkedSession_PromotesReasonToManual()
     {
-        var evictionEvents
-            = new List<EvictionEvent>();
+        List<EvictionEvent> evictionEvents
+            = new();
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                onEvict: evictionEvents.Add);
+                maxSessions: 1,
+                onEvict: evictionEvents
+                    .Add);
+
+        var firstRoot
+            = MakeWorkspace(
+                "ws-first");
+
+        var secondRoot
+            = MakeWorkspace(
+                "ws-second");
+
+        // Pin the first workspace; LRU eviction will mark it (not dispose because pinned).
+        var workspaceSessionLease
+            = workspaceSessionPool
+                .Acquire(
+                    firstRoot);
+
+        // Acquiring the second workspace at cap=1 triggers EvictWhileOverCap, which
+        // sees the tail (firstRoot) is pinned and marks it for eviction with
+        // Reason = "lru".
+        workspaceSessionPool
+            .Acquire(
+                secondRoot)
+            .Dispose();
+
+        // Sanity check: the first entry should now be marked-for-eviction with the "lru" reason.
+        Assert.Empty(
+            evictionEvents);
+
+        // Now user explicitly Removes the LRU-marked entry. User intent should win:
+        // the final EvictionEvent must carry Reason = "manual", not "lru".
+        var removeOutcome
+            = workspaceSessionPool
+                .Remove(
+                    firstRoot);
+
+        Assert.True(
+            removeOutcome.Affected && removeOutcome.Deferred);
+
+        // Release the lease — eviction completes with the promoted "manual" reason.
+        workspaceSessionLease
+            .Dispose();
+
+        Assert.Single(
+            evictionEvents);
+
+        Assert.Equal(
+            "manual",
+            evictionEvents[0]
+                .Reason);
+    }
+
+    [Fact]
+    public void Remove_OnPinnedSession_MarksForEvictionDeferred()
+    {
+        List<EvictionEvent> evictionEvents
+            = new();
+
+        using WorkspaceSessionPool workspaceSessionPool
+            = new(
+                onEvict: evictionEvents
+                    .Add);
 
         var workspaceRoot
             = MakeWorkspace(
@@ -297,7 +415,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         // Single-Dispose lease: bind without `using` so the explicit Dispose
         // below is the only release — `WorkspaceSessionLease` is single-shot.
-        var lease
+        var workspaceSessionLease
             = workspaceSessionPool
                 .Acquire(
                     workspaceRoot);
@@ -335,7 +453,7 @@ public class WorkspaceSessionPoolAddRemoveTests
             evictionEvents);
 
         // Release the lease — eviction completes.
-        lease
+        workspaceSessionLease
             .Dispose();
 
         Assert.Equal(
@@ -343,129 +461,6 @@ public class WorkspaceSessionPoolAddRemoveTests
             workspaceSessionPool
                 .Snapshot()
                 .SessionCount);
-
-        Assert.Single(
-            evictionEvents);
-
-        Assert.Equal(
-            "manual",
-            evictionEvents[0]
-                .Reason);
-    }
-
-    [Fact]
-    public void Remove_OfMarkedSession_StaysIdempotent()
-    {
-        var evictionEvents
-            = new List<EvictionEvent>();
-
-        using WorkspaceSessionPool workspaceSessionPool
-            = new(
-                onEvict: evictionEvents.Add);
-
-        var workspaceRoot
-            = MakeWorkspace(
-                "ws-idempotent");
-
-        // Single-Dispose lease: bind without `using` so the explicit Dispose
-        // below is the only release — `WorkspaceSessionLease` is single-shot.
-        var lease
-            = workspaceSessionPool
-                .Acquire(
-                    workspaceRoot);
-
-        var firstOutcome
-            = workspaceSessionPool
-                .Remove(
-                    workspaceRoot);
-
-        var secondOutcome
-            = workspaceSessionPool
-                .Remove(
-                    workspaceRoot);
-
-        Assert.True(
-            firstOutcome
-                .Affected
-            && firstOutcome
-                .Deferred);
-
-        Assert.True(
-            secondOutcome
-                .Affected
-            && secondOutcome
-                .Deferred);
-
-        // No double-event before the lease releases.
-        Assert.Empty(
-            evictionEvents);
-
-        // Single event when the lease finally releases.
-        lease
-            .Dispose();
-
-        Assert.Single(
-            evictionEvents);
-
-        Assert.Equal(
-            "manual",
-            evictionEvents[0]
-                .Reason);
-    }
-
-    [Fact]
-    public void Remove_OnLruMarkedSession_PromotesReasonToManual()
-    {
-        var evictionEvents
-            = new List<EvictionEvent>();
-
-        using WorkspaceSessionPool workspaceSessionPool
-            = new(
-                maxSessions: 1,
-                onEvict: evictionEvents.Add);
-
-        var firstRoot
-            = MakeWorkspace(
-                "ws-first");
-
-        var secondRoot
-            = MakeWorkspace(
-                "ws-second");
-
-        // Pin the first workspace; LRU eviction will mark it (not dispose because pinned).
-        var firstLease
-            = workspaceSessionPool
-                .Acquire(
-                    firstRoot);
-
-        // Acquiring the second workspace at cap=1 triggers EvictWhileOverCap, which
-        // sees the tail (firstRoot) is pinned and marks it for eviction with
-        // Reason = "lru".
-        workspaceSessionPool
-            .Acquire(
-                secondRoot)
-            .Dispose();
-
-        // Sanity check: the first entry should now be marked-for-eviction with the "lru" reason.
-        Assert.Empty(
-            evictionEvents);
-
-        // Now user explicitly Removes the LRU-marked entry. User intent should win:
-        // the final EvictionEvent must carry Reason = "manual", not "lru".
-        var removeOutcome
-            = workspaceSessionPool
-                .Remove(
-                    firstRoot);
-
-        Assert.True(
-            removeOutcome
-                .Affected
-            && removeOutcome
-                .Deferred);
-
-        // Release the lease — eviction completes with the promoted "manual" reason.
-        firstLease
-            .Dispose();
 
         Assert.Single(
             evictionEvents);

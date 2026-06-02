@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Text.Json;
 
 namespace Csf.Cli;
@@ -13,6 +13,13 @@ namespace Csf.Cli;
 public sealed class VerifyLog
 {
     private readonly string _logFilePath;
+
+    /// <summary>
+    /// Initializes a writer that appends to <paramref name="logFilePath"/>.
+    /// </summary>
+    public VerifyLog(
+        string logFilePath)
+        => _logFilePath = logFilePath;
 
     /// <summary>
     /// Resolves the default log path:
@@ -43,14 +50,6 @@ public sealed class VerifyLog
     }
 
     /// <summary>
-    /// Initializes a writer that appends to <paramref name="logFilePath"/>.
-    /// </summary>
-    public VerifyLog(
-        string logFilePath)
-        => _logFilePath
-            = logFilePath;
-
-    /// <summary>
     /// Appends one JSON object as a single line. Creates the parent directory
     /// if missing. Any IO failure is swallowed (best-effort durability).
     /// </summary>
@@ -67,7 +66,8 @@ public sealed class VerifyLog
                 = Path.GetDirectoryName(
                     _logFilePath);
 
-            if (!string.IsNullOrEmpty(parentDirectory))
+            if (!string.IsNullOrEmpty(
+                parentDirectory))
             {
                 Directory.CreateDirectory(
                     parentDirectory);
@@ -80,13 +80,11 @@ public sealed class VerifyLog
                         .Default
                         .VerifyMismatchEntry);
 
-            await File
-                .AppendAllTextAsync(
-                    _logFilePath,
-                    serialized + "\n",
-                    Encoding
-                        .UTF8,
-                    cancellationToken);
+            await File.AppendAllTextAsync(
+                _logFilePath,
+                serialized + "\n",
+                Encoding.UTF8,
+                cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -96,6 +94,7 @@ public sealed class VerifyLog
         {
             // Best-effort: a failed write just loses one log line.
             // stderr is the loud channel.
+
         }
     }
 }

@@ -280,7 +280,14 @@ public sealed class SemanticRewriterPipeline
         ArgumentNullException.ThrowIfNull(
             disabledRuleIds);
 
-        return HasCrossFileRules(disabledRuleIds, ruleFactories: AllRuleFactories(notPatternAllowed: true, rawStringLiteralsAllowed: true, switchExpressionAllowed: true, targetTypedDefaultAllowed: true, targetTypedNewAllowed: true));
+        return HasCrossFileRules(
+            disabledRuleIds,
+            ruleFactories: AllRuleFactories(
+                notPatternAllowed: true,
+                rawStringLiteralsAllowed: true,
+                switchExpressionAllowed: true,
+                targetTypedDefaultAllowed: true,
+                targetTypedNewAllowed: true));
     }
 
     /// <summary>
@@ -368,14 +375,15 @@ public sealed class SemanticRewriterPipeline
     private static HashSet<SyntaxKind> CollectSyntaxKinds(
         SyntaxNode root)
     {
-        var kindsPresent
-            = new HashSet<SyntaxKind>();
+        HashSet<SyntaxKind> kindsPresent
+            = new();
 
         foreach (var node in root.DescendantNodesAndSelf())
         {
             kindsPresent
                 .Add(
-                    node.Kind());
+                    node
+                        .Kind());
         }
 
         return kindsPresent;
@@ -384,8 +392,7 @@ public sealed class SemanticRewriterPipeline
     private static bool RuleSkippedByPrefilter(
         HashSet<SyntaxKind> kindsPresent,
         RuleFactory ruleFactory)
-        => ruleFactory.PrefilterKind is { } prefilterKind
-            && !kindsPresent.Contains(prefilterKind);
+        => ruleFactory.PrefilterKind is { } prefilterKind && !kindsPresent.Contains(prefilterKind);
 
     /// <summary>
     /// Returns a <see cref="SemanticModel"/> bound to <paramref name="currentRoot"/>.

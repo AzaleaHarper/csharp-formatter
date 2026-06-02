@@ -63,38 +63,36 @@ internal static class Program
         if (commandLineOptions.DaemonServer
             && commandLineOptions.DaemonStatus)
         {
-            return await DaemonStatusCommand
-                .RunAsync(
-                    emitJson: commandLineOptions
-                        .EmitJson,
-                    cancellationToken: CancellationToken.None);
+            return await DaemonStatusCommand.RunAsync(
+                cancellationToken: CancellationToken.None,
+                emitJson: commandLineOptions
+                    .EmitJson);
         }
 
-        if (commandLineOptions.DaemonAddWorkspace is { } addRoot)
+        if (commandLineOptions
+                .DaemonAddWorkspace is { } addRoot)
         {
-            return await DaemonAdminCommand
-                .AddWorkspaceAsync(
-                    addRoot,
-                    commandLineOptions
-                        .EmitJson,
-                    CancellationToken.None);
+            return await DaemonAdminCommand.AddWorkspaceAsync(
+                addRoot,
+                commandLineOptions
+                    .EmitJson,
+                CancellationToken.None);
         }
 
-        if (commandLineOptions.DaemonRemoveWorkspace is { } removeRoot)
+        if (commandLineOptions
+                .DaemonRemoveWorkspace is { } removeRoot)
         {
-            return await DaemonAdminCommand
-                .RemoveWorkspaceAsync(
-                    removeRoot,
-                    commandLineOptions
-                        .EmitJson,
-                    CancellationToken.None);
+            return await DaemonAdminCommand.RemoveWorkspaceAsync(
+                removeRoot,
+                commandLineOptions
+                    .EmitJson,
+                CancellationToken.None);
         }
 
         if (commandLineOptions.DaemonTui)
         {
-            return await DaemonTuiCommand
-                .RunAsync(
-                    CancellationToken.None);
+            return await DaemonTuiCommand.RunAsync(
+                CancellationToken.None);
         }
 
         if (commandLineOptions.DaemonServer)
@@ -431,7 +429,8 @@ internal static class Program
                 onEvict: WriteEvictionToStderr,
                 sessionIdle: commandLineOptions.SessionIdle == TimeSpan.Zero
                     ? null
-                    : commandLineOptions.SessionIdle);
+                    : commandLineOptions
+                        .SessionIdle);
 
         foreach (var root in commandLineOptions.WorkspaceRoots)
         {
@@ -478,34 +477,37 @@ internal static class Program
                 idleTimeout: commandLineOptions
                     .IdleTimeout,
                 sessionAddEager: workspaceRoot =>
-                {
-                    var workspaceSnapshot
-                        = workspaceSessionPool
-                            .AddEagerly(
-                                workspaceRoot);
+                    {
+                        var workspaceSnapshot
+                            = workspaceSessionPool
+                                .AddEagerly(
+                                    workspaceRoot);
 
-                    return new WorkspaceSessionInfo(
-                        LastAcquiredAt: null,
-                        LeaseCount: 0,
-                        LoadedAt: workspaceSnapshot
-                            .LoadedAt
-                            .ToString("o"),
-                        MarkedForEviction: false,
-                        TrackedFileCount: workspaceSnapshot
-                            .TrackedFileCount,
-                        WorkspaceRoot: workspaceRoot);
-                },
-                sessionInfo: () => workspaceSessionPool
-                    .Snapshot(),
+                        return new WorkspaceSessionInfo(
+                            LastAcquiredAt: null,
+                            LeaseCount: 0,
+                            LoadedAt: workspaceSnapshot
+                                .LoadedAt
+                                .ToString(
+                                    "o"),
+                            MarkedForEviction: false,
+                            TrackedFileCount: workspaceSnapshot
+                                .TrackedFileCount,
+                            WorkspaceRoot: workspaceRoot);
+                    },
+                sessionInfo: () => workspaceSessionPool.Snapshot(),
                 sessionInvalidate: workspaceSessionPool
                     .InvalidateAll,
                 sessionInvalidateOne: workspaceSessionPool
                     .Invalidate,
-                sessionList: () => workspaceSessionPool
-                    .SnapshotSessions()
-                    .Select(WorkspaceSessionSnapshotToInfo)
-                    .ToList(),
-                sessionRemove: workspaceSessionPool.Remove,
+                sessionList: () =>
+                    workspaceSessionPool
+                        .SnapshotSessions()
+                        .Select(
+                            WorkspaceSessionSnapshotToInfo)
+                        .ToList(),
+                sessionRemove: workspaceSessionPool
+                    .Remove,
                 verifyInfo: verifyEnabled
                     ? () => (verifyStats.Sampled, verifyStats.Mismatches)
                     : null);
@@ -797,12 +799,20 @@ internal static class Program
     private static WorkspaceSessionInfo WorkspaceSessionSnapshotToInfo(
         WorkspaceSessionSnapshot workspaceSessionSnapshot)
         => new(
-            LastAcquiredAt: workspaceSessionSnapshot.LastAcquiredAt.ToString("o"),
-            LeaseCount: workspaceSessionSnapshot.LeaseCount,
-            LoadedAt: workspaceSessionSnapshot.LoadedAt,
-            MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,
-            TrackedFileCount: workspaceSessionSnapshot.TrackedFileCount,
-            WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
+            LastAcquiredAt: workspaceSessionSnapshot
+                .LastAcquiredAt
+                .ToString(
+                    "o"),
+            LeaseCount: workspaceSessionSnapshot
+                .LeaseCount,
+            LoadedAt: workspaceSessionSnapshot
+                .LoadedAt,
+            MarkedForEviction: workspaceSessionSnapshot
+                .MarkedForEviction,
+            TrackedFileCount: workspaceSessionSnapshot
+                .TrackedFileCount,
+            WorkspaceRoot: workspaceSessionSnapshot
+                .WorkspaceRoot);
 
     // The pool's onEvict callback (#207 M2 slice 7): one stderr line per LRU eviction
     // gives operators a visible trail of which workspaces were dropped, when they were

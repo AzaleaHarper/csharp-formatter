@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -33,6 +33,55 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
             _tempDir);
     }
 
+    [Fact]
+    public async Task ChainChop_Parity_For_Lowercase_Type_Alias()
+    {
+        // Fixture targeting RenderModelFor: a using alias with a LOWERCASE name
+        // points to a BCL type (System.String). Chain-chop's casing heuristic
+        // classifies the lowercase receiver as a value (would chop), while a
+        // semantic model recognises `s` as a type symbol (would stay inline).
+        // Under useWorkspace: true, BCL fallback resolves `s` → System.String →
+        // type → inline. Under useWorkspace: false PRE-FIX, no model → heuristic
+        // → value → chops. POST-FIX, BCL fallback runs in both modes → identical.
+        //
+        // The padded method signature + long literal arguments force csf's wrap
+        // budget to engage chain-chop; without the padding the line would fit
+        // inline and the classification would not affect output. If a future
+        // change to csf's wrap budget makes this fixture no longer divergent
+        // pre-fix, lengthen the padding (longer method name or larger literals)
+        // until the chain crosses the wrap budget again.
+        var fixturePath
+            = await WriteFixtureAsync(
+                "chainchop.cs",
+                "using s = System.String;\n\nnamespace Foo;\n\npublic class Bar\n{\n    public string LongMethodNameThatPushesThingsOut(int padArg1, int padArg2, int padArg3)\n        => s.Concat(\"aaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bbbbbbbbbbbbbbbbbbbbbbbbbb\");\n}\n");
+
+        var (
+            workspaceText,
+            noWorkspaceText)
+            = await FormatBothModesAsync(
+                fixturePath);
+
+        Assert.Equal(
+            workspaceText,
+            noWorkspaceText);
+    }
+
+    private async Task<string> WriteFixtureAsync(
+        string name,
+        string source)
+    {
+        var path
+            = Path.Combine(
+                _tempDir,
+                name);
+
+        await File.WriteAllTextAsync(
+            path,
+            source);
+
+        return path;
+    }
+
     public void Dispose()
     {
         GC.SuppressFinalize(
@@ -56,39 +105,6 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
             = await WriteFixtureAsync(
                 "rewriter.cs",
                 "using System.IO;\nusing System;\n\nnamespace Foo;\n\npublic class Bar { }\n");
-
-        var (
-            workspaceText,
-            noWorkspaceText)
-            = await FormatBothModesAsync(
-                fixturePath);
-
-        Assert.Equal(
-            workspaceText,
-            noWorkspaceText);
-    }
-
-    [Fact]
-    public async Task ChainChop_Parity_For_Lowercase_Type_Alias()
-    {
-        // Fixture targeting RenderModelFor: a using alias with a LOWERCASE name
-        // points to a BCL type (System.String). Chain-chop's casing heuristic
-        // classifies the lowercase receiver as a value (would chop), while a
-        // semantic model recognises `s` as a type symbol (would stay inline).
-        // Under useWorkspace: true, BCL fallback resolves `s` → System.String →
-        // type → inline. Under useWorkspace: false PRE-FIX, no model → heuristic
-        // → value → chops. POST-FIX, BCL fallback runs in both modes → identical.
-        //
-        // The padded method signature + long literal arguments force csf's wrap
-        // budget to engage chain-chop; without the padding the line would fit
-        // inline and the classification would not affect output. If a future
-        // change to csf's wrap budget makes this fixture no longer divergent
-        // pre-fix, lengthen the padding (longer method name or larger literals)
-        // until the chain crosses the wrap budget again.
-        var fixturePath
-            = await WriteFixtureAsync(
-                "chainchop.cs",
-                "using s = System.String;\n\nnamespace Foo;\n\npublic class Bar\n{\n    public string LongMethodNameThatPushesThingsOut(int padArg1, int padArg2, int padArg3)\n        => s.Concat(\"aaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bbbbbbbbbbbbbbbbbbbbbbbbbb\");\n}\n");
 
         var (
             workspaceText,
@@ -141,23 +157,10 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
             noWorkspaceResult
                 .FormattedText);
 
-        return (workspaceResult.FormattedText!, noWorkspaceResult.FormattedText!);
-    }
-
-    private async Task<string> WriteFixtureAsync(
-        string name,
-        string source)
-    {
-        var path
-            = Path.Combine(
-                _tempDir,
-                name);
-
-        await File
-            .WriteAllTextAsync(
-                path,
-                source);
-
-        return path;
+        return (
+            workspaceResult
+                .FormattedText!,
+            noWorkspaceResult
+                .FormattedText!);
     }
 }

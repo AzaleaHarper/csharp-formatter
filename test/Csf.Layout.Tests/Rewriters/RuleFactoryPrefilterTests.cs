@@ -20,59 +20,6 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class RuleFactoryPrefilterTests
 {
     [Fact]
-    public void Rule_With_Null_PrefilterKind_Always_Runs()
-    {
-        // Backwards compat: a rule that does not opt into prefiltering must run on
-        // every file the pipeline sees, exactly as before this feature shipped.
-        var createCount
-            = 0;
-
-        var factory
-            = new RuleFactory(
-                Create: _ =>
-                {
-                    createCount++;
-                    return new NoopRewriter();
-                },
-                Id: "always_runs");
-
-        RunPipelineOver(
-            factory,
-            "class C { }");
-
-        Assert.Equal(
-            1,
-            createCount);
-    }
-
-    [Fact]
-    public void Rule_Skipped_When_PrefilterKind_Absent_From_Tree()
-    {
-        // The whole point: a switch-only rule on a tree without any SwitchStatement
-        // must skip — Create is never called.
-        var createCount
-            = 0;
-
-        var factory
-            = new RuleFactory(
-                Create: _ =>
-                {
-                    createCount++;
-                    return new NoopRewriter();
-                },
-                Id: "switch_only",
-                PrefilterKind: SyntaxKind.SwitchStatement);
-
-        RunPipelineOver(
-            factory,
-            "class C { void M() { } }");
-
-        Assert.Equal(
-            0,
-            createCount);
-    }
-
-    [Fact]
     public void Rule_Runs_When_PrefilterKind_Present_In_Tree()
     {
         // Soundness: when the kind IS there, the rule must still run. Otherwise we'd
@@ -80,18 +27,19 @@ public sealed class RuleFactoryPrefilterTests
         var createCount
             = 0;
 
-        var factory
-            = new RuleFactory(
+        RuleFactory ruleFactory
+            = new(
                 Create: _ =>
-                {
-                    createCount++;
-                    return new NoopRewriter();
-                },
+                    {
+                        createCount++;
+
+                        return new NoopRewriter();
+                    },
                 Id: "switch_only",
                 PrefilterKind: SyntaxKind.SwitchStatement);
 
         RunPipelineOver(
-            factory,
+            ruleFactory,
             "class C { int M(int x) { switch (x) { default: return 0; } } }");
 
         Assert.Equal(
@@ -107,30 +55,87 @@ public sealed class RuleFactoryPrefilterTests
             = CSharpSyntaxTree.ParseText(
                 source);
 
-        var compilation
+        var cSharpCompilation
             = CSharpCompilation.Create(
                 assemblyName: "RuleFactoryPrefilterTests",
-                syntaxTrees: [syntaxTree]);
+                syntaxTrees: [
+                    syntaxTree
+                ]);
 
         var semanticModel
-            = compilation
+            = cSharpCompilation
                 .GetSemanticModel(
                     syntaxTree);
 
-        var pipeline
-            = new SemanticRewriterPipeline(
+        SemanticRewriterPipeline semanticRewriterPipeline
+            = new(
                 semanticModel,
-                [ruleFactory]);
+                [
+                    ruleFactory
+                ]);
 
-        pipeline
+        semanticRewriterPipeline
             .Run(
                 (CompilationUnitSyntax)syntaxTree
                     .GetRoot(),
                 out _);
     }
 
-    private sealed class NoopRewriter
-        : CSharpSyntaxRewriter
+    [Fact]
+    public void Rule_Skipped_When_PrefilterKind_Absent_From_Tree()
     {
+        // The whole point: a switch-only rule on a tree without any SwitchStatement
+        // must skip — Create is never called.
+        var createCount
+            = 0;
+
+        RuleFactory ruleFactory
+            = new(
+                Create: _ =>
+                    {
+                        createCount++;
+
+                        return new NoopRewriter();
+                    },
+                Id: "switch_only",
+                PrefilterKind: SyntaxKind.SwitchStatement);
+
+        RunPipelineOver(
+            ruleFactory,
+            "class C { void M() { } }");
+
+        Assert.Equal(
+            0,
+            createCount);
     }
+
+    [Fact]
+    public void Rule_With_Null_PrefilterKind_Always_Runs()
+    {
+        // Backwards compat: a rule that does not opt into prefiltering must run on
+        // every file the pipeline sees, exactly as before this feature shipped.
+        var createCount
+            = 0;
+
+        RuleFactory ruleFactory
+            = new(
+                Create: _ =>
+                    {
+                        createCount++;
+
+                        return new NoopRewriter();
+                    },
+                Id: "always_runs");
+
+        RunPipelineOver(
+            ruleFactory,
+            "class C { }");
+
+        Assert.Equal(
+            1,
+            createCount);
+    }
+
+    private sealed class NoopRewriter
+        : CSharpSyntaxRewriter { }
 }
