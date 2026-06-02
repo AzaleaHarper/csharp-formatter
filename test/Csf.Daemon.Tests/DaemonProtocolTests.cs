@@ -19,6 +19,7 @@ public class DaemonProtocolTests
                 Error: null,
                 Evictions: null,
                 Files: null,
+                Identity: null,
                 InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
@@ -92,6 +93,7 @@ public class DaemonProtocolTests
                 Error: null,
                 Evictions: null,
                 Files: null,
+                Identity: null,
                 InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
@@ -204,6 +206,7 @@ public class DaemonProtocolTests
                 Error: "parse error: unexpected token",
                 Evictions: null,
                 Files: null,
+                Identity: null,
                 InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
@@ -284,6 +287,7 @@ public class DaemonProtocolTests
                 Error: null,
                 Evictions: null,
                 Files: null,
+                Identity: null,
                 InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
@@ -343,6 +347,7 @@ public class DaemonProtocolTests
                 Error: null,
                 Evictions: null,
                 Files: null,
+                Identity: null,
                 InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
@@ -360,6 +365,10 @@ public class DaemonProtocolTests
 
         Assert.DoesNotContain(
             "\"error\"",
+            line);
+
+        Assert.DoesNotContain(
+            "\"identity\"",
             line);
 
         Assert.DoesNotContain(
@@ -416,6 +425,7 @@ public class DaemonProtocolTests
                 Error: null,
                 Evictions: null,
                 Files: 42,
+                Identity: null,
                 InsertFinalNewline: null,
                 LoadedAt: "2026-05-28T00:00:00Z",
                 MaxSessions: null,
@@ -457,6 +467,50 @@ public class DaemonProtocolTests
             42,
             deserialized
                 .Files);
+    }
+
+    [Fact]
+    public void Ping_Response_Round_Trips_Identity()
+    {
+        DaemonResponse pingResponse
+            = new(
+                Deferred: null,
+                EndOfLine: null,
+                Error: null,
+                Evictions: null,
+                Files: null,
+                Identity: "abc123def456",
+                InsertFinalNewline: null,
+                LoadedAt: "2026-06-02T00:00:00Z",
+                MaxSessions: null,
+                Sessions: null,
+                Status: DaemonStatus.Ok,
+                Text: null,
+                Utf8Bom: null,
+                VerifyMismatches: null,
+                VerifySampled: null,
+                Workspace: "/abs/root");
+
+        var line
+            = DaemonSerializer.SerializeResponse(
+                pingResponse);
+
+        // Wire convention: the field is named "identity" on the JSON.
+        Assert.Contains(
+            "\"identity\":\"abc123def456\"",
+            line);
+
+        var deserialized
+            = DaemonSerializer.DeserializeResponse(
+                line);
+
+        Assert.NotNull(
+            deserialized);
+
+        Assert.Equal(
+            "abc123def456",
+            deserialized
+                .Identity);
     }
 
     [Fact]
