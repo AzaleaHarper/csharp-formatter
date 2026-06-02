@@ -157,25 +157,14 @@ internal static class Program
         // Namespace the format cache by the identity of every assembly that
         // shapes formatted output, so a change to any of them invalidates it.
         // (FormatCache's own MVID does not move when only Csf.Layout/Workspace
-        // change under a deterministic build.)
+        // change under a deterministic build.) FormatBuildIdentity.Current is the
+        // single source of truth for that identity — the daemon handshake advertises
+        // the same value, so the two paths cannot drift.
         Csf
             .Io
             .FormatCache
             .UseBuildIdentity(
-                Csf
-                    .Io
-                    .FormatCache
-                    .BuildIdentityOf(
-                        typeof(Csf.Domain.Doc)
-                            .Assembly,
-                        typeof(Csf.Layout.CSharpDocBuilder)
-                            .Assembly,
-                        typeof(Csf.Render.DocRenderer)
-                            .Assembly,
-                        typeof(Csf.Workspace.Loading.WorkspaceModel)
-                            .Assembly,
-                        typeof(FormatRunner)
-                            .Assembly));
+                FormatBuildIdentity.Current);
 
         // Resolve each file's .editorconfig config once for the whole run. A scope with
         // no .editorconfig yields a resolver that returns CsfOptions.Default for every
@@ -474,6 +463,9 @@ internal static class Program
             = new(
                 formatDelegate: formatDelegate,
                 globalSocketPath: globalSocketPath,
+                identity: FormatBuildIdentity
+                    .Current
+                    .ToString(),
                 idleTimeout: commandLineOptions
                     .IdleTimeout,
                 sessionAddEager: workspaceRoot =>

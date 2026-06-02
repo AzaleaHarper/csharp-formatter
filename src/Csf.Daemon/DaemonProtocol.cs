@@ -69,6 +69,9 @@ public sealed record DaemonRequest(
 /// non-null on <c>errored</c>.
 /// For <c>op:"ping"</c>: <see cref="Status"/> is <c>ok</c>; <see cref="Workspace"/>
 /// is the resolved workspace root; <see cref="LoadedAt"/> is the ISO-8601 load time;
+/// <see cref="Identity"/> is the daemon's opaque build-identity string (the client
+/// compares it to its own to detect a daemon running stale formatting rules after a
+/// csf rebuild — the daemon treats it as an opaque token and never interprets it);
 /// <see cref="Files"/> is the number of tracked source files;
 /// <see cref="Evictions"/> is the pool's lifetime LRU-eviction count and
 /// <see cref="MaxSessions"/> mirrors the pool cap (0 = unbounded) so clients can read
@@ -88,6 +91,7 @@ public sealed record DaemonResponse(
     [property: JsonPropertyName("error")] string? Error,
     [property: JsonPropertyName("evictions")] long? Evictions,
     [property: JsonPropertyName("files")] int? Files,
+    [property: JsonPropertyName("identity")] string? Identity,
     [property: JsonPropertyName("insertFinalNewline")] bool? InsertFinalNewline,
     [property: JsonPropertyName("loadedAt")] string? LoadedAt,
     [property: JsonPropertyName("maxSessions")] int? MaxSessions,

@@ -53,6 +53,16 @@ public sealed class DaemonServer
     private readonly Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> _formatDelegate;
 
     /// <summary>
+    /// The opaque build-identity string this daemon advertises on its <c>op:ping</c>
+    /// response. The server is identity-agnostic — it stores the value the host computed
+    /// (<see cref="DaemonResponse.Identity"/>) and echoes it back, never interpreting it.
+    /// A client compares it to its own identity to detect a daemon serving stale
+    /// formatting rules after a csf rebuild. Empty in test ctors that do not exercise the
+    /// handshake.
+    /// </summary>
+    private readonly string _identity;
+
+    /// <summary>
     /// When non-null, the server cancels its own <see cref="_shutdownSource"/> after
     /// this much wall-clock time has elapsed since the last accepted connection or
     /// the start of the server. The default null disables idle-shutdown — the server
@@ -149,11 +159,15 @@ public sealed class DaemonServer
         Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string socketPath,
         string workspaceRoot,
+        string identity = "",
         TimeSpan? idleTimeout = null,
         Func<(long Sampled, long Mismatches)>? verifyInfo = null)
     {
         _formatDelegate
             = formatDelegate;
+
+        _identity
+            = identity;
 
         _idleTimeout
             = idleTimeout;
@@ -191,11 +205,20 @@ public sealed class DaemonServer
     /// Multi-workspace ctor (#207 M1): binds <paramref name="globalSocketPath"/>
     /// directly as the listening socket. Per-workspace routing happens inside
     /// <paramref name="formatDelegate"/>, so the server itself holds no per-workspace
-    /// root. <paramref name="sessionInfo"/> is an optional delegate that returns the
+    /// root. <paramref name="identity"/> is the opaque build-identity string echoed on
+    /// <c>op:ping</c> (the host computes it; the server never interprets it).
+    /// <paramref name="sessionInfo"/> is an optional delegate that returns the
     /// pool's aggregate session info for the <c>ping</c> response.
     /// <paramref name="sessionInvalidate"/> is an optional callback the daemon
     /// invokes on <c>op:reload</c> — typically <c>WorkspaceSessionPool.InvalidateAll</c>.
     /// </summary>
+    // `identity` is deliberately the LAST parameter, not in its alphabetical slot after
+    // `globalSocketPath`: a leading `string identity` would give this ctor a
+    // (Func, string, string) prefix identical to the internal test ctor
+    // (formatDelegate, socketPath, workspaceRoot) and make every
+    // `new DaemonServer(delegate, path, root)` call ambiguous (CS0121). Keeping it after
+    // the TimeSpan? breaks the string-string collision. Per the alphabetize rule's own
+    // exception, ordering yields to "would break callers".
     public DaemonServer(
         Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string globalSocketPath,
@@ -206,10 +229,14 @@ public sealed class DaemonServer
         Action<string>? sessionInvalidateOne = null,
         Func<IReadOnlyList<WorkspaceSessionInfo>>? sessionList = null,
         Func<string, RemoveOutcome>? sessionRemove = null,
-        Func<(long Sampled, long Mismatches)>? verifyInfo = null)
+        Func<(long Sampled, long Mismatches)>? verifyInfo = null,
+        string identity = "")
     {
         _formatDelegate
             = formatDelegate;
+
+        _identity
+            = identity;
 
         _idleTimeout
             = idleTimeout;
@@ -374,6 +401,7 @@ public sealed class DaemonServer
             Error: message,
             Evictions: null,
             Files: null,
+            Identity: null,
             InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
@@ -395,6 +423,7 @@ public sealed class DaemonServer
             Error: null,
             Evictions: null,
             Files: null,
+            Identity: null,
             InsertFinalNewline: daemonFormatResult
                 .InsertFinalNewline,
             LoadedAt: null,
@@ -437,6 +466,7 @@ public sealed class DaemonServer
                 Error: null,
                 Evictions: null,
                 Files: null,
+                Identity: null,
                 InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
@@ -612,6 +642,7 @@ public sealed class DaemonServer
             Error: null,
             Evictions: null,
             Files: null,
+            Identity: null,
             InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
@@ -646,6 +677,7 @@ public sealed class DaemonServer
             Error: null,
             Evictions: poolSnapshot?.Evictions,
             Files: poolSnapshot?.TotalTrackedFiles,
+            Identity: _identity,
             InsertFinalNewline: null,
             LoadedAt: poolSnapshot is not null
                 ? poolSnapshot
@@ -683,6 +715,7 @@ public sealed class DaemonServer
             Error: null,
             Evictions: null,
             Files: null,
+            Identity: null,
             InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
@@ -731,6 +764,7 @@ public sealed class DaemonServer
             Error: null,
             Evictions: null,
             Files: null,
+            Identity: null,
             InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
@@ -754,6 +788,7 @@ public sealed class DaemonServer
             Error: null,
             Evictions: null,
             Files: null,
+            Identity: null,
             InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,

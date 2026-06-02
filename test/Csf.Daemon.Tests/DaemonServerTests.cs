@@ -401,6 +401,104 @@ public class DaemonServerTests
     }
 
     [Fact]
+    public async Task Ping_Returns_Configured_Identity()
+    {
+        var tempDirectory
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-ping-identity-{Guid.NewGuid():N}");
+
+        Directory.CreateDirectory(
+            tempDirectory);
+
+        try
+        {
+            var socketPath
+                = Path.Combine(
+                    tempDirectory,
+                    "ping.sock");
+
+            using CancellationTokenSource cts
+                = new();
+
+            using DaemonServer daemonServer
+                = new(
+                    formatDelegate: (path, check, workspaceHint, token) => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: "", InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null)),
+                    identity: "build-identity-xyz",
+                    socketPath: socketPath,
+                    workspaceRoot: tempDirectory);
+
+            var serverTask
+                = daemonServer
+                    .RunAsync(
+                        cts
+                            .Token);
+
+            using CancellationTokenSource socketWaitCts
+                = new(
+                    TimeSpan.FromSeconds(
+                        10));
+
+            while (!File.Exists(
+                socketPath))
+            {
+                await Task.Delay(
+                    10,
+                    socketWaitCts
+                        .Token);
+            }
+
+            var daemonClient
+                = DaemonClient.FromExplicitPath(
+                    socketPath);
+
+            var daemonResponse
+                = await daemonClient
+                    .SendAsync(
+                        new DaemonRequest(
+                            Check: false,
+                            Op: DaemonOp.Ping,
+                            Path: null,
+                            Workspace: null));
+
+            Assert.Equal(
+                DaemonStatus.Ok,
+                daemonResponse
+                    .Status);
+
+            Assert.Equal(
+                "build-identity-xyz",
+                daemonResponse
+                    .Identity);
+
+            await cts
+                .CancelAsync();
+
+            try
+            {
+                await serverTask
+                    .WaitAsync(
+                        TimeSpan.FromSeconds(
+                            5));
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected.
+
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(tempDirectory))
+            {
+                Directory.Delete(
+                    tempDirectory,
+                    recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task Ping_Returns_Ok_With_Workspace()
     {
         await WaitForSocketAsync();

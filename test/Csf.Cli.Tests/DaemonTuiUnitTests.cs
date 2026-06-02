@@ -566,6 +566,7 @@ public class DaemonTuiUnitTests
                 Error: null,
                 Evictions: 42,
                 Files: null,
+                Identity: null,
                 InsertFinalNewline: null,
                 LoadedAt: "2026-05-31T00:00:00+00:00",
                 MaxSessions: 16,

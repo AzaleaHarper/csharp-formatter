@@ -79,7 +79,8 @@ public sealed class DaemonAutoSpawnTests
         // in-test daemon to a unique per-test path under _tempDir, then point the
         // helper at the same path — verifies the "existing daemon found" branch
         // is taken without requiring the global socket (which would collide with
-        // a real daemon on the dev machine).
+        // a real daemon on the dev machine). The daemon advertises THIS client's
+        // build identity so the version guard reuses it (a mismatch would respawn).
         var socketPath
             = Path.Combine(
                 _tempDir,
@@ -89,7 +90,10 @@ public sealed class DaemonAutoSpawnTests
             = new(
                 NoopDelegate,
                 socketPath,
-                _tempDir);
+                _tempDir,
+                identity: FormatBuildIdentity
+                    .Current
+                    .ToString());
 
         var task
             = daemonServer
@@ -129,6 +133,12 @@ public sealed class DaemonAutoSpawnTests
                 DaemonStatus.Errored,
                 daemonResponse
                     .Status);
+
+            // The matching daemon was reused, not shut down — its server task is still
+            // running (the version guard only stops a mismatched daemon).
+            Assert.False(
+                task
+                    .IsCompleted);
         }
         finally
         {
@@ -145,6 +155,81 @@ public sealed class DaemonAutoSpawnTests
             catch (OperationCanceledException)
             {
                 // Expected.
+
+            }
+        }
+    }
+
+    [Fact]
+    public async Task TryConnectOrSpawnAsync_Shuts_Down_And_Respawns_On_Identity_Mismatch()
+    {
+        // Version guard, respawn branch: a daemon advertising a DIFFERENT identity must
+        // be shut down (op:shutdown → its socket disappears) before a fresh daemon is
+        // spawned. The spawn target is /bin/true, which exits without recreating the
+        // socket — so TryConnectOrSpawnAsync runs the guard, shuts the stale daemon
+        // down, attempts a respawn, then times out waiting for the socket. The throw
+        // is the expected signal that the respawn path was entered; the deterministic
+        // proof of the SHUTDOWN is that the stale server's RunAsync task completes and
+        // the socket file is gone.
+        var socketPath
+            = Path.Combine(
+                _tempDir,
+                "global.sock");
+
+        using DaemonServer daemonServer
+            = new(
+                NoopDelegate,
+                socketPath,
+                _tempDir,
+                identity: "stale-identity-not-matching-this-build");
+
+        using CancellationTokenSource staleCts
+            = new();
+
+        var staleServerTask
+            = daemonServer
+                .RunAsync(
+                    staleCts
+                        .Token);
+
+        try
+        {
+            await WaitForSocketAsync(
+                socketPath);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => DaemonAutoSpawn.TryConnectOrSpawnAsync(cancellationToken: _cts.Token, csfExecutablePath: "/bin/true", socketPath: socketPath, socketWaitTimeout: TimeSpan.FromMilliseconds(500)));
+
+            // The stale daemon received op:shutdown and stopped on its own (we never
+            // cancelled staleCts), and its socket file was removed — the two signals
+            // the respawn path waits on.
+            await staleServerTask
+                .WaitAsync(
+                    TimeSpan.FromSeconds(
+                        5));
+
+            Assert.True(
+                staleServerTask
+                    .IsCompleted);
+
+            Assert.False(
+                File.Exists(
+                    socketPath));
+        }
+        finally
+        {
+            await staleCts
+                .CancelAsync();
+
+            try
+            {
+                await staleServerTask
+                    .WaitAsync(
+                        TimeSpan.FromSeconds(
+                            5));
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected if the daemon had not already stopped.
 
             }
         }

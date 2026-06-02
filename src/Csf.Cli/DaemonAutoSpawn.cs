@@ -25,11 +25,18 @@ public static class DaemonAutoSpawn
 
     /// <summary>
     /// Returns a <see cref="DaemonClient"/> targeting the shared multi-workspace
-    /// daemon. Connects to an already-running daemon when one exists; otherwise
-    /// spawns <c>csf daemon</c> (passing through <paramref name="idleTimeout"/> as
-    /// <c>--idle-timeout</c> so the auto-spawned process does not become a long-lived
-    /// leak from a one-shot invocation) and waits for its socket to appear at
+    /// daemon. Connects to an already-running daemon when one exists and its build
+    /// identity matches this client's; otherwise spawns <c>csf daemon</c> (passing
+    /// through <paramref name="idleTimeout"/> as <c>--idle-timeout</c> so the
+    /// auto-spawned process does not become a long-lived leak from a one-shot
+    /// invocation) and waits for its socket to appear at
     /// <see cref="GlobalSocketPath.Resolve"/>.
+    /// <para>
+    /// Version guard (the immortal daemon must never serve stale formatting rules):
+    /// when a daemon responds but advertises a different build identity than this
+    /// client's (<see cref="FormatBuildIdentity.Current"/>), it is shut down and a
+    /// fresh daemon is spawned in its place. A matching identity is reused as-is.
+    /// </para>
     /// </summary>
     /// <param name="cancellationToken">Cancels the detection ping and the socket-wait poll.</param>
     /// <param name="csfExecutablePath">Path to the csf binary to start when no daemon is running.</param>
@@ -51,7 +58,15 @@ public static class DaemonAutoSpawn
             = DaemonClient.FromExplicitPath(
                 effectiveSocketPath);
 
-        if (await DaemonRespondsToPingAsync(daemonClient, cancellationToken))
+        var effectiveSocketWaitTimeout
+            = socketWaitTimeout ?? DefaultSocketWaitTimeout;
+
+        var pingResult
+            = await PingAsync(
+                daemonClient,
+                cancellationToken);
+
+        if (CanReuseRunningDaemon(pingResult))
         {
             return daemonClient;
         }
@@ -64,12 +79,18 @@ public static class DaemonAutoSpawn
         cancellationToken
             .ThrowIfCancellationRequested();
 
+        if (IsStaleRunningDaemon(pingResult))
+        {
+            await ShutDownStaleDaemonAsync(
+                daemonClient,
+                effectiveSocketPath,
+                effectiveSocketWaitTimeout,
+                cancellationToken);
+        }
+
         SpawnDaemon(
             csfExecutablePath,
             idleTimeout);
-
-        var effectiveSocketWaitTimeout
-            = socketWaitTimeout ?? DefaultSocketWaitTimeout;
 
         await WaitForSocketAsync(
             csfExecutablePath,
@@ -85,7 +106,7 @@ public static class DaemonAutoSpawn
         return daemonClient;
     }
 
-    private static async Task<bool> DaemonRespondsToPingAsync(
+    private static async Task<PingResult> PingAsync(
         DaemonClient daemonClient,
         CancellationToken cancellationToken)
     {
@@ -102,7 +123,10 @@ public static class DaemonAutoSpawn
                     daemonRequest,
                     cancellationToken);
 
-        return daemonResponse.Status != DaemonStatus.Errored;
+        return new PingResult(
+            Identity: daemonResponse
+                .Identity,
+            Responded: daemonResponse.Status != DaemonStatus.Errored);
     }
 
     private static void SpawnDaemon(
@@ -194,7 +218,12 @@ public static class DaemonAutoSpawn
         DaemonClient daemonClient,
         CancellationToken cancellationToken)
     {
-        if (await DaemonRespondsToPingAsync(daemonClient, cancellationToken))
+        var pingResult
+            = await PingAsync(
+                daemonClient,
+                cancellationToken);
+
+        if (pingResult.Responded)
         {
             return;
         }
@@ -202,6 +231,86 @@ public static class DaemonAutoSpawn
         throw new InvalidOperationException(
             $"csf daemon socket appeared but a follow-up ping failed (spawn target: {csfExecutablePath}).");
     }
+
+    // A running daemon is reusable only when it answered the ping AND advertises this
+    // client's build identity — otherwise it may be serving formatting rules from an
+    // older csf build and must be replaced (the version guard).
+    private static bool CanReuseRunningDaemon(
+        PingResult pingResult)
+        => pingResult.Responded && IdentityMatchesCurrent(pingResult.Identity);
+
+    private static bool IdentityMatchesCurrent(
+        string? daemonIdentity)
+        => string.Equals(daemonIdentity, FormatBuildIdentity.Current.ToString(), StringComparison.Ordinal);
+
+    // A daemon that responded but on a different identity is "stale": it is alive on
+    // the socket (so we must shut it down before spawning) but running the wrong build.
+    private static bool IsStaleRunningDaemon(
+        PingResult pingResult)
+        => pingResult.Responded && !IdentityMatchesCurrent(pingResult.Identity);
+
+    // Shuts down a stale daemon and blocks until its socket file disappears, so the
+    // subsequent spawn binds a clean socket rather than racing the dying process. A
+    // best-effort shutdown send: even if the request is lost, the socket-gone wait
+    // below still gates on the real signal (the file vanishing).
+    private static async Task ShutDownStaleDaemonAsync(
+        DaemonClient daemonClient,
+        string socketPath,
+        TimeSpan socketWaitTimeout,
+        CancellationToken cancellationToken)
+    {
+        DaemonRequest daemonRequest
+            = new(
+                Check: false,
+                Op: DaemonOp.Shutdown,
+                Path: null,
+                Workspace: null);
+
+        _
+            = await daemonClient
+                .SendAsync(
+                    daemonRequest,
+                    cancellationToken);
+
+        await WaitForSocketGoneAsync(
+            socketPath,
+            socketWaitTimeout,
+            cancellationToken);
+    }
+
+    // The inverse of WaitForSocketAsync: polls until the socket file is gone, which is
+    // how a shut-down daemon signals it has released the socket. Gating the respawn on
+    // this (rather than the shutdown reply) avoids binding a socket the dying daemon
+    // still holds.
+    private static async Task WaitForSocketGoneAsync(
+        string socketPath,
+        TimeSpan socketWaitTimeout,
+        CancellationToken cancellationToken)
+    {
+        var stopwatch
+            = Stopwatch.StartNew();
+
+        while (File.Exists(socketPath))
+        {
+            if (stopwatch.Elapsed >= socketWaitTimeout)
+            {
+                throw SocketGoneTimedOut(
+                    socketPath,
+                    socketWaitTimeout);
+            }
+
+            await Task.Delay(
+                SocketPollInterval,
+                cancellationToken);
+        }
+    }
+
+    private static InvalidOperationException SocketGoneTimedOut(
+        string socketPath,
+        TimeSpan socketWaitTimeout)
+        => new(
+            $"stale csf daemon socket '{socketPath}' did not disappear within {socketWaitTimeout
+                .TotalMilliseconds:F0}ms after a shutdown request.");
 
     private static InvalidOperationException SocketTimedOut(
         string csfExecutablePath,
@@ -236,4 +345,14 @@ public static class DaemonAutoSpawn
                 cancellationToken);
         }
     }
+
+    /// <summary>
+    /// The outcome of a detection ping: whether the daemon answered (<see cref="Responded"/>)
+    /// and the build identity it advertised (<see cref="Identity"/>, null when it did not
+    /// respond or the running daemon predates the identity handshake). Lets the caller
+    /// decide reuse-vs-respawn from one ping rather than a bare bool.
+    /// </summary>
+    private readonly record struct PingResult(
+        string? Identity,
+        bool Responded);
 }
