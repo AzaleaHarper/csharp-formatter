@@ -26,6 +26,22 @@ jobs:
       - name: Build
         run: dotnet build Csf.sln --no-restore --configuration Release
 
+      # The daemon TUI integration tests drive a real pseudo-terminal via
+      # script(1) (util-linux). When script(1) is absent the tests early-return
+      # and report as PASSED — a silent false-green that once hid a real modal
+      # input-rendering bug. Install it and FAIL LOUDLY if it is still missing,
+      # so CI never silently skips a test it is supposed to execute.
+      - name: Ensure PTY host (script(1)) for TUI integration tests
+        run: |
+          set -euo pipefail
+          if ! command -v script >/dev/null 2>&1; then
+            sudo_cmd=""
+            [ "$(id -u)" -ne 0 ] && sudo_cmd="sudo"
+            $sudo_cmd apt-get update
+            $sudo_cmd apt-get install -y --no-install-recommends util-linux bsdutils
+          fi
+          command -v script
+
       - name: Test
         run: dotnet test Csf.sln --no-build --configuration Release --verbosity normal
 

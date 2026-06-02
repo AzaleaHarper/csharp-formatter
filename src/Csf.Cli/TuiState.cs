@@ -1,3 +1,4 @@
+using System.Text;
 using Csf.Daemon;
 
 namespace Csf.Cli;
@@ -8,11 +9,16 @@ namespace Csf.Cli;
 /// </summary>
 internal sealed class TuiState
 {
+    private readonly StringBuilder _addModalInput
+        = new();
+
     private readonly TuiEventLog _eventLog
         = new();
 
     private readonly object _stateLock
         = new();
+
+    private bool _addModalVisible;
 
     private bool _disconnected;
 
@@ -41,6 +47,36 @@ internal sealed class TuiState
             _eventLog
                 .Add(
                     entry);
+        }
+    }
+
+    public void CloseAddModal()
+    {
+        lock (_stateLock)
+        {
+            _addModalVisible
+                = false;
+        }
+    }
+
+    public string GetAddModalInput()
+    {
+        lock (_stateLock)
+        {
+            return _addModalInput
+                .ToString();
+        }
+    }
+
+    public void OpenAddModal()
+    {
+        lock (_stateLock)
+        {
+            _addModalInput
+                .Clear();
+
+            _addModalVisible
+                = true;
         }
     }
 
@@ -94,6 +130,20 @@ internal sealed class TuiState
         }
     }
 
+    public void SetAddModalInput(
+        string text)
+    {
+        lock (_stateLock)
+        {
+            _addModalInput
+                .Clear();
+
+            _addModalInput
+                .Append(
+                    text);
+        }
+    }
+
     public void SetDisconnected(
         bool disconnected)
     {
@@ -109,6 +159,9 @@ internal sealed class TuiState
         lock (_stateLock)
         {
             return new TuiSnapshot(
+                AddModalInput: _addModalInput
+                    .ToString(),
+                AddModalVisible: _addModalVisible,
                 Disconnected: _disconnected,
                 Evictions: _evictions,
                 EventLog: _eventLog
@@ -193,6 +246,8 @@ internal sealed class TuiState
 }
 
 internal sealed record TuiSnapshot(
+    string AddModalInput,
+    bool AddModalVisible,
     bool Disconnected,
     long? Evictions,
     IReadOnlyList<TuiEventEntry> EventLog,

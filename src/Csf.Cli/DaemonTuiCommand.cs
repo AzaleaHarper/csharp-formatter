@@ -54,21 +54,19 @@ public static class DaemonTuiCommand
         var tuiState
             = new TuiState();
 
-        var keyHandler
-            = new TuiKeyHandler(
-                daemonClient,
-                tuiState);
+        var keyReader
+            = new ConsoleKeyReader();
 
         return await RunLiveAsync(
             daemonClient,
-            keyHandler,
+            keyReader,
             tuiState,
             shutdownTokenSource.Token);
     }
 
     private static async Task<int> RunLiveAsync(
         DaemonClient daemonClient,
-        TuiKeyHandler keyHandler,
+        IKeyReader keyReader,
         TuiState tuiState,
         CancellationToken cancellationToken)
     {
@@ -87,6 +85,18 @@ public static class DaemonTuiCommand
             .StartAsync(
                 async liveDisplayContext =>
                 {
+                    void Refresh()
+                        => RefreshDisplay(
+                            liveDisplayContext,
+                            tuiState);
+
+                    var keyHandler
+                        = new TuiKeyHandler(
+                            daemonClient,
+                            keyReader,
+                            Refresh,
+                            tuiState);
+
                     var pollTask
                         = RunPollLoopAsync(
                             daemonClient,
@@ -97,6 +107,7 @@ public static class DaemonTuiCommand
                     var inputResult
                         = await RunInputLoopAsync(
                             keyHandler,
+                            keyReader,
                             liveDisplayContext,
                             tuiState,
                             cancellationToken);
@@ -204,31 +215,26 @@ public static class DaemonTuiCommand
 
     private static async Task<int> RunInputLoopAsync(
         TuiKeyHandler keyHandler,
+        IKeyReader keyReader,
         LiveDisplayContext liveDisplayContext,
         TuiState tuiState,
         CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            // Poll for key availability so the input loop respects cancellation.
-            while (!Console.KeyAvailable)
-            {
-                try
-                {
-                    await Task
-                        .Delay(
-                            TimeSpan.FromMilliseconds(50),
-                            cancellationToken);
-                }
-                catch (OperationCanceledException)
-                {
-                    return 0;
-                }
-            }
+            ConsoleKeyInfo keyInfo;
 
-            var keyInfo
-                = Console.ReadKey(
-                    intercept: true);
+            try
+            {
+                keyInfo
+                    = await keyReader
+                        .ReadKeyAsync(
+                            cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return 0;
+            }
 
             bool shouldContinue;
 
