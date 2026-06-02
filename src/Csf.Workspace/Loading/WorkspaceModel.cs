@@ -31,10 +31,6 @@ public sealed record WorkspaceModel(
     // and emit syntax that breaks the project's lowest target (CS8370/CS8400).
     private Dictionary<string, IReadOnlyList<ProjectFile>>? _ownersByFile;
 
-    /// <summary>Every attempted project's load outcome; empty when not supplied (test fixtures).</summary>
-    public IReadOnlyList<ProjectLoadOutcome> Outcomes
-        => LoadOutcomes ?? Array.Empty<ProjectLoadOutcome>();
-
     /// <summary>
     /// True iff at least one project loaded AND every loaded project's
     /// <see cref="ProjectLoadOutcome.Soundness"/> is <see cref="ProjectSoundness.Sound"/>.
@@ -45,7 +41,50 @@ public sealed record WorkspaceModel(
     /// </summary>
     public bool IsFullySound
         => Outcomes.Count > 0
-            && Outcomes.All(outcome => outcome.Soundness == ProjectSoundness.Sound);
+            && Outcomes
+                .All(outcome => outcome.Soundness == ProjectSoundness.Sound);
+
+    /// <summary>Every attempted project's load outcome; empty when not supplied (test fixtures).</summary>
+    public IReadOnlyList<ProjectLoadOutcome> Outcomes
+        => LoadOutcomes ?? Array.Empty<ProjectLoadOutcome>();
+
+    /// <summary>
+    /// Every loaded file as a (path, source) pair, deduplicated across multi-TFM
+    /// compilations (a file shared by two projects appears once). Used by
+    /// <see cref="Csf.Workspace.WorkspaceFingerprint"/> to hash the active workspace
+    /// for cross-file cache-key invalidation.
+    /// </summary>
+    internal IReadOnlyList<WorkspaceFingerprint.FileEntry> AllFileEntries()
+    {
+        HashSet<string> seenPaths
+            = new(
+                System
+                    .StringComparer
+                    .Ordinal);
+
+        List<WorkspaceFingerprint.FileEntry> entries
+            = new();
+
+        foreach (var projectCompilation in Compilations)
+        {
+            foreach (var syntaxTree in projectCompilation.Compilation.SyntaxTrees)
+            {
+                if (seenPaths.Add(syntaxTree.FilePath))
+                {
+                    entries
+                        .Add(
+                            new WorkspaceFingerprint.FileEntry(
+                                Path: syntaxTree
+                                    .FilePath,
+                                Source: syntaxTree
+                                    .GetText()
+                                    .ToString()));
+                }
+            }
+        }
+
+        return entries;
+    }
 
     /// <summary>
     /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
@@ -59,40 +98,6 @@ public sealed record WorkspaceModel(
         LanguageFeature feature,
         string filePath)
         => EveryOwnerAllows(filePath, project => project.EffectiveCSharpVersion.Allows(feature));
-
-    /// <summary>
-    /// Every loaded file as a (path, source) pair, deduplicated across multi-TFM
-    /// compilations (a file shared by two projects appears once). Used by
-    /// <see cref="Csf.Workspace.WorkspaceFingerprint"/> to hash the active workspace
-    /// for cross-file cache-key invalidation.
-    /// </summary>
-    internal IReadOnlyList<WorkspaceFingerprint.FileEntry> AllFileEntries()
-    {
-        var seenPaths
-            = new HashSet<string>(System.StringComparer.Ordinal);
-
-        var entries
-            = new List<WorkspaceFingerprint.FileEntry>();
-
-        foreach (var projectCompilation in Compilations)
-        {
-            foreach (var syntaxTree in projectCompilation.Compilation.SyntaxTrees)
-            {
-                if (seenPaths.Add(syntaxTree.FilePath))
-                {
-                    entries
-                        .Add(
-                            new WorkspaceFingerprint.FileEntry(
-                                Path: syntaxTree.FilePath,
-                                Source: syntaxTree
-                                    .GetText()
-                                    .ToString()));
-                }
-            }
-        }
-
-        return entries;
-    }
 
     /// <summary>
     /// Every <see cref="ProjectCompilation"/> whose compilation has a syntax tree for

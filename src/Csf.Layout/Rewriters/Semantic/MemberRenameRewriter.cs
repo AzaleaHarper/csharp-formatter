@@ -72,14 +72,14 @@ public abstract class MemberRenameRewriter
     protected bool IsProgramEntryPoint(
         IMethodSymbol symbol)
         => SymbolEqualityComparer
-                .Default
-                .Equals(
-                    symbol,
-                    Model
-                        .Compilation
-                        .GetEntryPoint(
-                            default))
-            || (symbol.IsStatic && symbol.Name == "Main");
+            .Default
+            .Equals(
+                symbol,
+                Model
+                    .Compilation
+                    .GetEntryPoint(
+                        default))
+            || symbol.IsStatic && symbol.Name == "Main";
 
     /// <summary>
     /// Whether <paramref name="name"/> might appear in an inactive <c>#if</c> branch of

@@ -243,7 +243,9 @@ internal static class ParameterReorderPrePass
         // The CALLER publishes the model + fingerprint via SemanticModelProvider in its
         // own AsyncLocal context (see method-level comment above).
         var workspaceFingerprint
-            = loadResult.Model.IsFullySound
+            = loadResult
+                .Model
+                .IsFullySound
                 ? WorkspaceFingerprint.Compute(
                     loadResult
                         .Model

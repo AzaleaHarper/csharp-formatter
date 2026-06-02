@@ -1,4 +1,4 @@
-using System.Net.Sockets;
+﻿using System.Net.Sockets;
 using Xunit;
 
 namespace Csf.Daemon.Tests;
@@ -14,13 +14,13 @@ public class DaemonAddRemoveOpsTests
     private readonly CancellationTokenSource _cancellationTokenSource
         = new();
 
-    private readonly string _socketPath;
-
-    private readonly string _tempRoot;
-
     private DaemonServer? _daemonServer;
 
     private Task? _serverTask;
+
+    private readonly string _socketPath;
+
+    private readonly string _tempRoot;
 
     private WorkspaceSessionPool? _workspaceSessionPool;
 
@@ -31,55 +31,13 @@ public class DaemonAddRemoveOpsTests
                 Path.GetTempPath(),
                 $"csf-add-remove-e2e-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempRoot);
+        Directory.CreateDirectory(
+            _tempRoot);
 
         _socketPath
             = Path.Combine(
                 _tempRoot,
                 "daemon.sock");
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        GC.SuppressFinalize(this);
-
-        await _cancellationTokenSource
-            .CancelAsync();
-
-        if (_serverTask is not null)
-        {
-            try
-            {
-                await _serverTask
-                    .WaitAsync(
-                        TimeSpan.FromSeconds(5));
-            }
-            catch
-            {
-                // OCE on cancellation, TimeoutException on a stuck server —
-                // teardown is best-effort either way.
-            }
-        }
-
-        _daemonServer
-            ?.Dispose();
-
-        _workspaceSessionPool
-            ?.Dispose();
-
-        try
-        {
-            Directory
-                .Delete(
-                    _tempRoot,
-                    recursive: true);
-        }
-        catch
-        {
-            // Best-effort.
-        }
     }
 
     [Fact]
@@ -105,6 +63,76 @@ public class DaemonAddRemoveOpsTests
         Assert.Contains(
             "missing workspace",
             daemonResponse.Error ?? "");
+    }
+
+    private async Task<DaemonClient> StartPoolBackedServerAsync()
+    {
+        _workspaceSessionPool
+            = new WorkspaceSessionPool();
+
+        var workspaceSessionPool
+            = _workspaceSessionPool;
+
+        _daemonServer
+            = new DaemonServer(
+                formatDelegate: (path, check, hint, ct) => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: null, InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null)),
+                globalSocketPath: _socketPath,
+                sessionAddEager: workspaceRoot =>
+                    {
+                        var workspaceSnapshot
+                            = workspaceSessionPool
+                                .AddEagerly(
+                                    workspaceRoot);
+
+                        return new WorkspaceSessionInfo(
+                            LastAcquiredAt: null,
+                            LeaseCount: 0,
+                            LoadedAt: workspaceSnapshot
+                                .LoadedAt
+                                .ToString(
+                                    "o"),
+                            MarkedForEviction: false,
+                            TrackedFileCount: workspaceSnapshot
+                                .TrackedFileCount,
+                            WorkspaceRoot: Path.GetFullPath(
+                                workspaceRoot));
+                    },
+                sessionRemove: workspaceSessionPool
+                    .Remove);
+
+        _serverTask
+            = _daemonServer
+                .RunAsync(
+                    _cancellationTokenSource
+                        .Token);
+
+        await WaitForSocketAsync();
+
+        return DaemonClient.FromExplicitPath(
+            _socketPath);
+    }
+
+    private async Task WaitForSocketAsync()
+    {
+        // Server's bind happens early in RunAsync but is asynchronous; poll
+        // until the socket file exists. 10 s upper bound matches the established
+        // pattern in DaemonMultiWorkspaceE2ETests for CI tolerance.
+        for (
+            var i = 0;
+            i < 500;
+            i++)
+        {
+            if (File.Exists(_socketPath))
+            {
+                return;
+            }
+
+            await Task.Delay(
+                20);
+        }
+
+        throw new InvalidOperationException(
+            $"Socket {_socketPath} did not appear within 10 seconds");
     }
 
     [Fact]
@@ -154,6 +182,26 @@ public class DaemonAddRemoveOpsTests
                 .LoadedAt);
     }
 
+    private string MakeWorkspace(
+        string name)
+    {
+        var workspaceRoot
+            = Path.Combine(
+                _tempRoot,
+                name);
+
+        Directory.CreateDirectory(
+            workspaceRoot);
+
+        File.WriteAllText(
+            Path.Combine(
+                workspaceRoot,
+                "All.sln"),
+            string.Empty);
+
+        return workspaceRoot;
+    }
+
     [Fact]
     public async Task AddWorkspaceOp_OnSingleWorkspaceServer_ReturnsErrored()
     {
@@ -161,14 +209,7 @@ public class DaemonAddRemoveOpsTests
         // — InternalsVisibleTo is set on Csf.Daemon → Csf.Daemon.Tests.
         _daemonServer
             = new DaemonServer(
-                formatDelegate: (path, check, hint, ct) => Task.FromResult(
-                    new DaemonFormatResult(
-                        EndOfLine: null,
-                        ErrorMessage: null,
-                        FormattedText: null,
-                        InsertFinalNewline: null,
-                        Status: DaemonFormatStatus.NoChange,
-                        Utf8Bom: null)),
+                formatDelegate: (path, check, hint, ct) => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: null, InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null)),
                 socketPath: _socketPath,
                 workspaceRoot: _tempRoot);
 
@@ -201,6 +242,48 @@ public class DaemonAddRemoveOpsTests
         Assert.Contains(
             "not supported",
             daemonResponse.Error ?? "");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(
+            this);
+
+        await _cancellationTokenSource
+            .CancelAsync();
+
+        if (_serverTask is not null)
+        {
+            try
+            {
+                await _serverTask
+                    .WaitAsync(
+                        TimeSpan.FromSeconds(
+                            5));
+            }
+            catch
+            {
+                // OCE on cancellation, TimeoutException on a stuck server —
+                // teardown is best-effort either way.
+
+            }
+        }
+
+        _daemonServer?.Dispose();
+
+        _workspaceSessionPool?.Dispose();
+
+        try
+        {
+            Directory.Delete(
+                _tempRoot,
+                recursive: true);
+        }
+        catch
+        {
+            // Best-effort.
+
+        }
     }
 
     [Fact]
@@ -311,103 +394,5 @@ public class DaemonAddRemoveOpsTests
             daemonResponse
                 .Sessions![0]
                 .WorkspaceRoot);
-    }
-
-    private string MakeWorkspace(
-        string name)
-    {
-        var workspaceRoot
-            = Path.Combine(
-                _tempRoot,
-                name);
-
-        Directory
-            .CreateDirectory(
-                workspaceRoot);
-
-        File
-            .WriteAllText(
-                Path.Combine(
-                    workspaceRoot,
-                    "All.sln"),
-                string.Empty);
-
-        return workspaceRoot;
-    }
-
-    private async Task<DaemonClient> StartPoolBackedServerAsync()
-    {
-        _workspaceSessionPool
-            = new WorkspaceSessionPool();
-
-        var pool
-            = _workspaceSessionPool;
-
-        _daemonServer
-            = new DaemonServer(
-                formatDelegate: (path, check, hint, ct) => Task.FromResult(
-                    new DaemonFormatResult(
-                        EndOfLine: null,
-                        ErrorMessage: null,
-                        FormattedText: null,
-                        InsertFinalNewline: null,
-                        Status: DaemonFormatStatus.NoChange,
-                        Utf8Bom: null)),
-                globalSocketPath: _socketPath,
-                sessionAddEager: workspaceRoot =>
-                {
-                    var snapshot
-                        = pool
-                            .AddEagerly(
-                                workspaceRoot);
-
-                    return new WorkspaceSessionInfo(
-                        LastAcquiredAt: null,
-                        LeaseCount: 0,
-                        LoadedAt: snapshot
-                            .LoadedAt
-                            .ToString("o"),
-                        MarkedForEviction: false,
-                        TrackedFileCount: snapshot
-                            .TrackedFileCount,
-                        WorkspaceRoot: Path.GetFullPath(
-                            workspaceRoot));
-                },
-                sessionRemove: pool.Remove);
-
-        _serverTask
-            = _daemonServer
-                .RunAsync(
-                    _cancellationTokenSource
-                        .Token);
-
-        await WaitForSocketAsync();
-
-        return DaemonClient.FromExplicitPath(
-            _socketPath);
-    }
-
-    private async Task WaitForSocketAsync()
-    {
-        // Server's bind happens early in RunAsync but is asynchronous; poll
-        // until the socket file exists. 10 s upper bound matches the established
-        // pattern in DaemonMultiWorkspaceE2ETests for CI tolerance.
-        for (
-            var i = 0;
-            i < 500;
-            i++)
-        {
-            if (File.Exists(_socketPath))
-            {
-                return;
-            }
-
-            await Task
-                .Delay(
-                    20);
-        }
-
-        throw new InvalidOperationException(
-            $"Socket {_socketPath} did not appear within 10 seconds");
     }
 }

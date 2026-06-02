@@ -29,6 +29,188 @@ public class DaemonMultiWorkspaceE2ETests
             _tempRoot);
     }
 
+    [Fact]
+    public async Task Concurrent_Format_Survives_Eviction_Pressure()
+    {
+        var workspaceRoots
+            = Enumerable
+                .Range(
+                    0,
+                    10)
+                .Select(workspaceIndex => MakeWorkspace($"ws-{workspaceIndex}"))
+                .ToList();
+
+        // Write a single A.cs stub in every workspace; every request targets it.
+        foreach (var workspaceRoot in workspaceRoots)
+        {
+            WriteFixture(
+                workspaceRoot,
+                "A.cs",
+                "namespace Foo;\n\npublic class A { }\n");
+        }
+
+        var (
+            server,
+            serverTask,
+            socketPath,
+            pool)
+            = await StartServerAsync(
+                maxSessions: 3);
+
+        try
+        {
+            var daemonClient
+                = DaemonClient.FromExplicitPath(
+                    socketPath);
+
+            // Five phased concurrent bursts (one request per workspace per round
+            // = 10 in-flight) totalling 50 requests. Phasing lets deferred
+            // eviction commit between rounds: leases drop to zero after each
+            // burst, so the marked-for-eviction entries actually free on
+            // Release. Pure all-50-at-once concurrency leaves every entry pinned
+            // and re-Acquire un-marks anything the cap-loop tried to mark.
+            List<DaemonResponse> responses
+                = new(
+                    capacity: 50);
+
+            for (
+                var roundIndex = 0;
+                roundIndex < 5;
+                roundIndex++)
+            {
+                var tasks
+                    = workspaceRoots
+                        .Select(workspaceRoot => daemonClient.SendAsync(new DaemonRequest(Check: true, Op: DaemonOp.Format, Path: Path.Combine(workspaceRoot, "A.cs"), Workspace: workspaceRoot)));
+
+                responses
+                    .AddRange(
+                        await Task.WhenAll(
+                            tasks));
+            }
+
+            Assert.All(
+                responses,
+                response => Assert.NotEqual(DaemonStatus.Errored, response.Status));
+
+            var snapshot
+                = pool
+                    .Snapshot();
+
+            // Cap is 3, so the pool's stable size should bounded; the spec
+            // allows transient over-cap under pin pressure, so use <= 10 as
+            // the loose upper-bound rather than a strict equality.
+            Assert.True(
+                snapshot.SessionCount <= 10);
+
+            // With 10 distinct workspaces fed through a 3-slot cap across five
+            // rounds, eviction pressure must have fired at least once.
+            Assert.True(
+                snapshot.Evictions > 0L);
+        }
+        finally
+        {
+            server
+                .Dispose();
+
+            await SafelyAwaitAsync(
+                serverTask);
+        }
+    }
+
+    private string MakeWorkspace(
+        string relativeName)
+    {
+        var workspacePath
+            = Path.Combine(
+                _tempRoot,
+                relativeName);
+
+        Directory.CreateDirectory(
+            workspacePath);
+
+        // Drop a .sln so WorkspaceResolver.WalkUp finds this as the workspace root.
+        File.WriteAllText(
+            Path.Combine(
+                workspacePath,
+                "All.sln"),
+            "");
+
+        return workspacePath;
+    }
+
+    private async Task<(DaemonServer Server, Task ServerTask, string SocketPath, WorkspaceSessionPool Pool)> StartServerAsync(
+        int maxSessions = 0,
+        IReadOnlyList<string>? preWarmedWorkspaces = null)
+    {
+        var socketPath
+            = Path.Combine(
+                _tempRoot,
+                "multiws.sock");
+
+        WorkspaceSessionPool workspaceSessionPool
+            = new(
+                maxSessions: maxSessions,
+                onEvict: null);
+
+        foreach (var root in preWarmedWorkspaces ?? Array.Empty<string>())
+        {
+            workspaceSessionPool
+                .Acquire(
+                    root)
+                .Dispose();
+        }
+
+        var formatDelegate
+            = DaemonFormatter.MultiWorkspaceWarm(
+                workspaceSessionPool);
+
+        // Use the public multi-workspace ctor so sessionInfo + sessionInvalidate
+        // + sessionList are wired to the pool — mirrors the Program.cs composition
+        // so the aggregate-ping + reload + list-sessions tests observe production
+        // behavior.
+        DaemonServer daemonServer
+            = new(
+                formatDelegate: formatDelegate,
+                globalSocketPath: socketPath,
+                sessionInfo: () => workspaceSessionPool.Snapshot(),
+                sessionInvalidate: workspaceSessionPool
+                    .InvalidateAll,
+                sessionInvalidateOne: workspaceSessionPool
+                    .Invalidate,
+                sessionList: () =>
+                    workspaceSessionPool
+                        .SnapshotSessions()
+                        .Select(
+                            SnapshotToInfo)
+                        .ToList());
+
+        var serverTask
+            = daemonServer
+                .RunAsync(
+                    _cts
+                        .Token);
+
+        using CancellationTokenSource socketWaitCts
+            = new(
+                TimeSpan.FromSeconds(
+                    10));
+
+        while (!File.Exists(
+            socketPath))
+        {
+            await Task.Delay(
+                10,
+                socketWaitCts
+                    .Token);
+        }
+
+        return (
+            daemonServer,
+            serverTask,
+            socketPath,
+            workspaceSessionPool);
+    }
+
     public async ValueTask DisposeAsync()
     {
         GC.SuppressFinalize(
@@ -105,99 +287,6 @@ public class DaemonMultiWorkspaceE2ETests
         }
     }
 
-    private string MakeWorkspace(
-        string relativeName)
-    {
-        var workspacePath
-            = Path.Combine(
-                _tempRoot,
-                relativeName);
-
-        Directory.CreateDirectory(
-            workspacePath);
-
-        // Drop a .sln so WorkspaceResolver.WalkUp finds this as the workspace root.
-        File.WriteAllText(
-            Path.Combine(
-                workspacePath,
-                "All.sln"),
-            "");
-
-        return workspacePath;
-    }
-
-    private async Task<(DaemonServer Server, Task ServerTask, string SocketPath, WorkspaceSessionPool Pool)> StartServerAsync(
-        int maxSessions = 0,
-        IReadOnlyList<string>? preWarmedWorkspaces = null)
-    {
-        var socketPath
-            = Path.Combine(
-                _tempRoot,
-                "multiws.sock");
-
-        WorkspaceSessionPool workspaceSessionPool
-            = new(
-                maxSessions: maxSessions,
-                onEvict: null);
-
-        foreach (var root in preWarmedWorkspaces ?? Array.Empty<string>())
-        {
-            workspaceSessionPool
-                .Acquire(
-                    root)
-                .Dispose();
-        }
-
-        var formatDelegate
-            = DaemonFormatter.MultiWorkspaceWarm(
-                workspaceSessionPool);
-
-        // Use the public multi-workspace ctor so sessionInfo + sessionInvalidate
-        // + sessionList are wired to the pool — mirrors the Program.cs composition
-        // so the aggregate-ping + reload + list-sessions tests observe production
-        // behavior.
-        DaemonServer daemonServer
-            = new(
-                formatDelegate: formatDelegate,
-                globalSocketPath: socketPath,
-                sessionInfo: () => workspaceSessionPool
-                    .Snapshot(),
-                sessionInvalidate: workspaceSessionPool
-                    .InvalidateAll,
-                sessionInvalidateOne: workspaceSessionPool
-                    .Invalidate,
-                sessionList: () => workspaceSessionPool
-                    .SnapshotSessions()
-                    .Select(SnapshotToInfo)
-                    .ToList());
-
-        var serverTask
-            = daemonServer
-                .RunAsync(
-                    _cts
-                        .Token);
-
-        using CancellationTokenSource socketWaitCts
-            = new(
-                TimeSpan.FromSeconds(
-                    10));
-
-        while (!File.Exists(
-            socketPath))
-        {
-            await Task.Delay(
-                10,
-                socketWaitCts
-                    .Token);
-        }
-
-        return (
-            daemonServer,
-            serverTask,
-            socketPath,
-            workspaceSessionPool);
-    }
-
     [Fact]
     public async Task File_Only_Mode_When_Walk_Up_Finds_Nothing()
     {
@@ -254,20 +343,6 @@ public class DaemonMultiWorkspaceE2ETests
         string filePath)
         => await client.SendAsync(new DaemonRequest(Check: true, Op: DaemonOp.Format, Path: filePath, Workspace: null));
 
-    private static async Task<DaemonResponse> SendListSessionsAsync(
-        DaemonClient client)
-        => await client.SendAsync(new DaemonRequest(Check: false, Op: DaemonOp.ListSessions, Path: null, Workspace: null));
-
-    private static WorkspaceSessionInfo SnapshotToInfo(
-        WorkspaceSessionSnapshot workspaceSessionSnapshot)
-        => new(
-            LastAcquiredAt: workspaceSessionSnapshot.LastAcquiredAt.ToString("o"),
-            LeaseCount: workspaceSessionSnapshot.LeaseCount,
-            LoadedAt: workspaceSessionSnapshot.LoadedAt,
-            MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,
-            TrackedFileCount: workspaceSessionSnapshot.TrackedFileCount,
-            WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
-
     [Fact]
     public async Task ListSessions_Empty_Pool_Returns_Empty_Array()
     {
@@ -305,6 +380,10 @@ public class DaemonMultiWorkspaceE2ETests
                 serverTask);
         }
     }
+
+    private static async Task<DaemonResponse> SendListSessionsAsync(
+        DaemonClient client)
+        => await client.SendAsync(new DaemonRequest(Check: false, Op: DaemonOp.ListSessions, Path: null, Workspace: null));
 
     [Fact]
     public async Task ListSessions_Returns_All_Warm_Sessions()
@@ -388,6 +467,26 @@ public class DaemonMultiWorkspaceE2ETests
             await SafelyAwaitAsync(
                 serverTask);
         }
+    }
+
+    private static string WriteFixture(
+        string directoryPath,
+        string fileName,
+        string content)
+    {
+        Directory.CreateDirectory(
+            directoryPath);
+
+        var filePath
+            = Path.Combine(
+                directoryPath,
+                fileName);
+
+        File.WriteAllText(
+            filePath,
+            content);
+
+        return filePath;
     }
 
     [Fact]
@@ -506,111 +605,6 @@ public class DaemonMultiWorkspaceE2ETests
                 pool
                     .Snapshot()
                     .SessionCount);
-        }
-        finally
-        {
-            server
-                .Dispose();
-
-            await SafelyAwaitAsync(
-                serverTask);
-        }
-    }
-
-    [Fact]
-    public async Task Concurrent_Format_Survives_Eviction_Pressure()
-    {
-        var workspaceRoots
-            = Enumerable
-                .Range(
-                    0,
-                    10)
-                .Select(
-                    workspaceIndex => MakeWorkspace(
-                        $"ws-{workspaceIndex}"))
-                .ToList();
-
-        // Write a single A.cs stub in every workspace; every request targets it.
-        foreach (var workspaceRoot in workspaceRoots)
-        {
-            WriteFixture(
-                workspaceRoot,
-                "A.cs",
-                "namespace Foo;\n\npublic class A { }\n");
-        }
-
-        var (
-            server,
-            serverTask,
-            socketPath,
-            pool)
-            = await StartServerAsync(
-                maxSessions: 3);
-
-        try
-        {
-            var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
-
-            // Five phased concurrent bursts (one request per workspace per round
-            // = 10 in-flight) totalling 50 requests. Phasing lets deferred
-            // eviction commit between rounds: leases drop to zero after each
-            // burst, so the marked-for-eviction entries actually free on
-            // Release. Pure all-50-at-once concurrency leaves every entry pinned
-            // and re-Acquire un-marks anything the cap-loop tried to mark.
-            var responses
-                = new List<DaemonResponse>(
-                    capacity: 50);
-
-            for (var roundIndex = 0; roundIndex < 5; roundIndex++)
-            {
-                var tasks
-                    = workspaceRoots
-                        .Select(
-                            workspaceRoot => daemonClient
-                                .SendAsync(
-                                    new DaemonRequest(
-                                        Check: true,
-                                        Op: DaemonOp.Format,
-                                        Path: Path.Combine(
-                                            workspaceRoot,
-                                            "A.cs"),
-                                        Workspace: workspaceRoot)));
-
-                responses
-                    .AddRange(
-                        await Task
-                            .WhenAll(
-                                tasks));
-            }
-
-            Assert.All(
-                responses,
-                response =>
-                    Assert.NotEqual(
-                        DaemonStatus.Errored,
-                        response
-                            .Status));
-
-            var snapshot
-                = pool
-                    .Snapshot();
-
-            // Cap is 3, so the pool's stable size should bounded; the spec
-            // allows transient over-cap under pin pressure, so use <= 10 as
-            // the loose upper-bound rather than a strict equality.
-            Assert.True(
-                snapshot
-                    .SessionCount
-                    <= 10);
-
-            // With 10 distinct workspaces fed through a 3-slot cap across five
-            // rounds, eviction pressure must have fired at least once.
-            Assert.True(
-                snapshot
-                    .Evictions
-                    > 0L);
         }
         finally
         {
@@ -836,26 +830,6 @@ public class DaemonMultiWorkspaceE2ETests
             await SafelyAwaitAsync(
                 serverTask);
         }
-    }
-
-    private static string WriteFixture(
-        string directoryPath,
-        string fileName,
-        string content)
-    {
-        Directory.CreateDirectory(
-            directoryPath);
-
-        var filePath
-            = Path.Combine(
-                directoryPath,
-                fileName);
-
-        File.WriteAllText(
-            filePath,
-            content);
-
-        return filePath;
     }
 
     [Fact]
@@ -1124,4 +1098,22 @@ public class DaemonMultiWorkspaceE2ETests
 
         }
     }
+
+    private static WorkspaceSessionInfo SnapshotToInfo(
+        WorkspaceSessionSnapshot workspaceSessionSnapshot)
+        => new(
+            LastAcquiredAt: workspaceSessionSnapshot
+                .LastAcquiredAt
+                .ToString(
+                    "o"),
+            LeaseCount: workspaceSessionSnapshot
+                .LeaseCount,
+            LoadedAt: workspaceSessionSnapshot
+                .LoadedAt,
+            MarkedForEviction: workspaceSessionSnapshot
+                .MarkedForEviction,
+            TrackedFileCount: workspaceSessionSnapshot
+                .TrackedFileCount,
+            WorkspaceRoot: workspaceSessionSnapshot
+                .WorkspaceRoot);
 }

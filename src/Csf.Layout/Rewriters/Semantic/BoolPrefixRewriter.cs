@@ -98,7 +98,8 @@ public sealed class BoolPrefixRewriter
                 return;
             }
 
-            ConsiderSymbol(methodSymbol);
+            ConsiderSymbol(
+                methodSymbol);
 
             return;
         }

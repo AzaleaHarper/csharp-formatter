@@ -1,63 +1,10 @@
-using Csf.Cli;
+﻿using Csf.Cli;
 using Xunit;
 
 namespace Csf.Cli.Tests;
 
 public class DaemonAdminCommand_AddRemoveTests
 {
-    [Fact]
-    public void AdminVerbs_MutuallyExclusive_RejectsAtParseTime()
-    {
-        var argumentException
-            = Assert.Throws<ArgumentException>(
-                () => CommandLineOptions.Parse(
-                    [
-                        "daemon",
-                        "--status",
-                        "--add-workspace",
-                        "/some/path",
-                    ]));
-
-        Assert.Contains(
-            "mutually exclusive",
-            argumentException
-                .Message);
-    }
-
-    [Fact]
-    public void AddWorkspace_OutsideDaemonMode_RejectsAtParseTime()
-    {
-        var argumentException
-            = Assert.Throws<ArgumentException>(
-                () => CommandLineOptions.Parse(
-                    [
-                        "--add-workspace",
-                        "/some/path",
-                    ]));
-
-        Assert.Contains(
-            "only valid with the 'daemon' subcommand",
-            argumentException
-                .Message);
-    }
-
-    [Fact]
-    public void RemoveWorkspace_OutsideDaemonMode_RejectsAtParseTime()
-    {
-        var argumentException
-            = Assert.Throws<ArgumentException>(
-                () => CommandLineOptions.Parse(
-                    [
-                        "--remove-workspace",
-                        "/some/path",
-                    ]));
-
-        Assert.Contains(
-            "only valid with the 'daemon' subcommand",
-            argumentException
-                .Message);
-    }
-
     [Fact]
     public void AddWorkspaceFlag_InDaemonMode_PopulatesDaemonAddWorkspace()
     {
@@ -81,5 +28,41 @@ public class DaemonAdminCommand_AddRemoveTests
         Assert.False(
             commandLineOptions
                 .DaemonStatus);
+    }
+
+    [Fact]
+    public void AddWorkspace_OutsideDaemonMode_RejectsAtParseTime()
+    {
+        var argumentException
+            = Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["--add-workspace", "/some/path", ]));
+
+        Assert.Contains(
+            "only valid with the 'daemon' subcommand",
+            argumentException
+                .Message);
+    }
+
+    [Fact]
+    public void AdminVerbs_MutuallyExclusive_RejectsAtParseTime()
+    {
+        var argumentException
+            = Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["daemon", "--status", "--add-workspace", "/some/path", ]));
+
+        Assert.Contains(
+            "mutually exclusive",
+            argumentException
+                .Message);
+    }
+
+    [Fact]
+    public void RemoveWorkspace_OutsideDaemonMode_RejectsAtParseTime()
+    {
+        var argumentException
+            = Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["--remove-workspace", "/some/path", ]));
+
+        Assert.Contains(
+            "only valid with the 'daemon' subcommand",
+            argumentException
+                .Message);
     }
 }

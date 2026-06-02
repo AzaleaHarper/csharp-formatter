@@ -1,4 +1,4 @@
-namespace Csf.Cli;
+﻿namespace Csf.Cli;
 
 /// <summary>
 /// Awaitable source of console key presses. Abstracts <see cref="Console.ReadKey(bool)"/>
@@ -24,14 +24,13 @@ internal sealed class ConsoleKeyReader
     {
         while (!Console.KeyAvailable)
         {
-            await Task
-                .Delay(
-                    TimeSpan.FromMilliseconds(50),
-                    cancellationToken);
+            await Task.Delay(
+                TimeSpan.FromMilliseconds(
+                    50),
+                cancellationToken);
         }
 
-        return Console
-            .ReadKey(
-                intercept: true);
+        return Console.ReadKey(
+            intercept: true);
     }
 }

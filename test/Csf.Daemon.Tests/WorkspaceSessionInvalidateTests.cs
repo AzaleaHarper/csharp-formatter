@@ -1,4 +1,4 @@
-using Csf.Cli;
+﻿using Csf.Cli;
 using Xunit;
 
 namespace Csf.Daemon.Tests;
@@ -12,9 +12,9 @@ namespace Csf.Daemon.Tests;
 public class WorkspaceSessionInvalidateTests
     : IDisposable
 {
-    private readonly string _tempDir;
-
     private readonly WorkspaceSession _session;
+
+    private readonly string _tempDir;
 
     public WorkspaceSessionInvalidateTests()
     {
@@ -33,7 +33,8 @@ public class WorkspaceSessionInvalidateTests
 
     public void Dispose()
     {
-        GC.SuppressFinalize(this);
+        GC.SuppressFinalize(
+            this);
 
         _session
             .Dispose();
@@ -47,18 +48,17 @@ public class WorkspaceSessionInvalidateTests
     }
 
     [Fact]
-    public void Invalidate_Is_Idempotent_On_A_Never_Loaded_Session()
+    public void Invalidate_After_Dispose_Throws_ObjectDisposedException()
     {
-        // The escape hatch must be safe to call before Snapshot has run —
-        // op:reload from a brand-new daemon client should not crash. Peek via
-        // LastLoadedAtOrNull so the assertion does NOT force a load — that
-        // would defeat the test's "never loaded" premise.
+        // The session's other public mutators (Snapshot) throw ObjectDisposedException
+        // after Dispose. Invalidate must match that contract — a daemon that has begun
+        // shutting down must not silently absorb a stray op:reload.
         _session
-            .Invalidate();
+            .Dispose();
 
-        Assert.Null(
+        Assert.Throws<ObjectDisposedException>(
             _session
-                .LastLoadedAtOrNull);
+                .Invalidate);
     }
 
     [Fact]
@@ -85,15 +85,17 @@ public class WorkspaceSessionInvalidateTests
     }
 
     [Fact]
-    public void Invalidate_After_Dispose_Throws_ObjectDisposedException()
+    public void Invalidate_Is_Idempotent_On_A_Never_Loaded_Session()
     {
-        // The session's other public mutators (Snapshot) throw ObjectDisposedException
-        // after Dispose. Invalidate must match that contract — a daemon that has begun
-        // shutting down must not silently absorb a stray op:reload.
+        // The escape hatch must be safe to call before Snapshot has run —
+        // op:reload from a brand-new daemon client should not crash. Peek via
+        // LastLoadedAtOrNull so the assertion does NOT force a load — that
+        // would defeat the test's "never loaded" premise.
         _session
-            .Dispose();
+            .Invalidate();
 
-        Assert.Throws<ObjectDisposedException>(
-            _session.Invalidate);
+        Assert.Null(
+            _session
+                .LastLoadedAtOrNull);
     }
 }

@@ -28,6 +28,35 @@ public sealed class StyleKeyAliasesTests
     }
 
     [Fact]
+    public void Accessibility_Modifiers_Always_With_Warning_Keeps_Explicit_Access_Enabled()
+        => Assert.DoesNotContain("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "always:warning")));
+
+    [Fact]
+    public void Accessibility_Modifiers_For_Non_Interface_Members_With_Warning_Keeps_Explicit_Access_Enabled()
+        => Assert.DoesNotContain("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "for_non_interface_members:warning")));
+
+    [Fact]
+    public void Accessibility_Modifiers_Never_With_Severity_None_Is_Neutral()
+        => Assert.DoesNotContain("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "never:none")));
+
+    // D5 — dotnet_style_require_accessibility_modifiers → explicit_access
+    [Fact]
+    public void Accessibility_Modifiers_Never_With_Warning_Disables_Explicit_Access()
+        => Assert.Contains("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "never:warning")));
+
+    [Fact]
+    public void Accessibility_Modifiers_Omit_If_Default_With_Severity_None_Is_Neutral()
+        => Assert.DoesNotContain("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "omit_if_default:none")));
+
+    [Fact]
+    public void Accessibility_Modifiers_Omit_If_Default_With_Warning_Disables_Explicit_Access()
+        => Assert.Contains("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "omit_if_default:warning")));
+
+    [Fact]
+    public void Accessibility_Modifiers_Value_Is_Case_Insensitive()
+        => Assert.Contains("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "NEVER:warning")));
+
+    [Fact]
     public void All_Var_Contexts_On_Keeps_The_Var_Rule_Enabled()
         => Assert.DoesNotContain("var_vs_explicit", DisabledFrom(("csharp_style_var_elsewhere", "true"), ("csharp_style_var_for_built_in_types", "true"), ("csharp_style_var_when_type_is_apparent", "true")));
 
@@ -112,6 +141,35 @@ public sealed class StyleKeyAliasesTests
     [Fact]
     public void Malformed_Value_Is_Neutral()
         => Assert.Empty(DisabledFrom(("csharp_style_prefer_switch_expression", "banana")));
+
+    [Fact]
+    public void Modifier_Order_Absent_Key_Is_Neutral()
+        => Assert.DoesNotContain("modifier_order", DisabledFrom());
+
+    [Fact]
+    public void Modifier_Order_Anything_With_Severity_None_Disables_Rule()
+        => Assert.Contains("modifier_order", DisabledFrom(("csharp_preferred_modifier_order", "public, private:none")));
+
+    [Fact]
+    public void Modifier_Order_Anything_With_Severity_Silent_Disables_Rule()
+        => Assert.Contains("modifier_order", DisabledFrom(("csharp_preferred_modifier_order", "public, private:silent")));
+
+    [Fact]
+    public void Modifier_Order_Default_Order_Case_Insensitive_Keeps_Rule_Enabled()
+        => Assert.DoesNotContain("modifier_order", DisabledFrom(("csharp_preferred_modifier_order", """PUBLIC, INTERNAL, PROTECTED, PRIVATE, VIRTUAL, EXTERN, OVERRIDE, ABSTRACT, NEW, STATIC, ASYNC, SEALED, UNSAFE, VOLATILE, READONLY, FILE, REQUIRED""")));
+
+    [Fact]
+    public void Modifier_Order_Default_Order_Compact_Whitespace_Keeps_Rule_Enabled()
+        => Assert.DoesNotContain("modifier_order", DisabledFrom(("csharp_preferred_modifier_order", """public,internal,protected,private,virtual,extern,override,abstract,new,static,async,sealed,unsafe,volatile,readonly,file,required""")));
+
+    // D4 — csharp_preferred_modifier_order → modifier_order
+    [Fact]
+    public void Modifier_Order_Default_Order_With_Warning_Keeps_Rule_Enabled()
+        => Assert.DoesNotContain("modifier_order", DisabledFrom(("csharp_preferred_modifier_order", """public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed, unsafe, volatile, readonly, file, required:warning""")));
+
+    [Fact]
+    public void Modifier_Order_Different_Order_With_Warning_Disables_Rule()
+        => Assert.Contains("modifier_order", DisabledFrom(("csharp_preferred_modifier_order", """static, public, private, protected, internal, virtual, extern, override, abstract, new, async, sealed, unsafe, volatile, readonly, file, required:warning""")));
 
     [Theory]
     [InlineData(
@@ -231,66 +289,6 @@ public sealed class StyleKeyAliasesTests
     [Fact]
     public void Uppercase_Enum_Value_Is_Parsed_Case_Insensitively()
         => Assert.Contains("strip_redundant_parens", DisabledFrom(("dotnet_style_parentheses_in_arithmetic_binary_operators", "ALWAYS_FOR_CLARITY:warning")));
-
-    // D4 — csharp_preferred_modifier_order → modifier_order
-
-    [Fact]
-    public void Modifier_Order_Default_Order_With_Warning_Keeps_Rule_Enabled()
-        => Assert.DoesNotContain("modifier_order", DisabledFrom(("csharp_preferred_modifier_order", "public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed, unsafe, volatile, readonly, file, required:warning")));
-
-    [Fact]
-    public void Modifier_Order_Different_Order_With_Warning_Disables_Rule()
-        => Assert.Contains("modifier_order", DisabledFrom(("csharp_preferred_modifier_order", "static, public, private, protected, internal, virtual, extern, override, abstract, new, async, sealed, unsafe, volatile, readonly, file, required:warning")));
-
-    [Fact]
-    public void Modifier_Order_Anything_With_Severity_None_Disables_Rule()
-        => Assert.Contains("modifier_order", DisabledFrom(("csharp_preferred_modifier_order", "public, private:none")));
-
-    [Fact]
-    public void Modifier_Order_Absent_Key_Is_Neutral()
-        => Assert.DoesNotContain("modifier_order", DisabledFrom());
-
-    [Fact]
-    public void Modifier_Order_Anything_With_Severity_Silent_Disables_Rule()
-        => Assert.Contains("modifier_order", DisabledFrom(("csharp_preferred_modifier_order", "public, private:silent")));
-
-    [Fact]
-    public void Modifier_Order_Default_Order_Case_Insensitive_Keeps_Rule_Enabled()
-        => Assert.DoesNotContain("modifier_order", DisabledFrom(("csharp_preferred_modifier_order", "PUBLIC, INTERNAL, PROTECTED, PRIVATE, VIRTUAL, EXTERN, OVERRIDE, ABSTRACT, NEW, STATIC, ASYNC, SEALED, UNSAFE, VOLATILE, READONLY, FILE, REQUIRED")));
-
-    [Fact]
-    public void Modifier_Order_Default_Order_Compact_Whitespace_Keeps_Rule_Enabled()
-        => Assert.DoesNotContain("modifier_order", DisabledFrom(("csharp_preferred_modifier_order", "public,internal,protected,private,virtual,extern,override,abstract,new,static,async,sealed,unsafe,volatile,readonly,file,required")));
-
-    // D5 — dotnet_style_require_accessibility_modifiers → explicit_access
-
-    [Fact]
-    public void Accessibility_Modifiers_Never_With_Warning_Disables_Explicit_Access()
-        => Assert.Contains("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "never:warning")));
-
-    [Fact]
-    public void Accessibility_Modifiers_Omit_If_Default_With_Warning_Disables_Explicit_Access()
-        => Assert.Contains("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "omit_if_default:warning")));
-
-    [Fact]
-    public void Accessibility_Modifiers_Always_With_Warning_Keeps_Explicit_Access_Enabled()
-        => Assert.DoesNotContain("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "always:warning")));
-
-    [Fact]
-    public void Accessibility_Modifiers_For_Non_Interface_Members_With_Warning_Keeps_Explicit_Access_Enabled()
-        => Assert.DoesNotContain("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "for_non_interface_members:warning")));
-
-    [Fact]
-    public void Accessibility_Modifiers_Never_With_Severity_None_Is_Neutral()
-        => Assert.DoesNotContain("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "never:none")));
-
-    [Fact]
-    public void Accessibility_Modifiers_Omit_If_Default_With_Severity_None_Is_Neutral()
-        => Assert.DoesNotContain("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "omit_if_default:none")));
-
-    [Fact]
-    public void Accessibility_Modifiers_Value_Is_Case_Insensitive()
-        => Assert.Contains("explicit_access", DisabledFrom(("dotnet_style_require_accessibility_modifiers", "NEVER:warning")));
 
     [Fact]
     public void Uppercase_Value_Is_Parsed_Case_Insensitively()

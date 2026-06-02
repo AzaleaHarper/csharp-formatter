@@ -522,6 +522,53 @@ public sealed class ProjectFileTests
     }
 
     [Fact]
+    public void Parse_PrivateAssets_Is_Case_Insensitive()
+    {
+        // "All", "all", "ALL", "aLL" all mean the same thing.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Consumer.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <ProjectReference Include="..\Lower\Lower.csproj" PrivateAssets="all" />
+                    <ProjectReference Include="..\Upper\Upper.csproj" PrivateAssets="ALL" />
+                    <ProjectReference Include="..\Mixed\Mixed.csproj" PrivateAssets="aLL" />
+                  </ItemGroup>
+                </Project>
+                """);
+
+            var projectFile
+                = ProjectFile.Parse(
+                    projectPath);
+
+            Assert.All(
+                projectFile
+                    .ProjectReferences,
+                entry => Assert.True(entry.PrivateAssetsAll));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
     public void Parse_Reads_Multiple_TargetFrameworks_And_ProjectReferences()
     {
         var directoryInfo
@@ -577,6 +624,188 @@ public sealed class ProjectFileTests
                 ],
                 projectFile
                     .ProjectReferencePaths);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Parse_Reads_PrivateAssets_All_From_Attribute()
+    {
+        // PrivateAssets="All" (case-insensitive) as an XML attribute on a
+        // ProjectReference must surface as ProjectReferenceEntry.PrivateAssetsAll = true.
+        // ProjectLoader's transitive walk then skips that edge's onward closure.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Consumer.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <ProjectReference Include="..\Private\Private.csproj" PrivateAssets="All" />
+                    <ProjectReference Include="..\Public\Public.csproj" />
+                  </ItemGroup>
+                </Project>
+                """);
+
+            var projectFile
+                = ProjectFile.Parse(
+                    projectPath);
+
+            Assert.Equal(
+                2,
+                projectFile
+                    .ProjectReferences
+                    .Count);
+
+            var privateEntry
+                = projectFile
+                    .ProjectReferences
+                    .Single(
+                        entry =>
+                            entry
+                                .Path
+                                .Contains(
+                                    "Private"));
+
+            Assert.True(
+                privateEntry
+                    .PrivateAssetsAll);
+
+            var publicEntry
+                = projectFile
+                    .ProjectReferences
+                    .Single(
+                        entry =>
+                            entry
+                                .Path
+                                .Contains(
+                                    "Public"));
+
+            Assert.False(
+                publicEntry
+                    .PrivateAssetsAll);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Parse_Reads_PrivateAssets_All_From_Child_Element()
+    {
+        // PrivateAssets is also valid as a nested XML element (the MSBuild form most
+        // tooling emits when configured via the IDE). Both forms must parse the same.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Consumer.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <ProjectReference Include="..\Private\Private.csproj">
+                      <PrivateAssets>All</PrivateAssets>
+                    </ProjectReference>
+                  </ItemGroup>
+                </Project>
+                """);
+
+            var projectFile
+                = ProjectFile.Parse(
+                    projectPath);
+
+            var privateEntry
+                = Assert.Single(
+                    projectFile
+                        .ProjectReferences);
+
+            Assert.True(
+                privateEntry
+                    .PrivateAssetsAll);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Parse_Reads_PrivateAssets_With_Partial_Value_As_Not_All()
+    {
+        // Only "All" (case-insensitive) suppresses the transitive closure. Other
+        // values — `compile`, `runtime`, an empty string — are valid MSBuild but
+        // don't mean "block everything", so csf keeps the edge in the transitive
+        // walk. Conservative: under-modelling is fine; over-blocking would drop
+        // genuine references and break compilation.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Consumer.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <ProjectReference Include="..\Other\Other.csproj" PrivateAssets="compile" />
+                  </ItemGroup>
+                </Project>
+                """);
+
+            var projectFile
+                = ProjectFile.Parse(
+                    projectPath);
+
+            var entry
+                = Assert.Single(
+                    projectFile
+                        .ProjectReferences);
+
+            Assert.False(
+                entry
+                    .PrivateAssetsAll);
         }
         finally
         {
@@ -664,221 +893,6 @@ public sealed class ProjectFileTests
                 projectFile
                     .CompileFiles,
                 file => file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
-        }
-        finally
-        {
-            directoryInfo
-                .Delete(
-                    recursive: true);
-        }
-    }
-
-    [Fact]
-    public void Parse_Reads_PrivateAssets_All_From_Attribute()
-    {
-        // PrivateAssets="All" (case-insensitive) as an XML attribute on a
-        // ProjectReference must surface as ProjectReferenceEntry.PrivateAssetsAll = true.
-        // ProjectLoader's transitive walk then skips that edge's onward closure.
-        var directoryInfo
-            = Directory.CreateTempSubdirectory();
-
-        try
-        {
-            var projectPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Consumer.csproj");
-
-            File.WriteAllText(
-                projectPath,
-                """
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>net9.0</TargetFramework>
-                  </PropertyGroup>
-                  <ItemGroup>
-                    <ProjectReference Include="..\Private\Private.csproj" PrivateAssets="All" />
-                    <ProjectReference Include="..\Public\Public.csproj" />
-                  </ItemGroup>
-                </Project>
-                """);
-
-            var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
-
-            Assert.Equal(
-                2,
-                projectFile
-                    .ProjectReferences
-                    .Count);
-
-            var privateEntry
-                = projectFile
-                    .ProjectReferences
-                    .Single(entry => entry.Path.Contains("Private"));
-
-            Assert.True(
-                privateEntry.PrivateAssetsAll);
-
-            var publicEntry
-                = projectFile
-                    .ProjectReferences
-                    .Single(entry => entry.Path.Contains("Public"));
-
-            Assert.False(
-                publicEntry.PrivateAssetsAll);
-        }
-        finally
-        {
-            directoryInfo
-                .Delete(
-                    recursive: true);
-        }
-    }
-
-    [Fact]
-    public void Parse_Reads_PrivateAssets_All_From_Child_Element()
-    {
-        // PrivateAssets is also valid as a nested XML element (the MSBuild form most
-        // tooling emits when configured via the IDE). Both forms must parse the same.
-        var directoryInfo
-            = Directory.CreateTempSubdirectory();
-
-        try
-        {
-            var projectPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Consumer.csproj");
-
-            File.WriteAllText(
-                projectPath,
-                """
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>net9.0</TargetFramework>
-                  </PropertyGroup>
-                  <ItemGroup>
-                    <ProjectReference Include="..\Private\Private.csproj">
-                      <PrivateAssets>All</PrivateAssets>
-                    </ProjectReference>
-                  </ItemGroup>
-                </Project>
-                """);
-
-            var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
-
-            var privateEntry
-                = Assert.Single(
-                    projectFile
-                        .ProjectReferences);
-
-            Assert.True(
-                privateEntry.PrivateAssetsAll);
-        }
-        finally
-        {
-            directoryInfo
-                .Delete(
-                    recursive: true);
-        }
-    }
-
-    [Fact]
-    public void Parse_Reads_PrivateAssets_With_Partial_Value_As_Not_All()
-    {
-        // Only "All" (case-insensitive) suppresses the transitive closure. Other
-        // values — `compile`, `runtime`, an empty string — are valid MSBuild but
-        // don't mean "block everything", so csf keeps the edge in the transitive
-        // walk. Conservative: under-modelling is fine; over-blocking would drop
-        // genuine references and break compilation.
-        var directoryInfo
-            = Directory.CreateTempSubdirectory();
-
-        try
-        {
-            var projectPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Consumer.csproj");
-
-            File.WriteAllText(
-                projectPath,
-                """
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>net9.0</TargetFramework>
-                  </PropertyGroup>
-                  <ItemGroup>
-                    <ProjectReference Include="..\Other\Other.csproj" PrivateAssets="compile" />
-                  </ItemGroup>
-                </Project>
-                """);
-
-            var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
-
-            var entry
-                = Assert.Single(
-                    projectFile
-                        .ProjectReferences);
-
-            Assert.False(
-                entry.PrivateAssetsAll);
-        }
-        finally
-        {
-            directoryInfo
-                .Delete(
-                    recursive: true);
-        }
-    }
-
-    [Fact]
-    public void Parse_PrivateAssets_Is_Case_Insensitive()
-    {
-        // "All", "all", "ALL", "aLL" all mean the same thing.
-        var directoryInfo
-            = Directory.CreateTempSubdirectory();
-
-        try
-        {
-            var projectPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Consumer.csproj");
-
-            File.WriteAllText(
-                projectPath,
-                """
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>net9.0</TargetFramework>
-                  </PropertyGroup>
-                  <ItemGroup>
-                    <ProjectReference Include="..\Lower\Lower.csproj" PrivateAssets="all" />
-                    <ProjectReference Include="..\Upper\Upper.csproj" PrivateAssets="ALL" />
-                    <ProjectReference Include="..\Mixed\Mixed.csproj" PrivateAssets="aLL" />
-                  </ItemGroup>
-                </Project>
-                """);
-
-            var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
-
-            Assert.All(
-                projectFile.ProjectReferences,
-                entry => Assert.True(
-                    entry.PrivateAssetsAll));
         }
         finally
         {

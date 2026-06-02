@@ -1,4 +1,4 @@
-using Csf.Cli;
+﻿using Csf.Cli;
 using Xunit;
 
 namespace Csf.Daemon.Tests;
@@ -16,39 +16,39 @@ namespace Csf.Daemon.Tests;
 public class WorkspaceSessionTests
     : IAsyncDisposable
 {
-    // Minimal valid C# that csf formats. Used as "already formatted" content —
-    // the daemon should report NoChange for this on first and second requests.
-    private const string FormattedSource
-        = "namespace Foo;\n\npublic class Bar { }\n";
-
-    // Same but with trailing whitespace — daemon reports Changed.
-    private const string UnformattedSource
-        = "namespace Foo;\n\npublic class Bar  \n{\n}\n";
+    // An .editorconfig that uses 4 spaces (csf default).
+    private const string EditorConfigFourSpaces
+        = "[*.cs]\r\nindent_size = 4\r\n";
 
     // An .editorconfig that forces indentation to 2 spaces.
     private const string EditorConfigTwoSpaces
         = "[*.cs]\r\nindent_size = 2\r\n";
 
-    // An .editorconfig that uses 4 spaces (csf default).
-    private const string EditorConfigFourSpaces
-        = "[*.cs]\r\nindent_size = 4\r\n";
+    // Minimal valid C# that csf formats. Used as "already formatted" content —
+    // the daemon should report NoChange for this on first and second requests.
+    private const string FormattedSource
+        = "namespace Foo;\n\npublic class Bar { }\n";
 
     // A minimal C# file with a method body that will be indented.
     private const string MethodSource
         = "namespace Foo;\n\npublic class Bar\n{\n    public void Baz()\n    {\n    }\n}\n";
 
-    private readonly string _tempDir;
+    // Same but with trailing whitespace — daemon reports Changed.
+    private const string UnformattedSource
+        = "namespace Foo;\n\npublic class Bar  \n{\n}\n";
 
-    private readonly string _socketPath;
-
-    private WorkspaceSession? _session;
+    private readonly CancellationTokenSource _cts
+        = new();
 
     private DaemonServer? _server;
 
     private Task? _serverTask;
 
-    private readonly CancellationTokenSource _cts
-        = new();
+    private WorkspaceSession? _session;
+
+    private readonly string _socketPath;
+
+    private readonly string _tempDir;
 
     public WorkspaceSessionTests()
     {
@@ -68,28 +68,35 @@ public class WorkspaceSessionTests
 
     public async ValueTask DisposeAsync()
     {
-        GC.SuppressFinalize(this);
+        GC.SuppressFinalize(
+            this);
 
-        await _cts.CancelAsync();
+        await _cts
+            .CancelAsync();
 
         if (_serverTask is not null)
         {
             try
             {
-                await _serverTask.WaitAsync(
-                    TimeSpan.FromSeconds(5));
+                await _serverTask
+                    .WaitAsync(
+                        TimeSpan.FromSeconds(
+                            5));
             }
             catch (OperationCanceledException)
             {
                 // Expected.
+
             }
             catch (Exception)
             {
                 // Best-effort cleanup.
+
             }
         }
 
-        _cts.Dispose();
+        _cts
+            .Dispose();
 
         _session?.Dispose();
 
@@ -99,58 +106,6 @@ public class WorkspaceSessionTests
                 _tempDir,
                 recursive: true);
         }
-    }
-
-    /// <summary>
-    /// Stale-file test: format a file, modify it on disk, format again.
-    /// The second response must see the modified on-disk content and report Changed.
-    /// </summary>
-    [Fact]
-    public async Task StaleFile_SecondRequest_ReflectsModifiedContent()
-    {
-        // Start with a formatted file — first request reports NoChange.
-        var filePath
-            = WriteFile(
-                "Target.cs",
-                FormattedSource);
-
-        StartServer();
-
-        await WaitForSocketAsync();
-
-        var client
-            = DaemonClient.FromExplicitPath(
-                _socketPath);
-
-        // First request — file is already in canonical form → NoChange.
-        var firstResponse
-            = await client.SendAsync(
-                FormatRequest(filePath));
-
-        Assert.Equal(
-            DaemonStatus.NoChange,
-            firstResponse.Status);
-
-        // Modify the file on disk to a version that needs reformatting (trailing space).
-        await Task.Delay(10); // ensure mtime differs (filesystem resolution ≥ 1ms)
-        WriteFile(
-            "Target.cs",
-            UnformattedSource);
-
-        // Second request — the daemon must re-read the file (new content) and
-        // report Changed because the new content needs formatting.
-        var secondResponse
-            = await client.SendAsync(
-                FormatRequest(filePath));
-
-        // The key assertion: the status changed from NoChange → Changed, proving
-        // the daemon saw the updated on-disk content rather than a cached parse.
-        Assert.Equal(
-            DaemonStatus.Changed,
-            secondResponse.Status);
-
-        Assert.NotNull(
-            secondResponse.Text);
     }
 
     /// <summary>
@@ -176,27 +131,33 @@ public class WorkspaceSessionTests
 
         await WaitForSocketAsync();
 
-        var client
+        var daemonClient
             = DaemonClient.FromExplicitPath(
                 _socketPath);
 
         // First request — 4-space file under 4-space config: NoChange.
         var firstResponse
-            = await client.SendAsync(
-                FormatRequest(filePath));
+            = await daemonClient
+                .SendAsync(
+                    FormatRequest(
+                        filePath));
 
         Assert.NotEqual(
             DaemonStatus.Errored,
-            firstResponse.Status);
+            firstResponse
+                .Status);
 
         var firstText
-            = firstResponse.Text!;
+            = firstResponse
+                .Text!;
 
         Assert.NotNull(
             firstText);
 
         // Switch .editorconfig to 2-space indent — the file now needs reformatting.
-        await Task.Delay(10); // ensure mtime differs
+        await Task.Delay(
+            10); // ensure mtime differs
+
         WriteFile(
             ".editorconfig",
             EditorConfigTwoSpaces);
@@ -204,116 +165,93 @@ public class WorkspaceSessionTests
         // Second request — the daemon must detect the .editorconfig change and reload,
         // so the returned text uses 2-space indent (different from firstText).
         var secondResponse
-            = await client.SendAsync(
-                FormatRequest(filePath));
+            = await daemonClient
+                .SendAsync(
+                    FormatRequest(
+                        filePath));
 
         Assert.NotEqual(
             DaemonStatus.Errored,
-            secondResponse.Status);
+            secondResponse
+                .Status);
 
         Assert.NotNull(
-            secondResponse.Text);
+            secondResponse
+                .Text);
 
         // The second formatted text must differ from the first (different indent).
         Assert.NotEqual(
             firstText,
-            secondResponse.Text);
+            secondResponse
+                .Text);
 
         // The 2-space output must contain 2-space indented body.
         Assert.Contains(
             "  public void Baz()",
-            secondResponse.Text);
+            secondResponse
+                .Text);
     }
 
-    /// <summary>
-    /// Perf assertion: the second format request on the same workspace is
-    /// measurably faster than the first (workspace load is amortized).
-    /// Asserts that the first request is at least 2× slower than the mean
-    /// of subsequent warm requests — the whole point of Phase 2.
-    /// </summary>
-    [Fact]
-    public async Task WarmSession_SecondRequest_FasterThanFirst()
+    private string WriteFile(
+        string name,
+        string content)
     {
-        var filePath
-            = WriteFile(
-                "Target.cs",
-                FormattedSource);
+        var path
+            = Path.Combine(
+                _tempDir,
+                name);
 
-        StartServer();
+        File.WriteAllText(
+            path,
+            content);
 
-        await WaitForSocketAsync();
-
-        var client
-            = DaemonClient.FromExplicitPath(
-                _socketPath);
-
-        // First request — includes workspace load cost.
-        var sw1
-            = System.Diagnostics.Stopwatch.StartNew();
-
-        var firstResponse
-            = await client.SendAsync(
-                FormatRequest(filePath));
-
-        sw1.Stop();
-
-        Assert.NotEqual(
-            DaemonStatus.Errored,
-            firstResponse.Status);
-
-        // Warm requests (2nd–6th) — workspace already loaded.
-        const int WarmRuns
-            = 5;
-
-        var warmTotalMs
-            = 0L;
-
-        for (var i = 0; i < WarmRuns; i++)
-        {
-            var sw
-                = System.Diagnostics.Stopwatch.StartNew();
-
-            var response
-                = await client.SendAsync(
-                    FormatRequest(filePath));
-
-            sw.Stop();
-
-            Assert.NotEqual(
-                DaemonStatus.Errored,
-                response.Status);
-
-            warmTotalMs
-                += sw.ElapsedMilliseconds;
-        }
-
-        var coldMs
-            = sw1.ElapsedMilliseconds;
-
-        var warmMeanMs
-            = warmTotalMs / WarmRuns;
-
-        // The cold request must be at least 2× the warm mean.
-        // In practice it's typically 10–100× on a real workspace; 2× is a
-        // conservative floor that avoids flakiness on low-file-count temp dirs
-        // while still catching a regression where the session is reloaded every request.
-        Assert.True(
-            coldMs >= warmMeanMs * 2,
-            $"Expected cold ({coldMs}ms) >= 2× warm mean ({warmMeanMs}ms). " +
-            "Warm session perf win not observed — session may be reloading every request.");
+        return path;
     }
 
-    [Fact]
-    public void LastLoadedAtOrNull_BeforeFirstLoad_ReturnsNull()
+    private void StartServer()
     {
-        using WorkspaceSession workspaceSession
-            = new(
+        _session
+            = new WorkspaceSession(
                 _tempDir);
 
-        Assert.Null(
-            workspaceSession
-                .LastLoadedAtOrNull);
+        _server
+            = new DaemonServer(
+                DaemonFormatter.Warm(
+                    _session),
+                _socketPath,
+                _tempDir);
+
+        _serverTask
+            = _server
+                .RunAsync(
+                    _cts
+                        .Token);
     }
+
+    private async Task WaitForSocketAsync()
+    {
+        using CancellationTokenSource timeoutCts
+            = new(
+                TimeSpan.FromSeconds(
+                    10));
+
+        while (!File.Exists(
+            _socketPath))
+        {
+            await Task.Delay(
+                10,
+                timeoutCts
+                    .Token);
+        }
+    }
+
+    private static DaemonRequest FormatRequest(
+        string filePath)
+        => new(
+            Check: true,
+            Op: DaemonOp.Format,
+            Path: filePath,
+            Workspace: null);
 
     [Fact]
     public void LastLoadedAtOrNull_AfterSnapshot_ReturnsLoadInstant()
@@ -339,65 +277,22 @@ public class WorkspaceSessionTests
             loadedAt);
 
         Assert.InRange(
-            loadedAt.Value,
+            loadedAt
+                .Value,
             before,
             after);
     }
 
-    private void StartServer()
+    [Fact]
+    public void LastLoadedAtOrNull_BeforeFirstLoad_ReturnsNull()
     {
-        _session
-            = new WorkspaceSession(
+        using WorkspaceSession workspaceSession
+            = new(
                 _tempDir);
 
-        _server
-            = new DaemonServer(
-                DaemonFormatter.Warm(
-                    _session),
-                _socketPath,
-                _tempDir);
-
-        _serverTask
-            = _server.RunAsync(
-                _cts.Token);
-    }
-
-    private static DaemonRequest FormatRequest(
-        string filePath)
-        => new(
-            Check: true,
-            Op: DaemonOp.Format,
-            Path: filePath,
-            Workspace: null);
-
-    private string WriteFile(
-        string name,
-        string content)
-    {
-        var path
-            = Path.Combine(
-                _tempDir,
-                name);
-
-        File.WriteAllText(
-            path,
-            content);
-
-        return path;
-    }
-
-    private async Task WaitForSocketAsync()
-    {
-        using var timeoutCts
-            = new CancellationTokenSource(
-                TimeSpan.FromSeconds(10));
-
-        while (!File.Exists(_socketPath))
-        {
-            await Task.Delay(
-                10,
-                timeoutCts.Token);
-        }
+        Assert.Null(
+            workspaceSession
+                .LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -407,16 +302,16 @@ public class WorkspaceSessionTests
             = new(
                 _tempDir);
 
-        var snapshot
+        var workspaceSnapshot
             = workspaceSession
                 .Snapshot();
 
         Assert.NotNull(
-            snapshot
+            workspaceSnapshot
                 .CsfConfigResolver);
 
         Assert.True(
-            snapshot.LoadedAt > DateTimeOffset.MinValue);
+            workspaceSnapshot.LoadedAt > DateTimeOffset.MinValue);
 
         Assert.Equal(
             1,
@@ -441,5 +336,162 @@ public class WorkspaceSessionTests
             1,
             workspaceSession
                 .LoadCountForTesting);
+    }
+
+    /// <summary>
+    /// Stale-file test: format a file, modify it on disk, format again.
+    /// The second response must see the modified on-disk content and report Changed.
+    /// </summary>
+    [Fact]
+    public async Task StaleFile_SecondRequest_ReflectsModifiedContent()
+    {
+        // Start with a formatted file — first request reports NoChange.
+        var filePath
+            = WriteFile(
+                "Target.cs",
+                FormattedSource);
+
+        StartServer();
+
+        await WaitForSocketAsync();
+
+        var daemonClient
+            = DaemonClient.FromExplicitPath(
+                _socketPath);
+
+        // First request — file is already in canonical form → NoChange.
+        var firstResponse
+            = await daemonClient
+                .SendAsync(
+                    FormatRequest(
+                        filePath));
+
+        Assert.Equal(
+            DaemonStatus.NoChange,
+            firstResponse
+                .Status);
+
+        // Modify the file on disk to a version that needs reformatting (trailing space).
+        await Task.Delay(
+            10); // ensure mtime differs (filesystem resolution ≥ 1ms)
+
+        WriteFile(
+            "Target.cs",
+            UnformattedSource);
+
+        // Second request — the daemon must re-read the file (new content) and
+        // report Changed because the new content needs formatting.
+        var secondResponse
+            = await daemonClient
+                .SendAsync(
+                    FormatRequest(
+                        filePath));
+
+        // The key assertion: the status changed from NoChange → Changed, proving
+        // the daemon saw the updated on-disk content rather than a cached parse.
+        Assert.Equal(
+            DaemonStatus.Changed,
+            secondResponse
+                .Status);
+
+        Assert.NotNull(
+            secondResponse
+                .Text);
+    }
+
+    /// <summary>
+    /// Perf assertion: the second format request on the same workspace is
+    /// measurably faster than the first (workspace load is amortized).
+    /// Asserts that the first request is at least 2× slower than the mean
+    /// of subsequent warm requests — the whole point of Phase 2.
+    /// </summary>
+    [Fact]
+    public async Task WarmSession_SecondRequest_FasterThanFirst()
+    {
+        var filePath
+            = WriteFile(
+                "Target.cs",
+                FormattedSource);
+
+        StartServer();
+
+        await WaitForSocketAsync();
+
+        var daemonClient
+            = DaemonClient.FromExplicitPath(
+                _socketPath);
+
+        // First request — includes workspace load cost.
+        var sw1
+            = System
+                .Diagnostics
+                .Stopwatch
+                .StartNew();
+
+        var firstResponse
+            = await daemonClient
+                .SendAsync(
+                    FormatRequest(
+                        filePath));
+
+        sw1
+            .Stop();
+
+        Assert.NotEqual(
+            DaemonStatus.Errored,
+            firstResponse
+                .Status);
+
+        // Warm requests (2nd–6th) — workspace already loaded.
+        const int WarmRuns
+            = 5;
+
+        var warmTotalMs
+            = 0L;
+
+        for (
+            var i = 0;
+            i < WarmRuns;
+            i++)
+        {
+            var sw
+                = System
+                    .Diagnostics
+                    .Stopwatch
+                    .StartNew();
+
+            var response
+                = await daemonClient
+                    .SendAsync(
+                        FormatRequest(
+                            filePath));
+
+            sw
+                .Stop();
+
+            Assert.NotEqual(
+                DaemonStatus.Errored,
+                response
+                    .Status);
+
+            warmTotalMs
+                += sw
+                    .ElapsedMilliseconds;
+        }
+
+        var coldMs
+            = sw1
+                .ElapsedMilliseconds;
+
+        var warmMeanMs
+            = warmTotalMs / WarmRuns;
+
+        // The cold request must be at least 2× the warm mean.
+        // In practice it's typically 10–100× on a real workspace; 2× is a
+        // conservative floor that avoids flakiness on low-file-count temp dirs
+        // while still catching a regression where the session is reloaded every request.
+        Assert.True(
+            coldMs >= warmMeanMs * 2,
+            $"Expected cold ({coldMs}ms) >= 2× warm mean ({warmMeanMs}ms). " + "Warm session perf win not observed — session may be reloading every request.");
     }
 }

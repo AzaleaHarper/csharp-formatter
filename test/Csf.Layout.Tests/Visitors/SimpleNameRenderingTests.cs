@@ -1,4 +1,4 @@
-using Csf.Layout.Visitors;
+﻿using Csf.Layout.Visitors;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -19,32 +19,19 @@ namespace Csf.Layout.Tests.Visitors;
 public sealed class SimpleNameRenderingTests
 {
     [Fact]
-    public void Plain_Identifier_Returns_Identifier_Text()
-    {
-        var identifierName
-            = (IdentifierNameSyntax)SyntaxFactory.ParseName(
-                "Foo");
-
-        Assert.Equal(
-            "Foo",
-            SimpleNameRendering.TextWithoutTrivia(
-                identifierName));
-    }
-
-    [Fact]
     public void Escaped_Identifier_Preserves_The_At_Sign()
     {
         // `@class` is a verbatim identifier — the `@` MUST be kept in the output for
         // the source to round-trip (otherwise the identifier becomes the `class` keyword,
         // which the parser rejects). SyntaxToken.Text keeps the `@`; ValueText strips it.
-        var identifierName
+        var identifierNameSyntax
             = (IdentifierNameSyntax)SyntaxFactory.ParseName(
                 "@class");
 
         Assert.Equal(
             "@class",
             SimpleNameRendering.TextWithoutTrivia(
-                identifierName));
+                identifierNameSyntax));
     }
 
     [Fact]
@@ -53,14 +40,14 @@ public sealed class SimpleNameRenderingTests
         // The fast path only handles plain identifiers. A generic name carries its own
         // type-argument subtree which must render through NormalizeWhitespace; the helper
         // must take that path for correctness.
-        var genericName
+        var genericNameSyntax
             = (GenericNameSyntax)SyntaxFactory.ParseName(
                 "List<int>");
 
         Assert.Equal(
             "List<int>",
             SimpleNameRendering.TextWithoutTrivia(
-                genericName));
+                genericNameSyntax));
     }
 
     [Fact]
@@ -68,13 +55,26 @@ public sealed class SimpleNameRenderingTests
     {
         // Confirms the fall-back path handles arbitrary type-argument nesting (the
         // case the fast path can't shortcut).
-        var genericName
+        var genericNameSyntax
             = (GenericNameSyntax)SyntaxFactory.ParseName(
                 "Dictionary<string, List<int>>");
 
         Assert.Equal(
             "Dictionary<string, List<int>>",
             SimpleNameRendering.TextWithoutTrivia(
-                genericName));
+                genericNameSyntax));
+    }
+
+    [Fact]
+    public void Plain_Identifier_Returns_Identifier_Text()
+    {
+        var identifierNameSyntax
+            = (IdentifierNameSyntax)SyntaxFactory.ParseName(
+                "Foo");
+
+        Assert.Equal(
+            "Foo",
+            SimpleNameRendering.TextWithoutTrivia(
+                identifierNameSyntax));
     }
 }

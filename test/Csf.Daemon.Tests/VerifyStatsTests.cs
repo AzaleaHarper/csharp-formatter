@@ -1,14 +1,34 @@
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Daemon.Tests;
 
 public class VerifyStatsTests
 {
     [Fact]
-    public void Sampled_And_Mismatches_Start_At_Zero()
+    public void Concurrent_Increments_Are_Atomic()
     {
         VerifyStats verifyStats
             = new();
+
+        Parallel.For(
+            0,
+            1000,
+            _ => verifyStats.RecordSample());
+
+        Assert.Equal(
+            1000,
+            verifyStats
+                .Sampled);
+    }
+
+    [Fact]
+    public void RecordMismatch_Increments_Mismatches_Only()
+    {
+        VerifyStats verifyStats
+            = new();
+
+        verifyStats
+            .RecordMismatch();
 
         Assert.Equal(
             0,
@@ -16,7 +36,7 @@ public class VerifyStatsTests
                 .Sampled);
 
         Assert.Equal(
-            0,
+            1,
             verifyStats
                 .Mismatches);
     }
@@ -45,13 +65,10 @@ public class VerifyStatsTests
     }
 
     [Fact]
-    public void RecordMismatch_Increments_Mismatches_Only()
+    public void Sampled_And_Mismatches_Start_At_Zero()
     {
         VerifyStats verifyStats
             = new();
-
-        verifyStats
-            .RecordMismatch();
 
         Assert.Equal(
             0,
@@ -59,25 +76,8 @@ public class VerifyStatsTests
                 .Sampled);
 
         Assert.Equal(
-            1,
+            0,
             verifyStats
                 .Mismatches);
-    }
-
-    [Fact]
-    public void Concurrent_Increments_Are_Atomic()
-    {
-        VerifyStats verifyStats
-            = new();
-
-        Parallel.For(
-            0,
-            1000,
-            _ => verifyStats.RecordSample());
-
-        Assert.Equal(
-            1000,
-            verifyStats
-                .Sampled);
     }
 }

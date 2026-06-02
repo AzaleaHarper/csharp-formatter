@@ -1,4 +1,4 @@
-using Csf.Daemon;
+﻿using Csf.Daemon;
 using Spectre.Console;
 
 namespace Csf.Cli;
@@ -41,27 +41,95 @@ public static class DaemonTuiCommand
             = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken);
 
-        Console
-            .CancelKeyPress
+        Console.CancelKeyPress
             += (sender, args) =>
-        {
-            args.Cancel = true;
+                {
+                    args
+                        .Cancel
+                        = true;
 
-            shutdownTokenSource
-                .Cancel();
-        };
+                    shutdownTokenSource
+                        .Cancel();
+                };
 
-        var tuiState
-            = new TuiState();
+        TuiState tuiState
+            = new();
 
-        var keyReader
-            = new ConsoleKeyReader();
+        ConsoleKeyReader consoleKeyReader
+            = new();
 
         return await RunLiveAsync(
             daemonClient,
-            keyReader,
+            consoleKeyReader,
             tuiState,
-            shutdownTokenSource.Token);
+            shutdownTokenSource
+                .Token);
+    }
+
+    private static string ResolveSelfExecutablePath()
+        => Environment.ProcessPath ?? throw new InvalidOperationException("""Could not resolve the running csf executable path (Environment.ProcessPath is null).""");
+
+    private static void RefreshDisplay(
+        LiveDisplayContext liveDisplayContext,
+        TuiState tuiState)
+        => liveDisplayContext
+            .UpdateTarget(
+                TuiRenderer.BuildLayout(
+                    tuiState
+                        .Snapshot()));
+
+    private static async Task<int> RunInputLoopAsync(
+        TuiKeyHandler keyHandler,
+        IKeyReader keyReader,
+        LiveDisplayContext liveDisplayContext,
+        TuiState tuiState,
+        CancellationToken cancellationToken)
+    {
+        while (!cancellationToken
+            .IsCancellationRequested)
+        {
+            ConsoleKeyInfo keyInfo;
+
+            try
+            {
+                keyInfo
+                    = await keyReader
+                        .ReadKeyAsync(
+                            cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return 0;
+            }
+
+            bool shouldContinue;
+
+            try
+            {
+                shouldContinue
+                    = await keyHandler
+                        .HandleKeyAsync(
+                            keyInfo,
+                            cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                // Ctrl-C arrived mid-action (e.g. inside the modal `a` prompt
+                // or an in-flight op:add round-trip). Exit cleanly with 0.
+                return 0;
+            }
+
+            RefreshDisplay(
+                liveDisplayContext,
+                tuiState);
+
+            if (!shouldContinue)
+            {
+                return 0;
+            }
+        }
+
+        return 0;
     }
 
     private static async Task<int> RunLiveAsync(
@@ -84,47 +152,47 @@ public static class DaemonTuiCommand
         return await liveDisplay
             .StartAsync(
                 async liveDisplayContext =>
-                {
-                    void Refresh()
-                        => RefreshDisplay(
-                            liveDisplayContext,
-                            tuiState);
-
-                    var keyHandler
-                        = new TuiKeyHandler(
-                            daemonClient,
-                            keyReader,
-                            Refresh,
-                            tuiState);
-
-                    var pollTask
-                        = RunPollLoopAsync(
-                            daemonClient,
-                            liveDisplayContext,
-                            tuiState,
-                            cancellationToken);
-
-                    var inputResult
-                        = await RunInputLoopAsync(
-                            keyHandler,
-                            keyReader,
-                            liveDisplayContext,
-                            tuiState,
-                            cancellationToken);
-
-                    try
                     {
-                        await pollTask
-                            .WaitAsync(
-                                TimeSpan.FromSeconds(2));
-                    }
-                    catch
-                    {
-                        // Best-effort shutdown.
-                    }
+                        void Refresh()
+                            => RefreshDisplay(liveDisplayContext, tuiState);
 
-                    return inputResult;
-                });
+                        TuiKeyHandler tuiKeyHandler
+                            = new(
+                                daemonClient,
+                                keyReader,
+                                Refresh,
+                                tuiState);
+
+                        var pollTask
+                            = RunPollLoopAsync(
+                                daemonClient,
+                                liveDisplayContext,
+                                tuiState,
+                                cancellationToken);
+
+                        var inputResult
+                            = await RunInputLoopAsync(
+                                tuiKeyHandler,
+                                keyReader,
+                                liveDisplayContext,
+                                tuiState,
+                                cancellationToken);
+
+                        try
+                        {
+                            await pollTask
+                                .WaitAsync(
+                                    TimeSpan.FromSeconds(
+                                        2));
+                        }
+                        catch
+                        {
+                            // Best-effort shutdown.
+
+                        }
+
+                        return inputResult;
+                    });
     }
 
     private static async Task RunPollLoopAsync(
@@ -133,7 +201,8 @@ public static class DaemonTuiCommand
         TuiState tuiState,
         CancellationToken cancellationToken)
     {
-        while (!cancellationToken.IsCancellationRequested)
+        while (!cancellationToken
+            .IsCancellationRequested)
         {
             try
             {
@@ -201,10 +270,10 @@ public static class DaemonTuiCommand
 
             try
             {
-                await Task
-                    .Delay(
-                        TimeSpan.FromSeconds(1),
-                        cancellationToken);
+                await Task.Delay(
+                    TimeSpan.FromSeconds(
+                        1),
+                    cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -212,72 +281,4 @@ public static class DaemonTuiCommand
             }
         }
     }
-
-    private static async Task<int> RunInputLoopAsync(
-        TuiKeyHandler keyHandler,
-        IKeyReader keyReader,
-        LiveDisplayContext liveDisplayContext,
-        TuiState tuiState,
-        CancellationToken cancellationToken)
-    {
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            ConsoleKeyInfo keyInfo;
-
-            try
-            {
-                keyInfo
-                    = await keyReader
-                        .ReadKeyAsync(
-                            cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                return 0;
-            }
-
-            bool shouldContinue;
-
-            try
-            {
-                shouldContinue
-                    = await keyHandler
-                        .HandleKeyAsync(
-                            keyInfo,
-                            cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                // Ctrl-C arrived mid-action (e.g. inside the modal `a` prompt
-                // or an in-flight op:add round-trip). Exit cleanly with 0.
-                return 0;
-            }
-
-            RefreshDisplay(
-                liveDisplayContext,
-                tuiState);
-
-            if (!shouldContinue)
-            {
-                return 0;
-            }
-        }
-
-        return 0;
-    }
-
-    private static void RefreshDisplay(
-        LiveDisplayContext liveDisplayContext,
-        TuiState tuiState)
-        => liveDisplayContext
-            .UpdateTarget(
-                TuiRenderer.BuildLayout(
-                    tuiState
-                        .Snapshot()));
-
-    private static string ResolveSelfExecutablePath()
-        => Environment
-            .ProcessPath
-            ?? throw new InvalidOperationException(
-                "Could not resolve the running csf executable path (Environment.ProcessPath is null).");
 }

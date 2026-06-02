@@ -47,6 +47,18 @@ public static class SemanticModelProvider
             FileSetCompilation.CreateEmpty);
 
     /// <summary>
+    /// The fingerprint of the currently-active workspace's input file set, or
+    /// <c>null</c> when no workspace has been published. Updated together with
+    /// <see cref="SetActiveWorkspace"/>. The two <c>AsyncLocal.Value</c> writes are NOT
+    /// atomic together; the format loop's calling pattern (publish-once →
+    /// parallel work → clear-once) is what makes the read of this property
+    /// consistent with the workspace observed by <see cref="ForSingleTree"/>.
+    /// </summary>
+    public static string? CurrentWorkspaceFingerprint
+        => ActiveWorkspaceFingerprint
+            .Value;
+
+    /// <summary>
     /// Whether the active workspace permits <paramref name="feature"/> in
     /// <paramref name="filePath"/> — its effective C# version is high enough across
     /// every project that compiles it. Returns <c>true</c> when no workspace is active
@@ -63,18 +75,6 @@ public static class SemanticModelProvider
 
         return workspaceModel is null || workspaceModel.Allows(feature, filePath);
     }
-
-    /// <summary>
-    /// The fingerprint of the currently-active workspace's input file set, or
-    /// <c>null</c> when no workspace has been published. Updated together with
-    /// <see cref="SetActiveWorkspace"/>. The two <c>AsyncLocal.Value</c> writes are NOT
-    /// atomic together; the format loop's calling pattern (publish-once →
-    /// parallel work → clear-once) is what makes the read of this property
-    /// consistent with the workspace observed by <see cref="ForSingleTree"/>.
-    /// </summary>
-    public static string? CurrentWorkspaceFingerprint
-        => ActiveWorkspaceFingerprint
-            .Value;
 
     /// <summary>
     /// Builds a <see cref="SemanticModel"/> for a single tree. When a workspace

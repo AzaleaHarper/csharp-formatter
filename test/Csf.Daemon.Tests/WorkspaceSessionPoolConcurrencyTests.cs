@@ -1,4 +1,4 @@
-using Csf.Cli;
+﻿using Csf.Cli;
 using Xunit;
 
 namespace Csf.Daemon.Tests;
@@ -15,9 +15,9 @@ public class WorkspaceSessionPoolConcurrencyTests
     private const string SourceWithTrailingSpaces
         = "namespace Foo;\n\npublic class Bar  \n{\n    public void Baz()  \n    {\n    }\n}\n";
 
-    private readonly string _tempDir;
-
     private readonly string _sourcePath;
+
+    private readonly string _tempDir;
 
     public WorkspaceSessionPoolConcurrencyTests()
     {
@@ -26,47 +26,27 @@ public class WorkspaceSessionPoolConcurrencyTests
                 Path.GetTempPath(),
                 $"csf-pool-concurrency-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempDir);
+        Directory.CreateDirectory(
+            _tempDir);
 
         _sourcePath
             = Path.Combine(
                 _tempDir,
                 "Bar.cs");
 
-        File
-            .WriteAllText(
-                _sourcePath,
-                SourceWithTrailingSpaces);
+        File.WriteAllText(
+            _sourcePath,
+            SourceWithTrailingSpaces);
 
         // Drop an empty .sln so WorkspaceResolver.WalkUp resolves _tempDir as the
         // workspace root — without this, MultiWorkspaceFormatAsync falls back to the
         // stateless path and never acquires a pool session, defeating the test's
         // entire purpose. Mirrors the pattern in DaemonMultiWorkspaceE2ETests.MakeWorkspace.
-        File
-            .WriteAllText(
-                Path.Combine(
-                    _tempDir,
-                    "All.sln"),
-                string.Empty);
-    }
-
-    public void Dispose()
-    {
-        GC.SuppressFinalize(this);
-
-        try
-        {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
-        }
-        catch
-        {
-            // Best-effort.
-        }
+        File.WriteAllText(
+            Path.Combine(
+                _tempDir,
+                "All.sln"),
+            string.Empty);
     }
 
     [Fact]
@@ -99,10 +79,7 @@ public class WorkspaceSessionPoolConcurrencyTests
                     .Range(
                         0,
                         100)
-                    .Select(
-                        _ => FormatOnceAsync(
-                            _sourcePath,
-                            formatDelegate)));
+                    .Select(_ => FormatOnceAsync(_sourcePath, formatDelegate)));
 
         foreach (var concurrentResult in concurrentResults)
         {
@@ -153,29 +130,29 @@ public class WorkspaceSessionPoolConcurrencyTests
             .Invalidate(
                 _tempDir);
 
-        using var cancellationTokenSource
-            = new CancellationTokenSource(
-                TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cancellationTokenSource
+            = new(
+                TimeSpan.FromSeconds(
+                    5));
 
         var reloadTask
             = Task.Run(
                 async () =>
-                {
-                    while (!cancellationTokenSource
-                        .Token
-                        .IsCancellationRequested)
                     {
-                        workspaceSessionPool
-                            .Invalidate(
-                                _tempDir);
+                        while (!cancellationTokenSource
+                            .Token
+                            .IsCancellationRequested)
+                        {
+                            workspaceSessionPool
+                                .Invalidate(
+                                    _tempDir);
 
-                        await Task
-                            .Delay(
+                            await Task.Delay(
                                 50,
                                 cancellationTokenSource
                                     .Token);
-                    }
-                });
+                        }
+                    });
 
         var concurrentResults
             = await Task.WhenAll(
@@ -183,10 +160,7 @@ public class WorkspaceSessionPoolConcurrencyTests
                     .Range(
                         0,
                         50)
-                    .Select(
-                        _ => FormatOnceAsync(
-                            _sourcePath,
-                            formatDelegate)));
+                    .Select(_ => FormatOnceAsync(_sourcePath, formatDelegate)));
 
         cancellationTokenSource
             .Cancel();
@@ -198,6 +172,7 @@ public class WorkspaceSessionPoolConcurrencyTests
         catch (OperationCanceledException)
         {
             // Expected.
+
         }
 
         foreach (var concurrentResult in concurrentResults)
@@ -245,12 +220,26 @@ public class WorkspaceSessionPoolConcurrencyTests
             49);
     }
 
+    public void Dispose()
+    {
+        GC.SuppressFinalize(
+            this);
+
+        try
+        {
+            Directory.Delete(
+                _tempDir,
+                recursive: true);
+        }
+        catch
+        {
+            // Best-effort.
+
+        }
+    }
+
     private static async Task<DaemonFormatResult> FormatOnceAsync(
         string absolutePath,
         Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate)
-        => await formatDelegate(
-            absolutePath,
-            /* checkOnly: */ false,
-            /* workspaceHint: */ null,
-            CancellationToken.None);
+        => await formatDelegate(absolutePath, false, null, CancellationToken.None);
 }

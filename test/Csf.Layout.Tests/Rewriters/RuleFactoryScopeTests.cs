@@ -1,4 +1,4 @@
-using Csf.Layout.Rewriters.Semantic;
+﻿using Csf.Layout.Rewriters.Semantic;
 using Xunit;
 
 namespace Csf.Layout.Tests.Rewriters;
@@ -10,11 +10,15 @@ public class RuleFactoryScopeTests
     {
         // A factory built without an explicit Scope reads as IntraFile — keeps every
         // existing rule registration in SemanticRewriterPipeline a one-liner today.
-        var ruleFactory = new RuleFactory(
-            Create: _ => new TestRewriter(),
-            Id: "x");
+        RuleFactory ruleFactory
+            = new(
+                Create: _ => new TestRewriter(),
+                Id: "x");
 
-        Assert.Equal(RuleScope.IntraFile, ruleFactory.Scope);
+        Assert.Equal(
+            RuleScope.IntraFile,
+            ruleFactory
+                .Scope);
     }
 
     [Fact]
@@ -22,13 +26,18 @@ public class RuleFactoryScopeTests
     {
         // When a future rewriter declares CrossFile, the factory carries it through to
         // HasCrossFileRules. Constructing the factory must not silently swap it back.
-        var ruleFactory = new RuleFactory(
-            Create: _ => new TestRewriter(),
-            Id: "y",
-            Scope: RuleScope.CrossFile);
+        RuleFactory ruleFactory
+            = new(
+                Create: _ => new TestRewriter(),
+                Id: "y",
+                Scope: RuleScope.CrossFile);
 
-        Assert.Equal(RuleScope.CrossFile, ruleFactory.Scope);
+        Assert.Equal(
+            RuleScope.CrossFile,
+            ruleFactory
+                .Scope);
     }
 
-    private sealed class TestRewriter : Microsoft.CodeAnalysis.CSharp.CSharpSyntaxRewriter { }
+    private sealed class TestRewriter
+        : Microsoft.CodeAnalysis.CSharp.CSharpSyntaxRewriter { }
 }

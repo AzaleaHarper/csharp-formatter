@@ -311,18 +311,10 @@ public class DaemonServerTests
 
             using DaemonServer daemonServer
                 = new(
-                    formatDelegate: (path, check, workspaceHint, token)
-                        => Task.FromResult(
-                            new DaemonFormatResult(
-                                EndOfLine: null,
-                                ErrorMessage: null,
-                                FormattedText: "",
-                                InsertFinalNewline: null,
-                                Status: DaemonFormatStatus.NoChange,
-                                Utf8Bom: null)),
+                    formatDelegate: (path, check, workspaceHint, token) => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: "", InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null)),
                     socketPath: socketPath,
-                    workspaceRoot: tempDirectory,
-                    verifyInfo: () => (Sampled: 127L, Mismatches: 1L));
+                    verifyInfo: () => (Sampled: 127L, Mismatches: 1L),
+                    workspaceRoot: tempDirectory);
 
             var serverTask
                 = daemonServer
@@ -335,7 +327,8 @@ public class DaemonServerTests
                     TimeSpan.FromSeconds(
                         10));
 
-            while (!File.Exists(socketPath))
+            while (!File.Exists(
+                socketPath))
             {
                 await Task.Delay(
                     10,
@@ -393,6 +386,7 @@ public class DaemonServerTests
             catch (OperationCanceledException)
             {
                 // Expected.
+
             }
         }
         finally
@@ -636,7 +630,8 @@ public class DaemonServerTests
         CancellationToken cancellationToken)
     {
         // workspaceHint ignored — DaemonServerTests stub uses a single workspace root.
-        _ = workspaceHint;
+        _
+            = workspaceHint;
 
         var csfConfigResolver
             = CsfConfigResolver.ForScope(

@@ -1,4 +1,4 @@
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Xunit;
 
@@ -20,13 +20,75 @@ namespace Csf.Workspace.Tests.Loading;
 public sealed class WorkspaceModelIsFullySoundTests
 {
     [Fact]
+    public void IsFullySound_Is_False_When_Any_Outcome_Is_Degraded()
+    {
+        WorkspaceModel workspaceModel
+            = new(
+                Compilations: [],
+                FormattingScope: [],
+                LoadOutcomes: [
+                    OutcomeOf(
+                        "A.csproj",
+                        ProjectSoundness.Sound),
+                    OutcomeOf(
+                        "B.csproj",
+                        ProjectSoundness.Degraded),
+                ],
+                Universe: []);
+
+        Assert.False(
+            workspaceModel
+                .IsFullySound);
+    }
+
+    private static ProjectLoadOutcome OutcomeOf(
+        string projectFilePath,
+        ProjectSoundness soundness)
+        => new(
+            Detail: null,
+            Project: new ProjectFile(
+                CompileFiles: [],
+                ConditionalDefineConstants: [],
+                DefineConstants: [],
+                ImplicitUsingsEnabled: false,
+                InternalsVisibleToAssemblies: [],
+                LangVersion: null,
+                NullableContextOptions: NullableContextOptions.Disable,
+                ProjectFilePath: projectFilePath,
+                ProjectReferences: [],
+                TargetFrameworks: []),
+            Soundness: soundness);
+
+    [Fact]
+    public void IsFullySound_Is_False_When_Any_Outcome_Is_Failed()
+    {
+        WorkspaceModel workspaceModel
+            = new(
+                Compilations: [],
+                FormattingScope: [],
+                LoadOutcomes: [
+                    OutcomeOf(
+                        "A.csproj",
+                        ProjectSoundness.Sound),
+                    OutcomeOf(
+                        "B.csproj",
+                        ProjectSoundness.Failed),
+                ],
+                Universe: []);
+
+        Assert.False(
+            workspaceModel
+                .IsFullySound);
+    }
+
+    [Fact]
     public void IsFullySound_Is_False_When_Outcomes_Empty()
     {
         // An empty Outcomes list — e.g. a workspace model assembled in a test without
         // supplying outcomes — must NOT count as Sound. Publishing a fingerprint over
         // an unknown workspace state would invite stale-hit CrossFile caches.
-        var workspaceModel
-            = new WorkspaceModel(
+        WorkspaceModel workspaceModel
+            = new(
                 Compilations: [],
                 FormattingScope: [],
                 Universe: []);
@@ -39,72 +101,22 @@ public sealed class WorkspaceModelIsFullySoundTests
     [Fact]
     public void IsFullySound_Is_True_When_Every_Outcome_Is_Sound()
     {
-        var workspaceModel
-            = new WorkspaceModel(
+        WorkspaceModel workspaceModel
+            = new(
                 Compilations: [],
                 FormattingScope: [],
-                Universe: [],
                 LoadOutcomes: [
-                    OutcomeOf("A.csproj", ProjectSoundness.Sound),
-                    OutcomeOf("B.csproj", ProjectSoundness.Sound),
-                ]);
+                    OutcomeOf(
+                        "A.csproj",
+                        ProjectSoundness.Sound),
+                    OutcomeOf(
+                        "B.csproj",
+                        ProjectSoundness.Sound),
+                ],
+                Universe: []);
 
         Assert.True(
             workspaceModel
                 .IsFullySound);
     }
-
-    [Fact]
-    public void IsFullySound_Is_False_When_Any_Outcome_Is_Degraded()
-    {
-        var workspaceModel
-            = new WorkspaceModel(
-                Compilations: [],
-                FormattingScope: [],
-                Universe: [],
-                LoadOutcomes: [
-                    OutcomeOf("A.csproj", ProjectSoundness.Sound),
-                    OutcomeOf("B.csproj", ProjectSoundness.Degraded),
-                ]);
-
-        Assert.False(
-            workspaceModel
-                .IsFullySound);
-    }
-
-    [Fact]
-    public void IsFullySound_Is_False_When_Any_Outcome_Is_Failed()
-    {
-        var workspaceModel
-            = new WorkspaceModel(
-                Compilations: [],
-                FormattingScope: [],
-                Universe: [],
-                LoadOutcomes: [
-                    OutcomeOf("A.csproj", ProjectSoundness.Sound),
-                    OutcomeOf("B.csproj", ProjectSoundness.Failed),
-                ]);
-
-        Assert.False(
-            workspaceModel
-                .IsFullySound);
-    }
-
-    private static ProjectLoadOutcome OutcomeOf(
-        string projectFilePath,
-        ProjectSoundness soundness)
-        => new(
-            Project: new ProjectFile(
-                CompileFiles: [],
-                ConditionalDefineConstants: [],
-                DefineConstants: [],
-                ImplicitUsingsEnabled: false,
-                InternalsVisibleToAssemblies: [],
-                LangVersion: null,
-                NullableContextOptions: NullableContextOptions.Disable,
-                ProjectFilePath: projectFilePath,
-                ProjectReferences: [],
-                TargetFrameworks: []),
-            Soundness: soundness,
-            Detail: null);
 }

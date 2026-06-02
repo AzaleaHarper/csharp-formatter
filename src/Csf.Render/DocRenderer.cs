@@ -13,7 +13,8 @@ public sealed class DocRenderer
     /// nesting depth (production code rarely exceeds 8); deeper levels trigger
     /// <see cref="GrowIndentCache"/> on first hit, doubling the array.
     /// </summary>
-    private const int InitialIndentCacheCount = 16;
+    private const int InitialIndentCacheCount
+        = 16;
 
     // Indent strings for this renderer's resolved (style, width), cached so each hard
     // line break costs an array index instead of a fresh `new string` allocation. Sized
@@ -43,6 +44,32 @@ public sealed class DocRenderer
 
         _indentCache
             = BuildInitialIndentCache();
+    }
+
+    /// <summary>
+    /// Returns the indent prefix for <paramref name="level"/> at this renderer's
+    /// resolved <see cref="IndentStyle"/> + <c>indentWidth</c>. Cached: repeated calls
+    /// at the same level return the same string instance, replacing the per-line
+    /// <c>new string</c> allocation of the prior static <c>RenderState.IndentString</c>
+    /// with an O(1) array index. Negative levels clamp to 0.
+    /// </summary>
+    /// <remarks>
+    /// Internal for the unit-test seam. The cache grows on first access beyond its
+    /// current size; pre-existing entries keep their identity across growth (verified
+    /// by <c>DocRendererIndentCacheTests.IndentStringFor_Cache_Growth_Preserves_Identity</c>).
+    /// </remarks>
+    internal string IndentStringFor(
+        int level)
+    {
+        var clampedLevel
+            = Math.Max(
+                0,
+                level);
+
+        EnsureIndentCacheCovers(
+            clampedLevel);
+
+        return _indentCache[clampedLevel];
     }
 
     public string Render(
@@ -437,7 +464,10 @@ public sealed class DocRenderer
         var lineStart
             = 0;
 
-        for (var i = 0; i <= span.Length; i++)
+        for (
+            var i = 0;
+            i <= span.Length;
+            i++)
         {
             if (i < span.Length
                 && span[i] != '\n')
@@ -454,9 +484,10 @@ public sealed class DocRenderer
                         lineStart,
                         lineLength,
                         StartsDirective(
-                            span.Slice(
-                                lineStart,
-                                lineLength))));
+                            span
+                                .Slice(
+                                    lineStart,
+                                    lineLength))));
 
             lineStart
                 = i + 1;
@@ -467,7 +498,10 @@ public sealed class DocRenderer
                 source
                     .Length);
 
-        for (var k = 0; k < lines.Count; k++)
+        for (
+            var k = 0;
+            k < lines.Count;
+            k++)
         {
             if (LineSuppressedAsBlankAroundDirective(k, lines))
             {
@@ -479,9 +513,12 @@ public sealed class DocRenderer
 
             stringBuilder
                 .Append(
-                    span.Slice(
-                        line.Start,
-                        line.Length));
+                    span
+                        .Slice(
+                            line
+                                .Start,
+                            line
+                                .Length));
 
             if (k < lines.Count - 1)
             {
@@ -510,25 +547,7 @@ public sealed class DocRenderer
             return false;
         }
 
-        return lines[lineIndex - 1].IsDirective
-            || lines[lineIndex + 1].IsDirective;
-    }
-
-    private static bool StartsDirective(
-        ReadOnlySpan<char> line)
-    {
-        foreach (var character in line)
-        {
-            if (character == ' '
-                || character == '\t')
-            {
-                continue;
-            }
-
-            return character == '#';
-        }
-
-        return false;
+        return lines[lineIndex - 1].IsDirective || lines[lineIndex + 1].IsDirective;
     }
 
     private static string CollapseExcessBlankLines(
@@ -612,7 +631,10 @@ public sealed class DocRenderer
         var lineStart
             = 0;
 
-        for (var i = 0; i <= span.Length; i++)
+        for (
+            var i = 0;
+            i <= span.Length;
+            i++)
         {
             if (i < span.Length
                 && span[i] != '\n')
@@ -648,32 +670,6 @@ public sealed class DocRenderer
             .ToString();
     }
 
-    /// <summary>
-    /// Returns the indent prefix for <paramref name="level"/> at this renderer's
-    /// resolved <see cref="IndentStyle"/> + <c>indentWidth</c>. Cached: repeated calls
-    /// at the same level return the same string instance, replacing the per-line
-    /// <c>new string</c> allocation of the prior static <c>RenderState.IndentString</c>
-    /// with an O(1) array index. Negative levels clamp to 0.
-    /// </summary>
-    /// <remarks>
-    /// Internal for the unit-test seam. The cache grows on first access beyond its
-    /// current size; pre-existing entries keep their identity across growth (verified
-    /// by <c>DocRendererIndentCacheTests.IndentStringFor_Cache_Growth_Preserves_Identity</c>).
-    /// </remarks>
-    internal string IndentStringFor(
-        int level)
-    {
-        var clampedLevel
-            = Math.Max(
-                0,
-                level);
-
-        EnsureIndentCacheCovers(
-            clampedLevel);
-
-        return _indentCache[clampedLevel];
-    }
-
     private string BuildIndentString(
         int level)
         => _indentStyle == IndentStyle.Tab
@@ -689,7 +685,10 @@ public sealed class DocRenderer
         var indentCache
             = new string[InitialIndentCacheCount];
 
-        for (var i = 0; i < InitialIndentCacheCount; i++)
+        for (
+            var i = 0;
+            i < InitialIndentCacheCount;
+            i++)
         {
             indentCache[i]
                 = BuildIndentString(
@@ -715,7 +714,8 @@ public sealed class DocRenderer
         int requiredCount)
     {
         var oldCount
-            = _indentCache.Length;
+            = _indentCache
+                .Length;
 
         var newCount
             = Math.Max(
@@ -726,11 +726,31 @@ public sealed class DocRenderer
             ref _indentCache,
             newCount);
 
-        for (var i = oldCount; i < newCount; i++)
+        for (
+            var i = oldCount;
+            i < newCount;
+            i++)
         {
             _indentCache[i]
                 = BuildIndentString(
                     i);
         }
+    }
+
+    private static bool StartsDirective(
+        ReadOnlySpan<char> line)
+    {
+        foreach (var character in line)
+        {
+            if (character == ' '
+                || character == '\t')
+            {
+                continue;
+            }
+
+            return character == '#';
+        }
+
+        return false;
     }
 }

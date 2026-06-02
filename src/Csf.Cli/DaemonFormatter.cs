@@ -12,6 +12,84 @@ namespace Csf.Cli;
 public static class DaemonFormatter
 {
     /// <summary>
+    /// Multi-workspace warm factory. Returns a format delegate that, per request,
+    /// resolves the workspace root (via the request's <c>workspaceHint</c> or
+    /// <see cref="Csf.Daemon.WorkspaceResolver.WalkUp"/>), gets-or-creates the
+    /// corresponding <see cref="Csf.Daemon.WorkspaceSession"/> from
+    /// <paramref name="pool"/>, and formats. Null workspace root → file-only mode
+    /// (no session). Used by the multi-workspace daemon (#207 M1).
+    /// </summary>
+    public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> MultiWorkspaceWarm(
+        Csf.Daemon.WorkspaceSessionPool pool)
+        => (absolutePath, checkOnly, workspaceHint, cancellationToken) => MultiWorkspaceFormatAsync(absolutePath, checkOnly, pool, workspaceHint, cancellationToken);
+
+    /// <summary>
+    /// Multi-workspace warm factory with verify-mode wrapper. Same workspace
+    /// resolution as <see cref="MultiWorkspaceWarm"/>, plus the sampled
+    /// double-format compare from #204. On a mismatch the invalidate action
+    /// targets only the specific session involved (per-workspace
+    /// <see cref="Csf.Daemon.WorkspaceSession.Invalidate"/>), not the whole pool.
+    /// </summary>
+    public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> MultiWorkspaceWarmWithVerify(
+        Csf.Daemon.WorkspaceSessionPool pool,
+        VerifyLog verifyLog,
+        double verifyRate,
+        VerifyStats verifyStats)
+        => async (absolutePath, checkOnly, workspaceHint, cancellationToken) =>
+            {
+                // Resolve once; route the verify wrapper through the per-request
+                // session so the invalidate action targets ONLY this workspace.
+                var workspaceRoot
+                    = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
+
+                if (workspaceRoot is null)
+                {
+                    var statelessWrapper
+                        = WarmWithVerifyCore(
+                            freshDelegate: FormatFileStatelessAsync,
+                            invalidate: () =>
+                                {
+                                },
+                            verifyLog: verifyLog,
+                            verifyRate: verifyRate,
+                            verifyStats: verifyStats,
+                            warmDelegate: Stateless());
+
+                    return await statelessWrapper(
+                        absolutePath,
+                        checkOnly,
+                        workspaceHint,
+                        cancellationToken);
+                }
+
+                // Hold the lease across warm + verify so eviction (later in M2) cannot
+                // dispose the underlying session mid-double-format.
+                using var lease
+                    = pool
+                        .Acquire(
+                            workspaceRoot);
+
+                var wrapper
+                    = WarmWithVerifyCore(
+                        freshDelegate: FormatFileStatelessAsync,
+                        invalidate: lease
+                            .Session
+                            .Invalidate,
+                        verifyLog: verifyLog,
+                        verifyRate: verifyRate,
+                        verifyStats: verifyStats,
+                        warmDelegate: Warm(
+                            lease
+                                .Session));
+
+                return await wrapper(
+                    absolutePath,
+                    checkOnly,
+                    workspaceHint,
+                    cancellationToken);
+            };
+
+    /// <summary>
     /// Returns a stateless format delegate suitable for use with
     /// <see cref="DaemonServer"/>: builds a fresh <see cref="CsfConfigResolver"/>
     /// and <see cref="FormatRunner"/> on every call. The <c>workspaceHint</c> parameter
@@ -30,12 +108,7 @@ public static class DaemonFormatter
     /// </summary>
     public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> Warm(
         WorkspaceSession workspaceSession)
-        => (absolutePath, checkOnly, workspaceHint, cancellationToken)
-            => FormatFileWarmAsync(
-                absolutePath,
-                checkOnly,
-                workspaceSession,
-                cancellationToken);
+        => (absolutePath, checkOnly, workspaceHint, cancellationToken) => FormatFileWarmAsync(absolutePath, checkOnly, workspaceSession, cancellationToken);
 
     /// <summary>
     /// Returns a verify-mode wrapped format delegate. On each request, runs
@@ -52,14 +125,7 @@ public static class DaemonFormatter
         double verifyRate,
         VerifyStats verifyStats,
         WorkspaceSession workspaceSession)
-        => WarmWithVerifyCore(
-            freshDelegate: FormatFileStatelessAsync,
-            invalidate: workspaceSession.Invalidate,
-            verifyLog: verifyLog,
-            verifyRate: verifyRate,
-            verifyStats: verifyStats,
-            warmDelegate: Warm(
-                workspaceSession));
+        => WarmWithVerifyCore(freshDelegate: FormatFileStatelessAsync, invalidate: workspaceSession.Invalidate, verifyLog: verifyLog, verifyRate: verifyRate, verifyStats: verifyStats, warmDelegate: Warm(workspaceSession));
 
     /// <summary>
     /// Testable core of <see cref="WarmWithVerify"/>: takes the warm and
@@ -75,189 +141,67 @@ public static class DaemonFormatter
         VerifyStats verifyStats,
         Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> warmDelegate)
         => async (absolutePath, checkOnly, workspaceHint, cancellationToken) =>
-        {
-            var warmResult
-                = await warmDelegate(
-                    absolutePath,
-                    checkOnly,
-                    workspaceHint,
-                    cancellationToken);
-
-            if (Random.Shared.NextDouble() >= verifyRate)
             {
-                return warmResult;
-            }
-
-            verifyStats
-                .RecordSample();
-
-            DaemonFormatResult freshResult;
-
-            try
-            {
-                freshResult
-                    = await freshDelegate(
+                var warmResult
+                    = await warmDelegate(
                         absolutePath,
                         checkOnly,
                         workspaceHint,
                         cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                await Console
-                    .Error
-                    .WriteLineAsync(
-                        $"csf daemon verify-mode fresh-path failed: {exception
-                            .Message}");
 
-                return warmResult;
-            }
+                if (Random.Shared.NextDouble() >= verifyRate)
+                {
+                    return warmResult;
+                }
 
-            if (ResultsAgree(
-                warmResult,
-                freshResult))
-            {
-                return warmResult;
-            }
+                verifyStats
+                    .RecordSample();
 
-            verifyStats
-                .RecordMismatch();
+                DaemonFormatResult freshResult;
 
-            await LogMismatchAsync(
-                absolutePath,
-                freshResult,
-                verifyLog,
-                warmResult,
-                cancellationToken);
+                try
+                {
+                    freshResult
+                        = await freshDelegate(
+                            absolutePath,
+                            checkOnly,
+                            workspaceHint,
+                            cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    await Console
+                        .Error
+                        .WriteLineAsync(
+                            $"csf daemon verify-mode fresh-path failed: {exception
+                                .Message}");
 
-            invalidate();
+                    return warmResult;
+                }
 
-            return freshResult;
-        };
+                if (ResultsAgree(warmResult, freshResult))
+                {
+                    return warmResult;
+                }
 
-    /// <summary>
-    /// Multi-workspace warm factory. Returns a format delegate that, per request,
-    /// resolves the workspace root (via the request's <c>workspaceHint</c> or
-    /// <see cref="Csf.Daemon.WorkspaceResolver.WalkUp"/>), gets-or-creates the
-    /// corresponding <see cref="Csf.Daemon.WorkspaceSession"/> from
-    /// <paramref name="pool"/>, and formats. Null workspace root → file-only mode
-    /// (no session). Used by the multi-workspace daemon (#207 M1).
-    /// </summary>
-    public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> MultiWorkspaceWarm(
-        Csf.Daemon.WorkspaceSessionPool pool)
-        => (absolutePath, checkOnly, workspaceHint, cancellationToken)
-            => MultiWorkspaceFormatAsync(
-                absolutePath,
-                checkOnly,
-                pool,
-                workspaceHint,
-                cancellationToken);
+                verifyStats
+                    .RecordMismatch();
 
-    /// <summary>
-    /// Multi-workspace warm factory with verify-mode wrapper. Same workspace
-    /// resolution as <see cref="MultiWorkspaceWarm"/>, plus the sampled
-    /// double-format compare from #204. On a mismatch the invalidate action
-    /// targets only the specific session involved (per-workspace
-    /// <see cref="Csf.Daemon.WorkspaceSession.Invalidate"/>), not the whole pool.
-    /// </summary>
-    public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> MultiWorkspaceWarmWithVerify(
-        Csf.Daemon.WorkspaceSessionPool pool,
-        VerifyLog verifyLog,
-        double verifyRate,
-        VerifyStats verifyStats)
-        => async (absolutePath, checkOnly, workspaceHint, cancellationToken) =>
-        {
-            // Resolve once; route the verify wrapper through the per-request
-            // session so the invalidate action targets ONLY this workspace.
-            var workspaceRoot
-                = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
-
-            if (workspaceRoot is null)
-            {
-                var statelessWrapper
-                    = WarmWithVerifyCore(
-                        freshDelegate: FormatFileStatelessAsync,
-                        invalidate: () => { },
-                        verifyLog: verifyLog,
-                        verifyRate: verifyRate,
-                        verifyStats: verifyStats,
-                        warmDelegate: Stateless());
-
-                return await statelessWrapper(
+                await LogMismatchAsync(
                     absolutePath,
-                    checkOnly,
-                    workspaceHint,
+                    freshResult,
+                    verifyLog,
+                    warmResult,
                     cancellationToken);
-            }
 
-            // Hold the lease across warm + verify so eviction (later in M2) cannot
-            // dispose the underlying session mid-double-format.
-            using var lease
-                = pool
-                    .Acquire(
-                        workspaceRoot);
+                invalidate();
 
-            var wrapper
-                = WarmWithVerifyCore(
-                    freshDelegate: FormatFileStatelessAsync,
-                    invalidate: lease
-                        .Session
-                        .Invalidate,
-                    verifyLog: verifyLog,
-                    verifyRate: verifyRate,
-                    verifyStats: verifyStats,
-                    warmDelegate: Warm(
-                        lease
-                            .Session));
-
-            return await wrapper(
-                absolutePath,
-                checkOnly,
-                workspaceHint,
-                cancellationToken);
-        };
-
-    private static async Task<DaemonFormatResult> MultiWorkspaceFormatAsync(
-        string absolutePath,
-        bool checkOnly,
-        Csf.Daemon.WorkspaceSessionPool pool,
-        string? workspaceHint,
-        CancellationToken cancellationToken)
-    {
-        var workspaceRoot
-            = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
-
-        if (workspaceRoot is null)
-        {
-            return await FormatFileStatelessAsync(
-                absolutePath,
-                checkOnly,
-                workspaceHint: null,
-                cancellationToken);
-        }
-
-        using var lease
-            = pool
-                .Acquire(
-                    workspaceRoot);
-
-        return await FormatFileWarmAsync(
-            absolutePath,
-            checkOnly,
-            lease
-                .Session,
-            cancellationToken);
-    }
-
-    private static bool ResultsAgree(
-        DaemonFormatResult left,
-        DaemonFormatResult right)
-        => string.Equals(left.FormattedText, right.FormattedText, StringComparison.Ordinal)
-            && left.Status == right.Status;
+                return freshResult;
+            };
 
     private static int FirstDiffOffset(
         string? left,
@@ -274,8 +218,10 @@ public static class DaemonFormatter
 
         var commonLength
             = Math.Min(
-                left.Length,
-                right.Length);
+                left
+                    .Length,
+                right
+                    .Length);
 
         for (
             var i = 0;
@@ -291,61 +237,6 @@ public static class DaemonFormatter
         return commonLength;
     }
 
-    private static async Task LogMismatchAsync(
-        string absolutePath,
-        DaemonFormatResult freshResult,
-        VerifyLog verifyLog,
-        DaemonFormatResult warmResult,
-        CancellationToken cancellationToken)
-    {
-        var warmTextLength
-            = warmResult
-                .FormattedText
-                ?.Length ?? 0;
-
-        var freshTextLength
-            = freshResult
-                .FormattedText
-                ?.Length ?? 0;
-
-        var firstDiffOffset
-            = FirstDiffOffset(
-                warmResult
-                    .FormattedText,
-                freshResult
-                    .FormattedText);
-
-        await Console
-            .Error
-            .WriteLineAsync(
-                $"csf daemon verify-mismatch: path={absolutePath} warm-chars={warmTextLength} fresh-chars={freshTextLength} first-diff-offset={firstDiffOffset} warm-status={warmResult
-                    .Status} fresh-status={freshResult
-                    .Status} reloading-session");
-
-        VerifyMismatchEntry entry
-            = new(
-                FilePath: absolutePath,
-                FirstDiffOffset: firstDiffOffset,
-                FreshStatus: freshResult
-                    .Status
-                    .ToString()
-                    .ToLowerInvariant(),
-                FreshTextLength: freshTextLength,
-                TimestampUtc: DateTime
-                    .UtcNow
-                    .ToString("o"),
-                WarmStatus: warmResult
-                    .Status
-                    .ToString()
-                    .ToLowerInvariant(),
-                WarmTextLength: warmTextLength);
-
-        await verifyLog
-            .WriteAsync(
-                entry,
-                cancellationToken);
-    }
-
     private static async Task<DaemonFormatResult> FormatFileStatelessAsync(
         string absolutePath,
         bool checkOnly,
@@ -355,7 +246,8 @@ public static class DaemonFormatter
         // workspaceHint ignored — the stateless path is also the verify-mode fresh
         // delegate and intentionally does not consult any workspace. The parameter
         // is present only to match the daemon's extended format-delegate signature.
-        _ = workspaceHint;
+        _
+            = workspaceHint;
 
         var csfConfigResolver
             = CsfConfigResolver.ForScope(
@@ -390,7 +282,8 @@ public static class DaemonFormatter
 
         return ToFormatResult(
             formatResult,
-            csfOptions.Whitespace);
+            csfOptions
+                .Whitespace);
     }
 
     private static async Task<DaemonFormatResult> FormatFileWarmAsync(
@@ -452,10 +345,126 @@ public static class DaemonFormatter
         }
     }
 
+    private static DaemonFormatResult FormatSuccess(
+        DaemonFormatStatus daemonFormatStatus,
+        string? formattedText,
+        WhitespaceOptions whitespace)
+        => new(
+            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
+                ? "crlf"
+                : null,
+            ErrorMessage: null,
+            FormattedText: formattedText,
+            InsertFinalNewline: whitespace
+                .InsertFinalNewline
+                ? null
+                : false,
+            Status: daemonFormatStatus,
+            Utf8Bom: whitespace
+                .Utf8Bom
+                ? true
+                : null);
+
+    private static async Task LogMismatchAsync(
+        string absolutePath,
+        DaemonFormatResult freshResult,
+        VerifyLog verifyLog,
+        DaemonFormatResult warmResult,
+        CancellationToken cancellationToken)
+    {
+        var warmTextLength
+            = warmResult.FormattedText?.Length ?? 0;
+
+        var freshTextLength
+            = freshResult.FormattedText?.Length ?? 0;
+
+        var firstDiffOffset
+            = FirstDiffOffset(
+                warmResult
+                    .FormattedText,
+                freshResult
+                    .FormattedText);
+
+        await Console
+            .Error
+            .WriteLineAsync(
+                $"csf daemon verify-mismatch: path={absolutePath} warm-chars={warmTextLength} fresh-chars={freshTextLength} first-diff-offset={firstDiffOffset} warm-status={warmResult
+                    .Status} fresh-status={freshResult
+                    .Status} reloading-session");
+
+        VerifyMismatchEntry verifyMismatchEntry
+            = new(
+                FilePath: absolutePath,
+                FirstDiffOffset: firstDiffOffset,
+                FreshStatus: freshResult
+                    .Status
+                    .ToString()
+                    .ToLowerInvariant(),
+                FreshTextLength: freshTextLength,
+                TimestampUtc: DateTime
+                    .UtcNow
+                    .ToString(
+                        "o"),
+                WarmStatus: warmResult
+                    .Status
+                    .ToString()
+                    .ToLowerInvariant(),
+                WarmTextLength: warmTextLength);
+
+        await verifyLog
+            .WriteAsync(
+                verifyMismatchEntry,
+                cancellationToken);
+    }
+
+    private static async Task<DaemonFormatResult> MultiWorkspaceFormatAsync(
+        string absolutePath,
+        bool checkOnly,
+        Csf.Daemon.WorkspaceSessionPool pool,
+        string? workspaceHint,
+        CancellationToken cancellationToken)
+    {
+        var workspaceRoot
+            = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
+
+        if (workspaceRoot is null)
+        {
+            return await FormatFileStatelessAsync(
+                absolutePath,
+                checkOnly,
+                workspaceHint: null,
+                cancellationToken);
+        }
+
+        using var workspaceSessionLease
+            = pool
+                .Acquire(
+                    workspaceRoot);
+
+        return await FormatFileWarmAsync(
+            absolutePath,
+            checkOnly,
+            workspaceSessionLease
+                .Session,
+            cancellationToken);
+    }
+
+    private static bool ResultsAgree(
+        DaemonFormatResult left,
+        DaemonFormatResult right)
+        => string.Equals(
+            left
+                .FormattedText,
+            right
+                .FormattedText,
+            StringComparison.Ordinal)
+            && left.Status == right.Status;
+
     private static DaemonFormatResult ToFormatResult(
         FormatResult formatResult,
         WhitespaceOptions whitespace)
-        => formatResult.Status switch
+        => formatResult
+            .Status switch
         {
             FormatStatus.Changed => FormatSuccess(
                 DaemonFormatStatus.Changed,
@@ -476,24 +485,4 @@ public static class DaemonFormatter
                 Status: DaemonFormatStatus.Errored,
                 Utf8Bom: null),
         };
-
-    private static DaemonFormatResult FormatSuccess(
-        DaemonFormatStatus daemonFormatStatus,
-        string? formattedText,
-        WhitespaceOptions whitespace)
-        => new(
-            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
-                ? "crlf"
-                : null,
-            ErrorMessage: null,
-            FormattedText: formattedText,
-            InsertFinalNewline: whitespace
-                .InsertFinalNewline
-                ? null
-                : false,
-            Status: daemonFormatStatus,
-            Utf8Bom: whitespace
-                .Utf8Bom
-                ? true
-                : null);
 }

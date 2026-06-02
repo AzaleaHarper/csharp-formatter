@@ -1,4 +1,4 @@
-namespace Csf.Cli;
+﻿namespace Csf.Cli;
 
 /// <summary>
 /// Bounded ring buffer of TUI event entries (last <see cref="Capacity"/>).

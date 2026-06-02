@@ -1,4 +1,4 @@
-using Csf.Workspace;
+﻿using Csf.Workspace;
 using Csf.Workspace.Loading;
 
 namespace Csf.Daemon;
@@ -27,11 +27,15 @@ namespace Csf.Daemon;
 public sealed class WorkspaceSession
     : IDisposable
 {
-    private readonly string _workspaceRoot;
+    private bool _isDisposed;
 
     // Null until first format request (lazy load) or after a reload that found
     // no projects (file-only mode — no LoadResult to hold).
     private SessionState? _state;
+
+    private readonly ReaderWriterLockSlim _stateLock
+        = new(
+            LockRecursionPolicy.NoRecursion);
 
     // Eagerly drops _state when a watched file changes — covers cases the mtime-poll
     // path doesn't (new files appearing in subdirs, including .editorconfig). Null on
@@ -40,32 +44,7 @@ public sealed class WorkspaceSession
     // doesn't start watching until the session is actually used.
     private FileSystemWatcher? _watcher;
 
-    private bool _disposed;
-
-    private readonly ReaderWriterLockSlim _stateLock
-        = new(
-            LockRecursionPolicy.NoRecursion);
-
-    // Test hooks. Production code never sets these — set only from
-    // Csf.Daemon.Tests via internalsVisibleTo. Used to:
-    //   - Count LoadSession invocations (LoadCountForTesting).
-    //   - Block inside LoadSession after entering the write lock
-    //     (OnBeforeLoadForTesting) — drives the FSW-during-load test
-    //     and the Dispose-during-snapshot test (Task 9 Tests 4 + 5).
-    //   - Run a side-effect inside Snapshot after entering the read lock
-    //     (OnAfterReadLockEnteredForTesting) — drives the no-recursion
-    //     test (Task 9 Test 6).
-    //   - Drive the FSW path directly without needing the OS to fire an
-    //     inotify event (InvokeWatcherCallbackForTesting) — keeps the
-    //     FSW-during-load test deterministic on every platform.
-    internal void InvokeWatcherCallbackForTesting()
-        => TryInvalidateFromWatcher();
-
-    internal int LoadCountForTesting { get; private set; }
-
-    internal Action? OnAfterReadLockEnteredForTesting { get; set; }
-
-    internal Action? OnBeforeLoadForTesting { get; set; }
+    private readonly string _workspaceRoot;
 
     /// <summary>
     /// Initializes the session for the given <paramref name="workspaceRoot"/>.
@@ -73,9 +52,7 @@ public sealed class WorkspaceSession
     /// </summary>
     public WorkspaceSession(
         string workspaceRoot)
-        => _workspaceRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+        => _workspaceRoot = Path.GetFullPath(workspaceRoot);
 
     /// <summary>
     /// Peek at the underlying <c>SessionState</c>'s <c>LoadedAt</c> without forcing a load.
@@ -88,7 +65,7 @@ public sealed class WorkspaceSession
     {
         get
         {
-            if (_disposed)
+            if (_isDisposed)
             {
                 return null;
             }
@@ -130,7 +107,7 @@ public sealed class WorkspaceSession
     {
         get
         {
-            if (_disposed)
+            if (_isDisposed)
             {
                 return null;
             }
@@ -159,15 +136,21 @@ public sealed class WorkspaceSession
         }
     }
 
+    internal int LoadCountForTesting { get; private set; }
+
+    internal Action? OnAfterReadLockEnteredForTesting { get; set; }
+
+    internal Action? OnBeforeLoadForTesting { get; set; }
+
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_disposed)
+        if (_isDisposed)
         {
             return;
         }
 
-        _disposed
+        _isDisposed
             = true;
 
         // Stop watcher events FIRST so they cannot try to take the write lock
@@ -175,8 +158,7 @@ public sealed class WorkspaceSession
         // releasing the write lock once. If the drain waited on a writer that
         // was mid-LoadSession + EnsureWatcher, that writer may have just
         // installed a fresh _watcher — dispose it too. Then dispose the lock.
-        _watcher
-            ?.Dispose();
+        _watcher?.Dispose();
 
         try
         {
@@ -189,11 +171,11 @@ public sealed class WorkspaceSession
         catch (ObjectDisposedException)
         {
             // Defensive — already racing with another Dispose.
+
         }
 
         // Catch any watcher installed by the in-flight writer the drain waited on.
-        _watcher
-            ?.Dispose();
+        _watcher?.Dispose();
 
         _stateLock
             .Dispose();
@@ -209,7 +191,7 @@ public sealed class WorkspaceSession
     public void Invalidate()
     {
         ObjectDisposedException.ThrowIf(
-            _disposed,
+            _isDisposed,
             this);
 
         _stateLock
@@ -227,6 +209,58 @@ public sealed class WorkspaceSession
         }
     }
 
+    // Test hooks. Production code never sets these — set only from
+    // Csf.Daemon.Tests via internalsVisibleTo. Used to:
+    //   - Count LoadSession invocations (LoadCountForTesting).
+    //   - Block inside LoadSession after entering the write lock
+    //     (OnBeforeLoadForTesting) — drives the FSW-during-load test
+    //     and the Dispose-during-snapshot test (Task 9 Tests 4 + 5).
+    //   - Run a side-effect inside Snapshot after entering the read lock
+    //     (OnAfterReadLockEnteredForTesting) — drives the no-recursion
+    //     test (Task 9 Test 6).
+    //   - Drive the FSW path directly without needing the OS to fire an
+    //     inotify event (InvokeWatcherCallbackForTesting) — keeps the
+    //     FSW-during-load test deterministic on every platform.
+    internal void InvokeWatcherCallbackForTesting()
+        => TryInvalidateFromWatcher();
+
+    private void TryInvalidateFromWatcher()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            _stateLock
+                .EnterWriteLock();
+
+            try
+            {
+                if (_isDisposed)
+                {
+                    return;
+                }
+
+                _state
+                    = null;
+            }
+            finally
+            {
+                _stateLock
+                    .ExitWriteLock();
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // Race with Dispose — the lock was torn down between our outer
+            // _disposed check and EnterWriteLock. Treat as a benign no-op; the
+            // next session lifecycle owns this.
+
+        }
+    }
+
     /// <summary>
     /// Captures the session's loaded state as an immutable <see cref="WorkspaceSnapshot"/>.
     /// On a stale or null session, upgrades to a write lock, double-checks (another writer
@@ -239,7 +273,7 @@ public sealed class WorkspaceSession
     public WorkspaceSnapshot Snapshot()
     {
         ObjectDisposedException.ThrowIf(
-            _disposed,
+            _isDisposed,
             this);
 
         _stateLock
@@ -247,8 +281,7 @@ public sealed class WorkspaceSession
 
         try
         {
-            OnAfterReadLockEnteredForTesting
-                ?.Invoke();
+            OnAfterReadLockEnteredForTesting?.Invoke();
 
             if (IsFreshLocked())
             {
@@ -269,6 +302,7 @@ public sealed class WorkspaceSession
             if (!IsFreshLocked())
             {
                 LoadSession();
+
                 EnsureWatcher();
             }
 
@@ -281,138 +315,61 @@ public sealed class WorkspaceSession
         }
     }
 
-    private void EnsureWatcher()
+    private bool IsFreshLocked()
+        => _state is not null && !AnyTrackedFileChanged(_state);
+
+    private static bool AnyTrackedFileChanged(
+        SessionState state)
     {
-        if (_watcher is not null)
+        // `snapshotMtime` is the file's mtime AT LOAD TIME (recorded in
+        // TrackedFileMtimes). Distinguished from SessionState.LoadedAt (the wall-clock
+        // load instant), which has different semantics — never use one for the other.
+        foreach (var(path, snapshotMtime) in state.TrackedFileMtimes)
         {
-            return;
-        }
-
-        try
-        {
-            _watcher
-                = new FileSystemWatcher(
-                    _workspaceRoot)
-                {
-                    IncludeSubdirectories = true,
-                    NotifyFilter = NotifyFilters.FileName
-                        | NotifyFilters.LastWrite
-                        | NotifyFilters.Size,
-                };
-
-            _watcher.Changed += OnWatchedFileEvent;
-            _watcher.Created += OnWatchedFileEvent;
-            _watcher.Deleted += OnWatchedFileEvent;
-            _watcher.Renamed += OnWatchedFileEvent;
-            _watcher.Error += OnWatcherError;
-
-            _watcher.EnableRaisingEvents
-                = true;
-        }
-        catch (Exception exception)
-        when (exception is IOException or System.PlatformNotSupportedException or UnauthorizedAccessException)
-        {
-            // Watcher startup failed — most likely an inotify exhaustion on Linux,
-            // an unsupported filesystem, or insufficient permissions on the workspace
-            // root. The mtime poll inside Snapshot remains as the fallback path;
-            // the daemon stays correct, just less reactive.
-            _watcher?.Dispose();
-            _watcher = null;
-        }
-    }
-
-    private void OnWatchedFileEvent(
-        object sender,
-        FileSystemEventArgs eventArgs)
-    {
-        if (!IsWatchedExtension(eventArgs.Name))
-        {
-            return;
-        }
-
-        TryInvalidateFromWatcher();
-    }
-
-    private void OnWatcherError(
-        object sender,
-        ErrorEventArgs eventArgs)
-    {
-        // A watcher error (typically inotify buffer-overrun on Linux when many events
-        // fire faster than we can drain them) means we may have lost events. Invalidate
-        // conservatively so the next request reloads and re-syncs.
-        TryInvalidateFromWatcher();
-    }
-
-    private void TryInvalidateFromWatcher()
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        try
-        {
-            _stateLock
-                .EnterWriteLock();
-
-            try
+            if (!File.Exists(
+                path))
             {
-                if (_disposed)
-                {
-                    return;
-                }
-
-                _state
-                    = null;
+                continue;
             }
-            finally
+
+            var currentMtime
+                = File.GetLastWriteTimeUtc(
+                    path);
+
+            if (currentMtime > snapshotMtime)
             {
-                _stateLock
-                    .ExitWriteLock();
+                return true;
             }
         }
-        catch (ObjectDisposedException)
-        {
-            // Race with Dispose — the lock was torn down between our outer
-            // _disposed check and EnterWriteLock. Treat as a benign no-op; the
-            // next session lifecycle owns this.
-        }
+
+        return false;
     }
 
-    // Tracked file extensions: .cs (siblings whose content changes can affect a
-    // cross-file rule's output), .csproj (any project edit invalidates the workspace),
-    // .editorconfig (per-file resolved options change with the config).
-    private static bool IsWatchedExtension(
-        string? relativePath)
+    private WorkspaceSnapshot CaptureLocked()
     {
-        if (string.IsNullOrEmpty(relativePath))
-        {
-            return false;
-        }
+        var sessionState
+            = _state!;
 
-        var fileName
-            = Path.GetFileName(
-                relativePath);
-
-        if (string.Equals(
-            fileName,
-            ".editorconfig",
-            StringComparison.Ordinal))
-        {
-            return true;
-        }
-
-        return relativePath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
-            || relativePath.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
+        return new WorkspaceSnapshot(
+            CsfConfigResolver: sessionState
+                .CsfConfigResolver,
+            LoadedAt: sessionState
+                .LoadedAt,
+            TrackedFileCount: sessionState
+                .TrackedFileMtimes
+                .Count,
+            WorkspaceFingerprint: sessionState
+                .WorkspaceFingerprint,
+            WorkspaceModel: sessionState
+                .WorkspaceModel);
     }
 
     private void LoadSession()
     {
-        OnBeforeLoadForTesting
-            ?.Invoke();
+        OnBeforeLoadForTesting?.Invoke();
 
-        var formattingScope
-            = new List<string>
+        List<string> formattingScope
+            = new()
             {
                 _workspaceRoot
             };
@@ -422,7 +379,8 @@ public sealed class WorkspaceSession
                 formattingScope);
 
         var workspaceModel
-            = loadResult.Model;
+            = loadResult
+                .Model;
 
         var csfConfigResolver
             = CsfConfigResolver.ForScope(
@@ -443,9 +401,12 @@ public sealed class WorkspaceSession
         var workspaceFingerprint
             = workspaceModel is null || !workspaceModel.IsFullySound
                 ? null
-                : Csf.Workspace.WorkspaceFingerprint.Compute(
-                    workspaceModel
-                        .AllFileEntries());
+                : Csf
+                    .Workspace
+                    .WorkspaceFingerprint
+                    .Compute(
+                        workspaceModel
+                            .AllFileEntries());
 
         LoadCountForTesting++;
 
@@ -456,56 +417,6 @@ public sealed class WorkspaceSession
                 trackedFiles,
                 workspaceFingerprint,
                 workspaceModel);
-    }
-
-    private WorkspaceSnapshot CaptureLocked()
-    {
-        var state
-            = _state!;
-
-        return new WorkspaceSnapshot(
-            CsfConfigResolver: state
-                .CsfConfigResolver,
-            LoadedAt: state
-                .LoadedAt,
-            TrackedFileCount: state
-                .TrackedFileMtimes
-                .Count,
-            WorkspaceFingerprint: state
-                .WorkspaceFingerprint,
-            WorkspaceModel: state
-                .WorkspaceModel);
-    }
-
-    private bool IsFreshLocked()
-        => _state is not null
-            && !AnyTrackedFileChanged(
-                _state);
-
-    private static bool AnyTrackedFileChanged(
-        SessionState state)
-    {
-        // `snapshotMtime` is the file's mtime AT LOAD TIME (recorded in
-        // TrackedFileMtimes). Distinguished from SessionState.LoadedAt (the wall-clock
-        // load instant), which has different semantics — never use one for the other.
-        foreach (var(path, snapshotMtime) in state.TrackedFileMtimes)
-        {
-            if (!File.Exists(path))
-            {
-                continue;
-            }
-
-            var currentMtime
-                = File.GetLastWriteTimeUtc(
-                    path);
-
-            if (currentMtime > snapshotMtime)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     // Collects the files to track for mtime-based invalidation:
@@ -536,10 +447,7 @@ public sealed class WorkspaceSession
     {
         try
         {
-            foreach (var editorConfigPath in Directory.EnumerateFiles(
-                workspaceRoot,
-                ".editorconfig",
-                SearchOption.AllDirectories))
+            foreach (var editorConfigPath in Directory.EnumerateFiles(workspaceRoot, ".editorconfig", SearchOption.AllDirectories))
             {
                 var absolutePath
                     = Path.GetFullPath(
@@ -555,6 +463,7 @@ public sealed class WorkspaceSession
         {
             // Best-effort: a scan failure means we won't track those files,
             // but won't crash the daemon either.
+
         }
     }
 
@@ -575,7 +484,8 @@ public sealed class WorkspaceSession
                     .Project
                     .ProjectFilePath;
 
-            if (!File.Exists(projectFilePath))
+            if (!File.Exists(
+                projectFilePath))
             {
                 continue;
             }
@@ -584,6 +494,108 @@ public sealed class WorkspaceSession
                 = File.GetLastWriteTimeUtc(
                     projectFilePath);
         }
+    }
+
+    private void EnsureWatcher()
+    {
+        if (_watcher is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            _watcher
+                = new FileSystemWatcher(
+                    _workspaceRoot)
+                {
+                    IncludeSubdirectories = true,
+                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+                };
+
+            _watcher
+                .Changed
+                += OnWatchedFileEvent;
+
+            _watcher
+                .Created
+                += OnWatchedFileEvent;
+
+            _watcher
+                .Deleted
+                += OnWatchedFileEvent;
+
+            _watcher
+                .Renamed
+                += OnWatchedFileEvent;
+
+            _watcher
+                .Error
+                += OnWatcherError;
+
+            _watcher
+                .EnableRaisingEvents
+                = true;
+        }
+        catch (Exception exception)
+        when (exception is IOException or System.PlatformNotSupportedException or UnauthorizedAccessException)
+        {
+            // Watcher startup failed — most likely an inotify exhaustion on Linux,
+            // an unsupported filesystem, or insufficient permissions on the workspace
+            // root. The mtime poll inside Snapshot remains as the fallback path;
+            // the daemon stays correct, just less reactive.
+            _watcher?.Dispose();
+
+            _watcher
+                = null;
+        }
+    }
+
+    // Tracked file extensions: .cs (siblings whose content changes can affect a
+    // cross-file rule's output), .csproj (any project edit invalidates the workspace),
+    // .editorconfig (per-file resolved options change with the config).
+    private static bool IsWatchedExtension(
+        string? relativePath)
+    {
+        if (string.IsNullOrEmpty(relativePath))
+        {
+            return false;
+        }
+
+        var fileName
+            = Path.GetFileName(
+                relativePath);
+
+        if (string.Equals(fileName, ".editorconfig", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        return relativePath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || relativePath.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void OnWatchedFileEvent(
+        object sender,
+        FileSystemEventArgs eventArgs)
+    {
+        if (!IsWatchedExtension(
+            eventArgs
+                .Name))
+        {
+            return;
+        }
+
+        TryInvalidateFromWatcher();
+    }
+
+    private void OnWatcherError(
+        object sender,
+        ErrorEventArgs eventArgs)
+    {
+        // A watcher error (typically inotify buffer-overrun on Linux when many events
+        // fire faster than we can drain them) means we may have lost events. Invalidate
+        // conservatively so the next request reloads and re-syncs.
+        TryInvalidateFromWatcher();
     }
 
     /// <summary>

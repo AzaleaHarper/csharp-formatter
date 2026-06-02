@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Daemon.Tests;
 
@@ -19,131 +19,93 @@ public class WorkspaceSessionConcurrencyTests
                 Path.GetTempPath(),
                 $"csf-session-concurrency-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempDir);
+        Directory.CreateDirectory(
+            _tempDir);
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(this);
+        GC.SuppressFinalize(
+            this);
 
         try
         {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
+            Directory.Delete(
+                _tempDir,
+                recursive: true);
         }
         catch
         {
             // Best-effort cleanup; per-test tempdir leaks are tolerable.
+
         }
     }
 
     [Fact]
-    public void Snapshot_OnFreshSession_TakesOnlyReadLock()
+    public async Task Dispose_DuringInFlightSnapshot_Drains()
     {
-        using WorkspaceSession workspaceSession
+        WorkspaceSession workspaceSession
             = new(
                 _tempDir);
+
+        using ManualResetEventSlim loadGate
+            = new(
+                initialState: false);
+
+        using ManualResetEventSlim loadStarted
+            = new(
+                initialState: false);
 
         workspaceSession
-            .Snapshot();  // warm the session once
+            .OnBeforeLoadForTesting
+            = () =>
+                {
+                    loadStarted
+                        .Set();
 
-        Parallel.For(
-            0,
-            50,
-            _ => workspaceSession
-                .Snapshot());
+                    loadGate
+                        .Wait(
+                            TimeSpan.FromSeconds(
+                                5));
+                };
 
-        Assert.Equal(
-            1,
-            workspaceSession
-                .LoadCountForTesting);
-    }
+        var snapshotTask
+            = Task.Run(() => workspaceSession.Snapshot());
 
-    [Fact]
-    public void Snapshot_OnNullState_LoadsExactlyOnce()
-    {
-        using WorkspaceSession workspaceSession
-            = new(
-                _tempDir);
+        Assert.True(
+            loadStarted
+                .Wait(
+                    TimeSpan.FromSeconds(
+                        2)),
+            "LoadSession should have started");
 
-        Parallel.For(
-            0,
-            50,
-            _ => workspaceSession
-                .Snapshot());
-
-        Assert.Equal(
-            1,
-            workspaceSession
-                .LoadCountForTesting);
-    }
-
-    [Fact]
-    public async Task Invalidate_DuringConcurrentSnapshots_DoesNotTear()
-    {
-        using WorkspaceSession workspaceSession
-            = new(
-                _tempDir);
-
-        workspaceSession
-            .Snapshot();  // warm
-
-        using var cancellationTokenSource
-            = new CancellationTokenSource(
-                TimeSpan.FromSeconds(2));
-
-        var invalidatorTask
+        var disposeTask
             = Task.Run(
-                () =>
-                {
-                    while (!cancellationTokenSource
-                        .Token
-                        .IsCancellationRequested)
-                    {
-                        workspaceSession
-                            .Invalidate();
+                workspaceSession
+                    .Dispose);
 
-                        Thread
-                            .Sleep(
-                                10);
-                    }
-                });
+        Thread.Sleep(
+            100);
 
-        Parallel.For(
-            0,
-            200,
-            _ =>
-            {
-                var snapshot
-                    = workspaceSession
-                        .Snapshot();
+        Assert.False(
+            disposeTask
+                .IsCompleted,
+            "Dispose must wait for the in-flight writer (LoadSession holds the write lock)");
 
-                // Stress + smoke: with immutable SessionState + local capture in
-                // CaptureLocked, torn reads are structurally impossible — but this
-                // also verifies invalidator churn never produces an observably
-                // inconsistent snapshot, and that no exception escapes Snapshot
-                // under heavy write-lock contention.
-                Assert.NotEqual(
-                    default,
-                    snapshot
-                        .LoadedAt);
+        loadGate
+            .Set();
 
-                if (snapshot.WorkspaceModel is null)
-                {
-                    Assert.Null(
-                        snapshot
-                            .WorkspaceFingerprint);
-                }
-            });
+        await snapshotTask
+            .WaitAsync(
+                TimeSpan.FromSeconds(
+                    2));
 
-        cancellationTokenSource
-            .Cancel();
+        await disposeTask
+            .WaitAsync(
+                TimeSpan.FromSeconds(
+                    2));
 
-        await invalidatorTask;
+        Assert.Throws<ObjectDisposedException>(() => workspaceSession.Snapshot());
     }
 
     [Fact]
@@ -153,35 +115,35 @@ public class WorkspaceSessionConcurrencyTests
             = new(
                 _tempDir);
 
-        using var loadGate
-            = new ManualResetEventSlim(
+        using ManualResetEventSlim loadGate
+            = new(
                 initialState: false);
 
-        using var loadStarted
-            = new ManualResetEventSlim(
+        using ManualResetEventSlim loadStarted
+            = new(
                 initialState: false);
 
         workspaceSession
             .OnBeforeLoadForTesting
             = () =>
-            {
-                loadStarted
-                    .Set();
+                {
+                    loadStarted
+                        .Set();
 
-                loadGate
-                    .Wait(
-                        TimeSpan.FromSeconds(5));
-            };
+                    loadGate
+                        .Wait(
+                            TimeSpan.FromSeconds(
+                                5));
+                };
 
         var snapshotTask
-            = Task.Run(
-                () => workspaceSession
-                    .Snapshot());
+            = Task.Run(() => workspaceSession.Snapshot());
 
         Assert.True(
             loadStarted
                 .Wait(
-                    TimeSpan.FromSeconds(2)),
+                    TimeSpan.FromSeconds(
+                        2)),
             "LoadSession should have started");
 
         // FSW callback runs on a thread-pool thread; it will block on
@@ -194,9 +156,8 @@ public class WorkspaceSessionConcurrencyTests
                     .InvokeWatcherCallbackForTesting);
 
         // Give the watcher task a chance to actually contend for the lock.
-        Thread
-            .Sleep(
-                100);
+        Thread.Sleep(
+            100);
 
         Assert.False(
             watcherTask
@@ -208,11 +169,13 @@ public class WorkspaceSessionConcurrencyTests
 
         await snapshotTask
             .WaitAsync(
-                TimeSpan.FromSeconds(2));
+                TimeSpan.FromSeconds(
+                    2));
 
         await watcherTask
             .WaitAsync(
-                TimeSpan.FromSeconds(2));
+                TimeSpan.FromSeconds(
+                    2));
 
         Assert.Equal(
             1,
@@ -234,71 +197,68 @@ public class WorkspaceSessionConcurrencyTests
     }
 
     [Fact]
-    public async Task Dispose_DuringInFlightSnapshot_Drains()
+    public async Task Invalidate_DuringConcurrentSnapshots_DoesNotTear()
     {
-        WorkspaceSession workspaceSession
+        using WorkspaceSession workspaceSession
             = new(
                 _tempDir);
 
-        using var loadGate
-            = new ManualResetEventSlim(
-                initialState: false);
-
-        using var loadStarted
-            = new ManualResetEventSlim(
-                initialState: false);
-
         workspaceSession
-            .OnBeforeLoadForTesting
-            = () =>
-            {
-                loadStarted
-                    .Set();
+            .Snapshot(); // warm
 
-                loadGate
-                    .Wait(
-                        TimeSpan.FromSeconds(5));
-            };
+        using CancellationTokenSource cancellationTokenSource
+            = new(
+                TimeSpan.FromSeconds(
+                    2));
 
-        var snapshotTask
+        var invalidatorTask
             = Task.Run(
-                () => workspaceSession
-                    .Snapshot());
+                () =>
+                    {
+                        while (!cancellationTokenSource
+                            .Token
+                            .IsCancellationRequested)
+                        {
+                            workspaceSession
+                                .Invalidate();
 
-        Assert.True(
-            loadStarted
-                .Wait(
-                    TimeSpan.FromSeconds(2)),
-            "LoadSession should have started");
+                            Thread.Sleep(
+                                10);
+                        }
+                    });
 
-        var disposeTask
-            = Task.Run(
-                workspaceSession
-                    .Dispose);
+        Parallel.For(
+            0,
+            200,
+            _ =>
+                {
+                    var workspaceSnapshot
+                        = workspaceSession
+                            .Snapshot();
 
-        Thread
-            .Sleep(
-                100);
+                    // Stress + smoke: with immutable SessionState + local capture in
+                    // CaptureLocked, torn reads are structurally impossible — but this
+                    // also verifies invalidator churn never produces an observably
+                    // inconsistent snapshot, and that no exception escapes Snapshot
+                    // under heavy write-lock contention.
+                    Assert.NotEqual(
+                        default,
+                        workspaceSnapshot
+                            .LoadedAt);
 
-        Assert.False(
-            disposeTask
-                .IsCompleted,
-            "Dispose must wait for the in-flight writer (LoadSession holds the write lock)");
+                    if (workspaceSnapshot
+                            .WorkspaceModel is null)
+                    {
+                        Assert.Null(
+                            workspaceSnapshot
+                                .WorkspaceFingerprint);
+                    }
+                });
 
-        loadGate
-            .Set();
+        cancellationTokenSource
+            .Cancel();
 
-        await snapshotTask
-            .WaitAsync(
-                TimeSpan.FromSeconds(2));
-
-        await disposeTask
-            .WaitAsync(
-                TimeSpan.FromSeconds(2));
-
-        Assert.Throws<ObjectDisposedException>(
-            () => workspaceSession
-                .Snapshot());
+        await invalidatorTask;
     }
 
     [Fact]
@@ -311,15 +271,52 @@ public class WorkspaceSessionConcurrencyTests
         workspaceSession
             .OnAfterReadLockEnteredForTesting
             = () =>
-            {
-                // Nested Snapshot() on the same thread tries to re-enter the read
-                // lock — NoRecursion policy throws LockRecursionException.
-                workspaceSession
-                    .Snapshot();
-            };
+                {
+                    // Nested Snapshot() on the same thread tries to re-enter the read
+                    // lock — NoRecursion policy throws LockRecursionException.
+                    workspaceSession
+                        .Snapshot();
+                };
 
-        Assert.Throws<LockRecursionException>(
-            () => workspaceSession
-                .Snapshot());
+        Assert.Throws<LockRecursionException>(() => workspaceSession.Snapshot());
+    }
+
+    [Fact]
+    public void Snapshot_OnFreshSession_TakesOnlyReadLock()
+    {
+        using WorkspaceSession workspaceSession
+            = new(
+                _tempDir);
+
+        workspaceSession
+            .Snapshot(); // warm the session once
+
+        Parallel.For(
+            0,
+            50,
+            _ => workspaceSession.Snapshot());
+
+        Assert.Equal(
+            1,
+            workspaceSession
+                .LoadCountForTesting);
+    }
+
+    [Fact]
+    public void Snapshot_OnNullState_LoadsExactlyOnce()
+    {
+        using WorkspaceSession workspaceSession
+            = new(
+                _tempDir);
+
+        Parallel.For(
+            0,
+            50,
+            _ => workspaceSession.Snapshot());
+
+        Assert.Equal(
+            1,
+            workspaceSession
+                .LoadCountForTesting);
     }
 }

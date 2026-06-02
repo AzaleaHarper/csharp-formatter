@@ -1,4 +1,4 @@
-namespace Csf.Workspace.Loading;
+﻿namespace Csf.Workspace.Loading;
 
 /// <summary>
 /// One <c>&lt;ProjectReference&gt;</c> from a project file, paired with the

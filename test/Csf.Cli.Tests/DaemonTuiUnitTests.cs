@@ -49,6 +49,71 @@ public class DaemonTuiUnitTests
             entry => entry.Summary == $"i={TuiEventLog.Capacity}");
     }
 
+    // In-process coverage for the add-workspace modal's character-capture loop
+    // (TuiKeyHandler.HandleAddAsync), driven through the IKeyReader seam instead
+    // of a real PTY. Isolates the modal STATE MACHINE from console/PTY reading:
+    // if this passes while the PTY integration test fails, the bug is in the
+    // console layer, not the modal logic. Esc (not Enter) ends the loop so no
+    // DaemonClient round-trip is needed.
+    [Fact]
+    public async Task TuiKeyHandler_TypePrintableChars_CapturesModalInput()
+    {
+        TuiState tuiState
+            = new();
+
+        QueuedKeyReader queuedKeyReader
+            = new(
+                Printable(
+                    '/'),
+                Printable(
+                    'w'),
+                Printable(
+                    's'),
+                new ConsoleKeyInfo(
+                    '\x1b',
+                    ConsoleKey.Escape,
+                    alt: false,
+                    control: false,
+                    shift: false));
+
+        TuiKeyHandler tuiKeyHandler
+            = new(
+                DaemonClient.FromExplicitPath(
+                    "/nonexistent/csf-unit-test.sock"),
+                queuedKeyReader,
+                () =>
+                    {
+                    },
+                tuiState);
+
+        await tuiKeyHandler
+            .HandleKeyAsync(
+                new ConsoleKeyInfo(
+                    'a',
+                    ConsoleKey.A,
+                    alt: false,
+                    control: false,
+                    shift: false),
+                CancellationToken.None);
+
+        Assert.Equal(
+            "/ws",
+            tuiState
+                .GetAddModalInput());
+    }
+
+    // A printable keystroke as the *nix PTY path delivers it: Key unmapped
+    // (default), the character carried in KeyChar (cf. TuiKeyHandler's
+    // KeyChar-first dispatch for non-conpty terminals).
+    private static ConsoleKeyInfo Printable(
+        char keyChar)
+        => new(
+            keyChar,
+            default,
+            alt: false,
+            control: false,
+            shift: false);
+
     [Fact]
     public void TuiRenderer_AddModalVisible_RendersAddModalPanel()
     {
@@ -136,10 +201,16 @@ public class DaemonTuiUnitTests
         TestConsole testConsole
             = new();
 
-        testConsole.Profile.Capabilities.Ansi
+        testConsole
+            .Profile
+            .Capabilities
+            .Ansi
             = true;
 
-        testConsole.Profile.Capabilities.ColorSystem
+        testConsole
+            .Profile
+            .Capabilities
+            .ColorSystem
             = ColorSystem.TrueColor;
 
         testConsole
@@ -177,6 +248,12 @@ public class DaemonTuiUnitTests
             testConsole
                 .Output);
     }
+
+    private static string AnsiForeground(
+        byte b,
+        byte g,
+        byte r)
+        => $"\x1b[38;2;{r};{g};{b}m";
 
     [Fact]
     public void TuiRenderer_EmptyState_RendersNoWarmSessions()
@@ -226,43 +303,49 @@ public class DaemonTuiUnitTests
         TestConsole testConsole
             = new();
 
-        testConsole.Profile.Capabilities.Ansi
+        testConsole
+            .Profile
+            .Capabilities
+            .Ansi
             = true;
 
-        testConsole.Profile.Capabilities.ColorSystem
+        testConsole
+            .Profile
+            .Capabilities
+            .ColorSystem
             = ColorSystem.TrueColor;
 
         testConsole
             .EmitAnsiSequences();
 
-        var timestamp
-            = new DateTimeOffset(
-                year: 2026,
-                month: 5,
+        DateTimeOffset timestamp
+            = new(
                 day: 31,
                 hour: 12,
                 minute: 0,
+                month: 5,
+                offset: TimeSpan.Zero,
                 second: 0,
-                offset: TimeSpan.Zero);
+                year: 2026);
 
-        TuiEventEntry[] entries
-            = [
-                new(
-                    Op: "add-workspace /a",
-                    Status: "ok",
-                    Summary: "loadedAt=x",
-                    Timestamp: timestamp),
-                new(
-                    Op: "remove-workspace /b",
-                    Status: "errored",
-                    Summary: "boom",
-                    Timestamp: timestamp),
-                new(
-                    Op: "reload",
-                    Status: "skipped",
-                    Summary: "no session selected",
-                    Timestamp: timestamp),
-            ];
+        TuiEventEntry[] entries =
+        [
+            new(
+                Op: "add-workspace /a",
+                Status: "ok",
+                Summary: "loadedAt=x",
+                Timestamp: timestamp),
+            new(
+                Op: "remove-workspace /b",
+                Status: "errored",
+                Summary: "boom",
+                Timestamp: timestamp),
+            new(
+                Op: "reload",
+                Status: "skipped",
+                Summary: "no session selected",
+                Timestamp: timestamp),
+        ];
 
         TuiSnapshot tuiSnapshot
             = new(
@@ -343,54 +426,6 @@ public class DaemonTuiUnitTests
                 .AddModalInput);
     }
 
-    // In-process coverage for the add-workspace modal's character-capture loop
-    // (TuiKeyHandler.HandleAddAsync), driven through the IKeyReader seam instead
-    // of a real PTY. Isolates the modal STATE MACHINE from console/PTY reading:
-    // if this passes while the PTY integration test fails, the bug is in the
-    // console layer, not the modal logic. Esc (not Enter) ends the loop so no
-    // DaemonClient round-trip is needed.
-    [Fact]
-    public async Task TuiKeyHandler_TypePrintableChars_CapturesModalInput()
-    {
-        TuiState tuiState
-            = new();
-
-        QueuedKeyReader queuedKeyReader
-            = new(
-                Printable('/'),
-                Printable('w'),
-                Printable('s'),
-                new ConsoleKeyInfo(
-                    '\x1b',
-                    ConsoleKey.Escape,
-                    shift: false,
-                    alt: false,
-                    control: false));
-
-        TuiKeyHandler tuiKeyHandler
-            = new(
-                DaemonClient.FromExplicitPath(
-                    "/nonexistent/csf-unit-test.sock"),
-                queuedKeyReader,
-                () => { },
-                tuiState);
-
-        await tuiKeyHandler
-            .HandleKeyAsync(
-                new ConsoleKeyInfo(
-                    'a',
-                    ConsoleKey.A,
-                    shift: false,
-                    alt: false,
-                    control: false),
-                CancellationToken.None);
-
-        Assert.Equal(
-            "/ws",
-            tuiState
-                .GetAddModalInput());
-    }
-
     [Fact]
     public void TuiState_SelectionClampsWhenSessionsShrink()
     {
@@ -432,12 +467,6 @@ public class DaemonTuiUnitTests
                 .SelectionIndex);
     }
 
-    private static string AnsiForeground(
-        byte b,
-        byte g,
-        byte r)
-        => $"\x1b[38;2;{r};{g};{b}m";
-
     private static WorkspaceSessionInfo MakeInfo(
         string workspaceRoot)
         => new(
@@ -447,18 +476,6 @@ public class DaemonTuiUnitTests
             MarkedForEviction: false,
             TrackedFileCount: 0,
             WorkspaceRoot: workspaceRoot);
-
-    // A printable keystroke as the *nix PTY path delivers it: Key unmapped
-    // (default), the character carried in KeyChar (cf. TuiKeyHandler's
-    // KeyChar-first dispatch for non-conpty terminals).
-    private static ConsoleKeyInfo Printable(
-        char keyChar)
-        => new(
-            keyChar,
-            default,
-            shift: false,
-            alt: false,
-            control: false);
 
     [Fact]
     public void TuiState_SelectionMovesWithinBounds()
@@ -603,14 +620,10 @@ public class DaemonTuiUnitTests
 
         public QueuedKeyReader(
             params ConsoleKeyInfo[] keys)
-            => _keys
-                = new Queue<ConsoleKeyInfo>(
-                    keys);
+            => _keys = new Queue<ConsoleKeyInfo>(keys);
 
         public Task<ConsoleKeyInfo> ReadKeyAsync(
             CancellationToken cancellationToken)
-            => Task.FromResult(
-                _keys
-                    .Dequeue());
+            => Task.FromResult(_keys.Dequeue());
     }
 }

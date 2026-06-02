@@ -34,12 +34,6 @@ namespace Csf.Domain;
 /// </remarks>
 public static class StyleKeyAliases
 {
-    // csf's canonical modifier order (mirrors ModifierOrderRewriter.BuildRank). The comparison is
-    // normalized: tokens trimmed + lowercased, joined by ", ". If the user specifies a different
-    // order (or severity none/silent), modifier_order is disabled.
-    internal static readonly string CsfDefaultModifierOrder
-        = "public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed, unsafe, volatile, readonly, file, required";
-
     private static readonly Alias[] Aliases =
     [
         new(
@@ -90,6 +84,12 @@ public static class StyleKeyAliases
             RuleId: "var_vs_explicit",
             TransformValue: true),
     ];
+
+    // csf's canonical modifier order (mirrors ModifierOrderRewriter.BuildRank). The comparison is
+    // normalized: tokens trimmed + lowercased, joined by ", ". If the user specifies a different
+    // order (or severity none/silent), modifier_order is disabled.
+    internal static readonly string CsfDefaultModifierOrder
+        = """public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed, unsafe, volatile, readonly, file, required""";
 
     // dotnet_diagnostic.<id>.severity = none/silent disables the mapped rule — the third standard
     // way to turn a rule off (after csf_rule_ and the named style keys above). Roslyn lowercases
@@ -385,7 +385,8 @@ public static class StyleKeyAliases
             return true;
         }
 
-        return !NormalizedModifierOrder(value)
+        return !NormalizedModifierOrder(
+            value)
             .Equals(
                 CsfDefaultModifierOrder,
                 StringComparison.OrdinalIgnoreCase);
@@ -394,12 +395,7 @@ public static class StyleKeyAliases
     // Normalize a comma-separated modifier order string: trim each token + lowercase, join by ", ".
     private static string NormalizedModifierOrder(
         string value)
-        => string
-            .Join(
-                ", ",
-                value
-                    .Split(',')
-                    .Select(token => token.Trim().ToLowerInvariant()));
+        => string.Join(", ", value.Split(',').Select(token => token.Trim().ToLowerInvariant()));
 
     // dotnet_diagnostic.<id>.severity carries a bare severity (no `value:` prefix); the rule is
     // disabled when that severity is none/silent.

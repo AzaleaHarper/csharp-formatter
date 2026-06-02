@@ -458,7 +458,8 @@ public class DaemonInvariantTests
         CancellationToken cancellationToken)
     {
         // workspaceHint ignored — invariant test stub uses a single workspace root.
-        _ = workspaceHint;
+        _
+            = workspaceHint;
 
         var csfConfigResolver
             = CsfConfigResolver.ForScope(

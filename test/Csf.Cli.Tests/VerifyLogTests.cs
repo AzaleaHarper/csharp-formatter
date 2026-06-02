@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -9,10 +9,7 @@ public class VerifyLogTests
     private readonly string _tempStateDirectory;
 
     public VerifyLogTests()
-        => _tempStateDirectory
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-verifylog-test-{Guid.NewGuid():N}");
+        => _tempStateDirectory = Path.Combine(Path.GetTempPath(), $"csf-verifylog-test-{Guid.NewGuid():N}");
 
     public void Dispose()
     {
@@ -25,31 +22,6 @@ public class VerifyLogTests
 
         GC.SuppressFinalize(
             this);
-    }
-
-    [Fact]
-    public async Task WriteAsync_Creates_State_Directory_If_Missing()
-    {
-        var logFilePath
-            = Path.Combine(
-                _tempStateDirectory,
-                "csf",
-                "verify-mismatches.log");
-
-        VerifyLog verifyLog
-            = new(
-                logFilePath);
-
-        await verifyLog
-            .WriteAsync(
-                NewEntry(
-                    "/foo.cs"),
-                CancellationToken
-                    .None);
-
-        Assert.True(
-            File.Exists(
-                logFilePath));
     }
 
     [Fact]
@@ -69,22 +41,19 @@ public class VerifyLogTests
             .WriteAsync(
                 NewEntry(
                     "/a.cs"),
-                CancellationToken
-                    .None);
+                CancellationToken.None);
 
         await verifyLog
             .WriteAsync(
                 NewEntry(
                     "/b.cs"),
-                CancellationToken
-                    .None);
+                CancellationToken.None);
 
         await verifyLog
             .WriteAsync(
                 NewEntry(
                     "/c.cs"),
-                CancellationToken
-                    .None);
+                CancellationToken.None);
 
         var lines
             = await File.ReadAllLinesAsync(
@@ -106,6 +75,63 @@ public class VerifyLogTests
             "/a.cs",
             firstEntry!
                 .FilePath);
+    }
+
+    private static VerifyMismatchEntry NewEntry(
+        string filePath)
+        => new(
+            FilePath: filePath,
+            FirstDiffOffset: 13,
+            FreshStatus: "changed",
+            FreshTextLength: 251,
+            TimestampUtc: "2026-05-30T09:42:11.4837Z",
+            WarmStatus: "changed",
+            WarmTextLength: 247);
+
+    [Fact]
+    public async Task WriteAsync_Creates_State_Directory_If_Missing()
+    {
+        var logFilePath
+            = Path.Combine(
+                _tempStateDirectory,
+                "csf",
+                "verify-mismatches.log");
+
+        VerifyLog verifyLog
+            = new(
+                logFilePath);
+
+        await verifyLog
+            .WriteAsync(
+                NewEntry(
+                    "/foo.cs"),
+                CancellationToken.None);
+
+        Assert.True(
+            File.Exists(
+                logFilePath));
+    }
+
+    [Fact]
+    public async Task WriteAsync_Propagates_OperationCanceledException()
+    {
+        var logFilePath
+            = Path.Combine(
+                _tempStateDirectory,
+                "csf",
+                "verify-mismatches.log");
+
+        VerifyLog verifyLog
+            = new(
+                logFilePath);
+
+        using CancellationTokenSource cts
+            = new();
+
+        await cts
+            .CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => verifyLog.WriteAsync(new VerifyMismatchEntry(FilePath: "/foo.cs", FirstDiffOffset: 13, FreshStatus: "changed", FreshTextLength: 251, TimestampUtc: "2026-05-30T09:42:11.4837Z", WarmStatus: "changed", WarmTextLength: 247), cts.Token));
     }
 
     [Fact]
@@ -139,43 +165,7 @@ public class VerifyLogTests
             .WriteAsync(
                 NewEntry(
                     "/foo.cs"),
-                CancellationToken
-                    .None);
-    }
-
-    [Fact]
-    public async Task WriteAsync_Propagates_OperationCanceledException()
-    {
-        var logFilePath
-            = Path.Combine(
-                _tempStateDirectory,
-                "csf",
-                "verify-mismatches.log");
-
-        VerifyLog verifyLog
-            = new(
-                logFilePath);
-
-        using CancellationTokenSource cts
-            = new();
-
-        await cts
-            .CancelAsync();
-
-        await Assert
-            .ThrowsAnyAsync<OperationCanceledException>(
-                () => verifyLog
-                    .WriteAsync(
-                        new VerifyMismatchEntry(
-                            FilePath: "/foo.cs",
-                            FirstDiffOffset: 13,
-                            FreshStatus: "changed",
-                            FreshTextLength: 251,
-                            TimestampUtc: "2026-05-30T09:42:11.4837Z",
-                            WarmStatus: "changed",
-                            WarmTextLength: 247),
-                        cts
-                            .Token));
+                CancellationToken.None);
     }
 
     [Fact]
@@ -191,23 +181,6 @@ public class VerifyLogTests
             = new(
                 logFilePath);
 
-        await Assert
-            .ThrowsAsync<ArgumentNullException>(
-                () => verifyLog
-                    .WriteAsync(
-                        null!,
-                        CancellationToken
-                            .None));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => verifyLog.WriteAsync(null !, CancellationToken.None));
     }
-
-    private static VerifyMismatchEntry NewEntry(
-        string filePath)
-        => new(
-            FilePath: filePath,
-            FirstDiffOffset: 13,
-            FreshStatus: "changed",
-            FreshTextLength: 251,
-            TimestampUtc: "2026-05-30T09:42:11.4837Z",
-            WarmStatus: "changed",
-            WarmTextLength: 247);
 }

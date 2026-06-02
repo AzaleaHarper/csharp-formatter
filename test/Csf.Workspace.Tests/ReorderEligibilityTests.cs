@@ -58,9 +58,7 @@ public sealed class ReorderEligibilityTests
             NullableContextOptions: NullableContextOptions.Disable,
             ProjectFilePath: path,
             ProjectReferences: references
-                .Select(reference => new ProjectReferenceEntry(
-                    Path: reference,
-                    PrivateAssetsAll: false))
+                .Select(reference => new ProjectReferenceEntry(Path: reference, PrivateAssetsAll: false))
                 .ToList(),
             TargetFrameworks: []);
 

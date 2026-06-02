@@ -1,4 +1,4 @@
-using Csf.Daemon;
+﻿using Csf.Daemon;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -59,10 +59,9 @@ public class DaemonFormatterWarmFreshParityTests
         // Canary for #203: out-of-order unused usings — warm used to skip the
         // unused-using removal rule entirely (WorkspaceModel was null), while
         // fresh ran it via the BCL fallback and removed them.
-        await File
-            .WriteAllTextAsync(
-                fixturePath,
-                "using System.IO;\nusing System;\n\nnamespace Foo;\n\npublic class Bar { }\n");
+        await File.WriteAllTextAsync(
+            fixturePath,
+            "using System.IO;\nusing System;\n\nnamespace Foo;\n\npublic class Bar { }\n");
 
         var warmDelegate
             = DaemonFormatter.Warm(
@@ -76,16 +75,14 @@ public class DaemonFormatterWarmFreshParityTests
                 fixturePath,
                 true,
                 null,
-                CancellationToken
-                    .None);
+                CancellationToken.None);
 
         var freshResult
             = await freshDelegate(
                 fixturePath,
                 true,
                 null,
-                CancellationToken
-                    .None);
+                CancellationToken.None);
 
         Assert.Equal(
             freshResult
