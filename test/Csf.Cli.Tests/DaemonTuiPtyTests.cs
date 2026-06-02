@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// PTY-driven smoke tests for <c>csf daemon --tui</c>. Spawns the real csf
+/// PTY-driven smoke tests for <c>csf tui</c>. Spawns the real csf
 /// binary inside <c>script(1)</c>, which allocates a pseudo-terminal — the
 /// only way to exercise the <see cref="Spectre.Console.LiveDisplay"/> +
 /// <see cref="Console.ReadKey"/> + exclusivity-mode path. Unit tests via
@@ -1320,7 +1320,7 @@ internal static class PtyTuiTestHelpers
     }
 
     /// <summary>
-    /// Spawns <c>script(1) -q -e -f -c "csf daemon --tui" /dev/null</c> with
+    /// Spawns <c>script(1) -q -e -f -c "csf tui" /dev/null</c> with
     /// <paramref name="xdgRuntimeDir"/> injected so the TUI talks to the right
     /// socket. The <c>-f</c> flush flag is critical for our line-by-line PTY reads.
     /// </summary>
@@ -1364,7 +1364,7 @@ internal static class PtyTuiTestHelpers
         processStartInfo
             .ArgumentList
             .Add(
-                $"{csfPath} daemon --tui");
+                $"{csfPath} tui");
 
         processStartInfo
             .ArgumentList

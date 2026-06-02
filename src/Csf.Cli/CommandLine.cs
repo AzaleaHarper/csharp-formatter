@@ -11,7 +11,6 @@ public sealed record CommandLineOptions(
     string? DaemonRemoveWorkspace,
     bool DaemonServer,
     bool DaemonStatus,
-    bool DaemonTui,
     bool EmitJson,
     TimeSpan? IdleTimeout,
     int MaxSessions,
@@ -19,6 +18,7 @@ public sealed record CommandLineOptions(
     bool NoDaemon,
     TimeSpan SessionIdle,
     bool ShowHelp,
+    bool ShowTui,
     bool ShowVersion,
     IReadOnlyList<string> Paths,
     bool UseWorkspace,
@@ -30,69 +30,27 @@ public sealed record CommandLineOptions(
         csf — opinionated C# formatter
 
         USAGE:
-          csf [OPTIONS] [PATHS...]
-          csf daemon [--workspace <root>] [--idle-timeout <duration>] [--max-sessions <n>] [--session-idle <duration>] [--verify <rate>]
-          csf daemon --add-workspace <root> [--json]
-          csf daemon --remove-workspace <root> [--json]
-          csf daemon --status [--json]
-          csf daemon --tui
+          csf [OPTIONS] <PATH>...     Format the given files/directories in place
+          csf --check <PATH>...       Report what would change; write nothing
+          csf tui                     Open the interactive dashboard
 
         OPTIONS:
-          -c, --check       Don't write changes; exit 1 if changes would be made
-              --no-daemon   Format in-process instead of via the daemon (the daemon is the default)
-              --workspace   Enable semantic rewrites via a per-file SemanticModel (default)
-              --no-workspace  Disable the semantic layer; semantic rewrites degrade to warnings
-              --no-cache    Disable the incremental format cache for this run
-              --clear-cache Delete each target repo's .csf-cache and exit
-          -V, --version     Print version and exit
-          -h, --help        Show this help
+          -c, --check        Don't write changes; exit 1 if changes would be made
+              --no-daemon    Format in-process instead of via the background server
+              --no-workspace Disable the semantic layer; semantic rewrites degrade
+                             to warnings
+              --no-cache     Disable the incremental format cache for this run
+              --clear-cache  Delete each target repo's .csf-cache and exit
+          -V, --version      Print version and exit
+          -h, --help         Show this help
 
-        SUBCOMMANDS:
-          daemon            Start the daemon server (binds a per-workspace Unix socket).
-                            Use  csf daemon --workspace <root>  to pre-warm a workspace.
-                            Repeatable: pass --workspace multiple times to pre-warm several
-                            workspaces at startup. Requests for workspaces not pre-warmed
-                            still work — they lazy-load on first use.
-                            Use  csf daemon --idle-timeout <duration>  to auto-shut-down after
-                            <duration> of inactivity. Duration is a number followed by s/m/h
-                            (e.g. 30s, 5m, 2h).
-                            Use  csf daemon --max-sessions <n>  to cap the multi-workspace
-                            session pool at <n> entries (LRU evicts the least-recently-used
-                            idle session when the cap is exceeded). 0 = unbounded. Default 16.
-                            Use  csf daemon --session-idle <duration>  to evict idle warm
-                            workspace sessions from the pool after <duration> of inactivity
-                            (per-session, distinct from --idle-timeout's process-wide
-                            shutdown). Duration is a number followed by s/m/h (e.g. 30s, 5m,
-                            2h). Default disabled (sessions live until LRU or shutdown).
-                            Use  csf daemon --status  to print a table of warm sessions to
-                            stdout (workspace, loadedAt, files, leases, marked-for-eviction).
-                            Pair with  --json  to emit the raw protocol response for tooling.
-                            Use  csf daemon --verify <rate>  to sample <rate> (0-1) of
-                            requests through a second cacheless format pass, asserting
-                            byte-equality. Default 0.02 (2% sampling). 0 disables;
-                            1.0 verifies every request (CI / soak mode). Mismatches are
-                            logged to stderr and to ${XDG_STATE_HOME:-~/.local/state}/csf/verify-mismatches.log.
-                            Use  csf daemon --add-workspace <root>  to eagerly pre-warm
-                            a new workspace into the pool. The server loads the workspace
-                            synchronously and the response carries the loaded session info
-                            (loadedAt, trackedFileCount). Idempotent: re-adding an already
-                            warm workspace returns its existing state without reloading.
-                            Pair with  --json  for tool integrations.
-                            Use  csf daemon --remove-workspace <root>  to evict a warm
-                            workspace from the pool. If no requests are in flight, removal
-                            is immediate. If active leases exist, the entry is marked for
-                            eviction and disposed when the last lease releases — the
-                            response indicates  deferred: true . Idempotent on absent
-                            workspaces (returns ok with no affected sessions).
-                            Use  csf daemon --tui  to open an interactive dashboard
-                            of the running daemon: a live session table (auto-refreshes
-                            every second) plus a JSON event log of operations, with
-                            vim-style key bindings (j/k select, a add, d remove, r
-                            reload, g/G top/bot, ? help, q quit).
+        TUI:
+          csf tui            Open an interactive dashboard: a live session table
+                             plus a JSON event log of operations, with vim-style
+                             key bindings (j/k select, a add, d remove, r reload,
+                             g/G top/bot, ? help, q quit).
 
         PATHS: files, directories (recursive), or globs.
-
-        Plan 1 scope: empty C# files only. More language features in subsequent plans.
         """;
 
     public static CommandLineOptions Parse(
@@ -116,9 +74,6 @@ public sealed record CommandLineOptions(
         var daemonStatus
             = false;
 
-        var daemonTui
-            = false;
-
         var emitJson
             = false;
 
@@ -140,6 +95,9 @@ public sealed record CommandLineOptions(
         var showHelp
             = false;
 
+        var showTui
+            = false;
+
         var showVersion
             = false;
 
@@ -159,11 +117,29 @@ public sealed record CommandLineOptions(
             = args
                 .ToList();
 
-        // Handle the 'daemon' subcommand as the first non-option argument.
+        // Handle the 'daemon' subcommand as the first non-option argument. The
+        // daemon is an implementation detail (auto-spawned to serve plain
+        // `csf <path>`); the subcommand stays parseable for the auto-spawn target
+        // and power users but is omitted from --help.
         if (argList.Count > 0
             && argList[0] == "daemon")
         {
             daemonServer
+                = true;
+
+            argList
+                .RemoveAt(
+                    0);
+        }
+
+        // `csf tui` is the sole entry point to the interactive dashboard. It
+        // dispatches to the same TUI as before (which connects to / auto-spawns
+        // the daemon); the old `csf daemon --tui` form is gone so there is exactly
+        // one way to open it.
+        if (argList.Count > 0
+            && argList[0] == "tui")
+        {
+            showTui
                 = true;
 
             argList
@@ -386,19 +362,6 @@ public sealed record CommandLineOptions(
 
                     break;
                 }
-                case "--tui":
-                {
-                    if (!daemonServer)
-                    {
-                        throw new ArgumentException(
-                            "--tui is only valid with the 'daemon' subcommand");
-                    }
-
-                    daemonTui
-                        = true;
-
-                    break;
-                }
                 case "--verify":
                 {
                     // The 'daemon' subcommand is parsed off the front before this
@@ -483,13 +446,6 @@ public sealed record CommandLineOptions(
                     "--status");
         }
 
-        if (daemonTui)
-        {
-            adminVerbs
-                .Add(
-                    "--tui");
-        }
-
         if (daemonAddWorkspace is not null)
         {
             adminVerbs
@@ -528,7 +484,6 @@ public sealed record CommandLineOptions(
             daemonRemoveWorkspace,
             daemonServer,
             daemonStatus,
-            daemonTui,
             emitJson,
             idleTimeout,
             maxSessions,
@@ -536,6 +491,7 @@ public sealed record CommandLineOptions(
             noDaemon,
             sessionIdle,
             showHelp,
+            showTui,
             showVersion,
             paths,
             useWorkspace,
