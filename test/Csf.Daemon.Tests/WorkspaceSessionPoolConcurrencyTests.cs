@@ -38,10 +38,10 @@ public class WorkspaceSessionPoolConcurrencyTests
             _sourcePath,
             SourceWithTrailingSpaces);
 
-        // Drop an empty .sln so WorkspaceResolver.WalkUp resolves _tempDir as the
-        // workspace root — without this, MultiWorkspaceFormatAsync falls back to the
-        // stateless path and never acquires a pool session, defeating the test's
-        // entire purpose. Mirrors the pattern in DaemonMultiWorkspaceE2ETests.MakeWorkspace.
+        // Drop an empty .sln so _tempDir is unambiguously the workspace root. With
+        // WalkUp now total (daemon-default spec §4) the bare directory would pool
+        // anyway, but the marker keeps the fixture explicit and matches the pattern
+        // in DaemonMultiWorkspaceE2ETests.MakeWorkspace.
         File.WriteAllText(
             Path.Combine(
                 _tempDir,
@@ -96,10 +96,10 @@ public class WorkspaceSessionPoolConcurrencyTests
                     .FormattedText);
         }
 
-        // Regression guard: confirm the pool was actually exercised. Without the
-        // All.sln marker added in the fixture, WalkUp returns null and every format
-        // short-circuits to the stateless path — leaving SessionCount == 0 and
-        // silently passing the byte-identical assertion. This probe catches that.
+        // Regression guard: confirm the pool was actually exercised. WalkUp is
+        // total (daemon-default spec §4), so _tempDir is acquired once and shared
+        // by all 100 concurrent formats — SessionCount must be exactly 1, proving
+        // the byte-identical assertion above ran through the real pooled path.
         Assert.Equal(
             1,
             workspaceSessionPool

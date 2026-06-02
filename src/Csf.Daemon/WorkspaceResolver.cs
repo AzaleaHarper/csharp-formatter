@@ -6,29 +6,37 @@
 /// explicit <c>workspace</c> hint (#207 M1).
 /// </summary>
 /// <remarks>
-/// Two-pass algorithm. First pass walks parents looking for any <c>*.sln</c> or
+/// Total: every path resolves to a workspace root; never null. Three tiers, in
+/// priority order. First pass walks parents looking for any <c>*.sln</c> or
 /// <c>*.slnx</c>; if found, returns that directory. Second pass (only if the first
 /// reached the filesystem root without a match) walks looking for <c>*.csproj</c>.
-/// Returns null if neither is found, which the caller treats as file-only mode (no
-/// workspace).
+/// When neither marker is found anywhere up-tree, the fallback is the file's own
+/// directory — a synthesized root that loads no <c>Compilation</c>, so the pooled
+/// session degrades to file-only/syntactic mode while still honoring that
+/// directory's editorconfig (daemon-default spec §4/§5).
 /// </remarks>
 public static class WorkspaceResolver
 {
     /// <summary>
-    /// Returns the absolute workspace root for <paramref name="filePath"/>, or
-    /// null when no workspace marker is found anywhere up the tree.
+    /// Returns the absolute workspace root for <paramref name="filePath"/>. Total:
+    /// a <c>*.sln</c>/<c>*.slnx</c> ancestor wins, else a <c>*.csproj</c> ancestor,
+    /// else the file's own directory. Never null — every path resolves to some
+    /// pooled workspace root.
     /// </summary>
-    public static string? WalkUp(
+    public static string WalkUp(
         string filePath)
     {
+        var fullPath
+            = Path.GetFullPath(
+                filePath);
+
         var startDirectory
             = Path.GetDirectoryName(
-                Path.GetFullPath(
-                    filePath));
+                fullPath);
 
         if (startDirectory is null)
         {
-            return null;
+            return fullPath;
         }
 
         var solutionDir
@@ -44,11 +52,14 @@ public static class WorkspaceResolver
             return solutionDir;
         }
 
-        return WalkUpForExtensions(
-            startDirectory,
-            [
-                "*.csproj",
-            ]);
+        var projectDir
+            = WalkUpForExtensions(
+                startDirectory,
+                [
+                    "*.csproj",
+                ]);
+
+        return projectDir ?? startDirectory;
     }
 
     private static bool DirectoryHasAny(
