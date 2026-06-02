@@ -89,7 +89,7 @@ internal static class Program
                 CancellationToken.None);
         }
 
-        if (commandLineOptions.DaemonTui)
+        if (commandLineOptions.ShowTui)
         {
             return await DaemonTuiCommand.RunAsync(
                 CancellationToken.None);
