@@ -37,7 +37,8 @@ else
   )
   if [[ ${#files[@]} -gt 0 ]]; then
     note "csf --check over ${#files[@]} files…"
-    if ! check_output="$(dotnet "$csf_dll" --check "${files[@]}" 2>&1)"; then
+    # --no-daemon keeps the check a deterministic one-shot (no auto-spawned daemon).
+    if ! check_output="$(dotnet "$csf_dll" --no-daemon --check "${files[@]}" 2>&1)"; then
       warn "csf wants to reformat files — run csf on them and commit, then push again:"
       printf '%s\n' "$check_output" | sed 's/^/[pre-push]   /' >&2
     fi

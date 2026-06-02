@@ -85,7 +85,8 @@ echo "==> formatting the corpus with csf"
 # compiles — so the formatter's exit code is captured, not fatal.
 CSF_LOG="$WORK_DIR/csf.log"
 set +e
-dotnet "$CSF_DLL" "$WORK_DIR" >"$CSF_LOG" 2>&1
+# --no-daemon: deterministic one-shot CI check; no auto-spawned daemon.
+dotnet "$CSF_DLL" --no-daemon "$WORK_DIR" >"$CSF_LOG" 2>&1
 CSF_STATUS=$?
 set -e
 CSF_ERROR_COUNT="$(grep -cE '^error: ' "$CSF_LOG" || true)"

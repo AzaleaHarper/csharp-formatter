@@ -24,7 +24,7 @@ public static class DaemonStatusCommand
             daemonClient
                 = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
                     cancellationToken: cancellationToken,
-                    csfExecutablePath: ResolveSelfExecutablePath());
+                    csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
         }
         catch (InvalidOperationException ex)
         {
@@ -74,14 +74,6 @@ public static class DaemonStatusCommand
 
         return 0;
     }
-
-    // Environment.ProcessPath is the absolute path of the currently running
-    // executable (e.g. ~/.dotnet/tools/csf or the AOT-published csf binary).
-    // When csf is invoked as `csf daemon --status`, spawning the same binary
-    // with `daemon` produces a daemon that matches the caller's version — no
-    // PATH lookup, no version drift between client and server.
-    private static string ResolveSelfExecutablePath()
-        => Environment.ProcessPath ?? throw new InvalidOperationException("""Could not resolve the running csf executable path (Environment.ProcessPath is null).""");
 
     // Predicate for control-flow extraction (rule 2). An empty pool returns
     // status=ok with sessions=[], which is the happy "no warm sessions" path —

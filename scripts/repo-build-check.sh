@@ -56,7 +56,9 @@ echo "==> baseline compile errors: $ERROR_COUNT_BEFORE"
 echo "==> formatting with csf"
 CSF_LOG="$(mktemp)"
 set +e
-dotnet "$CSF_DLL" "$TARGET_REPO" >"$CSF_LOG" 2>&1
+# --no-daemon: this is a deterministic one-shot CI check; never auto-spawn a
+# daemon, never leave one lingering on the runner.
+dotnet "$CSF_DLL" --no-daemon "$TARGET_REPO" >"$CSF_LOG" 2>&1
 CSF_STATUS=$?
 set -e
 CSF_ERROR_COUNT="$(grep -cE '^error: ' "$CSF_LOG" || true)"

@@ -32,7 +32,7 @@ public static class DaemonAdminCommand
             daemonClient
                 = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
                     cancellationToken: cancellationToken,
-                    csfExecutablePath: ResolveSelfExecutablePath());
+                    csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
         }
         catch (InvalidOperationException exception)
         {
@@ -85,9 +85,6 @@ public static class DaemonAdminCommand
 
         return 0;
     }
-
-    private static string ResolveSelfExecutablePath()
-        => Environment.ProcessPath ?? throw new InvalidOperationException("""Could not resolve the running csf executable path (Environment.ProcessPath is null).""");
 
     public static Task<int> RemoveWorkspaceAsync(
         string workspaceRoot,
