@@ -76,6 +76,112 @@ public sealed class CsfConfigResolverTests
     }
 
     [Fact]
+    public void Default_Off_Rule_Is_Disabled_With_No_Config()
+    {
+        using TempTree tempTree
+            = new();
+
+        // No .editorconfig touches the rule: unused_private_member ships OFF, so its id is
+        // in the resolved disabled set (and RuleEnabled is false) by default.
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\nindent_size = 4\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        var csfOptions
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file);
+
+        Assert.Contains(
+            "unused_private_member",
+            csfOptions
+                .DisabledRuleIds);
+
+        Assert.False(
+            csfOptions
+                .RuleEnabled(
+                    "unused_private_member"));
+    }
+
+    [Fact]
+    public void Default_Off_Rule_Is_Enabled_By_Csf_Rule_True()
+    {
+        using TempTree tempTree
+            = new();
+
+        // The day-one opt-in: csf_rule_unused_private_member = true lifts the default-off,
+        // so the rule is no longer in the disabled set.
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        var csfOptions
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ])
+                .For(
+                    file);
+
+        Assert.DoesNotContain(
+            "unused_private_member",
+            csfOptions
+                .DisabledRuleIds);
+    }
+
+    [Fact]
+    public void Default_Off_Rule_Stays_Disabled_By_Ide0051_None_Even_When_Enabled()
+    {
+        using TempTree tempTree
+            = new();
+
+        // IDE0051 severity none disables the rule via the standard alias; csf_rule_ = true
+        // is the higher-precedence escape hatch (re-enable wins, as for every other rule),
+        // so the two together leave the rule ENABLED. Pins the alias is wired AND the
+        // documented csf_rule_ precedence holds for the default-off rule.
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\ndotnet_diagnostic.ide0051.severity = none\ncsf_rule_unused_private_member = true\n");
+
+        var enabledFile
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        Assert.DoesNotContain(
+            "unused_private_member",
+            CsfConfigResolver
+                .ForScope(
+                    [
+                        enabledFile
+                    ])
+                .For(
+                    enabledFile)
+                .DisabledRuleIds);
+    }
+
+    [Fact]
     public void Disabling_A_Rule_And_Reorder_Is_Reflected()
     {
         using TempTree tempTree

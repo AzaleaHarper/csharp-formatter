@@ -6,12 +6,16 @@ namespace Csf.Domain.Tests;
 public sealed class CsfOptionsTests
 {
     [Fact]
-    public void Default_Enables_Every_Rule_And_Reorder()
+    public void Default_Disables_Only_The_Default_Off_Rules_And_Enables_Reorder()
     {
         var csfOptions
             = CsfOptions.Default;
 
-        Assert.Empty(
+        // Default's disabled set is EXACTLY the ship-off-by-default rule ids — every other
+        // rule is enabled, so an unconfigured single-file run stays byte-identical apart
+        // from the (no-op-in-single-file) default-off rules.
+        Assert.Equal(
+            DefaultDisabledRules.Ids,
             csfOptions
                 .DisabledRuleIds);
 
@@ -27,6 +31,12 @@ public sealed class CsfOptionsTests
             csfOptions
                 .RuleEnabled(
                     "null_forgiving"));
+
+        // The default-off CrossFile rule is NOT enabled by default.
+        Assert.False(
+            csfOptions
+                .RuleEnabled(
+                    "unused_private_member"));
     }
 
     [Fact]

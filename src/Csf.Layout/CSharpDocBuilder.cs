@@ -259,7 +259,8 @@ public static class CSharpDocBuilder
         bool sortSystemDirectivesFirst = true,
         bool switchExpressionAllowed = true,
         bool targetTypedDefaultAllowed = true,
-        bool targetTypedNewAllowed = true)
+        bool targetTypedNewAllowed = true,
+        bool workspaceIsFullySound = false)
     {
         var rewriterPipeline
             = RewriterPipeline.For(
@@ -304,7 +305,8 @@ public static class CSharpDocBuilder
                 rawStringLiteralsAllowed,
                 switchExpressionAllowed,
                 targetTypedDefaultAllowed,
-                targetTypedNewAllowed);
+                targetTypedNewAllowed,
+                workspaceIsFullySound);
 
         var semanticallyRewritten
             = semanticRewriterPipeline

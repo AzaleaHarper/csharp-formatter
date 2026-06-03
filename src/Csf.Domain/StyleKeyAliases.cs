@@ -120,6 +120,9 @@ public static class StyleKeyAliases
             "this_qualifier_strip",
             "dotnet_diagnostic.ide0003.severity"),
         (
+            "unused_private_member",
+            "dotnet_diagnostic.ide0051.severity"),
+        (
             "unused_using",
             "dotnet_diagnostic.ide0005.severity"),
         (

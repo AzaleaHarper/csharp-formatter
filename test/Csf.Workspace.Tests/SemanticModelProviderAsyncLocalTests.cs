@@ -58,6 +58,106 @@ public class SemanticModelProviderAsyncLocalTests
     }
 
     [Fact]
+    public void Is_Fully_Sound_Defaults_False_And_Reflects_The_Published_Value()
+    {
+        // Single-file / no-workspace default: NOT sound, so the unused_private_member rule
+        // no-ops. Publishing a sound workspace flips it true; clearing flips it back false
+        // (no leak into a later context — the AsyncLocal-clear discipline of #207 M1).
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: null,
+            workspaceFingerprint: null);
+
+        Assert.False(
+            SemanticModelProvider.CurrentWorkspaceIsFullySound);
+
+        SemanticModelProvider.SetActiveWorkspace(
+            isFullySound: true,
+            workspace: null,
+            workspaceFingerprint: "fp");
+
+        Assert.True(
+            SemanticModelProvider.CurrentWorkspaceIsFullySound);
+
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: null,
+            workspaceFingerprint: null);
+
+        Assert.False(
+            SemanticModelProvider.CurrentWorkspaceIsFullySound);
+    }
+
+    [Fact]
+    public async Task Is_Fully_Sound_In_Async_Context_A_Does_Not_Affect_Context_B()
+    {
+        // Two concurrent contexts publish opposite soundness; each must observe its own —
+        // the multi-workspace daemon must not let one request's sound workspace authorise a
+        // removal in another request's degraded workspace.
+        var soundReadByA
+            = false;
+
+        var soundReadByB
+            = true;
+
+        using SemaphoreSlim aHasSet
+            = new(
+                0,
+                1);
+
+        using SemaphoreSlim bHasSet
+            = new(
+                0,
+                1);
+
+        var taskA
+            = Task.Run(
+                async () =>
+                    {
+                        SemanticModelProvider.SetActiveWorkspace(
+                            isFullySound: true,
+                            workspace: null,
+                            workspaceFingerprint: "AAAAA");
+
+                        aHasSet
+                            .Release();
+
+                        await bHasSet
+                            .WaitAsync();
+
+                        soundReadByA
+                            = SemanticModelProvider.CurrentWorkspaceIsFullySound;
+                    });
+
+        var taskB
+            = Task.Run(
+                async () =>
+                    {
+                        await aHasSet
+                            .WaitAsync();
+
+                        SemanticModelProvider.SetActiveWorkspace(
+                            isFullySound: false,
+                            workspace: null,
+                            workspaceFingerprint: "BBBBB");
+
+                        bHasSet
+                            .Release();
+
+                        soundReadByB
+                            = SemanticModelProvider.CurrentWorkspaceIsFullySound;
+                    });
+
+        await Task.WhenAll(
+            taskA,
+            taskB);
+
+        Assert.True(
+            soundReadByA);
+
+        Assert.False(
+            soundReadByB);
+    }
+
+    [Fact]
     public async Task SetActiveWorkspace_In_Async_Context_A_Does_Not_Affect_Context_B()
     {
         // Two concurrent Tasks each set + read a distinct fingerprint sentinel; each

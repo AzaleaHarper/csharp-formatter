@@ -83,7 +83,8 @@ public sealed class SemanticRewriterPipeline
         bool rawStringLiteralsAllowed,
         bool switchExpressionAllowed,
         bool targetTypedDefaultAllowed,
-        bool targetTypedNewAllowed)
+        bool targetTypedNewAllowed,
+        bool workspaceIsFullySound = false)
     {
         // Raw string literals are a C# 11 feature; converting to them under an
         // older language version fails with CS8936 / CS8967. The rewriter keeps
@@ -209,6 +210,10 @@ public sealed class SemanticRewriterPipeline
                 Id: "this_qualifier_strip",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
+                Create: semanticModel => new UnusedPrivateMemberRewriter(semanticModel, workspaceIsFullySound),
+                Id: "unused_private_member",
+                Scope: RuleScope.CrossFile),
+            new RuleFactory(
                 Create: semanticModel => new UnusedUsingRewriter(semanticModel),
                 Id: "unused_using",
                 Scope: RuleScope.IntraFile),
@@ -241,7 +246,8 @@ public sealed class SemanticRewriterPipeline
         bool rawStringLiteralsAllowed = true,
         bool switchExpressionAllowed = true,
         bool targetTypedDefaultAllowed = true,
-        bool targetTypedNewAllowed = true)
+        bool targetTypedNewAllowed = true,
+        bool workspaceIsFullySound = false)
     {
         ArgumentNullException.ThrowIfNull(
             disabledRuleIds);
@@ -255,7 +261,8 @@ public sealed class SemanticRewriterPipeline
                 rawStringLiteralsAllowed,
                 switchExpressionAllowed,
                 targetTypedDefaultAllowed,
-                targetTypedNewAllowed)
+                targetTypedNewAllowed,
+                workspaceIsFullySound)
                 .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
                 .ToList();
 
@@ -304,8 +311,11 @@ public sealed class SemanticRewriterPipeline
     /// <summary>
     /// Returns the ids of the rules that would be included in the pipeline for the
     /// given disabled set. All version-gate flags are assumed <c>true</c>
-    /// (maximum rule set), so 20 ids are returned when <paramref name="disabledRuleIds"/>
-    /// is empty.
+    /// (maximum rule set), so every REGISTERED id is returned when <paramref
+    /// name="disabledRuleIds"/> is empty — including default-off rules like
+    /// <c>unused_private_member</c>, which production callers exclude by passing the
+    /// resolved <c>CsfOptions.DisabledRuleIds</c> (seeded from
+    /// <c>Csf.Domain.DefaultDisabledRules</c>).
     /// </summary>
     public static IReadOnlyList<string> RuleIds(
         IReadOnlySet<string> disabledRuleIds)
