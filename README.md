@@ -19,72 +19,56 @@
 # Build
 dotnet build
 
-# Format a file in place
+# Format a file (or directory) in place — just works
 dotnet run --project src/Csf.Cli -- path/to/file.cs
 
 # Check mode (CI-friendly): exits 1 if anything would change
 dotnet run --project src/Csf.Cli -- --check src/
 
+# Open the interactive dashboard
+dotnet run --project src/Csf.Cli -- tui
+
 # Help
 dotnet run --project src/Csf.Cli -- --help
 ```
 
+`csf <path>` formats your files transparently: behind the scenes the work runs
+on a background server (auto-spawned, version-guarded, immortal) so repeated
+runs stay warm and fast — no flag, no setup, no daemon to manage. Pass
+`--no-daemon` (or set `CSF_NO_DAEMON=1`) to format in-process instead, for
+hermetic one-shots like CI, sandboxes, and git hooks.
+
 ## CLI reference
 
-`csf` has two top-level modes: a stateless **one-shot** formatter (the default), and a long-lived **daemon** that holds warm workspace sessions across requests. The full grammar:
+There are three things you type:
 
 ```text
-csf [OPTIONS] [PATHS...]
-csf daemon [--workspace <root>]... [--idle-timeout <duration>] [--max-sessions <n>] [--session-idle <duration>] [--verify <rate>]
-csf daemon --add-workspace <root> [--json]
-csf daemon --remove-workspace <root> [--json]
-csf daemon --status [--json]
-csf daemon --tui
+csf [OPTIONS] <PATH>...     Format the given files/directories in place
+csf --check <PATH>...       Report what would change; write nothing
+csf tui                     Open the interactive dashboard
 ```
 
-### One-shot options
+`PATH` arguments are files, directories (formatted recursively), or globs.
+Multiple paths are accepted. Formatting runs via the background server by
+default (see [Advanced: the daemon](#advanced-the-daemon)); `--no-daemon` opts
+out to in-process formatting.
+
+### Options
 
 | Flag | Description |
 |------|-------------|
 | `-c`, `--check` | Don't write changes; exit 1 if any file would be reformatted. CI-friendly. |
-| `--daemon` | Route the format through a running `csf daemon` over its Unix socket instead of formatting in-process. Spawns the daemon automatically if not already running. |
-| `--workspace` | Enable semantic rewrites backed by a per-file `SemanticModel` (default). |
+| `--no-daemon` | Format in-process instead of via the background server. Also settable via the `CSF_NO_DAEMON` env var. Use for hermetic one-shots (CI, sandboxes, hooks). |
 | `--no-workspace` | Disable the semantic layer; semantic rewriters degrade to warnings and fall back to a BCL-only compilation. |
 | `--no-cache` | Disable the incremental format cache for this run. |
 | `--clear-cache` | Delete each target repo's `.csf-cache/` and exit without formatting. |
 | `-V`, `--version` | Print the version and exit. |
 | `-h`, `--help`, `-?` | Show the built-in help text and exit. |
 
-`PATHS` are files, directories (formatted recursively), or globs. Multiple paths are accepted.
+### `csf tui` — interactive dashboard
 
-### `csf daemon` — server mode
-
-Starts a daemon that listens on a per-workspace Unix domain socket. Requests for workspaces that weren't pre-warmed still work — they lazy-load on first use, then stay warm under the LRU pool until evicted.
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--workspace <root>` | none | Pre-warm a workspace at startup. Repeatable: pass multiple times to pre-warm several workspaces. |
-| `--idle-timeout <duration>` | disabled | Auto-shut-down the daemon process after this much idle time. Duration is a number with an `s` / `m` / `h` suffix (e.g. `30s`, `5m`, `2h`). |
-| `--max-sessions <n>` | `16` | Cap the multi-workspace session pool at `n` entries. LRU evicts the least-recently-used idle session when the cap is exceeded. `0` means unbounded. |
-| `--session-idle <duration>` | disabled | Evict idle warm sessions from the pool after this long without an acquire. Per-session, distinct from `--idle-timeout`'s process-wide shutdown. Same `s` / `m` / `h` grammar. |
-| `--verify <rate>` | `0.02` | Sample `rate` (0–1) of requests through a second cacheless format pass and assert byte-equality against the warm result. `0` disables; `1.0` verifies every request (CI / soak mode). Mismatches go to stderr and `${XDG_STATE_HOME:-~/.local/state}/csf/verify-mismatches.log`. |
-
-Multiple concurrent format requests are served in parallel:
-- Across distinct workspaces, requests run fully independently (per-request `AsyncLocal` workspace publish).
-- Within the same workspace, requests share an immutable `WorkspaceSnapshot` captured under a brief read lock; the format itself runs without holding any session lock. Writers (`op:reload`, file-system watcher) take a short write lock to swap state.
-
-### `csf daemon --status` — admin verb
-
-Reads the running daemon's session table and prints one row per warm workspace: workspace root, `loadedAt` (ISO-8601), tracked-file count, lease count, and the eviction marker. Suitable for ad-hoc inspection and TUI integrations.
-
-| Flag | Description |
-|------|-------------|
-| `--status` | Print the warm-session table to stdout. |
-| `--json` | Emit the raw protocol response as JSON instead of the formatted table. Pair with `--status` for tool integrations. |
-
-### `csf daemon --tui` — interactive dashboard
-
-Launches a full-screen terminal UI for the running daemon:
+`csf tui` opens a full-screen terminal UI for the running server (auto-spawning
+one if none is running):
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -102,9 +86,9 @@ Launches a full-screen terminal UI for the running daemon:
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-The table auto-refreshes every second from `op:list-sessions`; the header shows the pool aggregate from `op:ping`. The event log records every TUI-initiated op (add / remove / reload) with the response status and a one-line summary.
-
-Vim-style key bindings:
+The session table auto-refreshes every second; the header shows the pool
+aggregate. The event log records every TUI-initiated op (add / remove / reload)
+with the response status and a one-line summary. Vim-style key bindings:
 
 | Key | Action |
 |---|---|
@@ -118,7 +102,28 @@ Vim-style key bindings:
 | `?` | Toggle help row |
 | `q`, `Esc`, `Ctrl-C` | Quit |
 
-Auto-spawns the daemon if one isn't already running, matching the existing `--status` / `--add-workspace` / `--remove-workspace` admin verbs.
+### Advanced: the daemon
+
+You never have to think about the daemon — `csf <path>` manages it for you. It
+is an auto-managed implementation detail, documented here only for power users:
+
+- **Auto-managed.** The first `csf <path>` that needs a server spawns one; later
+  runs reuse it. The server is **version-guarded** — on a build-identity
+  mismatch (you rebuilt `csf`) it is shut down and a fresh one is spawned, so
+  the immortal server never serves stale formatting rules.
+- **Immortal.** The server does not idle-shut-down; it lives until you stop it,
+  a version mismatch restarts it, or the process is killed. The **workspaces**
+  pooled inside it are the timed accessories — each is evicted after **1h** of
+  no formatting activity by default.
+- **`csf daemon --stop`** stops a running server.
+- **`csf tui`** inspects it (live session table + event log).
+
+The `daemon` subcommand and its admin verbs (`--status`, `--add-workspace`,
+`--remove-workspace`, `--max-sessions`, `--session-idle`, `--idle-timeout`,
+`--verify`, `--workspace`, `--stop`) remain functional for scripting and
+auto-spawn but are intentionally omitted from `--help`. `--session-idle 0`
+disables workspace eviction (keeping warm workspaces immortal alongside the
+server).
 
 ## Pre-commit hook
 
@@ -131,17 +136,19 @@ git config core.hooksPath .githooks
 ```
 
 The hook skips test fixtures (`test/Csf.GoldenTests/Cases/`), benchmark inputs,
-build output, and generated code. CI runs the same check (`format-check` job)
-as a hard gate, so unformatted code fails the build.
+build output, and generated code, and formats with `--no-daemon` so a commit
+never leaves a daemon lingering. CI runs the same check (`format-check` job) as
+a hard gate, so unformatted code fails the build.
 
 ## Continuous integration
 
 To make CI fail when any tracked C# file is not formatted, run `csf` in check
-mode — it exits non-zero if a file would change and never writes:
+mode — it exits non-zero if a file would change and never writes. Pass
+`--no-daemon` so the one-shot stays hermetic and never auto-spawns a server:
 
 ```yaml
 - name: csf --check
-  run: csf --check $(git ls-files '*.cs')
+  run: csf --no-daemon --check $(git ls-files '*.cs')
 ```
 
 The `.githooks/pre-commit` hook above and `.github/workflows/` in this
