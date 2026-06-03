@@ -161,19 +161,30 @@ public sealed class FormatRunner
                     csfOptions
                         .DisabledRuleIds);
 
+            // Fold the workspace fingerprint into the key when a CrossFile rule is enabled
+            // OR the workspace contributed SDK-pre-emitted generated trees (#150): in the
+            // latter case an IntraFile rule's output for this file can depend on a generated
+            // tree, so a regenerated obj/.../generated/** must bust the cached entry. The
+            // fingerprint covers the generated files (WorkspaceModel.AllFileEntries hashes
+            // every compilation syntax tree). No generated trees + no CrossFile rule → null,
+            // keeping the key byte-identical to today.
             var workspaceFingerprint
-                = hasCrossFileRules
+                = hasCrossFileRules || SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees
                     ? SemanticModelProvider.CurrentWorkspaceFingerprint
                     : null;
 
-            // Cache-key contract: when a CrossFile rule is enabled but no workspace fingerprint
-            // has been published (per-file mode without pre-pass, or a workspace that failed to
-            // load fully Sound), there is no fingerprint we could include that would correctly
-            // capture the workspace state — refuse to cache. See spec § "Error handling /
-            // degraded mode". A one-line stderr advisory fires the first time this branch hits
-            // per run so users understand why caching never fires for those files (#184).
+            // Cache-key contract: when the file's output depends on the workspace — a CrossFile
+            // rule is enabled, OR the workspace folded in SDK-pre-emitted generated trees (#150)
+            // — but no workspace fingerprint has been published (per-file mode without pre-pass,
+            // or a workspace that failed to load fully Sound, which publishes a null fingerprint
+            // while still reporting HasGeneratedTrees), there is no fingerprint we could include
+            // that would correctly capture the workspace state — refuse to cache rather than
+            // cache under a null key, where a regenerated generated tree would never bust the
+            // entry. See spec § "Error handling / degraded mode". A one-line stderr advisory
+            // fires the first time this branch hits per run so users understand why caching never
+            // fires for those files (#184).
             var refuseToCache
-                = hasCrossFileRules && workspaceFingerprint is null;
+                = (hasCrossFileRules || SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees) && workspaceFingerprint is null;
 
             if (refuseToCache)
             {

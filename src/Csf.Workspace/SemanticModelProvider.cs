@@ -27,6 +27,15 @@ public static class SemanticModelProvider
     private static readonly AsyncLocal<string?> ActiveWorkspaceFingerprint
         = new();
 
+    // Whether the active workspace folded any SDK-pre-emitted generated trees into a
+    // project compilation (#150). Read by Csf.Cli.FormatRunner: when true, an IntraFile
+    // rule's output can depend on a generated tree, so the per-file cache key must fold
+    // in CurrentWorkspaceFingerprint (which covers the generated files) even with no
+    // cross-file rule enabled. Same AsyncLocal scoping as ActiveWorkspace — set + cleared
+    // together via SetActiveWorkspace.
+    private static readonly AsyncLocal<bool> ActiveWorkspaceHasGeneratedTrees
+        = new();
+
     /// <summary>
     /// One long-lived compilation carrying the (already decoded) platform references.
     /// Each request swaps its single syntax tree in rather than building a fresh
@@ -56,6 +65,19 @@ public static class SemanticModelProvider
     /// </summary>
     public static string? CurrentWorkspaceFingerprint
         => ActiveWorkspaceFingerprint
+            .Value;
+
+    /// <summary>
+    /// Whether the currently-active workspace contributed any SDK-pre-emitted generated
+    /// trees (#150) — set together with <see cref="SetActiveWorkspace"/>. When <c>true</c>,
+    /// <see cref="Csf.Cli.FormatRunner"/> folds <see cref="CurrentWorkspaceFingerprint"/>
+    /// into the per-file cache key even with no cross-file rule enabled, so a regenerated
+    /// <c>obj/.../generated/**</c> busts the cache. <c>false</c> when no workspace is
+    /// published, keeping the unconfigured/no-generated-trees cache key byte-identical to
+    /// today.
+    /// </summary>
+    public static bool CurrentWorkspaceHasGeneratedTrees
+        => ActiveWorkspaceHasGeneratedTrees
             .Value;
 
     /// <summary>
@@ -219,6 +241,10 @@ public static class SemanticModelProvider
     /// <see cref="ForSingleTree"/> calls bind syntax trees against the project's
     /// full reference set (project refs, NuGet packages, etc.) instead of the
     /// BCL-only fallback. Pass <c>null</c> to clear at the end of a run.
+    /// <paramref name="hasGeneratedTrees"/> publishes
+    /// <see cref="CurrentWorkspaceHasGeneratedTrees"/> (from
+    /// <see cref="WorkspaceModel.HasGeneratedTrees"/>); it defaults to <c>false</c> so
+    /// the clear call and any caller that does not load a workspace stay byte-identical.
     /// </summary>
     /// <remarks>
     /// Backed by <see cref="AsyncLocal{T}"/> so each async context (one-shot CLI run,
@@ -231,7 +257,8 @@ public static class SemanticModelProvider
     /// </remarks>
     public static void SetActiveWorkspace(
         WorkspaceModel? workspace,
-        string? workspaceFingerprint)
+        string? workspaceFingerprint,
+        bool hasGeneratedTrees = false)
     {
         ActiveWorkspace
             .Value
@@ -240,5 +267,9 @@ public static class SemanticModelProvider
         ActiveWorkspaceFingerprint
             .Value
             = workspaceFingerprint;
+
+        ActiveWorkspaceHasGeneratedTrees
+            .Value
+            = hasGeneratedTrees;
     }
 }
