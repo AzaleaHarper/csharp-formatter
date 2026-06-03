@@ -69,6 +69,17 @@ internal static class Program
                     .EmitJson);
         }
 
+        // --stop is a daemon-mode flag (parser enforces this) and, like --status,
+        // must short-circuit BEFORE RunDaemonServerAsync — DaemonStopCommand is the
+        // CLIENT that takes down a RUNNING daemon, not the server. It never
+        // auto-spawns: stopping an absent daemon is a no-op (exit 0).
+        if (commandLineOptions.DaemonServer
+            && commandLineOptions.DaemonStop)
+        {
+            return await DaemonStopCommand.RunAsync(
+                CancellationToken.None);
+        }
+
         if (commandLineOptions
                 .DaemonAddWorkspace is { } addRoot)
         {
@@ -187,10 +198,9 @@ internal static class Program
                 maxSessions: commandLineOptions
                     .MaxSessions,
                 onEvict: WriteEvictionToStderr,
-                sessionIdle: commandLineOptions.SessionIdle == TimeSpan.Zero
-                    ? null
-                    : commandLineOptions
-                        .SessionIdle);
+                sessionIdle: ResolvePoolSessionIdle(
+                    commandLineOptions
+                        .SessionIdle));
 
         foreach (var root in commandLineOptions.WorkspaceRoots)
         {
@@ -422,6 +432,18 @@ internal static class Program
         bool checkOnly)
         => checkOnly
             && changedCount > 0;
+
+    // The composition root for workspace idle eviction (slice 4 lifecycle): the parsed
+    // SessionIdle (default 1h for an unspecified --session-idle) maps to the pool's
+    // nullable idle. TimeSpan.Zero — produced only by the `--session-idle 0` escape
+    // hatch — disables eviction (null), keeping a warm workspace immortal alongside the
+    // daemon. Any positive duration is passed through. Extracted from the pool-ctor call
+    // so the 1h-default-vs-disable mapping has a single tested seam.
+    internal static TimeSpan? ResolvePoolSessionIdle(
+        TimeSpan sessionIdle)
+        => sessionIdle == TimeSpan.Zero
+            ? null
+            : sessionIdle;
 
     // -------------------------------------------------------------------------
     // In-process formatter (the --no-daemon path AND the daemon-unavailable
