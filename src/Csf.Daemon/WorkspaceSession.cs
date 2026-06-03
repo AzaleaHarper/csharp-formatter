@@ -12,6 +12,14 @@ namespace Csf.Daemon;
 /// <list type="bullet">
 ///   <item>Any <c>.editorconfig</c> or <c>.csproj</c> file in the workspace
 ///   whose mtime has advanced since load triggers a full workspace reload.</item>
+///   <item><c>.cs</c> content changes intentionally do NOT invalidate the session.
+///   There are no cross-file rules yet (deferred — #181), and single-file formatting
+///   re-binds the current tree via <c>SemanticModelProvider.ForSingleTree</c> per
+///   request, so a sibling's edited content cannot change another file's output today.
+///   Watching <c>.cs</c> would also storm the session: the daemon FORMAT flow has the
+///   client write formatted <c>.cs</c> back to disk, which the workspace-tree
+///   <see cref="FileSystemWatcher"/> would observe and reload on, per file, mid-batch.
+///   Revisit (debounced/incremental, not reload-storm) when #181's first CrossFile rule lands.</item>
 ///   <item>When the workspace cannot be loaded (no project files, restore failure)
 ///   the session falls back to file-only mode (null <see cref="WorkspaceModel"/>).</item>
 /// </list>
@@ -38,7 +46,10 @@ public sealed class WorkspaceSession
             LockRecursionPolicy.NoRecursion);
 
     // Eagerly drops _state when a watched file changes — covers cases the mtime-poll
-    // path doesn't (new files appearing in subdirs, including .editorconfig). Null on
+    // path doesn't (new .editorconfig / .csproj files appearing in subdirs). Watches the
+    // SAME extension set as the mtime poll (.editorconfig + .csproj, see IsWatchedExtension);
+    // it deliberately does NOT watch .cs (no cross-file rules yet — #181 — and watching .cs
+    // would storm the session against the client's own formatted-output writes). Null on
     // platforms where the watcher fails to start (the mtime poll inside Snapshot stays
     // as the unconditional fallback). Created lazily on the first load so the FSW
     // doesn't start watching until the session is actually used.
@@ -184,9 +195,10 @@ public sealed class WorkspaceSession
     /// <summary>
     /// Drops the cached workspace state so the next <see cref="Snapshot"/> call
     /// performs a full reload. The escape hatch for state changes that the mtime
-    /// tracker does not catch (the FSW path covers sibling-<c>.cs</c>-file changes
-    /// since Phase 3; this method remains the manual <c>op:reload</c> path). Idempotent
-    /// on an already-empty session; safe to call from the daemon's <c>op:reload</c> handler.
+    /// tracker and FSW do not catch (e.g. a sibling <c>.cs</c> content change, which is
+    /// intentionally not auto-invalidated — see <see cref="IsWatchedExtension"/> / #181);
+    /// this method remains the manual <c>op:reload</c> path. Idempotent on an
+    /// already-empty session; safe to call from the daemon's <c>op:reload</c> handler.
     /// </summary>
     public void Invalidate()
     {
@@ -551,9 +563,24 @@ public sealed class WorkspaceSession
         }
     }
 
-    // Tracked file extensions: .cs (siblings whose content changes can affect a
-    // cross-file rule's output), .csproj (any project edit invalidates the workspace),
-    // .editorconfig (per-file resolved options change with the config).
+    // Watched file extensions — ONLY the files whose change requires a full workspace
+    // reload, matching the mtime-poll set (CollectTrackedFiles) and the class <remarks>:
+    //   .csproj      — any project edit invalidates the loaded compilation.
+    //   .editorconfig — per-file resolved options change with the config.
+    //
+    // .cs is deliberately NOT watched. The daemon FORMAT flow has the CLIENT write the
+    // formatted .cs back to disk (Program.WriteDaemonTextAsync → SourceFileWriter), and
+    // this watcher observes the whole tree (IncludeSubdirectories=true). Watching .cs
+    // therefore turns one `csf <repo>` batch into hundreds/thousands of self-inflicted
+    // Changed events, each dropping _state and forcing Snapshot() to reload the whole
+    // workspace mid-batch — a reload storm that made warm slower than cold on large
+    // workspaces. A sibling .cs content change does not affect another file's output
+    // today regardless: single-file formatting re-binds the current tree via
+    // SemanticModelProvider.ForSingleTree against the cached compilation per request.
+    //
+    // #181: csf has no cross-file rules yet (deferred until the first one lands). When a
+    // CrossFile rule arrives, reinstate SMARTER .cs invalidation here — debounced and/or
+    // incremental (re-bind only the changed trees), NEVER the old reload-storm shape.
     private static bool IsWatchedExtension(
         string? relativePath)
     {
@@ -571,7 +598,10 @@ public sealed class WorkspaceSession
             return true;
         }
 
-        return relativePath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || relativePath.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
+        return relativePath
+            .EndsWith(
+                ".csproj",
+                StringComparison.OrdinalIgnoreCase);
     }
 
     private void OnWatchedFileEvent(
