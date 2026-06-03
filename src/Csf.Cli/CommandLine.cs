@@ -11,6 +11,7 @@ public sealed record CommandLineOptions(
     string? DaemonRemoveWorkspace,
     bool DaemonServer,
     bool DaemonStatus,
+    bool DaemonStop,
     bool EmitJson,
     TimeSpan? IdleTimeout,
     int MaxSessions,
@@ -74,6 +75,9 @@ public sealed record CommandLineOptions(
         var daemonStatus
             = false;
 
+        var daemonStop
+            = false;
+
         var emitJson
             = false;
 
@@ -89,8 +93,16 @@ public sealed record CommandLineOptions(
         var noDaemon
             = false;
 
+        // Workspaces under the immortal daemon are the timed accessories: an
+        // UNSPECIFIED --session-idle evicts a warm workspace after 1h of no format
+        // activity. The composition root (Program.RunDaemonServerAsync) maps
+        // TimeSpan.Zero → null (eviction disabled), so the escape hatch is the
+        // explicit `--session-idle 0`; any other `--session-idle <dur>` overrides
+        // the 1h default. The auto-spawned `csf daemon` passes no --session-idle and
+        // therefore inherits 1h automatically.
         var sessionIdle
-            = TimeSpan.Zero;
+            = TimeSpan.FromHours(
+                1);
 
         var showHelp
             = false;
@@ -333,15 +345,24 @@ public sealed record CommandLineOptions(
                         i))
                     {
                         throw new ArgumentException(
-                            "Option --session-idle requires a value (e.g. 30s, 5m, 2h)");
+                            "Option --session-idle requires a value (e.g. 30s, 5m, 2h, or 0 to disable)");
                     }
 
                     i++;
 
+                    // `--session-idle 0` is the escape hatch that DISABLES idle
+                    // eviction (TimeSpan.Zero → null at the composition root), keeping
+                    // a warm workspace immortal alongside the daemon. It bypasses
+                    // ParseDuration, which rejects a unit-less zero for --idle-timeout
+                    // (where 0 would trip the watchdog); here zero is a meaningful
+                    // sentinel, not user error.
                     sessionIdle
-                        = ParseDuration(
-                            "--session-idle",
-                            argList[i]);
+                        = IsSessionIdleDisableToken(
+                            argList[i])
+                            ? TimeSpan.Zero
+                            : ParseDuration(
+                                "--session-idle",
+                                argList[i]);
 
                     break;
                 }
@@ -358,6 +379,25 @@ public sealed record CommandLineOptions(
                     }
 
                     daemonStatus
+                        = true;
+
+                    break;
+                }
+                case "--stop":
+                {
+                    // The 'daemon' subcommand is parsed off the front before this
+                    // loop runs, so daemonServer is always known by the time we hit
+                    // --stop. Reject the flag outside daemon mode where it would
+                    // otherwise parse and be silently ignored. Hidden power-user verb
+                    // (op:shutdown the running daemon); kept out of --help per the
+                    // hidden daemon surface.
+                    if (!daemonServer)
+                    {
+                        throw new ArgumentException(
+                            "--stop is only valid with the 'daemon' subcommand");
+                    }
+
+                    daemonStop
                         = true;
 
                     break;
@@ -446,6 +486,13 @@ public sealed record CommandLineOptions(
                     "--status");
         }
 
+        if (daemonStop)
+        {
+            adminVerbs
+                .Add(
+                    "--stop");
+        }
+
         if (daemonAddWorkspace is not null)
         {
             adminVerbs
@@ -484,6 +531,7 @@ public sealed record CommandLineOptions(
             daemonRemoveWorkspace,
             daemonServer,
             daemonStatus,
+            daemonStop,
             emitJson,
             idleTimeout,
             maxSessions,
@@ -540,6 +588,28 @@ public sealed record CommandLineOptions(
         string raw)
         => new(
             $"Invalid --verify value: '{raw}'. Expected a number between 0 and 1 (e.g. 0.02, 0.5, 1.0).");
+
+    // `--session-idle 0` (and the equivalent "0s"/"0m"/"0h") is the disable token:
+    // it resolves to TimeSpan.Zero, which the composition root reads as "eviction
+    // off" — keeping a warm workspace immortal alongside the daemon.
+    private static bool IsSessionIdleDisableToken(
+        string raw)
+        => string.Equals(
+            raw,
+            "0",
+            StringComparison.Ordinal)
+            || string.Equals(
+                raw,
+                "0s",
+                StringComparison.Ordinal)
+            || string.Equals(
+                raw,
+                "0m",
+                StringComparison.Ordinal)
+            || string.Equals(
+                raw,
+                "0h",
+                StringComparison.Ordinal);
 
     /// <summary>
     /// Parses a duration like <c>30s</c>, <c>5m</c>, or <c>2h</c> into a <see cref="TimeSpan"/>.
