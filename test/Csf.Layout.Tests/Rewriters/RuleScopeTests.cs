@@ -7,12 +7,13 @@ namespace Csf.Layout.Tests.Rewriters;
 public class RuleScopeTests
 {
     [Fact]
-    public void Every_Production_Rule_Factory_Declares_IntraFile_Scope()
+    public void Unused_Private_Member_Is_The_Only_CrossFile_Rule()
     {
-        // Audit-as-test: today every rewriter's output is determined solely by its own
-        // file's content + the resolved config. The day someone adds a CrossFile rule,
-        // they must consciously update this list AND know that doing so extends the
-        // FormatCache key with a workspace fingerprint (see L1 spec).
+        // Audit-as-test: csf's FIRST (and so far only) CrossFile rule is
+        // unused_private_member — its output for one file depends on sibling/generated
+        // trees, so enabling it extends the FormatCache key with a workspace fingerprint
+        // (see L1 spec). Anyone adding a SECOND CrossFile rule must consciously update this
+        // list AND understand the same cache-key implication.
         var ruleFactories
             = SemanticRewriterPipeline.AllRuleFactories(
                 notPatternAllowed: true,
@@ -27,7 +28,10 @@ public class RuleScopeTests
                 .Select(ruleFactory => ruleFactory.Id)
                 .ToList();
 
-        Assert.Empty(
+        Assert.Equal(
+            [
+                "unused_private_member"
+            ],
             crossFileIds);
     }
 }

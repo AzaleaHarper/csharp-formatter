@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using Csf.Domain;
 using Csf.Layout.Rewriters.Semantic;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -9,13 +11,17 @@ namespace Csf.Layout.Tests.Rewriters;
 public class HasCrossFileRulesTests
 {
     [Fact]
-    public void Returns_False_For_Todays_Default_Pipeline()
+    public void Returns_False_For_Todays_Default_Config()
     {
-        // Production reality: all rules IntraFile. The public-facing static — which
-        // FormatRunner calls — must read false today, so cache keys stay unchanged.
+        // Production reality: the one CrossFile rule (unused_private_member) ships OFF by
+        // default, so under csf's resolved default config (DefaultDisabledRules.Ids) the
+        // public-facing static — which FormatRunner calls — reads false, and cache keys
+        // stay byte-identical to before any CrossFile rule existed.
         Assert.False(
             SemanticRewriterPipeline.HasCrossFileRules(
-                disabledRuleIds: new HashSet<string>()));
+                disabledRuleIds: new HashSet<string>(
+                    DefaultDisabledRules.Ids,
+                    StringComparer.Ordinal)));
     }
 
     [Fact]
@@ -67,6 +73,26 @@ public class HasCrossFileRulesTests
             SemanticRewriterPipeline.HasCrossFileRules(
                 disabledRuleIds: new HashSet<string>(),
                 ruleFactories: customFactories));
+    }
+
+    [Fact]
+    public void Returns_True_When_The_Default_CrossFile_Rule_Is_Enabled()
+    {
+        // Lifting the default-off (csf_rule_unused_private_member = true) makes the real
+        // registered CrossFile rule active, so FormatRunner folds the workspace fingerprint
+        // into the per-file cache key.
+        HashSet<string> enabledDisabledSet
+            = new(
+                DefaultDisabledRules.Ids,
+                StringComparer.Ordinal);
+
+        enabledDisabledSet
+            .Remove(
+                "unused_private_member");
+
+        Assert.True(
+            SemanticRewriterPipeline.HasCrossFileRules(
+                disabledRuleIds: enabledDisabledSet));
     }
 
     private sealed class NoopRewriter

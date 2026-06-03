@@ -580,7 +580,8 @@ internal static class Program
                     .WorkspaceModel,
                 prePassResult
                     .WorkspaceFingerprint,
-                prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false);
+                prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
+                prePassResult.WorkspaceModel?.IsFullySound ?? false);
         }
 
         if (prePassStopwatch is not null)

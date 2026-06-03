@@ -272,6 +272,13 @@ public sealed class CsfConfigResolver
                     options),
                 StringComparer.Ordinal);
 
+        // Rules that ship OFF by default are disabled unless an explicit csf_rule_<id> = true
+        // (or a re-enabling severity key) removes them below — the same escape hatch a
+        // standard-key disable uses, so default-off and user-disable share one code path.
+        disabledRuleIds
+            .UnionWith(
+                DefaultDisabledRules.Ids);
+
         foreach (var(key, value) in options)
         {
             if (!key

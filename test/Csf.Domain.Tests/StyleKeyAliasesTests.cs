@@ -96,6 +96,9 @@ public sealed class StyleKeyAliasesTests
         "dotnet_diagnostic.ide0054.severity",
         "compound_assignment")]
     [InlineData(
+        "dotnet_diagnostic.ide0051.severity",
+        "unused_private_member")]
+    [InlineData(
         "dotnet_diagnostic.ide0066.severity",
         "switch_to_expression")]
     [InlineData(

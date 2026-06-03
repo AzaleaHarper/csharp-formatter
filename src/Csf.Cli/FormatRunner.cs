@@ -349,7 +349,13 @@ public sealed class FormatRunner
                         .SortSystemDirectivesFirst,
                     switchExpressionAllowed,
                     targetTypedDefaultAllowed,
-                    targetTypedNewAllowed);
+                    targetTypedNewAllowed,
+                    // The unused_private_member rule removes code on PROVEN non-usage, so it
+                    // fires only on a fully-sound workspace; a Degraded/Failed workspace (or
+                    // single-file mode, where this reads false) skips removal. Read here in
+                    // Csf.Cli — Csf.Layout cannot see SemanticModelProvider — and threaded
+                    // down, the same way the language-version gate flags are.
+                    workspaceIsFullySound: SemanticModelProvider.CurrentWorkspaceIsFullySound);
 
             // The chain-chop layer (spec § 4.4) classifies each member-access link's
             // receiver as a type vs a value via a SemanticModel. The pre-format rewrites

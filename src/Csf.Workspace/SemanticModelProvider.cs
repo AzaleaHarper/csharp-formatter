@@ -36,6 +36,16 @@ public static class SemanticModelProvider
     private static readonly AsyncLocal<bool> ActiveWorkspaceHasGeneratedTrees
         = new();
 
+    // Whether the active workspace loaded fully sound — every project, reference, and
+    // partial resolved (WorkspaceModel.IsFullySound). Read by the unused_private_member
+    // rule: a removal acting on absence-of-usage is only safe on a complete picture, so a
+    // Degraded/Failed workspace (an unloaded project could reference the member) skips all
+    // removal. Same AsyncLocal scoping as ActiveWorkspace — set + cleared together via
+    // SetActiveWorkspace; defaults false so the clear call and any non-workspace caller
+    // treat the workspace as NOT sound (fail-safe: no removal).
+    private static readonly AsyncLocal<bool> ActiveWorkspaceIsFullySound
+        = new();
+
     /// <summary>
     /// One long-lived compilation carrying the (already decoded) platform references.
     /// Each request swaps its single syntax tree in rather than building a fresh
@@ -78,6 +88,19 @@ public static class SemanticModelProvider
     /// </summary>
     public static bool CurrentWorkspaceHasGeneratedTrees
         => ActiveWorkspaceHasGeneratedTrees
+            .Value;
+
+    /// <summary>
+    /// Whether the currently-active workspace loaded fully sound
+    /// (<see cref="WorkspaceModel.IsFullySound"/>) — set together with
+    /// <see cref="SetActiveWorkspace"/>. The <c>unused_private_member</c> rule consults
+    /// this: it removes a private member only on a complete picture, so a Degraded/Failed
+    /// workspace (or single-file mode) reads <c>false</c> and no removal fires. <c>false</c>
+    /// when no workspace is published, keeping single-file/no-workspace runs no-op for the
+    /// rule.
+    /// </summary>
+    public static bool CurrentWorkspaceIsFullySound
+        => ActiveWorkspaceIsFullySound
             .Value;
 
     /// <summary>
@@ -245,6 +268,11 @@ public static class SemanticModelProvider
     /// <see cref="CurrentWorkspaceHasGeneratedTrees"/> (from
     /// <see cref="WorkspaceModel.HasGeneratedTrees"/>); it defaults to <c>false</c> so
     /// the clear call and any caller that does not load a workspace stay byte-identical.
+    /// <paramref name="isFullySound"/> publishes
+    /// <see cref="CurrentWorkspaceIsFullySound"/> (from
+    /// <see cref="WorkspaceModel.IsFullySound"/>); it also defaults to <c>false</c> so the
+    /// clear call and single-file mode read NOT sound (the <c>unused_private_member</c> rule
+    /// then no-ops).
     /// </summary>
     /// <remarks>
     /// Backed by <see cref="AsyncLocal{T}"/> so each async context (one-shot CLI run,
@@ -258,7 +286,8 @@ public static class SemanticModelProvider
     public static void SetActiveWorkspace(
         WorkspaceModel? workspace,
         string? workspaceFingerprint,
-        bool hasGeneratedTrees = false)
+        bool hasGeneratedTrees = false,
+        bool isFullySound = false)
     {
         ActiveWorkspace
             .Value
@@ -271,5 +300,9 @@ public static class SemanticModelProvider
         ActiveWorkspaceHasGeneratedTrees
             .Value
             = hasGeneratedTrees;
+
+        ActiveWorkspaceIsFullySound
+            .Value
+            = isFullySound;
     }
 }
