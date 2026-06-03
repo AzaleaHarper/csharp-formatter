@@ -458,6 +458,19 @@ public static class ProjectLoader
             DeclaredProjects: allProjects
                 .Select(loadedProject => loadedProject.Project)
                 .ToList(),
+            // True when any built compilation actually carries a generated tree — derived
+            // from the SAME compilations AllFileEntries() hashes into the workspace
+            // fingerprint, so the flag means exactly "a generated tree is in the
+            // fingerprint-able set" (no divergence from the fingerprint). FormatRunner then
+            // folds the workspace fingerprint into the per-file cache key so a regenerated
+            // generated file busts the cache. #150.
+            HasGeneratedTrees: projectCompilations
+                .Any(
+                    projectCompilation =>
+                        projectCompilation
+                            .Compilation
+                            .SyntaxTrees
+                            .Any(syntaxTree => IsUnderGeneratedDirectory(syntaxTree.FilePath))),
             // Every attempted project's soundness: the Sound/Degraded outcomes from the
             // projects that built (builtOutcomes) plus the Failed outcomes that never
             // reached compilation (failures). A project in a non-trivial SCC (a genuine

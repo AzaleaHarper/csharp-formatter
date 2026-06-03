@@ -8,11 +8,22 @@ namespace Csf.Workspace.Loading;
 /// arguments), and the file universe (every <c>.cs</c> file in the enclosing
 /// solution).
 /// </summary>
+/// <param name="HasGeneratedTrees">
+/// <c>true</c> when at least one loaded project contributed SDK-pre-emitted generated
+/// trees (#150) — i.e. <see cref="ProjectLoader.GeneratedSourceFiles"/> was non-empty for
+/// some (project, TFM). The generated files are already folded into each compilation's
+/// syntax trees (so <see cref="AllFileEntries"/> hashes them into the
+/// <see cref="Csf.Workspace.WorkspaceFingerprint"/>); this flag tells
+/// <see cref="Csf.Cli.FormatRunner"/> to actually fold that fingerprint into the per-file
+/// cache key even with no cross-file rule enabled, so a regenerated generated file busts
+/// the cache. <c>false</c> (the default) → the cache key is byte-identical to today.
+/// </param>
 public sealed record WorkspaceModel(
     IReadOnlyList<ProjectCompilation> Compilations,
     IReadOnlyList<string> FormattingScope,
     IReadOnlyList<string> Universe,
     IReadOnlyList<ProjectFile>? DeclaredProjects = null,
+    bool HasGeneratedTrees = false,
     IReadOnlyList<ProjectLoadOutcome>? LoadOutcomes = null)
 {
     private static readonly IReadOnlyList<ProjectCompilation> Empty
@@ -54,6 +65,13 @@ public sealed record WorkspaceModel(
     /// <see cref="Csf.Workspace.WorkspaceFingerprint"/> to hash the active workspace
     /// for cross-file cache-key invalidation.
     /// </summary>
+    /// <remarks>
+    /// Iterates each compilation's <see cref="CSharpCompilation.SyntaxTrees"/>, so the
+    /// SDK-pre-emitted generated trees the loader folds into the compilation (#150) are
+    /// hashed here automatically — keyed by their real <c>obj/.../generated/**</c> path,
+    /// deduplicated like any other tree. A regenerated generated file therefore changes
+    /// the fingerprint with no extra work at this call site.
+    /// </remarks>
     internal IReadOnlyList<WorkspaceFingerprint.FileEntry> AllFileEntries()
     {
         HashSet<string> seenPaths

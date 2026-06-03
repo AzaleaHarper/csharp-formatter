@@ -292,7 +292,8 @@ public static class DaemonFormatter
             workspaceSnapshot
                 .WorkspaceModel,
             workspaceSnapshot
-                .WorkspaceFingerprint);
+                .WorkspaceFingerprint,
+            workspaceSnapshot.WorkspaceModel?.HasGeneratedTrees ?? false);
 
         try
         {
