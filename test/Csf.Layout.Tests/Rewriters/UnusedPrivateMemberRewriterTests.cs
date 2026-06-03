@@ -21,14 +21,15 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class UnusedPrivateMemberRewriterTests
 {
     [Fact]
-    public void Keeps_A_Field_Whose_Name_Appears_In_Disabled_If_Text()
+    public void Keeps_A_Cs0414_Field_Assigned_In_A_Braceless_Else_Body()
     {
-        // `_x` is unused under the ACTIVE config (CS0169 fires) but its name appears in an
-        // inactive #if branch the binder cannot see — keep it (the disabled branch may use it).
+        // `_x = 5` is the braceless body of an `else` — its ExpressionStatement's parent is an
+        // IfStatement, not a BlockSyntax. Dropping it would force IfStatement.Update with a null
+        // `else` statement (a crash). Out of the safe subset → the field is KEPT.
         const string source
-            = "class C {\n#if FALSE\n int M() => _x;\n#endif\n private int _x; }";
+            = "class C { private int _x; void M(bool c){ if (c) {} else _x = 5; } }";
 
-        AssertEmitsCs0169(
+        AssertEmitsCs0414(
             source);
 
         Assert.Contains(
@@ -37,13 +38,11 @@ public sealed class UnusedPrivateMemberRewriterTests
                 source));
     }
 
-    // Pins non-vacuousness: the COMPILATION genuinely emits CS0169 for the dead field, so a
-    // "removed" assertion tests a real removal. CS0169 is a whole-compilation diagnostic
-    // (Compilation.GetDiagnostics), not a per-tree SemanticModel.GetDiagnostics one — the
-    // exact distinction the rewriter relies on.
-    private static void AssertEmitsCs0169(
+    // Pins non-vacuousness for the CS0414 (assigned-but-unread) cases: the COMPILATION
+    // genuinely emits CS0414, so a "removed" assertion tests a real removal.
+    private static void AssertEmitsCs0414(
         string source)
-        => Assert.Contains(ModelFor(source).Compilation.GetDiagnostics(), diagnostic => diagnostic.Id == "CS0169");
+        => Assert.Contains(ModelFor(source).Compilation.GetDiagnostics(), diagnostic => diagnostic.Id == "CS0414");
 
     private static SemanticModel ModelFor(
         string source)
@@ -91,6 +90,300 @@ public sealed class UnusedPrivateMemberRewriterTests
                     .GetRoot())!
             .ToFullString();
     }
+
+    [Fact]
+    public void Keeps_A_Cs0414_Field_Assigned_In_A_Braceless_If_Body()
+    {
+        // `_x = 5` is the braceless body of an `if` — its ExpressionStatement's parent is an
+        // IfStatement, not a BlockSyntax. Removing it would force IfStatement.Update with a null
+        // `statement` slot (ArgumentNullException). Out of the safe subset → the field is KEPT.
+        const string source
+            = "class C { private int _x; void M(bool c){ if (c) _x = 5; } }";
+
+        AssertEmitsCs0414(
+            source);
+
+        Assert.Contains(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Cs0414_Field_Assigned_In_A_Braceless_Using_Body()
+    {
+        // `_x = 5` is the braceless body of a `using` — its ExpressionStatement's parent is a
+        // UsingStatement, not a BlockSyntax. Out of the safe subset → the field is KEPT.
+        const string source
+            = """class C : System.IDisposable { public void Dispose(){} private int _x; void M(){ using (this) _x = 5; } }""";
+
+        AssertEmitsCs0414(
+            source);
+
+        Assert.Contains(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Cs0414_Field_Assigned_In_A_Braceless_While_Body()
+    {
+        // `_x = 5` is the braceless body of a `while` — its ExpressionStatement's parent is a
+        // WhileStatement, not a BlockSyntax. Out of the safe subset → the field is KEPT.
+        const string source
+            = "class C { private int _x; void M(bool c){ while (c) _x = 5; } }";
+
+        AssertEmitsCs0414(
+            source);
+
+        Assert.Contains(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Cs0414_Field_Assigned_In_A_For_Initializer()
+    {
+        // `_x = 0` is the initializer of a `for` — NOT a standalone ExpressionStatement. Partial
+        // surgery on the `for` is out of the safe subset, so the field is KEPT.
+        const string source
+            = "class C { private int _x; void M(){ for (_x = 0; ;) break; } }";
+
+        AssertEmitsCs0414(
+            source);
+
+        Assert.Contains(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Cs0414_Field_Assigned_In_A_Labeled_Statement()
+    {
+        // `_x = 5` is the statement of a label (`L:`) — its ExpressionStatement's parent is a
+        // LabeledStatement, not a BlockSyntax. Dropping it would force LabeledStatement.Update
+        // with a null `statement`. Out of the safe subset → the field is KEPT.
+        const string source
+            = "class C { private int _x; void M(){ goto L; L: _x = 5; } }";
+
+        AssertEmitsCs0414(
+            source);
+
+        Assert.Contains(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Cs0414_Field_Assigned_In_A_Sibling_Partial()
+    {
+        // `_x` is declared (and CS0414) in the file being rewritten, but its only assignment
+        // lives in a hand-written sibling partial — a tree csf cannot edit this pass. The
+        // declaration is KEPT (deleting it would orphan the sibling's `_x = 7;`).
+        const string declaringSource
+            = "partial class C { private int _x = 1; }";
+
+        const string siblingSource
+            = "partial class C { void S(){ _x = 7; } }";
+
+        AssertTwoTreeCompilationEmitsCs0414(
+            declaringSource,
+            siblingSource);
+
+        Assert.Contains(
+            "_x",
+            RewriteDeclaringFileInTwoTreeWorkspace(
+                declaringSource,
+                siblingSource));
+    }
+
+    // Pins non-vacuousness for the sibling-partial keep: the WHOLE-compilation CS0414 fires
+    // (the field is assigned across both trees yet never read), so "kept" is a real keep
+    // decision, not the absence of a diagnostic.
+    private static void AssertTwoTreeCompilationEmitsCs0414(
+        string declaringSource,
+        string siblingSource)
+        => Assert.Contains(TwoTreeCompilation(declaringSource, siblingSource).Compilation.GetDiagnostics(), diagnostic => diagnostic.Id == "CS0414");
+
+    private static (CSharpCompilation Compilation, SyntaxTree DeclaringTree) TwoTreeCompilation(
+        string declaringSource,
+        string siblingSource)
+    {
+        var declaringTree
+            = CSharpSyntaxTree.ParseText(
+                declaringSource,
+                path: "/proj/Declaring.cs");
+
+        var siblingTree
+            = CSharpSyntaxTree.ParseText(
+                siblingSource,
+                path: "/proj/C.Other.cs");
+
+        return (
+            CSharpCompilation.Create(
+                assemblyName: "TwoTreeProbe",
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary),
+                references: [
+                    MetadataReference.CreateFromFile(
+                        typeof(object)
+                            .Assembly
+                            .Location)
+                ],
+                syntaxTrees: [
+                    declaringTree,
+                    siblingTree
+                ]),
+            declaringTree);
+    }
+
+    // Runs the rewriter against the DECLARING tree of a two-tree compilation (the declaring file
+    // at "/proj/Declaring.cs", the sibling partial at "/proj/C.Other.cs"), as production does
+    // when formatting the file that declares the field. Returns the rewritten declaring file.
+    private static string RewriteDeclaringFileInTwoTreeWorkspace(
+        string declaringSource,
+        string siblingSource)
+    {
+        var (
+            compilation,
+            declaringTree)
+            = TwoTreeCompilation(
+                declaringSource,
+                siblingSource);
+
+        var semanticModel
+            = compilation
+                .GetSemanticModel(
+                    declaringTree);
+
+        return new UnusedPrivateMemberRewriter(
+            semanticModel,
+            workspaceFullySound: true)
+            .Visit(
+                declaringTree
+                    .GetRoot())!
+            .ToFullString();
+    }
+
+    [Fact]
+    public void Keeps_A_Cs0414_Field_Assigned_In_A_Switch_Section()
+    {
+        // `_x = 5` is a statement of a `switch` `case` section — its ExpressionStatement's parent
+        // is a SwitchSectionSyntax, not a BlockSyntax. Removing it does NOT crash but SILENTLY
+        // drops the write (also wrong). The block-parent gate KEEPS the field instead.
+        const string source
+            = """class C { private int _x; void M(int n){ switch (n) { case 1: _x = 5; break; } } }""";
+
+        AssertEmitsCs0414(
+            source);
+
+        Assert.Contains(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Cs0414_Field_Whose_Assignment_Is_A_Sub_Expression()
+    {
+        // `_x = 5` is nested inside `_y = (_x = 5)` — not a standalone statement. Removing the
+        // declarator would orphan the sub-expression assignment, so the field is KEPT.
+        const string source
+            = """class C { private int _x; int _y; C(){ _y = (_x = 5); } public int R() => _y; }""";
+
+        AssertEmitsCs0414(
+            source);
+
+        Assert.Contains(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Field_Assigned_A_Method_Call_Result()
+    {
+        // A side-effecting RHS (`_x = F()`) never even raises CS0414 — the compiler counts the
+        // field as used. The rule therefore keeps it (no diagnostic to act on), which is the
+        // correct outcome the safe subset demands.
+        const string source
+            = "class C { private int _x; int F() => 1; C(){ _x = F(); } }";
+
+        Assert.DoesNotContain(
+            ModelFor(
+                source)
+                .Compilation
+                .GetDiagnostics(),
+            diagnostic => diagnostic.Id is "CS0414" or "CS0169");
+
+        Assert.Contains(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Field_Assigned_A_Property_Value()
+    {
+        // A property RHS (`_x = P`) also suppresses CS0414 (the getter is a use). Kept.
+        const string source
+            = "class C { private int _x; int P => 1; C(){ _x = P; } }";
+
+        Assert.Contains(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Field_Only_Compound_Assigned()
+    {
+        // `_x += 1` READS `_x` (read-modify-write), so the field is neither never-used (CS0169)
+        // nor assigned-but-unread (CS0414) — no diagnostic fires and the field is kept.
+        const string source
+            = "class C { private int _x; void M(){ _x += 1; } }";
+
+        Assert.DoesNotContain(
+            ModelFor(
+                source)
+                .Compilation
+                .GetDiagnostics(),
+            diagnostic => diagnostic.Id is "CS0414" or "CS0169");
+
+        Assert.Contains(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Field_Whose_Name_Appears_In_Disabled_If_Text()
+    {
+        // `_x` is unused under the ACTIVE config (CS0169 fires) but its name appears in an
+        // inactive #if branch the binder cannot see — keep it (the disabled branch may use it).
+        const string source
+            = "class C {\n#if FALSE\n int M() => _x;\n#endif\n private int _x; }";
+
+        AssertEmitsCs0169(
+            source);
+
+        Assert.Contains(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    // Pins non-vacuousness: the COMPILATION genuinely emits CS0169 for the dead field, so a
+    // "removed" assertion tests a real removal. CS0169 is a whole-compilation diagnostic
+    // (Compilation.GetDiagnostics), not a per-tree SemanticModel.GetDiagnostics one — the
+    // exact distinction the rewriter relies on.
+    private static void AssertEmitsCs0169(
+        string source)
+        => Assert.Contains(ModelFor(source).Compilation.GetDiagnostics(), diagnostic => diagnostic.Id == "CS0169");
 
     [Fact]
     public void Keeps_A_Field_With_A_Custom_Attribute()
@@ -181,6 +474,106 @@ public sealed class UnusedPrivateMemberRewriterTests
 
         Assert.Contains(
             "_b",
+            output);
+    }
+
+    [Fact]
+    public void Removes_A_Cs0414_Field_And_Its_In_File_Assignment_Statement()
+    {
+        // The canonical safe case: `_x` is assigned a literal in the ctor and never read. BOTH
+        // the declaration AND the `_x = 5;` statement are deleted in the single file's rewrite.
+        const string source
+            = "class C { private int _x; C(){ _x = 5; } }";
+
+        AssertEmitsCs0414(
+            source);
+
+        var output
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.DoesNotContain(
+            "_x",
+            output);
+
+        // Non-vacuous: the assignment STATEMENT is gone, not just the declaration. (If only the
+        // declarator were dropped the orphaned `_x = 5;` would dangle and `_x` would remain.)
+        Assert.DoesNotContain(
+            "= 5",
+            output);
+    }
+
+    [Fact]
+    public void Removes_A_Cs0414_Field_But_Keeps_The_Statements_Around_Its_Assignment()
+    {
+        // The assignment-statement removal is SURGICAL: only `_x = 5;` is dropped; the sibling
+        // statements in the same block survive. Pins that VisitExpressionStatement keys on the
+        // assignment's own span, not the whole block.
+        const string source
+            = """class C { private int _x; void M(){ Keep1(); _x = 5; Keep2(); } void Keep1(){} void Keep2(){} }""";
+
+        AssertEmitsCs0414(
+            source);
+
+        var output
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.DoesNotContain(
+            "_x",
+            output);
+
+        Assert.Contains(
+            "Keep1();",
+            output);
+
+        Assert.Contains(
+            "Keep2();",
+            output);
+    }
+
+    [Fact]
+    public void Removes_A_Cs0414_Field_With_A_Side_Effect_Free_Initializer()
+    {
+        // An initializer (`= 5`) IS the assignment and IS the CS0414 trigger; it has no separate
+        // statement, so dropping the declarator removes the write. The initializer RHS is pure.
+        const string source
+            = "class C { private int _x = 5; }";
+
+        AssertEmitsCs0414(
+            source);
+
+        Assert.DoesNotContain(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Removes_A_Cs0414_Field_With_Multiple_In_File_Literal_Assignments()
+    {
+        // Two literal assignments (both raise/sustain CS0414, both side-effect-free) plus the
+        // declaration are ALL removed in the one rewrite.
+        const string source
+            = "class C { private int _x; C(){ _x = 5; _x = 6; } }";
+
+        AssertEmitsCs0414(
+            source);
+
+        var output
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.DoesNotContain(
+            "_x",
+            output);
+
+        Assert.DoesNotContain(
+            "= 5",
+            output);
+
+        Assert.DoesNotContain(
+            "= 6",
             output);
     }
 

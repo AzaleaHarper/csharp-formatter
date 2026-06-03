@@ -10,12 +10,23 @@ namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// Removes a <c>private</c> field the COMPILER itself proves unused across the whole
-/// project compilation — a field flagged <c>CS0169</c> ("the field is never used") is a
-/// pure declaration delete (no read, no write, so no assignment to clean up). This is
-/// csf's first <see cref="RuleScope.CrossFile"/> rule: <c>CS0169</c> is computed over the
-/// ENTIRE compilation — hand-written siblings AND the SDK-pre-emitted generated trees
-/// folded in by #150 — so a private field used only by a generated partial (MVVM
-/// <c>[ObservableProperty]</c>, <c>[GeneratedRegex]</c>, …) is seen as used and KEPT.
+/// project compilation. Two compiler diagnostics drive it, both computed over the ENTIRE
+/// compilation — hand-written siblings AND the SDK-pre-emitted generated trees folded in by
+/// #150 — so a private field used only by a generated partial (MVVM
+/// <c>[ObservableProperty]</c>, <c>[GeneratedRegex]</c>, …) is seen as used and KEPT. This
+/// is csf's first <see cref="RuleScope.CrossFile"/> rule.
+/// <list type="bullet">
+/// <item><c>CS0169</c> ("the field is never used") — a pure declaration delete (no read, no
+/// write, so no assignment to clean up).</item>
+/// <item><c>CS0414</c> ("assigned but its value is never used") — the field is written but
+/// never read, so removal must delete the declaration AND every assignment. Slice 2 removes
+/// such a field only in the SAFE SUBSET where both removal hazards are avoided: every
+/// assignment lives in the declaring file (<see cref="UnusedMemberSafety.AllAssignmentsInDeclaringFile"/>
+/// — a write in a sibling/generated partial is unrewritable) AND every assignment's RHS is
+/// provably side-effect-free (<see cref="UnusedMemberSafety.IsSideEffectFree"/> — dropping
+/// the write must not drop an observable effect). When removable, the declarator and each
+/// in-file assignment STATEMENT are deleted together.</item>
+/// </list>
 /// </summary>
 /// <remarks>
 /// <para>
@@ -35,9 +46,10 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// reference the field).</item>
 /// <item>File binds clean — the <c>HasErrors</c> floor, exactly as
 /// <see cref="UnusedUsingRewriter"/>: any error-severity diagnostic means csf's view of the
-/// file diverges from the real build, so its <c>CS0169</c> verdict cannot be trusted.</item>
-/// <item>Positive non-usage — the compiler's own <c>CS0169</c>, never a hand-rolled "I
-/// didn't find a use".</item>
+/// file diverges from the real build, so its <c>CS0169</c>/<c>CS0414</c> verdict cannot be
+/// trusted.</item>
+/// <item>Positive non-usage — the compiler's own <c>CS0169</c>/<c>CS0414</c>, never a
+/// hand-rolled "I didn't find a use".</item>
 /// <item>Conservative attribute guard — keep a field bearing any known
 /// reflection/serialization/DI/test attribute, any UNKNOWN/custom attribute, or whose
 /// containing type carries a type-level serialization marker.</item>
@@ -46,23 +58,29 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <item>Structural exclusions — only a <c>private</c> field declarator is removed.</item>
 /// </list>
 /// <para>
-/// Unlike the sibling semantic rewriters that visit-then-keep, this pass DECIDES and REMOVES
-/// on the ORIGINAL node: the model is bound to the pre-pass tree, so its <c>CS0169</c> spans
-/// only line up with the original declarators, and a field has nothing inner for a later pass
-/// to rewrite (this is the last field-touching pass). There is therefore no
-/// <c>base.VisitFieldDeclaration</c> call — the survivors are rebuilt straight from the
-/// original declarators.
+/// Unlike the sibling semantic rewriters that visit-then-keep, this pass DECIDES on the
+/// ORIGINAL node: the model is bound to the pre-pass tree, so its diagnostic spans only line
+/// up with the original declarators, and a field has nothing inner for a later pass to
+/// rewrite (this is the last field-touching pass). Removal is computed UP FRONT in
+/// <see cref="Visit"/> against the original tree — the dead declarator-name spans and the
+/// dead CS0414 assignment-statement spans — then the traversal merely drops nodes whose span
+/// is in those sets.
 /// </para>
 /// <para>
-/// Slice 1 scope: <c>CS0169</c> fields only (pure declaration delete). <c>CS0414</c>
-/// assigned-but-unread fields land in Slice 2, private methods in Slice 3. The rule ships
-/// OFF by default (opt in via <c>csf_rule_unused_private_member = true</c>) until the
-/// validation gate is green.
+/// Slice scope: <c>CS0169</c> (Slice 1) and the <c>CS0414</c> safe subset (Slice 2). Private
+/// methods land in Slice 3. The rule ships OFF by default (opt in via
+/// <c>csf_rule_unused_private_member = true</c>) until the validation gate is green.
 /// </para>
 /// </remarks>
 internal sealed class UnusedPrivateMemberRewriter
     : CSharpSyntaxRewriter
 {
+    // The spans of the ExpressionStatements wrapping a dead CS0414 field's in-file assignments
+    // (`_x = 5;`), IN THIS FILE'S TREE. Dropped by VisitExpressionStatement. The field's own
+    // initializer is NOT here — it goes with the declarator.
+    private HashSet<TextSpan> _deadAssignmentStatementSpans
+        = [];
+
     private DisabledTextGuard _disabledTextGuard
         = DisabledTextGuard.None;
 
@@ -70,9 +88,9 @@ internal sealed class UnusedPrivateMemberRewriter
 
     private readonly SemanticModel _model;
 
-    // The declarator-name spans the compiler flagged CS0169 on, IN THIS FILE'S TREE. Empty
-    // until the compilation unit is visited; null-checked nowhere because the empty set
-    // simply removes nothing.
+    // The declarator-name spans flagged dead (CS0169 OR a removable CS0414 field) IN THIS
+    // FILE'S TREE. Empty until the compilation unit is visited; null-checked nowhere because
+    // the empty set simply removes nothing.
     private HashSet<TextSpan> _unusedFieldNameSpans
         = [];
 
@@ -89,6 +107,208 @@ internal sealed class UnusedPrivateMemberRewriter
         _isWorkspaceFullySound
             = workspaceFullySound;
     }
+
+    // A field assignment is a removable simple case only when the assignment is the WHOLE of an
+    // ExpressionStatement that itself sits DIRECTLY in a block (`{ … _x = …; … }`) — not a
+    // sub-expression (`_y = (_x = 5)`), not a for/while initializer, and NOT the braceless body
+    // of a control statement (`if (c) _x = 5;`, `else …`, `while …`, `using …`, a labeled
+    // statement, a switch section). Dropping a braceless body would force the parent's `.Update`
+    // with a null statement slot (a crash); dropping a switch-section statement would silently
+    // delete it. Requiring a BlockSyntax parent confines removal to the one safe shape — and a
+    // field with any non-block write fails this gate, so the whole field is KEPT. The RHS must
+    // also be side-effect-free.
+    private bool AssignmentIsRemovableStatement(
+        AssignmentExpressionSyntax assignment)
+        => assignment.Parent is ExpressionStatementSyntax { Parent: BlockSyntax } && UnusedMemberSafety.IsSideEffectFree(assignment.Right, _model);
+
+    private bool AssignmentTargetsField(
+        AssignmentExpressionSyntax assignment,
+        IFieldSymbol fieldSymbol)
+        => _model.GetSymbolInfo(assignment.Left).Symbol is IFieldSymbol boundField && SymbolEqualityComparer.Default.Equals(boundField.OriginalDefinition, fieldSymbol.OriginalDefinition);
+
+    // Evaluates each CS0414 candidate field against the full safe-subset gate (per-member
+    // floor + all-assignments-in-file + every-RHS-side-effect-free + every-write-is-a-simple-
+    // statement). A field that clears it has its declarator-name span folded into the dead set
+    // and its in-file assignment-STATEMENT spans recorded for VisitExpressionStatement; a field
+    // that fails ANY gate is left entirely untouched (KEEP — never partial surgery).
+    private void CollectRemovableCs0414Fields(
+        CompilationUnitSyntax compilationUnit,
+        HashSet<TextSpan> cs0414CandidateSpans)
+    {
+        foreach (var declarator in Cs0414Declarators(compilationUnit, cs0414CandidateSpans))
+        {
+            TryCollectRemovableCs0414Field(
+                declarator);
+        }
+    }
+
+    // The VariableDeclarators in this tree whose name span the compiler flagged CS0414.
+    private static IEnumerable<VariableDeclaratorSyntax> Cs0414Declarators(
+        CompilationUnitSyntax compilationUnit,
+        HashSet<TextSpan> cs0414CandidateSpans)
+        => compilationUnit
+            .DescendantNodes()
+            .OfType<VariableDeclaratorSyntax>()
+            .Where(declarator => cs0414CandidateSpans.Contains(declarator.Identifier.Span));
+
+    private void TryCollectRemovableCs0414Field(
+        VariableDeclaratorSyntax declarator)
+    {
+        if (_model
+                .GetDeclaredSymbol(
+                    declarator) is not IFieldSymbol fieldSymbol)
+        {
+            return;
+        }
+
+        if (!PassesPerMemberFloor(
+            fieldSymbol,
+            declarator
+                .Identifier
+                .ValueText))
+        {
+            return;
+        }
+
+        if (!UnusedMemberSafety.AllAssignmentsInDeclaringFile(
+            fieldSymbol,
+            _model))
+        {
+            return;
+        }
+
+        // Every write to the field, in this file, must be a removable simple case (an
+        // initializer, or a standalone `_x = pure;` statement). RemovableAssignmentStatementSpans
+        // returns null the moment one is not — a side-effecting RHS, a sub-expression assignment,
+        // a for-initializer, a ref/out write — in which case the field is KEPT.
+        if (RemovableAssignmentStatementSpans(
+                fieldSymbol) is not { } assignmentStatementSpans)
+        {
+            return;
+        }
+
+        _unusedFieldNameSpans
+            .Add(
+                declarator
+                    .Identifier
+                    .Span);
+
+        _deadAssignmentStatementSpans
+            .UnionWith(
+                assignmentStatementSpans);
+    }
+
+    // The per-member floor shared by the CS0169 and CS0414 paths: a private removable SHAPE,
+    // not attribute-protected, and its name not referenced from inactive #if text this pass
+    // cannot see. (Floor gates 1+2 are file-wide and checked once in Visit.)
+    private bool PassesPerMemberFloor(
+        IFieldSymbol fieldSymbol,
+        string identifierText)
+    {
+        if (!UnusedMemberSafety.IsRemovableShape(
+            fieldSymbol,
+            _model))
+        {
+            return false;
+        }
+
+        if (UnusedMemberSafety.IsProtectedByAttribute(fieldSymbol))
+        {
+            return false;
+        }
+
+        return !_disabledTextGuard
+            .MightReference(
+                identifierText);
+    }
+
+    // The spans of the in-file ExpressionStatements to delete alongside the declarator, or null
+    // if the field is NOT cleanly removable. A field reaching here is CS0414 (assigned, never
+    // read) with all writes in this file. Each write must be either the field's own initializer
+    // (removed with the declarator — only its RHS purity is checked) or a SimpleAssignment that
+    // is the whole of an ExpressionStatement with a side-effect-free RHS. Any other write shape
+    // (compound, sub-expression, for-initializer, ref/out) → null (KEEP).
+    private HashSet<TextSpan>? RemovableAssignmentStatementSpans(
+        IFieldSymbol fieldSymbol)
+    {
+        HashSet<TextSpan> statementSpans
+            = new();
+
+        if (!InitializerIsRemovable(
+            fieldSymbol))
+        {
+            return null;
+        }
+
+        foreach (var assignment in InThisTreeAssignmentsTo(fieldSymbol))
+        {
+            if (!AssignmentIsRemovableStatement(
+                assignment))
+            {
+                return null;
+            }
+
+            statementSpans
+                .Add(
+                    assignment
+                        .Parent!
+                        .Span);
+        }
+
+        return statementSpans;
+    }
+
+    // The field's own initializer (if any) is removed together with the declarator, so it is
+    // removable iff its RHS is side-effect-free. A field with no initializer is trivially fine.
+    private bool InitializerIsRemovable(
+        IFieldSymbol fieldSymbol)
+        => FieldInitializer(fieldSymbol)is not { } initializer || UnusedMemberSafety.IsSideEffectFree(initializer.Value, _model);
+
+    // The field's initializer value clause in this tree, or null when the field is uninitialised.
+    private static EqualsValueClauseSyntax? FieldInitializer(
+        IFieldSymbol fieldSymbol)
+        => fieldSymbol
+            .DeclaringSyntaxReferences
+            .Select(syntaxReference => syntaxReference.GetSyntax())
+            .OfType<VariableDeclaratorSyntax>()
+            .Select(variableDeclarator => variableDeclarator.Initializer)
+            .FirstOrDefault(initializer => initializer is not null);
+
+    // Every assignment-EXPRESSION to the field in this file's tree (simple `=` only reaches a
+    // removable field — a compound `+=` reads the field, so CS0414 never fires for one). The
+    // model is bound to this tree, so binding each LHS is valid.
+    private IEnumerable<AssignmentExpressionSyntax> InThisTreeAssignmentsTo(
+        IFieldSymbol fieldSymbol)
+        => _model
+            .SyntaxTree
+            .GetRoot()
+            .DescendantNodes()
+            .OfType<AssignmentExpressionSyntax>()
+            .Where(assignment => AssignmentTargetsField(assignment, fieldSymbol));
+
+    // The declarator-name spans the compiler flagged with `id` (CS0169 or CS0414) in THIS
+    // file's tree. Both are WHOLE-COMPILATION diagnostics (Compilation.GetDiagnostics, not the
+    // per-tree SemanticModel.GetDiagnostics) — so a field used only by a sibling or #150
+    // generated tree is NOT flagged and is kept. Filtered to this model's tree so the rewriter
+    // only touches fields declared in the file it is rewriting.
+    private HashSet<TextSpan> DiagnosticDeclaratorSpansInThisTree(
+        string id)
+        => _model
+            .Compilation
+            .GetDiagnostics()
+            .Where(diagnostic => IsCsDiagnosticInThisTree(diagnostic, id))
+            .Select(
+                diagnostic =>
+                    diagnostic
+                        .Location
+                        .SourceSpan)
+            .ToHashSet();
+
+    private bool IsCsDiagnosticInThisTree(
+        Diagnostic diagnostic,
+        string id)
+        => diagnostic.Id == id
+            && diagnostic.Location.SourceTree == _model.SyntaxTree;
 
     // The original field rebuilt with the dead declarators removed and the rest untouched.
     // SeparatedList re-derives the comma separators for the surviving variables.
@@ -111,14 +331,8 @@ internal sealed class UnusedPrivateMemberRewriter
                             survivors)));
     }
 
-    private bool IsCs0169InThisTree(
-        Diagnostic diagnostic)
-        => diagnostic.Id == "CS0169"
-            && diagnostic.Location.SourceTree == _model.SyntaxTree;
-
-    // A declarator is removable when the compiler flagged its name CS0169 AND the field
-    // clears every per-member floor gate: a private removable SHAPE, not attribute-protected,
-    // and its name is not referenced from inactive #if text this pass cannot see.
+    // A declarator is removable when its name span is in the dead set (CS0169, or a CS0414 field
+    // already cleared in Visit) AND the field clears every per-member floor gate.
     private bool IsRemovableDeadDeclarator(
         VariableDeclaratorSyntax declarator)
     {
@@ -131,30 +345,7 @@ internal sealed class UnusedPrivateMemberRewriter
             return false;
         }
 
-        if (_model
-                .GetDeclaredSymbol(
-                    declarator) is not { } fieldSymbol)
-        {
-            return false;
-        }
-
-        if (!UnusedMemberSafety.IsRemovableShape(
-            fieldSymbol,
-            _model))
-        {
-            return false;
-        }
-
-        if (UnusedMemberSafety.IsProtectedByAttribute(fieldSymbol))
-        {
-            return false;
-        }
-
-        return !_disabledTextGuard
-            .MightReference(
-                declarator
-                    .Identifier
-                    .ValueText);
+        return _model.GetDeclaredSymbol(declarator)is IFieldSymbol fieldSymbol && PassesPerMemberFloor(fieldSymbol, declarator.Identifier.ValueText);
     }
 
     // Floor gates 1 (workspace sound) + 2 (file binds clean). Either failing vetoes all
@@ -162,24 +353,6 @@ internal sealed class UnusedPrivateMemberRewriter
     // so a serializer-driven type is handled per-field, not here.
     private bool IsRemovalUnsafeForFile()
         => !_isWorkspaceFullySound || UnusedMemberSafety.HasErrors(_model);
-
-    // The declarator-name spans CS0169 flagged in THIS file's tree. CS0169 is a
-    // WHOLE-COMPILATION diagnostic (Compilation.GetDiagnostics, not the per-tree
-    // SemanticModel.GetDiagnostics) — so a field used only by a sibling or #150 generated
-    // tree is NOT flagged and is kept. Filtered to this model's tree so the rewriter only
-    // removes fields declared in the file it is rewriting.
-    private HashSet<TextSpan> UnusedFieldNameSpansInThisTree()
-        => _model
-            .Compilation
-            .GetDiagnostics()
-            .Where(
-                IsCs0169InThisTree)
-            .Select(
-                diagnostic =>
-                    diagnostic
-                        .Location
-                        .SourceSpan)
-            .ToHashSet();
 
     public override SyntaxNode? Visit(
         SyntaxNode? node)
@@ -200,9 +373,15 @@ internal sealed class UnusedPrivateMemberRewriter
         }
 
         _unusedFieldNameSpans
-            = UnusedFieldNameSpansInThisTree();
+            = DiagnosticDeclaratorSpansInThisTree(
+                "CS0169");
 
-        if (_unusedFieldNameSpans.Count == 0)
+        var cs0414CandidateSpans
+            = DiagnosticDeclaratorSpansInThisTree(
+                "CS0414");
+
+        if (_unusedFieldNameSpans.Count == 0
+            && cs0414CandidateSpans.Count == 0)
         {
             return node;
         }
@@ -211,18 +390,44 @@ internal sealed class UnusedPrivateMemberRewriter
             = DisabledTextGuard.ForNode(
                 compilationUnit);
 
+        CollectRemovableCs0414Fields(
+            compilationUnit,
+            cs0414CandidateSpans);
+
+        if (_unusedFieldNameSpans.Count == 0
+            && _deadAssignmentStatementSpans.Count == 0)
+        {
+            return node;
+        }
+
         return base
             .Visit(
+                node);
+    }
+
+    public override SyntaxNode? VisitExpressionStatement(
+        ExpressionStatementSyntax node)
+    {
+        // Drop a CS0414 dead field's assignment statement (`_x = 5;`). The span set was computed
+        // against the ORIGINAL tree in Visit, so the original node's span is the key. Returning
+        // null removes the statement and the renderer collapses any resulting spacing.
+        if (_deadAssignmentStatementSpans.Contains(node.Span))
+        {
+            return null;
+        }
+
+        return base
+            .VisitExpressionStatement(
                 node);
     }
 
     public override SyntaxNode? VisitFieldDeclaration(
         FieldDeclarationSyntax node)
     {
-        // Decide on the ORIGINAL node (its spans are the ones CS0169 was reported against and
-        // the model is bound to). A field has nothing inner for a sibling pass to rewrite in
-        // this slice, so visiting it first is unnecessary — but keep the survivors from the
-        // original declarators directly.
+        // Decide on the ORIGINAL node (its spans are the ones the diagnostic was reported against
+        // and the model is bound to). A field has nothing inner for a sibling pass to rewrite in
+        // this slice, so visiting it first is unnecessary — keep the survivors from the original
+        // declarators directly.
         var deadDeclarators
             = node
                 .Declaration
