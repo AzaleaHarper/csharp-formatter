@@ -21,28 +21,42 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class UnusedPrivateMemberRewriterTests
 {
     [Fact]
-    public void Keeps_A_Cs0414_Field_Assigned_In_A_Braceless_Else_Body()
+    public void Keeps_A_Called_Partial_Method_Implementation()
     {
-        // `_x = 5` is the braceless body of an `else` — its ExpressionStatement's parent is an
-        // IfStatement, not a BlockSyntax. Dropping it would force IfStatement.Update with a null
-        // `else` statement (a crash). Out of the safe subset → the field is KEPT.
+        // A partial-method IMPLEMENTATION (`partial void M(){...}`) that IS called must be kept.
+        // The call `M()` binds to the DEFINITION part, whose canonical node is anchored live; the
+        // impl part canonicalizes to the SAME node, so it is live too. (Removing a split partial is
+        // a cross-file edit csf does not do, so the impl is also excluded from removal outright.)
         const string source
-            = "class C { private int _x; void M(bool c){ if (c) {} else _x = 5; } }";
-
-        AssertEmitsCs0414(
-            source);
+            = """partial class C { partial void M(); public void P(){ M(); } partial void M(){} }""";
 
         Assert.Contains(
-            "_x",
+            "void M(){",
             RewriteInSoundWorkspace(
                 source));
     }
 
-    // Pins non-vacuousness for the CS0414 (assigned-but-unread) cases: the COMPILATION
-    // genuinely emits CS0414, so a "removed" assertion tests a real removal.
-    private static void AssertEmitsCs0414(
+    private static string RewriteInSoundWorkspace(
         string source)
-        => Assert.Contains(ModelFor(source).Compilation.GetDiagnostics(), diagnostic => diagnostic.Id == "CS0414");
+        => RewriteWithSoundness(source: source, workspaceIsFullySound: true);
+
+    private static string RewriteWithSoundness(
+        string source,
+        bool workspaceIsFullySound)
+    {
+        var semanticModel
+            = ModelFor(
+                source);
+
+        return new UnusedPrivateMemberRewriter(
+            semanticModel,
+            workspaceIsFullySound)
+            .Visit(
+                semanticModel
+                    .SyntaxTree
+                    .GetRoot())!
+            .ToFullString();
+    }
 
     private static SemanticModel ModelFor(
         string source)
@@ -69,27 +83,41 @@ public sealed class UnusedPrivateMemberRewriterTests
                 syntaxTree);
     }
 
-    private static string RewriteInSoundWorkspace(
-        string source)
-        => RewriteWithSoundness(source: source, workspaceIsFullySound: true);
-
-    private static string RewriteWithSoundness(
-        string source,
-        bool workspaceIsFullySound)
+    [Fact]
+    public void Keeps_A_Called_Private_Method()
     {
-        var semanticModel
-            = ModelFor(
-                source);
+        const string source
+            = "class C { private void Helper(){} public void Use(){ Helper(); } }";
 
-        return new UnusedPrivateMemberRewriter(
-            semanticModel,
-            workspaceIsFullySound)
-            .Visit(
-                semanticModel
-                    .SyntaxTree
-                    .GetRoot())!
-            .ToFullString();
+        Assert.Contains(
+            "Helper",
+            RewriteInSoundWorkspace(
+                source));
     }
+
+    [Fact]
+    public void Keeps_A_Cs0414_Field_Assigned_In_A_Braceless_Else_Body()
+    {
+        // `_x = 5` is the braceless body of an `else` — its ExpressionStatement's parent is an
+        // IfStatement, not a BlockSyntax. Dropping it would force IfStatement.Update with a null
+        // `else` statement (a crash). Out of the safe subset → the field is KEPT.
+        const string source
+            = "class C { private int _x; void M(bool c){ if (c) {} else _x = 5; } }";
+
+        AssertEmitsCs0414(
+            source);
+
+        Assert.Contains(
+            "_x",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    // Pins non-vacuousness for the CS0414 (assigned-but-unread) cases: the COMPILATION
+    // genuinely emits CS0414, so a "removed" assertion tests a real removal.
+    private static void AssertEmitsCs0414(
+        string source)
+        => Assert.Contains(ModelFor(source).Compilation.GetDiagnostics(), diagnostic => diagnostic.Id == "CS0414");
 
     [Fact]
     public void Keeps_A_Cs0414_Field_Assigned_In_A_Braceless_If_Body()
@@ -305,6 +333,35 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Keeps_A_Dead_Method_When_The_File_Has_An_Unrelated_Error()
+    {
+        // CS0246 (Undefined) trips HasErrors -> the whole file's removal is vetoed.
+        const string source
+            = "class C { private void Helper(){} Undefined _f; }";
+
+        Assert.Contains(
+            "Helper",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Dead_Method_When_The_Workspace_Is_Not_Sound()
+    {
+        const string source
+            = "class C { private void Helper(){} }";
+
+        Assert.Contains(
+            "Helper",
+            RewriteInUnsoundWorkspace(
+                source));
+    }
+
+    private static string RewriteInUnsoundWorkspace(
+        string source)
+        => RewriteWithSoundness(source: source, workspaceIsFullySound: false);
+
+    [Fact]
     public void Keeps_A_Field_Assigned_A_Method_Call_Result()
     {
         // A side-effecting RHS (`_x = F()`) never even raises CS0414 — the compiler counts the
@@ -410,6 +467,215 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Keeps_A_Helper_Called_Only_From_A_Partial_Method_Implementation_Body()
+    {
+        // THE (b) BUILD-BREAK. `Helper` is called only from inside the body of a partial-method
+        // IMPLEMENTATION, and the partial itself is called by a public method. The call edge
+        // Helper←impl must attribute to the partial's CANONICAL node (the one anchored when `M()`
+        // is called), so the live closure reaches Helper. Without canonicalizing the impl encloser
+        // to that node, the edge is keyed under a never-live impl symbol and Helper is swept (then
+        // the surviving `Helper()` call dangles — CS0103).
+        const string source
+            = """partial class C { partial void M(); public void P(){ M(); } partial void M(){ Helper(); } private void Helper(){} }""";
+
+        Assert.Contains(
+            "Helper",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Live_Cluster_Reached_Transitively()
+    {
+        // Use() -> A() -> B(): the anchor Use() reaches A directly and B transitively. Keep both.
+        const string source
+            = """class C { private void A(){ B(); } private void B(){} public void Use(){ A(); } }""";
+
+        var output
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.Contains(
+            "void A",
+            output);
+
+        Assert.Contains(
+            "void B",
+            output);
+    }
+
+    [Fact]
+    public void Keeps_A_Method_Referenced_Only_By_A_Cref()
+    {
+        // <see cref="Helper"/> binds to the method when doc comments are parsed — a use.
+        const string source
+            = "class C {\n    /// <see cref=\"Helper\"/>\n    public void Doc(){}\n    private void Helper(){}\n}";
+
+        Assert.Contains(
+            "Helper",
+            RewriteWithDocComments(
+                source));
+    }
+
+    // The default ModelFor strips doc comments, so a <see cref="..."/> never binds. This parses
+    // with doc-comment mode on so the cref-keep test exercises a real cref binding.
+    private static string RewriteWithDocComments(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source,
+                options: new CSharpParseOptions()
+                    .WithDocumentationMode(
+                        DocumentationMode.Parse));
+
+        var semanticModel
+            = CSharpCompilation
+                .Create(
+                    assemblyName: "DocCommentProbe",
+                    options: new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary),
+                    references: [
+                        MetadataReference.CreateFromFile(
+                            typeof(object)
+                                .Assembly
+                                .Location)
+                    ],
+                    syntaxTrees: [
+                        syntaxTree
+                    ])
+                .GetSemanticModel(
+                    syntaxTree);
+
+        return new UnusedPrivateMemberRewriter(
+            semanticModel,
+            workspaceFullySound: true)
+            .Visit(
+                syntaxTree
+                    .GetRoot())!
+            .ToFullString();
+    }
+
+    [Fact]
+    public void Keeps_A_Method_Referenced_Only_By_A_Method_Group()
+    {
+        // A method-group reference (`System.Action a = Helper;`) binds to the symbol — a use.
+        const string source
+            = """class C { private void Helper(){} public void Use(){ System.Action a = Helper; } }""";
+
+        Assert.Contains(
+            "Helper",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Method_Referenced_Only_By_Nameof()
+    {
+        const string source
+            = """class C { private void Helper(){} public string Use() => nameof(Helper); }""";
+
+        Assert.Contains(
+            "Helper",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Method_Used_Only_By_A_Generated_Partial()
+    {
+        // #150: the only caller lives in a generated partial (a second tree). The whole-
+        // compilation reachability sees the call and KEEPS the method in the declaring file.
+        const string declaringSource
+            = "partial class C { private void Helper(){} }";
+
+        const string generatedSource
+            = "partial class C { public void G(){ Helper(); } }";
+
+        Assert.Contains(
+            "Helper",
+            RewriteDeclaringFileInTwoTreeWorkspace(
+                declaringSource,
+                generatedSource));
+    }
+
+    [Fact]
+    public void Keeps_A_Method_Whose_Name_Appears_In_Disabled_If_Text()
+    {
+        // Helper is unreferenced under the ACTIVE config but its name appears in an inactive #if
+        // branch the binder cannot see — keep it (the disabled branch may call it).
+        const string source
+            = "class C {\n#if FALSE\n void Q(){ Helper(); }\n#endif\n private void Helper(){} }";
+
+        Assert.Contains(
+            "Helper",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Method_With_An_Attribute()
+    {
+        // A private [ModuleInitializer] method is never called yet must be KEPT — the runtime
+        // invokes it by attribute. The attribute guard catches it before the dead verdict.
+        const string source
+            = """namespace System.Runtime.CompilerServices { class ModuleInitializerAttribute : System.Attribute { } } class C { [System.Runtime.CompilerServices.ModuleInitializer] internal static void Init(){} }""";
+
+        Assert.Contains(
+            "Init",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Mutual_Recursion_Cycle_Reached_By_A_Public_Method()
+    {
+        // A() <-> B() form a cycle, and Use() (a live anchor) calls A(). The closure reaches A
+        // directly and B through the cycle, so BOTH are live and kept — the cycle does not strand
+        // the live anchor.
+        const string source
+            = """class C { private void A(){ B(); } private void B(){ A(); } public void Use(){ A(); } }""";
+
+        var output
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.Contains(
+            "void A",
+            output);
+
+        Assert.Contains(
+            "void B",
+            output);
+    }
+
+    [Fact]
+    public void Keeps_A_Partial_Method_Declaration()
+    {
+        // A partial-method DECLARATION (`partial void P();`) with no implementation is structurally
+        // special — never removed even though it has no body and no caller.
+        const string source
+            = "partial class C { partial void P(); }";
+
+        Assert.Contains(
+            "P",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_A_Private_Method_With_A_Custom_Attribute()
+    {
+        const string source
+            = """class MyAttr : System.Attribute { } class C { [MyAttr] private void Helper(){} }""";
+
+        Assert.Contains(
+            "Helper",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
     public void Keeps_A_Read_Field()
     {
         // `_x` is read by R() → no CS0169 → keep.
@@ -420,6 +686,85 @@ public sealed class UnusedPrivateMemberRewriterTests
             "_x",
             RewriteInSoundWorkspace(
                 source));
+    }
+
+    [Fact]
+    public void Keeps_A_Static_Main_Entry_Point()
+    {
+        // `static Main` is the syntactic entry-point guard even when csf compiles as a library.
+        const string source
+            = "class C { static void Main(){} }";
+
+        Assert.Contains(
+            "Main",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_An_Explicit_Interface_Implementation()
+    {
+        // `void IFoo.M(){}` reports DeclaredAccessibility==Private and MethodKind==
+        // ExplicitInterfaceImplementation, so a naive shape gate would remove it. But a caller
+        // `f.M()` binds to the INTERFACE member IFoo.M, not the concrete impl, so the impl is never
+        // anchored and would be swept — leaving the class no longer implementing IFoo (CS0535).
+        // The shape gate excludes explicit interface implementations, so it is KEPT even though it
+        // is not called through the concrete type.
+        const string source
+            = """interface IFoo { void M(); } class C : IFoo { void IFoo.M(){} public void Use(IFoo f){ f.M(); } }""";
+
+        Assert.Contains(
+            "IFoo.M",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_An_Extern_Method()
+    {
+        const string source
+            = """using System.Runtime.InteropServices; class C { [DllImport("x")] private static extern void P(); }""";
+
+        Assert.Contains(
+            "P",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_An_Operator()
+    {
+        // A user-defined operator is non-private and structurally special — never removed.
+        const string source
+            = "class C { public static C operator +(C a, C b) => a; }";
+
+        Assert.Contains(
+            "operator",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Keeps_An_Uncalled_Private_Partial_Method()
+    {
+        // An UNcalled partial method (both parts present) is dead by reachability, but a split
+        // partial is a cross-file shape csf does not remove — both parts are excluded from removal
+        // outright (spec §2.6 "no partial-method declarations"), so BOTH the definition and the
+        // implementation survive.
+        const string source
+            = "partial class C { partial void M(); partial void M(){} public void Use(){} }";
+
+        var output
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.Contains(
+            "partial void M();",
+            output);
+
+        Assert.Contains(
+            "void M(){",
+            output);
     }
 
     [Fact]
@@ -437,10 +782,6 @@ public sealed class UnusedPrivateMemberRewriterTests
             RewriteInUnsoundWorkspace(
                 source));
     }
-
-    private static string RewriteInUnsoundWorkspace(
-        string source)
-        => RewriteWithSoundness(source: source, workspaceIsFullySound: false);
 
     [Fact]
     public void Keeps_The_Field_When_The_File_Has_An_Unrelated_Error()
@@ -508,9 +849,10 @@ public sealed class UnusedPrivateMemberRewriterTests
     {
         // The assignment-statement removal is SURGICAL: only `_x = 5;` is dropped; the sibling
         // statements in the same block survive. Pins that VisitExpressionStatement keys on the
-        // assignment's own span, not the whole block.
+        // assignment's own span, not the whole block. The methods are PUBLIC so Slice 3's dead-
+        // method removal leaves them alone — isolating the CS0414 assignment-surgery under test.
         const string source
-            = """class C { private int _x; void M(){ Keep1(); _x = 5; Keep2(); } void Keep1(){} void Keep2(){} }""";
+            = """class C { private int _x; public void M(){ Keep1(); _x = 5; Keep2(); } public void Keep1(){} public void Keep2(){} }""";
 
         AssertEmitsCs0414(
             source);
@@ -578,6 +920,29 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Removes_A_Dead_Mutual_Recursion_Cycle()
+    {
+        // A() <-> B() reference each other but NEITHER is reachable from a live anchor (Use() calls
+        // neither). A flat presence index would see each as "referenced by the other" and keep
+        // both; the reachability closure has no live root reaching the cycle, so BOTH are dead and
+        // removed in one pass.
+        const string source
+            = """class C { private void A(){ B(); } private void B(){ A(); } public void Use(){} }""";
+
+        var output
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.DoesNotContain(
+            "void A",
+            output);
+
+        Assert.DoesNotContain(
+            "void B",
+            output);
+    }
+
+    [Fact]
     public void Removes_A_Dead_Private_Field()
     {
         const string source
@@ -590,6 +955,107 @@ public sealed class UnusedPrivateMemberRewriterTests
             "_x",
             RewriteInSoundWorkspace(
                 source));
+    }
+
+    [Fact]
+    public void Removes_A_Dead_Private_Method()
+    {
+        // No reference anywhere -> the reachability index reports it dead -> removed.
+        const string source
+            = "class C { private void Helper(){} public void Use(){} }";
+
+        Assert.DoesNotContain(
+            "Helper",
+            RewriteInSoundWorkspace(
+                source));
+    }
+
+    [Fact]
+    public void Removes_A_Dead_Private_Method_In_A_Partial_When_No_Cross_File_User()
+    {
+        // The CONVERSE of the generated-partial keep: the sibling partial does NOT use Helper, so
+        // it is dead across the whole compilation and removed from the declaring file. Pins the
+        // generated-partial keep as non-vacuous.
+        const string declaringSource
+            = "partial class C { private void Helper(){} }";
+
+        const string siblingSource
+            = "partial class C { public void G(){} }";
+
+        Assert.DoesNotContain(
+            "Helper",
+            RewriteDeclaringFileInTwoTreeWorkspace(
+                declaringSource,
+                siblingSource));
+    }
+
+    [Fact]
+    public void Removes_A_Whole_Dead_Cluster_In_One_Pass()
+    {
+        // A() calls B(); neither is reachable from any live anchor. The reachability closure marks
+        // BOTH dead, so the single VisitMethodDeclaration traversal removes both — a flat presence
+        // index would keep B (it is "called by A").
+        const string source
+            = "class C { private void A(){ B(); } private void B(){} public void Use(){} }";
+
+        var output
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.DoesNotContain(
+            "A(",
+            output);
+
+        Assert.DoesNotContain(
+            "B(",
+            output);
+
+        Assert.DoesNotContain(
+            "void A",
+            output);
+
+        Assert.DoesNotContain(
+            "void B",
+            output);
+    }
+
+    [Fact]
+    public void Removes_Only_The_Unused_Overload()
+    {
+        // M(int) is called; M(string) is not. Distinct symbols, so only the string overload is
+        // removed.
+        const string source
+            = """class C { private void M(int x){} private void M(string s){} public void Use(){ M(1); } }""";
+
+        var output
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.Contains(
+            "int x",
+            output);
+
+        Assert.DoesNotContain(
+            "string s",
+            output);
+    }
+
+    [Fact]
+    public void Removing_A_Dead_Cluster_Is_Idempotent()
+    {
+        // The whole cluster goes in ONE run; a second pass over the cleaned output is byte-
+        // identical (nothing left to remove). Proves --check stability for the cluster case.
+        const string source
+            = "class C { private void A(){ B(); } private void B(){} public void Use(){} }";
+
+        var firstPass
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.Equal(
+            firstPass,
+            RewriteInSoundWorkspace(
+                firstPass));
     }
 
     [Fact]
@@ -606,6 +1072,35 @@ public sealed class UnusedPrivateMemberRewriterTests
 
         Assert.DoesNotContain(
             "_x",
+            output);
+
+        Assert.DoesNotContain(
+            "dead",
+            output);
+
+        Assert.DoesNotContain(
+            "\n\n\n",
+            output);
+
+        Assert.Contains(
+            "public int Y;",
+            output);
+    }
+
+    [Fact]
+    public void Removing_A_Method_Takes_Its_Doc_Comment_And_Leaves_No_Double_Blank_Line()
+    {
+        // The dead method's own leading /// doc-comment goes with it; the surviving members keep
+        // clean spacing (no stranded comment, no double blank line).
+        const string source
+            = "class C\n{\n    /// <summary>dead</summary>\n    private void Helper(){}\n\n    public int Y;\n}";
+
+        var output
+            = RewriteWithDocComments(
+                source);
+
+        Assert.DoesNotContain(
+            "Helper",
             output);
 
         Assert.DoesNotContain(

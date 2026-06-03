@@ -81,6 +81,13 @@ internal sealed class UnusedPrivateMemberRewriter
     private HashSet<TextSpan> _deadAssignmentStatementSpans
         = [];
 
+    // The identifier-token spans of the dead private METHODS declared in THIS FILE'S TREE — the
+    // ones the whole-compilation reachability (CompilationUsageIndex) proved unreachable from any
+    // live anchor AND that clear the per-member floor. Dropped by VisitMethodDeclaration. A whole
+    // dead A→B cluster lands here together, so the single traversal removes it in one pass.
+    private HashSet<TextSpan> _deadMethodNameSpans
+        = [];
+
     private DisabledTextGuard _disabledTextGuard
         = DisabledTextGuard.None;
 
@@ -126,6 +133,86 @@ internal sealed class UnusedPrivateMemberRewriter
         IFieldSymbol fieldSymbol)
         => _model.GetSymbolInfo(assignment.Left).Symbol is IFieldSymbol boundField && SymbolEqualityComparer.Default.Equals(boundField.OriginalDefinition, fieldSymbol.OriginalDefinition);
 
+    // Records the identifier-token span of every dead private method declared in this tree: one
+    // the whole-compilation reachability proved unreachable from a live anchor AND that clears the
+    // per-member floor (private removable shape, not attribute-protected, not named in disabled
+    // #if text). The reachability index is memoized on _model.Compilation — one walk shared across
+    // every file of the project — so a cross-file/cross-partial dead cluster resolves with each
+    // file dropping its own members, idempotently.
+    private void CollectDeadMethods(
+        CompilationUnitSyntax compilationUnit)
+    {
+        var compilationUsageIndex
+            = CompilationUsageIndex.ForCompilation(
+                _model
+                    .Compilation);
+
+        foreach (var method in compilationUnit.DescendantNodes().OfType<MethodDeclarationSyntax>())
+        {
+            TryCollectDeadMethod(
+                compilationUsageIndex,
+                method);
+        }
+    }
+
+    private void TryCollectDeadMethod(
+        CompilationUsageIndex compilationUsageIndex,
+        MethodDeclarationSyntax method)
+    {
+        if (_model
+                .GetDeclaredSymbol(
+                    method) is not { } methodSymbol)
+        {
+            return;
+        }
+
+        if (compilationUsageIndex.IsLive(methodSymbol))
+        {
+            return;
+        }
+
+        if (!PassesPerMemberFloor(
+            method
+                .Identifier
+                .ValueText,
+            methodSymbol))
+        {
+            return;
+        }
+
+        _deadMethodNameSpans
+            .Add(
+                method
+                    .Identifier
+                    .Span);
+    }
+
+    // The per-member floor shared by the CS0169, CS0414, and method paths: a private removable
+    // SHAPE, not attribute-protected, and its name not referenced from inactive #if text this pass
+    // cannot see. (Floor gates 1+2 are file-wide and checked once in Visit.) Generalised to
+    // ISymbol so the method path (a private method protected by [Fact]/[ModuleInitializer], or
+    // named in disabled text) is gated by the SAME guards as a field.
+    private bool PassesPerMemberFloor(
+        string identifierText,
+        ISymbol member)
+    {
+        if (!UnusedMemberSafety.IsRemovableShape(
+            member,
+            _model))
+        {
+            return false;
+        }
+
+        if (UnusedMemberSafety.IsProtectedByAttribute(member))
+        {
+            return false;
+        }
+
+        return !_disabledTextGuard
+            .MightReference(
+                identifierText);
+    }
+
     // Evaluates each CS0414 candidate field against the full safe-subset gate (per-member
     // floor + all-assignments-in-file + every-RHS-side-effect-free + every-write-is-a-simple-
     // statement). A field that clears it has its declarator-name span folded into the dead set
@@ -162,10 +249,10 @@ internal sealed class UnusedPrivateMemberRewriter
         }
 
         if (!PassesPerMemberFloor(
-            fieldSymbol,
             declarator
                 .Identifier
-                .ValueText))
+                .ValueText,
+            fieldSymbol))
         {
             return;
         }
@@ -196,30 +283,6 @@ internal sealed class UnusedPrivateMemberRewriter
         _deadAssignmentStatementSpans
             .UnionWith(
                 assignmentStatementSpans);
-    }
-
-    // The per-member floor shared by the CS0169 and CS0414 paths: a private removable SHAPE,
-    // not attribute-protected, and its name not referenced from inactive #if text this pass
-    // cannot see. (Floor gates 1+2 are file-wide and checked once in Visit.)
-    private bool PassesPerMemberFloor(
-        IFieldSymbol fieldSymbol,
-        string identifierText)
-    {
-        if (!UnusedMemberSafety.IsRemovableShape(
-            fieldSymbol,
-            _model))
-        {
-            return false;
-        }
-
-        if (UnusedMemberSafety.IsProtectedByAttribute(fieldSymbol))
-        {
-            return false;
-        }
-
-        return !_disabledTextGuard
-            .MightReference(
-                identifierText);
     }
 
     // The spans of the in-file ExpressionStatements to delete alongside the declarator, or null
@@ -331,6 +394,23 @@ internal sealed class UnusedPrivateMemberRewriter
                             survivors)));
     }
 
+    // Whether this tree declares any private method at all — the cheap syntactic gate that lets
+    // Visit skip the whole reachability path for a file with nothing method-shaped to remove. A
+    // non-private modifier set rules a method out without binding it; methods with no explicit
+    // modifier default to private, so they pass (and are floor-checked properly later).
+    private static bool HasPrivateMethodDeclaration(
+        CompilationUnitSyntax compilationUnit)
+        => compilationUnit
+            .DescendantNodes()
+            .OfType<MethodDeclarationSyntax>()
+            .Any(
+                MethodMightBePrivate);
+
+    private bool IsNothingToRemove()
+        => _unusedFieldNameSpans.Count == 0
+            && _deadAssignmentStatementSpans.Count == 0
+            && _deadMethodNameSpans.Count == 0;
+
     // A declarator is removable when its name span is in the dead set (CS0169, or a CS0414 field
     // already cleared in Visit) AND the field clears every per-member floor gate.
     private bool IsRemovableDeadDeclarator(
@@ -345,7 +425,7 @@ internal sealed class UnusedPrivateMemberRewriter
             return false;
         }
 
-        return _model.GetDeclaredSymbol(declarator)is IFieldSymbol fieldSymbol && PassesPerMemberFloor(fieldSymbol, declarator.Identifier.ValueText);
+        return _model.GetDeclaredSymbol(declarator)is IFieldSymbol fieldSymbol && PassesPerMemberFloor(declarator.Identifier.ValueText, fieldSymbol);
     }
 
     // Floor gates 1 (workspace sound) + 2 (file binds clean). Either failing vetoes all
@@ -353,6 +433,10 @@ internal sealed class UnusedPrivateMemberRewriter
     // so a serializer-driven type is handled per-field, not here.
     private bool IsRemovalUnsafeForFile()
         => !_isWorkspaceFullySound || UnusedMemberSafety.HasErrors(_model);
+
+    private static bool MethodMightBePrivate(
+        MethodDeclarationSyntax method)
+        => !method.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PublicKeyword) || modifier.IsKind(SyntaxKind.InternalKeyword) || modifier.IsKind(SyntaxKind.ProtectedKeyword));
 
     public override SyntaxNode? Visit(
         SyntaxNode? node)
@@ -380,8 +464,14 @@ internal sealed class UnusedPrivateMemberRewriter
             = DiagnosticDeclaratorSpansInThisTree(
                 "CS0414");
 
+        // Fast path: with no CS0169/CS0414 field candidate AND no private method declared in this
+        // tree, there is nothing this file could remove — skip the disabled-text walk, the
+        // reachability request, and the traversal. (HasPrivateMethodDeclaration is a cheap
+        // syntactic check; the costly whole-compilation reachability is only requested below, and
+        // is memoized across files.)
         if (_unusedFieldNameSpans.Count == 0
-            && cs0414CandidateSpans.Count == 0)
+            && cs0414CandidateSpans.Count == 0
+            && !HasPrivateMethodDeclaration(compilationUnit))
         {
             return node;
         }
@@ -394,8 +484,10 @@ internal sealed class UnusedPrivateMemberRewriter
             compilationUnit,
             cs0414CandidateSpans);
 
-        if (_unusedFieldNameSpans.Count == 0
-            && _deadAssignmentStatementSpans.Count == 0)
+        CollectDeadMethods(
+            compilationUnit);
+
+        if (IsNothingToRemove())
         {
             return node;
         }
@@ -457,5 +549,25 @@ internal sealed class UnusedPrivateMemberRewriter
         return FieldWithOnlySurvivors(
             deadDeclarators,
             node);
+    }
+
+    public override SyntaxNode? VisitMethodDeclaration(
+        MethodDeclarationSyntax node)
+    {
+        // Drop a dead private method. The dead set was decided in Visit against the ORIGINAL tree
+        // (the model is bound to it, and the reachability index resolved over it), so the original
+        // node's identifier span is the key. Returning null removes the method from its parent's
+        // member list — its own leading doc-comment and blank lines go with it — and the renderer
+        // collapses any resulting spacing, leaving no stranded comment or double blank line. A whole
+        // dead cluster (every member of it in _deadMethodNameSpans) is dropped in this one pass, so
+        // re-running is a no-op.
+        if (_deadMethodNameSpans.Contains(node.Identifier.Span))
+        {
+            return null;
+        }
+
+        return base
+            .VisitMethodDeclaration(
+                node);
     }
 }
