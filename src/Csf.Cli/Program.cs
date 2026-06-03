@@ -360,58 +360,77 @@ internal static class Program
         var erroredCount
             = 0;
 
-        foreach (var file in files)
-        {
-            var absolutePath
-                = Path.GetFullPath(
-                    file);
-
-            DaemonRequest daemonRequest
-                = new(
-                    Check: commandLineOptions
-                        .CheckOnly,
-                    Op: DaemonOp.Format,
-                    Path: absolutePath,
-                    Workspace: null);
-
-            var daemonResponse
-                = await daemonClient
-                    .SendAsync(
-                        daemonRequest);
-
-            switch (daemonResponse.Status)
+        // Pipeline the per-file round-trips: each SendAsync opens its OWN fresh
+        // `using Socket` connection (DaemonClient.ConnectAndSendAsync), so concurrent
+        // sends are independent connections — the daemon accepts them in parallel and
+        // the Phase-4 RW lock allows concurrent same-workspace reads. Mirrors
+        // RunInProcessAsync's parallel loop (same MaxDegreeOfParallelism =
+        // Environment.ProcessorCount) so the daemon path is no longer serialized into
+        // hundreds of sequential round-trips on many-file repos. changedCount/erroredCount
+        // accumulate via Interlocked.Increment for thread safety; ApplyDaemonResultAsync
+        // writes distinct files (safe), and stderr error writes may cosmetically interleave.
+        await Parallel.ForEachAsync(
+            files,
+            new ParallelOptions
             {
-                case DaemonStatus.Changed:
+                CancellationToken = CancellationToken.None,
+                MaxDegreeOfParallelism = Environment.ProcessorCount,
+            },
+            async (file, ct) =>
                 {
-                    changedCount++;
+                    var absolutePath
+                        = Path.GetFullPath(
+                            file);
 
-                    await ApplyDaemonResultAsync(
-                        absolutePath,
-                        commandLineOptions
-                            .CheckOnly,
-                        daemonResponse);
+                    DaemonRequest daemonRequest
+                        = new(
+                            Check: commandLineOptions
+                                .CheckOnly,
+                            Op: DaemonOp.Format,
+                            Path: absolutePath,
+                            Workspace: null);
 
-                    break;
-                }
-                case DaemonStatus.Errored:
-                {
-                    erroredCount++;
+                    var daemonResponse
+                        = await daemonClient
+                            .SendAsync(
+                                daemonRequest,
+                                ct);
 
-                    await Console
-                        .Error
-                        .WriteLineAsync(
-                            $"error: {absolutePath}: {daemonResponse
-                                .Error}");
+                    switch (daemonResponse.Status)
+                    {
+                        case DaemonStatus.Changed:
+                        {
+                            Interlocked.Increment(
+                                ref changedCount);
 
-                    break;
-                }
-                case DaemonStatus.NoChange:
-                {
-                    // Silent in non-verbose mode.
-                    break;
-                }
-            }
-        }
+                            await ApplyDaemonResultAsync(
+                                absolutePath,
+                                commandLineOptions
+                                    .CheckOnly,
+                                daemonResponse);
+
+                            break;
+                        }
+                        case DaemonStatus.Errored:
+                        {
+                            Interlocked.Increment(
+                                ref erroredCount);
+
+                            await Console
+                                .Error
+                                .WriteLineAsync(
+                                    $"error: {absolutePath}: {daemonResponse
+                                        .Error}");
+
+                            break;
+                        }
+                        case DaemonStatus.NoChange:
+                        {
+                            // Silent in non-verbose mode.
+                            break;
+                        }
+                    }
+                });
 
         if (erroredCount > 0)
         {
