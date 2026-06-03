@@ -41,15 +41,39 @@ internal static class ExpressionWrapping
         ExpressionSyntax expression)
         => expression switch
         {
+            AwaitExpressionSyntax @await => HasInlineCommentLabeledArguments(
+                @await),
             BinaryExpressionSyntax binary => CountBinaryOperators(binary) >= 2,
             ConditionalExpressionSyntax => true,
-            InvocationExpressionSyntax invocation => ChainWraps(
-                invocation),
+            InvocationExpressionSyntax invocation => ChainWraps(invocation) || HasInlineCommentLabeledArguments(invocation),
             LambdaExpressionSyntax lambda => LambdaBodyWraps(
                 lambda),
             MemberAccessExpressionSyntax memberAccess => ChainWraps(
                 memberAccess),
             SwitchExpressionSyntax => true,
+            _ => false,
+        };
+
+    /// <summary>
+    /// True when <paramref name="expression"/> is an invocation whose argument list
+    /// carries an inline block-comment label (<c>/* checkOnly: */ false</c>), drilling
+    /// through a single <c>await</c> wrapper (<c>await Foo(/* x: */ a)</c>). Such a call
+    /// must chop one argument per line — see
+    /// <see cref="ArgumentListVisitor.HasInlineCommentLabeledArguments"/> — so a flat-path
+    /// context routes it into the chopper rather than the mangling flat renderer.
+    /// </summary>
+    private static bool HasInlineCommentLabeledArguments(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            AwaitExpressionSyntax @await => HasInlineCommentLabeledArguments(
+                @await
+                    .Expression),
+            InvocationExpressionSyntax
+            {
+                ArgumentList: { } argumentList
+            } => ArgumentListVisitor.HasInlineCommentLabeledArguments(
+                argumentList),
             _ => false,
         };
 

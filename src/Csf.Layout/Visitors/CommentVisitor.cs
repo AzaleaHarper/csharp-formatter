@@ -25,17 +25,86 @@ namespace Csf.Layout.Visitors;
 internal static class CommentVisitor
 {
     /// <summary>
-    /// Builds Doc for comment trivia stranded in the gap between an attribute list's
-    /// closing <c>]</c> and the type/member it decorates: <c>[Obsolete] /* note */ class C</c>.
-    /// Roslyn parks the comment in the <c>]</c> token's trailing trivia, which neither
-    /// <see cref="AttributeVisitor"/> nor <see cref="BuildLeading(SyntaxNode)"/> route.
-    /// Emits each comment on its own line followed by a line break — call this when the
-    /// caller has already emitted the line break ABOVE the comment (e.g. the attribute
-    /// list ends with one). Returns <see cref="DocEmpty"/> when the gap is whitespace-only.
+    /// Builds Doc for the leading-trivia comments of an argument (or any node whose
+    /// comments precede it on the same logical line as well as above it). An OWN-LINE
+    /// comment — one followed by an end-of-line before the node's token (<c>// note\n2</c>)
+    /// — is emitted on its own line via <see cref="BuildLeading(SyntaxNode)"/>. An INLINE
+    /// block comment — a <c>/* label: */</c> that sits on the SAME line as the node's
+    /// first token, with no end-of-line between it and the token — is emitted inline as
+    /// <c>/* label: */ </c> (trailing space) so the node follows on the same line. Both
+    /// may coexist: <c>// above\n/* x */ value</c> emits the <c>// above</c> on its own
+    /// line, then <c>/* x */ </c> inline before <c>value</c>.
     /// </summary>
-    public static Doc BuildBetween(
-        SyntaxToken precedingCloseBracket)
-        => BuildFromTriviaList(SkipSameLineTrailingComment(precedingCloseBracket.TrailingTrivia));
+    public static Doc BuildArgumentLeading(
+        SyntaxNode node)
+    {
+        var syntaxTriviaList
+            = node
+                .GetLeadingTrivia();
+
+        if (!HasInlineLeadingBlockComment(
+            syntaxTriviaList))
+        {
+            return BuildLeading(
+                node);
+        }
+
+        return new DocConcat(
+            [
+                BuildFromTriviaList(
+                    OwnLineLeadingTrivia(
+                        syntaxTriviaList)),
+                BuildInlineLeadingBlockComment(
+                    syntaxTriviaList),
+            ]);
+    }
+
+    private static bool HasInlineLeadingBlockComment(
+        SyntaxTriviaList leadingTrivia)
+        => InlineTailTrivia(
+            leadingTrivia)
+            .Any(static trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia));
+
+    /// <summary>
+    /// The trivia AFTER the last end-of-line — the run that shares the node's token line.
+    /// When there is no end-of-line the whole list is the inline tail.
+    /// </summary>
+    private static IEnumerable<SyntaxTrivia> InlineTailTrivia(
+        SyntaxTriviaList leadingTrivia)
+    {
+        var lastEndOfLineIndex
+            = LastEndOfLineIndex(
+                leadingTrivia);
+
+        for (
+            var index = lastEndOfLineIndex + 1;
+            index < leadingTrivia.Count;
+            index++)
+        {
+            yield return leadingTrivia[index];
+        }
+    }
+
+    private static int LastEndOfLineIndex(
+        SyntaxTriviaList leadingTrivia)
+    {
+        var lastEndOfLineIndex
+            = -1;
+
+        for (
+            var index = 0;
+            index < leadingTrivia.Count;
+            index++)
+        {
+            if (leadingTrivia[index].IsKind(SyntaxKind.EndOfLineTrivia))
+            {
+                lastEndOfLineIndex
+                    = index;
+            }
+        }
+
+        return lastEndOfLineIndex;
+    }
 
     private static Doc BuildFromTriviaList(
         IEnumerable<SyntaxTrivia> triviaList)
@@ -70,6 +139,67 @@ internal static class CommentVisitor
             : new DocConcat(
                 items);
     }
+
+    /// <summary>
+    /// The trivia up to and INCLUDING the last end-of-line — every own-line comment that
+    /// precedes the node, leaving the same-line inline tail for
+    /// <see cref="BuildInlineLeadingBlockComment"/>.
+    /// </summary>
+    private static IEnumerable<SyntaxTrivia> OwnLineLeadingTrivia(
+        SyntaxTriviaList leadingTrivia)
+    {
+        var lastEndOfLineIndex
+            = LastEndOfLineIndex(
+                leadingTrivia);
+
+        for (
+            var index = 0;
+            index <= lastEndOfLineIndex;
+            index++)
+        {
+            yield return leadingTrivia[index];
+        }
+    }
+
+    /// <summary>
+    /// Renders the SAME-LINE block comment that trails <paramref name="leadingTrivia"/>
+    /// as <c>/* … */ </c> (a trailing space, no line break) so the owning node follows it
+    /// on the same line. Returns <see cref="DocEmpty"/> when there is no such comment.
+    /// </summary>
+    private static Doc BuildInlineLeadingBlockComment(
+        SyntaxTriviaList leadingTrivia)
+    {
+        foreach (var trivia in InlineTailTrivia(leadingTrivia))
+        {
+            if (trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+            {
+                return new DocConcat(
+                    [
+                        new DocText(
+                            trivia
+                                .ToFullString()
+                                .Trim()),
+                        new DocText(
+                            " "),
+                    ]);
+            }
+        }
+
+        return DocEmpty.Instance;
+    }
+
+    /// <summary>
+    /// Builds Doc for comment trivia stranded in the gap between an attribute list's
+    /// closing <c>]</c> and the type/member it decorates: <c>[Obsolete] /* note */ class C</c>.
+    /// Roslyn parks the comment in the <c>]</c> token's trailing trivia, which neither
+    /// <see cref="AttributeVisitor"/> nor <see cref="BuildLeading(SyntaxNode)"/> route.
+    /// Emits each comment on its own line followed by a line break — call this when the
+    /// caller has already emitted the line break ABOVE the comment (e.g. the attribute
+    /// list ends with one). Returns <see cref="DocEmpty"/> when the gap is whitespace-only.
+    /// </summary>
+    public static Doc BuildBetween(
+        SyntaxToken precedingCloseBracket)
+        => BuildFromTriviaList(SkipSameLineTrailingComment(precedingCloseBracket.TrailingTrivia));
 
     /// <summary>
     /// Returns the trivia that follows the first end-of-line trivia, dropping any
@@ -157,6 +287,56 @@ internal static class CommentVisitor
         }
 
         return DocEmpty.Instance;
+    }
+
+    /// <summary>
+    /// Renders the inline block-comment LABEL that leads the first argument of a call but
+    /// is parked on the open-paren's TRAILING trivia — Roslyn attaches a same-line
+    /// <c>/* x: */</c> before the first argument to the <c>(</c> token, not the argument.
+    /// Emitted as <c>/* x: */ </c> (trailing space, no line break) so the first argument
+    /// follows it on the same line in the chopped layout. Returns <see cref="DocEmpty"/>
+    /// when the token has no same-line trailing block comment.
+    /// </summary>
+    public static Doc BuildInlineLabelFromTrailing(
+        SyntaxToken token)
+    {
+        foreach (var trivia in SameLineLeadingTrivia(token.TrailingTrivia))
+        {
+            if (trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+            {
+                return new DocConcat(
+                    [
+                        new DocText(
+                            trivia
+                                .ToFullString()
+                                .Trim()),
+                        new DocText(
+                            " "),
+                    ]);
+            }
+        }
+
+        return DocEmpty.Instance;
+    }
+
+    /// <summary>
+    /// The trivia BEFORE the first end-of-line — the run that shares the token's own line.
+    /// Used to read an inline trailing block comment off the <c>(</c> token (the first
+    /// argument's label). A comment after the first end-of-line is on a later line and is
+    /// excluded.
+    /// </summary>
+    private static IEnumerable<SyntaxTrivia> SameLineLeadingTrivia(
+        SyntaxTriviaList trailingTrivia)
+    {
+        foreach (var trivia in trailingTrivia)
+        {
+            if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+            {
+                yield break;
+            }
+
+            yield return trivia;
+        }
     }
 
     public static Doc BuildLeading(
@@ -352,6 +532,80 @@ internal static class CommentVisitor
     public static Doc BuildTrailing(
         SyntaxToken token)
         => BuildTrailingFromTriviaList(token.TrailingTrivia);
+
+    /// <summary>
+    /// Builds Doc for a same-line trailing comment on <paramref name="token"/> the way
+    /// <see cref="BuildTrailing(SyntaxToken)"/> does, EXCEPT a same-line inline block
+    /// comment (<c>first, /* y: */ second</c>) — the next argument's label, relocated onto
+    /// that argument by the caller — is skipped so it is not emitted twice. A genuine
+    /// <c>// note</c> trailing the comma still renders. Returns <see cref="DocEmpty"/> when
+    /// nothing remains.
+    /// </summary>
+    public static Doc BuildTrailingExcludingInlineBlock(
+        SyntaxToken token)
+    {
+        var seenEndOfLine
+            = false;
+
+        foreach (var trivia in token.TrailingTrivia)
+        {
+            if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+            {
+                seenEndOfLine
+                    = true;
+
+                continue;
+            }
+
+            // The same-line inline block comment is a relocated label — skip it. A block
+            // comment AFTER a newline is a genuine own-line comment and still renders.
+            if (trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
+                && !seenEndOfLine)
+            {
+                continue;
+            }
+
+            if (IsComment(trivia))
+            {
+                return new DocConcat(
+                    [
+                        new DocText(
+                            " "),
+                        new DocText(
+                            trivia
+                                .ToFullString()
+                                .TrimEnd(
+                                    '\r',
+                                    '\n'))
+                    ]);
+            }
+        }
+
+        return DocEmpty.Instance;
+    }
+
+    /// <summary>
+    /// True when <paramref name="node"/>'s leading trivia ends with a block comment that
+    /// sits on the SAME source line as the node's first token — an inline label such as
+    /// <c>/* checkOnly: */ false</c>. Distinguished from an own-line comment by the
+    /// absence of an end-of-line trivia between the comment and the token.
+    /// </summary>
+    public static bool HasInlineLeadingBlockComment(
+        SyntaxNode node)
+        => HasInlineLeadingBlockComment(node.GetLeadingTrivia());
+
+    /// <summary>
+    /// True when <paramref name="token"/>'s trailing trivia holds a block comment on the
+    /// SAME source line as the token — the open-paren's <c>( /* x: */ firstArg</c> label,
+    /// which Roslyn parks on the <c>(</c> rather than the first argument. Distinguished
+    /// from an own-line trailing comment by the absence of an end-of-line before it.
+    /// </summary>
+    public static bool HasInlineTrailingBlockComment(
+        SyntaxToken token)
+        => SameLineLeadingTrivia(
+            token
+                .TrailingTrivia)
+            .Any(static trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia));
 
     private static void AppendCommentLines(
         List<Doc> items,
