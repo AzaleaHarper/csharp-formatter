@@ -49,11 +49,17 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Per-format wall-clock budget. A pathological repo (e.g. a huge solution whose
+# cold workspace load runs for many minutes) is killed at this bound rather than
+# hanging the whole sweep; the timed-out run leaves the tree unformatted, which
+# the NO-OP parity guard then flags. Override with CSF_PERF_TIMEOUT (seconds).
+PER_FORMAT_TIMEOUT="${CSF_PERF_TIMEOUT:-240}"
+
 # Wall-clock seconds (float) for a csf invocation; output discarded.
 time_csf() {
   local start end
   start="$(date +%s.%N)"
-  dotnet "$CSF_DLL" "$@" >/dev/null 2>&1 || true
+  timeout "${PER_FORMAT_TIMEOUT}s" dotnet "$CSF_DLL" "$@" >/dev/null 2>&1 || true
   end="$(date +%s.%N)"
   awk -v s="$start" -v e="$end" 'BEGIN { printf "%.2f", e - s }'
 }
