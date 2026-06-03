@@ -187,6 +187,32 @@ public sealed class UnusedMemberSafetyTests
     }
 
     [Fact]
+    public void Explicit_Interface_Implementation_Is_Not_A_Removable_Shape()
+    {
+        // `void IFoo.M(){}` reports DeclaredAccessibility==Private and MethodKind==
+        // ExplicitInterfaceImplementation. A caller binds to the interface member, not this concrete
+        // impl, so reachability would never anchor it — removing it would break the interface
+        // contract (CS0535). The shape gate excludes it.
+        var (
+            model,
+            type)
+            = TypeNamed(
+                "interface IFoo { void M(); } class C : IFoo { void IFoo.M(){} }",
+                "C");
+
+        var iMethodSymbol
+            = type
+                .GetMembers()
+                .OfType<IMethodSymbol>()
+                .Single(method => method.MethodKind == MethodKind.ExplicitInterfaceImplementation);
+
+        Assert.False(
+            UnusedMemberSafety.IsRemovableShape(
+                iMethodSymbol,
+                model));
+    }
+
+    [Fact]
     public void Extern_Method_Is_Not_A_Removable_Shape()
     {
         var (
@@ -540,6 +566,49 @@ public sealed class UnusedMemberSafetyTests
                 iMethodSymbol,
                 model));
     }
+
+    [Fact]
+    public void Partial_Method_Implementation_Is_Not_A_Removable_Shape()
+    {
+        // The IMPLEMENTATION part of a partial method (`partial void P(){...}`, IsPartialDefinition
+        // ==false) is NOT caught by the IsPartialDefinition-only check, yet removing a split partial
+        // is a cross-file edit csf does not do. The shape gate excludes ANY partial part — the impl
+        // (PartialDefinitionPart is not null) as well as the definition. GetMembers returns only the
+        // definition symbol, so the impl symbol is bound from its declaration syntax directly.
+        var (
+            model,
+            _)
+            = TypeNamed(
+                "partial class C { private partial void P(); private partial void P() { } }",
+                "C");
+
+        var iMethodSymbol
+            = DeclaredMethodSymbol(
+                model,
+                method => method.Body is not null);
+
+        Assert.False(
+            UnusedMemberSafety.IsRemovableShape(
+                iMethodSymbol,
+                model));
+    }
+
+    // The IMethodSymbol of the method DECLARATION matching the predicate, bound from its syntax via
+    // the model. Used to reach a symbol GetMembers does not surface separately — the implementation
+    // part of a partial method (GetMembers returns only the definition).
+    private static IMethodSymbol DeclaredMethodSymbol(
+        SemanticModel model,
+        System.Func<MethodDeclarationSyntax, bool> predicate)
+        => model
+            .SyntaxTree
+            .GetRoot()
+            .DescendantNodes()
+            .OfType<MethodDeclarationSyntax>()
+            .Where(
+                predicate)
+            .Select(declaration => model.GetDeclaredSymbol(declaration))
+            .OfType<IMethodSymbol>()
+            .First();
 
     [Fact]
     public void Private_Field_Is_A_Removable_Shape()

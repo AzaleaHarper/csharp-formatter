@@ -121,19 +121,22 @@ internal static class UnusedMemberSafety
 
     // The C# program entry point — copied from MemberRenameRewriter.IsProgramEntryPoint. The
     // syntactic `static Main` arm is the ACTIVE guard (csf's loader compiles as a library, so
-    // GetEntryPoint returns null); the semantic arm is forward-looking defense.
+    // GetEntryPoint returns null); the semantic arm is forward-looking defense. The model is
+    // OPTIONAL: CompilationUsageIndex classifies a method's shape with no per-tree model (it
+    // reasons over symbols across every tree), so when it is null only the syntactic arm runs —
+    // exactly the arm that is active in csf's library compilation anyway.
     public static bool IsProgramEntryPoint(
         IMethodSymbol methodSymbol,
-        SemanticModel model)
-        => SymbolEqualityComparer
-            .Default
-            .Equals(
-                methodSymbol,
-                model
-                    .Compilation
-                    .GetEntryPoint(
-                        default))
+        SemanticModel? model)
+        => SemanticEntryPointMatch(
+            methodSymbol,
+            model)
             || methodSymbol.IsStatic && methodSymbol.Name == "Main";
+
+    private static bool SemanticEntryPointMatch(
+        IMethodSymbol methodSymbol,
+        SemanticModel? model)
+        => model is { } semanticModel && SymbolEqualityComparer.Default.Equals(methodSymbol, semanticModel.Compilation.GetEntryPoint(default));
 
     /// <summary>
     /// Conservative attribute guard. The spec's allowlist (<c>[JsonInclude]</c>,
@@ -194,12 +197,13 @@ internal static class UnusedMemberSafety
     /// <summary>
     /// Structural exclusions: a member is a removable SHAPE only when it is <c>private</c>
     /// and not one of the structurally-special members removal must never touch — a
-    /// constructor, a partial-method declaration, an <c>extern</c>/<c>[DllImport]</c>
-    /// method, an operator/conversion, or the program entry point.
+    /// constructor, EITHER part of a partial method, an explicit interface implementation, an
+    /// <c>extern</c>/<c>[DllImport]</c> method, an operator/conversion, or the program entry
+    /// point.
     /// </summary>
     public static bool IsRemovableShape(
         ISymbol member,
-        SemanticModel model)
+        SemanticModel? model)
     {
         if (member.DeclaredAccessibility != Accessibility.Private)
         {
@@ -217,11 +221,12 @@ internal static class UnusedMemberSafety
             model);
     }
 
-    // The method-only structural exclusions (constructors, partial-method declarations,
-    // extern/DllImport, operators/conversions, entry point). Fields never reach here.
+    // The method-only structural exclusions (constructors, BOTH parts of a partial method,
+    // explicit interface implementations, extern/DllImport, operators/conversions, entry point).
+    // Fields never reach here.
     private static bool MethodShapeIsRemovable(
         IMethodSymbol methodSymbol,
-        SemanticModel model)
+        SemanticModel? model)
     {
         if (methodSymbol
                 .MethodKind is MethodKind.Constructor
@@ -239,7 +244,8 @@ internal static class UnusedMemberSafety
         }
 
         if (methodSymbol.IsExtern
-            || methodSymbol.IsPartialDefinition)
+            || IsAnyPartialMethodPart(methodSymbol)
+            || IsExplicitInterfaceImplementation(methodSymbol))
         {
             return false;
         }
@@ -248,6 +254,29 @@ internal static class UnusedMemberSafety
             methodSymbol,
             model);
     }
+
+    // True when the method is EITHER part of a partial method. The definition has
+    // IsPartialDefinition; the impl has a PartialDefinitionPart; a def that has an impl has a
+    // PartialImplementationPart — checking all three catches both parts in every pairing (the
+    // IsPartialDefinition-only check missed the impl). Removing a split partial is a cross-file
+    // edit csf does not do, so neither part is removable.
+    private static bool IsAnyPartialMethodPart(
+        IMethodSymbol methodSymbol)
+        => methodSymbol
+            .IsPartialDefinition
+            || methodSymbol
+                .PartialDefinitionPart is not null
+            || methodSymbol
+                .PartialImplementationPart is not null;
+
+    // True for an explicit interface implementation (`void IFoo.M(){}`). It reports
+    // DeclaredAccessibility==Private, so it would otherwise pass the private gate — but a caller
+    // binds to the INTERFACE member, never this concrete impl, so reachability never anchors it and
+    // removing it breaks the interface contract (CS0535). Mirrors the special-casing in
+    // ExplicitAccessRewriter / NewspaperOrderRewriter / ReorderPlanner.
+    private static bool IsExplicitInterfaceImplementation(
+        IMethodSymbol methodSymbol)
+        => methodSymbol.MethodKind == MethodKind.ExplicitInterfaceImplementation;
 
     /// <summary>
     /// CONSERVATIVE purity classifier for a <c>CS0414</c> assignment's right-hand side. When a

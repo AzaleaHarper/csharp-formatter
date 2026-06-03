@@ -35,8 +35,18 @@ namespace Csf.Cli.Tests;
     "ActiveWorkspace")]
 public sealed class UnusedPrivateMemberCrossFileTests
 {
+    // The generated partial CALLS the private method Helper across the partial boundary — a use
+    // visible only over the whole compilation (#150), so the live rule keeps Helper.
+    private const string GeneratedPartialCallingHelper
+        = "namespace N; public partial class C { public void G(){ Helper(); } }";
+
     private const string GeneratedPartialUsingSeed
         = "namespace N; public partial class C { public int Read() => _seed; }";
+
+    // Declares a private method Helper with no in-file caller. Whether Helper survives depends
+    // entirely on a cross-file (sibling/generated) caller — the Slice 3 method-reachability path.
+    private const string HandWrittenWithHelper
+        = """namespace N; public partial class C { private void Helper(){} public int Pub() => 0; }""";
 
     // _seed is UNINITIALIZED (no `= 1`): with no reader it is never read NOR written -> CS0169
     // (the Slice 1 path). An initialized `= 1` would instead be CS0414 (assigned-but-unread,
@@ -45,7 +55,7 @@ public sealed class UnusedPrivateMemberCrossFileTests
         = """namespace N; public partial class C { private int _seed; public int Pub() => 0; }""";
 
     [Fact]
-    public async Task A_Degraded_Workspace_Does_Not_Remove_The_Field()
+    public async Task A_Dead_Method_In_A_Partial_With_No_Cross_File_User_Is_Removed()
     {
         SemanticModelProvider.SetActiveWorkspace(
             workspace: null,
@@ -53,43 +63,35 @@ public sealed class UnusedPrivateMemberCrossFileTests
 
         var directoryInfo
             = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-degraded-");
+                prefix: "csf-upm-method-remove-");
 
         try
         {
-            // A dangling ProjectReference Degrades the project — IsFullySound is false, so the
-            // rule's soundness floor vetoes removal even though _seed has no visible use here
-            // (no generated partial, no sibling). The Degraded picture could be hiding the use.
+            // The CONVERSE of the keep tests: a sibling partial exists but does NOT call Helper, so
+            // Helper is unreachable across the whole compilation and the live rule removes it from
+            // the declaring file. Proves the keep tests are non-vacuous and method removal runs
+            // end-to-end across the partial boundary.
             WriteRestoredProject(
                 directoryInfo
-                    .FullName,
-                danglingProjectReference: true);
+                    .FullName);
 
             var handWrittenPath
                 = WriteFile(
                     name: "C.cs",
                     projectDirectory: directoryInfo
                         .FullName,
-                    source: HandWrittenWithSeed);
+                    source: HandWrittenWithHelper);
 
-            var loadResult
-                = ProjectLoader.Load(
-                    [
-                        handWrittenPath
-                    ]);
+            WriteFile(
+                name: "C.Other.cs",
+                projectDirectory: directoryInfo
+                    .FullName,
+                source: "namespace N; public partial class C { public int Other() => 0; }");
 
-            Assert.False(
-                loadResult
-                    .Model!
-                    .IsFullySound);
-
-            var formattedText
-                = await FormatViaFullPipelineAsync(
-                    handWrittenPath);
-
-            Assert.Contains(
-                "_seed",
-                formattedText);
+            Assert.DoesNotContain(
+                "Helper",
+                await FormatViaFullPipelineAsync(
+                    handWrittenPath));
         }
         finally
         {
@@ -245,6 +247,111 @@ public sealed class UnusedPrivateMemberCrossFileTests
     }
 
     [Fact]
+    public async Task A_Degraded_Workspace_Does_Not_Remove_The_Field()
+    {
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: null,
+            workspaceFingerprint: null);
+
+        var directoryInfo
+            = Directory.CreateTempSubdirectory(
+                prefix: "csf-upm-degraded-");
+
+        try
+        {
+            // A dangling ProjectReference Degrades the project — IsFullySound is false, so the
+            // rule's soundness floor vetoes removal even though _seed has no visible use here
+            // (no generated partial, no sibling). The Degraded picture could be hiding the use.
+            WriteRestoredProject(
+                directoryInfo
+                    .FullName,
+                danglingProjectReference: true);
+
+            var handWrittenPath
+                = WriteFile(
+                    name: "C.cs",
+                    projectDirectory: directoryInfo
+                        .FullName,
+                    source: HandWrittenWithSeed);
+
+            var loadResult
+                = ProjectLoader.Load(
+                    [
+                        handWrittenPath
+                    ]);
+
+            Assert.False(
+                loadResult
+                    .Model!
+                    .IsFullySound);
+
+            var formattedText
+                = await FormatViaFullPipelineAsync(
+                    handWrittenPath);
+
+            Assert.Contains(
+                "_seed",
+                formattedText);
+        }
+        finally
+        {
+            ClearWorkspace(
+                directoryInfo);
+        }
+    }
+
+    [Fact]
+    public async Task A_Degraded_Workspace_Does_Not_Remove_The_Method()
+    {
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: null,
+            workspaceFingerprint: null);
+
+        var directoryInfo
+            = Directory.CreateTempSubdirectory(
+                prefix: "csf-upm-method-degraded-");
+
+        try
+        {
+            // A dangling ProjectReference Degrades the project — IsFullySound is false, so the
+            // rule's soundness floor vetoes removal even though Helper has no visible caller (the
+            // Degraded picture could be hiding a use in the unloaded project).
+            WriteRestoredProject(
+                directoryInfo
+                    .FullName,
+                danglingProjectReference: true);
+
+            var handWrittenPath
+                = WriteFile(
+                    name: "C.cs",
+                    projectDirectory: directoryInfo
+                        .FullName,
+                    source: HandWrittenWithHelper);
+
+            var loadResult
+                = ProjectLoader.Load(
+                    [
+                        handWrittenPath
+                    ]);
+
+            Assert.False(
+                loadResult
+                    .Model!
+                    .IsFullySound);
+
+            Assert.Contains(
+                "Helper",
+                await FormatViaFullPipelineAsync(
+                    handWrittenPath));
+        }
+        finally
+        {
+            ClearWorkspace(
+                directoryInfo);
+        }
+    }
+
+    [Fact]
     public async Task A_Field_Used_Only_By_A_Generated_Partial_Is_Kept()
     {
         SemanticModelProvider.SetActiveWorkspace(
@@ -392,6 +499,93 @@ public sealed class UnusedPrivateMemberCrossFileTests
             Assert.DoesNotContain(
                 "_seed",
                 formattedText);
+        }
+        finally
+        {
+            ClearWorkspace(
+                directoryInfo);
+        }
+    }
+
+    [Fact]
+    public async Task A_Method_Used_Only_By_A_Generated_Partial_Is_Kept()
+    {
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: null,
+            workspaceFingerprint: null);
+
+        var directoryInfo
+            = Directory.CreateTempSubdirectory(
+                prefix: "csf-upm-method-gen-keep-");
+
+        try
+        {
+            WriteRestoredProject(
+                directoryInfo
+                    .FullName);
+
+            WriteGeneratedSourceFile(
+                directoryInfo
+                    .FullName,
+                source: GeneratedPartialCallingHelper);
+
+            var handWrittenPath
+                = WriteFile(
+                    name: "C.cs",
+                    projectDirectory: directoryInfo
+                        .FullName,
+                    source: HandWrittenWithHelper);
+
+            // The #150 payoff for methods: the only caller is in the generated tree, seen by the
+            // whole-compilation reachability, so Helper is anchored live and KEPT.
+            Assert.Contains(
+                "Helper",
+                await FormatViaFullPipelineAsync(
+                    handWrittenPath));
+        }
+        finally
+        {
+            ClearWorkspace(
+                directoryInfo);
+        }
+    }
+
+    [Fact]
+    public async Task A_Method_Used_Only_By_A_Hand_Written_Sibling_Partial_Is_Kept()
+    {
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: null,
+            workspaceFingerprint: null);
+
+        var directoryInfo
+            = Directory.CreateTempSubdirectory(
+                prefix: "csf-upm-method-sibling-keep-");
+
+        try
+        {
+            WriteRestoredProject(
+                directoryInfo
+                    .FullName);
+
+            var handWrittenPath
+                = WriteFile(
+                    name: "C.cs",
+                    projectDirectory: directoryInfo
+                        .FullName,
+                    source: HandWrittenWithHelper);
+
+            // A hand-written sibling partial in another file calls Helper — whole-compilation
+            // visible, so Helper is live and kept.
+            WriteFile(
+                name: "C.Other.cs",
+                projectDirectory: directoryInfo
+                    .FullName,
+                source: GeneratedPartialCallingHelper);
+
+            Assert.Contains(
+                "Helper",
+                await FormatViaFullPipelineAsync(
+                    handWrittenPath));
         }
         finally
         {
