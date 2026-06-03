@@ -18,6 +18,67 @@ public class FileDiscoveryTests
             _tempDir);
     }
 
+    // Feature #150 read-only guard: csf reads pre-emitted source-generated files
+    // (obj/<cfg>/<tfm>/generated/**/*.cs) into the compilation as semantic context, but
+    // they must never enter the format/write set. FileDiscovery excludes obj/ entirely,
+    // so a generated file is dropped from a recursive directory walk.
+    [Fact]
+    public void Directory_Walk_Excludes_Source_Generated_Files_Under_Obj_Generated()
+    {
+        var generatedDirectory
+            = Path.Combine(
+                _tempDir,
+                "obj",
+                "Debug",
+                "net9.0",
+                "generated",
+                "App.Generators",
+                "App.Generators");
+
+        Directory.CreateDirectory(
+            generatedDirectory);
+
+        var generatedFile
+            = Path.Combine(
+                generatedDirectory,
+                "Greeter.g.cs");
+
+        File.WriteAllText(
+            generatedFile,
+            "namespace Generated; public static class Greeter { }");
+
+        var handWrittenFile
+            = Path.Combine(
+                _tempDir,
+                "Program.cs");
+
+        File.WriteAllText(
+            handWrittenFile,
+            "namespace App; class Program { }");
+
+        var result
+            = FileDiscovery
+                .Discover(
+                    [
+                        _tempDir
+                    ])
+                .ToList();
+
+        // Only the hand-written file is discovered; both obj/ and the generated/ file
+        // are excluded.
+        Assert.Equal(
+            [
+                Path.GetFullPath(
+                    handWrittenFile)
+            ],
+            result);
+
+        Assert.DoesNotContain(
+            Path.GetFullPath(
+                generatedFile),
+            result);
+    }
+
     [Fact]
     public void Directory_Walked_Recursively()
     {

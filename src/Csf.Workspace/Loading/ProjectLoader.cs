@@ -119,6 +119,62 @@ public static class ProjectLoader
             .FirstOrDefault();
     }
 
+    // The generated `.cs` files on disk for one (project, TFM), from a SINGLE config.
+    // A dual-config build leaves the SAME generated hint under both obj/Debug/<tfm>/
+    // generated/** and obj/Release/<tfm>/generated/**; parsing both would add the same
+    // generated type twice → CS0101/CS0111. So we pick ONE config — Debug if any Debug
+    // generated file exists, else the other config present — mirroring the Debug-then-
+    // pick-one idiom of GeneratedGlobalUsingsFile / ExternalProjectReferenceAssembly.
+    // Sorted by path (Ordinal) for a deterministic load order, since EnumerateFiles'
+    // order is unspecified. Internal so Task 2's cache fingerprint and the loader tests
+    // reuse the exact same file set.
+    internal static IReadOnlyList<string> GeneratedSourceFiles(
+        LoadedProject loadedProject,
+        TargetFramework targetFramework)
+    {
+        var objDirectory
+            = Path.Combine(
+                Path.GetDirectoryName(
+                    loadedProject
+                        .Project
+                        .ProjectFilePath)!,
+                "obj");
+
+        if (!Directory.Exists(
+            objDirectory))
+        {
+            return [];
+        }
+
+        var generatedFiles
+            = Directory
+                .EnumerateFiles(
+                    objDirectory,
+                    "*.cs",
+                    SearchOption.AllDirectories)
+                .Where(
+                    IsUnderGeneratedDirectory)
+                .Where(file => GeneratedSourceFileMatchesTfm(file, targetFramework))
+                .ToList();
+
+        var debugGeneratedFiles
+            = generatedFiles
+                .Where(
+                    IsDebugConfigPath)
+                .ToList();
+
+        var chosenFiles
+            = debugGeneratedFiles.Count > 0
+                ? debugGeneratedFiles
+                : generatedFiles;
+
+        return chosenFiles
+            .OrderBy(
+                file => file,
+                StringComparer.Ordinal)
+            .ToList();
+    }
+
     /// <summary>
     /// Loads the workspace for <paramref name="formattingScope"/> and returns a
     /// <see cref="LoadResult"/>. Never throws.
@@ -802,6 +858,15 @@ public static class ProjectLoader
                         loadedProject));
         }
 
+        // Source-generated files the SDK already emitted (read-only semantic context;
+        // never formatted). Unconditional — returns empty when none are on disk.
+        syntaxTrees
+            .AddRange(
+                GeneratedSourceTrees(
+                    cSharpParseOptions,
+                    loadedProject,
+                    targetFramework));
+
         var (
             references,
             allResolved)
@@ -919,6 +984,24 @@ public static class ProjectLoader
             cSharpParseOptions,
             path: "(csf internals visible to).g.cs");
     }
+
+    // Source-generated files the SDK emits under
+    // obj/<config>/<tfm>/generated/<generator-assembly>/<generator>/<hint>.cs when a
+    // project sets <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>. csf
+    // reads them as READ-ONLY semantic context (never formats them — they live under
+    // obj/, excluded from FileDiscovery). Absent (the default) → none, compilation
+    // unchanged. The `generated/` segment excludes GlobalUsings.g.cs /
+    // *.AssemblyAttributes.cs (which sit directly under obj/<config>/<tfm>/ and are
+    // already handled by ImplicitGlobalUsingsTree / InternalsVisibleToTree).
+    private static List<SyntaxTree> GeneratedSourceTrees(
+        CSharpParseOptions cSharpParseOptions,
+        LoadedProject loadedProject,
+        TargetFramework targetFramework)
+        => GeneratedSourceFiles(
+            loadedProject,
+            targetFramework)
+            .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), cSharpParseOptions, file))
+            .ToList();
 
     // The reference set for one (project, TFM) compilation, plus whether EVERY
     // reference csf expected actually resolved. A shortfall — a package/ref-pack
@@ -1418,6 +1501,26 @@ public static class ProjectLoader
             }
             : outcome;
 
+    // A generated file lives at obj/<config>/<tfm>/generated/<gen-asm>/<gen>/<hint>.cs —
+    // the <tfm> directory is the GRANDPARENT (or higher) of the file, not its immediate
+    // parent, so the parent-only TfmDirectoryMatches (which fits GlobalUsings.g.cs and
+    // build-output DLLs that sit directly under <tfm>/) does not apply. Match the TFM as
+    // a path SEGMENT instead, accepting the moniker or its RID-stripped base. The caller
+    // (GeneratedSourceFiles) anchors on `/generated/` via IsUnderGeneratedDirectory before
+    // this runs, which keeps a stray <tfm> segment elsewhere in obj/ from matching here.
+    private static bool GeneratedSourceFileMatchesTfm(
+        string file,
+        TargetFramework targetFramework)
+    {
+        var segments
+            = file
+                .Split(
+                    Path.DirectorySeparatorChar,
+                    Path.AltDirectorySeparatorChar);
+
+        return segments.Contains(targetFramework.Moniker) || segments.Contains(targetFramework.BaseMoniker);
+    }
+
     // The in-set "depends-on" adjacency: each project path mapped to the loaded projects it
     // directly references (out-of-set references are dropped — they resolve as metadata
     // references, not in-set edges, so they cannot form an in-set cycle). Every node gets an
@@ -1447,6 +1550,16 @@ public static class ProjectLoader
         return edges;
     }
 
+    // True when `file` sits under a `Debug` config directory (obj/.../Debug/...),
+    // matching the `{sep}Debug{sep}` segment the SDK writes. Mirrors the
+    // Debug-preference idiom of GeneratedGlobalUsingsFile / ExternalProjectReferenceAssembly.
+    private static bool IsDebugConfigPath(
+        string file)
+        => file
+            .Contains(
+                $"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal);
+
     private static bool IsNonTrivialComponent(
         List<string> component,
         Dictionary<string, List<string>> dependencyEdges)
@@ -1454,6 +1567,13 @@ public static class ProjectLoader
             || ComponentHasSelfLoop(
                 component,
                 dependencyEdges);
+
+    private static bool IsUnderGeneratedDirectory(
+        string file)
+        => file
+            .Contains(
+                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal);
 
     // The referenced project's TFM that best matches `targetFramework`: exact
     // moniker first, then the base moniker (e.g. net9.0-windows → net9.0). Returns
@@ -1620,7 +1740,9 @@ public static class ProjectLoader
     /// the parallel-list bug class — every project carries the assets it actually
     /// compiles against.
     /// </summary>
-    private sealed record LoadedProject(
+    // internal (not private) so the internal GeneratedSourceFiles — which Task 2's cache
+    // fingerprint and the loader tests reuse — can name it in its signature.
+    internal sealed record LoadedProject(
         AssetsFile Assets,
         ProjectFile Project);
 
