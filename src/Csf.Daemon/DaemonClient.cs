@@ -1,42 +1,40 @@
-﻿using System.Net.Sockets;
+﻿using Csf.Daemon.Transport;
 
 namespace Csf.Daemon;
 
 /// <summary>
-/// A thin client that connects to the daemon socket, sends a single request,
+/// A thin client that connects to the daemon endpoint, sends a single request,
 /// and reads a single response. Surfaces connect-failure cleanly as an errored
 /// response rather than throwing so callers can handle degraded operation.
+/// The connection is obtained from an injectable <see cref="IDaemonConnector"/>,
+/// so the same client drives either the Unix-socket or the named-pipe transport.
 /// </summary>
 public sealed class DaemonClient
 {
     private string _socketPath;
 
+    private IDaemonTransportFactory _transportFactory;
+
     private DaemonClient()
     {
         _socketPath
             = string.Empty;
+
+        _transportFactory
+            = new UnixSocketDaemonTransportFactory();
     }
 
     /// <summary>
-    /// Initializes the client targeting the daemon for the given workspace root.
-    /// The socket path is resolved via <see cref="SocketPath.For(string)"/>.
-    /// </summary>
-    public DaemonClient(
-        string workspaceRoot)
-    {
-        _socketPath
-            = SocketPath.For(
-                workspaceRoot);
-    }
-
-    /// <summary>
-    /// Returns a client that targets an explicit socket path instead of deriving
-    /// one from a workspace root. Used by the multi-workspace daemon client
-    /// (#207 M1) — the client targets <see cref="GlobalSocketPath.Resolve"/> —
-    /// and by unit tests that bind a server to an arbitrary path.
+    /// Returns a client that targets an explicit endpoint instead of deriving one
+    /// from a workspace root. Used by the multi-workspace daemon client (#207 M1) —
+    /// the client targets <see cref="GlobalSocketPath.Resolve"/> — and by unit tests
+    /// that bind a server to an arbitrary endpoint. <paramref name="transportFactory"/>
+    /// is optional; the default Unix-socket factory preserves the original behavior,
+    /// while tests pass the named-pipe factory to drive the Windows transport.
     /// </summary>
     public static DaemonClient FromExplicitPath(
-        string socketPath)
+        string socketPath,
+        IDaemonTransportFactory? transportFactory = null)
     {
         DaemonClient daemonClient
             = new();
@@ -45,13 +43,21 @@ public sealed class DaemonClient
             ._socketPath
             = socketPath;
 
+        daemonClient
+            ._transportFactory
+            = transportFactory ?? new UnixSocketDaemonTransportFactory();
+
         return daemonClient;
     }
 
     /// <summary>
     /// Sends <paramref name="daemonRequest"/> to the daemon and returns the response.
     /// Returns an errored response (with an explanation in <c>Error</c>) when the
-    /// connection fails, so callers can decide whether to fall back or report.
+    /// connection fails, so callers can decide whether to fall back or report. A
+    /// failed connect — a Unix <see cref="System.Net.Sockets.SocketException"/> or a
+    /// named-pipe <see cref="TimeoutException"/> — both surface as the same errored
+    /// response, which is the transport-agnostic "no daemon" signal the auto-spawn
+    /// path keys off.
     /// </summary>
     public async Task<DaemonResponse> SendAsync(
         DaemonRequest daemonRequest,
@@ -63,14 +69,13 @@ public sealed class DaemonClient
                 daemonRequest,
                 cancellationToken);
         }
-        catch (SocketException ex)
-        {
-            return ConnectFailedResponse(
-                ex
-                    .Message);
-        }
         catch (Exception ex)
         {
+            // Every failure — a connect refusal (Unix SocketException / named-pipe
+            // TimeoutException), a mid-flight cancellation, or a malformed read —
+            // becomes an errored response rather than propagating. DaemonAutoSpawn
+            // relies on this: it re-checks the token itself before spawning so a
+            // cancelled ping does not leave an orphaned daemon.
             return ConnectFailedResponse(
                 ex
                     .Message);
@@ -81,31 +86,24 @@ public sealed class DaemonClient
         DaemonRequest daemonRequest,
         CancellationToken cancellationToken)
     {
-        using Socket socket
-            = new(
-                AddressFamily.Unix,
-                SocketType.Stream,
-                ProtocolType.Unspecified);
+        var iDaemonConnector
+            = _transportFactory
+                .CreateConnector(
+                    _socketPath);
 
-        await socket
-            .ConnectAsync(
-                new UnixDomainSocketEndPoint(
-                    _socketPath),
-                cancellationToken);
-
-        await using NetworkStream networkStream
-            = new(
-                socket,
-                ownsSocket: false);
+        await using var stream
+            = await iDaemonConnector
+                .ConnectAsync(
+                    cancellationToken);
 
         using StreamReader reader
             = new(
-                networkStream,
+                stream,
                 leaveOpen: true);
 
         await using StreamWriter writer
             = new(
-                networkStream,
+                stream,
                 leaveOpen: true)
             {
                 AutoFlush = true,
