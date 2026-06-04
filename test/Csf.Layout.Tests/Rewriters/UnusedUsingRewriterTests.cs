@@ -134,12 +134,75 @@ public sealed class UnusedUsingRewriterTests
     }
 
     [Fact]
+    public void Keeps_Usings_Needed_Only_By_An_Inactive_If_Branch()
+    {
+        // THE BUG. `System.Runtime.Serialization` is needed only inside a disabled
+        // `#if LEGACY` branch (LEGACY undefined here) by the TYPE `SerializationInfo` — whose
+        // name does NOT match the namespace leaf (`Serialization`). The old namespace-leaf
+        // guard missed it and removed the using, breaking the build when LEGACY is defined.
+        // Likewise `System` is needed there by `Console`. With identifier-bearing disabled
+        // text in the file, BOTH usings are conservatively KEPT.
+        var output
+            = Rewrite(
+                """
+                using System;
+                using System.Runtime.Serialization;
+                class C
+                {
+                #if LEGACY
+                    void M(SerializationInfo info)
+                    {
+                        Console.WriteLine(info);
+                    }
+                #endif
+                    int N() => 0;
+                }
+                """);
+
+        Assert.Contains(
+            "using System;",
+            output);
+
+        Assert.Contains(
+            "using System.Runtime.Serialization;",
+            output);
+    }
+
+    [Fact]
     public void Removes_A_Plainly_Unused_Using()
     {
         // The file names nothing from System.Text → the compiler flags it CS8019 → remove.
+        // No disabled text at all → the common case, full cleanup preserved.
         var output
             = Rewrite(
                 "using System.Text; class C { int M() => 0; }");
+
+        Assert.DoesNotContain(
+            "using System.Text;",
+            output);
+    }
+
+    [Fact]
+    public void Removes_An_Unused_Using_When_Disabled_Text_Has_No_Identifiers()
+    {
+        // NOT over-broad: the file HAS a disabled `#if` branch, but its only disabled text is
+        // punctuation / digits — it carries NO identifier that could be a hidden type or
+        // namespace reference, so the file-level veto does NOT trip and the genuinely-unused
+        // `System.Text` is still REMOVED. This proves the fix keys on identifiers, not merely
+        // the presence of any `#if`. (Disabled text is raw, so a real word inside a COMMENT
+        // counts as an identifier and would conservatively keep the using — by design.)
+        var output
+            = Rewrite(
+                """
+                using System.Text;
+                class C
+                {
+                #if FALSE
+                    // 1234 ... !!! ===
+                #endif
+                    int M() => 0;
+                }
+                """);
 
         Assert.DoesNotContain(
             "using System.Text;",
