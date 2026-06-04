@@ -41,12 +41,19 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// SAFETY GUARD 2 — the disabled-text (<c>#if</c>) blind spot. csf parses ONE preprocessor
 /// configuration, so a reference living only inside an inactive <c>#if</c> branch is
 /// <see cref="SyntaxKind.DisabledTextTrivia"/> — invisible to both the binder and
-/// <c>CS8019</c>. Removing a using whose namespace is needed by that hidden branch would
-/// break the build under the symbols that activate it. Mirroring the rename rewriters,
-/// <see cref="DisabledTextGuard"/> KEEPS any using whose name has a leaf identifier that
-/// appears as a whole word in disabled text (see
-/// <see cref="NamespaceLeafNamesMightAppearInDisabledText"/>) — conservative, so the
-/// false positive is a missed removal, never a build break.
+/// <c>CS8019</c>. Removing a using needed by that hidden branch would break the build under
+/// the symbols that activate it. An earlier guard kept a using only when an identifier of
+/// its NAMESPACE NAME (<c>System</c>, <c>Text</c> for <c>using System.Text;</c>) appeared in
+/// disabled text — but a using earns its keep through the TYPES it imports
+/// (<c>StringBuilder</c>, <c>SerializationInfo</c>), whose names differ from the namespace,
+/// so namespace-name matching missed the type reference and dropped a needed using
+/// (Newtonsoft.Json, multi-TFM, broke this way). csf never compiles the disabled branch, so
+/// it cannot resolve WHICH using a hidden type needs. The guard is therefore conservative at
+/// the FILE level: if any disabled branch carries ANY identifier
+/// (<see cref="DisabledTextGuard.ContainsAnyIdentifier"/>), KEEP every <c>CS8019</c> using in
+/// the file. Removals proceed only when the disabled text holds no identifier (empty /
+/// comment-only / punctuation-only) or there is no disabled text at all — the common case,
+/// where full cleanup is preserved. The false positive is a missed removal, never a break.
 /// </para>
 /// <para>
 /// V1 SCOPE. Only compilation-unit-level usings are considered: <see cref="VisitCompilationUnit"/>
@@ -124,17 +131,7 @@ public sealed class UnusedUsingRewriter
                 .IsKind(
                     SyntaxKind.MultiLineDocumentationCommentTrivia);
 
-    // True when any identifier segment of the using's namespace (e.g. `System`, `Text` in
-    // `System.Text`) appears as a whole word in disabled `#if` text — a possible hidden
-    // reference the binder never saw, so the using must be KEPT. Conservative by design:
-    // matching any single leaf is enough to suppress the removal.
-    private static bool NamespaceLeafNamesMightAppearInDisabledText(
-        DisabledTextGuard disabledTextGuard,
-        UsingDirectiveSyntax usingDirective)
-        => usingDirective.Name is { } name && name.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(identifierName => disabledTextGuard.MightReference(identifierName.Identifier.ValueText));
-
     private static bool ShouldRemove(
-        DisabledTextGuard disabledTextGuard,
         HashSet<TextSpan> unusedSpans,
         UsingDirectiveSyntax usingDirective)
     {
@@ -183,11 +180,11 @@ public sealed class UnusedUsingRewriter
             return false;
         }
 
-        // GUARD 2: a namespace whose leaf name appears in disabled `#if` text may be needed
-        // by the branch that activates it — invisible to CS8019. KEEP conservatively.
-        return !NamespaceLeafNamesMightAppearInDisabledText(
-            disabledTextGuard,
-            usingDirective);
+        // GUARD 2 (the disabled-`#if` blind spot) is now a file-level veto applied in
+        // VisitCompilationUnit, not a per-using test here: a CS8019 using survives the
+        // per-using vetoes above, then the whole file is kept if any disabled branch carries
+        // an identifier (see the remarks).
+        return true;
     }
 
     // The source spans the compiler flagged CS8019 ("Unnecessary using directive") on, in
@@ -226,15 +223,20 @@ public sealed class UnusedUsingRewriter
             return compilationUnitSyntax;
         }
 
-        var disabledTextGuard
-            = DisabledTextGuard.ForNode(
-                node);
+        // GUARD 2 (the disabled-`#if` blind spot, file-level): any identifier in a disabled
+        // branch could be the TYPE a using imports — whose name need not match the namespace
+        // csf can match against — so csf cannot tell which using that hidden reference needs.
+        // Conservatively KEEP every using in the file (see remarks).
+        if (DisabledTextGuard.ForNode(node).ContainsAnyIdentifier())
+        {
+            return compilationUnitSyntax;
+        }
 
         // Decide on the ORIGINAL directive (the model's tree), keep the VISITED directive.
         var survivors
             = compilationUnitSyntax
                 .Usings
-                .Where((_, index) => !ShouldRemove(disabledTextGuard, unusedSpans, node.Usings[index]))
+                .Where((_, index) => !ShouldRemove(unusedSpans, node.Usings[index]))
                 .ToArray();
 
         if (survivors.Length == compilationUnitSyntax.Usings.Count)

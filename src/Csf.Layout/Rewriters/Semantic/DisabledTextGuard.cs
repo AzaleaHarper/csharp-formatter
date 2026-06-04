@@ -35,6 +35,37 @@ internal sealed class DisabledTextGuard
         => _disabledText = disabledText;
 
     /// <summary>
+    /// True when the disabled text contains ANY identifier — a maximal run that starts
+    /// with a letter or <c>_</c> and continues with letters, digits or <c>_</c>. Used by
+    /// the unused-using removal as a conservative file-level veto: any identifier in a
+    /// disabled branch could be the TYPE a using imports (whose name need not match the
+    /// namespace), so removing CS8019 usings is unsafe whenever this is true.
+    /// <see cref="None"/> has empty text, so this returns <see langword="false"/>. Scans
+    /// the string once.
+    /// </summary>
+    public bool ContainsAnyIdentifier()
+    {
+        foreach (var character in _disabledText)
+        {
+            if (IsIdentifierStartChar(character))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // An identifier may START with a letter or `_`, but not a digit (a digit-led run is a
+    // number, not an identifier). Detecting any start char is enough to prove the disabled
+    // text contains at least one identifier, since every identifier opens with one.
+    private static bool IsIdentifierStartChar(
+        char character)
+        => char.IsLetter(
+            character)
+            || character == '_';
+
+    /// <summary>
     /// Collects every disabled-branch text fragment under <paramref name="root"/>.
     /// Returns <see cref="None"/> when the node carries no disabled text (the common
     /// case — a file with no conditional compilation), so the guard is a no-op.
