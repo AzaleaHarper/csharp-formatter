@@ -1,13 +1,14 @@
 ﻿using System.Diagnostics;
 using Csf.Daemon;
+using Csf.Daemon.Transport;
 
 namespace Csf.Cli;
 
 /// <summary>
 /// Bridges a programmatic caller to the shared multi-workspace daemon (#207 M1).
 /// The caller asks for a <see cref="DaemonClient"/>; if a daemon is already listening
-/// on the global socket (<see cref="GlobalSocketPath"/>) it is reused, otherwise
-/// <c>csf daemon</c> is spawned as a detached child process and the socket is awaited.
+/// on the global endpoint (<see cref="GlobalSocketPath"/> on Unix) it is reused, otherwise
+/// <c>csf daemon</c> is spawned as a detached child process and the endpoint is awaited.
 /// Per-workspace routing happens inside the daemon, so no <c>--workspace</c> flag
 /// is forwarded by auto-spawn.
 /// Lives in <c>Csf.Cli</c> because spawning the csf binary is a CLI concern; the
@@ -15,11 +16,11 @@ namespace Csf.Cli;
 /// </summary>
 public static class DaemonAutoSpawn
 {
-    private static readonly TimeSpan DefaultSocketWaitTimeout
+    private static readonly TimeSpan DefaultEndpointWaitTimeout
         = TimeSpan.FromSeconds(
             10);
 
-    private static readonly TimeSpan SocketPollInterval
+    private static readonly TimeSpan EndpointPollInterval
         = TimeSpan.FromMilliseconds(
             50);
 
@@ -62,15 +63,16 @@ public static class DaemonAutoSpawn
         TimeSpan? socketWaitTimeout = null,
         CancellationToken cancellationToken = default)
     {
-        var effectiveSocketPath
-            = socketPath ?? GlobalSocketPath.Resolve();
+        var effectiveEndpoint
+            = socketPath ?? GlobalEndpoint.Current;
 
         var daemonClient
             = DaemonClient.FromExplicitPath(
-                effectiveSocketPath);
+                effectiveEndpoint,
+                DaemonTransport.Default);
 
-        var effectiveSocketWaitTimeout
-            = socketWaitTimeout ?? DefaultSocketWaitTimeout;
+        var effectiveEndpointWaitTimeout
+            = socketWaitTimeout ?? DefaultEndpointWaitTimeout;
 
         var pingResult
             = await PingAsync(
@@ -94,8 +96,8 @@ public static class DaemonAutoSpawn
         {
             await ShutDownStaleDaemonAsync(
                 daemonClient,
-                effectiveSocketPath,
-                effectiveSocketWaitTimeout,
+                effectiveEndpoint,
+                effectiveEndpointWaitTimeout,
                 cancellationToken);
         }
 
@@ -103,10 +105,10 @@ public static class DaemonAutoSpawn
             csfExecutablePath,
             idleTimeout);
 
-        await WaitForSocketAsync(
+        await WaitForEndpointAsync(
             csfExecutablePath,
-            effectiveSocketPath,
-            effectiveSocketWaitTimeout,
+            effectiveEndpoint,
+            effectiveEndpointWaitTimeout,
             cancellationToken);
 
         await AssertDaemonResponsiveAsync(
@@ -240,7 +242,7 @@ public static class DaemonAutoSpawn
         }
 
         throw new InvalidOperationException(
-            $"csf daemon socket appeared but a follow-up ping failed (spawn target: {csfExecutablePath}).");
+            $"csf daemon endpoint appeared but a follow-up ping failed (spawn target: {csfExecutablePath}).");
     }
 
     // A running daemon is reusable only when it answered the ping AND advertises this
@@ -254,20 +256,47 @@ public static class DaemonAutoSpawn
         string? daemonIdentity)
         => string.Equals(daemonIdentity, FormatBuildIdentity.Current.ToString(), StringComparison.Ordinal);
 
+    private static InvalidOperationException EndpointGoneTimedOut(
+        string endpoint,
+        TimeSpan endpointWaitTimeout)
+        => new(
+            $"stale csf daemon endpoint '{endpoint}' did not disappear within {endpointWaitTimeout
+                .TotalMilliseconds:F0}ms after a shutdown request.");
+
+    // Transport-agnostic liveness: file-existence on Unix, a short connect-probe on the
+    // named-pipe transport. Keeps the auto-spawn readiness polls portable (a named pipe
+    // has no socket file to stat) while leaving the Unix path byte-identical.
+    private static Task<bool> EndpointListeningAsync(
+        string endpoint,
+        CancellationToken cancellationToken)
+        => DaemonTransport
+            .Default
+            .IsListeningAsync(
+                endpoint,
+                cancellationToken);
+
+    private static InvalidOperationException EndpointTimedOut(
+        string csfExecutablePath,
+        string endpoint,
+        TimeSpan endpointWaitTimeout)
+        => new(
+            $"csf daemon endpoint '{endpoint}' did not appear within {endpointWaitTimeout
+                .TotalMilliseconds:F0}ms (spawn target: {csfExecutablePath}).");
+
     // A daemon that responded but on a different identity is "stale": it is alive on
-    // the socket (so we must shut it down before spawning) but running the wrong build.
+    // the endpoint (so we must shut it down before spawning) but running the wrong build.
     private static bool IsStaleRunningDaemon(
         PingResult pingResult)
         => pingResult.Responded && !IdentityMatchesCurrent(pingResult.Identity);
 
-    // Shuts down a stale daemon and blocks until its socket file disappears, so the
-    // subsequent spawn binds a clean socket rather than racing the dying process. A
-    // best-effort shutdown send: even if the request is lost, the socket-gone wait
-    // below still gates on the real signal (the file vanishing).
+    // Shuts down a stale daemon and blocks until its endpoint stops listening, so the
+    // subsequent spawn binds a clean endpoint rather than racing the dying process. A
+    // best-effort shutdown send: even if the request is lost, the endpoint-gone wait
+    // below still gates on the real signal (the endpoint going quiet).
     private static async Task ShutDownStaleDaemonAsync(
         DaemonClient daemonClient,
-        string socketPath,
-        TimeSpan socketWaitTimeout,
+        string endpoint,
+        TimeSpan endpointWaitTimeout,
         CancellationToken cancellationToken)
     {
         DaemonRequest daemonRequest
@@ -283,76 +312,62 @@ public static class DaemonAutoSpawn
                     daemonRequest,
                     cancellationToken);
 
-        await WaitForSocketGoneAsync(
-            socketPath,
-            socketWaitTimeout,
+        await WaitForEndpointGoneAsync(
+            endpoint,
+            endpointWaitTimeout,
             cancellationToken);
     }
 
-    // The inverse of WaitForSocketAsync: polls until the socket file is gone, which is
-    // how a shut-down daemon signals it has released the socket. Gating the respawn on
-    // this (rather than the shutdown reply) avoids binding a socket the dying daemon
-    // still holds.
-    private static async Task WaitForSocketGoneAsync(
-        string socketPath,
-        TimeSpan socketWaitTimeout,
+    // The inverse of WaitForEndpointAsync: polls until the endpoint stops listening, which
+    // is how a shut-down daemon signals it has released its socket / pipe. Gating the
+    // respawn on this (rather than the shutdown reply) avoids binding an endpoint the
+    // dying daemon still holds.
+    private static async Task WaitForEndpointGoneAsync(
+        string endpoint,
+        TimeSpan endpointWaitTimeout,
         CancellationToken cancellationToken)
     {
         var stopwatch
             = Stopwatch.StartNew();
 
-        while (File.Exists(socketPath))
+        while (await EndpointListeningAsync(endpoint, cancellationToken))
         {
-            if (stopwatch.Elapsed >= socketWaitTimeout)
+            if (stopwatch.Elapsed >= endpointWaitTimeout)
             {
-                throw SocketGoneTimedOut(
-                    socketPath,
-                    socketWaitTimeout);
+                throw EndpointGoneTimedOut(
+                    endpoint,
+                    endpointWaitTimeout);
             }
 
             await Task.Delay(
-                SocketPollInterval,
+                EndpointPollInterval,
                 cancellationToken);
         }
     }
 
-    private static InvalidOperationException SocketGoneTimedOut(
-        string socketPath,
-        TimeSpan socketWaitTimeout)
-        => new(
-            $"stale csf daemon socket '{socketPath}' did not disappear within {socketWaitTimeout
-                .TotalMilliseconds:F0}ms after a shutdown request.");
-
-    private static InvalidOperationException SocketTimedOut(
+    private static async Task WaitForEndpointAsync(
         string csfExecutablePath,
-        string socketPath,
-        TimeSpan socketWaitTimeout)
-        => new(
-            $"csf daemon socket '{socketPath}' did not appear within {socketWaitTimeout
-                .TotalMilliseconds:F0}ms (spawn target: {csfExecutablePath}).");
-
-    private static async Task WaitForSocketAsync(
-        string csfExecutablePath,
-        string socketPath,
-        TimeSpan socketWaitTimeout,
+        string endpoint,
+        TimeSpan endpointWaitTimeout,
         CancellationToken cancellationToken)
     {
         var stopwatch
             = Stopwatch.StartNew();
 
-        while (!File.Exists(
-            socketPath))
+        while (!await EndpointListeningAsync(
+            endpoint,
+            cancellationToken))
         {
-            if (stopwatch.Elapsed >= socketWaitTimeout)
+            if (stopwatch.Elapsed >= endpointWaitTimeout)
             {
-                throw SocketTimedOut(
+                throw EndpointTimedOut(
                     csfExecutablePath,
-                    socketPath,
-                    socketWaitTimeout);
+                    endpoint,
+                    endpointWaitTimeout);
             }
 
             await Task.Delay(
-                SocketPollInterval,
+                EndpointPollInterval,
                 cancellationToken);
         }
     }

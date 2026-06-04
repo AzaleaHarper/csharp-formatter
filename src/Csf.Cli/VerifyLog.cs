@@ -22,31 +22,44 @@ public sealed class VerifyLog
         => _logFilePath = logFilePath;
 
     /// <summary>
-    /// Resolves the default log path:
+    /// Resolves the default log path. On Unix:
     /// <c>${XDG_STATE_HOME:-${HOME}/.local/state}/csf/verify-mismatches.log</c>.
+    /// On Windows, where there is no XDG convention, it falls back to
+    /// <c>%LOCALAPPDATA%\csf\verify-mismatches.log</c> (an explicit
+    /// <c>XDG_STATE_HOME</c> still wins on any OS).
     /// </summary>
     public static string DefaultPath()
+        => Path.Combine(StateHome(), "csf", "verify-mismatches.log");
+
+    // The base state directory: an explicit XDG_STATE_HOME on any OS, else the
+    // OS-default — %LOCALAPPDATA% on Windows, ~/.local/state on Unix.
+    private static string StateHome()
     {
         var stateHome
             = Environment.GetEnvironmentVariable(
                 "XDG_STATE_HOME");
 
-        if (string.IsNullOrEmpty(stateHome))
+        if (!string.IsNullOrEmpty(
+            stateHome))
         {
-            stateHome
-                = Path.Combine(
-                    Environment.GetFolderPath(
-                        Environment
-                            .SpecialFolder
-                            .UserProfile),
-                    ".local",
-                    "state");
+            return stateHome;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            return Environment.GetFolderPath(
+                Environment
+                    .SpecialFolder
+                    .LocalApplicationData);
         }
 
         return Path.Combine(
-            stateHome,
-            "csf",
-            "verify-mismatches.log");
+            Environment.GetFolderPath(
+                Environment
+                    .SpecialFolder
+                    .UserProfile),
+            ".local",
+            "state");
     }
 
     /// <summary>

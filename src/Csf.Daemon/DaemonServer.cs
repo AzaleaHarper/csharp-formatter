@@ -1,4 +1,4 @@
-﻿using System.Net.Sockets;
+﻿using Csf.Daemon.Transport;
 
 namespace Csf.Daemon;
 
@@ -139,6 +139,15 @@ public sealed class DaemonServer
     private readonly string _socketPath;
 
     /// <summary>
+    /// Produces the <see cref="IDaemonListener"/> the accept loop binds. Defaults to
+    /// <see cref="UnixSocketDaemonTransportFactory"/> (the original Unix-socket
+    /// behavior); production OS-selects and tests inject the named-pipe factory to
+    /// exercise the Windows transport on this host. The server is transport-agnostic —
+    /// it only ever sees the bidirectional <see cref="Stream"/> a connection yields.
+    /// </summary>
+    private readonly IDaemonTransportFactory _transportFactory;
+
+    /// <summary>
     /// Optional delegate that supplies the current verify-mode counters for the
     /// <c>ping</c> response: the count of files sampled and the count of mismatches
     /// detected so far during this daemon's lifetime. Null when verify mode is disabled
@@ -161,6 +170,7 @@ public sealed class DaemonServer
         string workspaceRoot,
         string identity = "",
         TimeSpan? idleTimeout = null,
+        IDaemonTransportFactory? transportFactory = null,
         Func<(long Sampled, long Mismatches)>? verifyInfo = null)
     {
         _formatDelegate
@@ -192,6 +202,9 @@ public sealed class DaemonServer
 
         _socketPath
             = socketPath;
+
+        _transportFactory
+            = transportFactory ?? new UnixSocketDaemonTransportFactory();
 
         _verifyInfo
             = verifyInfo;
@@ -229,6 +242,7 @@ public sealed class DaemonServer
         Action<string>? sessionInvalidateOne = null,
         Func<IReadOnlyList<WorkspaceSessionInfo>>? sessionList = null,
         Func<string, RemoveOutcome>? sessionRemove = null,
+        IDaemonTransportFactory? transportFactory = null,
         Func<(long Sampled, long Mismatches)>? verifyInfo = null,
         string identity = "")
     {
@@ -262,6 +276,9 @@ public sealed class DaemonServer
         _socketPath
             = globalSocketPath;
 
+        _transportFactory
+            = transportFactory ?? new UnixSocketDaemonTransportFactory();
+
         _verifyInfo
             = verifyInfo;
 
@@ -273,7 +290,9 @@ public sealed class DaemonServer
     }
 
     /// <summary>
-    /// The absolute path of the Unix domain socket this server is bound to.
+    /// The endpoint identity this server is bound to — a Unix domain socket path on
+    /// Unix, a named-pipe name on Windows. The OS-specific meaning lives in the
+    /// transport; the server treats it as an opaque endpoint string.
     /// </summary>
     public string SocketPath
         => _socketPath;
@@ -300,25 +319,20 @@ public sealed class DaemonServer
             = linkedSource
                 .Token;
 
-        CleanStaleSocket();
-
         // Seed last-activity to "now" so the idle watchdog measures from server start,
         // not from epoch — an idle-only daemon shuts down after one idleTimeout window.
         MarkActive();
 
-        using Socket socket
-            = new(
-                AddressFamily.Unix,
-                SocketType.Stream,
-                ProtocolType.Unspecified);
+        // The listener owns the OS endpoint: Unix-socket bind/listen (and stale-file
+        // cleanup) or named-pipe instance creation. Dispose unlinks the socket file /
+        // releases the pipe — the server no longer touches the filesystem directly.
+        using var iDaemonListener
+            = _transportFactory
+                .CreateListener(
+                    _socketPath);
 
-        socket
-            .Bind(
-                new UnixDomainSocketEndPoint(
-                    _socketPath));
-
-        socket
-            .Listen();
+        iDaemonListener
+            .Start();
 
         // Idle watchdog runs alongside the accept loop. It cancels _shutdownSource
         // when (now - lastActivity) > idleTimeout, which unblocks AcceptAsync via the
@@ -338,7 +352,7 @@ public sealed class DaemonServer
                 .IsCancellationRequested)
             {
                 var connection
-                    = await socket
+                    = await iDaemonListener
                         .AcceptAsync(
                             linkedToken);
 
@@ -358,8 +372,6 @@ public sealed class DaemonServer
         }
         finally
         {
-            CleanStaleSocket();
-
             // Give the watchdog a chance to observe linkedToken's cancellation and
             // return cleanly; swallow the OCE it throws on PeriodicTimer.WaitForNextTickAsync.
             try
@@ -371,15 +383,6 @@ public sealed class DaemonServer
                 // Expected when watchdog is racing the shutdown.
 
             }
-        }
-    }
-
-    private void CleanStaleSocket()
-    {
-        if (File.Exists(_socketPath))
-        {
-            File.Delete(
-                _socketPath);
         }
     }
 
@@ -489,22 +492,20 @@ public sealed class DaemonServer
     }
 
     private async Task HandleConnectionAsync(
-        Socket connection,
+        Stream connection,
         CancellationToken cancellationToken)
     {
-        await using NetworkStream networkStream
-            = new(
-                connection,
-                ownsSocket: true);
+        await using var stream
+            = connection;
 
         using StreamReader reader
             = new(
-                networkStream,
+                stream,
                 leaveOpen: true);
 
         await using StreamWriter writer
             = new(
-                networkStream,
+                stream,
                 leaveOpen: true)
             {
                 AutoFlush = true,

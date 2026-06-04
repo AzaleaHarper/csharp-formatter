@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using Csf.Daemon;
+using Csf.Daemon.Transport;
 
 namespace Csf.Cli;
 
@@ -28,11 +29,11 @@ namespace Csf.Cli;
 /// </summary>
 public static class DaemonStopCommand
 {
-    private static readonly TimeSpan DefaultSocketGoneTimeout
+    private static readonly TimeSpan DefaultEndpointGoneTimeout
         = TimeSpan.FromSeconds(
             10);
 
-    private static readonly TimeSpan SocketPollInterval
+    private static readonly TimeSpan EndpointPollInterval
         = TimeSpan.FromMilliseconds(
             50);
 
@@ -41,15 +42,16 @@ public static class DaemonStopCommand
         string? socketPath = null,
         TimeSpan? socketGoneTimeout = null)
     {
-        var effectiveSocketGoneTimeout
-            = socketGoneTimeout ?? DefaultSocketGoneTimeout;
+        var effectiveEndpointGoneTimeout
+            = socketGoneTimeout ?? DefaultEndpointGoneTimeout;
 
-        var effectiveSocketPath
-            = socketPath ?? GlobalSocketPath.Resolve();
+        var effectiveEndpoint
+            = socketPath ?? GlobalEndpoint.Current;
 
-        // The socket file is how a live daemon advertises itself. Its absence means
-        // nothing to stop — exit 0 with a note rather than try (and fail) to connect.
-        if (NoDaemonListening(effectiveSocketPath))
+        // A listening endpoint is how a live daemon advertises itself (the socket file on
+        // Unix, an accepting pipe on Windows). Nothing listening means nothing to stop —
+        // exit 0 with a note rather than try (and fail) to connect.
+        if (await NoDaemonListeningAsync(effectiveEndpoint, cancellationToken))
         {
             await WriteNoDaemonRunningAsync();
 
@@ -57,13 +59,13 @@ public static class DaemonStopCommand
         }
 
         await SendShutdownAsync(
-            effectiveSocketPath,
+            effectiveEndpoint,
             cancellationToken);
 
-        // The daemon deletes its socket as it exits, so a vanished socket is the
-        // robust proof the stop landed. A stale socket (no listener) never goes away;
-        // treat that timeout as "there was no live daemon" rather than a hard error.
-        if (await SocketDisappearedAsync(effectiveSocketGoneTimeout, effectiveSocketPath, cancellationToken))
+        // The daemon releases its endpoint as it exits, so an endpoint that stops listening
+        // is the robust proof the stop landed. A stale endpoint (no listener) never goes
+        // away; treat that timeout as "there was no live daemon" rather than a hard error.
+        if (await EndpointDisappearedAsync(effectiveEndpointGoneTimeout, effectiveEndpoint, cancellationToken))
         {
             Console
                 .Out
@@ -78,9 +80,12 @@ public static class DaemonStopCommand
         return 0;
     }
 
-    private static bool NoDaemonListening(
-        string socketPath)
-        => !File.Exists(socketPath);
+    // Transport-agnostic "is a daemon listening?" — file-existence on Unix (byte-identical
+    // to the original File.Exists check), a short connect-probe on the named-pipe transport.
+    private static async Task<bool> NoDaemonListeningAsync(
+        string endpoint,
+        CancellationToken cancellationToken)
+        => !await DaemonTransport.Default.IsListeningAsync(endpoint, cancellationToken);
 
     private static Task WriteNoDaemonRunningAsync()
         => Console
@@ -89,12 +94,13 @@ public static class DaemonStopCommand
                 "csf daemon: no daemon running");
 
     private static async Task SendShutdownAsync(
-        string socketPath,
+        string endpoint,
         CancellationToken cancellationToken)
     {
         var daemonClient
             = DaemonClient.FromExplicitPath(
-                socketPath);
+                endpoint,
+                DaemonTransport.Default);
 
         DaemonRequest daemonRequest
             = new(
@@ -113,26 +119,26 @@ public static class DaemonStopCommand
                     cancellationToken);
     }
 
-    // Polls until the socket file is gone (the daemon released it on exit) or the
-    // timeout elapses. Returns true when the daemon actually stopped, false when the
-    // socket lingered (a stale file with no live daemon behind it).
-    private static async Task<bool> SocketDisappearedAsync(
-        TimeSpan socketGoneTimeout,
-        string socketPath,
+    // Polls until the endpoint stops listening (the daemon released its socket / pipe on
+    // exit) or the timeout elapses. Returns true when the daemon actually stopped, false
+    // when it lingered (a stale Unix socket with no live daemon behind it).
+    private static async Task<bool> EndpointDisappearedAsync(
+        TimeSpan endpointGoneTimeout,
+        string endpoint,
         CancellationToken cancellationToken)
     {
         var stopwatch
             = Stopwatch.StartNew();
 
-        while (File.Exists(socketPath))
+        while (await DaemonTransport.Default.IsListeningAsync(endpoint, cancellationToken))
         {
-            if (stopwatch.Elapsed >= socketGoneTimeout)
+            if (stopwatch.Elapsed >= endpointGoneTimeout)
             {
                 return false;
             }
 
             await Task.Delay(
-                SocketPollInterval,
+                EndpointPollInterval,
                 cancellationToken);
         }
 

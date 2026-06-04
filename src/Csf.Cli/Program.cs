@@ -1,4 +1,5 @@
 ﻿using Csf.Daemon;
+using Csf.Daemon.Transport;
 using Csf.Io;
 using Csf.Workspace;
 
@@ -185,8 +186,10 @@ internal static class Program
     private static async Task<int> RunDaemonServerAsync(
         CommandLineOptions commandLineOptions)
     {
+        // OS-appropriate endpoint identity (Unix socket path / Windows pipe name) and
+        // the matching transport, both selected by OperatingSystem.IsWindows().
         var globalSocketPath
-            = GlobalSocketPath.Resolve();
+            = GlobalEndpoint.Current;
 
         await Console
             .Error
@@ -281,6 +284,7 @@ internal static class Program
                         .ToList(),
                 sessionRemove: workspaceSessionPool
                     .Remove,
+                transportFactory: DaemonTransport.Default,
                 verifyInfo: verifyEnabled
                     ? () => (verifyStats.Sampled, verifyStats.Mismatches)
                     : null);
