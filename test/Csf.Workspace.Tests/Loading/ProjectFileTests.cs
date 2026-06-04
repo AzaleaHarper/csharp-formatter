@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Linq;
 using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Xunit;
@@ -893,6 +894,75 @@ public sealed class ProjectFileTests
                 projectFile
                     .CompileFiles,
                 file => file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    // A `<TargetFrameworks>` value that is an UNEXPANDED MSBuild property reference —
+    // `$(LibraryFrameworks)` — is NOT a real target framework. csf's shallow .csproj parse
+    // ignores conditions, so a project that selects its TFM set with two condition-guarded
+    // elements (Newtonsoft.Json's exact shape: `Condition="'$(LibraryFrameworks)'==''"` for
+    // the real list, `Condition="'$(LibraryFrameworks)'!=''"` for `$(LibraryFrameworks)`)
+    // would otherwise manufacture a PHANTOM `$(LibraryFrameworks)` TargetFramework the real
+    // build never produces. Because `$` sorts before every letter, that phantom compilation
+    // becomes Compilations[0] — the one SemanticModelProvider binds every file against — and
+    // its empty DefineConstants flip `#if`-guarded polyfills on, diverging the semantic model
+    // (CS8019) from every real TFM and driving unused_using to delete a needed using (#237).
+    // `$(...)`-valued tokens must be dropped, exactly as DefineConstants already drops them.
+    [Fact]
+    public void TargetFrameworks_Drops_Unexpanded_MSBuild_Property_References()
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFrameworks Condition="'$(LibraryFrameworks)'==''">net8.0;net6.0;netstandard2.0</TargetFrameworks>
+                    <TargetFrameworks Condition="'$(LibraryFrameworks)'!=''">$(LibraryFrameworks)</TargetFrameworks>
+                  </PropertyGroup>
+                </Project>
+                """);
+
+            var monikers
+                = ProjectFile
+                    .Parse(
+                        projectPath)
+                    .TargetFrameworks
+                    .Select(targetFramework => targetFramework.Moniker)
+                    .ToList();
+
+            Assert.DoesNotContain(
+                "$(LibraryFrameworks)",
+                monikers);
+
+            Assert.Equal(
+                [
+                    "net6.0",
+                    "net8.0",
+                    "netstandard2.0",
+                ],
+                monikers
+                    .OrderBy(
+                        moniker => moniker,
+                        System
+                            .StringComparer
+                            .Ordinal));
         }
         finally
         {

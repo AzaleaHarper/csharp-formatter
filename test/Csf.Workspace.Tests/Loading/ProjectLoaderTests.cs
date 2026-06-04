@@ -796,6 +796,204 @@ public sealed class ProjectLoaderTests
         }
     }
 
+    // #237 end-to-end at the loader level. A project shaped EXACTLY like Newtonsoft.Json:
+    // two condition-guarded <TargetFrameworks> elements where the complementary branch holds
+    // a bare `$(...)` property, plus a `#if !HAVE_DIAG`-guarded polyfill type that shadows a
+    // BCL type when the define is absent. The consumer file uses the BCL type through
+    // `using System.Diagnostics;` in ACTIVE code (no #if).
+    //
+    // BEFORE the TargetFrameworkValues `$(...)` filter, csf manufactured a phantom
+    // `$(LibraryFrameworks)` TargetFramework; `$` sorts before every letter, so that phantom
+    // compilation was Compilations[0] — the one SemanticModelProvider binds every file
+    // against. The phantom carries NO DefineConstants, so its `#if !HAVE_DIAG` polyfill was
+    // ACTIVE and `TraceLevel` bound to the local `App.TraceLevel` polyfill, NOT
+    // `System.Diagnostics.TraceLevel`. `using System.Diagnostics;` then looked unnecessary
+    // (CS8019) and unused_using deleted it — breaking the real net8.0 build, which defines
+    // HAVE_DIAG (polyfill OFF) and needs the using. This test pins the post-fix invariant:
+    // NO phantom compilation, and the picked-[0] compilation binds `TraceLevel` to the BCL
+    // type with NO CS8019 on the using — so the using is correctly KEPT.
+    [Fact]
+    public void Load_Multi_Tfm_With_Conditional_Property_Tfms_Does_Not_Flag_A_Using_A_Real_Tfm_Needs()
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            WriteMultiTfmRestoredProject(
+                directoryInfo
+                    .FullName);
+
+            // The polyfill: under any TFM WITHOUT HAVE_DIAG, `App.TraceLevel` exists and
+            // shadows the BCL type for an unqualified `TraceLevel`. net8.0 defines HAVE_DIAG,
+            // so the polyfill is disabled there and `TraceLevel` is the BCL one.
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "TraceLevel.cs"),
+                """
+                #if !HAVE_DIAG
+                namespace App
+                {
+                    public enum TraceLevel { Off = 0, }
+                }
+                #endif
+                """);
+
+            // The consumer: NO #if. Uses System.Diagnostics.TraceLevel in active code, so
+            // `using System.Diagnostics;` is genuinely needed under net8.0.
+            var consumerPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Consumer.cs");
+
+            File.WriteAllText(
+                consumerPath,
+                """
+                using System.Diagnostics;
+                namespace App
+                {
+                    public interface IConsumer
+                    {
+                        TraceLevel Level { get; }
+                    }
+                }
+                """);
+
+            var loadResult
+                = ProjectLoader.Load(
+                    [
+                        consumerPath
+                    ]);
+
+            Assert.NotNull(
+                loadResult
+                    .Model);
+
+            var containing
+                = loadResult
+                    .Model!
+                    .ProjectCompilationsContaining(
+                        consumerPath);
+
+            // No phantom `$(...)` compilation survives the loader.
+            Assert.DoesNotContain(
+                containing,
+                projectCompilation =>
+                    projectCompilation
+                        .TargetFramework
+                        .Moniker
+                        .StartsWith(
+                            '$'));
+
+            // SemanticModelProvider binds every file against Compilations[0] (ordinal-first
+            // moniker). Reproduce that pick and assert the binding the rewriter would see.
+            var pickedCompilation
+                = containing[0];
+
+            Assert.False(
+                pickedCompilation
+                    .TargetFramework
+                    .Moniker
+                    .StartsWith(
+                        '$'));
+
+            var syntaxTree
+                = pickedCompilation
+                    .SyntaxTreeFor(
+                        consumerPath)!;
+
+            var semanticModel
+                = pickedCompilation
+                    .Compilation
+                    .GetSemanticModel(
+                        syntaxTree);
+
+            var traceLevelReference
+                = syntaxTree
+                    .GetRoot()
+                    .DescendantNodes()
+                    .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.IdentifierNameSyntax>()
+                    .First(identifierName => identifierName.Identifier.Text == "TraceLevel");
+
+            var iSymbol
+                = semanticModel
+                    .GetSymbolInfo(
+                        traceLevelReference)
+                    .Symbol;
+
+            // The using is needed: TraceLevel binds to the BCL System.Diagnostics type, NOT
+            // the local App.TraceLevel polyfill, so no CS8019 fires on the using.
+            Assert.Equal(
+                "System.Diagnostics",
+                iSymbol?.ContainingNamespace?.ToString());
+
+            Assert.DoesNotContain(
+                semanticModel
+                    .GetDiagnostics(),
+                diagnostic => diagnostic.Id == "CS8019");
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    // A Newtonsoft.Json-shaped project: TFM set chosen by two condition-guarded
+    // <TargetFrameworks> (the real list vs. the bare `$(LibraryFrameworks)` complement), and a
+    // <DefineConstants> that adds HAVE_DIAG only under net8.0. A non-stale net8.0 assets file
+    // skips restore.
+    private static void WriteMultiTfmRestoredProject(
+        string projectDirectory)
+    {
+        var projectPath
+            = Path.Combine(
+                projectDirectory,
+                "App.csproj");
+
+        File.WriteAllText(
+            projectPath,
+            """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFrameworks Condition="'$(LibraryFrameworks)'==''">net8.0</TargetFrameworks>
+                <TargetFrameworks Condition="'$(LibraryFrameworks)'!=''">$(LibraryFrameworks)</TargetFrameworks>
+              </PropertyGroup>
+              <PropertyGroup Condition="'$(TargetFramework)'=='net8.0'">
+                <DefineConstants>HAVE_DIAG</DefineConstants>
+              </PropertyGroup>
+            </Project>
+            """);
+
+        var directoryInfo
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    projectDirectory,
+                    "obj"));
+
+        var assetsPath
+            = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "project.assets.json");
+
+        File.WriteAllText(
+            assetsPath,
+            """{ "targets": { "net8.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+        File.SetLastWriteTimeUtc(
+            assetsPath,
+            File
+                .GetLastWriteTimeUtc(
+                    projectPath)
+                .AddMinutes(
+                    1));
+    }
+
     [Fact]
     public void Load_Prefers_The_Annotated_Shared_Framework_Ref_Pack_Over_A_NuGet_Facade()
     {
