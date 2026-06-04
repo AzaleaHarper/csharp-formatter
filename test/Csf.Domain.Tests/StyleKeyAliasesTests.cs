@@ -266,6 +266,35 @@ public sealed class StyleKeyAliasesTests
         => Assert.DoesNotContain("switch_to_expression", DisabledFrom(("csharp_style_prefer_switch_expression", "true:suggestion")));
 
     [Fact]
+    public void Suppressed_Diagnostic_Id_Is_Case_Insensitive()
+        => Assert.Contains("unused_using", StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(SuppressedDiagnostics("IDE0005")));
+
+    private static HashSet<string> SuppressedDiagnostics(
+        params string[] diagnosticIds)
+        => new(
+            diagnosticIds,
+            StringComparer.Ordinal);
+
+    // FIX 3 — DisabledRulesFromSuppressedDiagnostics maps the bare suppressed-diagnostic ids the
+    // resolver pulls from Roslyn's TreeOptions (where dotnet_diagnostic.<id>.severity = none/silent
+    // actually lands) through the SAME alias map to rule ids.
+    [Fact]
+    public void Suppressed_Diagnostic_Ide0005_Disables_Unused_Using()
+        => Assert.Contains("unused_using", StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(SuppressedDiagnostics("ide0005")));
+
+    [Fact]
+    public void Suppressed_Diagnostic_Ide0051_Disables_Unused_Private_Member()
+        => Assert.Contains("unused_private_member", StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(SuppressedDiagnostics("ide0051")));
+
+    [Fact]
+    public void Suppressed_Diagnostics_Empty_Disables_Nothing()
+        => Assert.Empty(StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(SuppressedDiagnostics()));
+
+    [Fact]
+    public void Suppressed_Unmapped_Diagnostic_Id_Disables_Nothing()
+        => Assert.Empty(StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(SuppressedDiagnostics("ide9999")));
+
+    [Fact]
     public void Target_Typed_Default_Key_False_Disables_Rule()
         => Assert.Contains("target_typed_default", DisabledFrom(("csharp_prefer_simple_default_expression", "false")));
 

@@ -50,38 +50,34 @@ public sealed class SemanticRewriterPipelineFilterTests
     }
 
     [Fact]
-    public void Unused_Private_Member_Is_Off_Under_The_Default_Disabled_Set()
+    public void Unused_Private_Member_Is_Off_When_Explicitly_Disabled()
     {
-        // Under csf's production default (DefaultDisabledRules.Ids), the rule is filtered
-        // out — RuleIds (what the pipeline builds) does not contain it. This is the
-        // off-by-default guarantee the production callers (FormatRunner / CSharpDocBuilder,
-        // which pass the resolved CsfOptions.DisabledRuleIds) inherit.
+        // The per-file opt-out (csf_rule_unused_private_member = false, recorded as the id in
+        // the disabled set) filters the rule back out of the built pipeline — the one
+        // code-removal opt-out documented in the README.
         Assert.DoesNotContain(
+            "unused_private_member",
+            SemanticRewriterPipeline.RuleIds(
+                disabledRuleIds: new HashSet<string>(
+                    StringComparer.Ordinal)
+                {
+                    "unused_private_member"
+                }));
+    }
+
+    [Fact]
+    public void Unused_Private_Member_Is_On_Under_The_Default_Disabled_Set()
+    {
+        // Under csf's production default (DefaultDisabledRules.Ids, now empty), the rule is
+        // BUILT into the pipeline — RuleIds (what the pipeline builds) contains it. This is the
+        // on-by-default guarantee the production callers (FormatRunner / CSharpDocBuilder, which
+        // pass the resolved CsfOptions.DisabledRuleIds) inherit; the rule still no-ops outside a
+        // fully-sound workspace (single-file mode), so the default-on flip is byte-safe there.
+        Assert.Contains(
             "unused_private_member",
             SemanticRewriterPipeline.RuleIds(
                 disabledRuleIds: new HashSet<string>(
                     DefaultDisabledRules.Ids,
                     StringComparer.Ordinal)));
-    }
-
-    [Fact]
-    public void Unused_Private_Member_Turns_On_When_Its_Default_Off_Is_Lifted()
-    {
-        // The resolved disabled set with the default-off entry REMOVED (what
-        // csf_rule_unused_private_member = true produces via CsfConfigResolver's override)
-        // builds the rule into the pipeline.
-        HashSet<string> enabledDisabledSet
-            = new(
-                DefaultDisabledRules.Ids,
-                StringComparer.Ordinal);
-
-        enabledDisabledSet
-            .Remove(
-                "unused_private_member");
-
-        Assert.Contains(
-            "unused_private_member",
-            SemanticRewriterPipeline.RuleIds(
-                disabledRuleIds: enabledDisabledSet));
     }
 }

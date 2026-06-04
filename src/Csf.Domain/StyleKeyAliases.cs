@@ -166,6 +166,13 @@ public static class StyleKeyAliases
             RuleId: "explicit_access"),
     ];
 
+    // Bare diagnostic id -> rule id, derived ONCE from DiagnosticSeverityAliases so the two never
+    // drift (the severity-key form `dotnet_diagnostic.<id>.severity` and the bare-id form `<id>`
+    // share one source of truth). Used by DisabledRulesFromSuppressedDiagnostics, which receives
+    // the bare ids Roslyn surfaces in AnalyzerConfigOptionsResult.TreeOptions.
+    private static readonly Dictionary<string, string> RuleIdByDiagnosticId
+        = BuildRuleIdByDiagnosticId();
+
     /// <summary>
     /// The csf rule ids disabled by the standard style keys present in
     /// <paramref name="resolvedKeys"/> (the resolved key/value map for one file).
@@ -218,6 +225,82 @@ public static class StyleKeyAliases
 
         return disabledRuleIds;
     }
+
+    /// <summary>
+    /// The csf rule ids disabled by the SUPPRESSED diagnostic ids in
+    /// <paramref name="suppressedDiagnosticIds"/> — the bare ids (e.g. <c>ide0051</c>) the caller
+    /// pulled from Roslyn's <c>AnalyzerConfigOptionsResult.TreeOptions</c> and already filtered to
+    /// the suppressing severities. Each is mapped through the SAME alias map the named-key path
+    /// uses, so all ~10 <c>dotnet_diagnostic.&lt;id&gt;.severity</c> aliases finally take effect.
+    /// </summary>
+    /// <remarks>
+    /// THIS is where <c>dotnet_diagnostic.&lt;id&gt;.severity = none|silent</c> actually disables a
+    /// rule. Roslyn's <c>AnalyzerConfigSet</c> routes those keys into <c>TreeOptions</c> (a
+    /// diagnostic-id → <c>ReportDiagnostic</c> map: <c>none</c> → <c>Suppress</c>, <c>silent</c> →
+    /// <c>Hidden</c>), NOT the <c>AnalyzerOptions</c> string map <see cref="DisabledRulesFrom"/>
+    /// reads — so the severity aliases in <see cref="DisabledRulesFrom"/> never fired through the
+    /// real resolver. To keep <c>Csf.Domain</c> free of any <c>Microsoft.CodeAnalysis</c> reference
+    /// (the domain layer takes no Roslyn dependency), the <c>ReportDiagnostic</c> filtering lives in
+    /// the caller (<c>Csf.Workspace.CsfConfigResolver</c>); this function takes the already-resolved
+    /// bare ids. Ids are matched case-insensitively (Roslyn lowercases them; an explicit set guards
+    /// against any future casing). The caller applies <c>csf_rule_&lt;id&gt; = true</c> AFTER unioning
+    /// this set, so an explicit re-enable still wins over a severity suppression.
+    /// </remarks>
+    public static IReadOnlySet<string> DisabledRulesFromSuppressedDiagnostics(
+        IReadOnlySet<string> suppressedDiagnosticIds)
+    {
+        HashSet<string> disabledRuleIds
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var suppressedDiagnosticId in suppressedDiagnosticIds)
+        {
+            AddRuleForSuppressedDiagnostic(
+                disabledRuleIds,
+                suppressedDiagnosticId);
+        }
+
+        return disabledRuleIds;
+    }
+
+    // Adds the rule id mapped to one suppressed diagnostic id, if the id is one csf maps. An
+    // unmapped id (csf does not auto-apply the corresponding analyzer) is neutral. The id is
+    // lowercased so a future upper-case TreeOptions key still resolves (Roslyn lowercases today).
+    private static void AddRuleForSuppressedDiagnostic(
+        HashSet<string> disabledRuleIds,
+        string suppressedDiagnosticId)
+    {
+        if (RuleIdByDiagnosticId.TryGetValue(suppressedDiagnosticId.ToLowerInvariant(), out var ruleId))
+        {
+            disabledRuleIds
+                .Add(
+                    ruleId);
+        }
+    }
+
+    // Inverts DiagnosticSeverityAliases into a bare-id -> rule-id map (the bare id parsed out of
+    // each `dotnet_diagnostic.<id>.severity` key), so the suppressed-diagnostic path and the named-
+    // key path share one mapping. A rule with two diagnostic aliases (compound_assignment: ide0054
+    // + ide0074) yields two entries, both pointing at the rule.
+    private static Dictionary<string, string> BuildRuleIdByDiagnosticId()
+    {
+        Dictionary<string, string> ruleIdByDiagnosticId
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var(ruleId, severityKey) in DiagnosticSeverityAliases)
+        {
+            ruleIdByDiagnosticId[DiagnosticIdFromSeverityKey(severityKey)]
+                = ruleId;
+        }
+
+        return ruleIdByDiagnosticId;
+    }
+
+    // The bare diagnostic id inside a `dotnet_diagnostic.<id>.severity` key (e.g. `ide0051`).
+    private static string DiagnosticIdFromSeverityKey(
+        string severityKey)
+        => severityKey["dotnet_diagnostic.".Length..^".severity".Length];
 
     private static bool AliasDisablesRule(
         Alias alias,

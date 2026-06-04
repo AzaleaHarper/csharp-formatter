@@ -100,9 +100,11 @@ public sealed class UnusedPrivateMemberRewriterTests
     {
         // `_x = 5` is the braceless body of an `else` — its ExpressionStatement's parent is an
         // IfStatement, not a BlockSyntax. Dropping it would force IfStatement.Update with a null
-        // `else` statement (a crash). Out of the safe subset → the field is KEPT.
+        // `else` statement (a crash). Out of the safe subset → the field is KEPT. M is kept LIVE
+        // (called by public Use) so the field's KEEP is decided by the CS0414 braceless gate under
+        // test — not by EDGE A removing a dead M and then sweeping the now-CS0169 field.
         const string source
-            = "class C { private int _x; void M(bool c){ if (c) {} else _x = 5; } }";
+            = """class C { private int _x; void M(bool c){ if (c) {} else _x = 5; } public void Use(){ M(true); } }""";
 
         AssertEmitsCs0414(
             source);
@@ -124,9 +126,11 @@ public sealed class UnusedPrivateMemberRewriterTests
     {
         // `_x = 5` is the braceless body of an `if` — its ExpressionStatement's parent is an
         // IfStatement, not a BlockSyntax. Removing it would force IfStatement.Update with a null
-        // `statement` slot (ArgumentNullException). Out of the safe subset → the field is KEPT.
+        // `statement` slot (ArgumentNullException). Out of the safe subset → the field is KEPT. M
+        // is kept LIVE (called by public Use) so the field's KEEP is decided by the CS0414
+        // braceless gate under test — not by EDGE A removing a dead M and sweeping the field.
         const string source
-            = "class C { private int _x; void M(bool c){ if (c) _x = 5; } }";
+            = """class C { private int _x; void M(bool c){ if (c) _x = 5; } public void Use(){ M(true); } }""";
 
         AssertEmitsCs0414(
             source);
@@ -141,9 +145,11 @@ public sealed class UnusedPrivateMemberRewriterTests
     public void Keeps_A_Cs0414_Field_Assigned_In_A_Braceless_Using_Body()
     {
         // `_x = 5` is the braceless body of a `using` — its ExpressionStatement's parent is a
-        // UsingStatement, not a BlockSyntax. Out of the safe subset → the field is KEPT.
+        // UsingStatement, not a BlockSyntax. Out of the safe subset → the field is KEPT. M is kept
+        // LIVE (called by public Use) so the field's KEEP is decided by the CS0414 braceless gate
+        // under test — not by EDGE A removing a dead M and sweeping the field.
         const string source
-            = """class C : System.IDisposable { public void Dispose(){} private int _x; void M(){ using (this) _x = 5; } }""";
+            = """class C : System.IDisposable { public void Dispose(){} private int _x; void M(){ using (this) _x = 5; } public void Use(){ M(); } }""";
 
         AssertEmitsCs0414(
             source);
@@ -158,9 +164,11 @@ public sealed class UnusedPrivateMemberRewriterTests
     public void Keeps_A_Cs0414_Field_Assigned_In_A_Braceless_While_Body()
     {
         // `_x = 5` is the braceless body of a `while` — its ExpressionStatement's parent is a
-        // WhileStatement, not a BlockSyntax. Out of the safe subset → the field is KEPT.
+        // WhileStatement, not a BlockSyntax. Out of the safe subset → the field is KEPT. M is kept
+        // LIVE (called by public Use) so the field's KEEP is decided by the CS0414 braceless gate
+        // under test — not by EDGE A removing a dead M and sweeping the field.
         const string source
-            = "class C { private int _x; void M(bool c){ while (c) _x = 5; } }";
+            = """class C { private int _x; void M(bool c){ while (c) _x = 5; } public void Use(){ M(false); } }""";
 
         AssertEmitsCs0414(
             source);
@@ -175,9 +183,11 @@ public sealed class UnusedPrivateMemberRewriterTests
     public void Keeps_A_Cs0414_Field_Assigned_In_A_For_Initializer()
     {
         // `_x = 0` is the initializer of a `for` — NOT a standalone ExpressionStatement. Partial
-        // surgery on the `for` is out of the safe subset, so the field is KEPT.
+        // surgery on the `for` is out of the safe subset, so the field is KEPT. M is kept LIVE
+        // (called by public Use) so the field's KEEP is decided by the CS0414 for-initializer gate
+        // under test — not by EDGE A removing a dead M and sweeping the field.
         const string source
-            = "class C { private int _x; void M(){ for (_x = 0; ;) break; } }";
+            = """class C { private int _x; void M(){ for (_x = 0; ;) break; } public void Use(){ M(); } }""";
 
         AssertEmitsCs0414(
             source);
@@ -193,9 +203,11 @@ public sealed class UnusedPrivateMemberRewriterTests
     {
         // `_x = 5` is the statement of a label (`L:`) — its ExpressionStatement's parent is a
         // LabeledStatement, not a BlockSyntax. Dropping it would force LabeledStatement.Update
-        // with a null `statement`. Out of the safe subset → the field is KEPT.
+        // with a null `statement`. Out of the safe subset → the field is KEPT. M is kept LIVE
+        // (called by public Use) so the field's KEEP is decided by the CS0414 labeled-statement
+        // gate under test — not by EDGE A removing a dead M and sweeping the field.
         const string source
-            = "class C { private int _x; void M(){ goto L; L: _x = 5; } }";
+            = """class C { private int _x; void M(){ goto L; L: _x = 5; } public void Use(){ M(); } }""";
 
         AssertEmitsCs0414(
             source);
@@ -302,9 +314,11 @@ public sealed class UnusedPrivateMemberRewriterTests
     {
         // `_x = 5` is a statement of a `switch` `case` section — its ExpressionStatement's parent
         // is a SwitchSectionSyntax, not a BlockSyntax. Removing it does NOT crash but SILENTLY
-        // drops the write (also wrong). The block-parent gate KEEPS the field instead.
+        // drops the write (also wrong). The block-parent gate KEEPS the field instead. M is kept
+        // LIVE (called by public Use) so the field's KEEP is decided by the CS0414 switch-section
+        // gate under test — not by EDGE A removing a dead M and sweeping the field.
         const string source
-            = """class C { private int _x; void M(int n){ switch (n) { case 1: _x = 5; break; } } }""";
+            = """class C { private int _x; void M(int n){ switch (n) { case 1: _x = 5; break; } } public void Use(){ M(1); } }""";
 
         AssertEmitsCs0414(
             source);
@@ -400,9 +414,11 @@ public sealed class UnusedPrivateMemberRewriterTests
     public void Keeps_A_Field_Only_Compound_Assigned()
     {
         // `_x += 1` READS `_x` (read-modify-write), so the field is neither never-used (CS0169)
-        // nor assigned-but-unread (CS0414) — no diagnostic fires and the field is kept.
+        // nor assigned-but-unread (CS0414) — no diagnostic fires and the field is kept. M is kept
+        // LIVE (called by public Use) so this stays a test of the no-diagnostic field keep — not
+        // of EDGE A removing a dead M and then sweeping the field as CS0169.
         const string source
-            = "class C { private int _x; void M(){ _x += 1; } }";
+            = "class C { private int _x; void M(){ _x += 1; } public void Use(){ M(); } }";
 
         Assert.DoesNotContain(
             ModelFor(
@@ -415,6 +431,29 @@ public sealed class UnusedPrivateMemberRewriterTests
             "_x",
             RewriteInSoundWorkspace(
                 source));
+    }
+
+    [Fact]
+    public void Keeps_A_Field_Read_Only_By_A_Live_Method()
+    {
+        // EDGE A counterpart: `_x` is read only by `Helper`, but `Helper` IS live (called by the
+        // public `Use`). The fixed-point loop must NOT remove `Helper` (so it never re-exposes
+        // `_x`), and `_x` stays read → BOTH are kept. Pins that the cascade fires only when the
+        // reader is itself dead, never on a live reader.
+        const string source
+            = """class C { private int _x; private int Helper(){ return _x; } public int Use(){ return Helper(); } }""";
+
+        var output
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.Contains(
+            "Helper",
+            output);
+
+        Assert.Contains(
+            "_x",
+            output);
     }
 
     [Fact]
@@ -917,6 +956,37 @@ public sealed class UnusedPrivateMemberRewriterTests
         Assert.DoesNotContain(
             "= 6",
             output);
+    }
+
+    [Fact]
+    public void Removes_A_Dead_Method_And_The_Private_Field_It_Read_Only_In_One_Run()
+    {
+        // EDGE A — the same-file method->field cascade. `Helper` is dead (no live anchor) and is
+        // the ONLY reader of `_x`. On the ORIGINAL compilation `_x` is read (by Helper) so it is
+        // neither CS0169 nor CS0414; collecting field-deadness once, up front, would KEEP it and a
+        // SECOND csf run would remove it (non-idempotent). The fixed-point loop re-binds after the
+        // method removal and re-collects: with Helper gone, `_x` is now CS0169 and goes too — so
+        // BOTH vanish in ONE run.
+        const string source
+            = """class C { private int _x; private int Helper(){ return _x; } public void Use(){} }""";
+
+        var firstPass
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.DoesNotContain(
+            "Helper",
+            firstPass);
+
+        Assert.DoesNotContain(
+            "_x",
+            firstPass);
+
+        // Idempotent: a second pass over the one-run output removes nothing more (--check stable).
+        Assert.Equal(
+            firstPass,
+            RewriteInSoundWorkspace(
+                firstPass));
     }
 
     [Fact]
