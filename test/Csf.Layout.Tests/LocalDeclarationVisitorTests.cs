@@ -37,6 +37,21 @@ public class LocalDeclarationVisitorTests
                     source));
 
     [Fact]
+    public void Comment_Before_Equals_Initializer_Is_Preserved()
+    {
+        // Issue #238: an own-line comment parked in the `=` token's leading trivia was
+        // dropped — the round-trip guard rejected the lost comment and kept the file as-is.
+        // It must render on its own line between the declarator and the `= value` line.
+        var source
+            = "public class C { public void M() { var x\n // note\n = 1; } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x\n            // note\n            = 1;\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
     public void Const_Local_Modifier_Is_Preserved()
     {
         // The `=` of a local declaration always breaks onto its own continuation line.

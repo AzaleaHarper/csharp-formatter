@@ -255,10 +255,10 @@ public sealed class FormatRunner
 
             if (parseErrors.Count > 0)
             {
-                return new FormatResult(
+                return ParseErrorResult(
                     path,
-                    FormatStatus.Errored,
-                    $"parse error: {parseErrors[0]}");
+                    parseErrors,
+                    syntaxTree);
             }
 
             var root
@@ -659,6 +659,71 @@ public sealed class FormatRunner
                 0);
 
     /// <summary>
+    /// True when the default-configuration parse errors disappear once one of the file's own
+    /// conditional-directive symbols is defined — proof that the failure is branch-dependent
+    /// syntax (a real configuration parses cleanly), not a genuine syntax error. Collects the
+    /// identifiers named in every <c>#if</c>/<c>#elif</c> condition and re-parses with each
+    /// one defined; a clean parse under any of them confirms the file is well-formed under a
+    /// real build config.
+    /// </summary>
+    private static bool BranchDependentSyntaxExplainsParseErrors(
+        SyntaxTree syntaxTree)
+    {
+        var conditionalSymbols
+            = ConditionalDirectiveSymbols(
+                syntaxTree);
+
+        if (conditionalSymbols.Count == 0)
+        {
+            return false;
+        }
+
+        var sourceText
+            = syntaxTree
+                .ToString();
+
+        return conditionalSymbols
+            .Any(symbol => ParsesCleanlyWith(sourceText, symbol));
+    }
+
+    private static HashSet<string> ConditionalDirectiveSymbols(
+        SyntaxTree syntaxTree)
+    {
+        HashSet<string> symbols
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var trivia in syntaxTree.GetRoot().DescendantTrivia())
+        {
+            CollectConditionDirectiveSymbols(
+                symbols,
+                trivia);
+        }
+
+        return symbols;
+    }
+
+    private static void CollectConditionDirectiveSymbols(
+        HashSet<string> symbols,
+        SyntaxTrivia trivia)
+    {
+        if (trivia
+                .GetStructure() is not ConditionalDirectiveTriviaSyntax conditionalDirective)
+        {
+            return;
+        }
+
+        foreach (var identifierName in conditionalDirective.Condition.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+        {
+            symbols
+                .Add(
+                    identifierName
+                        .Identifier
+                        .Text);
+        }
+    }
+
+    /// <summary>
     /// Shared tail for both the cache-hit and freshly-formatted paths: reports
     /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
     /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
@@ -751,6 +816,54 @@ public sealed class FormatRunner
             whitespace
                 .Utf8Bom,
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Builds the result for a file whose default-configuration parse failed. csf parses a
+    /// single preprocessor configuration (no symbols defined); a construct whose closing
+    /// delimiter lives inside an <c>#if</c>/<c>#elif</c> branch — e.g. <c>Foo(a, b</c> ⏎
+    /// <c>#if DEBUG</c> ⏎ <c>?? c);</c> ⏎ <c>#endif</c> (issue #238) — is then unbalanced and
+    /// will not parse, even though it compiles cleanly under any real build config. Rather
+    /// than ERROR (which the round-trip guard would also do on the output), leave the file
+    /// UNCHANGED and report a non-fatal advisory: csf cannot reformat branch-dependent
+    /// syntax under symbol-agnostic parsing, but it must never corrupt it.
+    /// </summary>
+    private static FormatResult ParseErrorResult(
+        string path,
+        List<Diagnostic> parseErrors,
+        SyntaxTree syntaxTree)
+    {
+        if (BranchDependentSyntaxExplainsParseErrors(syntaxTree))
+        {
+            return new FormatResult(
+                path,
+                FormatStatus.NoChange,
+                Warnings: [
+                    """left unchanged: a construct's closing delimiter is inside an #if/#elif branch; csf parses one configuration and cannot safely reformat branch-dependent syntax""",
+                ]);
+        }
+
+        return new FormatResult(
+            path,
+            FormatStatus.Errored,
+            $"parse error: {parseErrors[0]}");
+    }
+
+    private static bool ParsesCleanlyWith(
+        string sourceText,
+        string symbol)
+    {
+        var cSharpParseOptions
+            = new CSharpParseOptions()
+                .WithPreprocessorSymbols(
+                    symbol);
+
+        return !CSharpSyntaxTree
+            .ParseText(
+                sourceText,
+                cSharpParseOptions)
+            .GetDiagnostics()
+            .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
     }
 
     /// <summary>

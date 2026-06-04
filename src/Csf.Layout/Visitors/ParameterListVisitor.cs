@@ -26,6 +26,18 @@ internal static class ParameterListVisitor
             = BracketsFor(
                 parameterList);
 
+        // A parameter list with interleaved preprocessor directives — a parameter parked
+        // inside an `#if`/`#endif` (issue #238) — cannot be safely re-chopped: the
+        // per-parameter renderer drops the directive trivia and the disabled-text parameter
+        // it brackets, changing the token stream. Preserve the whole list verbatim so every
+        // directive and parameter survives, mirroring the "contains directives -> leave
+        // alone" guards in the rewriters.
+        if (parameterList.ContainsDirectives)
+        {
+            return VerbatimDoc(
+                parameterList);
+        }
+
         if (parameterList.Parameters.Count == 0)
         {
             return new DocText(
@@ -61,6 +73,54 @@ internal static class ParameterListVisitor
                 Close: ")"),
             _ => throw new NotImplementedException($"parameter list kind {parameterList.GetType().Name} is not supported"),
         };
+
+    /// <summary>
+    /// Reproduces the parameter list's source text byte-for-byte: the opening bracket on
+    /// the current line, then every subsequent source line at column zero so a directive
+    /// (<c>#if</c> / <c>#endif</c>) lands flush-left per spec § 4.14 and a disabled-text
+    /// parameter keeps its baked-in indent. Used only when the list carries interleaved
+    /// directives; the structured chopper handles every other list.
+    /// </summary>
+    private static DocConcat VerbatimDoc(
+        BaseParameterListSyntax parameterList)
+    {
+        var lines
+            = parameterList
+                .WithoutTrivia()
+                .ToFullString()
+                .Split(
+                    '\n');
+
+        List<Doc> docList
+            = new(
+                lines.Length * 2)
+            {
+                new DocText(
+                    lines[0]
+                        .TrimEnd(
+                            '\r')),
+            };
+
+        for (
+            var index = 1;
+            index < lines.Length;
+            index++)
+        {
+            docList
+                .Add(
+                    DocColumnZeroLine.Instance);
+
+            docList
+                .Add(
+                    new DocText(
+                        lines[index]
+                            .TrimEnd(
+                                '\r')));
+        }
+
+        return new DocConcat(
+            docList);
+    }
 
     private static DocConcat BuildChoppedParameters(
         string closingBracket,
