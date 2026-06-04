@@ -39,6 +39,28 @@ public class BinaryExpressionVisitorTests
     }
 
     [Fact]
+    public void BuildInline_Preserves_Verbatim_Interpolated_String_With_Leading_Escaped_Quote()
+    {
+        // Issue #238: NormalizeWhitespace() injects a space inside a verbatim interpolated
+        // string whose first content is an escaped quote — `@$"""{x}"` -> `@$" ""{x}"`.
+        // A concat chain containing one must render structurally so the string stays exact.
+        // expression == x" + @$"""{key}"":{val}," + "y  (escaped-quote literals around it).
+        var expression
+            = "\"x\" + @$\"\"\"{key}\"\":{val},\" + \"y\"";
+
+        var binaryExpressionSyntax
+            = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
+                expression);
+
+        Assert.Equal(
+            expression,
+            _renderer
+                .Render(
+                    BinaryExpressionVisitor.BuildInline(
+                        binaryExpressionSyntax)));
+    }
+
+    [Fact]
     public void BuildInline_Renders_The_Whole_Expression_On_One_Line()
     {
         var binaryExpressionSyntax

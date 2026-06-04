@@ -84,14 +84,13 @@ internal static class FieldVisitor
         // (Plan 4 Task 24f gap 5), which stays inline.
         var doc
             = EqualsClauseDoc.BuildClause(
+                variableDeclaratorSyntax
+                    .Initializer,
                 "=",
                 new DocText(
                     HeaderText(
                         variableDeclaratorSyntax,
-                        field)),
-                variableDeclaratorSyntax
-                    .Initializer
-                    .Value);
+                        field)));
 
         return new DocConcat(
             [

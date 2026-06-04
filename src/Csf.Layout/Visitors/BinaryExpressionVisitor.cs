@@ -223,12 +223,76 @@ internal static class BinaryExpressionVisitor
                 ]);
         }
 
+        // Roslyn's NormalizeWhitespace() mis-renders a VERBATIM interpolated string whose
+        // first content is an escaped-quote text run — `@$"""{x}"` becomes `@$" ""{x}"`,
+        // injecting a space INSIDE the string (issue #238). When the chain contains any
+        // interpolated string, render it structurally instead: each operand routes through
+        // its own visitor (InterpolatedStringVisitor reproduces the text verbatim) and the
+        // operators join on one flat line — byte-identical to NormalizeWhitespace for every
+        // other shape, but correct for the verbatim-interpolated case.
+        if (ContainsInterpolatedString(binary))
+        {
+            return BuildInlineStructural(
+                binary);
+        }
+
         return new DocText(
             binary
                 .WithoutTrivia()
                 .NormalizeWhitespace()
                 .ToFullString()
                 .Trim());
+    }
+
+    private static bool ContainsInterpolatedString(
+        BinaryExpressionSyntax binary)
+        => binary
+            .DescendantNodesAndSelf()
+            .OfType<InterpolatedStringExpressionSyntax>()
+            .Any();
+
+    /// <summary>
+    /// Renders the same-operator chain flat — <c>operand op operand op operand</c> on one
+    /// line — by recursing each operand through <see cref="ExpressionVisitor.Build"/> and
+    /// joining with the operator surrounded by single spaces. Used only when the chain
+    /// contains an interpolated string (see <see cref="BuildInline"/>), so a verbatim
+    /// interpolated operand renders via <see cref="InterpolatedStringVisitor"/> rather than
+    /// the buggy <c>NormalizeWhitespace</c> path.
+    /// </summary>
+    private static DocConcat BuildInlineStructural(
+        BinaryExpressionSyntax binary)
+    {
+        var operands
+            = FlattenSameOperator(
+                binary);
+
+        List<Doc> docList
+            = new(
+                operands.Count * 2)
+            {
+                operands[0]
+                    .Doc,
+            };
+
+        for (
+            var index = 1;
+            index < operands.Count;
+            index++)
+        {
+            docList
+                .Add(
+                    new DocText(
+                        $" {operands[index]
+                            .OperatorText} "));
+
+            docList
+                .Add(
+                    operands[index]
+                        .Doc);
+        }
+
+        return new DocConcat(
+            docList);
     }
 
     private static DocConcat BuildBodyLevelOperatorLine(

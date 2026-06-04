@@ -40,6 +40,33 @@ public class ParameterListVisitorTests
                     source));
 
     [Fact]
+    public void Directive_In_Parameter_List_Is_Preserved_Verbatim()
+    {
+        // Issue #238: a parameter parked inside an `#if`/`#endif` in the list — common in
+        // primary constructors — was dropped along with the directives by the per-parameter
+        // chopper, changing the token stream. The list with interleaved directives renders
+        // verbatim so every directive and parameter survives.
+        var source
+            = "public class C(\n    int a\n#if DEV\n   ,\n    int b\n#endif\n)\n{\n}\n";
+
+        var rendered
+            = Render(
+                source);
+
+        Assert.Contains(
+            "#if DEV",
+            rendered);
+
+        Assert.Contains(
+            "#endif",
+            rendered);
+
+        Assert.Contains(
+            "int b",
+            rendered);
+    }
+
+    [Fact]
     public void Empty_Parameter_List_Stays_Inline()
     {
         var source

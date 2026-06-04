@@ -70,14 +70,13 @@ internal static class LocalDeclarationVisitor
         // lets the lambda's own layout wrap any chain body below.
         var doc
             = EqualsClauseDoc.BuildClause(
+                variableDeclaratorSyntax
+                    .Initializer,
                 "=",
                 new DocText(
                     HeaderText(
                         variableDeclaratorSyntax,
-                        local)),
-                variableDeclaratorSyntax
-                    .Initializer
-                    .Value);
+                        local)));
 
         return new DocConcat(
             [

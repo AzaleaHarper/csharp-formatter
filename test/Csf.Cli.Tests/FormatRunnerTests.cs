@@ -92,6 +92,42 @@ public class FormatRunnerTests
     }
 
     [Fact]
+    public async Task Branch_Dependent_Syntax_Is_Left_Unchanged_Not_Errored()
+    {
+        // Issue #238: a call whose closing `)` and `;` live inside an `#if DEBUG` /
+        // `#elif RELEASE` branch does not parse under csf's symbol-agnostic configuration,
+        // but compiles cleanly under any real build config. csf must leave it UNCHANGED
+        // (a non-fatal advisory), never ERROR or corrupt it.
+        const string original
+            = "public class C\n{\n    public string M(string a, string b)\n    {\n        var p = System.IO.Path.Combine(\n            a,\n            b\n#if DEBUG\n            ?? \"debug\");\n#elif RELEASE\n            ?? \"release\");\n#endif\n\n        return p;\n    }\n}\n";
+
+        var path
+            = Write(
+                original,
+                "X.cs");
+
+        var formatResult
+            = await _runner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: path);
+
+        Assert.Equal(
+            FormatStatus.NoChange,
+            formatResult
+                .Status);
+
+        Assert.NotEmpty(
+            formatResult
+                .Warnings);
+
+        Assert.Equal(
+            original,
+            await File.ReadAllTextAsync(
+                path));
+    }
+
+    [Fact]
     public async Task CheckOnly_Does_Not_Write()
     {
         const string original
