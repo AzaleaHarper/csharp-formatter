@@ -224,13 +224,15 @@ internal static class BinaryExpressionVisitor
         }
 
         // Roslyn's NormalizeWhitespace() mis-renders a VERBATIM interpolated string whose
-        // first content is an escaped-quote text run — `@$"""{x}"` becomes `@$" ""{x}"`,
-        // injecting a space INSIDE the string (issue #238). When the chain contains any
-        // interpolated string, render it structurally instead: each operand routes through
-        // its own visitor (InterpolatedStringVisitor reproduces the text verbatim) and the
-        // operators join on one flat line — byte-identical to NormalizeWhitespace for every
-        // other shape, but correct for the verbatim-interpolated case.
-        if (ContainsInterpolatedString(binary))
+        // text contains an escaped quote — `@$"""{x}"` becomes `@$" ""{x}"`, injecting a
+        // space INSIDE the string (issue #238). Render only that exact construct
+        // structurally: each operand routes through its own visitor
+        // (InterpolatedStringVisitor reproduces the text verbatim) and the operators join
+        // on one flat line. The trigger is deliberately narrow — a NORMAL `$"..."` concat
+        // keeps the NormalizeWhitespace path so its interpolation holes are never chopped
+        // (the structural path recurses holes through ExpressionVisitor, which chops a
+        // member-access chain or ternary hole); only the corrupting verbatim case diverts.
+        if (ContainsCorruptingVerbatimInterpolatedString(binary))
         {
             return BuildInlineStructural(
                 binary);
@@ -244,12 +246,18 @@ internal static class BinaryExpressionVisitor
                 .Trim());
     }
 
-    private static bool ContainsInterpolatedString(
+    // The one shape NormalizeWhitespace corrupts (issue #238): a VERBATIM interpolated
+    // string (`@$"` / `$@"` — StringStartToken is InterpolatedVerbatimStringStartToken)
+    // whose text contains an escaped quote (`""`). A normal `$"..."` string, or a verbatim
+    // string with no escaped quote, renders correctly via NormalizeWhitespace and so stays
+    // on that path — keeping its interpolation holes inline.
+    private static bool ContainsCorruptingVerbatimInterpolatedString(
         BinaryExpressionSyntax binary)
         => binary
             .DescendantNodesAndSelf()
             .OfType<InterpolatedStringExpressionSyntax>()
-            .Any();
+            .Any(
+                IsCorruptingVerbatimInterpolatedString);
 
     /// <summary>
     /// Renders the same-operator chain flat — <c>operand op operand op operand</c> on one
@@ -324,6 +332,18 @@ internal static class BinaryExpressionVisitor
                 operand
                     .TrailingComment,
             ]);
+
+    private static bool HasEscapedQuote(
+        InterpolatedStringTextSyntax text)
+        => text
+            .TextToken
+            .Text
+            .Contains(
+                "\"\"");
+
+    private static bool IsCorruptingVerbatimInterpolatedString(
+        InterpolatedStringExpressionSyntax interpolatedString)
+        => interpolatedString.StringStartToken.IsKind(SyntaxKind.InterpolatedVerbatimStringStartToken) && interpolatedString.Contents.OfType<InterpolatedStringTextSyntax>().Any(HasEscapedQuote);
 
     private readonly record struct Operand(
         Doc Doc,
