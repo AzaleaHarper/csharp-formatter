@@ -155,6 +155,17 @@ public sealed partial record ProjectFile(
             TargetFrameworks: targetFrameworks);
     }
 
+    // The target framework monikers a `<TargetFramework>` / `<TargetFrameworks>` element
+    // names. `$(...)`-valued tokens are dropped: csf's shallow parse ignores Conditions, so
+    // a project that selects its TFM set with two condition-guarded elements (e.g.
+    // `Condition="'$(LibraryFrameworks)'==''"` for the real list and the complementary
+    // `Condition="'$(LibraryFrameworks)'!=''"` carrying the literal `$(LibraryFrameworks)`)
+    // would otherwise yield a PHANTOM `$(LibraryFrameworks)` TargetFramework the real build
+    // never produces — and because `$` sorts before every letter, that phantom compilation
+    // becomes Compilations[0], the one SemanticModelProvider binds every file against, with
+    // no DefineConstants (its `#if` polyfills flip on) and a semantic model that diverges
+    // from every real TFM (#237). This mirrors DefineConstantValues, which already drops
+    // `$(...)` MSBuild references rather than treating them as literal symbols.
     private static List<TargetFramework> TargetFrameworkValues(
         XDocument xDocument)
     {
@@ -166,6 +177,7 @@ public sealed partial record ProjectFile(
                     "TargetFrameworks",
                     xDocument))
             .SelectMany(element => SplitList(element.Value))
+            .Where(moniker => !moniker.StartsWith('$'))
             .Select(moniker => new TargetFramework(moniker))
             .Distinct()
             .ToList();
