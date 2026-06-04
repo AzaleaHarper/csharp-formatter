@@ -11,17 +11,19 @@ namespace Csf.Layout.Tests.Rewriters;
 public class HasCrossFileRulesTests
 {
     [Fact]
-    public void Returns_False_For_Todays_Default_Config()
+    public void Returns_False_When_The_Default_CrossFile_Rule_Is_Disabled()
     {
-        // Production reality: the one CrossFile rule (unused_private_member) ships OFF by
-        // default, so under csf's resolved default config (DefaultDisabledRules.Ids) the
-        // public-facing static — which FormatRunner calls — reads false, and cache keys
-        // stay byte-identical to before any CrossFile rule existed.
+        // The per-file opt-out (csf_rule_unused_private_member = false, recorded as the id in
+        // the disabled set) drops the only CrossFile rule, returning HasCrossFileRules to
+        // false — so a file that disables the rule is keyed exactly as it was before the rule
+        // existed (no workspace-fingerprint fold).
         Assert.False(
             SemanticRewriterPipeline.HasCrossFileRules(
                 disabledRuleIds: new HashSet<string>(
-                    DefaultDisabledRules.Ids,
-                    StringComparer.Ordinal)));
+                    StringComparer.Ordinal)
+                {
+                    "unused_private_member"
+                }));
     }
 
     [Fact]
@@ -52,6 +54,23 @@ public class HasCrossFileRulesTests
     }
 
     [Fact]
+    public void Returns_True_For_Todays_Default_Config()
+    {
+        // Production reality after the flip: the one CrossFile rule (unused_private_member)
+        // now ships ON by default, so under csf's resolved default config
+        // (DefaultDisabledRules.Ids, which is empty) the public-facing static — which
+        // FormatRunner calls — reads true. FormatRunner therefore folds the workspace
+        // fingerprint into the per-file cache key by default (in workspace mode only — EDGE B
+        // gates the fold on useWorkspace, so single-file runs are still keyed identically to
+        // before any CrossFile rule existed).
+        Assert.True(
+            SemanticRewriterPipeline.HasCrossFileRules(
+                disabledRuleIds: new HashSet<string>(
+                    DefaultDisabledRules.Ids,
+                    StringComparer.Ordinal)));
+    }
+
+    [Fact]
     public void Returns_True_When_A_CrossFile_Factory_Is_Enabled()
     {
         // Parameterized overload: caller supplies a custom factory list including one
@@ -73,26 +92,6 @@ public class HasCrossFileRulesTests
             SemanticRewriterPipeline.HasCrossFileRules(
                 disabledRuleIds: new HashSet<string>(),
                 ruleFactories: customFactories));
-    }
-
-    [Fact]
-    public void Returns_True_When_The_Default_CrossFile_Rule_Is_Enabled()
-    {
-        // Lifting the default-off (csf_rule_unused_private_member = true) makes the real
-        // registered CrossFile rule active, so FormatRunner folds the workspace fingerprint
-        // into the per-file cache key.
-        HashSet<string> enabledDisabledSet
-            = new(
-                DefaultDisabledRules.Ids,
-                StringComparer.Ordinal);
-
-        enabledDisabledSet
-            .Remove(
-                "unused_private_member");
-
-        Assert.True(
-            SemanticRewriterPipeline.HasCrossFileRules(
-                disabledRuleIds: enabledDisabledSet));
     }
 
     private sealed class NoopRewriter

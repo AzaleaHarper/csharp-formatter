@@ -312,10 +312,11 @@ public sealed class SemanticRewriterPipeline
     /// Returns the ids of the rules that would be included in the pipeline for the
     /// given disabled set. All version-gate flags are assumed <c>true</c>
     /// (maximum rule set), so every REGISTERED id is returned when <paramref
-    /// name="disabledRuleIds"/> is empty — including default-off rules like
-    /// <c>unused_private_member</c>, which production callers exclude by passing the
-    /// resolved <c>CsfOptions.DisabledRuleIds</c> (seeded from
-    /// <c>Csf.Domain.DefaultDisabledRules</c>).
+    /// name="disabledRuleIds"/> is empty — including any default-off rule (the
+    /// <c>Csf.Domain.DefaultDisabledRules</c> set is currently empty, so today every
+    /// registered id is on by default). Production callers pass the resolved
+    /// <c>CsfOptions.DisabledRuleIds</c>, which folds in both that default-off set and
+    /// the user's <c>.editorconfig</c> opt-outs.
     /// </summary>
     public static IReadOnlyList<string> RuleIds(
         IReadOnlySet<string> disabledRuleIds)

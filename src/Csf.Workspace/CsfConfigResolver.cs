@@ -259,18 +259,31 @@ public sealed class CsfConfigResolver
     }
 
     // Disabled rule ids: the standard csharp_*/dotnet_* style keys (via StyleKeyAliases) seed the
-    // set, then bespoke csf_rule_<id> keys override it — csf_rule_x = false adds x, csf_rule_x = true
-    // removes it (an explicit escape hatch that re-enables a rule a standard key disabled). The
-    // resolver does not validate ids against the real rule list (DDD: the pipeline owns rule-id
-    // matching, and an unknown id is harmless — the filter simply never matches it).
+    // set, the dotnet_diagnostic.<id>.severity = none/silent suppressions (from Roslyn's
+    // TreeOptions) union in, then bespoke csf_rule_<id> keys override it — csf_rule_x = false adds
+    // x, csf_rule_x = true removes it (an explicit escape hatch that re-enables a rule any disable
+    // form set, including a severity suppression). The resolver does not validate ids against the
+    // real rule list (DDD: the pipeline owns rule-id matching, and an unknown id is harmless — the
+    // filter simply never matches it).
     private static HashSet<string> DisabledRuleIds(
-        ImmutableDictionary<string, string> options)
+        ImmutableDictionary<string, string> options,
+        IReadOnlySet<string> suppressedDiagnosticIds)
     {
         HashSet<string> disabledRuleIds
             = new(
                 StyleKeyAliases.DisabledRulesFrom(
                     options),
                 StringComparer.Ordinal);
+
+        // dotnet_diagnostic.<id>.severity = none/silent disables the mapped rule. Roslyn routes
+        // these into AnalyzerConfigOptionsResult.TreeOptions (NOT the AnalyzerOptions map above),
+        // so the resolver must feed the suppressed ids through StyleKeyAliases separately — this
+        // is the wiring that makes the ~10 severity aliases actually fire (FIX 3). Unioned BEFORE
+        // the csf_rule_<id> loop so csf_rule_<id> = true still wins (re-enable) over a suppression.
+        disabledRuleIds
+            .UnionWith(
+                StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(
+                    suppressedDiagnosticIds));
 
         // Rules that ship OFF by default are disabled unless an explicit csf_rule_<id> = true
         // (or a re-enabling severity key) removes them below — the same escape hatch a
@@ -330,13 +343,27 @@ public sealed class CsfConfigResolver
     {
         ImmutableDictionary<string, string> options;
 
+        IReadOnlySet<string> suppressedDiagnosticIds;
+
         try
         {
-            options
+            // dotnet_diagnostic.<id>.severity keys do NOT land in AnalyzerOptions — Roslyn routes
+            // them into the separate TreeOptions map (id -> ReportDiagnostic). Read both from the
+            // one result: AnalyzerOptions for the named style keys, TreeOptions (filtered to the
+            // suppressing severities) for the diagnostic-id disables (FIX 3).
+            var analyzerConfigOptionsResult
                 = _set!
                     .GetOptionsForSourcePath(
-                        fullPath)
+                        fullPath);
+
+            options
+                = analyzerConfigOptionsResult
                     .AnalyzerOptions;
+
+            suppressedDiagnosticIds
+                = SuppressedDiagnosticIds(
+                    analyzerConfigOptionsResult
+                        .TreeOptions);
         }
         catch (Exception exception)
         when (exception is ArgumentException or InvalidOperationException)
@@ -349,7 +376,8 @@ public sealed class CsfConfigResolver
 
         return new CsfOptions(
             DisabledRuleIds: DisabledRuleIds(
-                options),
+                options,
+                suppressedDiagnosticIds),
             RawKeys: options,
             ReorderMembers: ResolvedBool(
                 fallback: true,
@@ -370,6 +398,37 @@ public sealed class CsfConfigResolver
             Whitespace: Whitespace(
                 options));
     }
+
+    // The diagnostic ids in TreeOptions whose effective severity suppresses the rule:
+    // ReportDiagnostic.Suppress (from `severity = none`) or .Hidden (from `severity = silent`) —
+    // both mean "not enforced", matching the none/silent convention the named-key path uses. A
+    // Warn / Info / Error / Default entry is enforced, so it is NOT collected. Roslyn keys
+    // TreeOptions by the (lowercased) bare diagnostic id, which is the form StyleKeyAliases maps.
+    private static HashSet<string> SuppressedDiagnosticIds(
+        ImmutableDictionary<string, ReportDiagnostic> treeOptions)
+    {
+        HashSet<string> suppressedDiagnosticIds
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var(diagnosticId, reportDiagnostic) in treeOptions)
+        {
+            if (SeveritySuppresses(reportDiagnostic))
+            {
+                suppressedDiagnosticIds
+                    .Add(
+                        diagnosticId);
+            }
+        }
+
+        return suppressedDiagnosticIds;
+    }
+
+    // `severity = none` -> Suppress, `severity = silent` -> Hidden; both turn the rule off. Every
+    // other ReportDiagnostic (Warn/Info/Error/Default) leaves it enforced.
+    private static bool SeveritySuppresses(
+        ReportDiagnostic reportDiagnostic)
+        => reportDiagnostic is ReportDiagnostic.Suppress or ReportDiagnostic.Hidden;
 
     private static bool ResolvedBool(
         bool fallback,

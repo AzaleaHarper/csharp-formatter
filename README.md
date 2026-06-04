@@ -1,6 +1,6 @@
 # csf — opinionated C# / Razor formatter
 
-`csf` is a high-performance, zero-config formatter for C# (and Razor) source code. It applies a single, opinionated style to every file. There is no configuration. There are no flags that change formatting behavior.
+`csf` is a high-performance, near-zero-config formatter for C# (and Razor) source code. It applies a single, opinionated style to every file — no flags change formatting behavior. The one thing you may want to switch off is the only rule that *removes* code rather than reformatting it: `unused_private_member` (see [Rules and configuration](#rules-and-configuration)). Everything else needs no `.editorconfig` at all.
 
 > **Status: C# formatting complete; corpus-hardening in progress.** `csf`
 > formats `.cs` / `.csx` files end-to-end — every rule in § 4 of the spec, the
@@ -125,6 +125,70 @@ auto-spawn but are intentionally omitted from `--help`. `--session-idle 0`
 disables workspace eviction (keeping warm workspaces immortal alongside the
 server).
 
+## Rules and configuration
+
+`csf` is opinionated: its reformatting rules are not configurable and need no
+`.editorconfig`. The one exception is the single rule that **removes** code —
+`unused_private_member` — which you can turn off per directory if you prefer
+`csf` never delete anything.
+
+### `unused_private_member`
+
+Removes private members that the **compiler itself** proves are unused across
+the whole project compilation:
+
+- **Unused private fields** — a field flagged `CS0169` ("the field is never
+  used"), plus the safe subset of `CS0414` ("assigned but never read") where
+  every assignment lives in the declaring file and has a side-effect-free
+  right-hand side (so the declaration and each dead assignment are removed
+  together).
+- **Unreferenced private methods** — a private method unreachable from any live
+  anchor in the compilation.
+
+It is **on by default.** Because deleting code on *absence* of usage is the most
+dangerous thing a formatter can do, the rule is deliberately conservative — it
+acts only on positive, compiler-proven non-usage and **keeps** a member whenever
+any of these hold:
+
+- the member (or its containing type) carries **any** attribute — known
+  reflection / serialization / DI / test markers *and* any unknown/custom
+  attribute — or the type carries a type-level serialization marker
+  (`[Serializable]` / `[DataContract]` / `[JsonSerializable]`);
+- the member is structurally special: a constructor, either part of a partial
+  method, an explicit interface implementation, an `extern`/`[DllImport]`
+  method, an operator/conversion, or the program entry point;
+- the member's name appears in disabled `#if` text the pass cannot see;
+- the workspace did not load **fully sound** — a degraded/failed workspace, or
+  single-file mode, skips removal entirely.
+
+That last point means the rule is **workspace-mode only**: it never fires for a
+plain `csf <file.cs>` (no workspace ⇒ no proof of cross-file non-usage), so the
+default-on flip is byte-safe for single-file runs and the golden snapshot suite.
+A field or method used only by an SDK-generated partial (MVVM
+`[ObservableProperty]`, `[GeneratedRegex]`, …) is seen as used and kept.
+
+**Turning it off.** Drop an `.editorconfig` at (or above) the files you want to
+exempt:
+
+```ini
+[*.cs]
+# Either of these disables unused_private_member:
+csf_rule_unused_private_member = false
+dotnet_diagnostic.IDE0051.severity = none
+```
+
+Both forms work; `csf_rule_unused_private_member` takes precedence over the
+`dotnet_diagnostic.<id>.severity` alias if you set both (so
+`csf_rule_unused_private_member = true` re-enables the rule even alongside
+`dotnet_diagnostic.IDE0051.severity = none`).
+
+> **Cache note.** `unused_private_member` is a *cross-file* rule: its verdict for
+> one file can depend on its siblings, so when the rule is enabled (the default)
+> `csf` folds the workspace fingerprint into each file's cache-key in workspace
+> mode. A change anywhere in the compilation that could revive or kill a private
+> member therefore correctly busts the cache. In single-file mode no fingerprint
+> is folded (the rule cannot run), so single-file cache keys are unchanged.
+
 ## Pre-commit hook
 
 The repo is formatted by its own formatter and kept that way. A tracked
@@ -158,9 +222,11 @@ repository are working references for wiring `csf` into a project.
 
 `csf` keeps an incremental format cache so repeated runs skip files it has
 already formatted. Each file whose exact content was formatted before by the
-same `csf` build is served from the cache and the formatting pipeline is
-skipped — speeding up the pre-commit hook, editor-on-save, the CI check, and
-repeated `csf .` runs.
+same `csf` build (and, in workspace mode, against the same workspace
+fingerprint — see the cache note under
+[`unused_private_member`](#unused_private_member)) is served from the cache and
+the formatting pipeline is skipped — speeding up the pre-commit hook,
+editor-on-save, the CI check, and repeated `csf .` runs.
 
 The cache lives in a `.csf-cache/` directory at the git repository root of the
 files being formatted. It is self-ignoring — `csf` writes a

@@ -161,30 +161,44 @@ public sealed class FormatRunner
                     csfOptions
                         .DisabledRuleIds);
 
+            // Whether THIS run's output can depend on the workspace at all. A CrossFile rule
+            // (e.g. unused_private_member) runs only on a fully-sound workspace, and the
+            // generated-trees fingerprint fold (#150) only applies when a workspace is loaded —
+            // so in SINGLE-FILE mode (useWorkspace == false) neither can affect the output, and
+            // treating them as cache-relevant is spurious (FIX 2 / EDGE B). Gating on useWorkspace
+            // here keeps single-file caching correct AND silences the refuse-to-cache advisory
+            // that would otherwise fire on every `csf <file.cs>` once the rule is default-on.
+            var workspaceMayAffectOutput
+                = useWorkspace && (hasCrossFileRules || SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees);
+
             // Fold the workspace fingerprint into the key when a CrossFile rule is enabled
             // OR the workspace contributed SDK-pre-emitted generated trees (#150): in the
             // latter case an IntraFile rule's output for this file can depend on a generated
             // tree, so a regenerated obj/.../generated/** must bust the cached entry. The
             // fingerprint covers the generated files (WorkspaceModel.AllFileEntries hashes
             // every compilation syntax tree). No generated trees + no CrossFile rule → null,
-            // keeping the key byte-identical to today.
+            // keeping the key byte-identical to today. In single-file mode the fold is skipped
+            // entirely (workspaceMayAffectOutput is false), so the key is byte-identical to a
+            // run with no CrossFile rule.
             var workspaceFingerprint
-                = hasCrossFileRules || SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees
+                = workspaceMayAffectOutput
                     ? SemanticModelProvider.CurrentWorkspaceFingerprint
                     : null;
 
             // Cache-key contract: when the file's output depends on the workspace — a CrossFile
             // rule is enabled, OR the workspace folded in SDK-pre-emitted generated trees (#150)
-            // — but no workspace fingerprint has been published (per-file mode without pre-pass,
+            // — but no workspace fingerprint has been published (workspace mode without a pre-pass,
             // or a workspace that failed to load fully Sound, which publishes a null fingerprint
             // while still reporting HasGeneratedTrees), there is no fingerprint we could include
             // that would correctly capture the workspace state — refuse to cache rather than
             // cache under a null key, where a regenerated generated tree would never bust the
             // entry. See spec § "Error handling / degraded mode". A one-line stderr advisory
             // fires the first time this branch hits per run so users understand why caching never
-            // fires for those files (#184).
+            // fires for those files (#184). In SINGLE-FILE mode this is never reached
+            // (workspaceMayAffectOutput is false): no CrossFile rule can run, so caching is safe
+            // and no advisory should print (FIX 2 / EDGE B).
             var refuseToCache
-                = (hasCrossFileRules || SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees) && workspaceFingerprint is null;
+                = workspaceMayAffectOutput && workspaceFingerprint is null;
 
             if (refuseToCache)
             {

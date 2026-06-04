@@ -55,22 +55,22 @@ public sealed class UnusedPrivateMemberCrossFileTests
         = """namespace N; public partial class C { private int _seed; public int Pub() => 0; }""";
 
     [Fact]
-    public async Task A_Dead_Method_In_A_Partial_With_No_Cross_File_User_Is_Removed()
+    public async Task A_Dead_Method_And_The_Private_Field_It_Read_Only_Are_Both_Removed_In_One_Run()
     {
+        // EDGE A through the FULL pipeline: a dead private method reads a private field read ONLY by
+        // it, both in the SAME file. The rewriter's fixed-point loop must remove BOTH in one run, so
+        // a single `csf` invocation converges and a second run is a byte-identical no-op (--check
+        // stable). Pins same-file cascade convergence end-to-end, not just at the unit level.
         SemanticModelProvider.SetActiveWorkspace(
             workspace: null,
             workspaceFingerprint: null);
 
         var directoryInfo
             = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-method-remove-");
+                prefix: "csf-upm-cascade-");
 
         try
         {
-            // The CONVERSE of the keep tests: a sibling partial exists but does NOT call Helper, so
-            // Helper is unreachable across the whole compilation and the live rule removes it from
-            // the declaring file. Proves the keep tests are non-vacuous and method removal runs
-            // end-to-end across the partial boundary.
             WriteRestoredProject(
                 directoryInfo
                     .FullName);
@@ -80,16 +80,29 @@ public sealed class UnusedPrivateMemberCrossFileTests
                     name: "C.cs",
                     projectDirectory: directoryInfo
                         .FullName,
-                    source: HandWrittenWithHelper);
+                    source: """namespace N; public class C { private int _x; private int Helper(){ return _x; } public int Pub() => 0; }""");
 
-            WriteFile(
-                name: "C.Other.cs",
-                projectDirectory: directoryInfo
-                    .FullName,
-                source: "namespace N; public partial class C { public int Other() => 0; }");
+            var firstRun
+                = await FormatViaFullPipelineAsync(
+                    handWrittenPath);
 
+            // Both the dead method AND its read-only-by-it field vanish in the SAME run.
             Assert.DoesNotContain(
                 "Helper",
+                firstRun);
+
+            Assert.DoesNotContain(
+                "_x",
+                firstRun);
+
+            // Persist the one-run output, then re-load + re-format: the second run is byte-identical
+            // (nothing left to remove) — the same-file cascade reached a fixed point in run one.
+            File.WriteAllText(
+                handWrittenPath,
+                firstRun);
+
+            Assert.Equal(
+                firstRun,
                 await FormatViaFullPipelineAsync(
                     handWrittenPath));
         }
@@ -244,6 +257,52 @@ public sealed class UnusedPrivateMemberCrossFileTests
         directoryInfo
             .Delete(
                 recursive: true);
+    }
+
+    [Fact]
+    public async Task A_Dead_Method_In_A_Partial_With_No_Cross_File_User_Is_Removed()
+    {
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: null,
+            workspaceFingerprint: null);
+
+        var directoryInfo
+            = Directory.CreateTempSubdirectory(
+                prefix: "csf-upm-method-remove-");
+
+        try
+        {
+            // The CONVERSE of the keep tests: a sibling partial exists but does NOT call Helper, so
+            // Helper is unreachable across the whole compilation and the live rule removes it from
+            // the declaring file. Proves the keep tests are non-vacuous and method removal runs
+            // end-to-end across the partial boundary.
+            WriteRestoredProject(
+                directoryInfo
+                    .FullName);
+
+            var handWrittenPath
+                = WriteFile(
+                    name: "C.cs",
+                    projectDirectory: directoryInfo
+                        .FullName,
+                    source: HandWrittenWithHelper);
+
+            WriteFile(
+                name: "C.Other.cs",
+                projectDirectory: directoryInfo
+                    .FullName,
+                source: "namespace N; public partial class C { public int Other() => 0; }");
+
+            Assert.DoesNotContain(
+                "Helper",
+                await FormatViaFullPipelineAsync(
+                    handWrittenPath));
+        }
+        finally
+        {
+            ClearWorkspace(
+                directoryInfo);
+        }
     }
 
     [Fact]

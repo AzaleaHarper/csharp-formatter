@@ -62,19 +62,48 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// ORIGINAL node: the model is bound to the pre-pass tree, so its diagnostic spans only line
 /// up with the original declarators, and a field has nothing inner for a later pass to
 /// rewrite (this is the last field-touching pass). Removal is computed UP FRONT in
-/// <see cref="Visit"/> against the original tree — the dead declarator-name spans and the
-/// dead CS0414 assignment-statement spans — then the traversal merely drops nodes whose span
-/// is in those sets.
+/// <see cref="RemoveOnePass"/> against the original tree — the dead declarator-name spans and
+/// the dead CS0414 assignment-statement spans — then the traversal merely drops nodes whose
+/// span is in those sets.
+/// </para>
+/// <para>
+/// FIXED POINT WITHIN ONE RUN (EDGE A). Removing a dead private METHOD can expose a private
+/// FIELD as newly-dead — a field read ONLY by that now-removed method becomes
+/// <c>CS0169</c>/<c>CS0414</c> after the removal. A single collect-then-remove pass reads
+/// field-deadness off the ORIGINAL compilation, where the field is still read, so it would be
+/// KEPT and a SECOND csf run would remove it (non-idempotent — <c>--check</c> flags it).
+/// <see cref="Visit"/> therefore iterates <see cref="RemoveOnePass"/> to a fixed point: after a
+/// pass removes anything it RE-BINDS a fresh model/compilation against the rewritten tree
+/// (<see cref="Rebind"/>, exactly as <c>SemanticRewriterPipeline.Rebind</c> does) and a fresh
+/// rewriter re-collects dead fields (fresh <c>CS0169</c>/<c>CS0414</c> on the reduced
+/// compilation) and dead methods (fresh reachability), repeating until a pass removes nothing.
+/// Every iteration uses the same SOUND signals on the progressively-reduced compilation, so
+/// soundness is preserved; the iteration count is capped (<see cref="MaxFixpointIterations"/>) as
+/// a backstop. The same-file method->field cascade therefore converges in ONE invocation.
+/// A CROSS-FILE method->field cascade — the field declared in a DIFFERENT partial file from the
+/// dead method — may still take two runs: each <c>Visit</c> rewrites only its own file, so the
+/// field's file does not see the method gone until the method's file has been written and the
+/// workspace reloaded. That is an accepted, documented v1 edge; same-file convergence is the
+/// requirement.
 /// </para>
 /// <para>
 /// Slice scope: <c>CS0169</c> (Slice 1) and the <c>CS0414</c> safe subset (Slice 2). Private
-/// methods land in Slice 3. The rule ships OFF by default (opt in via
-/// <c>csf_rule_unused_private_member = true</c>) until the validation gate is green.
+/// methods land in Slice 3. The rule ships ON by default; it can be turned off per file via
+/// <c>csf_rule_unused_private_member = false</c> (or <c>dotnet_diagnostic.IDE0051.severity =
+/// none</c>), the one code-removal opt-out. It still no-ops outside a fully-sound workspace
+/// (single-file mode), so the default-on flip changes nothing for a <c>csf &lt;file.cs&gt;</c>.
 /// </para>
 /// </remarks>
 internal sealed class UnusedPrivateMemberRewriter
     : CSharpSyntaxRewriter
 {
+    // EDGE-A fixed-point backstop: each productive pass strictly shrinks the member set, so a same-
+    // file method->field cascade converges in 2-3 passes. This cap only guards against a
+    // hypothetical non-converging loop (it should never fire); reaching it logs a diagnostic and
+    // returns the current tree rather than spinning. 16 is comfortably above any real cascade depth.
+    private const int MaxFixpointIterations
+        = 16;
+
     // The spans of the ExpressionStatements wrapping a dead CS0414 field's in-file assignments
     // (`_x = 5;`), IN THIS FILE'S TREE. Dropped by VisitExpressionStatement. The field's own
     // initializer is NOT here — it goes with the declarator.
@@ -394,6 +423,17 @@ internal sealed class UnusedPrivateMemberRewriter
                             survivors)));
     }
 
+    // The iteration backstop tripped — emit a debug diagnostic (no-op in Release; Csf.Layout has
+    // no production logging facility, so stderr noise is the wrong channel) and let the driver
+    // return the current tree. Reaching here means the cascade did not converge in
+    // MaxFixpointIterations passes, which no real same-file cascade should.
+    private static void FixpointCapReached()
+        => System
+            .Diagnostics
+            .Debug
+            .WriteLine(
+                $"UnusedPrivateMemberRewriter: removal did not converge within {MaxFixpointIterations} iterations; returning the current tree.");
+
     // Whether this tree declares any private method at all — the cheap syntactic gate that lets
     // Visit skip the whole reachability path for a file with nothing method-shaped to remove. A
     // non-private modifier set rules a method out without binding it; methods with no explicit
@@ -438,22 +478,44 @@ internal sealed class UnusedPrivateMemberRewriter
         MethodDeclarationSyntax method)
         => !method.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PublicKeyword) || modifier.IsKind(SyntaxKind.InternalKeyword) || modifier.IsKind(SyntaxKind.ProtectedKeyword));
 
-    public override SyntaxNode? Visit(
-        SyntaxNode? node)
+    // Re-binds a fresh SemanticModel against the rewritten tree by swapping the stale tree for it
+    // inside the same Compilation — the SAME technique SemanticRewriterPipeline.Rebind uses
+    // between passes, so the re-collected CS0169/CS0414 and reachability see the reduced member
+    // set. (A new compilation means CompilationUsageIndex computes a fresh reachability index for
+    // it — correct: the dead set must reflect the post-removal trees.)
+    private static SemanticModel Rebind(
+        SemanticModel model,
+        CompilationUnitSyntax rewrittenUnit)
     {
-        if (node is not CompilationUnitSyntax compilationUnit)
-        {
-            return base
-                .Visit(
-                    node);
-        }
+        var syntaxTree
+            = rewrittenUnit
+                .SyntaxTree;
 
-        // Floor gates 1 + 2, evaluated once for the whole file: a non-sound workspace or any
-        // error-severity diagnostic vetoes EVERY removal in the file. Skip the traversal
-        // entirely — there is nothing to remove and the per-field work would be pure overhead.
+        return model
+            .Compilation
+            .ReplaceSyntaxTree(
+                model
+                    .SyntaxTree,
+                syntaxTree)
+            .GetSemanticModel(
+                syntaxTree);
+    }
+
+    // One collect-and-remove pass over a single tree, deciding on the ORIGINAL nodes (the model is
+    // bound to this tree, so the diagnostic / reachability spans line up). Returns the same node
+    // reference UNCHANGED when nothing is removed — the floor vetoes the file, the fast path finds
+    // no candidate, or no candidate clears its gates — which is the driver's fixed-point signal.
+    private CompilationUnitSyntax RemoveOnePass(
+        CompilationUnitSyntax compilationUnit)
+    {
+        // Floor gates 1 + 2, re-evaluated each iteration on the CURRENT model: a non-sound
+        // workspace or any error-severity diagnostic vetoes EVERY removal in the file. (Removing
+        // dead members never introduces an error, so post-first-pass this stays clean — but
+        // re-checking is cheap and keeps every pass on a proven floor.) Returning the node
+        // unchanged is the driver's stop signal.
         if (IsRemovalUnsafeForFile())
         {
-            return node;
+            return compilationUnit;
         }
 
         _unusedFieldNameSpans
@@ -473,7 +535,7 @@ internal sealed class UnusedPrivateMemberRewriter
             && cs0414CandidateSpans.Count == 0
             && !HasPrivateMethodDeclaration(compilationUnit))
         {
-            return node;
+            return compilationUnit;
         }
 
         _disabledTextGuard
@@ -489,12 +551,80 @@ internal sealed class UnusedPrivateMemberRewriter
 
         if (IsNothingToRemove())
         {
-            return node;
+            return compilationUnit;
         }
 
-        return base
+        return (CompilationUnitSyntax)base
             .Visit(
-                node);
+                compilationUnit)!;
+    }
+
+    // The EDGE-A fixed-point driver. Each iteration runs ONE collect-and-remove pass against a
+    // model bound to the CURRENT tree, then — if anything was removed — re-binds a fresh
+    // model/compilation against the rewritten tree and loops, so a field newly-dead after a
+    // method removal is collected on the reduced compilation and removed in this SAME invocation.
+    // Terminates when a pass removes nothing (the tree is reference-unchanged) or the iteration
+    // cap is hit (a backstop that should never fire — each productive pass strictly shrinks the
+    // member set — logged if it does). The first pass reuses the ctor model; later passes build a
+    // fresh rewriter per iteration because _model is readonly and its span-sets are per-tree. The
+    // soundness flag is threaded so a non-sound workspace still vetoes every pass (RemoveOnePass's
+    // floor reads it), exactly as the single-pass version did.
+    private static CompilationUnitSyntax RemoveToFixpoint(
+        CompilationUnitSyntax compilationUnit,
+        SemanticModel initialModel,
+        bool workspaceFullySound)
+    {
+        var currentUnit
+            = compilationUnit;
+
+        var semanticModel
+            = initialModel;
+
+        for (
+            var iteration = 0;
+            iteration < MaxFixpointIterations;
+            iteration++)
+        {
+            var reducedUnit
+                = new UnusedPrivateMemberRewriter(
+                    semanticModel,
+                    workspaceFullySound)
+                    .RemoveOnePass(
+                        currentUnit);
+
+            if (ReferenceEquals(reducedUnit, currentUnit))
+            {
+                return currentUnit;
+            }
+
+            currentUnit
+                = reducedUnit;
+
+            semanticModel
+                = Rebind(
+                    semanticModel,
+                    reducedUnit);
+        }
+
+        FixpointCapReached();
+
+        return currentUnit;
+    }
+
+    public override SyntaxNode? Visit(
+        SyntaxNode? node)
+    {
+        if (node is not CompilationUnitSyntax compilationUnit)
+        {
+            return base
+                .Visit(
+                    node);
+        }
+
+        return RemoveToFixpoint(
+            compilationUnit,
+            _model,
+            _isWorkspaceFullySound);
     }
 
     public override SyntaxNode? VisitExpressionStatement(
