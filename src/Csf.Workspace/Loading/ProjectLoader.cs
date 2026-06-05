@@ -432,9 +432,11 @@ public static class ProjectLoader
                 loadedProject => BuildLevelEntry(alreadyBuilt, inSetByPath, loadedProject, projectCompilations, builtOutcomes));
         }
 
-        // Sort the output by (project path, TFM moniker) so the Compilations
-        // list is deterministic regardless of which level a project landed in
-        // or which thread inside a level built it first.
+        // Sort the output grouped by project path, and within a project NEWEST
+        // RESOLVABLE TFM first, so the Compilations list is deterministic regardless
+        // of which level a project landed in or which thread inside a level built it
+        // first — and so SemanticModelProvider, which binds every file against the
+        // FIRST compilation that contains it, picks the best-resolved TFM (#240).
         return new WorkspaceModel(
             projectCompilations
                 .OrderBy(
@@ -443,6 +445,10 @@ public static class ProjectLoader
                             .Project
                             .ProjectFilePath,
                     StringComparer.Ordinal)
+                .ThenBy(
+                    NotResolvableTfmRank)
+                .ThenByDescending(
+                    NetVersionOrZero)
                 .ThenBy(
                     projectCompilation =>
                         projectCompilation
@@ -1614,6 +1620,30 @@ public static class ProjectLoader
 
         return null;
     }
+
+    // The compilation's net{N}.{M} version, or 0.0 for any other moniker shape
+    // (netstandard2.0, net48, net20 — which carry no parseable NetVersion). Used as a
+    // DESCENDING sort key so the highest .NET version among a project's resolvable TFMs
+    // lands first; the legacy/standard monikers all collapse to 0.0 and are ranked after
+    // every resolvable TFM by NotResolvableTfmRank, so their shared 0.0 here never
+    // competes with a resolvable one.
+    private static Version NetVersionOrZero(
+        ProjectCompilation projectCompilation)
+        => projectCompilation.TargetFramework.NetVersion ?? new Version(0, 0);
+
+    // 0 for a RESOLVABLE TFM (a net{N}.{M} moniker, which gets a real SDK ref pack so its
+    // semantic model is fully bound), 1 for everything else (netstandard/net4xx/net2x,
+    // resolved via the TPA fallback only — an under-resolved model that misfires CS0246).
+    // Used as the PRIMARY ascending TFM sort key so a resolvable TFM always precedes an
+    // unresolvable one, making Compilations[0] — the TFM SemanticModelProvider binds every
+    // file against — the best-resolved one for the project (#240).
+    private static int NotResolvableTfmRank(
+        ProjectCompilation projectCompilation)
+        => projectCompilation
+            .TargetFramework
+            .NetVersion is null
+            ? 1
+            : 0;
 
     // After a child frame finishes, fold its final lowLink into its parent's (the node now
     // on top of the work stack) — the standard Tarjan "on return from recursion" step.
