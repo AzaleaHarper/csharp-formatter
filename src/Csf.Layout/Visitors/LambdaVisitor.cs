@@ -141,11 +141,12 @@ internal static class LambdaVisitor
         LambdaExpressionSyntax lambda)
         // The whole lambda on a single line. NormalizeWhitespace gives the canonical
         // inline form (`x => x + 1`), suppressing rule 1's binary wrapping per rule 3.
+        // SafeNormalizedText keeps a verbatim escaped-quote interpolated body intact
+        // (issue #241).
         => new DocText(
-            lambda
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
+            NormalizedText
+                .SafeNormalizedText(
+                    lambda)
                 .Trim());
 
     /// <summary>

@@ -85,10 +85,9 @@ internal static class LockFixedUnsafeStatementVisitor
             };
 
         var fullText
-            = statementSyntax
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
+            = NormalizedText
+                .SafeNormalizedText(
+                    statementSyntax)
                 .Trim();
 
         var braceIndex

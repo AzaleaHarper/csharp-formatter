@@ -85,10 +85,9 @@ internal static class PatternVisitor
     private static DocText BuildInline(
         SyntaxNode pattern)
         => new DocText(
-            pattern
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
+            NormalizedText
+                .SafeNormalizedText(
+                    pattern)
                 .Trim());
 
     private static Doc BuildList(
@@ -249,7 +248,13 @@ internal static class PatternVisitor
             = recursive.Type?.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim() ?? "";
 
         var positionalText
-            = recursive.PositionalPatternClause?.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim() ?? "";
+            = recursive
+                .PositionalPatternClause is { } positionalPatternClause
+                ? NormalizedText
+                    .SafeNormalizedText(
+                        positionalPatternClause)
+                    .Trim()
+                : "";
 
         return $"{typeText}{positionalText}";
     }

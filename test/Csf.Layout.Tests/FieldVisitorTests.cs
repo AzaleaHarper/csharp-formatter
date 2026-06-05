@@ -1,4 +1,7 @@
-﻿using Csf.Render;
+﻿using Csf.Layout.Visitors;
+using Csf.Render;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 
 namespace Csf.Layout.Tests;
@@ -81,6 +84,34 @@ public class FieldVisitorTests
             "public class C\n{\n    [Obsolete]\n    private int _x;\n}\n",
             Render(
                 source));
+    }
+
+    [Fact]
+    public void Multi_Declarator_Field_With_Corrupting_Initializer_Preserves_String_In_BodyText()
+    {
+        // #241 review: a MULTI-declarator field falls to FieldVisitor.BodyText (the
+        // single-declarator path routes through EqualsClauseDoc instead). BodyText must
+        // render its corrupting verbatim interpolated initializer (`@$"""{X}"""` — escaped
+        // quote) byte-exact; the raw NormalizeWhitespace idiom injects a space inside the
+        // string and the file then fails the round-trip check (silent format-skip — the
+        // symptom #241 removes). The pipeline splitter normally pre-splits this shape, so
+        // BodyText is exercised by calling FieldVisitor.Build DIRECTLY, bypassing the split.
+        var corruptingInitializer
+            = "@$\"\"\"{nameof(C)}\"\":x,\"";
+
+        var baseFieldDeclarationSyntax
+            = (BaseFieldDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
+                $"private string a = {corruptingInitializer}, b = \"z\";")!;
+
+        var rendered
+            = _renderer
+                .Render(
+                    FieldVisitor.Build(
+                        baseFieldDeclarationSyntax));
+
+        Assert.Contains(
+            corruptingInitializer,
+            rendered);
     }
 
     [Fact]

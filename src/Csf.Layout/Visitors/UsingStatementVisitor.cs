@@ -50,13 +50,15 @@ internal static class UsingStatementVisitor
         var blockSyntax
             = SyntaxFactory.Block();
 
-        var fullText
+        var usingStatementSyntax
             = @using
                 .WithStatement(
-                    blockSyntax)
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
+                    blockSyntax);
+
+        var fullText
+            = NormalizedText
+                .SafeNormalizedText(
+                    usingStatementSyntax)
                 .Trim();
 
         var braceIndex

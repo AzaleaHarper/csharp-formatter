@@ -48,10 +48,9 @@ internal static class TupleExpressionVisitor
     private static DocText BuildInline(
         TupleExpressionSyntax tuple)
         => new DocText(
-            tuple
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
+            NormalizedText
+                .SafeNormalizedText(
+                    tuple)
                 .Trim());
 
     private static Doc[] SeparatorComments(

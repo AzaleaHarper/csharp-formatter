@@ -250,14 +250,16 @@ internal static class BinaryExpressionVisitor
     // string (`@$"` / `$@"` — StringStartToken is InterpolatedVerbatimStringStartToken)
     // whose text contains an escaped quote (`""`). A normal `$"..."` string, or a verbatim
     // string with no escaped quote, renders correctly via NormalizeWhitespace and so stays
-    // on that path — keeping its interpolation holes inline.
+    // on that path — keeping its interpolation holes inline. The per-string predicate is
+    // shared with NormalizedText (issue #241), which sweeps the same corruption across the
+    // many string-rendering leaf sites.
     private static bool ContainsCorruptingVerbatimInterpolatedString(
         BinaryExpressionSyntax binary)
         => binary
             .DescendantNodesAndSelf()
             .OfType<InterpolatedStringExpressionSyntax>()
             .Any(
-                IsCorruptingVerbatimInterpolatedString);
+                NormalizedText.IsCorruptingVerbatimInterpolatedString);
 
     /// <summary>
     /// Renders the same-operator chain flat — <c>operand op operand op operand</c> on one
@@ -332,18 +334,6 @@ internal static class BinaryExpressionVisitor
                 operand
                     .TrailingComment,
             ]);
-
-    private static bool HasEscapedQuote(
-        InterpolatedStringTextSyntax text)
-        => text
-            .TextToken
-            .Text
-            .Contains(
-                "\"\"");
-
-    private static bool IsCorruptingVerbatimInterpolatedString(
-        InterpolatedStringExpressionSyntax interpolatedString)
-        => interpolatedString.StringStartToken.IsKind(SyntaxKind.InterpolatedVerbatimStringStartToken) && interpolatedString.Contents.OfType<InterpolatedStringTextSyntax>().Any(HasEscapedQuote);
 
     private readonly record struct Operand(
         Doc Doc,

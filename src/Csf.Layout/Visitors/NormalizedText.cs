@@ -1,0 +1,171 @@
+﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csf.Layout.Visitors;
+
+/// <summary>
+/// Interpolation-safe replacement for the
+/// <c>WithoutTrivia().NormalizeWhitespace().ToFullString()</c> idiom that most leaf
+/// visitor sites use to render a node as canonical inline text.
+/// </summary>
+/// <remarks>
+/// Roslyn's <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/> mis-renders a VERBATIM
+/// interpolated string whose text contains an escaped quote — <c>@$"""{x}"</c> becomes
+/// <c>@$" ""{x}"</c>, injecting a space INSIDE the string and changing its content
+/// (issue #238 / #241). The injected space fails the round-trip safety check, so any site
+/// that normalizes a node containing that construct errors and keeps the file original.
+/// <para>
+/// <see cref="SafeNormalizedText"/> is byte-identical to the plain idiom for every node
+/// that does NOT contain the corrupting construct — the overwhelming majority. When the
+/// node DOES contain one, each corrupting interpolated string is swapped for a synthetic
+/// placeholder identifier (which normalizes cleanly), the surrounding node is normalized,
+/// then the placeholder is restored to the interpolated string's exact verbatim source.
+/// The result preserves the author's exact string content, so it round-trips. This mirrors
+/// <see cref="BinaryExpressionVisitor"/>'s structural diversion, but yields a string for
+/// the many sites that splice text into a <c>DocText</c> rather than a <c>Doc</c> (those
+/// sites have no <c>DocRenderer</c> reference; <see cref="Csf.Layout"/> only produces the
+/// Doc IR). Holes inside the restored string keep the author's spelling rather than being
+/// re-normalized, which both round-trips and matches the common simple-hole case exactly.
+/// </para>
+/// </remarks>
+internal static class NormalizedText
+{
+    /// <summary>
+    /// The corrupting shape (issue #238 / #241): a VERBATIM interpolated string
+    /// (<c>@$"</c> / <c>$@"</c> — its <c>StringStartToken</c> is an
+    /// <see cref="SyntaxKind.InterpolatedVerbatimStringStartToken"/>) whose text contains
+    /// an escaped quote (<c>""</c>). A normal <c>$"..."</c> string, or a verbatim string
+    /// with no escaped quote, normalizes correctly and is not diverted.
+    /// </summary>
+    public static bool IsCorruptingVerbatimInterpolatedString(
+        InterpolatedStringExpressionSyntax interpolatedString)
+        => interpolatedString.StringStartToken.IsKind(SyntaxKind.InterpolatedVerbatimStringStartToken) && interpolatedString.Contents.OfType<InterpolatedStringTextSyntax>().Any(HasEscapedQuote);
+
+    public static string SafeNormalizedText(
+        SyntaxNode node)
+    {
+        var corrupting
+            = node
+                .DescendantNodesAndSelf()
+                .OfType<InterpolatedStringExpressionSyntax>()
+                .Where(
+                    IsCorruptingVerbatimInterpolatedString)
+                .ToList();
+
+        if (corrupting.Count == 0)
+        {
+            return PlainNormalizedText(
+                node);
+        }
+
+        return RestoredNormalizedText(
+            corrupting,
+            node);
+    }
+
+    private static string PlainNormalizedText(
+        SyntaxNode node)
+        => node
+            .WithoutTrivia()
+            .NormalizeWhitespace()
+            .ToFullString();
+
+    private static bool HasEscapedQuote(
+        InterpolatedStringTextSyntax text)
+        => text
+            .TextToken
+            .Text
+            .Contains(
+                "\"\"");
+
+    private static IdentifierNameSyntax Placeholder(
+        InterpolatedStringExpressionSyntax original,
+        string placeholderBase,
+        Dictionary<string, string> substitutions,
+        ref int counter)
+    {
+        var placeholder
+            = $"{placeholderBase}{counter++}";
+
+        substitutions[placeholder]
+            = original
+                .WithoutTrivia()
+                .ToFullString();
+
+        return SyntaxFactory
+            .IdentifierName(
+                placeholder)
+            .WithTriviaFrom(
+                original);
+    }
+
+    /// <summary>
+    /// A placeholder identifier root guaranteed not to collide with any identifier already
+    /// in the rendered node — so restoring it cannot corrupt unrelated text. The fixed root
+    /// is extended with extra digits until it is absent from the node's source.
+    /// </summary>
+    private static string PlaceholderBase(
+        SyntaxNode node)
+    {
+        var sourceText
+            = node
+                .ToFullString();
+
+        var placeholderBase
+            = "__CsfInterpolationPlaceholder__";
+
+        while (sourceText.Contains(placeholderBase))
+        {
+            placeholderBase
+                += "9";
+        }
+
+        return placeholderBase;
+    }
+
+    private static string RestoredNormalizedText(
+        List<InterpolatedStringExpressionSyntax> corrupting,
+        SyntaxNode node)
+    {
+        var placeholderBase
+            = PlaceholderBase(
+                node);
+
+        Dictionary<string, string> substitutions
+            = new(
+                corrupting
+                    .Count);
+
+        var counter
+            = 0;
+
+        var rewritten
+            = node
+                .ReplaceNodes(
+                    corrupting,
+                    (original, _) => Placeholder(original, placeholderBase, substitutions, ref counter));
+
+        var text
+            = PlainNormalizedText(
+                rewritten);
+
+        // Restore LONGEST KEY FIRST. Placeholders share a common base (`{base}0 … {base}10`),
+        // so a shorter key (`{base}1`) is a prefix of a longer one (`{base}10`). Replacing in
+        // insertion order would substitute `{base}1` while `{base}10` is still present, matching
+        // inside it and corrupting the 11th-plus string. Descending key length replaces the
+        // longer placeholder first, eliminating the prefix collision (#241 review).
+        foreach (var substitution in substitutions.OrderByDescending(s => s.Key.Length))
+        {
+            text
+                = text
+                    .Replace(
+                        substitution
+                            .Key,
+                        substitution
+                            .Value);
+        }
+
+        return text;
+    }
+}

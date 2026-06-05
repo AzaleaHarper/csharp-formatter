@@ -24,11 +24,9 @@ internal static class ForEachVariableStatementVisitor
                 .ToFullString();
 
         var collection
-            = statement
-                .Expression
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString();
+            = NormalizedText.SafeNormalizedText(
+                statement
+                    .Expression);
 
         return new DocConcat(
             [
