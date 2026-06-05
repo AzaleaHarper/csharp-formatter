@@ -994,6 +994,105 @@ public sealed class ProjectLoaderTests
                     1));
     }
 
+    // net20: the all-numeric case — the original #240 repro, where the old Ordinal sort put
+    //   the alphabetically-first moniker (net20 < net9.0) at [0].
+    // net48: the load-bearing review invariant — net48 must NOT be mis-read as version 48 and
+    //   sorted ABOVE net9.0. The NetVersion regex requires a dot (net{N}.{M}), so net48 parses
+    //   to null and ranks below every resolvable netX.0; a regex tweak that dropped the dot
+    //   would silently break this without the row.
+    // netstandard2.0: the cross-family invariant — netstandard must rank BELOW netX.0, even
+    //   though "netstandard2.0" sorts after "net9.0" only by coincidence of letters.
+    [Theory]
+    [InlineData(
+        "net20;net9.0")]
+    [InlineData(
+        "net48;net9.0")]
+    [InlineData(
+        "netstandard2.0;net9.0")]
+    public void Load_Orders_The_Newest_Resolvable_Tfm_First_For_A_Multi_Tfm_Project(
+        string targetFrameworks)
+    {
+        // #240: SemanticModelProvider binds every file against Compilations[0]. For a
+        // multi-TFM project the old (ProjectFilePath, Moniker) Ordinal sort put the
+        // ALPHABETICALLY-first moniker there — a legacy/standard framework csf resolves via
+        // the TPA fallback only, so the per-file semantic rules bound against an under-resolved
+        // model. The loader must instead order the NEWEST RESOLVABLE TFM (the highest
+        // net{N}.{M}, which gets a real ref pack) first; non-net{N}.{M} monikers (net48,
+        // netstandard2.0, net20) all carry no parseable NetVersion and rank last.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            WriteRestoredProject(
+                directoryInfo
+                    .FullName,
+                "App",
+                projectXml: $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFrameworks>{targetFrameworks}</TargetFrameworks></PropertyGroup>
+                </Project>
+                """);
+
+            var sourcePath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Program.cs");
+
+            File.WriteAllText(
+                sourcePath,
+                "class Program { static void Main() { } }");
+
+            var loadResult
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
+
+            Assert.NotNull(
+                loadResult
+                    .Model);
+
+            var workspaceModel
+                = loadResult
+                    .Model!;
+
+            // Both TFMs build a compilation; ordering is what changed.
+            Assert.Equal(
+                2,
+                workspaceModel
+                    .Compilations
+                    .Count);
+
+            // Compilations[0] — the one SemanticModelProvider binds every file against —
+            // is the newest resolvable TFM (net9.0), NOT the alphabetically-first / legacy /
+            // netstandard moniker.
+            Assert.Equal(
+                new TargetFramework(
+                    "net9.0"),
+                workspaceModel
+                    .Compilations[0]
+                    .TargetFramework);
+
+            // And ProjectCompilationsContaining (which preserves Compilations order, so
+            // [0] is what TryWorkspaceModel takes) agrees for the file itself.
+            Assert.Equal(
+                new TargetFramework(
+                    "net9.0"),
+                workspaceModel
+                    .ProjectCompilationsContaining(
+                        sourcePath)[0]
+                    .TargetFramework);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
     [Fact]
     public void Load_Prefers_The_Annotated_Shared_Framework_Ref_Pack_Over_A_NuGet_Facade()
     {
