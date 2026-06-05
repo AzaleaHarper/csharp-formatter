@@ -51,10 +51,9 @@ internal static class SwitchStatementVisitor
 
     private static string HeaderExpressionText(
         ExpressionSyntax expression)
-        => expression
-            .WithoutTrivia()
-            .NormalizeWhitespace()
-            .ToFullString()
+        => NormalizedText
+            .SafeNormalizedText(
+                expression)
             .Trim();
 
     private static DocConcat BuildBody(
@@ -156,10 +155,11 @@ internal static class SwitchStatementVisitor
         SwitchLabelSyntax label)
         // `case 1:`, `default:`, `case int n when …:` — NormalizeWhitespace
         // canonicalizes spacing inside the label and includes the trailing `:`.
-        => label
-            .WithoutTrivia()
-            .NormalizeWhitespace()
-            .ToFullString()
+        // SafeNormalizedText keeps a verbatim escaped-quote interpolated `case`
+        // constant / `when` filter intact (issue #241).
+        => NormalizedText
+            .SafeNormalizedText(
+                label)
             .Trim();
 
     private static Doc BuildSectionBody(

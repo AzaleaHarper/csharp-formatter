@@ -184,11 +184,10 @@ internal static class SwitchExpressionVisitor
         // canonically via NormalizeWhitespace. The `when` filter is on the same
         // line as the pattern; only the result expression wraps after `=>`.
         var conditionText
-            = whenClause
-                .Condition
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
+            = NormalizedText
+                .SafeNormalizedText(
+                    whenClause
+                        .Condition)
                 .Trim();
 
         return new DocText(

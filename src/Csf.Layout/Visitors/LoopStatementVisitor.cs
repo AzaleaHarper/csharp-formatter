@@ -114,11 +114,9 @@ internal static class LoopStatementVisitor
                 .Text;
 
         var collection
-            = @foreach
-                .Expression
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString();
+            = NormalizedText.SafeNormalizedText(
+                @foreach
+                    .Expression);
 
         return $"{await}foreach ({type} {identifier} in {collection})";
     }
@@ -189,10 +187,9 @@ internal static class LoopStatementVisitor
         SyntaxNode? clause)
         => clause is null
             ? ""
-            : clause
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
+            : NormalizedText
+                .SafeNormalizedText(
+                    clause)
                 .Trim();
 
     private static string ForIncrementorText(

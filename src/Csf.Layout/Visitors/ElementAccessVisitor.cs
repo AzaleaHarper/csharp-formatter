@@ -25,11 +25,10 @@ internal static class ElementAccessVisitor
                     elementAccess
                         .Expression),
                 new DocText(
-                    elementAccess
-                        .ArgumentList
-                        .WithoutTrivia()
-                        .NormalizeWhitespace()
-                        .ToFullString()
+                    NormalizedText
+                        .SafeNormalizedText(
+                            elementAccess
+                                .ArgumentList)
                         .Trim()),
             ]);
 }

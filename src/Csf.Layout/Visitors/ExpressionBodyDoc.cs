@@ -65,10 +65,9 @@ internal static class ExpressionBodyDoc
         }
 
         return new DocText(
-            expression
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
+            NormalizedText
+                .SafeNormalizedText(
+                    expression)
                 .Trim());
     }
 }

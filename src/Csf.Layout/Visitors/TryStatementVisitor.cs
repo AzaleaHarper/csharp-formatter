@@ -150,10 +150,9 @@ internal static class TryStatementVisitor
         docList
             .Add(
                 new DocText(
-                    filter
-                        .WithoutTrivia()
-                        .NormalizeWhitespace()
-                        .ToFullString()
+                    NormalizedText
+                        .SafeNormalizedText(
+                            filter)
                         .Trim()));
     }
 

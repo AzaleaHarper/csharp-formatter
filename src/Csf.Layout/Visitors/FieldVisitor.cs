@@ -148,17 +148,20 @@ internal static class FieldVisitor
     {
         // Strip attribute lists from the rendered text — AttributeVisitor already
         // emitted them on their own lines. Stripping leading / trailing trivia keeps
-        // the NormalizeWhitespace output as a single bare statement.
+        // the rendered output as a single bare statement. A MULTI-declarator field
+        // (the only initialized field that reaches here — the single-declarator path
+        // routes through EqualsClauseDoc) may carry a corrupting verbatim interpolated
+        // string, so route through SafeNormalizedText rather than the raw
+        // NormalizeWhitespace idiom, mirroring LocalDeclarationVisitor (#241).
         var baseFieldDeclarationSyntax
             = field
                 .WithAttributeLists(
                     default)
                 .WithoutTrivia();
 
-        return baseFieldDeclarationSyntax
-            .WithoutTrivia()
-            .NormalizeWhitespace()
-            .ToFullString()
+        return NormalizedText
+            .SafeNormalizedText(
+                baseFieldDeclarationSyntax)
             .Trim();
     }
 }

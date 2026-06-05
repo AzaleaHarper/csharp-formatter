@@ -35,11 +35,10 @@ internal static class ConditionalAccessVisitor
                         .OperatorToken
                         .Text),
                 new DocText(
-                    conditionalAccess
-                        .WhenNotNull
-                        .WithoutTrivia()
-                        .NormalizeWhitespace()
-                        .ToFullString()
+                    NormalizedText
+                        .SafeNormalizedText(
+                            conditionalAccess
+                                .WhenNotNull)
                         .Trim()),
             ]);
 }

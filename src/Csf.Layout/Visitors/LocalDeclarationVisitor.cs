@@ -35,10 +35,9 @@ internal static class LocalDeclarationVisitor
         // and spec-quiet. Strip trivia first so leading-line comments (which
         // BlockVisitor already emitted) don't leak into the rendered statement.
         var declarationText
-            = local
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
+            = NormalizedText
+                .SafeNormalizedText(
+                    local)
                 .Trim();
 
         return new DocText(

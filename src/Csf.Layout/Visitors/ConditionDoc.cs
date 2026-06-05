@@ -222,9 +222,8 @@ internal static class ConditionDoc
 
     private static string OperandText(
         ExpressionSyntax operand)
-        => operand
-            .WithoutTrivia()
-            .NormalizeWhitespace()
-            .ToFullString()
+        => NormalizedText
+            .SafeNormalizedText(
+                operand)
             .Trim();
 }

@@ -163,12 +163,13 @@ internal static class ParameterListVisitor
         ParameterSyntax parameter)
     {
         // NormalizeWhitespace gives canonical spacing inside attributes, modifiers,
-        // type, identifier, and default-value clause for a single parameter.
+        // type, identifier, and default-value clause for a single parameter. A constant
+        // verbatim escaped-quote interpolated default value is kept intact by
+        // SafeNormalizedText (issue #241).
         var raw
-            = parameter
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
+            = NormalizedText
+                .SafeNormalizedText(
+                    parameter)
                 .Trim();
 
         return isLastParameter

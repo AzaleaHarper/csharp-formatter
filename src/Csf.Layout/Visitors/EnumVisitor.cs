@@ -170,10 +170,9 @@ internal static class EnumVisitor
                     default)
                 .WithoutTrivia();
 
-        return enumMemberDeclarationSyntax
-            .WithoutTrivia()
-            .NormalizeWhitespace()
-            .ToFullString()
+        return NormalizedText
+            .SafeNormalizedText(
+                enumMemberDeclarationSyntax)
             .Trim();
     }
 

@@ -54,11 +54,12 @@ internal static class UncommonStatementVisitor
     private static DocText BuildGoto(
         GotoStatementSyntax @goto)
         // Covers `goto label;`, `goto case X;`, and `goto default;` — a single line.
+        // `goto case` takes a constant expression that may be a verbatim escaped-quote
+        // interpolated string, which SafeNormalizedText keeps intact (issue #241).
         => new DocText(
-            @goto
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
+            NormalizedText
+                .SafeNormalizedText(
+                    @goto)
                 .Trim());
 
     private static DocConcat BuildLabeled(

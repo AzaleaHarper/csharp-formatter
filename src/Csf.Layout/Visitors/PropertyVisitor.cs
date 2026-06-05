@@ -116,11 +116,10 @@ internal static class PropertyVisitor
         }
 
         var initializerText
-            = property
-                .Initializer!
-                .WithoutTrivia()
-                .NormalizeWhitespace()
-                .ToFullString()
+            = NormalizedText
+                .SafeNormalizedText(
+                    property
+                        .Initializer!)
                 .Trim();
 
         // A property initializer's `=` breaks onto its own continuation line, like a
