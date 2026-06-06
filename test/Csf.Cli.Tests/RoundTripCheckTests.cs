@@ -13,9 +13,9 @@ public class RoundTripCheckTests
 
         var safe
             = RoundTripCheck.IsSafe(
+                out var reason,
                 src,
-                src,
-                out var reason);
+                src);
 
         Assert.True(
             safe);
@@ -36,9 +36,9 @@ public class RoundTripCheckTests
 
         var safe
             = RoundTripCheck.IsSafe(
-                syntaxTree,
+                out string? reason,
                 source,
-                out string? reason);
+                syntaxTree);
 
         Assert.True(
             safe);
@@ -58,9 +58,9 @@ public class RoundTripCheckTests
 
         var safe
             = RoundTripCheck.IsSafe(
-                src,
+                out var reason,
                 broken,
-                out var reason);
+                src);
 
         Assert.False(
             safe);
@@ -70,7 +70,7 @@ public class RoundTripCheckTests
 
         Assert.Contains(
             "parse error",
-            reason!);
+            reason);
     }
 
     [Fact]
@@ -84,9 +84,9 @@ public class RoundTripCheckTests
 
         var safe
             = RoundTripCheck.IsSafe(
-                src,
+                out var reason,
                 formatted,
-                out var reason);
+                src);
 
         Assert.True(
             safe);
@@ -106,9 +106,9 @@ public class RoundTripCheckTests
 
         var safe
             = RoundTripCheck.IsSafe(
-                src,
+                out var reason,
                 different,
-                out var reason);
+                src);
 
         Assert.False(
             safe);
@@ -121,7 +121,7 @@ public class RoundTripCheckTests
         // but more precise.
         Assert.Contains(
             "token",
-            reason!);
+            reason);
     }
 
     [Fact]
@@ -141,9 +141,9 @@ public class RoundTripCheckTests
 
         var safe
             = RoundTripCheck.IsSafe(
-                src,
+                out var reason,
                 formatted,
-                out var reason);
+                src);
 
         Assert.True(
             safe,

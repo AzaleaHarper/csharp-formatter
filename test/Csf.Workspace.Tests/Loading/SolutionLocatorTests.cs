@@ -1,6 +1,4 @@
-﻿using System.IO;
-using System.Linq;
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Xunit;
 
 namespace Csf.Workspace.Tests.Loading;
@@ -115,7 +113,7 @@ public sealed class SolutionLocatorTests
             Assert.EndsWith(
                 "Demo.sln",
                 solutionScope
-                    .SolutionPath!);
+                    .SolutionPath);
 
             Assert.Equal(
                 [
@@ -235,7 +233,7 @@ public sealed class SolutionLocatorTests
             Assert.EndsWith(
                 "Root.sln",
                 solutionScope
-                    .SolutionPath!);
+                    .SolutionPath);
 
             Assert.Contains(
                 Path.GetFullPath(

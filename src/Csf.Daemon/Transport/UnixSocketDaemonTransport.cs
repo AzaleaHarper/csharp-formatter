@@ -41,26 +41,6 @@ public sealed class UnixSocketDaemonListener
     }
 
     /// <inheritdoc/>
-    public void Dispose()
-    {
-        _socket?.Dispose();
-
-        _socket
-            = null;
-
-        CleanStaleSocket();
-    }
-
-    private void CleanStaleSocket()
-    {
-        if (File.Exists(_socketPath))
-        {
-            File.Delete(
-                _socketPath);
-        }
-    }
-
-    /// <inheritdoc/>
     public void Start()
     {
         CleanStaleSocket();
@@ -78,6 +58,26 @@ public sealed class UnixSocketDaemonListener
 
         _socket
             .Listen();
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        _socket?.Dispose();
+
+        _socket
+            = null;
+
+        CleanStaleSocket();
+    }
+
+    private void CleanStaleSocket()
+    {
+        if (File.Exists(_socketPath))
+        {
+            File.Delete(
+                _socketPath);
+        }
     }
 }
 

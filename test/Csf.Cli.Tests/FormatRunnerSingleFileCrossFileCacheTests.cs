@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Threading.Tasks;
-using Csf.Io;
+﻿using Csf.Io;
 using Csf.Workspace;
 using Xunit;
 

@@ -1,5 +1,4 @@
-﻿using Csf.Workspace.Loading;
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Workspace.Tests;
 

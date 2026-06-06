@@ -306,6 +306,38 @@ internal sealed class CallSiteAndDeclarationRewriter
                 valueText: name));
     }
 
+    // Rebuilds a separated list from reordered element nodes, keeping each separator
+    // token (and its trivia) at its original slot. Even slots are element nodes.
+    private static SeparatedSyntaxList<T> RebuildPreservingTrivia<T>(
+        SeparatedSyntaxList<T> original,
+        IReadOnlyList<T> reordered)
+        where T : SyntaxNode
+    {
+        var syntaxNodeOrTokenList
+            = original
+                .GetWithSeparators();
+
+        List<SyntaxNodeOrToken> rebuilt
+            = new(
+                syntaxNodeOrTokenList
+                    .Count);
+
+        for (
+            int slot = 0;
+            slot < syntaxNodeOrTokenList.Count;
+            slot++)
+        {
+            rebuilt
+                .Add(
+                    slot % 2 == 0
+                        ? reordered[slot / 2]
+                        : syntaxNodeOrTokenList[slot]);
+        }
+
+        return SyntaxFactory.SeparatedList<T>(
+            rebuilt);
+    }
+
     private static bool IsContiguousPermutation(
         List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)> entries)
     {
@@ -403,38 +435,6 @@ internal sealed class CallSiteAndDeclarationRewriter
         return _plan
             .PermutationFor(
                 iSymbol);
-    }
-
-    // Rebuilds a separated list from reordered element nodes, keeping each separator
-    // token (and its trivia) at its original slot. Even slots are element nodes.
-    private static SeparatedSyntaxList<T> RebuildPreservingTrivia<T>(
-        SeparatedSyntaxList<T> original,
-        IReadOnlyList<T> reordered)
-        where T : SyntaxNode
-    {
-        var syntaxNodeOrTokenList
-            = original
-                .GetWithSeparators();
-
-        List<SyntaxNodeOrToken> rebuilt
-            = new(
-                syntaxNodeOrTokenList
-                    .Count);
-
-        for (
-            int slot = 0;
-            slot < syntaxNodeOrTokenList.Count;
-            slot++)
-        {
-            rebuilt
-                .Add(
-                    slot % 2 == 0
-                        ? reordered[slot / 2]
-                        : syntaxNodeOrTokenList[slot]);
-        }
-
-        return SyntaxFactory.SeparatedList<T>(
-            rebuilt);
     }
 
     // --- argument rewriting ------------------------------------------------------------
@@ -972,7 +972,7 @@ internal sealed class CallSiteAndDeclarationRewriter
                         newIndex));
         }
 
-        bool anyNamed
+        var anyNamed
             = reorderable
                 .Exists(entry => entry.Argument.NameColon is not null);
 

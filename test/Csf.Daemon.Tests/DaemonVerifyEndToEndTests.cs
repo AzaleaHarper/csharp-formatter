@@ -1,6 +1,4 @@
 ﻿using Csf.Cli;
-using Csf.Daemon;
-using Csf.Domain;
 using Csf.Workspace;
 using Xunit;
 
@@ -70,8 +68,8 @@ public class DaemonVerifyEndToEndTests
         // implementation details.
         var fixturePath
             = WriteFixture(
-                "stale.cs",
-                "namespace Foo;\n\npublic class Bar  \n{\n}\n");
+                "namespace Foo;\n\npublic class Bar  \n{\n}\n",
+                "stale.cs");
 
         // Capture warm-1 as the daemon's "stale" snapshot.
         var staleResult
@@ -130,8 +128,8 @@ public class DaemonVerifyEndToEndTests
     }
 
     private string WriteFixture(
-        string name,
-        string contents)
+        string contents,
+        string name)
     {
         var path
             = Path.Combine(
@@ -230,8 +228,8 @@ public class DaemonVerifyEndToEndTests
 
             var fixturePath
                 = WriteFixture(
-                    "fixture.cs",
-                    "namespace Foo;\n\npublic class Bar  \n{\n}\n");
+                    "namespace Foo;\n\npublic class Bar  \n{\n}\n",
+                    "fixture.cs");
 
             await daemonClient
                 .SendAsync(
@@ -241,7 +239,7 @@ public class DaemonVerifyEndToEndTests
                         Path: fixturePath,
                         Workspace: null));
 
-            var pingResponse
+            var daemonResponse
                 = await daemonClient
                     .SendAsync(
                         new DaemonRequest(
@@ -252,12 +250,12 @@ public class DaemonVerifyEndToEndTests
 
             Assert.Equal(
                 1L,
-                pingResponse
+                daemonResponse
                     .VerifySampled);
 
             Assert.Equal(
                 0L,
-                pingResponse
+                daemonResponse
                     .VerifyMismatches);
         }
         finally
@@ -313,13 +311,13 @@ public class DaemonVerifyEndToEndTests
                 verifyInfo: () => (verifyStats.Sampled, verifyStats.Mismatches),
                 workspaceRoot: _tempDir);
 
-        var serverTask
+        var task
             = daemonServer
                 .RunAsync(
                     _cts
                         .Token);
 
-        using CancellationTokenSource socketWaitCts
+        using CancellationTokenSource cancellationTokenSource
             = new(
                 TimeSpan.FromSeconds(
                     10));
@@ -329,13 +327,13 @@ public class DaemonVerifyEndToEndTests
         {
             await Task.Delay(
                 10,
-                socketWaitCts
+                cancellationTokenSource
                     .Token);
         }
 
         return (
             daemonServer,
-            serverTask,
+            task,
             socketPath,
             verifyStats);
     }
@@ -373,8 +371,8 @@ public class DaemonVerifyEndToEndTests
             {
                 var fixturePath
                     = WriteFixture(
-                        $"fixture-{i}.cs",
-                        fixtures[i]);
+                        fixtures[i],
+                        $"fixture-{i}.cs");
 
                 var daemonResponse
                     = await daemonClient

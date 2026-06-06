@@ -1,6 +1,4 @@
-﻿using System.IO;
-using System.Threading.Tasks;
-using Csf.Domain;
+﻿using Csf.Domain;
 using Csf.Io;
 using Csf.Workspace;
 using Csf.Workspace.Loading;
@@ -326,12 +324,12 @@ public sealed class FormatRunnerGeneratedCacheTests
 
             Assert.False(
                 loadResult
-                    .Model!
+                    .Model
                     .IsFullySound);
 
             Assert.True(
                 loadResult
-                    .Model!
+                    .Model
                     .HasGeneratedTrees);
 
             FormatCache formatCache
@@ -418,7 +416,7 @@ public sealed class FormatRunnerGeneratedCacheTests
 
             Assert.True(
                 loadResult
-                    .Model!
+                    .Model
                     .HasGeneratedTrees);
         }
         finally
@@ -467,7 +465,7 @@ public sealed class FormatRunnerGeneratedCacheTests
 
             Assert.False(
                 loadResult
-                    .Model!
+                    .Model
                     .HasGeneratedTrees);
         }
         finally
@@ -591,7 +589,7 @@ public sealed class FormatRunnerGeneratedCacheTests
                 loadResult
                     .Model,
                 hasGeneratedTrees: loadResult
-                    .Model!
+                    .Model
                     .HasGeneratedTrees,
                 workspaceFingerprint: "fp");
 

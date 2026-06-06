@@ -106,13 +106,56 @@ public static class WholeSetParameterReorder
         {
             rewritten[index]
                 = RewriteFile(
-                    files[index],
-                    trees[index],
                     cSharpCompilation,
-                    wholeSetReorderPlan);
+                    files[index],
+                    wholeSetReorderPlan,
+                    trees[index]);
         }
 
         return rewritten;
+    }
+
+    private static FileText RewriteFile(
+        CSharpCompilation compilation,
+        FileText original,
+        WholeSetReorderPlan plan,
+        SyntaxTree tree)
+    {
+        if (SyntaxTreeErrors.HasError(tree))
+        {
+            return original;
+        }
+
+        var semanticModel
+            = compilation
+                .GetSemanticModel(
+                    tree);
+
+        CallSiteAndDeclarationRewriter callSiteAndDeclarationRewriter
+            = new(
+                semanticModel,
+                plan);
+
+        var syntaxNode
+            = callSiteAndDeclarationRewriter
+                .Visit(
+                    tree
+                        .GetRoot());
+
+        var rewrittenText
+            = syntaxNode
+                .ToFullString();
+
+        if (rewrittenText == original.Source)
+        {
+            return original;
+        }
+
+        return original with
+        {
+            Changed = true,
+            Source = rewrittenText,
+        };
     }
 
     /// <summary>
@@ -147,49 +190,6 @@ public static class WholeSetParameterReorder
         return ReorderEditExtractor.Extract(
             wholeSetReorderPlan,
             workspaceModel);
-    }
-
-    private static FileText RewriteFile(
-        FileText original,
-        SyntaxTree tree,
-        CSharpCompilation compilation,
-        WholeSetReorderPlan plan)
-    {
-        if (SyntaxTreeErrors.HasError(tree))
-        {
-            return original;
-        }
-
-        var semanticModel
-            = compilation
-                .GetSemanticModel(
-                    tree);
-
-        CallSiteAndDeclarationRewriter callSiteAndDeclarationRewriter
-            = new(
-                semanticModel,
-                plan);
-
-        var syntaxNode
-            = callSiteAndDeclarationRewriter
-                .Visit(
-                    tree
-                        .GetRoot())!;
-
-        var rewrittenText
-            = syntaxNode
-                .ToFullString();
-
-        if (rewrittenText == original.Source)
-        {
-            return original;
-        }
-
-        return original with
-        {
-            Changed = true,
-            Source = rewrittenText,
-        };
     }
 
     /// <summary>One file's source text before and after the pre-pass.</summary>

@@ -79,7 +79,7 @@ public class WorkspaceSessionConcurrencyTests
                         2)),
             "LoadSession should have started");
 
-        var disposeTask
+        var task
             = Task.Run(
                 workspaceSession
                     .Dispose);
@@ -88,7 +88,7 @@ public class WorkspaceSessionConcurrencyTests
             100);
 
         Assert.False(
-            disposeTask
+            task
                 .IsCompleted,
             "Dispose must wait for the in-flight writer (LoadSession holds the write lock)");
 
@@ -100,7 +100,7 @@ public class WorkspaceSessionConcurrencyTests
                 TimeSpan.FromSeconds(
                     2));
 
-        await disposeTask
+        await task
             .WaitAsync(
                 TimeSpan.FromSeconds(
                     2));
@@ -150,7 +150,7 @@ public class WorkspaceSessionConcurrencyTests
         // EnterWriteLock until the snapshot's write lock is released. Use the
         // internal test hook to drive the FSW code path directly rather than
         // relying on inotify timing.
-        var watcherTask
+        var task
             = Task.Run(
                 workspaceSession
                     .InvokeWatcherCallbackForTesting);
@@ -160,7 +160,7 @@ public class WorkspaceSessionConcurrencyTests
             100);
 
         Assert.False(
-            watcherTask
+            task
                 .IsCompleted,
             "FSW callback must wait for the in-flight LoadSession");
 
@@ -172,7 +172,7 @@ public class WorkspaceSessionConcurrencyTests
                 TimeSpan.FromSeconds(
                     2));
 
-        await watcherTask
+        await task
             .WaitAsync(
                 TimeSpan.FromSeconds(
                     2));
@@ -211,7 +211,7 @@ public class WorkspaceSessionConcurrencyTests
                 TimeSpan.FromSeconds(
                     2));
 
-        var invalidatorTask
+        var task
             = Task.Run(
                 () =>
                     {
@@ -258,7 +258,7 @@ public class WorkspaceSessionConcurrencyTests
         cancellationTokenSource
             .Cancel();
 
-        await invalidatorTask;
+        await task;
     }
 
     [Fact]

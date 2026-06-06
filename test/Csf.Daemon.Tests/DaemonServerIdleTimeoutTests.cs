@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using Csf.Cli;
 using Xunit;
 
 namespace Csf.Daemon.Tests;
@@ -70,7 +69,7 @@ public sealed class DaemonServerIdleTimeoutTests
         // PR depends on no self-shutdown.
         using DaemonServer daemonServer
             = new(
-                NoopDelegate,
+                NoopDelegateAsync,
                 _socketPath,
                 _tempDir,
                 idleTimeout: null);
@@ -108,7 +107,7 @@ public sealed class DaemonServerIdleTimeoutTests
         // tick three (~300ms wall). RunAsync must return without us cancelling _cts.
         using DaemonServer daemonServer
             = new(
-                NoopDelegate,
+                NoopDelegateAsync,
                 _socketPath,
                 _tempDir,
                 idleTimeout: TimeSpan.FromMilliseconds(
@@ -152,7 +151,7 @@ public sealed class DaemonServerIdleTimeoutTests
                 .ElapsedMilliseconds}ms) — watchdog likely never observed the idle window.");
     }
 
-    private static Task<DaemonFormatResult> NoopDelegate(
+    private static Task<DaemonFormatResult> NoopDelegateAsync(
         string absolutePath,
         bool checkOnly,
         string? workspaceHint,

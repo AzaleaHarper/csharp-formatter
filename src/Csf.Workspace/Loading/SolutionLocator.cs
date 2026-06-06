@@ -101,6 +101,23 @@ public static class SolutionLocator
                 owningProject);
     }
 
+    private static string? OwningProject(
+        string? startDirectory)
+    {
+        if (startDirectory is null)
+        {
+            return null;
+        }
+
+        return DirectoryWalk
+            .Ancestors(
+                startDirectory)
+            .Select(
+                FirstCsprojIn)
+            .OfType<string>()
+            .FirstOrDefault();
+    }
+
     private static void DrainProjectGraph(
         HashSet<string> graph,
         Queue<string> pending)
@@ -180,23 +197,6 @@ public static class SolutionLocator
                 path => path,
                 StringComparer.Ordinal)
             .FirstOrDefault();
-
-    private static string? OwningProject(
-        string? startDirectory)
-    {
-        if (startDirectory is null)
-        {
-            return null;
-        }
-
-        return DirectoryWalk
-            .Ancestors(
-                startDirectory)
-            .Select(
-                FirstCsprojIn)
-            .OfType<string>()
-            .FirstOrDefault();
-    }
 
     private static string? SolutionInAncestor(
         string startDirectory)

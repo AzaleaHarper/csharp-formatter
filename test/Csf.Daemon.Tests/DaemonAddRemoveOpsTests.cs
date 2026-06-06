@@ -1,5 +1,4 @@
-﻿using System.Net.Sockets;
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Daemon.Tests;
 
@@ -135,6 +134,48 @@ public class DaemonAddRemoveOpsTests
             $"Socket {_socketPath} did not appear within 10 seconds");
     }
 
+    public async ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(
+            this);
+
+        await _cancellationTokenSource
+            .CancelAsync();
+
+        if (_serverTask is not null)
+        {
+            try
+            {
+                await _serverTask
+                    .WaitAsync(
+                        TimeSpan.FromSeconds(
+                            5));
+            }
+            catch
+            {
+                // OCE on cancellation, TimeoutException on a stuck server —
+                // teardown is best-effort either way.
+
+            }
+        }
+
+        _daemonServer?.Dispose();
+
+        _workspaceSessionPool?.Dispose();
+
+        try
+        {
+            Directory.Delete(
+                _tempRoot,
+                recursive: true);
+        }
+        catch
+        {
+            // Best-effort.
+
+        }
+    }
+
     [Fact]
     public async Task AddWorkspaceOp_OnNewRoot_ReturnsOkWithSessionInfo()
     {
@@ -165,11 +206,11 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Single(
             daemonResponse
-                .Sessions!);
+                .Sessions);
 
         var workspaceSessionInfo
             = daemonResponse
-                .Sessions![0];
+                .Sessions[0];
 
         Assert.Equal(
             Path.GetFullPath(
@@ -244,48 +285,6 @@ public class DaemonAddRemoveOpsTests
             daemonResponse.Error ?? "");
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        GC.SuppressFinalize(
-            this);
-
-        await _cancellationTokenSource
-            .CancelAsync();
-
-        if (_serverTask is not null)
-        {
-            try
-            {
-                await _serverTask
-                    .WaitAsync(
-                        TimeSpan.FromSeconds(
-                            5));
-            }
-            catch
-            {
-                // OCE on cancellation, TimeoutException on a stuck server —
-                // teardown is best-effort either way.
-
-            }
-        }
-
-        _daemonServer?.Dispose();
-
-        _workspaceSessionPool?.Dispose();
-
-        try
-        {
-            Directory.Delete(
-                _tempRoot,
-                recursive: true);
-        }
-        catch
-        {
-            // Best-effort.
-
-        }
-    }
-
     [Fact]
     public async Task RemoveWorkspaceOp_MissingWorkspaceField_ReturnsErrored()
     {
@@ -341,7 +340,7 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Empty(
             daemonResponse
-                .Sessions!);
+                .Sessions);
     }
 
     [Fact]
@@ -386,13 +385,13 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Single(
             daemonResponse
-                .Sessions!);
+                .Sessions);
 
         Assert.Equal(
             Path.GetFullPath(
                 workspaceRoot),
             daemonResponse
-                .Sessions![0]
+                .Sessions[0]
                 .WorkspaceRoot);
     }
 }

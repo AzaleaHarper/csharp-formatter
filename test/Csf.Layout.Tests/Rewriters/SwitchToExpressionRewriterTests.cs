@@ -55,7 +55,7 @@ public sealed class SwitchToExpressionRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 
@@ -356,12 +356,12 @@ public sealed class SwitchToExpressionRewriterTests
 
         return CSharpDocBuilder
             .Rewrite(
-                compilationUnitSyntax,
-                model: semanticModel,
-                out _,
+                compilationUnit: compilationUnitSyntax,
                 disabledRuleIds: FrozenSet<string>.Empty,
-                out _,
-                switchExpressionAllowed: switchExpressionAllowed)
+                finalModel: out _,
+                model: semanticModel,
+                switchExpressionAllowed: switchExpressionAllowed,
+                warnings: out _)
             .ToFullString();
     }
 

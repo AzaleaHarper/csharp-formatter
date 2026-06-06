@@ -94,7 +94,7 @@ public class GoldenTestRunner
                 = RunReorderPrePass(
                     tempPath);
 
-            var result
+            var formatResult
                 = await formatRunner
                     .FormatAsync(
                         checkOnly: false,
@@ -103,8 +103,8 @@ public class GoldenTestRunner
                         useWorkspace: true);
 
             Assert.True(
-                result.Status != FormatStatus.Errored,
-                $"format errored: {result
+                formatResult.Status != FormatStatus.Errored,
+                $"format errored: {formatResult
                     .ErrorMessage}");
 
             // Read both with encoding awareness so the BOM doesn't cause spurious diffs.
@@ -189,7 +189,7 @@ public class GoldenTestRunner
     private static string? RunReorderPrePass(
         string path)
     {
-        string source
+        var source
             = File.ReadAllText(
                 path);
 

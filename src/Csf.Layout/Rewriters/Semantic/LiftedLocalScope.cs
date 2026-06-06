@@ -44,8 +44,8 @@ internal static class LiftedLocalScope
     /// surviving then-branch, which the lifted else-body comes to enclose.
     /// </summary>
     public static bool CollidesWith(
-        SyntaxNode liftedSubtree,
-        IEnumerable<SyntaxNode> destinationSubtrees)
+        IEnumerable<SyntaxNode> destinationSubtrees,
+        SyntaxNode liftedSubtree)
     {
         var liftedLocalNames
             = DeclaredLocalNames(
@@ -89,7 +89,7 @@ internal static class LiftedLocalScope
         BlockSyntax enclosingBlock,
         StatementSyntax excludedStatement,
         SyntaxNode liftedSubtree)
-        => CollidesWith(liftedSubtree, enclosingBlock.Statements.Where(statement => statement != excludedStatement));
+        => CollidesWith(enclosingBlock.Statements.Where(statement => statement != excludedStatement), liftedSubtree);
 
     private static IEnumerable<string> LocalNamesOf(
         SyntaxNode node)

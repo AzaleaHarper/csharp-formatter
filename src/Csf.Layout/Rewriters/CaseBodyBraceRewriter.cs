@@ -111,8 +111,8 @@ public sealed class CaseBodyBraceRewriter
         }
 
         return Hoist(
-            @switch,
-            hoistable);
+            hoistable,
+            @switch);
     }
 
     /// <summary>
@@ -176,7 +176,7 @@ public sealed class CaseBodyBraceRewriter
                 continue;
             }
 
-            if (SectionReferencesAnyName(@switch.Sections[referencingIndex], [name]))
+            if (SectionReferencesAnyName([name], @switch.Sections[referencingIndex]))
             {
                 return true;
             }
@@ -184,6 +184,20 @@ public sealed class CaseBodyBraceRewriter
 
         return false;
     }
+
+    /// <summary>
+    /// True when any <see cref="IdentifierNameSyntax"/> anywhere in the section
+    /// (including nested switches — a reference is a reference wherever it sits)
+    /// matches one of <paramref name="names"/>.
+    /// </summary>
+    private static bool SectionReferencesAnyName(
+        HashSet<string> names,
+        SwitchSectionSyntax section)
+        => section
+            .Statements
+            .SelectMany(statement => statement.DescendantNodes())
+            .OfType<IdentifierNameSyntax>()
+            .Any(identifier => names.Contains(identifier.Identifier.ValueText));
 
     private static SwitchStatementSyntax WrapAllSections(
         SwitchStatementSyntax @switch)
@@ -203,7 +217,7 @@ public sealed class CaseBodyBraceRewriter
     private static List<LocalDeclarationStatementSyntax>? HoistableSharedDeclarations(
         SwitchStatementSyntax @switch)
     {
-        HashSet<string> sharedNames
+        var sharedNames
             = SharedCrossSectionNames(
                 @switch);
 
@@ -368,9 +382,102 @@ public sealed class CaseBodyBraceRewriter
                 .Type
                 .IsVar;
 
+    /// <summary>
+    /// Lifts each hoistable shared declaration to a bare <c>Type name;</c> statement
+    /// before the switch, rewrites each origin declaration to an assignment (or drops
+    /// it when initializer-less), then braces every section of the now
+    /// cross-section-free switch.
+    /// </summary>
+    private static IEnumerable<StatementSyntax> Hoist(
+        List<LocalDeclarationStatementSyntax> hoistable,
+        SwitchStatementSyntax @switch)
+    {
+        HashSet<LocalDeclarationStatementSyntax> origins
+            = new(
+                hoistable);
+
+        var switchStatementSyntax
+            = @switch
+                .ReplaceNodes(
+                    origins,
+                    (original, _) => DemoteOrigin(original));
+
+        foreach (LocalDeclarationStatementSyntax declaration in hoistable)
+        {
+            yield return HoistedDeclaration(declaration);
+        }
+
+        yield return WrapAllSections(switchStatementSyntax);
+    }
+
+    /// <summary>
+    /// The replacement for an origin declaration once its type has moved above the
+    /// switch: an assignment statement when it had an initializer, or an empty
+    /// statement (effectively deleted) when it was declaration-only.
+    /// </summary>
+    private static StatementSyntax DemoteOrigin(
+        SyntaxNode origin)
+    {
+        var localDeclarationStatementSyntax
+            = (LocalDeclarationStatementSyntax)origin;
+
+        var variableDeclaratorSyntax
+            = localDeclarationStatementSyntax
+                .Declaration
+                .Variables[0];
+
+        if (variableDeclaratorSyntax
+                .Initializer is null)
+        {
+            return SyntaxFactory
+                .EmptyStatement()
+                .WithTriviaFrom(
+                    localDeclarationStatementSyntax);
+        }
+
+        return SyntaxFactory
+            .ExpressionStatement(
+                SyntaxFactory.AssignmentExpression(
+                    SyntaxKind.SimpleAssignmentExpression,
+                    SyntaxFactory.IdentifierName(
+                        variableDeclaratorSyntax
+                            .Identifier
+                            .WithoutTrivia()),
+                    variableDeclaratorSyntax
+                        .Initializer
+                        .Value))
+            .WithTriviaFrom(
+                localDeclarationStatementSyntax);
+    }
+
+    /// <summary>
+    /// The bare declaration that goes above the switch: <c>Type name;</c> with the
+    /// initializer stripped.
+    /// </summary>
+    private static LocalDeclarationStatementSyntax HoistedDeclaration(
+        LocalDeclarationStatementSyntax declaration)
+    {
+        var variableDeclaratorSyntax
+            = declaration
+                .Declaration
+                .Variables[0];
+
+        return SyntaxFactory.LocalDeclarationStatement(
+            SyntaxFactory.VariableDeclaration(
+                declaration
+                    .Declaration
+                    .Type
+                    .WithoutTrivia(),
+                SyntaxFactory.SingletonSeparatedList(
+                    SyntaxFactory.VariableDeclarator(
+                        variableDeclaratorSyntax
+                            .Identifier
+                            .WithoutTrivia()))));
+    }
+
     private static void CollectDeclaredNames(
-        SyntaxNode node,
-        HashSet<string> names)
+        HashSet<string> names,
+        SyntaxNode node)
     {
         switch (node)
         {
@@ -440,104 +547,11 @@ public sealed class CaseBodyBraceRewriter
         foreach (var node in section.Statements.SelectMany(statement => statement.DescendantNodesAndSelf(NotNestedSwitch)))
         {
             CollectDeclaredNames(
-                node,
-                names);
+                names,
+                node);
         }
 
         return names;
-    }
-
-    /// <summary>
-    /// The replacement for an origin declaration once its type has moved above the
-    /// switch: an assignment statement when it had an initializer, or an empty
-    /// statement (effectively deleted) when it was declaration-only.
-    /// </summary>
-    private static StatementSyntax DemoteOrigin(
-        SyntaxNode origin)
-    {
-        var localDeclarationStatementSyntax
-            = (LocalDeclarationStatementSyntax)origin;
-
-        var variableDeclaratorSyntax
-            = localDeclarationStatementSyntax
-                .Declaration
-                .Variables[0];
-
-        if (variableDeclaratorSyntax
-                .Initializer is null)
-        {
-            return SyntaxFactory
-                .EmptyStatement()
-                .WithTriviaFrom(
-                    localDeclarationStatementSyntax);
-        }
-
-        return SyntaxFactory
-            .ExpressionStatement(
-                SyntaxFactory.AssignmentExpression(
-                    SyntaxKind.SimpleAssignmentExpression,
-                    SyntaxFactory.IdentifierName(
-                        variableDeclaratorSyntax
-                            .Identifier
-                            .WithoutTrivia()),
-                    variableDeclaratorSyntax
-                        .Initializer
-                        .Value))
-            .WithTriviaFrom(
-                localDeclarationStatementSyntax);
-    }
-
-    /// <summary>
-    /// Lifts each hoistable shared declaration to a bare <c>Type name;</c> statement
-    /// before the switch, rewrites each origin declaration to an assignment (or drops
-    /// it when initializer-less), then braces every section of the now
-    /// cross-section-free switch.
-    /// </summary>
-    private static IEnumerable<StatementSyntax> Hoist(
-        SwitchStatementSyntax @switch,
-        List<LocalDeclarationStatementSyntax> hoistable)
-    {
-        HashSet<LocalDeclarationStatementSyntax> origins
-            = new(
-                hoistable);
-
-        SwitchStatementSyntax switchStatementSyntax
-            = @switch
-                .ReplaceNodes(
-                    origins,
-                    (original, _) => DemoteOrigin(original));
-
-        foreach (LocalDeclarationStatementSyntax declaration in hoistable)
-        {
-            yield return HoistedDeclaration(declaration);
-        }
-
-        yield return WrapAllSections(switchStatementSyntax);
-    }
-
-    /// <summary>
-    /// The bare declaration that goes above the switch: <c>Type name;</c> with the
-    /// initializer stripped.
-    /// </summary>
-    private static LocalDeclarationStatementSyntax HoistedDeclaration(
-        LocalDeclarationStatementSyntax declaration)
-    {
-        var variableDeclaratorSyntax
-            = declaration
-                .Declaration
-                .Variables[0];
-
-        return SyntaxFactory.LocalDeclarationStatement(
-            SyntaxFactory.VariableDeclaration(
-                declaration
-                    .Declaration
-                    .Type
-                    .WithoutTrivia(),
-                SyntaxFactory.SingletonSeparatedList(
-                    SyntaxFactory.VariableDeclarator(
-                        variableDeclaratorSyntax
-                            .Identifier
-                            .WithoutTrivia()))));
     }
 
     private static bool IsAlreadySingleBlock(
@@ -553,6 +567,36 @@ public sealed class CaseBodyBraceRewriter
     private static bool NotNestedSwitch(
         SyntaxNode node)
         => node is not SwitchStatementSyntax;
+
+    public override SyntaxNode? VisitBlock(
+        BlockSyntax node)
+    {
+        node
+            = (BlockSyntax)base
+                .VisitBlock(
+                    node)!;
+
+        return node
+            .WithStatements(
+                RewriteStatementList(
+                    node
+                        .Statements));
+    }
+
+    public override SyntaxNode? VisitSwitchSection(
+        SwitchSectionSyntax node)
+    {
+        node
+            = (SwitchSectionSyntax)base
+                .VisitSwitchSection(
+                    node)!;
+
+        return node
+            .WithStatements(
+                RewriteStatementList(
+                    node
+                        .Statements));
+    }
 
     /// <summary>
     /// Rebuilds a statement list, replacing any child <see cref="SwitchStatementSyntax"/>
@@ -589,50 +633,6 @@ public sealed class CaseBodyBraceRewriter
         return SyntaxFactory.List(
             rebuilt);
     }
-
-    public override SyntaxNode? VisitBlock(
-        BlockSyntax node)
-    {
-        node
-            = (BlockSyntax)base
-                .VisitBlock(
-                    node)!;
-
-        return node
-            .WithStatements(
-                RewriteStatementList(
-                    node
-                        .Statements));
-    }
-
-    public override SyntaxNode? VisitSwitchSection(
-        SwitchSectionSyntax node)
-    {
-        node
-            = (SwitchSectionSyntax)base
-                .VisitSwitchSection(
-                    node)!;
-
-        return node
-            .WithStatements(
-                RewriteStatementList(
-                    node
-                        .Statements));
-    }
-
-    /// <summary>
-    /// True when any <see cref="IdentifierNameSyntax"/> anywhere in the section
-    /// (including nested switches — a reference is a reference wherever it sits)
-    /// matches one of <paramref name="names"/>.
-    /// </summary>
-    private static bool SectionReferencesAnyName(
-        SwitchSectionSyntax section,
-        HashSet<string> names)
-        => section
-            .Statements
-            .SelectMany(statement => statement.DescendantNodes())
-            .OfType<IdentifierNameSyntax>()
-            .Any(identifier => names.Contains(identifier.Identifier.ValueText));
 
     private static SwitchSectionSyntax WrapSection(
         SwitchSectionSyntax section)

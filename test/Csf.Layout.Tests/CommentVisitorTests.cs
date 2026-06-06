@@ -32,7 +32,13 @@ public class CommentVisitorTests
 
     private static ClassDeclarationSyntax ParseClass(
         string source)
-        => (ClassDeclarationSyntax)CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().First();
+        => CSharpSyntaxTree
+            .ParseText(
+                source)
+            .GetRoot()
+            .DescendantNodes()
+            .OfType<ClassDeclarationSyntax>()
+            .First();
 
     [Fact]
     public void Multiple_Single_Line_Comments_Stack()

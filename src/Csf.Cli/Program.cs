@@ -85,9 +85,9 @@ internal static class Program
                 .DaemonAddWorkspace is { } addRoot)
         {
             return await DaemonAdminCommand.AddWorkspaceAsync(
-                addRoot,
                 commandLineOptions
                     .EmitJson,
+                addRoot,
                 CancellationToken.None);
         }
 
@@ -95,9 +95,9 @@ internal static class Program
                 .DaemonRemoveWorkspace is { } removeRoot)
         {
             return await DaemonAdminCommand.RemoveWorkspaceAsync(
-                removeRoot,
                 commandLineOptions
                     .EmitJson,
+                removeRoot,
                 CancellationToken.None);
         }
 
@@ -298,7 +298,7 @@ internal static class Program
                         .VerifyRate}");
         }
 
-        using CancellationTokenSource cts
+        using CancellationTokenSource cancellationTokenSource
             = new();
 
         Console.CancelKeyPress
@@ -308,13 +308,13 @@ internal static class Program
                         .Cancel
                         = true;
 
-                    cts
+                    cancellationTokenSource
                         .Cancel();
                 };
 
         await daemonServer
             .RunAsync(
-                cts
+                cancellationTokenSource
                     .Token);
 
         return 0;
@@ -448,6 +448,75 @@ internal static class Program
 
         return 0;
     }
+
+    private static async Task ApplyDaemonResultAsync(
+        string absolutePath,
+        bool checkOnly,
+        DaemonResponse daemonResponse)
+    {
+        if (checkOnly)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"would format: {absolutePath}");
+
+            return;
+        }
+
+        if (daemonResponse
+                .Text is null)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"error: {absolutePath}: daemon returned changed status but no text");
+
+            return;
+        }
+
+        await WriteDaemonTextAsync(
+            absolutePath,
+            daemonResponse);
+
+        Console.WriteLine(
+            $"formatted: {absolutePath}");
+    }
+
+    private static async Task WriteDaemonTextAsync(
+        string absolutePath,
+        DaemonResponse daemonResponse)
+    {
+        if (DaemonUsesDefaultSerialization(daemonResponse))
+        {
+            await SourceFileWriter.WriteAsync(
+                absolutePath,
+                daemonResponse
+                    .Text!);
+
+            return;
+        }
+
+        await SourceFileWriter.WriteFinalizedAsync(
+            finalizedText: daemonResponse
+                .Text!,
+            path: absolutePath,
+            utf8Bom: daemonResponse.Utf8Bom == true);
+    }
+
+    // Mirrors FormatRunner.UsesDefaultSerialization + WriteFinalized but driven by the
+    // whitespace metadata the daemon carried in DaemonResponse instead of a local
+    // WhitespaceOptions — the daemon resolved the .editorconfig; the client trusts it.
+    private static bool DaemonUsesDefaultSerialization(
+        DaemonResponse daemonResponse)
+        => daemonResponse
+            .EndOfLine is null
+            && daemonResponse
+                .InsertFinalNewline is null
+            or true
+            && daemonResponse
+                .Utf8Bom is null
+            or false;
 
     // 1c: extracted exit-code condition per rule 2.
     private static bool CheckModeFoundChanges(
@@ -633,7 +702,7 @@ internal static class Program
                             file,
                             out string? reorderedSource);
 
-                    var result
+                    var formatResult
                         = await formatRunner
                             .FormatAsync(
                                 cancellationToken: ct,
@@ -647,7 +716,7 @@ internal static class Program
                     // Each switch arm is 2 statements (Interlocked.Increment + console write).
                     // Extracting the Increment into the helper is blocked by ref-across-await
                     // restrictions, and a lambda-based workaround hurts readability without gain.
-                    switch (result.Status)
+                    switch (formatResult.Status)
                     {
                         case FormatStatus.Changed:
                         {
@@ -655,9 +724,9 @@ internal static class Program
                                 ref changedCount);
 
                             await ReportChangedAsync(
-                                result,
                                 commandLineOptions
-                                    .CheckOnly);
+                                    .CheckOnly,
+                                formatResult);
 
                             break;
                         }
@@ -667,7 +736,7 @@ internal static class Program
                                 ref erroredCount);
 
                             await ReportErroredAsync(
-                                result);
+                                formatResult);
 
                             break;
                         }
@@ -681,7 +750,7 @@ internal static class Program
                     // Advisory naming warnings (spec § 4.12) surface for every
                     // non-errored file, regardless of whether it was reformatted.
                     await ReportWarningsAsync(
-                        result);
+                        formatResult);
                 });
 
         if (perFileStopwatch is not null)
@@ -715,83 +784,67 @@ internal static class Program
         return 0;
     }
 
-    // The routing decision (spec § 1): the daemon is the default execution path;
-    // formatting runs in-process only when the user opts out via --no-daemon (or
-    // the CSF_NO_DAEMON env, which CommandLineOptions.Parse folds into NoDaemon).
-    // Extracted per rule 2 so the branch reads as a sentence and the decision has
-    // a single tested seam.
-    internal static bool ShouldUseDaemon(
-        CommandLineOptions commandLineOptions)
-        => !commandLineOptions.NoDaemon;
-
-    private static async Task ApplyDaemonResultAsync(
-        string absolutePath,
+    // 1b: extracted console-write bodies per rule 3.
+    private static Task ReportChangedAsync(
         bool checkOnly,
-        DaemonResponse daemonResponse)
+        FormatResult result)
     {
-        if (checkOnly)
-        {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"would format: {absolutePath}");
-
-            return;
-        }
-
-        if (daemonResponse
-                .Text is null)
-        {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"error: {absolutePath}: daemon returned changed status but no text");
-
-            return;
-        }
-
-        await WriteDaemonTextAsync(
-            absolutePath,
-            daemonResponse);
-
         Console.WriteLine(
-            $"formatted: {absolutePath}");
+            $"{FormatActionVerb(
+                checkOnly)}: {result
+                .Path}");
+
+        return Task.CompletedTask;
     }
 
-    private static async Task WriteDaemonTextAsync(
-        string absolutePath,
-        DaemonResponse daemonResponse)
-    {
-        if (DaemonUsesDefaultSerialization(daemonResponse))
-        {
-            await SourceFileWriter.WriteAsync(
-                absolutePath,
-                daemonResponse
-                    .Text!);
+    // 1a: extracted from inline ternary per rule 2.
+    private static string FormatActionVerb(
+        bool checkOnly)
+        => checkOnly
+            ? "would format"
+            : "formatted";
 
-            return;
+    private static Task ReportErroredAsync(
+        FormatResult result)
+        => Console
+            .Error
+            .WriteLineAsync(
+                $"error: {result
+                    .Path}: {result
+                    .ErrorMessage}");
+
+    // 1d: non-fatal naming advisories (spec § 4.12) go to stderr, like errors,
+    // so they never pollute the formatter's stdout output.
+    private static async Task ReportWarningsAsync(
+        FormatResult result)
+    {
+        foreach (string warning in result.Warnings)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"warning: {result
+                        .Path}: {warning}");
+        }
+    }
+
+    // Writes (or, under --check, reports) the out-of-scope caller files the reorder
+    // had to rewrite. Returns the count, which feeds the --check exit code.
+    private static async Task<int> ApplyOutOfScopeRewritesAsync(
+        bool checkOnly,
+        IReadOnlyDictionary<string, string> outOfScope)
+    {
+        foreach (var(path, text) in outOfScope)
+        {
+            await ApplyOutOfScopeRewriteAsync(
+                checkOnly,
+                path,
+                text);
         }
 
-        await SourceFileWriter.WriteFinalizedAsync(
-            absolutePath,
-            daemonResponse
-                .Text!,
-            utf8Bom: daemonResponse.Utf8Bom == true);
+        return outOfScope
+            .Count;
     }
-
-    // Mirrors FormatRunner.UsesDefaultSerialization + WriteFinalized but driven by the
-    // whitespace metadata the daemon carried in DaemonResponse instead of a local
-    // WhitespaceOptions — the daemon resolved the .editorconfig; the client trusts it.
-    private static bool DaemonUsesDefaultSerialization(
-        DaemonResponse daemonResponse)
-        => daemonResponse
-            .EndOfLine is null
-            && daemonResponse
-                .InsertFinalNewline is null
-            or true
-            && daemonResponse
-                .Utf8Bom is null
-            or false;
 
     private static async Task ApplyOutOfScopeRewriteAsync(
         bool checkOnly,
@@ -819,67 +872,14 @@ internal static class Program
             $"rewrote caller: {path}");
     }
 
-    // Writes (or, under --check, reports) the out-of-scope caller files the reorder
-    // had to rewrite. Returns the count, which feeds the --check exit code.
-    private static async Task<int> ApplyOutOfScopeRewritesAsync(
-        bool checkOnly,
-        IReadOnlyDictionary<string, string> outOfScope)
-    {
-        foreach (var(path, text) in outOfScope)
-        {
-            await ApplyOutOfScopeRewriteAsync(
-                checkOnly,
-                path,
-                text);
-        }
-
-        return outOfScope
-            .Count;
-    }
-
-    // 1a: extracted from inline ternary per rule 2.
-    private static string FormatActionVerb(
-        bool checkOnly)
-        => checkOnly
-            ? "would format"
-            : "formatted";
-
-    // 1b: extracted console-write bodies per rule 3.
-    private static Task ReportChangedAsync(
-        FormatResult result,
-        bool checkOnly)
-    {
-        Console.WriteLine(
-            $"{FormatActionVerb(
-                checkOnly)}: {result
-                .Path}");
-
-        return Task.CompletedTask;
-    }
-
-    private static Task ReportErroredAsync(
-        FormatResult result)
-        => Console
-            .Error
-            .WriteLineAsync(
-                $"error: {result
-                    .Path}: {result
-                    .ErrorMessage}");
-
-    // 1d: non-fatal naming advisories (spec § 4.12) go to stderr, like errors,
-    // so they never pollute the formatter's stdout output.
-    private static async Task ReportWarningsAsync(
-        FormatResult result)
-    {
-        foreach (string warning in result.Warnings)
-        {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"warning: {result
-                        .Path}: {warning}");
-        }
-    }
+    // The routing decision (spec § 1): the daemon is the default execution path;
+    // formatting runs in-process only when the user opts out via --no-daemon (or
+    // the CSF_NO_DAEMON env, which CommandLineOptions.Parse folds into NoDaemon).
+    // Extracted per rule 2 so the branch reads as a sentence and the decision has
+    // a single tested seam.
+    internal static bool ShouldUseDaemon(
+        CommandLineOptions commandLineOptions)
+        => !commandLineOptions.NoDaemon;
 
     // Projection helper for the sessionList callback (#207 M3 §2.2). Keeps the
     // pool-internal WorkspaceSessionSnapshot from leaking into the wire protocol;

@@ -36,7 +36,7 @@ public sealed class RedundantBaseQualifierRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 

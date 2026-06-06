@@ -101,8 +101,8 @@ public sealed class WorkspaceSessionPool
                     .LeaseCount++;
 
                 return new WorkspaceSessionLease(
-                    this,
-                    existingEntry);
+                    existingEntry,
+                    this);
             }
 
             pendingEvents
@@ -143,8 +143,8 @@ public sealed class WorkspaceSessionPool
 
             workspaceSessionLease
                 = new WorkspaceSessionLease(
-                    this,
-                    entry);
+                    entry,
+                    this);
         }
 
         DispatchEvictionEvents(
@@ -160,7 +160,7 @@ public sealed class WorkspaceSessionPool
             return [];
         }
 
-        var threshold
+        var dateTimeOffset
             = DateTimeOffset.UtcNow - _sessionIdle;
 
         List<EvictionEvent> pendingEvents
@@ -180,7 +180,7 @@ public sealed class WorkspaceSessionPool
                 = _sessions[nodeIterator.Value];
 
             if (entry.LeaseCount == 0
-                && entry.LastAcquiredAt < threshold)
+                && entry.LastAcquiredAt < dateTimeOffset)
             {
                 _sessions
                     .Remove(
@@ -237,10 +237,10 @@ public sealed class WorkspaceSessionPool
                 return pendingEvents;
             }
 
-            var tailEntry
+            var entry
                 = _sessions[tailNode.Value];
 
-            if (tailEntry.LeaseCount == 0)
+            if (entry.LeaseCount == 0)
             {
                 _sessions
                     .Remove(
@@ -252,9 +252,9 @@ public sealed class WorkspaceSessionPool
                         tailNode);
 
                 var loadedAt
-                    = tailEntry.Session.LastLoadedAtOrNull?.ToString("o") ?? string.Empty;
+                    = entry.Session.LastLoadedAtOrNull?.ToString("o") ?? string.Empty;
 
-                tailEntry
+                entry
                     .Session
                     .Dispose();
 
@@ -274,14 +274,14 @@ public sealed class WorkspaceSessionPool
                 continue;
             }
 
-            if (!tailEntry
+            if (!entry
                 .MarkedForEviction)
             {
-                tailEntry
+                entry
                     .MarkedForEviction
                     = true;
 
-                tailEntry
+                entry
                     .MarkedForEvictionReason
                     = "lru";
 
@@ -304,28 +304,6 @@ public sealed class WorkspaceSessionPool
         }
 
         return pendingEvents;
-    }
-
-    /// <summary>
-    /// Adds <paramref name="workspaceRoot"/> to the pool and eagerly loads it.
-    /// Idempotent: re-adding an already-loaded workspace returns the existing
-    /// snapshot without reloading. Returns the captured
-    /// <see cref="WorkspaceSnapshot"/> for the loaded session. Throws
-    /// <see cref="ObjectDisposedException"/> if the pool is disposed. Propagates
-    /// exceptions from <see cref="WorkspaceSession.Snapshot"/>'s LoadSession path
-    /// — the caller (typically <see cref="DaemonServer"/>'s add-workspace handler)
-    /// catches and turns them into an <c>errored</c> response.
-    /// </summary>
-    public WorkspaceSnapshot AddEagerly(
-        string workspaceRoot)
-    {
-        using var workspaceSessionLease
-            = Acquire(
-                workspaceRoot);
-
-        return workspaceSessionLease
-            .Session
-            .Snapshot();
     }
 
     public void Dispose()
@@ -353,6 +331,55 @@ public sealed class WorkspaceSessionPool
             _lruOrder
                 .Clear();
         }
+    }
+
+    private void DispatchEvictionEvents(
+        IReadOnlyList<EvictionEvent>? events)
+    {
+        if (events is null
+            || _onEvict is null)
+        {
+            return;
+        }
+
+        foreach (var evictionEvent in events)
+        {
+            try
+            {
+                _onEvict(
+                    evictionEvent);
+            }
+            catch (Exception exception)
+            {
+                Console
+                    .Error
+                    .WriteLine(
+                        $"csf daemon: onEvict callback failed: {exception
+                            .Message}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Adds <paramref name="workspaceRoot"/> to the pool and eagerly loads it.
+    /// Idempotent: re-adding an already-loaded workspace returns the existing
+    /// snapshot without reloading. Returns the captured
+    /// <see cref="WorkspaceSnapshot"/> for the loaded session. Throws
+    /// <see cref="ObjectDisposedException"/> if the pool is disposed. Propagates
+    /// exceptions from <see cref="WorkspaceSession.Snapshot"/>'s LoadSession path
+    /// — the caller (typically <see cref="DaemonServer"/>'s add-workspace handler)
+    /// catches and turns them into an <c>errored</c> response.
+    /// </summary>
+    public WorkspaceSnapshot AddEagerly(
+        string workspaceRoot)
+    {
+        using var workspaceSessionLease
+            = Acquire(
+                workspaceRoot);
+
+        return workspaceSessionLease
+            .Session
+            .Snapshot();
     }
 
     internal WorkspaceSession? GetSessionForTesting(
@@ -614,6 +641,29 @@ public sealed class WorkspaceSessionPool
         return removeOutcome;
     }
 
+    private static WorkspaceSessionInfo SnapshotSessionInfoLocked(
+        Entry entry,
+        string workspaceRoot)
+    {
+        var workspaceSnapshot
+            = entry
+                .Session
+                .LastSnapshotOrNull;
+
+        return new WorkspaceSessionInfo(
+            LastAcquiredAt: entry
+                .LastAcquiredAt
+                .ToString(
+                    "o"),
+            LeaseCount: entry
+                .LeaseCount,
+            LoadedAt: workspaceSnapshot?.LoadedAt.ToString("o"),
+            MarkedForEviction: entry
+                .MarkedForEviction,
+            TrackedFileCount: workspaceSnapshot?.TrackedFileCount ?? 0,
+            WorkspaceRoot: workspaceRoot);
+    }
+
     public PoolSnapshot Snapshot()
     {
         lock (_lock)
@@ -631,25 +681,25 @@ public sealed class WorkspaceSessionPool
             {
                 sessionCount++;
 
-                var sessionSnapshot
+                var workspaceSnapshot
                     = entry
                         .Session
                         .LastSnapshotOrNull;
 
-                if (sessionSnapshot is null)
+                if (workspaceSnapshot is null)
                 {
                     continue;
                 }
 
                 totalTrackedFiles
-                    += sessionSnapshot
+                    += workspaceSnapshot
                         .TrackedFileCount;
 
                 if (oldestLoadedAt is null
-                    || sessionSnapshot.LoadedAt < oldestLoadedAt.Value)
+                    || workspaceSnapshot.LoadedAt < oldestLoadedAt.Value)
                 {
                     oldestLoadedAt
-                        = sessionSnapshot
+                        = workspaceSnapshot
                             .LoadedAt;
                 }
             }
@@ -681,7 +731,7 @@ public sealed class WorkspaceSessionPool
                 // never forces a LoadSession on an unloaded session — matches
                 // the pre-Phase-4 wire semantic where unloaded sessions
                 // emitted null LoadedAt and zero TrackedFileCount.
-                var sessionSnapshot
+                var workspaceSnapshot
                     = entry
                         .Session
                         .LastSnapshotOrNull;
@@ -693,65 +743,15 @@ public sealed class WorkspaceSessionPool
                                 .LastAcquiredAt,
                             LeaseCount: entry
                                 .LeaseCount,
-                            LoadedAt: sessionSnapshot?.LoadedAt.ToString("o"),
+                            LoadedAt: workspaceSnapshot?.LoadedAt.ToString("o"),
                             MarkedForEviction: entry
                                 .MarkedForEviction,
-                            TrackedFileCount: sessionSnapshot?.TrackedFileCount ?? 0,
+                            TrackedFileCount: workspaceSnapshot?.TrackedFileCount ?? 0,
                             WorkspaceRoot: workspaceRoot));
             }
 
             return snapshots;
         }
-    }
-
-    private void DispatchEvictionEvents(
-        IReadOnlyList<EvictionEvent>? events)
-    {
-        if (events is null
-            || _onEvict is null)
-        {
-            return;
-        }
-
-        foreach (var evictionEvent in events)
-        {
-            try
-            {
-                _onEvict(
-                    evictionEvent);
-            }
-            catch (Exception exception)
-            {
-                Console
-                    .Error
-                    .WriteLine(
-                        $"csf daemon: onEvict callback failed: {exception
-                            .Message}");
-            }
-        }
-    }
-
-    private static WorkspaceSessionInfo SnapshotSessionInfoLocked(
-        Entry entry,
-        string workspaceRoot)
-    {
-        var workspaceSnapshot
-            = entry
-                .Session
-                .LastSnapshotOrNull;
-
-        return new WorkspaceSessionInfo(
-            LastAcquiredAt: entry
-                .LastAcquiredAt
-                .ToString(
-                    "o"),
-            LeaseCount: entry
-                .LeaseCount,
-            LoadedAt: workspaceSnapshot?.LoadedAt.ToString("o"),
-            MarkedForEviction: entry
-                .MarkedForEviction,
-            TrackedFileCount: workspaceSnapshot?.TrackedFileCount ?? 0,
-            WorkspaceRoot: workspaceRoot);
     }
 
     internal sealed class Entry
@@ -788,8 +788,8 @@ public readonly struct WorkspaceSessionLease
     private readonly WorkspaceSessionPool _pool;
 
     internal WorkspaceSessionLease(
-        WorkspaceSessionPool pool,
-        WorkspaceSessionPool.Entry entry)
+        WorkspaceSessionPool.Entry entry,
+        WorkspaceSessionPool pool)
     {
         _entry
             = entry;

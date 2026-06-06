@@ -53,6 +53,70 @@ internal static class ReorderEditExtractor
         return rewrites;
     }
 
+    private static void TryAddRewrite(
+        string filePath,
+        ConcurrentDictionary<string, string> rewrites,
+        WholeSetReorderPlan wholeSetReorderPlan,
+        WorkspaceModel workspaceModel)
+    {
+        var rewritten
+            = RewriteFile(
+                filePath,
+                wholeSetReorderPlan,
+                workspaceModel);
+
+        if (!(rewritten is not null))
+        {
+            return;
+        }
+
+        rewrites[filePath]
+            = rewritten;
+    }
+
+    private static string? RewriteFile(
+        string filePath,
+        WholeSetReorderPlan wholeSetReorderPlan,
+        WorkspaceModel workspaceModel)
+    {
+        List<TextChange> changes
+            = new();
+
+        SourceText? sourceText
+            = null;
+
+        foreach (ProjectCompilation projectCompilation in workspaceModel.ProjectCompilationsContaining(filePath))
+        {
+            CollectChanges(
+                changes,
+                filePath,
+                ref sourceText,
+                projectCompilation,
+                wholeSetReorderPlan);
+        }
+
+        if (changes.Count == 0
+            || sourceText is null)
+        {
+            return null;
+        }
+
+        var rewritten
+            = sourceText
+                .WithChanges(
+                    MergeChanges(
+                        changes))
+                .ToString();
+
+        return string.Equals(
+            rewritten,
+            sourceText
+                .ToString(),
+            StringComparison.Ordinal)
+            ? null
+            : rewritten;
+    }
+
     private static void CollectChanges(
         List<TextChange> changes,
         string filePath,
@@ -94,7 +158,7 @@ internal static class ReorderEditExtractor
             = callSiteAndDeclarationRewriter
                 .Visit(
                     syntaxTree
-                        .GetRoot())!;
+                        .GetRoot());
 
         var rewrittenTree
             = syntaxTree
@@ -145,69 +209,5 @@ internal static class ReorderEditExtractor
         }
 
         return sorted;
-    }
-
-    private static string? RewriteFile(
-        string filePath,
-        WholeSetReorderPlan wholeSetReorderPlan,
-        WorkspaceModel workspaceModel)
-    {
-        List<TextChange> changes
-            = new();
-
-        SourceText? sourceText
-            = null;
-
-        foreach (ProjectCompilation projectCompilation in workspaceModel.ProjectCompilationsContaining(filePath))
-        {
-            CollectChanges(
-                changes,
-                filePath,
-                ref sourceText,
-                projectCompilation,
-                wholeSetReorderPlan);
-        }
-
-        if (changes.Count == 0
-            || sourceText is null)
-        {
-            return null;
-        }
-
-        var rewritten
-            = sourceText
-                .WithChanges(
-                    MergeChanges(
-                        changes))
-                .ToString();
-
-        return string.Equals(
-            rewritten,
-            sourceText
-                .ToString(),
-            StringComparison.Ordinal)
-            ? null
-            : rewritten;
-    }
-
-    private static void TryAddRewrite(
-        string filePath,
-        ConcurrentDictionary<string, string> rewrites,
-        WholeSetReorderPlan wholeSetReorderPlan,
-        WorkspaceModel workspaceModel)
-    {
-        var rewritten
-            = RewriteFile(
-                filePath,
-                wholeSetReorderPlan,
-                workspaceModel);
-
-        if (!(rewritten is not null))
-        {
-            return;
-        }
-
-        rewrites[filePath]
-            = rewritten;
     }
 }

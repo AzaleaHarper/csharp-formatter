@@ -1,6 +1,4 @@
-﻿using System.IO;
-using System.Linq;
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Xunit;
 
@@ -39,7 +37,7 @@ public sealed class SelfLoadIntegrationTests
 
         Assert.All(
             loadResult
-                .Model!
+                .Model
                 .Outcomes,
             outcome => Assert.Equal(ProjectSoundness.Sound, outcome.Soundness));
 
@@ -47,9 +45,9 @@ public sealed class SelfLoadIntegrationTests
         // independently after the per-(project, TFM) refactor. The file we asked
         // to format lives in Csf.Workspace, so we resolve types from THAT project's
         // compilation specifically.
-        var compilation
+        var cSharpCompilation
             = loadResult
-                .Model!
+                .Model
                 .Compilations
                 .Single(
                     projectCompilation =>
@@ -63,17 +61,17 @@ public sealed class SelfLoadIntegrationTests
 
         // CSharpCompilation is a Roslyn (NuGet package) type. Resolving it proves the
         // package reference from project.assets.json reached the compilation.
-        var roslynType
-            = compilation
+        var iNamedTypeSymbol
+            = cSharpCompilation
                 .GetTypeByMetadataName(
                     "Microsoft.CodeAnalysis.CSharp.CSharpCompilation");
 
         Assert.NotNull(
-            roslynType);
+            iNamedTypeSymbol);
 
         Assert.NotEqual(
             TypeKind.Error,
-            roslynType!
+            iNamedTypeSymbol
                 .TypeKind);
     }
 

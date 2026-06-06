@@ -1,6 +1,4 @@
-﻿using System.Linq;
-using Csf.Workspace;
-using Microsoft.CodeAnalysis.CSharp;
+﻿using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
 namespace Csf.Workspace.Tests;

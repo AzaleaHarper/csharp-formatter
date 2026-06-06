@@ -1,6 +1,4 @@
-﻿using System;
-using System.Linq;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -229,7 +227,7 @@ public sealed class WholeSetMemberReorderTests
                     second),
             };
 
-        IReadOnlyList<WholeSetMemberReorder.FileText> output
+        var output
             = WholeSetMemberReorder.Run(
                 input);
 

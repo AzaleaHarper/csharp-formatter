@@ -77,7 +77,7 @@ public class DaemonInvariantTests
 
         _server
             = new DaemonServer(
-                StatelessFormatDelegate,
+                StatelessFormatDelegateAsync,
                 _socketPath,
                 _tempDir);
 
@@ -121,7 +121,7 @@ public class DaemonInvariantTests
 
     private async Task WaitForSocketAsync()
     {
-        using CancellationTokenSource timeoutCts
+        using CancellationTokenSource cancellationTokenSource
             = new(
                 TimeSpan.FromSeconds(
                     10));
@@ -131,7 +131,7 @@ public class DaemonInvariantTests
         {
             await Task.Delay(
                 10,
-                timeoutCts
+                cancellationTokenSource
                     .Token);
         }
     }
@@ -185,7 +185,7 @@ public class DaemonInvariantTests
                     .ReorderMembers,
                 resolver: csfConfigResolver);
 
-        var directResult
+        var formatResult
             = await formatRunner
                 .FormatAsync(
                     cancellationToken: default,
@@ -196,11 +196,11 @@ public class DaemonInvariantTests
 
         Assert.NotEqual(
             FormatStatus.Errored,
-            directResult
+            formatResult
                 .Status);
 
         var directText
-            = directResult
+            = formatResult
                 .FormattedText;
 
         Assert.NotNull(
@@ -283,7 +283,7 @@ public class DaemonInvariantTests
             daemonResponse
                 .Text!
                 .Substring(
-                    daemonResponse.Text!.Length - 1));
+                    daemonResponse.Text.Length - 1));
     }
 
     /// <summary>
@@ -306,87 +306,6 @@ public class DaemonInvariantTests
             true,
             daemonResponse
                 .Utf8Bom);
-    }
-
-    /// <summary>
-    /// For each fixture: format via (a) the one-shot FormatRunner (captureText)
-    /// and (b) the daemon, then assert the resulting texts are byte-identical.
-    /// </summary>
-    [Fact]
-    public async Task Daemon_Output_Is_Byte_Identical_To_Direct_FormatRunner()
-    {
-        await WaitForSocketAsync();
-
-        var daemonClient
-            = DaemonClient.FromExplicitPath(
-                _socketPath);
-
-        foreach (var(name, source) in Fixtures)
-        {
-            var filePath
-                = WriteFile(
-                    $"{name}.cs",
-                    source);
-
-            // (a) Direct one-shot FormatRunner with captureText:true.
-            // useWorkspace: false — no real workspace is available in the temp dir,
-            // and the daemon also effectively runs without a workspace in Phase 1
-            // (stateless load). Both sides use the same mode so the comparison is valid.
-            FormatRunner formatRunner
-                = new();
-
-            var directResult
-                = await formatRunner
-                    .FormatAsync(
-                        cancellationToken: default,
-                        captureText: true,
-                        checkOnly: true,
-                        path: filePath,
-                        useWorkspace: false);
-
-            Assert.NotEqual(
-                FormatStatus.Errored,
-                directResult
-                    .Status);
-
-            var directText
-                = directResult
-                    .FormattedText;
-
-            Assert.NotNull(
-                directText);
-
-            // (b) Via the daemon
-            DaemonRequest daemonRequest
-                = new(
-                    Check: true,
-                    Op: DaemonOp.Format,
-                    Path: filePath,
-                    Workspace: null);
-
-            var daemonResponse
-                = await daemonClient
-                    .SendAsync(
-                        daemonRequest);
-
-            Assert.NotEqual(
-                DaemonStatus.Errored,
-                daemonResponse
-                    .Status);
-
-            var daemonText
-                = daemonResponse
-                    .Text;
-
-            Assert.NotNull(
-                daemonText);
-
-            // Byte-identical assertion — the daemon's output must exactly match the
-            // direct FormatRunner output for the same on-disk input.
-            Assert.Equal(
-                directText,
-                daemonText);
-        }
     }
 
     public async ValueTask DisposeAsync()
@@ -426,6 +345,103 @@ public class DaemonInvariantTests
         }
     }
 
+    /// <summary>
+    /// For each fixture: format via (a) the one-shot FormatRunner (captureText)
+    /// and (b) the daemon, then assert the resulting texts are byte-identical.
+    /// </summary>
+    [Fact]
+    public async Task Daemon_Output_Is_Byte_Identical_To_Direct_FormatRunner()
+    {
+        await WaitForSocketAsync();
+
+        var daemonClient
+            = DaemonClient.FromExplicitPath(
+                _socketPath);
+
+        foreach (var(name, source) in Fixtures)
+        {
+            var filePath
+                = WriteFile(
+                    source,
+                    $"{name}.cs");
+
+            // (a) Direct one-shot FormatRunner with captureText:true.
+            // useWorkspace: false — no real workspace is available in the temp dir,
+            // and the daemon also effectively runs without a workspace in Phase 1
+            // (stateless load). Both sides use the same mode so the comparison is valid.
+            FormatRunner formatRunner
+                = new();
+
+            var formatResult
+                = await formatRunner
+                    .FormatAsync(
+                        cancellationToken: default,
+                        captureText: true,
+                        checkOnly: true,
+                        path: filePath,
+                        useWorkspace: false);
+
+            Assert.NotEqual(
+                FormatStatus.Errored,
+                formatResult
+                    .Status);
+
+            var directText
+                = formatResult
+                    .FormattedText;
+
+            Assert.NotNull(
+                directText);
+
+            // (b) Via the daemon
+            DaemonRequest daemonRequest
+                = new(
+                    Check: true,
+                    Op: DaemonOp.Format,
+                    Path: filePath,
+                    Workspace: null);
+
+            var daemonResponse
+                = await daemonClient
+                    .SendAsync(
+                        daemonRequest);
+
+            Assert.NotEqual(
+                DaemonStatus.Errored,
+                daemonResponse
+                    .Status);
+
+            var daemonText
+                = daemonResponse
+                    .Text;
+
+            Assert.NotNull(
+                daemonText);
+
+            // Byte-identical assertion — the daemon's output must exactly match the
+            // direct FormatRunner output for the same on-disk input.
+            Assert.Equal(
+                directText,
+                daemonText);
+        }
+    }
+
+    private string WriteFile(
+        string content,
+        string name)
+    {
+        var path
+            = Path.Combine(
+                _tempDir,
+                name);
+
+        File.WriteAllText(
+            path,
+            content);
+
+        return path;
+    }
+
     private static DaemonFormatResult FormatSuccess(
         DaemonFormatStatus daemonFormatStatus,
         string? formattedText,
@@ -451,7 +467,7 @@ public class DaemonInvariantTests
     /// Used consistently in both the direct-runner path and the daemon path so the
     /// invariant comparison is valid.
     /// </summary>
-    private static async Task<DaemonFormatResult> StatelessFormatDelegate(
+    private static async Task<DaemonFormatResult> StatelessFormatDelegateAsync(
         string absolutePath,
         bool checkOnly,
         string? workspaceHint,
@@ -511,21 +527,5 @@ public class DaemonInvariantTests
                 Status: DaemonFormatStatus.Errored,
                 Utf8Bom: null),
         };
-    }
-
-    private string WriteFile(
-        string name,
-        string content)
-    {
-        var path
-            = Path.Combine(
-                _tempDir,
-                name);
-
-        File.WriteAllText(
-            path,
-            content);
-
-        return path;
     }
 }

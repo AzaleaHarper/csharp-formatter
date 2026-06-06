@@ -42,11 +42,11 @@ public static class PreprocessorSymbols
         List<string> symbols,
         TargetFramework targetFramework)
     {
-        var netVersion
+        var version
             = targetFramework
                 .NetVersion;
 
-        if (netVersion is null)
+        if (version is null)
         {
             return;
         }
@@ -61,7 +61,7 @@ public static class PreprocessorSymbols
 
         for (
             int major = FirstNetMajor;
-            major <= netVersion.Major;
+            major <= version.Major;
             major++)
         {
             symbols
@@ -75,8 +75,8 @@ public static class PreprocessorSymbols
             .Add(
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"NET{netVersion
-                        .Major}_{netVersion
+                    $"NET{version
+                        .Major}_{version
                         .Minor}"));
     }
 }

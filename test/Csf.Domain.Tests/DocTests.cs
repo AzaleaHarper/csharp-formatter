@@ -1,5 +1,4 @@
-﻿using Csf.Domain;
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Domain.Tests;
 

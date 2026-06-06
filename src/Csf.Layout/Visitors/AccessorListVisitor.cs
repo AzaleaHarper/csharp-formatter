@@ -59,6 +59,20 @@ internal static class AccessorListVisitor
                 fragments)} }}");
     }
 
+    private static string AccessorPrefix(
+        AccessorDeclarationSyntax accessor)
+    {
+        // Modifiers (e.g. `private`) preserved in author order; Plan 3 / Task 20 normalizes.
+        var modifiers
+            = accessor.Modifiers.Count == 0
+                ? ""
+                : string.Join(" ", accessor.Modifiers.Select(m => m.ValueText)) + """ """;
+
+        return $"{modifiers}{accessor
+            .Keyword
+            .ValueText}";
+    }
+
     private static DocConcat BuildMultiLine(
         AccessorListSyntax accessorList)
         // Allman braces around the accessor list, each accessor indented +1 from the
@@ -136,20 +150,6 @@ internal static class AccessorListVisitor
         return BuildBlockBodiedAccessor(
             accessor,
             prefix);
-    }
-
-    private static string AccessorPrefix(
-        AccessorDeclarationSyntax accessor)
-    {
-        // Modifiers (e.g. `private`) preserved in author order; Plan 3 / Task 20 normalizes.
-        var modifiers
-            = accessor.Modifiers.Count == 0
-                ? ""
-                : string.Join(" ", accessor.Modifiers.Select(m => m.ValueText)) + """ """;
-
-        return $"{modifiers}{accessor
-            .Keyword
-            .ValueText}";
     }
 
     private static bool HasExpressionBody(

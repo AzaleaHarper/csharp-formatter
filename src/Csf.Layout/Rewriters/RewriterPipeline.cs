@@ -184,7 +184,7 @@ public sealed class RewriterPipeline
             syntaxNode
                 = rewriter
                     .Visit(
-                        syntaxNode)!;
+                        syntaxNode);
         }
 
         return (CompilationUnitSyntax)syntaxNode;

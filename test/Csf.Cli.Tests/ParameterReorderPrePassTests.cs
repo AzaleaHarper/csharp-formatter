@@ -1,7 +1,4 @@
-﻿using System.IO;
-using System.Threading.Tasks;
-using Csf.Cli;
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Cli.Tests;
 
@@ -28,7 +25,7 @@ public sealed class ParameterReorderPrePassTests
                 loosePath,
                 "class Loose { void M(int b, int a) { } }");
 
-            var result
+            var prePassResult
                 = await ParameterReorderPrePass.RunAsync(
                     [
                         loosePath
@@ -37,15 +34,15 @@ public sealed class ParameterReorderPrePassTests
                     parameterReorderEnabled: true);
 
             Assert.Empty(
-                result
+                prePassResult
                     .InScope);
 
             Assert.Null(
-                result
+                prePassResult
                     .ReorderDisabledReason);
 
             Assert.Empty(
-                result
+                prePassResult
                     .OutOfScope);
         }
         finally

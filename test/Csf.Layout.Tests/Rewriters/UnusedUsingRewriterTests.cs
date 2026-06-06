@@ -1,5 +1,6 @@
 ﻿using Csf.Layout.Rewriters.Semantic;
 using Csf.Workspace;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -36,7 +37,7 @@ public sealed class UnusedUsingRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 
@@ -65,6 +66,91 @@ public sealed class UnusedUsingRewriterTests
         Assert.Contains(
             "using Sb = System.Text.StringBuilder;",
             output);
+    }
+
+    [Fact]
+    public void Keeps_A_Using_Needed_Only_Under_One_Tfm()
+    {
+        // Multi-TFM safety (spec § 6), FOLD. The bound file's `t.Do()` resolves differently per TFM:
+        //   newest TFM: `Target` has an INSTANCE `Do()` that shadows the `using N` extension — so
+        //               the using contributes nothing and the compiler flags it CS8019 (unnecessary);
+        //   older  TFM: `Target` has NO instance `Do()`, so the call resolves ONLY via the `using N`
+        //               extension — the using is NEEDED and CS8019 does NOT fire.
+        // Element 0 is the newest-TFM model, so the single-model behaviour would REMOVE `using N;`.
+        // The fold INTERSECTS the per-TFM unnecessary sets: the older model omits it, so it drops out
+        // of the intersection and the using is KEPT — removing it would break the older TFM's build.
+        var output
+            = RewriteMultiTfm(
+                boundSource: "using N; class C { void M(Target t) { t.Do(); } }",
+                newestTfmTargetSource: """public class Target { public void Do() { } } namespace N { public static class Ext { public static void Do(this Target t) { } } }""",
+                olderTfmTargetSource: """public class Target { } namespace N { public static class Ext { public static void Do(this Target t) { } } }""");
+
+        Assert.Contains(
+            "using N;",
+            output);
+    }
+
+    // Builds two compilations that SHARE the bound tree (the file under format) but reference
+    // DIFFERENT `Target` / namespace `N` definitions — so the bound file's `using N;` is necessary
+    // under one TFM and unnecessary (CS8019) under the other — then runs the multi-model rewriter
+    // with the newest-TFM model as element 0 and the older-TFM model as the extra. Mirrors a
+    // multi-TFM project where a referenced API shape differs per TFM (the fold the rule applies in
+    // workspace mode, where SemanticModelProvider.AllModelsForTree binds the same bound tree in each
+    // per-TFM compilation).
+    private static string RewriteMultiTfm(
+        string boundSource,
+        string newestTfmTargetSource,
+        string olderTfmTargetSource)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                boundSource,
+                path: "C.cs");
+
+        var newestModel
+            = ModelForBoundTree(
+                syntaxTree,
+                newestTfmTargetSource);
+
+        var olderModel
+            = ModelForBoundTree(
+                syntaxTree,
+                olderTfmTargetSource);
+
+        return new UnusedUsingRewriter(
+            new List<SemanticModel>
+            {
+                newestModel,
+                olderModel,
+            })
+            .Visit(
+                syntaxTree
+                    .GetRoot())
+            .ToFullString();
+    }
+
+    // A semantic model for boundTree inside a compilation that also holds the given support source
+    // (the `Target` type and namespace `N`) — so boundTree's `using N;` / `t.Do()` bind to THIS
+    // TFM's API shape.
+    private static SemanticModel ModelForBoundTree(
+        SyntaxTree boundTree,
+        string supportSource)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                supportSource,
+                path: "Support.cs");
+
+        var cSharpCompilation
+            = FileSetCompilation.Create(
+                [
+                    boundTree,
+                    syntaxTree
+                ]);
+
+        return cSharpCompilation
+            .GetSemanticModel(
+                boundTree);
     }
 
     [Fact]
@@ -183,6 +269,24 @@ public sealed class UnusedUsingRewriterTests
     }
 
     [Fact]
+    public void Removes_A_Using_Unnecessary_Under_Every_Tfm()
+    {
+        // No-over-conservatism counterpart: the SAME multi-TFM shape, but `Target` has the instance
+        // `Do()` under BOTH TFMs, so `using N;` is unnecessary (CS8019) under every TFM. The fold's
+        // intersection keeps the span, so the using is still REMOVED — a using unused under ALL TFMs
+        // is dropped exactly as before, so the multi-TFM safety does not regress genuine removals.
+        var output
+            = RewriteMultiTfm(
+                boundSource: "using N; class C { void M(Target t) { t.Do(); } }",
+                newestTfmTargetSource: """public class Target { public void Do() { } } namespace N { public static class Ext { public static void Do(this Target t) { } } }""",
+                olderTfmTargetSource: """public class Target { public void Do() { } } namespace N { public static class Ext { public static void Do(this Target t) { } } }""");
+
+        Assert.DoesNotContain(
+            "using N;",
+            output);
+    }
+
+    [Fact]
     public void Removes_An_Unused_Using_When_Disabled_Text_Has_No_Identifiers()
     {
         // NOT over-broad: the file HAS a disabled `#if` branch, but its only disabled text is
@@ -203,6 +307,36 @@ public sealed class UnusedUsingRewriterTests
                     int M() => 0;
                 }
                 """);
+
+        Assert.DoesNotContain(
+            "using System.Text;",
+            output);
+    }
+
+    [Fact]
+    public void Single_Tfm_List_Removes_A_Plainly_Unused_Using()
+    {
+        // A 1-element model list (single-TFM project / single-file mode) must be byte-identical to
+        // the single-model path: a plainly-unused using is still removed. Built through the explicit
+        // IReadOnlyList<SemanticModel> ctor with one element to exercise the list overload.
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                "using System.Text; class C { int M() => 0; }");
+
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
+
+        var output
+            = new UnusedUsingRewriter(
+                new List<SemanticModel>
+                {
+                    semanticModel
+                })
+                .Visit(
+                    syntaxTree
+                        .GetRoot())
+                .ToFullString();
 
         Assert.DoesNotContain(
             "using System.Text;",

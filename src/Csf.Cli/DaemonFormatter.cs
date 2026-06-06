@@ -25,6 +25,138 @@ public static class DaemonFormatter
         Csf.Daemon.WorkspaceSessionPool pool)
         => (absolutePath, checkOnly, workspaceHint, cancellationToken) => MultiWorkspaceFormatAsync(absolutePath, checkOnly, pool, workspaceHint, cancellationToken);
 
+    private static async Task<DaemonFormatResult> MultiWorkspaceFormatAsync(
+        string absolutePath,
+        bool checkOnly,
+        Csf.Daemon.WorkspaceSessionPool pool,
+        string? workspaceHint,
+        CancellationToken cancellationToken)
+    {
+        // WalkUp is total (daemon-default spec §4) — a marker-less path resolves
+        // to its own directory, so every request acquires a pooled session.
+        var workspaceRoot
+            = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
+
+        using var workspaceSessionLease
+            = pool
+                .Acquire(
+                    workspaceRoot);
+
+        return await FormatFileWarmAsync(
+            absolutePath,
+            checkOnly,
+            workspaceSessionLease
+                .Session,
+            cancellationToken);
+    }
+
+    private static async Task<DaemonFormatResult> FormatFileWarmAsync(
+        string absolutePath,
+        bool checkOnly,
+        WorkspaceSession workspaceSession,
+        CancellationToken cancellationToken)
+    {
+        var workspaceSnapshot
+            = workspaceSession
+                .Snapshot();
+
+        var csfOptions
+            = workspaceSnapshot
+                .CsfConfigResolver
+                .For(
+                    absolutePath);
+
+        // Publish the warm workspace so SemanticModelProvider.ForSingleTree uses
+        // project-scoped compilations. AsyncLocal scope (M1) keeps this per-request.
+        SemanticModelProvider.SetActiveWorkspace(
+            workspaceSnapshot
+                .WorkspaceModel,
+            workspaceSnapshot
+                .WorkspaceFingerprint,
+            workspaceSnapshot.WorkspaceModel?.HasGeneratedTrees ?? false,
+            workspaceSnapshot.WorkspaceModel?.IsFullySound ?? false);
+
+        try
+        {
+            FormatRunner formatRunner
+                = new(
+                    memberReorderEnabled: csfOptions
+                        .ReorderMembers,
+                    resolver: workspaceSnapshot
+                        .CsfConfigResolver);
+
+            // useWorkspace stays true even when WorkspaceModel is null: csf's
+            // semantic rewriters use the BCL-only SemanticModelProvider fallback in
+            // that case, matching the one-shot CLI's behavior byte-identically (the
+            // csf-daemon spec §1 non-negotiable invariant).
+            var formatResult
+                = await formatRunner
+                    .FormatAsync(
+                        cancellationToken: cancellationToken,
+                        captureText: true,
+                        checkOnly: checkOnly,
+                        path: absolutePath,
+                        useWorkspace: true);
+
+            return ToFormatResult(
+                formatResult,
+                csfOptions
+                    .Whitespace);
+        }
+        finally
+        {
+            SemanticModelProvider.SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
+        }
+    }
+
+    private static DaemonFormatResult ToFormatResult(
+        FormatResult formatResult,
+        WhitespaceOptions whitespace)
+        => formatResult
+            .Status switch
+        {
+            FormatStatus.Changed => FormatSuccess(
+                DaemonFormatStatus.Changed,
+                formatResult
+                    .FormattedText,
+                whitespace),
+            FormatStatus.NoChange => FormatSuccess(
+                DaemonFormatStatus.NoChange,
+                formatResult
+                    .FormattedText,
+                whitespace),
+            _ => new DaemonFormatResult(
+                EndOfLine: null,
+                ErrorMessage: formatResult
+                    .ErrorMessage,
+                FormattedText: null,
+                InsertFinalNewline: null,
+                Status: DaemonFormatStatus.Errored,
+                Utf8Bom: null),
+        };
+
+    private static DaemonFormatResult FormatSuccess(
+        DaemonFormatStatus daemonFormatStatus,
+        string? formattedText,
+        WhitespaceOptions whitespace)
+        => new(
+            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
+                ? "crlf"
+                : null,
+            ErrorMessage: null,
+            FormattedText: formattedText,
+            InsertFinalNewline: whitespace
+                .InsertFinalNewline
+                ? null
+                : false,
+            Status: daemonFormatStatus,
+            Utf8Bom: whitespace
+                .Utf8Bom
+                ? true
+                : null);
+
     /// <summary>
     /// Multi-workspace warm factory with verify-mode wrapper. Same workspace
     /// resolution as <see cref="MultiWorkspaceWarm"/>, plus the sampled
@@ -187,6 +319,69 @@ public static class DaemonFormatter
                 return freshResult;
             };
 
+    private static bool ResultsAgree(
+        DaemonFormatResult left,
+        DaemonFormatResult right)
+        => string.Equals(
+            left
+                .FormattedText,
+            right
+                .FormattedText,
+            StringComparison.Ordinal)
+            && left.Status == right.Status;
+
+    private static async Task LogMismatchAsync(
+        string absolutePath,
+        DaemonFormatResult freshResult,
+        VerifyLog verifyLog,
+        DaemonFormatResult warmResult,
+        CancellationToken cancellationToken)
+    {
+        var warmTextLength
+            = warmResult.FormattedText?.Length ?? 0;
+
+        var freshTextLength
+            = freshResult.FormattedText?.Length ?? 0;
+
+        var firstDiffOffset
+            = FirstDiffOffset(
+                warmResult
+                    .FormattedText,
+                freshResult
+                    .FormattedText);
+
+        await Console
+            .Error
+            .WriteLineAsync(
+                $"csf daemon verify-mismatch: path={absolutePath} warm-chars={warmTextLength} fresh-chars={freshTextLength} first-diff-offset={firstDiffOffset} warm-status={warmResult
+                    .Status} fresh-status={freshResult
+                    .Status} reloading-session");
+
+        VerifyMismatchEntry verifyMismatchEntry
+            = new(
+                FilePath: absolutePath,
+                FirstDiffOffset: firstDiffOffset,
+                FreshStatus: freshResult
+                    .Status
+                    .ToString()
+                    .ToLowerInvariant(),
+                FreshTextLength: freshTextLength,
+                TimestampUtc: DateTime
+                    .UtcNow
+                    .ToString(
+                        "o"),
+                WarmStatus: warmResult
+                    .Status
+                    .ToString()
+                    .ToLowerInvariant(),
+                WarmTextLength: warmTextLength);
+
+        await verifyLog
+            .WriteAsync(
+                verifyMismatchEntry,
+                cancellationToken);
+    }
+
     private static int FirstDiffOffset(
         string? left,
         string? right)
@@ -269,199 +464,4 @@ public static class DaemonFormatter
             csfOptions
                 .Whitespace);
     }
-
-    private static async Task<DaemonFormatResult> FormatFileWarmAsync(
-        string absolutePath,
-        bool checkOnly,
-        WorkspaceSession workspaceSession,
-        CancellationToken cancellationToken)
-    {
-        var workspaceSnapshot
-            = workspaceSession
-                .Snapshot();
-
-        var csfOptions
-            = workspaceSnapshot
-                .CsfConfigResolver
-                .For(
-                    absolutePath);
-
-        // Publish the warm workspace so SemanticModelProvider.ForSingleTree uses
-        // project-scoped compilations. AsyncLocal scope (M1) keeps this per-request.
-        SemanticModelProvider.SetActiveWorkspace(
-            workspaceSnapshot
-                .WorkspaceModel,
-            workspaceSnapshot
-                .WorkspaceFingerprint,
-            workspaceSnapshot.WorkspaceModel?.HasGeneratedTrees ?? false,
-            workspaceSnapshot.WorkspaceModel?.IsFullySound ?? false);
-
-        try
-        {
-            FormatRunner formatRunner
-                = new(
-                    memberReorderEnabled: csfOptions
-                        .ReorderMembers,
-                    resolver: workspaceSnapshot
-                        .CsfConfigResolver);
-
-            // useWorkspace stays true even when WorkspaceModel is null: csf's
-            // semantic rewriters use the BCL-only SemanticModelProvider fallback in
-            // that case, matching the one-shot CLI's behavior byte-identically (the
-            // csf-daemon spec §1 non-negotiable invariant).
-            var formatResult
-                = await formatRunner
-                    .FormatAsync(
-                        cancellationToken: cancellationToken,
-                        captureText: true,
-                        checkOnly: checkOnly,
-                        path: absolutePath,
-                        useWorkspace: true);
-
-            return ToFormatResult(
-                formatResult,
-                csfOptions
-                    .Whitespace);
-        }
-        finally
-        {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
-        }
-    }
-
-    private static DaemonFormatResult FormatSuccess(
-        DaemonFormatStatus daemonFormatStatus,
-        string? formattedText,
-        WhitespaceOptions whitespace)
-        => new(
-            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
-                ? "crlf"
-                : null,
-            ErrorMessage: null,
-            FormattedText: formattedText,
-            InsertFinalNewline: whitespace
-                .InsertFinalNewline
-                ? null
-                : false,
-            Status: daemonFormatStatus,
-            Utf8Bom: whitespace
-                .Utf8Bom
-                ? true
-                : null);
-
-    private static async Task LogMismatchAsync(
-        string absolutePath,
-        DaemonFormatResult freshResult,
-        VerifyLog verifyLog,
-        DaemonFormatResult warmResult,
-        CancellationToken cancellationToken)
-    {
-        var warmTextLength
-            = warmResult.FormattedText?.Length ?? 0;
-
-        var freshTextLength
-            = freshResult.FormattedText?.Length ?? 0;
-
-        var firstDiffOffset
-            = FirstDiffOffset(
-                warmResult
-                    .FormattedText,
-                freshResult
-                    .FormattedText);
-
-        await Console
-            .Error
-            .WriteLineAsync(
-                $"csf daemon verify-mismatch: path={absolutePath} warm-chars={warmTextLength} fresh-chars={freshTextLength} first-diff-offset={firstDiffOffset} warm-status={warmResult
-                    .Status} fresh-status={freshResult
-                    .Status} reloading-session");
-
-        VerifyMismatchEntry verifyMismatchEntry
-            = new(
-                FilePath: absolutePath,
-                FirstDiffOffset: firstDiffOffset,
-                FreshStatus: freshResult
-                    .Status
-                    .ToString()
-                    .ToLowerInvariant(),
-                FreshTextLength: freshTextLength,
-                TimestampUtc: DateTime
-                    .UtcNow
-                    .ToString(
-                        "o"),
-                WarmStatus: warmResult
-                    .Status
-                    .ToString()
-                    .ToLowerInvariant(),
-                WarmTextLength: warmTextLength);
-
-        await verifyLog
-            .WriteAsync(
-                verifyMismatchEntry,
-                cancellationToken);
-    }
-
-    private static async Task<DaemonFormatResult> MultiWorkspaceFormatAsync(
-        string absolutePath,
-        bool checkOnly,
-        Csf.Daemon.WorkspaceSessionPool pool,
-        string? workspaceHint,
-        CancellationToken cancellationToken)
-    {
-        // WalkUp is total (daemon-default spec §4) — a marker-less path resolves
-        // to its own directory, so every request acquires a pooled session.
-        var workspaceRoot
-            = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
-
-        using var workspaceSessionLease
-            = pool
-                .Acquire(
-                    workspaceRoot);
-
-        return await FormatFileWarmAsync(
-            absolutePath,
-            checkOnly,
-            workspaceSessionLease
-                .Session,
-            cancellationToken);
-    }
-
-    private static bool ResultsAgree(
-        DaemonFormatResult left,
-        DaemonFormatResult right)
-        => string.Equals(
-            left
-                .FormattedText,
-            right
-                .FormattedText,
-            StringComparison.Ordinal)
-            && left.Status == right.Status;
-
-    private static DaemonFormatResult ToFormatResult(
-        FormatResult formatResult,
-        WhitespaceOptions whitespace)
-        => formatResult
-            .Status switch
-        {
-            FormatStatus.Changed => FormatSuccess(
-                DaemonFormatStatus.Changed,
-                formatResult
-                    .FormattedText,
-                whitespace),
-            FormatStatus.NoChange => FormatSuccess(
-                DaemonFormatStatus.NoChange,
-                formatResult
-                    .FormattedText,
-                whitespace),
-            _ => new DaemonFormatResult(
-                EndOfLine: null,
-                ErrorMessage: formatResult
-                    .ErrorMessage,
-                FormattedText: null,
-                InsertFinalNewline: null,
-                Status: DaemonFormatStatus.Errored,
-                Utf8Bom: null),
-        };
 }

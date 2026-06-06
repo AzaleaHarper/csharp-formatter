@@ -51,9 +51,9 @@ public static partial class RoundTripCheck
     /// differences the spec allows).
     /// </summary>
     public static bool IsSafe(
-        SyntaxTree originalTree,
+        out string? failureReason,
         string formattedSource,
-        out string? failureReason)
+        SyntaxTree originalTree)
     {
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
@@ -237,20 +237,6 @@ public static partial class RoundTripCheck
             .Select(trivia => CollapseWhitespace(trivia.ToFullString()))
             .ToList();
 
-    /// <summary>
-    /// Convenience overload for callers that only have source text. Parses
-    /// <paramref name="originalSource"/> and delegates to the tree-based overload.
-    /// </summary>
-    public static bool IsSafe(
-        string originalSource,
-        string formattedSource,
-        out string? failureReason)
-        => IsSafe(CSharpSyntaxTree.ParseText(originalSource), formattedSource, out failureReason);
-
-    [GeneratedRegex(
-        @"\s+")]
-    private static partial Regex AllWhitespace();
-
     // Collapses every whitespace run to a single space and trims. This lets
     // comment continuation indents and trailing-space strips slip past without
     // failing the check — the spec mandates per-line trailing strip and the
@@ -262,6 +248,20 @@ public static partial class RoundTripCheck
                 text,
                 " ")
             .Trim();
+
+    [GeneratedRegex(
+        @"\s+")]
+    private static partial Regex AllWhitespace();
+
+    /// <summary>
+    /// Convenience overload for callers that only have source text. Parses
+    /// <paramref name="originalSource"/> and delegates to the tree-based overload.
+    /// </summary>
+    public static bool IsSafe(
+        out string? failureReason,
+        string formattedSource,
+        string originalSource)
+        => IsSafe(out failureReason, formattedSource, CSharpSyntaxTree.ParseText(originalSource));
 
     // Significant = anything csf must preserve verbatim (modulo spec-allowed
     // whitespace changes). Excludes pure-whitespace and line-terminator trivia,

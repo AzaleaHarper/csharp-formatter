@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using Csf.Layout.Rewriters.Semantic;
+﻿using Csf.Layout.Rewriters.Semantic;
 using Xunit;
 
 namespace Csf.Layout.Tests.Rewriters;

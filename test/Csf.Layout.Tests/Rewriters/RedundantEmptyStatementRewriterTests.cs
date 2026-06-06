@@ -34,7 +34,7 @@ public sealed class RedundantEmptyStatementRewriterTests
 
         return new RedundantEmptyStatementRewriter()
             .Visit(
-                syntaxNode)!
+                syntaxNode)
             .ToFullString();
     }
 

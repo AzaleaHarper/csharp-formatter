@@ -37,7 +37,7 @@ public static class DaemonTuiCommand
             return 1;
         }
 
-        using var shutdownTokenSource
+        using var cancellationTokenSource
             = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken);
 
@@ -48,7 +48,7 @@ public static class DaemonTuiCommand
                         .Cancel
                         = true;
 
-                    shutdownTokenSource
+                    cancellationTokenSource
                         .Cancel();
                 };
 
@@ -62,71 +62,8 @@ public static class DaemonTuiCommand
             daemonClient,
             consoleKeyReader,
             tuiState,
-            shutdownTokenSource
+            cancellationTokenSource
                 .Token);
-    }
-
-    private static void RefreshDisplay(
-        LiveDisplayContext liveDisplayContext,
-        TuiState tuiState)
-        => liveDisplayContext
-            .UpdateTarget(
-                TuiRenderer.BuildLayout(
-                    tuiState
-                        .Snapshot()));
-
-    private static async Task<int> RunInputLoopAsync(
-        TuiKeyHandler keyHandler,
-        IKeyReader keyReader,
-        LiveDisplayContext liveDisplayContext,
-        TuiState tuiState,
-        CancellationToken cancellationToken)
-    {
-        while (!cancellationToken
-            .IsCancellationRequested)
-        {
-            ConsoleKeyInfo keyInfo;
-
-            try
-            {
-                keyInfo
-                    = await keyReader
-                        .ReadKeyAsync(
-                            cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                return 0;
-            }
-
-            bool shouldContinue;
-
-            try
-            {
-                shouldContinue
-                    = await keyHandler
-                        .HandleKeyAsync(
-                            keyInfo,
-                            cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                // Ctrl-C arrived mid-action (e.g. inside the modal `a` prompt
-                // or an in-flight op:add round-trip). Exit cleanly with 0.
-                return 0;
-            }
-
-            RefreshDisplay(
-                liveDisplayContext,
-                tuiState);
-
-            if (!shouldContinue)
-            {
-                return 0;
-            }
-        }
-
-        return 0;
     }
 
     private static async Task<int> RunLiveAsync(
@@ -160,7 +97,7 @@ public static class DaemonTuiCommand
                                 Refresh,
                                 tuiState);
 
-                        var pollTask
+                        var task
                             = RunPollLoopAsync(
                                 daemonClient,
                                 liveDisplayContext,
@@ -177,7 +114,7 @@ public static class DaemonTuiCommand
 
                         try
                         {
-                            await pollTask
+                            await task
                                 .WaitAsync(
                                     TimeSpan.FromSeconds(
                                         2));
@@ -191,6 +128,15 @@ public static class DaemonTuiCommand
                         return inputResult;
                     });
     }
+
+    private static void RefreshDisplay(
+        LiveDisplayContext liveDisplayContext,
+        TuiState tuiState)
+        => liveDisplayContext
+            .UpdateTarget(
+                TuiRenderer.BuildLayout(
+                    tuiState
+                        .Snapshot()));
 
     private static async Task RunPollLoopAsync(
         DaemonClient daemonClient,
@@ -277,5 +223,59 @@ public static class DaemonTuiCommand
                 return;
             }
         }
+    }
+
+    private static async Task<int> RunInputLoopAsync(
+        TuiKeyHandler keyHandler,
+        IKeyReader keyReader,
+        LiveDisplayContext liveDisplayContext,
+        TuiState tuiState,
+        CancellationToken cancellationToken)
+    {
+        while (!cancellationToken
+            .IsCancellationRequested)
+        {
+            ConsoleKeyInfo consoleKeyInfo;
+
+            try
+            {
+                consoleKeyInfo
+                    = await keyReader
+                        .ReadKeyAsync(
+                            cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return 0;
+            }
+
+            bool shouldContinue;
+
+            try
+            {
+                shouldContinue
+                    = await keyHandler
+                        .HandleKeyAsync(
+                            consoleKeyInfo,
+                            cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                // Ctrl-C arrived mid-action (e.g. inside the modal `a` prompt
+                // or an in-flight op:add round-trip). Exit cleanly with 0.
+                return 0;
+            }
+
+            RefreshDisplay(
+                liveDisplayContext,
+                tuiState);
+
+            if (!shouldContinue)
+            {
+                return 0;
+            }
+        }
+
+        return 0;
     }
 }

@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using Csf.Layout.Rewriters;
+﻿using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -53,7 +52,7 @@ public class TodoAuthorRewriterTests
         return new TodoAuthorRewriter(
             blame)
             .Visit(
-                compilationUnitSyntax)!
+                compilationUnitSyntax)
             .ToFullString();
     }
 

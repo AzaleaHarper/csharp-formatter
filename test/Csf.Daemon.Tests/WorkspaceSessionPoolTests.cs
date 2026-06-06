@@ -189,6 +189,19 @@ public class WorkspaceSessionPoolTests
                 .SessionCount);
     }
 
+    public void Dispose()
+    {
+        GC.SuppressFinalize(
+            this);
+
+        if (Directory.Exists(_tempRoot))
+        {
+            Directory.Delete(
+                _tempRoot,
+                recursive: true);
+        }
+    }
+
     [Fact]
     public void Deferred_Dispose_Fires_When_Marked_Lease_Releases()
     {
@@ -261,19 +274,6 @@ public class WorkspaceSessionPoolTests
         catch (ObjectDisposedException)
         {
             return true;
-        }
-    }
-
-    public void Dispose()
-    {
-        GC.SuppressFinalize(
-            this);
-
-        if (Directory.Exists(_tempRoot))
-        {
-            Directory.Delete(
-                _tempRoot,
-                recursive: true);
         }
     }
 
@@ -1010,7 +1010,7 @@ public class WorkspaceSessionPoolTests
             = MakeDir(
                 "ws-a");
 
-        var before
+        var dateTimeOffset
             = DateTimeOffset.UtcNow;
 
         workspaceSessionPool
@@ -1018,15 +1018,15 @@ public class WorkspaceSessionPoolTests
                 workspaceRoot)
             .Dispose();
 
-        var snapshot
+        var workspaceSessionSnapshot
             = workspaceSessionPool
                 .SnapshotSessions()[0];
 
         Assert.True(
-            snapshot.LastAcquiredAt >= before);
+            workspaceSessionSnapshot.LastAcquiredAt >= dateTimeOffset);
 
         Assert.True(
-            snapshot.LastAcquiredAt <= DateTimeOffset.UtcNow);
+            workspaceSessionSnapshot.LastAcquiredAt <= DateTimeOffset.UtcNow);
     }
 
     [Fact]
@@ -1082,17 +1082,17 @@ public class WorkspaceSessionPoolTests
 
         // snapshot.LoadedAt / snapshot.TrackedFileCount are on the WorkspaceSessionSnapshot
         // wire record (not the deleted WorkspaceSession getters), so they remain readable.
-        var snapshot
+        var workspaceSessionSnapshot
             = workspaceSessionPool
                 .SnapshotSessions()[0];
 
         Assert.NotNull(
-            snapshot
+            workspaceSessionSnapshot
                 .LoadedAt);
 
         Assert.Equal(
             0,
-            snapshot
+            workspaceSessionSnapshot
                 .TrackedFileCount);
     }
 
@@ -1125,12 +1125,12 @@ public class WorkspaceSessionPoolTests
             = workspaceSessionPool
                 .SnapshotSessions();
 
-        var firstSnapshot
+        var workspaceSessionSnapshot
             = snapshots
                 .Single(s => s.WorkspaceRoot == firstRoot);
 
         Assert.True(
-            firstSnapshot
+            workspaceSessionSnapshot
                 .MarkedForEviction);
     }
 

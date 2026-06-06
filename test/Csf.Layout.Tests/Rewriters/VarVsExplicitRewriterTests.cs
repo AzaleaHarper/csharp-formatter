@@ -43,7 +43,7 @@ public sealed class VarVsExplicitRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 

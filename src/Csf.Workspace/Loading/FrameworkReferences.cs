@@ -46,6 +46,19 @@ public static class FrameworkReferences
         => RefAssembliesFor(DefaultRefPackName, targetFramework);
 
     /// <summary>
+    /// The BCL ref-pack assemblies for <paramref name="targetFramework"/>, additionally
+    /// reporting via <paramref name="referencesAreApproximate"/> whether they came from the host
+    /// runtime's TPA fallback (an APPROXIMATE stand-in for the TFM's real reference facade)
+    /// rather than a real annotated ref pack. The loader records this on the per-TFM
+    /// <see cref="ProjectCompilation"/> so the nullable-sensitive removal rules can gate
+    /// conservatively (spec § 6).
+    /// </summary>
+    public static IReadOnlyList<string> RefAssemblies(
+        out bool referencesAreApproximate,
+        TargetFramework targetFramework)
+        => RefAssembliesFor(DefaultRefPackName, targetFramework, out referencesAreApproximate);
+
+    /// <summary>
     /// The ref-pack assemblies for a specific shared-framework name (e.g.
     /// <c>Microsoft.AspNetCore.App</c>) at <paramref name="targetFramework"/>.
     /// Returns an empty list when the pack is not installed under any known
@@ -54,6 +67,30 @@ public static class FrameworkReferences
     public static IReadOnlyList<string> RefAssembliesFor(
         string frameworkReferenceName,
         TargetFramework targetFramework)
+        => RefAssembliesFor(frameworkReferenceName, targetFramework, out _);
+
+    /// <summary>
+    /// The ref-pack assemblies for a specific shared-framework name at
+    /// <paramref name="targetFramework"/>, additionally reporting via
+    /// <paramref name="usedHostFallback"/> whether the result came from the host runtime's
+    /// TPA fallback (the SDK ref pack was unavailable — a non-<c>net{N}.{M}</c> moniker, or a
+    /// <c>net{N}.{M}</c> whose ref pack is not installed) rather than a real annotated ref pack.
+    /// </summary>
+    /// <remarks>
+    /// The host-TPA fallback returns net9's fully-annotated BCL for a TFM whose true reference
+    /// facade is different (e.g. <c>netstandard2.0</c>'s unannotated BCL), so the nullable
+    /// annotations on the resulting compilation are APPROXIMATE — a lie csf cannot prove against.
+    /// The nullable-sensitive removal rules read this signal (via
+    /// <see cref="ProjectCompilation.ReferencesAreApproximate"/>) to gate conservatively
+    /// (see the multi-TFM removal-safety floor, spec § 6). Reading the ACTUAL fallback here —
+    /// rather than re-deriving from the moniker — keeps the signal correct if the fallback
+    /// logic changes (e.g. <c>net99.9</c> parses as <c>net{N}.{M}</c> yet still falls back
+    /// because no major-99 ref pack is installed).
+    /// </remarks>
+    public static IReadOnlyList<string> RefAssembliesFor(
+        string frameworkReferenceName,
+        TargetFramework targetFramework,
+        out bool usedHostFallback)
     {
         var version
             = targetFramework
@@ -63,9 +100,9 @@ public static class FrameworkReferences
         {
             // For non-net{N}.{M} monikers (netstandard2.0, net48) only the TPA
             // fallback is meaningful, and only for the BCL.
-            return frameworkReferenceName == DefaultRefPackName
-                ? TrustedPlatformAssemblies()
-                : [];
+            return HostFallback(
+                frameworkReferenceName,
+                out usedHostFallback);
         }
 
         var refPackName
@@ -103,6 +140,9 @@ public static class FrameworkReferences
             // ambiguous symbols differently from one run to the next, flipping a semantic
             // rewriter's output — a non-deterministic format (see the workspace
             // correctness notes). A deterministic order keeps the formatter idempotent.
+            usedHostFallback
+                = false;
+
             return Directory
                 .EnumerateFiles(
                     refDirectory,
@@ -115,9 +155,37 @@ public static class FrameworkReferences
 
         // Last-resort fallback for the BCL: the TPA assemblies the host runtime
         // has loaded. Useful for csf running outside a full SDK install.
-        return frameworkReferenceName == DefaultRefPackName
-            ? TrustedPlatformAssemblies()
-            : [];
+        return HostFallback(
+            frameworkReferenceName,
+            out usedHostFallback);
+    }
+
+    // The host runtime's TPA assemblies for the BCL ref-pack name, else an empty list (a
+    // non-BCL shared framework has no TPA equivalent — and is not part of the BCL fidelity
+    // signal: an absent additional shared-framework pack is a plain resolution shortfall the
+    // loader already records via AllResolved). usedHostFallback is true exactly when this BCL
+    // fallback BRANCH is taken — i.e. csf could not resolve a real on-disk ref pack and resorted
+    // to the host TPA (a netstandard*/net4x moniker, or a net{N}.{M} whose ref pack is absent).
+    // It is keyed on the branch being taken, NOT on the TPA being non-empty: under a self-
+    // contained NativeAOT publish TRUSTED_PLATFORM_ASSEMBLIES is empty, yet the references are
+    // even LESS accurate there (no annotations at all), so the approximate signal must still
+    // fire — the nullable-sensitive removal rules gate on it (spec § 6 host-fallback floor).
+    private static List<string> HostFallback(
+        string frameworkReferenceName,
+        out bool usedHostFallback)
+    {
+        if (frameworkReferenceName != DefaultRefPackName)
+        {
+            usedHostFallback
+                = false;
+
+            return [];
+        }
+
+        usedHostFallback
+            = true;
+
+        return TrustedPlatformAssemblies();
     }
 
     private static List<string> TrustedPlatformAssemblies()
@@ -206,6 +274,40 @@ public static class FrameworkReferences
             shared);
     }
 
+    private static string? NewestRefDirectory(
+        int major,
+        string moniker,
+        string refPackRoot)
+        => Directory
+            .EnumerateDirectories(
+                refPackRoot)
+            .Where(directory => MatchesMajor(major, directory))
+            .OrderByDescending(directory => ParsedVersion(directory) ?? new Version(0, 0))
+            .Select(directory => Path.Combine(directory, "ref", moniker))
+            .FirstOrDefault(
+                Directory.Exists);
+
+    private static bool MatchesMajor(
+        int major,
+        string versionDirectory)
+        => ParsedVersion(
+            versionDirectory) is { } version
+            && version.Major == major;
+
+    private static Version? ParsedVersion(
+        string versionDirectory)
+    {
+        var name
+            = Path.GetFileName(
+                versionDirectory);
+
+        return Version.TryParse(
+            name,
+            out var version)
+            ? version
+            : null;
+    }
+
     /// <summary>
     /// Maps the simple assembly name (filename stem) of every reference assembly
     /// shipped by an INSTALLED shared-framework ref-pack
@@ -266,38 +368,4 @@ public static class FrameworkReferences
 
         return bySimpleName;
     }
-
-    private static bool MatchesMajor(
-        int major,
-        string versionDirectory)
-        => ParsedVersion(
-            versionDirectory) is { } version
-            && version.Major == major;
-
-    private static Version? ParsedVersion(
-        string versionDirectory)
-    {
-        var name
-            = Path.GetFileName(
-                versionDirectory);
-
-        return Version.TryParse(
-            name,
-            out var version)
-            ? version
-            : null;
-    }
-
-    private static string? NewestRefDirectory(
-        int major,
-        string moniker,
-        string refPackRoot)
-        => Directory
-            .EnumerateDirectories(
-                refPackRoot)
-            .Where(directory => MatchesMajor(major, directory))
-            .OrderByDescending(directory => ParsedVersion(directory) ?? new Version(0, 0))
-            .Select(directory => Path.Combine(directory, "ref", moniker))
-            .FirstOrDefault(
-                Directory.Exists);
 }

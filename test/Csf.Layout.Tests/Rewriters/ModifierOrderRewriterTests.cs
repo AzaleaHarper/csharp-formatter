@@ -42,7 +42,7 @@ public sealed class ModifierOrderRewriterTests
                 CSharpSyntaxTree
                     .ParseText(
                         source)
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
 
     [Fact]

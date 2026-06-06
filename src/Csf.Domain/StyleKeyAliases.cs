@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-
-namespace Csf.Domain;
+﻿namespace Csf.Domain;
 
 /// <summary>
 /// Translates the ecosystem-standard <c>csharp_*</c>/<c>dotnet_*</c> <c>.editorconfig</c> STYLE

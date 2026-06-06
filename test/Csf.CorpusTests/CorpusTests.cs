@@ -82,7 +82,7 @@ public class CorpusTests
         var stopwatch
             = Stopwatch.StartNew();
 
-        var result
+        var corpusResult
             = await FormatAllAsync(
                 files);
 
@@ -90,17 +90,17 @@ public class CorpusTests
             .Stop();
 
         var passRate
-            = (double)result.Passed / files.Count;
+            = (double)corpusResult.Passed / files.Count;
 
         _output
             .WriteLine(
-                $"passed: {result
+                $"passed: {corpusResult
                     .Passed}/{files
                     .Count} ({passRate:P1})");
 
         _output
             .WriteLine(
-                $"failed: {result
+                $"failed: {corpusResult
                     .Failed
                     .Count}");
 
@@ -112,23 +112,23 @@ public class CorpusTests
 
         for (
             var failureIndex = 0;
-            failureIndex < Math.Min(20, result.Failed.Count);
+            failureIndex < Math.Min(20, corpusResult.Failed.Count);
             failureIndex++)
         {
-            var failure
-                = result
+            var corpusFailure
+                = corpusResult
                     .Failed[failureIndex];
 
             _output
                 .WriteLine(
-                    $"  - {failure
-                        .Path}: {failure
+                    $"  - {corpusFailure
+                        .Path}: {corpusFailure
                         .Reason}");
         }
 
         Assert.True(
             passRate >= MinimumPassRate,
-            $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; " + $"first failure: {(result.Failed.Count > 0 ? result.Failed[0].Reason : """none""")}");
+            $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; " + $"first failure: {(corpusResult.Failed.Count > 0 ? corpusResult.Failed[0].Reason : """none""")}");
 
         // Plan 4 exit gate — zero tolerance. Phase A closed every fixable corpus
         // failure and the Roslyn 4.14 bump (#92) fixed the last invalid-input
@@ -136,7 +136,7 @@ public class CorpusTests
         // regression: fix the formatter, or consciously amend this test — never
         // let it drift silently.
         Assert.Empty(
-            result
+            corpusResult
                 .Failed);
 
         Assert.True(
@@ -225,20 +225,20 @@ public class CorpusTests
                             tempPath,
                             overwrite: true);
 
-                        var result
+                        var formatResult
                             = await formatRunner
                                 .FormatAsync(
                                     cancellationToken: ct,
                                     checkOnly: false,
                                     path: tempPath);
 
-                        if (result.Status == FormatStatus.Errored)
+                        if (formatResult.Status == FormatStatus.Errored)
                         {
                             failed
                                 .Add(
                                     new CorpusFailure(
                                         path,
-                                        result.ErrorMessage ?? """unknown"""));
+                                        formatResult.ErrorMessage ?? """unknown"""));
 
                             return;
                         }

@@ -71,7 +71,7 @@ public static class DaemonAutoSpawn
                 effectiveEndpoint,
                 DaemonTransport.Default);
 
-        var effectiveEndpointWaitTimeout
+        var timeSpan
             = socketWaitTimeout ?? DefaultEndpointWaitTimeout;
 
         var pingResult
@@ -97,7 +97,7 @@ public static class DaemonAutoSpawn
             await ShutDownStaleDaemonAsync(
                 daemonClient,
                 effectiveEndpoint,
-                effectiveEndpointWaitTimeout,
+                timeSpan,
                 cancellationToken);
         }
 
@@ -108,7 +108,7 @@ public static class DaemonAutoSpawn
         await WaitForEndpointAsync(
             csfExecutablePath,
             effectiveEndpoint,
-            effectiveEndpointWaitTimeout,
+            timeSpan,
             cancellationToken);
 
         await AssertDaemonResponsiveAsync(
@@ -141,6 +141,98 @@ public static class DaemonAutoSpawn
                 .Identity,
             Responded: daemonResponse.Status != DaemonStatus.Errored);
     }
+
+    // A running daemon is reusable only when it answered the ping AND advertises this
+    // client's build identity — otherwise it may be serving formatting rules from an
+    // older csf build and must be replaced (the version guard).
+    private static bool CanReuseRunningDaemon(
+        PingResult pingResult)
+        => pingResult.Responded && IdentityMatchesCurrent(pingResult.Identity);
+
+    private static bool IdentityMatchesCurrent(
+        string? daemonIdentity)
+        => string.Equals(daemonIdentity, FormatBuildIdentity.Current.ToString(), StringComparison.Ordinal);
+
+    // A daemon that responded but on a different identity is "stale": it is alive on
+    // the endpoint (so we must shut it down before spawning) but running the wrong build.
+    private static bool IsStaleRunningDaemon(
+        PingResult pingResult)
+        => pingResult.Responded && !IdentityMatchesCurrent(pingResult.Identity);
+
+    // Shuts down a stale daemon and blocks until its endpoint stops listening, so the
+    // subsequent spawn binds a clean endpoint rather than racing the dying process. A
+    // best-effort shutdown send: even if the request is lost, the endpoint-gone wait
+    // below still gates on the real signal (the endpoint going quiet).
+    private static async Task ShutDownStaleDaemonAsync(
+        DaemonClient daemonClient,
+        string endpoint,
+        TimeSpan endpointWaitTimeout,
+        CancellationToken cancellationToken)
+    {
+        DaemonRequest daemonRequest
+            = new(
+                Check: false,
+                Op: DaemonOp.Shutdown,
+                Path: null,
+                Workspace: null);
+
+        _
+            = await daemonClient
+                .SendAsync(
+                    daemonRequest,
+                    cancellationToken);
+
+        await WaitForEndpointGoneAsync(
+            endpoint,
+            endpointWaitTimeout,
+            cancellationToken);
+    }
+
+    // The inverse of WaitForEndpointAsync: polls until the endpoint stops listening, which
+    // is how a shut-down daemon signals it has released its socket / pipe. Gating the
+    // respawn on this (rather than the shutdown reply) avoids binding an endpoint the
+    // dying daemon still holds.
+    private static async Task WaitForEndpointGoneAsync(
+        string endpoint,
+        TimeSpan endpointWaitTimeout,
+        CancellationToken cancellationToken)
+    {
+        var stopwatch
+            = Stopwatch.StartNew();
+
+        while (await EndpointListeningAsync(endpoint, cancellationToken))
+        {
+            if (stopwatch.Elapsed >= endpointWaitTimeout)
+            {
+                throw EndpointGoneTimedOut(
+                    endpoint,
+                    endpointWaitTimeout);
+            }
+
+            await Task.Delay(
+                EndpointPollInterval,
+                cancellationToken);
+        }
+    }
+
+    // Transport-agnostic liveness: file-existence on Unix, a short connect-probe on the
+    // named-pipe transport. Keeps the auto-spawn readiness polls portable (a named pipe
+    // has no socket file to stat) while leaving the Unix path byte-identical.
+    private static Task<bool> EndpointListeningAsync(
+        string endpoint,
+        CancellationToken cancellationToken)
+        => DaemonTransport
+            .Default
+            .IsListeningAsync(
+                endpoint,
+                cancellationToken);
+
+    private static InvalidOperationException EndpointGoneTimedOut(
+        string endpoint,
+        TimeSpan endpointWaitTimeout)
+        => new(
+            $"stale csf daemon endpoint '{endpoint}' did not disappear within {endpointWaitTimeout
+                .TotalMilliseconds:F0}ms after a shutdown request.");
 
     private static void SpawnDaemon(
         string csfExecutablePath,
@@ -226,125 +318,6 @@ public static class DaemonAutoSpawn
         => new(
             $"Failed to spawn csf daemon process (spawn target: {csfExecutablePath}): {reason}.");
 
-    private static async Task AssertDaemonResponsiveAsync(
-        string csfExecutablePath,
-        DaemonClient daemonClient,
-        CancellationToken cancellationToken)
-    {
-        var pingResult
-            = await PingAsync(
-                daemonClient,
-                cancellationToken);
-
-        if (pingResult.Responded)
-        {
-            return;
-        }
-
-        throw new InvalidOperationException(
-            $"csf daemon endpoint appeared but a follow-up ping failed (spawn target: {csfExecutablePath}).");
-    }
-
-    // A running daemon is reusable only when it answered the ping AND advertises this
-    // client's build identity — otherwise it may be serving formatting rules from an
-    // older csf build and must be replaced (the version guard).
-    private static bool CanReuseRunningDaemon(
-        PingResult pingResult)
-        => pingResult.Responded && IdentityMatchesCurrent(pingResult.Identity);
-
-    private static bool IdentityMatchesCurrent(
-        string? daemonIdentity)
-        => string.Equals(daemonIdentity, FormatBuildIdentity.Current.ToString(), StringComparison.Ordinal);
-
-    private static InvalidOperationException EndpointGoneTimedOut(
-        string endpoint,
-        TimeSpan endpointWaitTimeout)
-        => new(
-            $"stale csf daemon endpoint '{endpoint}' did not disappear within {endpointWaitTimeout
-                .TotalMilliseconds:F0}ms after a shutdown request.");
-
-    // Transport-agnostic liveness: file-existence on Unix, a short connect-probe on the
-    // named-pipe transport. Keeps the auto-spawn readiness polls portable (a named pipe
-    // has no socket file to stat) while leaving the Unix path byte-identical.
-    private static Task<bool> EndpointListeningAsync(
-        string endpoint,
-        CancellationToken cancellationToken)
-        => DaemonTransport
-            .Default
-            .IsListeningAsync(
-                endpoint,
-                cancellationToken);
-
-    private static InvalidOperationException EndpointTimedOut(
-        string csfExecutablePath,
-        string endpoint,
-        TimeSpan endpointWaitTimeout)
-        => new(
-            $"csf daemon endpoint '{endpoint}' did not appear within {endpointWaitTimeout
-                .TotalMilliseconds:F0}ms (spawn target: {csfExecutablePath}).");
-
-    // A daemon that responded but on a different identity is "stale": it is alive on
-    // the endpoint (so we must shut it down before spawning) but running the wrong build.
-    private static bool IsStaleRunningDaemon(
-        PingResult pingResult)
-        => pingResult.Responded && !IdentityMatchesCurrent(pingResult.Identity);
-
-    // Shuts down a stale daemon and blocks until its endpoint stops listening, so the
-    // subsequent spawn binds a clean endpoint rather than racing the dying process. A
-    // best-effort shutdown send: even if the request is lost, the endpoint-gone wait
-    // below still gates on the real signal (the endpoint going quiet).
-    private static async Task ShutDownStaleDaemonAsync(
-        DaemonClient daemonClient,
-        string endpoint,
-        TimeSpan endpointWaitTimeout,
-        CancellationToken cancellationToken)
-    {
-        DaemonRequest daemonRequest
-            = new(
-                Check: false,
-                Op: DaemonOp.Shutdown,
-                Path: null,
-                Workspace: null);
-
-        _
-            = await daemonClient
-                .SendAsync(
-                    daemonRequest,
-                    cancellationToken);
-
-        await WaitForEndpointGoneAsync(
-            endpoint,
-            endpointWaitTimeout,
-            cancellationToken);
-    }
-
-    // The inverse of WaitForEndpointAsync: polls until the endpoint stops listening, which
-    // is how a shut-down daemon signals it has released its socket / pipe. Gating the
-    // respawn on this (rather than the shutdown reply) avoids binding an endpoint the
-    // dying daemon still holds.
-    private static async Task WaitForEndpointGoneAsync(
-        string endpoint,
-        TimeSpan endpointWaitTimeout,
-        CancellationToken cancellationToken)
-    {
-        var stopwatch
-            = Stopwatch.StartNew();
-
-        while (await EndpointListeningAsync(endpoint, cancellationToken))
-        {
-            if (stopwatch.Elapsed >= endpointWaitTimeout)
-            {
-                throw EndpointGoneTimedOut(
-                    endpoint,
-                    endpointWaitTimeout);
-            }
-
-            await Task.Delay(
-                EndpointPollInterval,
-                cancellationToken);
-        }
-    }
-
     private static async Task WaitForEndpointAsync(
         string csfExecutablePath,
         string endpoint,
@@ -370,6 +343,33 @@ public static class DaemonAutoSpawn
                 EndpointPollInterval,
                 cancellationToken);
         }
+    }
+
+    private static InvalidOperationException EndpointTimedOut(
+        string csfExecutablePath,
+        string endpoint,
+        TimeSpan endpointWaitTimeout)
+        => new(
+            $"csf daemon endpoint '{endpoint}' did not appear within {endpointWaitTimeout
+                .TotalMilliseconds:F0}ms (spawn target: {csfExecutablePath}).");
+
+    private static async Task AssertDaemonResponsiveAsync(
+        string csfExecutablePath,
+        DaemonClient daemonClient,
+        CancellationToken cancellationToken)
+    {
+        var pingResult
+            = await PingAsync(
+                daemonClient,
+                cancellationToken);
+
+        if (pingResult.Responded)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            $"csf daemon endpoint appeared but a follow-up ping failed (spawn target: {csfExecutablePath}).");
     }
 
     /// <summary>

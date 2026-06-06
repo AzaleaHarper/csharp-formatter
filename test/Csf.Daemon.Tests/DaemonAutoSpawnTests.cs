@@ -88,7 +88,7 @@ public sealed class DaemonAutoSpawnTests
 
         using DaemonServer daemonServer
             = new(
-                NoopDelegate,
+                NoopDelegateAsync,
                 socketPath,
                 _tempDir,
                 identity: FormatBuildIdentity
@@ -160,6 +160,24 @@ public sealed class DaemonAutoSpawnTests
         }
     }
 
+    private static async Task WaitForSocketAsync(
+        string socketPath)
+    {
+        using CancellationTokenSource cancellationTokenSource
+            = new(
+                TimeSpan.FromSeconds(
+                    10));
+
+        while (!File.Exists(
+            socketPath))
+        {
+            await Task.Delay(
+                10,
+                cancellationTokenSource
+                    .Token);
+        }
+    }
+
     [Fact]
     public async Task TryConnectOrSpawnAsync_Shuts_Down_And_Respawns_On_Identity_Mismatch()
     {
@@ -178,18 +196,18 @@ public sealed class DaemonAutoSpawnTests
 
         using DaemonServer daemonServer
             = new(
-                NoopDelegate,
+                NoopDelegateAsync,
                 socketPath,
                 _tempDir,
                 identity: "stale-identity-not-matching-this-build");
 
-        using CancellationTokenSource staleCts
+        using CancellationTokenSource cancellationTokenSource
             = new();
 
-        var staleServerTask
+        var task
             = daemonServer
                 .RunAsync(
-                    staleCts
+                    cancellationTokenSource
                         .Token);
 
         try
@@ -202,13 +220,13 @@ public sealed class DaemonAutoSpawnTests
             // The stale daemon received op:shutdown and stopped on its own (we never
             // cancelled staleCts), and its socket file was removed — the two signals
             // the respawn path waits on.
-            await staleServerTask
+            await task
                 .WaitAsync(
                     TimeSpan.FromSeconds(
                         5));
 
             Assert.True(
-                staleServerTask
+                task
                     .IsCompleted);
 
             Assert.False(
@@ -217,12 +235,12 @@ public sealed class DaemonAutoSpawnTests
         }
         finally
         {
-            await staleCts
+            await cancellationTokenSource
                 .CancelAsync();
 
             try
             {
-                await staleServerTask
+                await task
                     .WaitAsync(
                         TimeSpan.FromSeconds(
                             5));
@@ -257,28 +275,10 @@ public sealed class DaemonAutoSpawnTests
                 .Message);
     }
 
-    private static Task<DaemonFormatResult> NoopDelegate(
+    private static Task<DaemonFormatResult> NoopDelegateAsync(
         string absolutePath,
         bool checkOnly,
         string? workspaceHint,
         CancellationToken cancellationToken)
         => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: null, InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null));
-
-    private static async Task WaitForSocketAsync(
-        string socketPath)
-    {
-        using CancellationTokenSource timeoutCts
-            = new(
-                TimeSpan.FromSeconds(
-                    10));
-
-        while (!File.Exists(
-            socketPath))
-        {
-            await Task.Delay(
-                10,
-                timeoutCts
-                    .Token);
-        }
-    }
 }

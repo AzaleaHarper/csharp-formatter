@@ -153,45 +153,6 @@ public sealed class WorkspaceSession
 
     internal Action? OnBeforeLoadForTesting { get; set; }
 
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        if (_isDisposed)
-        {
-            return;
-        }
-
-        _isDisposed
-            = true;
-
-        // Stop watcher events FIRST so they cannot try to take the write lock
-        // during teardown. Then drain any in-flight writer by acquiring and
-        // releasing the write lock once. If the drain waited on a writer that
-        // was mid-LoadSession + EnsureWatcher, that writer may have just
-        // installed a fresh _watcher — dispose it too. Then dispose the lock.
-        _watcher?.Dispose();
-
-        try
-        {
-            _stateLock
-                .EnterWriteLock();
-
-            _stateLock
-                .ExitWriteLock();
-        }
-        catch (ObjectDisposedException)
-        {
-            // Defensive — already racing with another Dispose.
-
-        }
-
-        // Catch any watcher installed by the in-flight writer the drain waited on.
-        _watcher?.Dispose();
-
-        _stateLock
-            .Dispose();
-    }
-
     /// <summary>
     /// Drops the cached workspace state so the next <see cref="Snapshot"/> call
     /// performs a full reload. The escape hatch for state changes that the mtime
@@ -330,6 +291,45 @@ public sealed class WorkspaceSession
     private bool IsFreshLocked()
         => _state is not null && !AnyTrackedFileChanged(_state);
 
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _isDisposed
+            = true;
+
+        // Stop watcher events FIRST so they cannot try to take the write lock
+        // during teardown. Then drain any in-flight writer by acquiring and
+        // releasing the write lock once. If the drain waited on a writer that
+        // was mid-LoadSession + EnsureWatcher, that writer may have just
+        // installed a fresh _watcher — dispose it too. Then dispose the lock.
+        _watcher?.Dispose();
+
+        try
+        {
+            _stateLock
+                .EnterWriteLock();
+
+            _stateLock
+                .ExitWriteLock();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Defensive — already racing with another Dispose.
+
+        }
+
+        // Catch any watcher installed by the in-flight writer the drain waited on.
+        _watcher?.Dispose();
+
+        _stateLock
+            .Dispose();
+    }
+
     private static bool AnyTrackedFileChanged(
         SessionState state)
     {
@@ -442,20 +442,20 @@ public sealed class WorkspaceSession
                 StringComparer.Ordinal);
 
         CollectEditorConfigFiles(
-            _workspaceRoot,
-            trackedFiles);
+            trackedFiles,
+            _workspaceRoot);
 
         CollectProjectFiles(
-            workspaceModel,
-            trackedFiles);
+            trackedFiles,
+            workspaceModel);
 
         return trackedFiles;
     }
 
     // Finds .editorconfig files under the workspace root and records their mtimes.
     private static void CollectEditorConfigFiles(
-        string workspaceRoot,
-        Dictionary<string, DateTime> trackedFiles)
+        Dictionary<string, DateTime> trackedFiles,
+        string workspaceRoot)
     {
         try
         {
@@ -481,8 +481,8 @@ public sealed class WorkspaceSession
 
     // Collects project file paths from the loaded workspace and records their mtimes.
     private static void CollectProjectFiles(
-        WorkspaceModel? workspaceModel,
-        Dictionary<string, DateTime> trackedFiles)
+        Dictionary<string, DateTime> trackedFiles,
+        WorkspaceModel? workspaceModel)
     {
         if (workspaceModel is null)
         {

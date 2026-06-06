@@ -224,7 +224,7 @@ public static class CSharpDocBuilder
         bool switchExpressionAllowed = true,
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
-        => Rewrite(compilationUnit, model, out _, FrozenSet<string>.Empty, out _, fileScopedNamespacesAllowed, memberReorderAllowed: true, notPatternAllowed: notPatternAllowed, rawStringLiteralsAllowed: rawStringLiteralsAllowed, sortSystemDirectivesFirst: sortSystemDirectivesFirst, switchExpressionAllowed: switchExpressionAllowed, targetTypedDefaultAllowed: targetTypedDefaultAllowed, targetTypedNewAllowed: targetTypedNewAllowed);
+        => Rewrite(compilationUnit: compilationUnit, disabledRuleIds: FrozenSet<string>.Empty, fileScopedNamespacesAllowed: fileScopedNamespacesAllowed, finalModel: out _, memberReorderAllowed: true, model: model, notPatternAllowed: notPatternAllowed, rawStringLiteralsAllowed: rawStringLiteralsAllowed, sortSystemDirectivesFirst: sortSystemDirectivesFirst, switchExpressionAllowed: switchExpressionAllowed, targetTypedDefaultAllowed: targetTypedDefaultAllowed, targetTypedNewAllowed: targetTypedNewAllowed, warnings: out _);
 
     /// <summary>
     /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
@@ -248,13 +248,15 @@ public static class CSharpDocBuilder
     /// </summary>
     public static CompilationUnitSyntax Rewrite(
         CompilationUnitSyntax compilationUnit,
-        SemanticModel? model,
-        out IReadOnlyList<string> warnings,
         IReadOnlySet<string> disabledRuleIds,
         out SemanticModel? finalModel,
+        SemanticModel? model,
+        out IReadOnlyList<string> warnings,
+        IReadOnlyList<SemanticModel>? extraTfmModels = null,
         bool fileScopedNamespacesAllowed = true,
         bool memberReorderAllowed = true,
         bool notPatternAllowed = true,
+        bool projectHasApproximateTfmReferences = false,
         bool rawStringLiteralsAllowed = true,
         bool sortSystemDirectivesFirst = true,
         bool switchExpressionAllowed = true,
@@ -295,18 +297,20 @@ public static class CSharpDocBuilder
         var normalizedForSemantics
             = (CompilationUnitSyntax)new SplitVariableDeclarationRewriter()
                 .Visit(
-                    compilationUnit)!;
+                    compilationUnit);
 
         var semanticRewriterPipeline
             = SemanticRewriterPipeline.Build(
-                disabledRuleIds,
-                model,
-                notPatternAllowed,
-                rawStringLiteralsAllowed,
-                switchExpressionAllowed,
-                targetTypedDefaultAllowed,
-                targetTypedNewAllowed,
-                workspaceIsFullySound);
+                disabledRuleIds: disabledRuleIds,
+                extraTfmModels: extraTfmModels,
+                model: model,
+                notPatternAllowed: notPatternAllowed,
+                projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
+                rawStringLiteralsAllowed: rawStringLiteralsAllowed,
+                switchExpressionAllowed: switchExpressionAllowed,
+                targetTypedDefaultAllowed: targetTypedDefaultAllowed,
+                targetTypedNewAllowed: targetTypedNewAllowed,
+                workspaceIsFullySound: workspaceIsFullySound);
 
         var semanticallyRewritten
             = semanticRewriterPipeline

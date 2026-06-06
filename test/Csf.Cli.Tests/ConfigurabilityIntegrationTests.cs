@@ -117,7 +117,7 @@ public sealed class ConfigurabilityIntegrationTests
             NullCheckWithBareIfSource);
 
         var formatResult
-            = await FormatWithWorkspaceResolverFor(
+            = await FormatWithWorkspaceResolverForAsync(
                 fastPath);
 
         var text
@@ -152,6 +152,44 @@ public sealed class ConfigurabilityIntegrationTests
         string content)
         => File.WriteAllText(Path.Combine(_tempDir, ".editorconfig"), content);
 
+    // Formats a file in workspace mode (useWorkspace: true) with a per-file CsfConfigResolver.
+    // Returns the result so a test can assert on status.
+    private static async Task<FormatResult> FormatWithWorkspaceResolverForAsync(
+        string filePath)
+    {
+        var csfConfigResolver
+            = CsfConfigResolver.ForScope(
+                [
+                    filePath
+                ]);
+
+        var csfOptions
+            = csfConfigResolver
+                .For(
+                    Path.GetFullPath(
+                        filePath));
+
+        FormatRunner formatRunner
+            = new(
+                memberReorderEnabled: csfOptions
+                    .ReorderMembers,
+                resolver: csfConfigResolver);
+
+        var formatResult
+            = await formatRunner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: filePath,
+                    useWorkspace: true);
+
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult
+                .Status);
+
+        return formatResult;
+    }
+
     [Fact]
     public async Task Charset_Utf8_Bom_Added_To_Otherwise_Byte_Stable_File()
     {
@@ -164,17 +202,17 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteWhitespaceFixture();
 
-        await FormatWhitespaceFixture(
+        await FormatWhitespaceFixtureAsync(
             path);
 
-        await StripBom(
+        await StripBomAsync(
             path);
 
         WriteEditorConfig(
             "root = true\n[*.cs]\ncharset = utf-8-bom\n");
 
         var formatResult
-            = await FormatWhitespaceFixture(
+            = await FormatWhitespaceFixtureAsync(
                 path);
 
         Assert.Equal(
@@ -210,7 +248,7 @@ public sealed class ConfigurabilityIntegrationTests
     // Formats one already-written file in file-only mode (useWorkspace: false), the mode a
     // --no-workspace run uses to resolve each file's whitespace and serialize it to disk.
     // Returns the result so a test can assert NoChange (idempotency).
-    private static async Task<FormatResult> FormatWhitespaceFixture(
+    private static async Task<FormatResult> FormatWhitespaceFixtureAsync(
         string path)
     {
         var csfConfigResolver
@@ -241,9 +279,22 @@ public sealed class ConfigurabilityIntegrationTests
     // Rewrites the file's decoded text as plain UTF-8 (no BOM), so a follow-up format has
     // only the BOM outstanding. ReadAllText decodes-and-strips any existing BOM; WriteAllText
     // with a BOM-less UTF-8 encoding writes the bytes back without one.
-    private static async Task StripBom(
+    private static async Task StripBomAsync(
         string path)
         => await File.WriteAllTextAsync(path, await File.ReadAllTextAsync(path), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_tempDir))
+        {
+            Directory.Delete(
+                _tempDir,
+                recursive: true);
+        }
+
+        GC.SuppressFinalize(
+            this);
+    }
 
     [Fact]
     public async Task Charset_Utf8_Bom_Writes_Bom()
@@ -254,7 +305,7 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteWhitespaceFixture();
 
-        await FormatWhitespaceFixture(
+        await FormatWhitespaceFixtureAsync(
             path);
 
         var bytes
@@ -288,7 +339,7 @@ public sealed class ConfigurabilityIntegrationTests
             path,
             "namespace Demo;\n\npublic class NoAccess\n{\n    int _field;\n}\n");
 
-        await FormatWithResolverFor(
+        await FormatWithResolverForAsync(
             path);
 
         var text
@@ -300,6 +351,32 @@ public sealed class ConfigurabilityIntegrationTests
             text);
     }
 
+    private static async Task FormatWithResolverForAsync(
+        string fooPath)
+    {
+        var csfConfigResolver
+            = CsfConfigResolver.ForScope(
+                [
+                    fooPath
+                ]);
+
+        FormatRunner formatRunner
+            = new(
+                resolver: csfConfigResolver);
+
+        var formatResult
+            = await formatRunner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: fooPath,
+                    useWorkspace: true);
+
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult
+                .Status);
+    }
+
     [Fact]
     public async Task Disabling_Member_Reorder_Keeps_Members_In_Source_Order()
     {
@@ -309,7 +386,7 @@ public sealed class ConfigurabilityIntegrationTests
         var barPath
             = WriteMethodBeforeField();
 
-        await FormatFileOnlyWithResolverFor(
+        await FormatFileOnlyWithResolverForAsync(
             barPath);
 
         Assert.True(
@@ -335,7 +412,7 @@ public sealed class ConfigurabilityIntegrationTests
     // File-only mode (useWorkspace: false), mirroring Program's wiring: the run-level
     // member-reorder flag is computed from the resolver and passed to FormatRunner. The
     // syntactic MemberReorderRewriter needs no model, so no workspace/pre-pass is involved.
-    private static async Task FormatFileOnlyWithResolverFor(
+    private static async Task FormatFileOnlyWithResolverForAsync(
         string barPath)
     {
         var csfConfigResolver
@@ -369,6 +446,12 @@ public sealed class ConfigurabilityIntegrationTests
                 .Status);
     }
 
+    // Source order is Method-before-Field; the reorder hoists Field ahead of Method.
+    // True when the source order survived (no reorder).
+    private static bool MembersStayInSourceOrder(
+        string formatted)
+        => formatted.IndexOf("Method", StringComparison.Ordinal) < formatted.IndexOf("Field", StringComparison.Ordinal);
+
     [Fact]
     public async Task Disabling_Modifier_Order_Rule_Keeps_Disordered_Modifiers()
     {
@@ -386,7 +469,7 @@ public sealed class ConfigurabilityIntegrationTests
             path,
             "namespace Demo;\n\npublic class DisorderedModifiers\n{\n    static public int Value() => 0;\n}\n");
 
-        await FormatWithResolverFor(
+        await FormatWithResolverForAsync(
             path);
 
         Assert.Contains(
@@ -404,7 +487,7 @@ public sealed class ConfigurabilityIntegrationTests
         var fooPath
             = WriteFoo();
 
-        await FormatWithResolverFor(
+        await FormatWithResolverForAsync(
             fooPath);
 
         Assert.Contains(
@@ -427,45 +510,6 @@ public sealed class ConfigurabilityIntegrationTests
         return fooPath;
     }
 
-    private static async Task FormatWithResolverFor(
-        string fooPath)
-    {
-        var csfConfigResolver
-            = CsfConfigResolver.ForScope(
-                [
-                    fooPath
-                ]);
-
-        FormatRunner formatRunner
-            = new(
-                resolver: csfConfigResolver);
-
-        var formatResult
-            = await formatRunner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: fooPath,
-                    useWorkspace: true);
-
-        Assert.NotEqual(
-            FormatStatus.Errored,
-            formatResult
-                .Status);
-    }
-
-    public void Dispose()
-    {
-        if (Directory.Exists(_tempDir))
-        {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
-        }
-
-        GC.SuppressFinalize(
-            this);
-    }
-
     [Fact]
     public async Task End_Of_Line_Crlf_Is_Idempotent()
     {
@@ -475,15 +519,15 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteWhitespaceFixture();
 
-        await FormatWhitespaceFixture(
+        await FormatWhitespaceFixtureAsync(
             path);
 
         var afterFirstFormat
             = await File.ReadAllBytesAsync(
                 path);
 
-        var secondFormat
-            = await FormatWhitespaceFixture(
+        var formatResult
+            = await FormatWhitespaceFixtureAsync(
                 path);
 
         // The CRLF-finalized text now equals the on-disk text, so the second pass
@@ -491,7 +535,7 @@ public sealed class ConfigurabilityIntegrationTests
         // re-write, no round-trip break from the \r\n trivia).
         Assert.Equal(
             FormatStatus.NoChange,
-            secondFormat
+            formatResult
                 .Status);
 
         Assert.Equal(
@@ -509,7 +553,7 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteWhitespaceFixture();
 
-        await FormatWhitespaceFixture(
+        await FormatWhitespaceFixtureAsync(
             path);
 
         var text
@@ -538,7 +582,7 @@ public sealed class ConfigurabilityIntegrationTests
         var bazPath
             = WriteIndentFixture();
 
-        await FormatIndentFixtureWithResolverFor(
+        await FormatIndentFixtureWithResolverForAsync(
             bazPath);
 
         // One indent level is 2 spaces (the configured width), not csf's default 4.
@@ -563,7 +607,7 @@ public sealed class ConfigurabilityIntegrationTests
         return bazPath;
     }
 
-    private static async Task FormatIndentFixtureWithResolverFor(
+    private static async Task FormatIndentFixtureWithResolverForAsync(
         string bazPath)
     {
         var csfConfigResolver
@@ -591,6 +635,20 @@ public sealed class ConfigurabilityIntegrationTests
                 .Status);
     }
 
+    // The leading-space count of the shallowest indented line — one indent level. The
+    // fixture's least-indented non-blank line (the class body) sits exactly one level in,
+    // so this is the configured indent width directly: 4 under csf's default, 2 under
+    // indent_size = 2. Reading the minimum keeps the assertion independent of how deep
+    // the deepest statement nests.
+    private static int OneIndentLevelWidth(
+        string formatted)
+        => formatted
+            .Split(
+                '\n')
+            .Select(line => line.Length - line.TrimStart(' ').Length)
+            .Where(leadingSpaces => leadingSpaces > 0)
+            .Min();
+
     [Fact]
     public async Task Insert_Final_Newline_False_Strips_Trailing_Newline()
     {
@@ -600,7 +658,7 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteWhitespaceFixture();
 
-        await FormatWhitespaceFixture(
+        await FormatWhitespaceFixtureAsync(
             path);
 
         var text
@@ -647,7 +705,7 @@ public sealed class ConfigurabilityIntegrationTests
             subFooPath,
             IndentFixtureSource);
 
-        await FormatIndentFixtureWithResolverFor(
+        await FormatIndentFixtureWithResolverForAsync(
             subFooPath);
 
         // The nested sub/.editorconfig (indent_size = 2) overrides the root (indent_size = 4).
@@ -667,7 +725,7 @@ public sealed class ConfigurabilityIntegrationTests
         var qualPath
             = WriteQualFixture();
 
-        await FormatWithResolverFor(
+        await FormatWithResolverForAsync(
             qualPath);
 
         Assert.Contains(
@@ -699,7 +757,7 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteUsingsFixture();
 
-        await FormatWithResolverFor(
+        await FormatWithResolverForAsync(
             path);
 
         // Sorted System-first, then a blank between the System group and the Zebra group.
@@ -738,7 +796,7 @@ public sealed class ConfigurabilityIntegrationTests
             orderPath,
             "using System;\nusing Microsoft.X;\n\nnamespace Demo;\n\npublic class O { }\n");
 
-        await FormatWithResolverFor(
+        await FormatWithResolverForAsync(
             orderPath);
 
         var text
@@ -762,7 +820,7 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteWhitespaceFixture();
 
-        await FormatWhitespaceFixture(
+        await FormatWhitespaceFixtureAsync(
             path);
 
         var bytes
@@ -807,7 +865,7 @@ public sealed class ConfigurabilityIntegrationTests
         var barPath
             = WriteMethodBeforeField();
 
-        await FormatFileOnlyWithResolverFor(
+        await FormatFileOnlyWithResolverForAsync(
             barPath);
 
         Assert.False(
@@ -825,7 +883,7 @@ public sealed class ConfigurabilityIntegrationTests
         var fooPath
             = WriteFoo();
 
-        await FormatWithResolverFor(
+        await FormatWithResolverForAsync(
             fooPath);
 
         Assert.DoesNotContain(
@@ -843,7 +901,7 @@ public sealed class ConfigurabilityIntegrationTests
         var bazPath
             = WriteIndentFixture();
 
-        await FormatIndentFixtureWithResolverFor(
+        await FormatIndentFixtureWithResolverForAsync(
             bazPath);
 
         Assert.Equal(
@@ -861,7 +919,7 @@ public sealed class ConfigurabilityIntegrationTests
         var qualPath
             = WriteQualFixture();
 
-        await FormatWithResolverFor(
+        await FormatWithResolverForAsync(
             qualPath);
 
         Assert.DoesNotContain(
@@ -876,7 +934,7 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteUsingsFixture();
 
-        await FormatWithResolverFor(
+        await FormatWithResolverForAsync(
             path);
 
         Assert.Contains(
@@ -884,62 +942,4 @@ public sealed class ConfigurabilityIntegrationTests
             await File.ReadAllTextAsync(
                 path)); // contiguous, no blank
     }
-
-    // Formats a file in workspace mode (useWorkspace: true) with a per-file CsfConfigResolver.
-    // Returns the result so a test can assert on status.
-    private static async Task<FormatResult> FormatWithWorkspaceResolverFor(
-        string filePath)
-    {
-        var csfConfigResolver
-            = CsfConfigResolver.ForScope(
-                [
-                    filePath
-                ]);
-
-        var csfOptions
-            = csfConfigResolver
-                .For(
-                    Path.GetFullPath(
-                        filePath));
-
-        FormatRunner formatRunner
-            = new(
-                memberReorderEnabled: csfOptions
-                    .ReorderMembers,
-                resolver: csfConfigResolver);
-
-        var formatResult
-            = await formatRunner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: filePath,
-                    useWorkspace: true);
-
-        Assert.NotEqual(
-            FormatStatus.Errored,
-            formatResult
-                .Status);
-
-        return formatResult;
-    }
-
-    // Source order is Method-before-Field; the reorder hoists Field ahead of Method.
-    // True when the source order survived (no reorder).
-    private static bool MembersStayInSourceOrder(
-        string formatted)
-        => formatted.IndexOf("Method", StringComparison.Ordinal) < formatted.IndexOf("Field", StringComparison.Ordinal);
-
-    // The leading-space count of the shallowest indented line — one indent level. The
-    // fixture's least-indented non-blank line (the class body) sits exactly one level in,
-    // so this is the configured indent width directly: 4 under csf's default, 2 under
-    // indent_size = 2. Reading the minimum keeps the assertion independent of how deep
-    // the deepest statement nests.
-    private static int OneIndentLevelWidth(
-        string formatted)
-        => formatted
-            .Split(
-                '\n')
-            .Select(line => line.Length - line.TrimStart(' ').Length)
-            .Where(leadingSpaces => leadingSpaces > 0)
-            .Min();
 }

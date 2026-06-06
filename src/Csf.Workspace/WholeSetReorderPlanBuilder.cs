@@ -84,142 +84,9 @@ internal static class WholeSetReorderPlanBuilder
                 perCompilationPlans);
 
         return ReorderEligibility.PruneToSafeProjects(
-            wholeSetReorderPlan,
             declaringProjectPathByFamilyKey,
+            wholeSetReorderPlan,
             reorderSafeProjectPaths);
-    }
-
-    private static bool IsPlanVerificationRequested()
-        => string.Equals(Environment.GetEnvironmentVariable("CSF_VERIFY_PLAN"), "1", StringComparison.Ordinal);
-
-    private static WholeSetReorderPlan PrunePlanBy(
-        HashSet<string> blockedFamilyKeys,
-        WholeSetReorderPlan plan)
-    {
-        Dictionary<string, int[]> keptPermutations
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var familyKey in plan.FamilyKeys)
-        {
-            if (blockedFamilyKeys.Contains(familyKey))
-            {
-                continue;
-            }
-
-            var permutation
-                = plan
-                    .PermutationForFamilyKey(
-                        familyKey);
-
-            if (permutation is null)
-            {
-                continue;
-            }
-
-            keptPermutations[familyKey]
-                = permutation;
-        }
-
-        return new WholeSetReorderPlan(
-            keptPermutations);
-    }
-
-    /// <summary>
-    /// File-only fallback (no workspace). Wraps a single compilation as a one-element
-    /// plan list and reuses the intersection logic — degenerate case, no cross-
-    /// compilation gating applies, every surviving family becomes part of the plan.
-    /// </summary>
-    public static WholeSetReorderPlan BuildFromSingleCompilation(
-        CSharpCompilation compilation)
-        => BuildFromPerCompilationPlans([new ReorderPlanner(compilation).BuildPlan()]);
-
-    // Records a family if it survived every compilation that considered it AND
-    // no other compilation cross-blocked it AND every surviving permutation
-    // agreed. Otherwise the family is silently dropped.
-    private static void AddIfKept(
-        HashSet<string> crossCompilationBlocked,
-        string familyKey,
-        Dictionary<string, int[]> keptPermutations,
-        IReadOnlyList<ReorderPlan> perCompilationPlans)
-    {
-        if (crossCompilationBlocked.Contains(familyKey))
-        {
-            return;
-        }
-
-        if (!TryConsensusPermutation(
-            familyKey,
-            perCompilationPlans,
-            out var permutation))
-        {
-            return;
-        }
-
-        keptPermutations[familyKey]
-            = permutation;
-    }
-
-    // Returns true with the consensus permutation when every compilation that
-    // considered `familyKey` kept it AND every surviving permutation is
-    // identical. Otherwise false; the family is dropped.
-    private static bool TryConsensusPermutation(
-        string familyKey,
-        IReadOnlyList<ReorderPlan> perCompilationPlans,
-        out int[] permutation)
-    {
-        int[]? agreed
-            = null;
-
-        foreach (var plan in perCompilationPlans)
-        {
-            if (!plan
-                .ConsideredFamilyKeys
-                .Contains(
-                    familyKey))
-            {
-                continue;
-            }
-
-            if (!plan
-                .MemberByFamilyKey
-                .TryGetValue(
-                    familyKey,
-                    out var member))
-            {
-                permutation
-                    = [];
-
-                return false;
-            }
-
-            var planPermutation
-                = plan
-                    .Permutations[member];
-
-            if (agreed is null)
-            {
-                agreed
-                    = planPermutation;
-
-                continue;
-            }
-
-            if (!agreed
-                .SequenceEqual(
-                    planPermutation))
-            {
-                permutation
-                    = [];
-
-                return false;
-            }
-        }
-
-        permutation
-            = agreed ?? [];
-
-        return agreed is not null;
     }
 
     private static WholeSetReorderPlan BuildFromPerCompilationPlans(
@@ -314,6 +181,130 @@ internal static class WholeSetReorderPlanBuilder
         return blocked;
     }
 
+    // Records a family if it survived every compilation that considered it AND
+    // no other compilation cross-blocked it AND every surviving permutation
+    // agreed. Otherwise the family is silently dropped.
+    private static void AddIfKept(
+        HashSet<string> crossCompilationBlocked,
+        string familyKey,
+        Dictionary<string, int[]> keptPermutations,
+        IReadOnlyList<ReorderPlan> perCompilationPlans)
+    {
+        if (crossCompilationBlocked.Contains(familyKey))
+        {
+            return;
+        }
+
+        if (!TryConsensusPermutation(
+            familyKey,
+            perCompilationPlans,
+            out var permutation))
+        {
+            return;
+        }
+
+        keptPermutations[familyKey]
+            = permutation;
+    }
+
+    // Returns true with the consensus permutation when every compilation that
+    // considered `familyKey` kept it AND every surviving permutation is
+    // identical. Otherwise false; the family is dropped.
+    private static bool TryConsensusPermutation(
+        string familyKey,
+        IReadOnlyList<ReorderPlan> perCompilationPlans,
+        out int[] permutation)
+    {
+        int[]? agreed
+            = null;
+
+        foreach (var plan in perCompilationPlans)
+        {
+            if (!plan
+                .ConsideredFamilyKeys
+                .Contains(
+                    familyKey))
+            {
+                continue;
+            }
+
+            if (!plan
+                .MemberByFamilyKey
+                .TryGetValue(
+                    familyKey,
+                    out var member))
+            {
+                permutation
+                    = [];
+
+                return false;
+            }
+
+            var planPermutation
+                = plan
+                    .Permutations[member];
+
+            if (agreed is null)
+            {
+                agreed
+                    = planPermutation;
+
+                continue;
+            }
+
+            if (!agreed
+                .SequenceEqual(
+                    planPermutation))
+            {
+                permutation
+                    = [];
+
+                return false;
+            }
+        }
+
+        permutation
+            = agreed ?? [];
+
+        return agreed is not null;
+    }
+
+    private static bool IsPlanVerificationRequested()
+        => string.Equals(Environment.GetEnvironmentVariable("CSF_VERIFY_PLAN"), "1", StringComparison.Ordinal);
+
+    private static WholeSetReorderPlan PrunePlanBy(
+        HashSet<string> blockedFamilyKeys,
+        WholeSetReorderPlan plan)
+    {
+        Dictionary<string, int[]> keptPermutations
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var familyKey in plan.FamilyKeys)
+        {
+            if (blockedFamilyKeys.Contains(familyKey))
+            {
+                continue;
+            }
+
+            var permutation
+                = plan
+                    .PermutationForFamilyKey(
+                        familyKey);
+
+            if (permutation is null)
+            {
+                continue;
+            }
+
+            keptPermutations[familyKey]
+                = permutation;
+        }
+
+        return new WholeSetReorderPlan(
+            keptPermutations);
+    }
+
     // family key -> declaring project path. The representative member symbol in any
     // per-compilation plan carries the declaring ASSEMBLY (a source symbol in the owning
     // project, or a metadata symbol in a referrer — both report the owning assembly name).
@@ -398,4 +389,13 @@ internal static class WholeSetReorderPlanBuilder
 
         return declaringProjectPathByFamilyKey;
     }
+
+    /// <summary>
+    /// File-only fallback (no workspace). Wraps a single compilation as a one-element
+    /// plan list and reuses the intersection logic — degenerate case, no cross-
+    /// compilation gating applies, every surviving family becomes part of the plan.
+    /// </summary>
+    public static WholeSetReorderPlan BuildFromSingleCompilation(
+        CSharpCompilation compilation)
+        => BuildFromPerCompilationPlans([new ReorderPlanner(compilation).BuildPlan()]);
 }

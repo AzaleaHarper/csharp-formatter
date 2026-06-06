@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using Csf.Io;
+﻿using Csf.Io;
 using Csf.Workspace;
 using Csf.Workspace.Loading;
 
@@ -85,103 +84,6 @@ internal static class ParameterReorderPrePass
             reorderDisabledReason,
             workspaceFingerprint,
             workspaceModel);
-    }
-
-    // A concise human summary of any load degradation, or null when the whole workspace is
-    // Sound. Surfaced by Program to stderr.
-    private static string? DegradationSummary(
-        WorkspaceModel model)
-    {
-        var degraded
-            = model
-                .Outcomes
-                .Where(outcome => outcome.Soundness != ProjectSoundness.Sound)
-                .ToList();
-
-        if (degraded.Count == 0)
-        {
-            return null;
-        }
-
-        var names
-            = string.Join(
-                ", ",
-                degraded
-                    .Select(outcome => $"{Path.GetFileNameWithoutExtension(outcome.Project.ProjectFilePath)} ({outcome.Detail})"));
-
-        return $"{degraded
-            .Count} project(s) degraded/failed; reorder limited to the sound set: {names}";
-    }
-
-    // Runs the member reorder over the formatting scope, on top of any parameter
-    // rewrite, and returns the scope files whose final text differs from disk. When
-    // member reorder is config-disabled for the run the reorder is skipped, so only
-    // a parameter rewrite (if any) survives into the in-scope set.
-    private static Dictionary<string, string> MemberReorderInScope(
-        bool memberReorderEnabled,
-        Dictionary<string, string> originalText,
-        IReadOnlyDictionary<string, string> paramRewrites,
-        IReadOnlyList<string> scope)
-    {
-        var memberInputs
-            = scope
-                .Select(file => new WholeSetMemberReorder.FileText(file, ScopeInput(file, originalText, paramRewrites)))
-                .ToList();
-
-        var afterMembers
-            = memberReorderEnabled
-                ? WholeSetMemberReorder.Run(
-                    memberInputs)
-                : memberInputs;
-
-        Dictionary<string, string> inScope
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (WholeSetMemberReorder.FileText fileText in afterMembers)
-        {
-            if (!string.Equals(
-                fileText
-                    .Source,
-                originalText[fileText.Path],
-                StringComparison.Ordinal))
-            {
-                inScope[fileText.Path]
-                    = fileText
-                        .Source;
-            }
-        }
-
-        return inScope;
-    }
-
-    // Every parameter-reorder rewrite whose file is NOT in the formatting scope —
-    // a caller the reorder had to touch to keep the code compiling.
-    private static Dictionary<string, string> OutOfScopeRewrites(
-        IReadOnlyDictionary<string, string> paramRewrites,
-        IReadOnlyList<string> scope)
-    {
-        HashSet<string> scopeSet
-            = new(
-                scope,
-                StringComparer.Ordinal);
-
-        Dictionary<string, string> outOfScope
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var(path, text) in paramRewrites)
-        {
-            if (!scopeSet
-                .Contains(
-                    path))
-            {
-                outOfScope[path]
-                    = text;
-            }
-        }
-
-        return outOfScope;
     }
 
     // Loads the workspace and runs the parameter reorder over the whole universe.
@@ -310,6 +212,32 @@ internal static class ParameterReorderPrePass
         }
     }
 
+    // A concise human summary of any load degradation, or null when the whole workspace is
+    // Sound. Surfaced by Program to stderr.
+    private static string? DegradationSummary(
+        WorkspaceModel model)
+    {
+        var degraded
+            = model
+                .Outcomes
+                .Where(outcome => outcome.Soundness != ProjectSoundness.Sound)
+                .ToList();
+
+        if (degraded.Count == 0)
+        {
+            return null;
+        }
+
+        var names
+            = string.Join(
+                ", ",
+                degraded
+                    .Select(outcome => $"{Path.GetFileNameWithoutExtension(outcome.Project.ProjectFilePath)} ({outcome.Detail})"));
+
+        return $"{degraded
+            .Count} project(s) degraded/failed; reorder limited to the sound set: {names}";
+    }
+
     private static async Task<Dictionary<string, string>> ReadOriginalsAsync(
         IReadOnlyList<string> scope)
     {
@@ -331,6 +259,48 @@ internal static class ParameterReorderPrePass
         return originalText;
     }
 
+    // Runs the member reorder over the formatting scope, on top of any parameter
+    // rewrite, and returns the scope files whose final text differs from disk. When
+    // member reorder is config-disabled for the run the reorder is skipped, so only
+    // a parameter rewrite (if any) survives into the in-scope set.
+    private static Dictionary<string, string> MemberReorderInScope(
+        bool memberReorderEnabled,
+        Dictionary<string, string> originalText,
+        IReadOnlyDictionary<string, string> paramRewrites,
+        IReadOnlyList<string> scope)
+    {
+        var memberInputs
+            = scope
+                .Select(file => new WholeSetMemberReorder.FileText(file, ScopeInput(file, originalText, paramRewrites)))
+                .ToList();
+
+        var afterMembers
+            = memberReorderEnabled
+                ? WholeSetMemberReorder.Run(
+                    memberInputs)
+                : memberInputs;
+
+        Dictionary<string, string> inScope
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (WholeSetMemberReorder.FileText fileText in afterMembers)
+        {
+            if (!string.Equals(
+                fileText
+                    .Source,
+                originalText[fileText.Path],
+                StringComparison.Ordinal))
+            {
+                inScope[fileText.Path]
+                    = fileText
+                        .Source;
+            }
+        }
+
+        return inScope;
+    }
+
     private static string ScopeInput(
         string file,
         Dictionary<string, string> originalText,
@@ -341,6 +311,35 @@ internal static class ParameterReorderPrePass
                 out string? rewritten)
             ? rewritten
             : originalText[file];
+
+    // Every parameter-reorder rewrite whose file is NOT in the formatting scope —
+    // a caller the reorder had to touch to keep the code compiling.
+    private static Dictionary<string, string> OutOfScopeRewrites(
+        IReadOnlyDictionary<string, string> paramRewrites,
+        IReadOnlyList<string> scope)
+    {
+        HashSet<string> scopeSet
+            = new(
+                scope,
+                StringComparer.Ordinal);
+
+        Dictionary<string, string> outOfScope
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var(path, text) in paramRewrites)
+        {
+            if (!scopeSet
+                .Contains(
+                    path))
+            {
+                outOfScope[path]
+                    = text;
+            }
+        }
+
+        return outOfScope;
+    }
 
     /// <summary>The split outcome of the whole-set pre-passes.</summary>
     /// <param name="InScope">Formatting-scope files whose text the pre-pass changed.</param>

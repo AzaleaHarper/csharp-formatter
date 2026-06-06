@@ -1,7 +1,4 @@
-﻿using System;
-using System.IO;
-using System.Linq;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -181,7 +178,7 @@ public sealed class FileSetCompilationTests
 
         Assert.Equal(
             "Widget",
-            iNamedTypeSymbol!
+            iNamedTypeSymbol
                 .Name);
     }
 

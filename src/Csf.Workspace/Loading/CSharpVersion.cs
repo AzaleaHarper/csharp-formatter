@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Csf.Workspace.Loading;
+﻿namespace Csf.Workspace.Loading;
 
 /// <summary>
 /// A C# language feature whose emission csf gates on a project's effective language

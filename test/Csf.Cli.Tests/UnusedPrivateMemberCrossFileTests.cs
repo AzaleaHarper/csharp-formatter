@@ -1,6 +1,4 @@
-﻿using System.IO;
-using System.Threading.Tasks;
-using Csf.Io;
+﻿using Csf.Io;
 using Csf.Workspace;
 using Csf.Workspace.Loading;
 using Xunit;
@@ -222,7 +220,7 @@ public sealed class UnusedPrivateMemberCrossFileTests
                 .FormattedText);
 
         return formatResult
-            .FormattedText!;
+            .FormattedText;
     }
 
     // Publishes the loaded workspace (model + fingerprint + has-generated-trees + IS-FULLY-SOUND)

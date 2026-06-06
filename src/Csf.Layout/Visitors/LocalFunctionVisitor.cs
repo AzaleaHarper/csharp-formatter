@@ -42,7 +42,7 @@ internal static class LocalFunctionVisitor
     {
         // Modifiers (static / async / unsafe / extern) preserved in author order;
         // ModifierOrderRewriter does not touch local functions.
-        string modifiers
+        var modifiers
             = localFunction.Modifiers.Count == 0
                 ? ""
                 : string.Join(" ", localFunction.Modifiers.Select(m => m.ValueText)) + """ """;

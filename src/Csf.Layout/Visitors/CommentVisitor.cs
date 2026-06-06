@@ -140,6 +140,192 @@ internal static class CommentVisitor
                 items);
     }
 
+    private static bool IsComment(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsKind(
+                SyntaxKind.SingleLineCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.SingleLineDocumentationCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.MultiLineDocumentationCommentTrivia);
+
+    private static void AppendCommentLines(
+        List<Doc> items,
+        SyntaxTrivia trivia)
+    {
+        // Roslyn groups consecutive `///` lines into a single trivia whose continuation
+        // lines come with their author-level indent baked in (e.g. `    /// Hi.`).
+        // Block comments (`/* */`, `/** */`) work the same way but their internal
+        // indentation often differs from the comment's opening column.
+        //
+        // Emission shape:
+        //   line 0:           DocText(line, trimmed) — emits at the caller's current indent
+        //   continuations:
+        //     block comments: DocColumnZeroLine + DocText — column-0 newline,
+        //                     then literal text with absolute column baked in
+        //     ///  comments:  DocLine + DocText(trimmed) — reflow at current indent
+        //   trailing:         DocLine(Hard) — transition back to caller's indent for next content
+        var isBlockComment
+            = trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
+
+        var commentText
+            = trivia
+                .ToFullString();
+
+        var lines
+            = commentText
+                .Split(
+                    '\n');
+
+        for (
+            var lineIndex = 0;
+            lineIndex < lines.Length;
+            lineIndex++)
+        {
+            var line
+                = lines[lineIndex]
+                    .TrimEnd(
+                        '\r');
+
+            if (line.Length == 0
+                && lineIndex == lines.Length - 1)
+            {
+                continue;
+            }
+
+            if (lineIndex == 0)
+            {
+                items
+                    .Add(
+                        new DocText(
+                            line
+                                .TrimStart()));
+
+                continue;
+            }
+
+            if (isBlockComment)
+            {
+                items
+                    .Add(
+                        new DocConcat(
+                            [
+                                DocColumnZeroLine.Instance,
+                                new DocText(
+                                    line),
+                            ]));
+
+                continue;
+            }
+
+            items
+                .Add(
+                    new DocLine(
+                        LineMode.Hard));
+
+            items
+                .Add(
+                    new DocText(
+                        line
+                            .TrimStart()));
+        }
+
+        items
+            .Add(
+                new DocLine(
+                    LineMode.Hard));
+    }
+
+    private static bool IsDirective(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsDirective;
+
+    private static void AppendDirective(
+        List<Doc> items,
+        SyntaxTrivia trivia)
+    {
+        // Preprocessor directives (`#if`, `#endif`, `#region`, `#endregion`, `#nullable`,
+        // `#pragma`, `#define`, `#undef`, `#warning`, `#error`, `#line`) render at column 0
+        // per spec § 4.14, regardless of the surrounding indent. DocColumnZeroLine emits
+        // the directive's leading line flush at column 0; the trailing hard line then
+        // returns to the current indent for whatever follows.
+        var directiveText
+            = trivia
+                .ToFullString()
+                .TrimEnd();
+
+        items
+            .Add(
+                DocColumnZeroLine.Instance);
+
+        items
+            .Add(
+                new DocText(
+                    directiveText));
+
+        items
+            .Add(
+                new DocLine(
+                    LineMode.Hard));
+    }
+
+    private static void AppendDisabledText(
+        List<Doc> items,
+        SyntaxTrivia trivia)
+    {
+        // Roslyn moves code between `#if NOT_DEFINED` and `#endif` out of the syntax tree
+        // and into DisabledTextTrivia. Per the Plan 2 "active-branch-only" strategy
+        // (spec § 4.14), we preserve disabled text verbatim at the author's original
+        // indent. The literal leading whitespace is baked into the trivia text, so
+        // emitting each line at column zero (DocColumnZeroLine) reproduces it byte-for-byte.
+        var disabledText
+            = trivia
+                .ToFullString();
+
+        var lines
+            = disabledText
+                .Split(
+                    '\n');
+
+        for (
+            var lineIndex = 0;
+            lineIndex < lines.Length;
+            lineIndex++)
+        {
+            var line
+                = lines[lineIndex]
+                    .TrimEnd(
+                        '\r');
+
+            if (line.Length == 0
+                && lineIndex == lines.Length - 1)
+            {
+                continue;
+            }
+
+            items
+                .Add(
+                    DocColumnZeroLine.Instance);
+
+            items
+                .Add(
+                    new DocText(
+                        line));
+        }
+
+        items
+            .Add(
+                new DocLine(
+                    LineMode.Hard));
+    }
+
     /// <summary>
     /// The trivia up to and INCLUDING the last end-of-line — every own-line comment that
     /// precedes the node, leaving the same-line inline tail for
@@ -474,21 +660,6 @@ internal static class CommentVisitor
         return DocEmpty.Instance;
     }
 
-    private static bool IsComment(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.SingleLineDocumentationCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineDocumentationCommentTrivia);
-
     /// <summary>
     /// Builds Doc for any same-line trailing comments on <paramref name="node"/>'s
     /// last token: <c>var x = 1; // trailing</c>. Emits a leading space + the comment
@@ -606,175 +777,4 @@ internal static class CommentVisitor
             token
                 .TrailingTrivia)
             .Any(static trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia));
-
-    private static void AppendCommentLines(
-        List<Doc> items,
-        SyntaxTrivia trivia)
-    {
-        // Roslyn groups consecutive `///` lines into a single trivia whose continuation
-        // lines come with their author-level indent baked in (e.g. `    /// Hi.`).
-        // Block comments (`/* */`, `/** */`) work the same way but their internal
-        // indentation often differs from the comment's opening column.
-        //
-        // Emission shape:
-        //   line 0:           DocText(line, trimmed) — emits at the caller's current indent
-        //   continuations:
-        //     block comments: DocColumnZeroLine + DocText — column-0 newline,
-        //                     then literal text with absolute column baked in
-        //     ///  comments:  DocLine + DocText(trimmed) — reflow at current indent
-        //   trailing:         DocLine(Hard) — transition back to caller's indent for next content
-        var isBlockComment
-            = trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
-
-        var commentText
-            = trivia
-                .ToFullString();
-
-        var lines
-            = commentText
-                .Split(
-                    '\n');
-
-        for (
-            var lineIndex = 0;
-            lineIndex < lines.Length;
-            lineIndex++)
-        {
-            var line
-                = lines[lineIndex]
-                    .TrimEnd(
-                        '\r');
-
-            if (line.Length == 0
-                && lineIndex == lines.Length - 1)
-            {
-                continue;
-            }
-
-            if (lineIndex == 0)
-            {
-                items
-                    .Add(
-                        new DocText(
-                            line
-                                .TrimStart()));
-
-                continue;
-            }
-
-            if (isBlockComment)
-            {
-                items
-                    .Add(
-                        new DocConcat(
-                            [
-                                DocColumnZeroLine.Instance,
-                                new DocText(
-                                    line),
-                            ]));
-
-                continue;
-            }
-
-            items
-                .Add(
-                    new DocLine(
-                        LineMode.Hard));
-
-            items
-                .Add(
-                    new DocText(
-                        line
-                            .TrimStart()));
-        }
-
-        items
-            .Add(
-                new DocLine(
-                    LineMode.Hard));
-    }
-
-    private static void AppendDirective(
-        List<Doc> items,
-        SyntaxTrivia trivia)
-    {
-        // Preprocessor directives (`#if`, `#endif`, `#region`, `#endregion`, `#nullable`,
-        // `#pragma`, `#define`, `#undef`, `#warning`, `#error`, `#line`) render at column 0
-        // per spec § 4.14, regardless of the surrounding indent. DocColumnZeroLine emits
-        // the directive's leading line flush at column 0; the trailing hard line then
-        // returns to the current indent for whatever follows.
-        var directiveText
-            = trivia
-                .ToFullString()
-                .TrimEnd();
-
-        items
-            .Add(
-                DocColumnZeroLine.Instance);
-
-        items
-            .Add(
-                new DocText(
-                    directiveText));
-
-        items
-            .Add(
-                new DocLine(
-                    LineMode.Hard));
-    }
-
-    private static void AppendDisabledText(
-        List<Doc> items,
-        SyntaxTrivia trivia)
-    {
-        // Roslyn moves code between `#if NOT_DEFINED` and `#endif` out of the syntax tree
-        // and into DisabledTextTrivia. Per the Plan 2 "active-branch-only" strategy
-        // (spec § 4.14), we preserve disabled text verbatim at the author's original
-        // indent. The literal leading whitespace is baked into the trivia text, so
-        // emitting each line at column zero (DocColumnZeroLine) reproduces it byte-for-byte.
-        var disabledText
-            = trivia
-                .ToFullString();
-
-        var lines
-            = disabledText
-                .Split(
-                    '\n');
-
-        for (
-            var lineIndex = 0;
-            lineIndex < lines.Length;
-            lineIndex++)
-        {
-            var line
-                = lines[lineIndex]
-                    .TrimEnd(
-                        '\r');
-
-            if (line.Length == 0
-                && lineIndex == lines.Length - 1)
-            {
-                continue;
-            }
-
-            items
-                .Add(
-                    DocColumnZeroLine.Instance);
-
-            items
-                .Add(
-                    new DocText(
-                        line));
-        }
-
-        items
-            .Add(
-                new DocLine(
-                    LineMode.Hard));
-    }
-
-    private static bool IsDirective(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsDirective;
 }

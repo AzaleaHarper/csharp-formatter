@@ -85,6 +85,19 @@ public sealed class CommandLineSessionIdleCompositionTests
                 .Evictions);
     }
 
+    public void Dispose()
+    {
+        GC.SuppressFinalize(
+            this);
+
+        if (Directory.Exists(_tempRoot))
+        {
+            Directory.Delete(
+                _tempRoot,
+                recursive: true);
+        }
+    }
+
     private string MakeDir(
         string relativePath)
     {
@@ -97,19 +110,6 @@ public sealed class CommandLineSessionIdleCompositionTests
             directoryPath);
 
         return directoryPath;
-    }
-
-    public void Dispose()
-    {
-        GC.SuppressFinalize(
-            this);
-
-        if (Directory.Exists(_tempRoot))
-        {
-            Directory.Delete(
-                _tempRoot,
-                recursive: true);
-        }
     }
 
     [Fact]

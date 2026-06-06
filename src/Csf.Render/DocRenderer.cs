@@ -72,6 +72,55 @@ public sealed class DocRenderer
         return _indentCache[clampedLevel];
     }
 
+    private void EnsureIndentCacheCovers(
+        int level)
+    {
+        if (level < _indentCache.Length)
+        {
+            return;
+        }
+
+        GrowIndentCache(
+            level + 1);
+    }
+
+    private void GrowIndentCache(
+        int requiredCount)
+    {
+        var oldCount
+            = _indentCache
+                .Length;
+
+        var newCount
+            = Math.Max(
+                requiredCount,
+                oldCount * 2);
+
+        Array.Resize(
+            ref _indentCache,
+            newCount);
+
+        for (
+            var i = oldCount;
+            i < newCount;
+            i++)
+        {
+            _indentCache[i]
+                = BuildIndentString(
+                    i);
+        }
+    }
+
+    private string BuildIndentString(
+        int level)
+        => _indentStyle == IndentStyle.Tab
+            ? new string(
+                '\t',
+                level)
+            : new string(
+                ' ',
+                level * _indentWidth);
+
     public string Render(
         Doc doc)
     {
@@ -79,9 +128,9 @@ public sealed class DocRenderer
             = new();
 
         Walk(
-            doc,
-            renderState,
-            isFlat: false);
+            doc: doc,
+            isFlat: false,
+            renderState: renderState);
 
         return PostProcess(
             renderState
@@ -91,8 +140,8 @@ public sealed class DocRenderer
 
     private void Walk(
         Doc doc,
-        RenderState renderState,
-        bool isFlat)
+        bool isFlat,
+        RenderState renderState)
     {
         switch (doc)
         {
@@ -146,8 +195,8 @@ public sealed class DocRenderer
                 {
                     Walk(
                         item,
-                        renderState,
-                        isFlat);
+                        isFlat,
+                        renderState);
                 }
 
                 return;
@@ -162,8 +211,8 @@ public sealed class DocRenderer
                 Walk(
                     docIndent
                         .Inner,
-                    renderState,
-                    isFlat);
+                    isFlat,
+                    renderState);
 
                 renderState
                     .CurrentIndentLevel
@@ -182,8 +231,8 @@ public sealed class DocRenderer
                 Walk(
                     docOutdent
                         .Inner,
-                    renderState,
-                    isFlat);
+                    isFlat,
+                    renderState);
 
                 renderState
                     .CurrentIndentLevel
@@ -200,8 +249,8 @@ public sealed class DocRenderer
                             .WhenFlat
                         : docIfBreak
                             .WhenBroken,
-                    renderState,
-                    isFlat);
+                    isFlat,
+                    renderState);
 
                 return;
             }
@@ -292,10 +341,10 @@ public sealed class DocRenderer
         if (docGroup.ShouldBreak)
         {
             Walk(
-                docGroup
+                doc: docGroup
                     .Inner,
-                renderState,
-                isFlat: false);
+                isFlat: false,
+                renderState: renderState);
 
             return;
         }
@@ -304,18 +353,18 @@ public sealed class DocRenderer
             || FitsFlat(docGroup.Inner, renderState.CurrentColumn))
         {
             Walk(
-                docGroup
+                doc: docGroup
                     .Inner,
-                renderState,
-                isFlat: true);
+                isFlat: true,
+                renderState: renderState);
         }
         else
         {
             Walk(
-                docGroup
+                doc: docGroup
                     .Inner,
-                renderState,
-                isFlat: false);
+                isFlat: false,
+                renderState: renderState);
         }
     }
 
@@ -327,13 +376,13 @@ public sealed class DocRenderer
             = _maxLineLength - startColumn;
 
         return MeasureFlat(
-            doc,
-            ref budget);
+            ref budget,
+            doc);
     }
 
     private static bool MeasureFlat(
-        Doc doc,
-        ref int budget)
+        ref int budget,
+        Doc doc)
     {
         if (budget < 0)
         {
@@ -385,8 +434,8 @@ public sealed class DocRenderer
                 foreach (var item in docConcat.Items)
                 {
                     if (!MeasureFlat(
-                        item,
-                        ref budget))
+                        ref budget,
+                        item))
                     {
                         return false;
                     }
@@ -397,27 +446,27 @@ public sealed class DocRenderer
             case DocIndent docIndent:
             {
                 return MeasureFlat(
+                    ref budget,
                     docIndent
-                        .Inner,
-                    ref budget);
+                        .Inner);
             }
             case DocOutdent docOutdent:
             {
                 return MeasureFlat(
+                    ref budget,
                     docOutdent
-                        .Inner,
-                    ref budget);
+                        .Inner);
             }
             case DocIfBreak docIfBreak:
             {
                 return MeasureFlat(
+                    ref budget,
                     docIfBreak
-                        .WhenFlat,
-                    ref budget);
+                        .WhenFlat);
             }
             case DocGroup docGroup:
             {
-                return !docGroup.ShouldBreak && MeasureFlat(docGroup.Inner, ref budget);
+                return !docGroup.ShouldBreak && MeasureFlat(ref budget, docGroup.Inner);
             }
             default:
             {
@@ -530,6 +579,23 @@ public sealed class DocRenderer
 
         return stringBuilder
             .ToString();
+    }
+
+    private static bool StartsDirective(
+        ReadOnlySpan<char> line)
+    {
+        foreach (var character in line)
+        {
+            if (character == ' '
+                || character == '\t')
+            {
+                continue;
+            }
+
+            return character == '#';
+        }
+
+        return false;
     }
 
     private static bool LineSuppressedAsBlankAroundDirective(
@@ -670,16 +736,6 @@ public sealed class DocRenderer
             .ToString();
     }
 
-    private string BuildIndentString(
-        int level)
-        => _indentStyle == IndentStyle.Tab
-            ? new string(
-                '\t',
-                level)
-            : new string(
-                ' ',
-                level * _indentWidth);
-
     private string[] BuildInitialIndentCache()
     {
         var indentCache
@@ -696,61 +752,5 @@ public sealed class DocRenderer
         }
 
         return indentCache;
-    }
-
-    private void EnsureIndentCacheCovers(
-        int level)
-    {
-        if (level < _indentCache.Length)
-        {
-            return;
-        }
-
-        GrowIndentCache(
-            level + 1);
-    }
-
-    private void GrowIndentCache(
-        int requiredCount)
-    {
-        var oldCount
-            = _indentCache
-                .Length;
-
-        var newCount
-            = Math.Max(
-                requiredCount,
-                oldCount * 2);
-
-        Array.Resize(
-            ref _indentCache,
-            newCount);
-
-        for (
-            var i = oldCount;
-            i < newCount;
-            i++)
-        {
-            _indentCache[i]
-                = BuildIndentString(
-                    i);
-        }
-    }
-
-    private static bool StartsDirective(
-        ReadOnlySpan<char> line)
-    {
-        foreach (var character in line)
-        {
-            if (character == ' '
-                || character == '\t')
-            {
-                continue;
-            }
-
-            return character == '#';
-        }
-
-        return false;
     }
 }

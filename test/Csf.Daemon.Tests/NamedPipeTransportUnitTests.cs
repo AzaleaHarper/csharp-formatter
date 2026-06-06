@@ -33,12 +33,12 @@ public sealed class NamedPipeTransportUnitTests
 
         try
         {
-            using CancellationTokenSource cts
+            using CancellationTokenSource cancellationTokenSource
                 = new();
 
             using DaemonServer daemonServer
                 = new(
-                    NoopDelegate,
+                    NoopDelegateAsync,
                     $"csf-test-idle-{Guid.NewGuid():N}",
                     tempDir,
                     idleTimeout: TimeSpan.FromMilliseconds(
@@ -51,7 +51,7 @@ public sealed class NamedPipeTransportUnitTests
             var runTask
                 = daemonServer
                     .RunAsync(
-                        cts
+                        cancellationTokenSource
                             .Token);
 
             var completed
@@ -68,7 +68,7 @@ public sealed class NamedPipeTransportUnitTests
             await runTask;
 
             Assert.False(
-                cts
+                cancellationTokenSource
                     .IsCancellationRequested);
 
             Assert.True(
@@ -136,7 +136,7 @@ public sealed class NamedPipeTransportUnitTests
             first);
     }
 
-    private static Task<DaemonFormatResult> NoopDelegate(
+    private static Task<DaemonFormatResult> NoopDelegateAsync(
         string absolutePath,
         bool checkOnly,
         string? workspaceHint,

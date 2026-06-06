@@ -82,7 +82,7 @@ public sealed class WholeSetParameterReorderTests
                     second),
             };
 
-        IReadOnlyList<WholeSetParameterReorder.FileText> output
+        var output
             = WholeSetParameterReorder.Run(
                 input);
 

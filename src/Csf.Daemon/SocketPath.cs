@@ -37,23 +37,6 @@ public static class SocketPath
             $"{hash}.sock");
     }
 
-    private static string SocketDir()
-    {
-        var runtimeDir
-            = Environment.GetEnvironmentVariable(
-                "XDG_RUNTIME_DIR");
-
-        var baseDir
-            = string.IsNullOrEmpty(
-                runtimeDir)
-                ? "/tmp"
-                : runtimeDir;
-
-        return Path.Combine(
-            baseDir,
-            "csf");
-    }
-
     private static string HashRoot(
         string absoluteRoot)
     {
@@ -71,5 +54,22 @@ public static class SocketPath
             .ToHexString(
                 hashBytes)
             .ToLowerInvariant();
+    }
+
+    private static string SocketDir()
+    {
+        var runtimeDir
+            = Environment.GetEnvironmentVariable(
+                "XDG_RUNTIME_DIR");
+
+        var baseDir
+            = string.IsNullOrEmpty(
+                runtimeDir)
+                ? "/tmp"
+                : runtimeDir;
+
+        return Path.Combine(
+            baseDir,
+            "csf");
     }
 }

@@ -61,6 +61,58 @@ internal static class PlanVerifier
                 StringComparer.Ordinal);
     }
 
+    // Build a shadow compilation by rewriting every tree in the project
+    // compilation with the plan's reorders. Compare error fingerprints
+    // (location-stable: file, code, message — line/col stripped because the
+    // rewrites shift positions). Every error in the shadow that did not exist
+    // in the original is a regression; trace each back to the family it
+    // names and block that family.
+    private static void CollectIntroducedFailures(
+        ConcurrentBag<string> blockedFamilyKeys,
+        WholeSetReorderPlan plan,
+        ProjectCompilation projectCompilation)
+    {
+        var (
+            shadowCompilation,
+            treeBySourcePath)
+            = BuildShadowCompilation(
+                plan,
+                projectCompilation);
+
+        if (treeBySourcePath.Count == 0)
+        {
+            return;
+        }
+
+        var baselineErrors
+            = ErrorFingerprints(
+                projectCompilation
+                    .Compilation);
+
+        var introducedErrors
+            = shadowCompilation
+                .GetDiagnostics()
+                .Where(
+                    IsError)
+                .Where(diagnostic => !baselineErrors.Contains(Fingerprint(diagnostic)))
+                .ToList();
+
+        if (introducedErrors.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var diagnostic in introducedErrors)
+        {
+            foreach (var familyKey in CulpritFamilyKeys(diagnostic, plan, shadowCompilation))
+            {
+                blockedFamilyKeys
+                    .Add(
+                        familyKey);
+            }
+        }
+    }
+
     private static (CSharpCompilation ShadowCompilation, Dictionary<string, SyntaxTree> ShadowTreeBySourcePath) BuildShadowCompilation(
         WholeSetReorderPlan plan,
         ProjectCompilation projectCompilation)
@@ -122,58 +174,6 @@ internal static class PlanVerifier
             shadowTreeBySourcePath);
     }
 
-    // Build a shadow compilation by rewriting every tree in the project
-    // compilation with the plan's reorders. Compare error fingerprints
-    // (location-stable: file, code, message — line/col stripped because the
-    // rewrites shift positions). Every error in the shadow that did not exist
-    // in the original is a regression; trace each back to the family it
-    // names and block that family.
-    private static void CollectIntroducedFailures(
-        ConcurrentBag<string> blockedFamilyKeys,
-        WholeSetReorderPlan plan,
-        ProjectCompilation projectCompilation)
-    {
-        var (
-            shadowCompilation,
-            treeBySourcePath)
-            = BuildShadowCompilation(
-                plan,
-                projectCompilation);
-
-        if (treeBySourcePath.Count == 0)
-        {
-            return;
-        }
-
-        var baselineErrors
-            = ErrorFingerprints(
-                projectCompilation
-                    .Compilation);
-
-        var introducedErrors
-            = shadowCompilation
-                .GetDiagnostics()
-                .Where(
-                    IsError)
-                .Where(diagnostic => !baselineErrors.Contains(Fingerprint(diagnostic)))
-                .ToList();
-
-        if (introducedErrors.Count == 0)
-        {
-            return;
-        }
-
-        foreach (var diagnostic in introducedErrors)
-        {
-            foreach (var familyKey in CulpritFamilyKeys(diagnostic, plan, shadowCompilation))
-            {
-                blockedFamilyKeys
-                    .Add(
-                        familyKey);
-            }
-        }
-    }
-
     private static HashSet<string> ErrorFingerprints(
         Compilation compilation)
         => compilation
@@ -184,6 +184,14 @@ internal static class PlanVerifier
                 Fingerprint)
             .ToHashSet(
                 StringComparer.Ordinal);
+
+    // A position-stable fingerprint: file + error code + message. Line/col are
+    // stripped because the rewrites shift them — the SAME logical error
+    // (e.g. a pre-existing CS0103 in the corpus) appears at different
+    // coordinates in the original vs the shadow.
+    private static string Fingerprint(
+        Diagnostic diagnostic)
+        => $"{diagnostic.Location.SourceTree?.FilePath ?? "<no-tree>"}|{diagnostic.Id}|{diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}";
 
     // The set of family keys (from the plan) that the diagnostic's
     // surrounding syntax names. For an invocation / object-creation the
@@ -312,14 +320,6 @@ internal static class PlanVerifier
                 .FamilyRootOf(
                     method)
             : symbol;
-
-    // A position-stable fingerprint: file + error code + message. Line/col are
-    // stripped because the rewrites shift them — the SAME logical error
-    // (e.g. a pre-existing CS0103 in the corpus) appears at different
-    // coordinates in the original vs the shadow.
-    private static string Fingerprint(
-        Diagnostic diagnostic)
-        => $"{diagnostic.Location.SourceTree?.FilePath ?? "<no-tree>"}|{diagnostic.Id}|{diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}";
 
     private static bool IsError(
         Diagnostic diagnostic)

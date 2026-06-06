@@ -1,7 +1,4 @@
-﻿using System;
-using System.Diagnostics;
-using System.IO;
-using Csf.Io;
+﻿using System.Diagnostics;
 using Xunit;
 
 namespace Csf.Io.Tests;
@@ -51,7 +48,7 @@ public class GitBlameProviderTests
 
             Assert.Equal(
                 "jane.doe",
-                map![1]);
+                map[1]);
         }
         finally
         {
@@ -182,7 +179,7 @@ public class GitBlameProviderTests
             // The uncommitted line maps to the current git user, not null.
             Assert.Equal(
                 "jane.doe",
-                map![4]);
+                map[4]);
 
             Assert.Equal(
                 "jane.doe",

@@ -96,6 +96,41 @@ public sealed class DaemonFixture
         await WaitForSocketAsync();
     }
 
+    /// <summary>
+    /// Mid-test seam used by the "daemon dies → DISCONNECTED banner" PTY test.
+    /// Force-kills the daemon process and waits for the socket file to vanish
+    /// so the TUI's next poll observes a closed connection. <see cref="DisposeAsync"/>
+    /// is already idempotent (it checks <see cref="Process.HasExited"/>) so calling
+    /// this from a test then letting Dispose run is safe.
+    /// </summary>
+    public void KillDaemon()
+    {
+        if (_daemonProcess is not
+            {
+                HasExited: false
+            })
+        {
+            return;
+        }
+
+        try
+        {
+            _daemonProcess
+                .Kill(
+                    entireProcessTree: true);
+
+            _daemonProcess
+                .WaitForExit(
+                    5000);
+        }
+        catch
+        {
+            // best-effort — the test will fail on its own assertion if the
+            // daemon refuses to die.
+
+        }
+    }
+
     private async Task WaitForSocketAsync()
     {
         var deadline
@@ -133,40 +168,5 @@ public sealed class DaemonFixture
 
         throw new InvalidOperationException(
             $"Daemon socket did not appear at {SocketPath} within 10s.");
-    }
-
-    /// <summary>
-    /// Mid-test seam used by the "daemon dies → DISCONNECTED banner" PTY test.
-    /// Force-kills the daemon process and waits for the socket file to vanish
-    /// so the TUI's next poll observes a closed connection. <see cref="DisposeAsync"/>
-    /// is already idempotent (it checks <see cref="Process.HasExited"/>) so calling
-    /// this from a test then letting Dispose run is safe.
-    /// </summary>
-    public void KillDaemon()
-    {
-        if (_daemonProcess is not
-            {
-                HasExited: false
-            })
-        {
-            return;
-        }
-
-        try
-        {
-            _daemonProcess
-                .Kill(
-                    entireProcessTree: true);
-
-            _daemonProcess
-                .WaitForExit(
-                    5000);
-        }
-        catch
-        {
-            // best-effort — the test will fail on its own assertion if the
-            // daemon refuses to die.
-
-        }
     }
 }

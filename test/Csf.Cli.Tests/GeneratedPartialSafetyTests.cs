@@ -1,8 +1,4 @@
-﻿using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using Csf.Workspace;
+﻿using Csf.Workspace;
 using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -92,16 +88,16 @@ public sealed class GeneratedPartialSafetyTests
                 loadResult
                     .Model);
 
-            var compilation
+            var cSharpCompilation
                 = loadResult
-                    .Model!
+                    .Model
                     .Compilations
                     .Single()
                     .Compilation;
 
             // The generated tree is part of the compilation (Task 1), keyed by its obj/ path.
-            var generatedTree
-                = compilation
+            var syntaxTree
+                = cSharpCompilation
                     .SyntaxTrees
                     .Single(
                         tree =>
@@ -111,32 +107,32 @@ public sealed class GeneratedPartialSafetyTests
                                     $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
                                     StringComparison.Ordinal));
 
-            var generatedModel
-                = compilation
+            var semanticModel
+                = cSharpCompilation
                     .GetSemanticModel(
-                        generatedTree);
+                        syntaxTree);
 
             // `_seed` inside the generated partial does NOT dangle (no CS0103) — it binds to
             // the hand-written part's private field. This is exactly the fact #150 makes
             // available to a removal rule.
             Assert.DoesNotContain(
-                generatedModel
+                semanticModel
                     .GetDiagnostics(),
                 diagnostic => diagnostic.Id == "CS0103");
 
             // Resolve the `_seed` reference in the generated tree to a symbol and assert it is
             // the hand-written private field (positive proof, not absence).
-            var seedReference
-                = generatedTree
+            var identifierNameSyntax
+                = syntaxTree
                     .GetRoot()
                     .DescendantNodes()
                     .OfType<IdentifierNameSyntax>()
                     .Single(identifierName => identifierName.Identifier.ValueText == "_seed");
 
             var iSymbol
-                = generatedModel
+                = semanticModel
                     .GetSymbolInfo(
-                        seedReference)
+                        identifierNameSyntax)
                     .Symbol;
 
             Assert.NotNull(
@@ -144,7 +140,7 @@ public sealed class GeneratedPartialSafetyTests
 
             Assert.Equal(
                 "N.C._seed",
-                iSymbol!
+                iSymbol
                     .ToDisplayString());
 
             Assert.Equal(
@@ -355,7 +351,7 @@ public sealed class GeneratedPartialSafetyTests
                 .FormattedText);
 
         return formatResult
-            .FormattedText!;
+            .FormattedText;
     }
 
     // Compiles {handWritten + generated} twice — once with the ORIGINAL hand-written text and

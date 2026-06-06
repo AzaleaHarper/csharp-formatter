@@ -22,7 +22,7 @@ public sealed class ExplicitAccessRewriterTests
                 CSharpSyntaxTree
                     .ParseText(
                         source)
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
 
     [Fact]

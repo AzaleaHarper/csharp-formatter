@@ -53,6 +53,62 @@ internal static class TupleExpressionVisitor
                     tuple)
                 .Trim());
 
+    private static DocConcat BuildChopped(
+        List<Doc> argumentDocs,
+        IReadOnlyList<Doc> separatorComments)
+        => new DocConcat(
+            [
+                new DocText(
+                    "("),
+                new DocIndent(
+                    1,
+                    BuildChoppedItems(
+                        argumentDocs,
+                        separatorComments)),
+            ]);
+
+    private static DocConcat BuildChoppedItems(
+        List<Doc> argumentDocs,
+        IReadOnlyList<Doc> separatorComments)
+    {
+        List<Doc> docList
+            = new(
+                argumentDocs.Count * 4 + 1);
+
+        for (
+            var index = 0;
+            index < argumentDocs.Count;
+            index++)
+        {
+            var isLast
+                = index
+                    == argumentDocs.Count - 1;
+
+            docList
+                .Add(
+                    new DocLine(
+                        LineMode.Hard));
+
+            docList
+                .Add(
+                    argumentDocs[index]);
+
+            docList
+                .Add(
+                    new DocText(
+                        isLast
+                            ? ")"
+                            : ","));
+
+            docList
+                .Add(
+                    separatorComments[index]);
+        }
+
+        return new DocConcat(
+            docList);
+    }
+
     private static Doc[] SeparatorComments(
         SeparatedSyntaxList<ArgumentSyntax> arguments)
     {
@@ -110,61 +166,5 @@ internal static class TupleExpressionVisitor
                     prefix),
                 doc
             ]);
-    }
-
-    private static DocConcat BuildChopped(
-        List<Doc> argumentDocs,
-        IReadOnlyList<Doc> separatorComments)
-        => new DocConcat(
-            [
-                new DocText(
-                    "("),
-                new DocIndent(
-                    1,
-                    BuildChoppedItems(
-                        argumentDocs,
-                        separatorComments)),
-            ]);
-
-    private static DocConcat BuildChoppedItems(
-        List<Doc> argumentDocs,
-        IReadOnlyList<Doc> separatorComments)
-    {
-        List<Doc> docList
-            = new(
-                argumentDocs.Count * 4 + 1);
-
-        for (
-            var index = 0;
-            index < argumentDocs.Count;
-            index++)
-        {
-            var isLast
-                = index
-                    == argumentDocs.Count - 1;
-
-            docList
-                .Add(
-                    new DocLine(
-                        LineMode.Hard));
-
-            docList
-                .Add(
-                    argumentDocs[index]);
-
-            docList
-                .Add(
-                    new DocText(
-                        isLast
-                            ? ")"
-                            : ","));
-
-            docList
-                .Add(
-                    separatorComments[index]);
-        }
-
-        return new DocConcat(
-            docList);
     }
 }

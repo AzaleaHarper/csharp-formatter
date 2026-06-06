@@ -216,14 +216,14 @@ internal static class ConditionDoc
         return operands;
     }
 
-    private static bool IsArrayTypeListPatternCondition(
-        ExpressionSyntax condition)
-        => condition is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.IsExpression, Right: TypeSyntax type } && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(type);
-
     private static string OperandText(
         ExpressionSyntax operand)
         => NormalizedText
             .SafeNormalizedText(
                 operand)
             .Trim();
+
+    private static bool IsArrayTypeListPatternCondition(
+        ExpressionSyntax condition)
+        => condition is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.IsExpression, Right: TypeSyntax type } && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(type);
 }

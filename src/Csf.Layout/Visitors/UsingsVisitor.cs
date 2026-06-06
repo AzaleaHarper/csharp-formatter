@@ -79,16 +79,12 @@ internal static class UsingsVisitor
             items);
     }
 
-    // dotnet_separate_import_directive_groups puts a blank between groups, where a group is a run of
-    // directives sharing both KIND (global/regular/static/alias) AND root namespace segment —
-    // matching `dotnet format`, which separates on either change. No blank before the first group.
-    private static bool GroupBoundaryRequiresBlankLine(
-        string groupKey,
-        string? previousGroupKey,
-        bool separateGroups)
-        => separateGroups
-            && previousGroupKey is not null
-            && groupKey != previousGroupKey;
+    // The group key: kind block + root namespace segment. `dotnet format` groups `using static` and
+    // alias directives separately from regular usings even when the root segment matches, so the
+    // kind is part of the key.
+    private static string GroupKeyOf(
+        UsingDirectiveSyntax usingDirective)
+        => $"{AlphabetizeUsingsRewriter.BlockKindOf(usingDirective)}:{FirstSegmentOf(usingDirective)}";
 
     private static string FirstSegmentOf(
         UsingDirectiveSyntax usingDirective)
@@ -108,10 +104,14 @@ internal static class UsingsVisitor
             ?? nameSyntax?.ToString() ?? string.Empty;
     }
 
-    // The group key: kind block + root namespace segment. `dotnet format` groups `using static` and
-    // alias directives separately from regular usings even when the root segment matches, so the
-    // kind is part of the key.
-    private static string GroupKeyOf(
-        UsingDirectiveSyntax usingDirective)
-        => $"{AlphabetizeUsingsRewriter.BlockKindOf(usingDirective)}:{FirstSegmentOf(usingDirective)}";
+    // dotnet_separate_import_directive_groups puts a blank between groups, where a group is a run of
+    // directives sharing both KIND (global/regular/static/alias) AND root namespace segment —
+    // matching `dotnet format`, which separates on either change. No blank before the first group.
+    private static bool GroupBoundaryRequiresBlankLine(
+        string groupKey,
+        string? previousGroupKey,
+        bool separateGroups)
+        => separateGroups
+            && previousGroupKey is not null
+            && groupKey != previousGroupKey;
 }

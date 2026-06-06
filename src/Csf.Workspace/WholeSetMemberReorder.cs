@@ -86,7 +86,7 @@ public static class WholeSetMemberReorder
                     syntaxTree);
         }
 
-        SyntaxTree[] usableKindGroupedTrees
+        var usableKindGroupedTrees
             = kindGroupedTrees
                 .Where(tree => !SyntaxTreeErrors.HasError(tree))
                 .ToArray();
@@ -111,8 +111,8 @@ public static class WholeSetMemberReorder
             rewritten[index]
                 = NewspaperRewriteFile(
                     cSharpCompilation,
-                    files[index],
                     kindGroupedTrees[index],
+                    files[index],
                     originalTrees[index]);
         }
 
@@ -134,7 +134,7 @@ public static class WholeSetMemberReorder
             = (CompilationUnitSyntax)new MemberReorderRewriter()
                 .Visit(
                     originalTree
-                        .GetRoot())!;
+                        .GetRoot());
 
         return compilationUnitSyntax
             .SyntaxTree;
@@ -142,8 +142,8 @@ public static class WholeSetMemberReorder
 
     private static FileText NewspaperRewriteFile(
         CSharpCompilation compilation,
-        FileText original,
         SyntaxTree kindGroupedTree,
+        FileText original,
         SyntaxTree originalTree)
     {
         if (SyntaxTreeErrors.HasError(originalTree))
@@ -161,7 +161,7 @@ public static class WholeSetMemberReorder
                 semanticModel)
                 .Visit(
                     kindGroupedTree
-                        .GetRoot())!;
+                        .GetRoot());
 
         var rewrittenText
             = syntaxNode

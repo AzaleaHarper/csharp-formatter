@@ -56,6 +56,29 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// where full cleanup is preserved. The false positive is a missed removal, never a break.
 /// </para>
 /// <para>
+/// MULTI-TFM SAFETY (spec § 6), FOLD-ONLY — NO host-fallback gate. A multi-targeting project
+/// compiles the file under every TFM, and a using used only under one TFM's <c>#if</c> branch
+/// (<c>using System.Text.Json;</c> needed only inside <c>#if NET9_0</c>) is genuinely unused
+/// under the others. csf parses ONE preprocessor configuration, so this previously rode on the
+/// coarse <see cref="DisabledTextGuard"/> text approximation; with a real per-TFM model for each
+/// configuration the using is now SEEN as used by the TFM whose <c>#if</c> activates it. The
+/// rewriter therefore folds over EVERY one of the file's per-TFM models
+/// (<see cref="_models"/>, element 0 the primary bound model): a using is removed only when it is
+/// <c>CS8019</c> in <em>every</em> model AND <see cref="HasErrors"/> is false in <em>every</em>
+/// model — i.e. the per-model unnecessary-using span sets are INTERSECTED (a using ANY model
+/// binds against, or that ANY model could not soundly judge because it has errors, is KEPT).
+/// Unlike the nullable-sensitive rules, there is NO <c>referencesAreApproximate</c> gate: a using
+/// unused under net9's SUPERSET of APIs is necessarily unused under an older TFM's subset, and the
+/// host-fallback floor errs toward "used" (its approximate references resolve MORE, not fewer,
+/// names) — which only ever KEEPS a using, so the fold is already host-fallback-safe. An earlier
+/// semantic pass may re-parent the file into a new tree, and only element 0 is rebound by the
+/// pipeline, so each model is rebound onto the CURRENT tree (see <see cref="SemanticModelRebind"/>)
+/// before its diagnostics are pulled — guaranteeing each directive's <see cref="TextSpan"/> is
+/// comparable across models and keys into <c>node.Usings[i].Span</c>. The
+/// <see cref="DisabledTextGuard"/> veto is KEPT as belt-and-suspenders. A single-TFM project /
+/// single-file mode passes a 1-element list → byte-identical to the prior behaviour.
+/// </para>
+/// <para>
 /// V1 SCOPE. Only compilation-unit-level usings are considered: <see cref="VisitCompilationUnit"/>
 /// is the sole override, so a using nested in a namespace body
 /// (<see cref="NamespaceDeclarationSyntax"/> / <see cref="FileScopedNamespaceDeclarationSyntax"/>)
@@ -82,14 +105,54 @@ public sealed class UnusedUsingRewriter
 {
     private readonly SemanticModel _model;
 
+    // Element 0 is the primary (bound) model — the same model every single-model path uses; the
+    // remaining elements are the file's model in the project's OTHER TFM compilations (multi-TFM
+    // safety, spec § 6). A using is removable only if it is CS8019 under EVERY model and the file
+    // binds error-free under EVERY model; a single-TFM project (or the no-workspace / BCL-fallback
+    // path) has exactly one element, so the fold is byte-identical to today.
+    private readonly IReadOnlyList<SemanticModel> _models;
+
+    /// <summary>
+    /// Single-model construction — the file is compiled under exactly one TFM (or csf runs in
+    /// single-file / BCL-fallback mode). Equivalent to the multi-model ctor with a 1-element list.
+    /// </summary>
     public UnusedUsingRewriter(
         SemanticModel model)
+        : this(
+            [
+                model
+            ]) { }
+
+    /// <summary>
+    /// Multi-TFM construction (spec § 6): <paramref name="models"/> element 0 is the primary bound
+    /// model; the remaining elements are this file's model in the project's other TFM compilations.
+    /// A using is removed only when it is <c>CS8019</c> "unnecessary" under <em>every</em> model and
+    /// the file binds error-free under <em>every</em> model — so a using needed only inside one TFM's
+    /// <c>#if</c> branch is SEEN as used by that TFM and KEPT. There is no host-fallback gate: a
+    /// using unused under net9's API superset is unused under an older TFM's subset, and the
+    /// approximate-references floor only ever resolves MORE names (keeping a using), so the fold is
+    /// host-fallback-safe by construction. A 1-element list (single-TFM project / single-file mode)
+    /// is byte-identical to the prior single-model behaviour.
+    /// </summary>
+    public UnusedUsingRewriter(
+        IReadOnlyList<SemanticModel> models)
     {
         ArgumentNullException.ThrowIfNull(
-            model);
+            models);
+
+        if (models.Count == 0)
+        {
+            throw new ArgumentException(
+                """At least one semantic model is required (element 0 is the primary bound model).""",
+                nameof(
+                    models));
+        }
+
+        _models
+            = models;
 
         _model
-            = model;
+            = models[0];
     }
 
     // True when any trivia anywhere in the directive's full span (the `using` keyword's
@@ -110,9 +173,23 @@ public sealed class UnusedUsingRewriter
     // which a fixed list (CS0103/CS0234/CS0246/CS1061) missed, so the rule dropped a needed
     // using. ANY error means csf's view of the file diverges from the real build, so its
     // CS8019 verdict cannot be trusted: veto ALL removals in the file. (CS8019 itself is a
-    // Hidden diagnostic, so it never trips this gate.)
-    private bool HasErrors()
-        => _model
+    // Hidden diagnostic, so it never trips this gate.) MULTI-TFM (spec § 6): an error under
+    // ANY TFM model vetoes removal — that TFM's CS8019 verdict cannot be trusted, and a using
+    // it might bind against must survive. Each model is rebound onto the CURRENT tree first (an
+    // earlier pass may have re-parented it away from the model's parse-time tree; only element 0
+    // is rebound by the pipeline) so every model reports diagnostics for the tree under format.
+    private bool HasErrors(
+        CompilationUnitSyntax node)
+        => _models
+            .Any(model => HasErrorsUnder(model, node));
+
+    private static bool HasErrorsUnder(
+        SemanticModel model,
+        CompilationUnitSyntax node)
+        => SemanticModelRebind
+            .OntoNodeTree(
+                model,
+                node)
             .GetDiagnostics()
             .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
@@ -187,11 +264,48 @@ public sealed class UnusedUsingRewriter
         return true;
     }
 
-    // The source spans the compiler flagged CS8019 ("Unnecessary using directive") on, in
-    // the ORIGINAL tree. A directive whose span is in this set carries no symbol the file
-    // binds against. Hashed for O(1) membership against each directive's span.
-    private HashSet<TextSpan> UnnecessaryUsingSpans()
-        => _model
+    // The source spans flagged CS8019 ("Unnecessary using directive") under EVERY TFM model — the
+    // INTERSECTION of each model's unnecessary set (spec § 6 multi-TFM fold). A directive in this
+    // set carries no symbol the file binds against under ANY TFM; one whose namespace is used only
+    // inside one TFM's `#if` branch is NOT CS8019 in that TFM's model, so it drops out of the
+    // intersection and is KEPT. Hashed for O(1) membership against each directive's span. For a
+    // 1-element list this is exactly the prior single-model set, so removal is byte-identical.
+    //
+    // ROBUSTNESS (spec § 6, mirrors the cast fix). Removal keys CS8019 spans against the CURRENT
+    // tree's `node.Usings[i].Span`, but an extra TFM model's diagnostics are spans in its STALE
+    // parse-time tree (only element 0 is rebound by the pipeline). Usings sit at the file top and
+    // body rewrites do not move them, so the spans happen to coincide today — but to GUARANTEE the
+    // spans are comparable, each model is rebound onto the current `node` tree before its CS8019
+    // spans are pulled (a no-op for element 0). See SemanticModelRebind.
+    private HashSet<TextSpan> UnnecessaryUsingSpans(
+        CompilationUnitSyntax node)
+    {
+        var unusedSpans
+            = UnnecessaryUsingSpansUnder(
+                _models[0],
+                node);
+
+        foreach (var model in _models.Skip(1))
+        {
+            unusedSpans
+                .IntersectWith(
+                    UnnecessaryUsingSpansUnder(
+                        model,
+                        node));
+        }
+
+        return unusedSpans;
+    }
+
+    // The CS8019 spans under one TFM model, rebound onto the CURRENT tree so the spans key into
+    // `node.Usings[i].Span`. Hashed so the cross-model intersection is O(1) per span.
+    private static HashSet<TextSpan> UnnecessaryUsingSpansUnder(
+        SemanticModel model,
+        CompilationUnitSyntax node)
+        => SemanticModelRebind
+            .OntoNodeTree(
+                model,
+                node)
             .GetDiagnostics()
             .Where(diagnostic => diagnostic.Id == "CS8019")
             .Select(
@@ -209,14 +323,17 @@ public sealed class UnusedUsingRewriter
                 .VisitCompilationUnit(
                     node)!;
 
-        // GUARD 1: trust CS8019 only when the file otherwise binds (see remarks).
-        if (HasErrors())
+        // GUARD 1: trust CS8019 only when the file otherwise binds (see remarks). The diagnostics
+        // are pulled on the ORIGINAL `node` tree (each model rebound onto it) — the same tree
+        // ShouldRemove keys the CS8019 spans against below.
+        if (HasErrors(node))
         {
             return compilationUnitSyntax;
         }
 
         var unusedSpans
-            = UnnecessaryUsingSpans();
+            = UnnecessaryUsingSpans(
+                node);
 
         if (unusedSpans.Count == 0)
         {

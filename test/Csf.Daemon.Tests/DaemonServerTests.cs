@@ -49,7 +49,7 @@ public class DaemonServerTests
 
         _server
             = new DaemonServer(
-                StatelessFormatDelegate,
+                StatelessFormatDelegateAsync,
                 _socketPath,
                 _tempDir);
 
@@ -147,8 +147,8 @@ public class DaemonServerTests
 
         var filePath
             = WriteFile(
-                "AlreadyFormatted.cs",
-                AlreadyFormattedSource);
+                AlreadyFormattedSource,
+                "AlreadyFormatted.cs");
 
         var daemonClient
             = DaemonClient.FromExplicitPath(
@@ -184,7 +184,7 @@ public class DaemonServerTests
     // file appears so tests don't race against server startup.
     private async Task WaitForSocketAsync()
     {
-        using CancellationTokenSource timeoutCts
+        using CancellationTokenSource cancellationTokenSource
             = new(
                 TimeSpan.FromSeconds(
                     10));
@@ -194,14 +194,14 @@ public class DaemonServerTests
         {
             await Task.Delay(
                 10,
-                timeoutCts
+                cancellationTokenSource
                     .Token);
         }
     }
 
     private string WriteFile(
-        string name,
-        string content)
+        string content,
+        string name)
     {
         var path
             = Path.Combine(
@@ -253,8 +253,8 @@ public class DaemonServerTests
 
         var filePath
             = WriteFile(
-                "NeedsFormatting.cs",
-                NeedsFormattingSource);
+                NeedsFormattingSource,
+                "NeedsFormatting.cs");
 
         var daemonClient
             = DaemonClient.FromExplicitPath(
@@ -316,7 +316,7 @@ public class DaemonServerTests
                     verifyInfo: () => (Sampled: 127L, Mismatches: 1L),
                     workspaceRoot: tempDirectory);
 
-            var serverTask
+            var task
                 = daemonServer
                     .RunAsync(
                         cts
@@ -378,7 +378,7 @@ public class DaemonServerTests
 
             try
             {
-                await serverTask
+                await task
                     .WaitAsync(
                         TimeSpan.FromSeconds(
                             5));
@@ -428,7 +428,7 @@ public class DaemonServerTests
                     socketPath: socketPath,
                     workspaceRoot: tempDirectory);
 
-            var serverTask
+            var task
                 = daemonServer
                     .RunAsync(
                         cts
@@ -476,7 +476,7 @@ public class DaemonServerTests
 
             try
             {
-                await serverTask
+                await task
                     .WaitAsync(
                         TimeSpan.FromSeconds(
                             5));
@@ -571,12 +571,12 @@ public class DaemonServerTests
                 socket,
                 ownsSocket: false);
 
-        using StreamReader reader
+        using StreamReader streamReader
             = new(
                 networkStream,
                 leaveOpen: true);
 
-        await using StreamWriter writer
+        await using StreamWriter streamWriter
             = new(
                 networkStream,
                 leaveOpen: true)
@@ -586,12 +586,12 @@ public class DaemonServerTests
             };
 
         // Send a non-JSON payload.
-        await writer
+        await streamWriter
             .WriteLineAsync(
                 "THIS IS NOT JSON {{{");
 
         var responseLine
-            = await reader
+            = await streamReader
                 .ReadLineAsync();
 
         var daemonResponse
@@ -721,7 +721,7 @@ public class DaemonServerTests
     /// Stateless format delegate: builds a fresh FormatRunner per call.
     /// Used by DaemonServer in test (Phase 1 stateless path).
     /// </summary>
-    private static async Task<DaemonFormatResult> StatelessFormatDelegate(
+    private static async Task<DaemonFormatResult> StatelessFormatDelegateAsync(
         string absolutePath,
         bool checkOnly,
         string? workspaceHint,

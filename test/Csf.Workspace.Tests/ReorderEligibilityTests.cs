@@ -1,5 +1,4 @@
-﻿using Csf.Workspace;
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Xunit;
 
@@ -151,9 +150,9 @@ public sealed class ReorderEligibilityTests
 
         var pruned
             = ReorderEligibility.PruneToSafeProjects(
-                plan,
                 new Dictionary<string, string>(
                     StringComparer.Ordinal),
+                plan,
                 new HashSet<string>(
                     StringComparer.Ordinal)
                 {
@@ -195,8 +194,8 @@ public sealed class ReorderEligibilityTests
 
         var pruned
             = ReorderEligibility.PruneToSafeProjects(
-                plan,
                 declaringProjectPathByFamilyKey,
+                plan,
                 new HashSet<string>(
                     StringComparer.Ordinal)
                 {

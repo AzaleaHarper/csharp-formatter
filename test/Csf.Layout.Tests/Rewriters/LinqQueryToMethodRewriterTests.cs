@@ -45,7 +45,7 @@ public sealed class LinqQueryToMethodRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 

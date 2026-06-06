@@ -32,7 +32,7 @@ public sealed class TrailingCommaRewriterTests
 
         return new TrailingCommaRewriter()
             .Visit(
-                syntaxNode)!
+                syntaxNode)
             .ToFullString();
     }
 

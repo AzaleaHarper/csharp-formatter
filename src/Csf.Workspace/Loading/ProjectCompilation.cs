@@ -1,5 +1,4 @@
-﻿using System.Threading;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Workspace.Loading;
@@ -28,6 +27,28 @@ public sealed record ProjectCompilation(
     // LazyInitializer.EnsureInitialized publishes the built dictionary atomically so
     // parallel reorder passes can call SyntaxTreeFor concurrently.
     private Dictionary<string, SyntaxTree>? _treesByPath;
+
+    /// <summary>
+    /// Whether this TFM's BCL reference assemblies are an APPROXIMATE host-runtime fallback
+    /// (net9's fully-annotated TPA) rather than the TFM's real annotated reference facade —
+    /// set at build time exactly when <see cref="FrameworkReferences.RefAssemblies(TargetFramework, out bool)"/>
+    /// fell back to the host TPA (a <c>netstandard*</c>/<c>net4x</c> moniker, or a
+    /// <c>net{N}.{M}</c> whose ref pack is not installed).
+    /// </summary>
+    /// <remarks>
+    /// When <c>true</c> csf CANNOT accurately model this TFM's nullable annotations — its
+    /// "netstandard2.0" compilation carries net9's annotations, a lie. The nullable-sensitive
+    /// removal rules (<c>RedundantNullForgiving</c> now; <c>RedundantCast</c> later) therefore
+    /// must NOT strip on the strength of a redundancy they cannot prove under the real facade
+    /// (the multi-TFM removal-safety floor, spec § 6; see
+    /// <see cref="Csf.Workspace.SemanticModelProvider.ProjectHasApproximateTfmReferences"/>).
+    /// A false-negative (a kept-but-redundant suppression) is safe; a false-positive (a
+    /// wrongly-stripped load-bearing suppression) is a net-new build break. Defaults to
+    /// <c>false</c> (accurate) so test fixtures and the single-file path stay byte-identical.
+    /// The nullable-INDEPENDENT rules (<c>UnusedUsing</c>, <c>UnusedPrivateMember</c>) do NOT
+    /// gate on this — their verdicts are host-fallback-safe.
+    /// </remarks>
+    public bool ReferencesAreApproximate { get; init; }
 
     /// <summary>
     /// The syntax tree in this compilation whose <see cref="SyntaxTree.FilePath"/> is

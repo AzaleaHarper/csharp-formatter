@@ -25,30 +25,30 @@ public static class SourceFileWriter
             SourceEncoding.Utf16Be => PrependBytes(
                 Encoding
                     .BigEndianUnicode
-                    .GetPreamble(),
+                    .GetBytes(
+                        text),
                 Encoding
                     .BigEndianUnicode
-                    .GetBytes(
-                        text)),
+                    .GetPreamble()),
             SourceEncoding.Utf16Le => PrependBytes(
                 Encoding
                     .Unicode
-                    .GetPreamble(),
+                    .GetBytes(
+                        text),
                 Encoding
                     .Unicode
-                    .GetBytes(
-                        text)),
+                    .GetPreamble()),
             SourceEncoding.Utf8Bom => PrependBytes(
+                Encoding
+                    .UTF8
+                    .GetBytes(
+                        text),
                 new byte[]
                 {
                     0xEF,
                     0xBB,
                     0xBF,
-                },
-                Encoding
-                    .UTF8
-                    .GetBytes(
-                        text)),
+                }),
             SourceEncoding.Utf8NoBom =>
                 Encoding
                     .UTF8
@@ -81,8 +81,8 @@ public static class SourceFileWriter
     }
 
     internal static byte[] PrependBytes(
-        byte[] prefix,
-        byte[] body)
+        byte[] body,
+        byte[] prefix)
     {
         if (prefix.Length == 0)
         {
@@ -154,8 +154,8 @@ public static class SourceFileWriter
     /// re-normalizes to LF + final newline and is the unchanged default path.
     /// </summary>
     public static async Task WriteFinalizedAsync(
-        string path,
         string finalizedText,
+        string path,
         bool utf8Bom,
         CancellationToken cancellationToken = default)
     {

@@ -1,5 +1,4 @@
-﻿using Csf.Cli;
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Daemon.Tests;
 
@@ -104,7 +103,7 @@ public sealed class WorkspaceSessionWatcherTests
         // mode sets a real LoadedAt even though WorkspaceModel is null, so this is
         // robust across both real-project and tempdir paths. Peek-only — Snapshot
         // would force a load and short-circuit the test's observation window.
-        using CancellationTokenSource timeout
+        using CancellationTokenSource cancellationTokenSource
             = new(
                 WatcherSettleTimeout);
 
@@ -113,7 +112,7 @@ public sealed class WorkspaceSessionWatcherTests
         {
             await Task.Delay(
                 10,
-                timeout
+                cancellationTokenSource
                     .Token);
         }
     }
@@ -197,7 +196,7 @@ public sealed class WorkspaceSessionWatcherTests
 
     private async Task<bool> WaitForInvalidationAsync()
     {
-        using CancellationTokenSource timeout
+        using CancellationTokenSource cancellationTokenSource
             = new(
                 WatcherSettleTimeout);
 
@@ -208,7 +207,7 @@ public sealed class WorkspaceSessionWatcherTests
             {
                 await Task.Delay(
                     25,
-                    timeout
+                    cancellationTokenSource
                         .Token);
             }
 

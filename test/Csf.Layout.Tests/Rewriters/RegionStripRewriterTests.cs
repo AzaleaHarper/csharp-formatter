@@ -50,7 +50,7 @@ public sealed class RegionStripRewriterTests
 
         return (CompilationUnitSyntax)new RegionStripRewriter()
             .Visit(
-                compilationUnitSyntax)!;
+                compilationUnitSyntax);
     }
 
     [Fact]

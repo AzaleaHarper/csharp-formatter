@@ -1,5 +1,4 @@
-﻿using System;
-using Csf.Layout.Rewriters;
+﻿using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -31,7 +30,7 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
                 CSharpSyntaxTree
                     .ParseText(
                         source)
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
 
     [Fact]

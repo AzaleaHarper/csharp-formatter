@@ -154,6 +154,21 @@ internal static class BinaryExpressionVisitor
         return docList;
     }
 
+    private static DocConcat BuildOperatorLine(
+        Operand operand)
+        => new DocConcat(
+            [
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    $"{operand
+                        .OperatorText} "),
+                operand
+                    .Doc,
+                operand
+                    .TrailingComment,
+            ]);
+
     /// <summary>
     /// Body-level form (Plan 4 Task 24f gap 1): the binary is the right-hand side of an
     /// <c>=&gt;</c> / <c>=</c> / <c>return</c>. The FIRST operand renders inline — the
@@ -197,6 +212,21 @@ internal static class BinaryExpressionVisitor
                         continuationLines)),
             ]);
     }
+
+    private static DocConcat BuildBodyLevelOperatorLine(
+        Operand operand)
+        => new DocConcat(
+            [
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    $"{operand
+                        .OperatorText} "),
+                operand
+                    .Doc,
+                operand
+                    .TrailingComment,
+            ]);
 
     /// <summary>
     /// Flat form: the whole binary expression on one line. Used inside an inline lambda
@@ -304,36 +334,6 @@ internal static class BinaryExpressionVisitor
         return new DocConcat(
             docList);
     }
-
-    private static DocConcat BuildBodyLevelOperatorLine(
-        Operand operand)
-        => new DocConcat(
-            [
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    $"{operand
-                        .OperatorText} "),
-                operand
-                    .Doc,
-                operand
-                    .TrailingComment,
-            ]);
-
-    private static DocConcat BuildOperatorLine(
-        Operand operand)
-        => new DocConcat(
-            [
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    $"{operand
-                        .OperatorText} "),
-                operand
-                    .Doc,
-                operand
-                    .TrailingComment,
-            ]);
 
     private readonly record struct Operand(
         Doc Doc,

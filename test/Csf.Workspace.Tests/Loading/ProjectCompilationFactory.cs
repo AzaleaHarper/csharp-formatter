@@ -16,7 +16,8 @@ internal static class ProjectCompilationFactory
     public static ProjectCompilation Of(
         CSharpCompilation compilation,
         string projectFilePath,
-        TargetFramework targetFramework)
+        TargetFramework targetFramework,
+        bool referencesAreApproximate = false)
         => new(
             compilation,
             new ProjectFile(
@@ -32,5 +33,8 @@ internal static class ProjectCompilationFactory
                 TargetFrameworks: [
                     targetFramework
                 ]),
-            targetFramework);
+            targetFramework)
+        {
+            ReferencesAreApproximate = referencesAreApproximate,
+        };
 }
