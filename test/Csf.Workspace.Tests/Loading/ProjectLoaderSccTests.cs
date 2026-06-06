@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Xunit;
 
 namespace Csf.Workspace.Tests.Loading;
@@ -97,8 +95,8 @@ public sealed class ProjectLoaderSccTests
                 "C"
             ],
             ComponentContaining(
-                "A",
-                components)
+                components,
+                "A")
                 .OrderBy(
                     node => node,
                     System
@@ -107,9 +105,17 @@ public sealed class ProjectLoaderSccTests
 
         Assert.Single(
             ComponentContaining(
-                "D",
-                components));
+                components,
+                "D"));
     }
+
+    // The component that contains <paramref name="node"/> (exactly one does — components
+    // partition the node set).
+    private static List<string> ComponentContaining(
+        List<List<string>> components,
+        string node)
+        => components
+            .Single(component => component.Contains(node));
 
     [Fact]
     public void A_Two_Cycle_Groups_Its_Members_And_Leaves_A_Standalone_Alone()
@@ -146,8 +152,8 @@ public sealed class ProjectLoaderSccTests
                 "B"
             ],
             ComponentContaining(
-                "A",
-                components)
+                components,
+                "A")
                 .OrderBy(
                     node => node,
                     System
@@ -156,8 +162,8 @@ public sealed class ProjectLoaderSccTests
 
         Assert.Single(
             ComponentContaining(
-                "C",
-                components));
+                components,
+                "C"));
     }
 
     [Fact]
@@ -199,12 +205,4 @@ public sealed class ProjectLoaderSccTests
             components
                 .Select(component => component.Single()));
     }
-
-    // The component that contains <paramref name="node"/> (exactly one does — components
-    // partition the node set).
-    private static List<string> ComponentContaining(
-        string node,
-        List<List<string>> components)
-        => components
-            .Single(component => component.Contains(node));
 }

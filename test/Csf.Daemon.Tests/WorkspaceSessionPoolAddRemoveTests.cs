@@ -122,8 +122,26 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert.Equal(
             1,
-            workspaceSession!
+            workspaceSession
                 .LoadCountForTesting);
+    }
+
+    public void Dispose()
+    {
+        GC.SuppressFinalize(
+            this);
+
+        try
+        {
+            Directory.Delete(
+                _tempRoot,
+                recursive: true);
+        }
+        catch
+        {
+            // Best-effort cleanup.
+
+        }
     }
 
     [Fact]
@@ -152,7 +170,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert.Equal(
             0,
-            workspaceSession!
+            workspaceSession
                 .LoadCountForTesting);
 
         // AddEagerly on the existing entry triggers the load.
@@ -174,24 +192,6 @@ public class WorkspaceSessionPoolAddRemoveTests
             workspaceSessionPool
                 .Snapshot()
                 .SessionCount);
-    }
-
-    public void Dispose()
-    {
-        GC.SuppressFinalize(
-            this);
-
-        try
-        {
-            Directory.Delete(
-                _tempRoot,
-                recursive: true);
-        }
-        catch
-        {
-            // Best-effort cleanup.
-
-        }
     }
 
     [Fact]
@@ -319,7 +319,7 @@ public class WorkspaceSessionPoolAddRemoveTests
         Assert.Equal(
             workspaceRoot,
             removeOutcome
-                .SessionInfo!
+                .SessionInfo
                 .WorkspaceRoot);
 
         Assert.Equal(
@@ -439,7 +439,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert.True(
             removeOutcome
-                .SessionInfo!
+                .SessionInfo
                 .MarkedForEviction);
 
         // Still in pool while leased.

@@ -1,6 +1,4 @@
-﻿using System.IO;
-using System.Linq;
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Xunit;
 
 namespace Csf.Workspace.Tests.Loading;

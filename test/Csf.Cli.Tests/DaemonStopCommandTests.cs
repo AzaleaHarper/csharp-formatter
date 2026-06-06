@@ -58,7 +58,7 @@ public sealed class DaemonStopCommandTests
         // No server was started, so the socket file does not exist: stop is a no-op.
         var exitCode
             = await DaemonStopCommand.RunAsync(
-                CancellationToken.None,
+                cancellationToken: CancellationToken.None,
                 socketPath: _socketPath);
 
         Assert.Equal(
@@ -69,7 +69,7 @@ public sealed class DaemonStopCommandTests
     [Fact]
     public async Task Stop_Against_Running_Daemon_Stops_It_And_Returns_Zero()
     {
-        using CancellationTokenSource cts
+        using CancellationTokenSource cancellationTokenSource
             = new();
 
         // The public multi-workspace ctor (the production daemon-default shape):
@@ -77,20 +77,20 @@ public sealed class DaemonStopCommandTests
         // exercises, so a no-op format delegate suffices.
         using DaemonServer daemonServer
             = new(
-                NoopFormatDelegate,
+                NoopFormatDelegateAsync,
                 _socketPath);
 
-        var serverTask
+        var task
             = daemonServer
                 .RunAsync(
-                    cts
+                    cancellationTokenSource
                         .Token);
 
         await WaitForSocketAsync();
 
         var exitCode
             = await DaemonStopCommand.RunAsync(
-                CancellationToken.None,
+                cancellationToken: CancellationToken.None,
                 socketPath: _socketPath);
 
         Assert.Equal(
@@ -99,19 +99,19 @@ public sealed class DaemonStopCommandTests
 
         // The shutdown op cancelled the server's own shutdown source, so RunAsync
         // returns shortly without us touching cts.
-        await serverTask
+        await task
             .WaitAsync(
                 TimeSpan.FromSeconds(
                     5));
 
         Assert.False(
-            cts
+            cancellationTokenSource
                 .IsCancellationRequested);
     }
 
     private async Task WaitForSocketAsync()
     {
-        using CancellationTokenSource timeoutCts
+        using CancellationTokenSource cancellationTokenSource
             = new(
                 TimeSpan.FromSeconds(
                     10));
@@ -121,7 +121,7 @@ public sealed class DaemonStopCommandTests
         {
             await Task.Delay(
                 10,
-                timeoutCts
+                cancellationTokenSource
                     .Token);
         }
     }
@@ -139,7 +139,7 @@ public sealed class DaemonStopCommandTests
 
         var exitCode
             = await DaemonStopCommand.RunAsync(
-                CancellationToken.None,
+                cancellationToken: CancellationToken.None,
                 socketGoneTimeout: TimeSpan.FromMilliseconds(
                     200),
                 socketPath: _socketPath);
@@ -149,7 +149,7 @@ public sealed class DaemonStopCommandTests
             exitCode);
     }
 
-    private static Task<DaemonFormatResult> NoopFormatDelegate(
+    private static Task<DaemonFormatResult> NoopFormatDelegateAsync(
         string absolutePath,
         bool checkOnly,
         string? workspaceHint,

@@ -1,5 +1,4 @@
-﻿using System;
-using Csf.Layout.Rewriters;
+﻿using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -32,7 +31,7 @@ public sealed class MemberReorderPreprocessorTests
             = new MemberReorderRewriter()
                 .Visit(
                     syntaxTree
-                        .GetRoot())!
+                        .GetRoot())
                 .ToFullString();
 
         // Source order is preserved: Z still appears before A.

@@ -38,7 +38,7 @@ public sealed class NullCheckToPatternRewriterTests
             notPatternAllowed)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 

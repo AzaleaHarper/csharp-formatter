@@ -1,6 +1,4 @@
-﻿using System.IO;
-using System.Linq;
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -66,16 +64,16 @@ public sealed class GeneratedSourceTreesTests
                 loadResult
                     .Model);
 
-            var compilation
+            var cSharpCompilation
                 = loadResult
-                    .Model!
+                    .Model
                     .Compilations
                     .Single()
                     .Compilation;
 
             // The generated tree is part of the compilation, keyed by its real obj/ path.
             Assert.Contains(
-                compilation
+                cSharpCompilation
                     .SyntaxTrees,
                 tree =>
                     tree
@@ -85,20 +83,20 @@ public sealed class GeneratedSourceTreesTests
                             StringComparison.Ordinal));
 
             // The hand-written reference to the generated symbol resolves: no CS0103.
-            var handWrittenTree
-                = compilation
+            var syntaxTree
+                = cSharpCompilation
                     .SyntaxTrees
                     .Single(tree => tree.FilePath == sourcePath);
 
             Assert.DoesNotContain(
-                compilation
+                cSharpCompilation
                     .GetSemanticModel(
-                        handWrittenTree)
+                        syntaxTree)
                     .GetDiagnostics(),
                 diagnostic => diagnostic.Id == "CS0103");
 
-            var invocation
-                = handWrittenTree
+            var invocationExpressionSyntax
+                = syntaxTree
                     .GetRoot()
                     .DescendantNodes()
                     .OfType<InvocationExpressionSyntax>()
@@ -106,11 +104,11 @@ public sealed class GeneratedSourceTreesTests
 
             Assert.Equal(
                 "Generated.Greeter.Hello()",
-                compilation
+                cSharpCompilation
                     .GetSemanticModel(
-                        handWrittenTree)
+                        syntaxTree)
                     .GetSymbolInfo(
-                        invocation)
+                        invocationExpressionSyntax)
                     .Symbol?.ToDisplayString());
         }
         finally
@@ -263,9 +261,9 @@ public sealed class GeneratedSourceTreesTests
                 loadResult
                     .Model);
 
-            var compilation
+            var cSharpCompilation
                 = loadResult
-                    .Model!
+                    .Model
                     .Compilations
                     .Single()
                     .Compilation;
@@ -273,7 +271,7 @@ public sealed class GeneratedSourceTreesTests
             // The generated tree is present EXACTLY once, from the Debug config only.
             Assert.Equal(
                 1,
-                compilation
+                cSharpCompilation
                     .SyntaxTrees
                     .Count(
                         tree =>
@@ -285,7 +283,7 @@ public sealed class GeneratedSourceTreesTests
 
             // No duplicate-definition diagnostic — the generated type is declared once.
             Assert.DoesNotContain(
-                compilation
+                cSharpCompilation
                     .GetDiagnostics(),
                 diagnostic => diagnostic.Id is "CS0101" or "CS0111");
         }
@@ -340,7 +338,7 @@ public sealed class GeneratedSourceTreesTests
             // No generated/ tree was added; the compilation is exactly as today.
             Assert.DoesNotContain(
                 loadResult
-                    .Model!
+                    .Model
                     .Compilations
                     .Single()
                     .Compilation
@@ -429,7 +427,7 @@ public sealed class GeneratedSourceTreesTests
             Assert.Equal(
                 1,
                 loadResult
-                    .Model!
+                    .Model
                     .Compilations
                     .Single()
                     .Compilation
@@ -533,7 +531,7 @@ public sealed class GeneratedSourceTreesTests
         string forbiddenTfmSegment,
         LoadResult loadResult)
     {
-        var compilation
+        var cSharpCompilation
             = loadResult
                 .Model!
                 .Compilations
@@ -541,12 +539,12 @@ public sealed class GeneratedSourceTreesTests
                 .Compilation;
 
         Assert.Contains(
-            compilation
+            cSharpCompilation
                 .SyntaxTrees,
             tree => IsGeneratedTreeForTfm(expectedTfmSegment, tree));
 
         Assert.DoesNotContain(
-            compilation
+            cSharpCompilation
                 .SyntaxTrees,
             tree => IsGeneratedTreeForTfm(forbiddenTfmSegment, tree));
     }

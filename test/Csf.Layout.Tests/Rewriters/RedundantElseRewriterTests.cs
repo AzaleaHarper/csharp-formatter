@@ -63,7 +63,7 @@ public sealed class RedundantElseRewriterTests
                     afterInvert))
                 .Visit(
                     afterInvert
-                        .GetRoot())!;
+                        .GetRoot());
 
         var beforeRedundantElse
             = syntaxNode
@@ -74,7 +74,7 @@ public sealed class RedundantElseRewriterTests
                 beforeRedundantElse))
             .Visit(
                 beforeRedundantElse
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 
@@ -126,7 +126,7 @@ public sealed class RedundantElseRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 

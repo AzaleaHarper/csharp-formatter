@@ -32,7 +32,7 @@ public sealed class FileScopedNamespaceRewriterTests
                 CSharpSyntaxTree
                     .ParseText(
                         source)
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
 
     [Fact]

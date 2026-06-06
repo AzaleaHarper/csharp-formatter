@@ -309,14 +309,14 @@ public sealed class DaemonServer
     public async Task RunAsync(
         CancellationToken cancellationToken = default)
     {
-        using var linkedSource
+        using var cancellationTokenSource
             = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken,
                 _shutdownSource
                     .Token);
 
         var linkedToken
-            = linkedSource
+            = cancellationTokenSource
                 .Token;
 
         // Seed last-activity to "now" so the idle watchdog measures from server start,
@@ -339,7 +339,7 @@ public sealed class DaemonServer
         // linked token and returns control to this method's catch/finally. Detached
         // by design — the linked token also fires it on external cancel so it cleans
         // up with us.
-        var watchdogTask
+        var task
             = _idleTimeout is { } idleTimeout
                 ? IdleWatchdogAsync(
                     idleTimeout,
@@ -351,7 +351,7 @@ public sealed class DaemonServer
             while (!linkedToken
                 .IsCancellationRequested)
             {
-                var connection
+                var stream
                     = await iDaemonListener
                         .AcceptAsync(
                             linkedToken);
@@ -360,7 +360,7 @@ public sealed class DaemonServer
 
                 _
                     = HandleConnectionAsync(
-                        connection,
+                        stream,
                         linkedToken);
             }
         }
@@ -376,7 +376,7 @@ public sealed class DaemonServer
             // return cleanly; swallow the OCE it throws on PeriodicTimer.WaitForNextTickAsync.
             try
             {
-                await watchdogTask;
+                await task;
             }
             catch (OperationCanceledException)
             {
@@ -396,6 +396,147 @@ public sealed class DaemonServer
                     .UtcNow
                     .Ticks);
 
+    private async Task IdleWatchdogAsync(
+        TimeSpan idleTimeout,
+        CancellationToken token)
+    {
+        // Check often enough to fire within ~10% of the configured idleTimeout —
+        // with a floor of 100ms so short test-timeouts (≤1s) still get a few ticks
+        // before claiming idle. The ceiling at 30s keeps very long timeouts from
+        // sleeping past a real shutdown signal.
+        var checkInterval
+            = TimeSpan.FromMilliseconds(
+                Math.Clamp(
+                    idleTimeout.TotalMilliseconds / 10,
+                    100,
+                    30_000));
+
+        using PeriodicTimer periodicTimer
+            = new(
+                checkInterval);
+
+        while (await periodicTimer.WaitForNextTickAsync(token))
+        {
+            var lastActivityTicks
+                = System
+                    .Threading
+                    .Interlocked
+                    .Read(
+                        ref _lastActivityTicksUtc);
+
+            var idleFor
+                = DateTime.UtcNow - new DateTime(lastActivityTicks, DateTimeKind.Utc);
+
+            if (idleFor >= idleTimeout)
+            {
+                _shutdownSource
+                    .Cancel();
+
+                return;
+            }
+        }
+    }
+
+    private async Task HandleConnectionAsync(
+        Stream connection,
+        CancellationToken cancellationToken)
+    {
+        await using var stream
+            = connection;
+
+        using StreamReader streamReader
+            = new(
+                stream,
+                leaveOpen: true);
+
+        await using StreamWriter streamWriter
+            = new(
+                stream,
+                leaveOpen: true)
+            {
+                AutoFlush = true,
+                NewLine = "\n",
+            };
+
+        try
+        {
+            var line
+                = await streamReader
+                    .ReadLineAsync(
+                        cancellationToken);
+
+            var daemonRequest
+                = DaemonSerializer.DeserializeRequest(
+                    line);
+
+            var daemonResponse
+                = await HandleRequestAsync(
+                    daemonRequest,
+                    cancellationToken);
+
+            await streamWriter
+                .WriteLineAsync(
+                    DaemonSerializer.SerializeResponse(
+                        daemonResponse));
+        }
+        catch (OperationCanceledException)
+        {
+            // Connection cancelled — nothing to do.
+
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                var errorResponse
+                    = ErrorResponse(
+                        ex
+                            .Message);
+
+                await streamWriter
+                    .WriteLineAsync(
+                        DaemonSerializer.SerializeResponse(
+                            errorResponse));
+            }
+            catch
+            {
+                // Best-effort: if we can't write the error, silently drop it.
+
+            }
+        }
+    }
+
+    private async Task<DaemonResponse> HandleRequestAsync(
+        DaemonRequest? daemonRequest,
+        CancellationToken cancellationToken)
+    {
+        if (daemonRequest is null)
+        {
+            return ErrorResponse(
+                "malformed request: could not deserialize JSON");
+        }
+
+        return daemonRequest
+            .Op switch
+        {
+            DaemonOp.AddWorkspace => HandleAddWorkspace(
+                daemonRequest),
+            DaemonOp.Format => await HandleFormatAsync(
+                daemonRequest,
+                cancellationToken),
+            DaemonOp.ListSessions => HandleListSessions(),
+            DaemonOp.Ping => HandlePing(),
+            DaemonOp.Reload => HandleReload(
+                daemonRequest),
+            DaemonOp.RemoveWorkspace => HandleRemoveWorkspace(
+                daemonRequest),
+            DaemonOp.Shutdown => HandleShutdown(),
+            _ => ErrorResponse(
+                $"unknown op: {daemonRequest
+                    .Op}"),
+        };
+    }
+
     private static DaemonResponse ErrorResponse(
         string message)
         => new(
@@ -412,31 +553,6 @@ public sealed class DaemonServer
             Status: DaemonStatus.Errored,
             Text: null,
             Utf8Bom: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
-            Workspace: null);
-
-    private static DaemonResponse FormatResponse(
-        string status,
-        DaemonFormatResult daemonFormatResult)
-        => new(
-            Deferred: null,
-            EndOfLine: daemonFormatResult
-                .EndOfLine,
-            Error: null,
-            Evictions: null,
-            Files: null,
-            Identity: null,
-            InsertFinalNewline: daemonFormatResult
-                .InsertFinalNewline,
-            LoadedAt: null,
-            MaxSessions: null,
-            Sessions: null,
-            Status: status,
-            Text: daemonFormatResult
-                .FormattedText,
-            Utf8Bom: daemonFormatResult
-                .Utf8Bom,
             VerifyMismatches: null,
             VerifySampled: null,
             Workspace: null);
@@ -491,106 +607,6 @@ public sealed class DaemonServer
         }
     }
 
-    private async Task HandleConnectionAsync(
-        Stream connection,
-        CancellationToken cancellationToken)
-    {
-        await using var stream
-            = connection;
-
-        using StreamReader reader
-            = new(
-                stream,
-                leaveOpen: true);
-
-        await using StreamWriter writer
-            = new(
-                stream,
-                leaveOpen: true)
-            {
-                AutoFlush = true,
-                NewLine = "\n",
-            };
-
-        try
-        {
-            var line
-                = await reader
-                    .ReadLineAsync(
-                        cancellationToken);
-
-            var daemonRequest
-                = DaemonSerializer.DeserializeRequest(
-                    line);
-
-            var daemonResponse
-                = await HandleRequestAsync(
-                    daemonRequest,
-                    cancellationToken);
-
-            await writer
-                .WriteLineAsync(
-                    DaemonSerializer.SerializeResponse(
-                        daemonResponse));
-        }
-        catch (OperationCanceledException)
-        {
-            // Connection cancelled — nothing to do.
-
-        }
-        catch (Exception ex)
-        {
-            try
-            {
-                var errorResponse
-                    = ErrorResponse(
-                        ex
-                            .Message);
-
-                await writer
-                    .WriteLineAsync(
-                        DaemonSerializer.SerializeResponse(
-                            errorResponse));
-            }
-            catch
-            {
-                // Best-effort: if we can't write the error, silently drop it.
-
-            }
-        }
-    }
-
-    private async Task<DaemonResponse> HandleRequestAsync(
-        DaemonRequest? daemonRequest,
-        CancellationToken cancellationToken)
-    {
-        if (daemonRequest is null)
-        {
-            return ErrorResponse(
-                "malformed request: could not deserialize JSON");
-        }
-
-        return daemonRequest
-            .Op switch
-        {
-            DaemonOp.AddWorkspace => HandleAddWorkspace(
-                daemonRequest),
-            DaemonOp.Format => await HandleFormatAsync(
-                daemonRequest,
-                cancellationToken),
-            DaemonOp.ListSessions => HandleListSessions(),
-            DaemonOp.Ping => HandlePing(),
-            DaemonOp.Reload => HandleReload(
-                daemonRequest),
-            DaemonOp.RemoveWorkspace => HandleRemoveWorkspace(
-                daemonRequest),
-            DaemonOp.Shutdown => HandleShutdown(),
-            _ => ErrorResponse(
-                $"unknown op: {daemonRequest
-                    .Op}"),
-        };
-    }
-
     private async Task<DaemonResponse> HandleFormatAsync(
         DaemonRequest daemonRequest,
         CancellationToken cancellationToken)
@@ -619,18 +635,43 @@ public sealed class DaemonServer
             .Status switch
         {
             DaemonFormatStatus.Changed => FormatResponse(
-                DaemonStatus.Changed,
-                daemonFormatResult),
+                daemonFormatResult,
+                DaemonStatus.Changed),
             DaemonFormatStatus.Errored => ErrorResponse(
                 daemonFormatResult.ErrorMessage ?? "format error"),
             DaemonFormatStatus.NoChange => FormatResponse(
-                DaemonStatus.NoChange,
-                daemonFormatResult),
+                daemonFormatResult,
+                DaemonStatus.NoChange),
             _ => ErrorResponse(
                 $"unexpected format status: {daemonFormatResult
                     .Status}"),
         };
     }
+
+    private static DaemonResponse FormatResponse(
+        DaemonFormatResult daemonFormatResult,
+        string status)
+        => new(
+            Deferred: null,
+            EndOfLine: daemonFormatResult
+                .EndOfLine,
+            Error: null,
+            Evictions: null,
+            Files: null,
+            Identity: null,
+            InsertFinalNewline: daemonFormatResult
+                .InsertFinalNewline,
+            LoadedAt: null,
+            MaxSessions: null,
+            Sessions: null,
+            Status: status,
+            Text: daemonFormatResult
+                .FormattedText,
+            Utf8Bom: daemonFormatResult
+                .Utf8Bom,
+            VerifyMismatches: null,
+            VerifySampled: null,
+            Workspace: null);
 
     private DaemonResponse HandleListSessions()
     {
@@ -800,46 +841,5 @@ public sealed class DaemonServer
             VerifyMismatches: null,
             VerifySampled: null,
             Workspace: null);
-    }
-
-    private async Task IdleWatchdogAsync(
-        TimeSpan idleTimeout,
-        CancellationToken token)
-    {
-        // Check often enough to fire within ~10% of the configured idleTimeout —
-        // with a floor of 100ms so short test-timeouts (≤1s) still get a few ticks
-        // before claiming idle. The ceiling at 30s keeps very long timeouts from
-        // sleeping past a real shutdown signal.
-        var checkInterval
-            = TimeSpan.FromMilliseconds(
-                Math.Clamp(
-                    idleTimeout.TotalMilliseconds / 10,
-                    100,
-                    30_000));
-
-        using PeriodicTimer timer
-            = new(
-                checkInterval);
-
-        while (await timer.WaitForNextTickAsync(token))
-        {
-            var lastActivityTicks
-                = System
-                    .Threading
-                    .Interlocked
-                    .Read(
-                        ref _lastActivityTicksUtc);
-
-            var idleFor
-                = DateTime.UtcNow - new DateTime(lastActivityTicks, DateTimeKind.Utc);
-
-            if (idleFor >= idleTimeout)
-            {
-                _shutdownSource
-                    .Cancel();
-
-                return;
-            }
-        }
     }
 }

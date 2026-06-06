@@ -113,7 +113,7 @@ public sealed class TargetFrameworkTests
         Assert.Equal(
             0,
             targetFramework
-                .NetVersion!
+                .NetVersion
                 .Minor);
     }
 }

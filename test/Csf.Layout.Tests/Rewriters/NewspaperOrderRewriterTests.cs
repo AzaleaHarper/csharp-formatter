@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using Csf.Layout.Rewriters.Semantic;
+﻿using Csf.Layout.Rewriters.Semantic;
 using Csf.Workspace;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -72,7 +71,7 @@ public sealed class NewspaperOrderRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 

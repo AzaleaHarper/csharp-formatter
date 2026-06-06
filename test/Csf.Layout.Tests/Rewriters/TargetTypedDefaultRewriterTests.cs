@@ -39,7 +39,7 @@ public sealed class TargetTypedDefaultRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 

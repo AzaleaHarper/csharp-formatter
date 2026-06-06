@@ -1,6 +1,4 @@
-﻿using System.Threading;
-
-namespace Csf.Workspace.Loading;
+﻿namespace Csf.Workspace.Loading;
 
 /// <summary>
 /// The loaded workspace the reorder consumes: one <see cref="ProjectCompilation"/>
@@ -26,6 +24,12 @@ public sealed record WorkspaceModel(
     bool HasGeneratedTrees = false,
     IReadOnlyList<ProjectLoadOutcome>? LoadOutcomes = null)
 {
+    // The synthetic-path prefix under which AllFileEntries emits one project-SHAPE entry per
+    // (project, TFM) compilation. It cannot collide with a real source path (those are .cs files)
+    // because of the `::` segment, so the shape entries never alias or dedupe against a file entry.
+    private const string ShapeEntryPathPrefix
+        = "::csf-project-shape::";
+
     private static readonly IReadOnlyList<ProjectCompilation> Empty
         = Array.Empty<ProjectCompilation>();
 
@@ -61,16 +65,31 @@ public sealed record WorkspaceModel(
 
     /// <summary>
     /// Every loaded file as a (path, source) pair, deduplicated across multi-TFM
-    /// compilations (a file shared by two projects appears once). Used by
+    /// compilations (a file shared by two projects appears once), PLUS one synthetic
+    /// project-SHAPE entry per (project, TFM) compilation. Used by
     /// <see cref="Csf.Workspace.WorkspaceFingerprint"/> to hash the active workspace
-    /// for cross-file cache-key invalidation.
+    /// for cache-key invalidation.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Iterates each compilation's <see cref="CSharpCompilation.SyntaxTrees"/>, so the
     /// SDK-pre-emitted generated trees the loader folds into the compilation (#150) are
     /// hashed here automatically — keyed by their real <c>obj/.../generated/**</c> path,
     /// deduplicated like any other tree. A regenerated generated file therefore changes
     /// the fingerprint with no extra work at this call site.
+    /// </para>
+    /// <para>
+    /// The file entries alone do NOT distinguish a single-TFM <c>net9.0</c> environment from a
+    /// multi-TFM environment whose sibling TFM resolved to APPROXIMATE host-fallback references:
+    /// both parse the same file bytes (the deduped <c>(path, source)</c> pairs are identical), yet
+    /// the nullable-sensitive removal rules produce DIFFERENT output across them (the floor keeps a
+    /// <c>!</c> the accurate environment strips — spec § 6). The per-(project, TFM) shape entry
+    /// folds the project's TFM set + each TFM's reference fidelity
+    /// (<see cref="ProjectCompilation.ReferencesAreApproximate"/>) into the fingerprint, so the two
+    /// environments hash to DIFFERENT values and the on-disk cache cannot serve one's output for
+    /// the other (Finding 1). A single-TFM accurate project's shape is a stable function of its TFM
+    /// moniker, so its fingerprint is byte-stable across runs.
+    /// </para>
     /// </remarks>
     internal IReadOnlyList<WorkspaceFingerprint.FileEntry> AllFileEntries()
     {
@@ -85,6 +104,10 @@ public sealed record WorkspaceModel(
 
         foreach (var projectCompilation in Compilations)
         {
+            AppendProjectShapeEntry(
+                entries,
+                projectCompilation);
+
             foreach (var syntaxTree in projectCompilation.Compilation.SyntaxTrees)
             {
                 if (seenPaths.Add(syntaxTree.FilePath))
@@ -104,6 +127,28 @@ public sealed record WorkspaceModel(
         return entries;
     }
 
+    // Appends the project-SHAPE entry for one (project, TFM) compilation: a synthetic FileEntry
+    // whose path keys the (project file, TFM moniker) pair and whose source encodes the TFM's
+    // reference fidelity. Folding these in makes the fingerprint capture the project's TFM SET and
+    // per-TFM accuracy — so a single-TFM-net9 environment and a multi-TFM-with-host-fallback
+    // environment over the same file bytes hash differently (Finding 1). The path uses the
+    // ShapeEntryPathPrefix sentinel so it can never collide with a real .cs file path.
+    private static void AppendProjectShapeEntry(
+        List<WorkspaceFingerprint.FileEntry> entries,
+        ProjectCompilation projectCompilation)
+        => entries
+            .Add(
+                new WorkspaceFingerprint.FileEntry(
+                    Path: $"{ShapeEntryPathPrefix}{projectCompilation
+                        .Project
+                        .ProjectFilePath}::{projectCompilation
+                        .TargetFramework
+                        .Moniker}",
+                    Source: projectCompilation
+                        .ReferencesAreApproximate
+                        ? "approximate"
+                        : "accurate"));
+
     /// <summary>
     /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
     /// permits <paramref name="feature"/> — i.e. its effective C# version is high enough.
@@ -116,6 +161,104 @@ public sealed record WorkspaceModel(
         LanguageFeature feature,
         string filePath)
         => EveryOwnerAllows(filePath, project => project.EffectiveCSharpVersion.Allows(feature));
+
+    private bool EveryOwnerAllows(
+        string filePath,
+        Func<ProjectFile, bool> ownerAllows)
+    {
+        var owners
+            = OwningProjects(
+                filePath);
+
+        // Fail safe on an unowned file. Every gate routed here permits a NEWER-C#
+        // construct (file-scoped namespaces, raw strings, not-patterns, newlines in
+        // interpolations), so a file we cannot tie to a project must NOT receive the
+        // upgrade — emitting it could break the build under the project's real
+        // language version. Require at least one owner, and unanimity among them.
+        return owners.Count > 0
+            && owners
+                .All(
+                    ownerAllows);
+    }
+
+    // The declared projects that compile <paramref name="filePath"/>. Prefers the
+    // DeclaredProjects index (covers projects with no built compilation, e.g. a multi-target
+    // whose netstandard/net4xx TFMs csf cannot resolve ref packs for); falls back to the
+    // built compilations' projects when DeclaredProjects was not supplied (unit-test
+    // fixtures that construct a WorkspaceModel directly). An empty result means no declared
+    // project claims the file (a loose file) — version gates then stay permissive.
+    private IReadOnlyList<ProjectFile> OwningProjects(
+        string filePath)
+    {
+        if (DeclaredProjects is
+            {
+                Count: > 0
+            })
+        {
+            var ownersByFile
+                = LazyInitializer.EnsureInitialized(
+                    ref _ownersByFile,
+                    () => BuildOwnersByFile(DeclaredProjects));
+
+            return ownersByFile
+                .TryGetValue(
+                    Normalize(
+                        filePath),
+                    out var owners)
+                ? owners
+                : Array.Empty<ProjectFile>();
+        }
+
+        return ProjectCompilationsContaining(
+            filePath)
+            .Select(projectCompilation => projectCompilation.Project)
+            .Distinct()
+            .ToList();
+    }
+
+    private static Dictionary<string, IReadOnlyList<ProjectFile>> BuildOwnersByFile(
+        IReadOnlyList<ProjectFile> declaredProjects)
+    {
+        Dictionary<string, List<ProjectFile>> byFile
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var projectFile in declaredProjects)
+        {
+            foreach (var compileFile in projectFile.CompileFiles)
+            {
+                var key
+                    = Normalize(
+                        compileFile);
+
+                if (!byFile
+                    .TryGetValue(
+                        key,
+                        out var list))
+                {
+                    list
+                        = new List<ProjectFile>();
+
+                    byFile[key]
+                        = list;
+                }
+
+                list
+                    .Add(
+                        projectFile);
+            }
+        }
+
+        return byFile
+            .ToDictionary(
+                pair => pair.Key,
+                pair => (IReadOnlyList<ProjectFile>)pair.Value,
+                StringComparer.Ordinal);
+    }
+
+    private static string Normalize(
+        string path)
+        => Path.GetFullPath(path);
 
     /// <summary>
     /// Every <see cref="ProjectCompilation"/> whose compilation has a syntax tree for
@@ -187,104 +330,6 @@ public sealed record WorkspaceModel(
 
         return byFilePath;
     }
-
-    private static Dictionary<string, IReadOnlyList<ProjectFile>> BuildOwnersByFile(
-        IReadOnlyList<ProjectFile> declaredProjects)
-    {
-        Dictionary<string, List<ProjectFile>> byFile
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var projectFile in declaredProjects)
-        {
-            foreach (var compileFile in projectFile.CompileFiles)
-            {
-                var key
-                    = Normalize(
-                        compileFile);
-
-                if (!byFile
-                    .TryGetValue(
-                        key,
-                        out var list))
-                {
-                    list
-                        = new List<ProjectFile>();
-
-                    byFile[key]
-                        = list;
-                }
-
-                list
-                    .Add(
-                        projectFile);
-            }
-        }
-
-        return byFile
-            .ToDictionary(
-                pair => pair.Key,
-                pair => (IReadOnlyList<ProjectFile>)pair.Value,
-                StringComparer.Ordinal);
-    }
-
-    private bool EveryOwnerAllows(
-        string filePath,
-        Func<ProjectFile, bool> ownerAllows)
-    {
-        var owners
-            = OwningProjects(
-                filePath);
-
-        // Fail safe on an unowned file. Every gate routed here permits a NEWER-C#
-        // construct (file-scoped namespaces, raw strings, not-patterns, newlines in
-        // interpolations), so a file we cannot tie to a project must NOT receive the
-        // upgrade — emitting it could break the build under the project's real
-        // language version. Require at least one owner, and unanimity among them.
-        return owners.Count > 0
-            && owners
-                .All(
-                    ownerAllows);
-    }
-
-    // The declared projects that compile <paramref name="filePath"/>. Prefers the
-    // DeclaredProjects index (covers projects with no built compilation, e.g. a multi-target
-    // whose netstandard/net4xx TFMs csf cannot resolve ref packs for); falls back to the
-    // built compilations' projects when DeclaredProjects was not supplied (unit-test
-    // fixtures that construct a WorkspaceModel directly). An empty result means no declared
-    // project claims the file (a loose file) — version gates then stay permissive.
-    private IReadOnlyList<ProjectFile> OwningProjects(
-        string filePath)
-    {
-        if (DeclaredProjects is
-            {
-                Count: > 0
-            })
-        {
-            var ownersByFile
-                = LazyInitializer.EnsureInitialized(
-                    ref _ownersByFile,
-                    () => BuildOwnersByFile(DeclaredProjects));
-
-            return ownersByFile
-                .TryGetValue(
-                    Normalize(
-                        filePath),
-                    out var owners)
-                ? owners
-                : Array.Empty<ProjectFile>();
-        }
-
-        return ProjectCompilationsContaining(
-            filePath)
-            .Select(projectCompilation => projectCompilation.Project)
-            .Distinct()
-            .ToList();
-    }
-
-    private static string Normalize(
-        string path)
-        => Path.GetFullPath(path);
 }
 
 /// <summary>

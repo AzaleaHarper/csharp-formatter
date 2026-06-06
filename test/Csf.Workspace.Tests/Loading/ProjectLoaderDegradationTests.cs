@@ -1,7 +1,4 @@
-﻿using System;
-using System.Diagnostics;
-using System.IO;
-using System.Linq;
+﻿using System.Diagnostics;
 using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -36,7 +33,7 @@ public sealed class ProjectLoaderDegradationTests
             degradationFixture
                 .AppProjectPath,
             loadResult
-                .Model!
+                .Model
                 .Outcomes
                 .Select(
                     outcome =>
@@ -62,15 +59,15 @@ public sealed class ProjectLoaderDegradationTests
             loadResult
                 .Model);
 
-        var appOutcome
+        var projectLoadOutcome
             = loadResult
-                .Model!
+                .Model
                 .Outcomes
                 .Single(outcome => outcome.Project.ProjectFilePath == degradationFixture.AppProjectPath);
 
         Assert.Equal(
             ProjectSoundness.Degraded,
-            appOutcome
+            projectLoadOutcome
                 .Soundness);
     }
 
@@ -100,7 +97,7 @@ public sealed class ProjectLoaderDegradationTests
         Assert.Equal(
             ProjectSoundness.Sound,
             loadResult
-                .Model!
+                .Model
                 .Outcomes
                 .Single(outcome => outcome.Project.ProjectFilePath == degradationFixture.CProjectPath)
                 .Soundness);
@@ -112,7 +109,7 @@ public sealed class ProjectLoaderDegradationTests
         // cycle, so this assertion fails until the SCC code forces the cycle classification.
         Assert.All(
             loadResult
-                .Model!
+                .Model
                 .Outcomes
                 .Where(outcome => outcome.Project.ProjectFilePath != degradationFixture.CProjectPath),
             outcome =>
@@ -149,20 +146,20 @@ public sealed class ProjectLoaderDegradationTests
             loadResult
                 .Model);
 
-        var solo
+        var projectLoadOutcome
             = loadResult
-                .Model!
+                .Model
                 .Outcomes
                 .Single(outcome => outcome.Project.ProjectFilePath == degradationFixture.SoloProjectPath);
 
         Assert.Equal(
             ProjectSoundness.Degraded,
-            solo
+            projectLoadOutcome
                 .Soundness);
 
         Assert.Equal(
             "participates in a project reference cycle",
-            solo
+            projectLoadOutcome
                 .Detail);
     }
 
@@ -189,14 +186,14 @@ public sealed class ProjectLoaderDegradationTests
         Assert.Equal(
             ProjectSoundness.Sound,
             loadResult
-                .Model!
+                .Model
                 .Outcomes
                 .Single(outcome => outcome.Project.ProjectFilePath == degradationFixture.CoreProjectPath)
                 .Soundness);
 
         Assert.All(
             loadResult
-                .Model!
+                .Model
                 .Outcomes
                 .Where(outcome => outcome.Project.ProjectFilePath != degradationFixture.CoreProjectPath),
             outcome => Assert.Equal(ProjectSoundness.Degraded, outcome.Soundness));

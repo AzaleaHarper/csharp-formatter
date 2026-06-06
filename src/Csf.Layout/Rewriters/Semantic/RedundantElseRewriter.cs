@@ -119,7 +119,7 @@ public sealed class RedundantElseRewriter
     private static bool ElseBodyLiftCollides(
         BlockSyntax enclosingBlock,
         IfStatementSyntax originalIf)
-        => LiftedLocalScope.CollidesWith(originalIf.Else!.Statement, LiftDestinations(enclosingBlock, originalIf));
+        => LiftedLocalScope.CollidesWith(LiftDestinations(enclosingBlock, originalIf), originalIf.Else!.Statement);
 
     // The subtrees the lifted else-body comes to share scope with: every statement of the
     // enclosing block other than the `if` itself, plus the surviving then-branch (which the
@@ -218,10 +218,10 @@ public sealed class RedundantElseRewriter
     // if/else, the visited if with its else stripped followed by the lifted (visited)
     // else-body; otherwise the visited statement unchanged.
     private IEnumerable<StatementSyntax> FoldAt(
+        int index,
         BlockSyntax originalBlock,
-        BlockSyntax visitedBlock,
         StatementSyntax originalStatement,
-        int index)
+        BlockSyntax visitedBlock)
     {
         var statementSyntax
             = visitedBlock
@@ -344,7 +344,7 @@ public sealed class RedundantElseRewriter
         var rewrittenStatements
             = node
                 .Statements
-                .SelectMany((originalStatement, index) => FoldAt(node, blockSyntax, originalStatement, index));
+                .SelectMany((originalStatement, index) => FoldAt(index, node, originalStatement, blockSyntax));
 
         return blockSyntax
             .WithStatements(

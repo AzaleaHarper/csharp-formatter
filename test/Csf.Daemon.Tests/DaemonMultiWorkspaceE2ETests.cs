@@ -44,9 +44,9 @@ public class DaemonMultiWorkspaceE2ETests
         foreach (var workspaceRoot in workspaceRoots)
         {
             WriteFixture(
+                "namespace Foo;\n\npublic class A { }\n",
                 workspaceRoot,
-                "A.cs",
-                "namespace Foo;\n\npublic class A { }\n");
+                "A.cs");
         }
 
         var (
@@ -92,7 +92,7 @@ public class DaemonMultiWorkspaceE2ETests
                 responses,
                 response => Assert.NotEqual(DaemonStatus.Errored, response.Status));
 
-            var snapshot
+            var poolSnapshot
                 = pool
                     .Snapshot();
 
@@ -100,12 +100,12 @@ public class DaemonMultiWorkspaceE2ETests
             // allows transient over-cap under pin pressure, so use <= 10 as
             // the loose upper-bound rather than a strict equality.
             Assert.True(
-                snapshot.SessionCount <= 10);
+                poolSnapshot.SessionCount <= 10);
 
             // With 10 distinct workspaces fed through a 3-slot cap across five
             // rounds, eviction pressure must have fired at least once.
             Assert.True(
-                snapshot.Evictions > 0L);
+                poolSnapshot.Evictions > 0L);
         }
         finally
         {
@@ -114,6 +114,25 @@ public class DaemonMultiWorkspaceE2ETests
 
             await SafelyAwaitAsync(
                 serverTask);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(
+            this);
+
+        await _cts
+            .CancelAsync();
+
+        _cts
+            .Dispose();
+
+        if (Directory.Exists(_tempRoot))
+        {
+            Directory.Delete(
+                _tempRoot,
+                recursive: true);
         }
     }
 
@@ -136,6 +155,26 @@ public class DaemonMultiWorkspaceE2ETests
             "");
 
         return workspacePath;
+    }
+
+    private static string WriteFixture(
+        string content,
+        string directoryPath,
+        string fileName)
+    {
+        Directory.CreateDirectory(
+            directoryPath);
+
+        var filePath
+            = Path.Combine(
+                directoryPath,
+                fileName);
+
+        File.WriteAllText(
+            filePath,
+            content);
+
+        return filePath;
     }
 
     private async Task<(DaemonServer Server, Task ServerTask, string SocketPath, WorkspaceSessionPool Pool)> StartServerAsync(
@@ -184,13 +223,13 @@ public class DaemonMultiWorkspaceE2ETests
                             SnapshotToInfo)
                         .ToList());
 
-        var serverTask
+        var task
             = daemonServer
                 .RunAsync(
                     _cts
                         .Token);
 
-        using CancellationTokenSource socketWaitCts
+        using CancellationTokenSource cancellationTokenSource
             = new(
                 TimeSpan.FromSeconds(
                     10));
@@ -200,33 +239,31 @@ public class DaemonMultiWorkspaceE2ETests
         {
             await Task.Delay(
                 10,
-                socketWaitCts
+                cancellationTokenSource
                     .Token);
         }
 
         return (
             daemonServer,
-            serverTask,
+            task,
             socketPath,
             workspaceSessionPool);
     }
 
-    public async ValueTask DisposeAsync()
+    private static async Task SafelyAwaitAsync(
+        Task serverTask)
     {
-        GC.SuppressFinalize(
-            this);
-
-        await _cts
-            .CancelAsync();
-
-        _cts
-            .Dispose();
-
-        if (Directory.Exists(_tempRoot))
+        try
         {
-            Directory.Delete(
-                _tempRoot,
-                recursive: true);
+            await serverTask
+                .WaitAsync(
+                    TimeSpan.FromSeconds(
+                        5));
+        }
+        catch
+        {
+            // Best-effort cleanup — server may have already cancelled.
+
         }
     }
 
@@ -239,11 +276,11 @@ public class DaemonMultiWorkspaceE2ETests
 
         var fileSomewhereElse
             = WriteFixture(
+                "namespace Foo;\n\npublic class X { }\n",
                 Path.Combine(
                     _tempRoot,
                     "scratch"),
-                "X.cs",
-                "namespace Foo;\n\npublic class X { }\n");
+                "X.cs");
 
         var (
             server,
@@ -266,7 +303,7 @@ public class DaemonMultiWorkspaceE2ETests
                         Path: fileSomewhereElse,
                         Workspace: workspaceA));
 
-            var snapshot
+            var poolSnapshot
                 = pool
                     .Snapshot();
 
@@ -274,7 +311,7 @@ public class DaemonMultiWorkspaceE2ETests
             // (no-csproj) parent. The hint wins over walk-up.
             Assert.Equal(
                 1,
-                snapshot
+                poolSnapshot
                     .SessionCount);
         }
         finally
@@ -303,16 +340,16 @@ public class DaemonMultiWorkspaceE2ETests
                 = DaemonClient.FromExplicitPath(
                     socketPath);
 
-            var response
+            var daemonResponse
                 = await SendListSessionsAsync(
                     daemonClient);
 
             Assert.NotNull(
-                response
+                daemonResponse
                     .Sessions);
 
             Assert.Empty(
-                response
+                daemonResponse
                     .Sessions);
         }
         finally
@@ -359,9 +396,9 @@ public class DaemonMultiWorkspaceE2ETests
                         Check: true,
                         Op: DaemonOp.Format,
                         Path: WriteFixture(
+                            "namespace Foo;\n\npublic class A { }\n",
                             firstRoot,
-                            "A.cs",
-                            "namespace Foo;\n\npublic class A { }\n"),
+                            "A.cs"),
                         Workspace: firstRoot));
 
             await daemonClient
@@ -370,22 +407,22 @@ public class DaemonMultiWorkspaceE2ETests
                         Check: true,
                         Op: DaemonOp.Format,
                         Path: WriteFixture(
+                            "namespace Foo;\n\npublic class B { }\n",
                             secondRoot,
-                            "B.cs",
-                            "namespace Foo;\n\npublic class B { }\n"),
+                            "B.cs"),
                         Workspace: secondRoot));
 
-            var response
+            var daemonResponse
                 = await SendListSessionsAsync(
                     daemonClient);
 
             Assert.NotNull(
-                response
+                daemonResponse
                     .Sessions);
 
             Assert.Equal(
                 2,
-                response
+                daemonResponse
                     .Sessions
                     .Length);
 
@@ -393,13 +430,13 @@ public class DaemonMultiWorkspaceE2ETests
             // second workspace formatted comes back first.
             Assert.Equal(
                 secondRoot,
-                response
+                daemonResponse
                     .Sessions[0]
                     .WorkspaceRoot);
 
             Assert.Equal(
                 firstRoot,
-                response
+                daemonResponse
                     .Sessions[1]
                     .WorkspaceRoot);
         }
@@ -413,36 +450,16 @@ public class DaemonMultiWorkspaceE2ETests
         }
     }
 
-    private static string WriteFixture(
-        string directoryPath,
-        string fileName,
-        string content)
-    {
-        Directory.CreateDirectory(
-            directoryPath);
-
-        var filePath
-            = Path.Combine(
-                directoryPath,
-                fileName);
-
-        File.WriteAllText(
-            filePath,
-            content);
-
-        return filePath;
-    }
-
     [Fact]
     public async Task Marker_Less_Path_Pools_Its_Own_Directory()
     {
         var orphan
             = WriteFixture(
+                "namespace Foo;\n\npublic class Y { }\n",
                 Path.Combine(
                     _tempRoot,
                     "no-marker"),
-                "Y.cs",
-                "namespace Foo;\n\npublic class Y { }\n");
+                "Y.cs");
 
         var (
             server,
@@ -457,14 +474,14 @@ public class DaemonMultiWorkspaceE2ETests
                 = DaemonClient.FromExplicitPath(
                     socketPath);
 
-            var response
+            var daemonResponse
                 = await SendFormatAsync(
                     daemonClient,
                     orphan);
 
             Assert.NotEqual(
                 DaemonStatus.Errored,
-                response
+                daemonResponse
                     .Status);
 
             // WalkUp is total (daemon-default spec §4): no .sln/.csproj up-tree →
@@ -520,7 +537,7 @@ public class DaemonMultiWorkspaceE2ETests
                 = DaemonClient.FromExplicitPath(
                     socketPath);
 
-            var ping
+            var daemonResponse
                 = await daemonClient
                     .SendAsync(
                         new DaemonRequest(
@@ -531,7 +548,7 @@ public class DaemonMultiWorkspaceE2ETests
 
             Assert.Equal(
                 DaemonStatus.Ok,
-                ping
+                daemonResponse
                     .Status);
 
             // files = sum across the pool (both temp workspaces have 0 tracked
@@ -539,7 +556,7 @@ public class DaemonMultiWorkspaceE2ETests
             // The point is the aggregate snapshot fires; the value is whatever
             // the pool returns.
             Assert.NotNull(
-                ping
+                daemonResponse
                     .Files);
         }
         finally
@@ -561,9 +578,9 @@ public class DaemonMultiWorkspaceE2ETests
 
         var fileA
             = WriteFixture(
+                "namespace Foo;\n\npublic class A { }\n",
                 workspaceA,
-                "AClass.cs",
-                "namespace Foo;\n\npublic class A { }\n");
+                "AClass.cs");
 
         var (
             server,
@@ -675,9 +692,9 @@ public class DaemonMultiWorkspaceE2ETests
                         Check: true,
                         Op: DaemonOp.Format,
                         Path: WriteFixture(
+                            "namespace Foo;\n\npublic class A { }\n",
                             firstWorkspace,
-                            "A.cs",
-                            "namespace Foo;\n\npublic class A { }\n"),
+                            "A.cs"),
                         Workspace: firstWorkspace));
 
             await daemonClient
@@ -686,9 +703,9 @@ public class DaemonMultiWorkspaceE2ETests
                         Check: true,
                         Op: DaemonOp.Format,
                         Path: WriteFixture(
+                            "namespace Foo;\n\npublic class B { }\n",
                             secondWorkspace,
-                            "B.cs",
-                            "namespace Foo;\n\npublic class B { }\n"),
+                            "B.cs"),
                         Workspace: secondWorkspace));
 
             await daemonClient
@@ -697,9 +714,9 @@ public class DaemonMultiWorkspaceE2ETests
                         Check: true,
                         Op: DaemonOp.Format,
                         Path: WriteFixture(
+                            "namespace Foo;\n\npublic class C { }\n",
                             thirdWorkspace,
-                            "C.cs",
-                            "namespace Foo;\n\npublic class C { }\n"),
+                            "C.cs"),
                         Workspace: thirdWorkspace));
 
             var afterEvictionPing
@@ -748,21 +765,21 @@ public class DaemonMultiWorkspaceE2ETests
 
         var firstFile
             = WriteFixture(
+                "namespace Foo;\n\npublic class A { }\n",
                 firstRoot,
-                "A.cs",
-                "namespace Foo;\n\npublic class A { }\n");
+                "A.cs");
 
         var secondFile
             = WriteFixture(
+                "namespace Foo;\n\npublic class B { }\n",
                 secondRoot,
-                "B.cs",
-                "namespace Foo;\n\npublic class B { }\n");
+                "B.cs");
 
         var thirdFile
             = WriteFixture(
+                "namespace Foo;\n\npublic class C { }\n",
                 thirdRoot,
-                "C.cs",
-                "namespace Foo;\n\npublic class C { }\n");
+                "C.cs");
 
         var (
             server,
@@ -802,28 +819,28 @@ public class DaemonMultiWorkspaceE2ETests
                         Path: thirdFile,
                         Workspace: thirdRoot));
 
-            var snapshot
+            var poolSnapshot
                 = pool
                     .Snapshot();
 
             Assert.Equal(
                 2,
-                snapshot
+                poolSnapshot
                     .SessionCount);
 
             Assert.Equal(
                 1L,
-                snapshot
+                poolSnapshot
                     .Evictions);
 
             // The first workspace (oldest, LRU) should be gone from the pool.
-            var firstSessionAfterEviction
+            var workspaceSession
                 = pool
                     .GetSessionForTesting(
                         firstRoot);
 
             Assert.Null(
-                firstSessionAfterEviction);
+                workspaceSession);
         }
         finally
         {
@@ -892,14 +909,14 @@ public class DaemonMultiWorkspaceE2ETests
                 = DaemonClient.FromExplicitPath(
                     socketPath);
 
-            var response
+            var daemonResponse
                 = await SendReloadAsync(
                     daemonClient,
                     workspaceHint: "/nonexistent/workspace");
 
             Assert.Equal(
                 DaemonStatus.Ok,
-                response
+                daemonResponse
                     .Status);
         }
         finally
@@ -930,15 +947,15 @@ public class DaemonMultiWorkspaceE2ETests
 
         var fileA
             = WriteFixture(
+                "namespace Foo;\n\npublic class A { }\n",
                 workspaceA,
-                "AClass.cs",
-                "namespace Foo;\n\npublic class A { }\n");
+                "AClass.cs");
 
         var fileB
             = WriteFixture(
+                "namespace Foo;\n\npublic class B { }\n",
                 workspaceB,
-                "BClass.cs",
-                "namespace Foo;\n\npublic class B { }\n");
+                "BClass.cs");
 
         var (
             server,
@@ -983,14 +1000,14 @@ public class DaemonMultiWorkspaceE2ETests
                 loadedAtBBefore);
 
             // Targeted reload of workspaceA only.
-            var reloadResponse
+            var daemonResponse
                 = await SendReloadAsync(
                     daemonClient,
                     workspaceHint: workspaceA);
 
             Assert.Equal(
                 DaemonStatus.Ok,
-                reloadResponse
+                daemonResponse
                     .Status);
 
             var loadedAtAAfter
@@ -1035,15 +1052,15 @@ public class DaemonMultiWorkspaceE2ETests
 
         var fileA
             = WriteFixture(
+                "namespace Foo;\n\npublic class A { }\n",
                 workspaceA,
-                "AClass.cs",
-                "namespace Foo;\n\npublic class A { }\n");
+                "AClass.cs");
 
         var fileB
             = WriteFixture(
+                "namespace Foo;\n\npublic class B { }\n",
                 workspaceB,
-                "BClass.cs",
-                "namespace Foo;\n\npublic class B { }\n");
+                "BClass.cs");
 
         var (
             server,
@@ -1066,13 +1083,13 @@ public class DaemonMultiWorkspaceE2ETests
                 daemonClient,
                 fileB);
 
-            var snapshot
+            var poolSnapshot
                 = pool
                     .Snapshot();
 
             Assert.Equal(
                 2,
-                snapshot
+                poolSnapshot
                     .SessionCount);
         }
         finally
@@ -1082,23 +1099,6 @@ public class DaemonMultiWorkspaceE2ETests
 
             await SafelyAwaitAsync(
                 serverTask);
-        }
-    }
-
-    private static async Task SafelyAwaitAsync(
-        Task serverTask)
-    {
-        try
-        {
-            await serverTask
-                .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        5));
-        }
-        catch
-        {
-            // Best-effort cleanup — server may have already cancelled.
-
         }
     }
 

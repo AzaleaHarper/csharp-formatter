@@ -65,7 +65,7 @@ public sealed class CanonicalTodoRewriterTests
 
     private static CompilationUnitSyntax Rewrite(
         string source)
-        => (CompilationUnitSyntax)new CanonicalTodoRewriter().Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
+        => (CompilationUnitSyntax)new CanonicalTodoRewriter().Visit(CSharpSyntaxTree.ParseText(source).GetRoot());
 
     [Theory]
     [InlineData(

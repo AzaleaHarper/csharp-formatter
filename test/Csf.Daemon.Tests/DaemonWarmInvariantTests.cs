@@ -1,5 +1,4 @@
 ﻿using Csf.Cli;
-using Csf.Workspace;
 using Xunit;
 
 namespace Csf.Daemon.Tests;
@@ -173,8 +172,8 @@ public class DaemonWarmInvariantTests
         {
             var filePath
                 = WriteFile(
-                    $"{name}.cs",
-                    source);
+                    source,
+                    $"{name}.cs");
 
             FormatRunner formatRunner
                 = new();
@@ -186,7 +185,7 @@ public class DaemonWarmInvariantTests
             // (gitea #203 fix), so the direct baseline must match. With no .csproj
             // in _tempDir, both sides fall back to SemanticModelProvider's BCL-only
             // compilation by the same code path.
-            var directResult
+            var formatResult
                 = await formatRunner
                     .FormatAsync(
                         cancellationToken: default,
@@ -197,11 +196,11 @@ public class DaemonWarmInvariantTests
 
             Assert.NotEqual(
                 FormatStatus.Errored,
-                directResult
+                formatResult
                     .Status);
 
             var directText
-                = directResult
+                = formatResult
                     .FormattedText;
 
             Assert.NotNull(
@@ -243,7 +242,7 @@ public class DaemonWarmInvariantTests
 
     private async Task WaitForSocketAsync()
     {
-        using CancellationTokenSource timeoutCts
+        using CancellationTokenSource cancellationTokenSource
             = new(
                 TimeSpan.FromSeconds(
                     10));
@@ -253,14 +252,14 @@ public class DaemonWarmInvariantTests
         {
             await Task.Delay(
                 10,
-                timeoutCts
+                cancellationTokenSource
                     .Token);
         }
     }
 
     private string WriteFile(
-        string name,
-        string content)
+        string content,
+        string name)
     {
         var path
             = Path.Combine(

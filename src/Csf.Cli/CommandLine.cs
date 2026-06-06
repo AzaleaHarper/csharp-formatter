@@ -100,7 +100,7 @@ public sealed record CommandLineOptions(
         // explicit `--session-idle 0`; any other `--session-idle <dur>` overrides
         // the 1h default. The auto-spawned `csf daemon` passes no --session-idle and
         // therefore inherits 1h automatically.
-        var sessionIdle
+        var timeSpan
             = TimeSpan.FromHours(
                 1);
 
@@ -356,7 +356,7 @@ public sealed record CommandLineOptions(
                     // ParseDuration, which rejects a unit-less zero for --idle-timeout
                     // (where 0 would trip the watchdog); here zero is a meaningful
                     // sentinel, not user error.
-                    sessionIdle
+                    timeSpan
                         = IsSessionIdleDisableToken(
                             argList[i])
                             ? TimeSpan.Zero
@@ -537,7 +537,7 @@ public sealed record CommandLineOptions(
             maxSessions,
             noCache,
             noDaemon,
-            sessionIdle,
+            timeSpan,
             showHelp,
             showTui,
             showVersion,
@@ -547,24 +547,6 @@ public sealed record CommandLineOptions(
             workspaceRoots);
     }
 
-    // CSF_NO_DAEMON is honored as a secondary opt-out so CI runners and test
-    // harnesses that can't always rewrite argv can still force in-process
-    // formatting. Empty / "0" / "false" are treated as unset; anything else is
-    // truthy, matching the usual shell convention for an opt-in env switch.
-    private static bool IsCsfNoDaemonEnvSet()
-    {
-        var csfNoDaemon
-            = Environment.GetEnvironmentVariable(
-                "CSF_NO_DAEMON");
-
-        if (string.IsNullOrEmpty(csfNoDaemon))
-        {
-            return false;
-        }
-
-        return !string.Equals(csfNoDaemon, "0", StringComparison.Ordinal) && !string.Equals(csfNoDaemon, "false", StringComparison.OrdinalIgnoreCase);
-    }
-
     private static bool HasNextValue(
         List<string> argList,
         int currentIndex)
@@ -572,44 +554,6 @@ public sealed record CommandLineOptions(
             && !argList[currentIndex + 1]
                 .StartsWith(
                     '-');
-
-    private static ArgumentException InvalidDuration(
-        string flagName,
-        string raw)
-        => new(
-            $"Invalid {flagName} value: '{raw}'. Expected a number followed by s, m, or h (e.g. 30s, 5m, 2h).");
-
-    private static ArgumentException InvalidMaxSessions(
-        string raw)
-        => new(
-            $"Invalid --max-sessions value: '{raw}'. Expected a non-negative integer (0 = unbounded).");
-
-    private static ArgumentException InvalidVerifyRate(
-        string raw)
-        => new(
-            $"Invalid --verify value: '{raw}'. Expected a number between 0 and 1 (e.g. 0.02, 0.5, 1.0).");
-
-    // `--session-idle 0` (and the equivalent "0s"/"0m"/"0h") is the disable token:
-    // it resolves to TimeSpan.Zero, which the composition root reads as "eviction
-    // off" — keeping a warm workspace immortal alongside the daemon.
-    private static bool IsSessionIdleDisableToken(
-        string raw)
-        => string.Equals(
-            raw,
-            "0",
-            StringComparison.Ordinal)
-            || string.Equals(
-                raw,
-                "0s",
-                StringComparison.Ordinal)
-            || string.Equals(
-                raw,
-                "0m",
-                StringComparison.Ordinal)
-            || string.Equals(
-                raw,
-                "0h",
-                StringComparison.Ordinal);
 
     /// <summary>
     /// Parses a duration like <c>30s</c>, <c>5m</c>, or <c>2h</c> into a <see cref="TimeSpan"/>.
@@ -657,6 +601,12 @@ public sealed record CommandLineOptions(
         };
     }
 
+    private static ArgumentException InvalidDuration(
+        string flagName,
+        string raw)
+        => new(
+            $"Invalid {flagName} value: '{raw}'. Expected a number followed by s, m, or h (e.g. 30s, 5m, 2h).");
+
     /// <summary>
     /// Parses a non-negative integer cap for the multi-workspace session pool.
     /// <c>0</c> is accepted and signals "unbounded" to the pool ctor. Negative
@@ -676,6 +626,33 @@ public sealed record CommandLineOptions(
         return maxSessions;
     }
 
+    private static ArgumentException InvalidMaxSessions(
+        string raw)
+        => new(
+            $"Invalid --max-sessions value: '{raw}'. Expected a non-negative integer (0 = unbounded).");
+
+    // `--session-idle 0` (and the equivalent "0s"/"0m"/"0h") is the disable token:
+    // it resolves to TimeSpan.Zero, which the composition root reads as "eviction
+    // off" — keeping a warm workspace immortal alongside the daemon.
+    private static bool IsSessionIdleDisableToken(
+        string raw)
+        => string.Equals(
+            raw,
+            "0",
+            StringComparison.Ordinal)
+            || string.Equals(
+                raw,
+                "0s",
+                StringComparison.Ordinal)
+            || string.Equals(
+                raw,
+                "0m",
+                StringComparison.Ordinal)
+            || string.Equals(
+                raw,
+                "0h",
+                StringComparison.Ordinal);
+
     /// <summary>
     /// Parses a sampling rate in <c>[0, 1]</c>. Rejects negative, &gt;1,
     /// non-numeric, and empty.
@@ -692,5 +669,28 @@ public sealed record CommandLineOptions(
         }
 
         return rate;
+    }
+
+    private static ArgumentException InvalidVerifyRate(
+        string raw)
+        => new(
+            $"Invalid --verify value: '{raw}'. Expected a number between 0 and 1 (e.g. 0.02, 0.5, 1.0).");
+
+    // CSF_NO_DAEMON is honored as a secondary opt-out so CI runners and test
+    // harnesses that can't always rewrite argv can still force in-process
+    // formatting. Empty / "0" / "false" are treated as unset; anything else is
+    // truthy, matching the usual shell convention for an opt-in env switch.
+    private static bool IsCsfNoDaemonEnvSet()
+    {
+        var csfNoDaemon
+            = Environment.GetEnvironmentVariable(
+                "CSF_NO_DAEMON");
+
+        if (string.IsNullOrEmpty(csfNoDaemon))
+        {
+            return false;
+        }
+
+        return !string.Equals(csfNoDaemon, "0", StringComparison.Ordinal) && !string.Equals(csfNoDaemon, "false", StringComparison.OrdinalIgnoreCase);
     }
 }

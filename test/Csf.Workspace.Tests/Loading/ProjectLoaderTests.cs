@@ -1,6 +1,4 @@
-﻿using System.IO;
-using System.Linq;
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Xunit;
 
@@ -143,15 +141,15 @@ public sealed class ProjectLoaderTests
                 loadResult
                     .Model);
 
-            var compilation
+            var cSharpCompilation
                 = loadResult
-                    .Model!
+                    .Model
                     .Compilations
                     .Single()
                     .Compilation;
 
             var syntaxTree
-                = compilation
+                = cSharpCompilation
                     .SyntaxTrees
                     .Single(tree => tree.FilePath == sourcePath);
 
@@ -160,7 +158,7 @@ public sealed class ProjectLoaderTests
                     .GetRoot()
                     .DescendantNodes()
                     .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax>()
-                    .Select(parameter => (IParameterSymbol)compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(parameter)!)
+                    .Select(parameter => (IParameterSymbol)cSharpCompilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(parameter)!)
                     .ToList();
 
             Assert.Equal(
@@ -301,15 +299,15 @@ public sealed class ProjectLoaderTests
             Assert.Equal(
                 2,
                 loadResult
-                    .Model!
+                    .Model
                     .Compilations
                     .Count);
 
             // Lib.Widget is resolvable from App's compilation via the in-set
             // CompilationReference the loader installs.
-            var appCompilation
+            var cSharpCompilation
                 = loadResult
-                    .Model!
+                    .Model
                     .Compilations
                     .Single(
                         projectCompilation =>
@@ -322,7 +320,7 @@ public sealed class ProjectLoaderTests
                     .Compilation;
 
             var iNamedTypeSymbol
-                = appCompilation
+                = cSharpCompilation
                     .GetTypeByMetadataName(
                         "Lib.Widget");
 
@@ -331,7 +329,7 @@ public sealed class ProjectLoaderTests
 
             Assert.NotEqual(
                 TypeKind.Error,
-                iNamedTypeSymbol!
+                iNamedTypeSymbol
                     .TypeKind);
         }
         finally
@@ -382,7 +380,7 @@ public sealed class ProjectLoaderTests
 
             var workspaceModel
                 = loadResult
-                    .Model!;
+                    .Model;
 
             Assert.Equal(
                 [
@@ -467,9 +465,9 @@ public sealed class ProjectLoaderTests
                 loadResult
                     .Model);
 
-            var appOutcome
+            var projectLoadOutcome
                 = loadResult
-                    .Model!
+                    .Model
                     .Outcomes
                     .Single(
                         outcome =>
@@ -482,7 +480,7 @@ public sealed class ProjectLoaderTests
 
             Assert.Equal(
                 ProjectSoundness.Degraded,
-                appOutcome
+                projectLoadOutcome
                     .Soundness);
         }
         finally
@@ -568,7 +566,7 @@ public sealed class ProjectLoaderTests
                 ProjectSoundness.Failed,
                 OutcomeFor(
                     loadResult
-                        .Model!,
+                        .Model,
                     "Broken.csproj")
                     .Soundness);
 
@@ -576,7 +574,7 @@ public sealed class ProjectLoaderTests
                 ProjectSoundness.Sound,
                 OutcomeFor(
                     loadResult
-                        .Model!,
+                        .Model,
                     "Sound.csproj")
                     .Soundness);
         }
@@ -747,9 +745,9 @@ public sealed class ProjectLoaderTests
                 loadResult
                     .Model);
 
-            var libCompilation
+            var cSharpCompilation
                 = loadResult
-                    .Model!
+                    .Model
                     .Compilations
                     .Single(
                         projectCompilation =>
@@ -762,11 +760,11 @@ public sealed class ProjectLoaderTests
                     .Compilation;
 
             var syntaxTree
-                = libCompilation
+                = cSharpCompilation
                     .SyntaxTrees
                     .Single(tree => tree.FilePath == libProgramSource);
 
-            var creationExpression
+            var objectCreationExpressionSyntax
                 = syntaxTree
                     .GetRoot()
                     .DescendantNodes()
@@ -774,11 +772,11 @@ public sealed class ProjectLoaderTests
                     .Single();
 
             var typeInfo
-                = libCompilation
+                = cSharpCompilation
                     .GetSemanticModel(
                         syntaxTree)
                     .GetTypeInfo(
-                        creationExpression);
+                        objectCreationExpressionSyntax);
 
             // The bare `Widget` MUST bind to Lib.Widget, not to System.String
             // (the Sidecar's global-using alias target). Pre-refactor, it bound
@@ -874,7 +872,7 @@ public sealed class ProjectLoaderTests
 
             var containing
                 = loadResult
-                    .Model!
+                    .Model
                     .ProjectCompilationsContaining(
                         consumerPath);
 
@@ -911,7 +909,7 @@ public sealed class ProjectLoaderTests
                     .GetSemanticModel(
                         syntaxTree);
 
-            var traceLevelReference
+            var identifierNameSyntax
                 = syntaxTree
                     .GetRoot()
                     .DescendantNodes()
@@ -921,7 +919,7 @@ public sealed class ProjectLoaderTests
             var iSymbol
                 = semanticModel
                     .GetSymbolInfo(
-                        traceLevelReference)
+                        identifierNameSyntax)
                     .Symbol;
 
             // The using is needed: TraceLevel binds to the BCL System.Diagnostics type, NOT
@@ -1056,7 +1054,7 @@ public sealed class ProjectLoaderTests
 
             var workspaceModel
                 = loadResult
-                    .Model!;
+                    .Model;
 
             // Both TFMs build a compilation; ordering is what changed.
             Assert.Equal(
@@ -1249,19 +1247,19 @@ public sealed class ProjectLoaderTests
             loadResult
                 .Model);
 
-        var compilation
+        var cSharpCompilation
             = loadResult
-                .Model!
+                .Model
                 .Compilations
                 .Single()
                 .Compilation;
 
         var syntaxTree
-            = compilation
+            = cSharpCompilation
                 .SyntaxTrees
                 .Single(tree => tree.FilePath == sourcePath);
 
-        var invocation
+        var invocationExpressionSyntax
             = syntaxTree
                 .GetRoot()
                 .DescendantNodes()
@@ -1269,11 +1267,11 @@ public sealed class ProjectLoaderTests
                 .Single();
 
         var iMethodSymbol
-            = (IMethodSymbol)compilation
+            = (IMethodSymbol)cSharpCompilation
                 .GetSemanticModel(
                     syntaxTree)
                 .GetSymbolInfo(
-                    invocation)
+                    invocationExpressionSyntax)
                 .Symbol!;
 
         return iMethodSymbol
@@ -1390,9 +1388,9 @@ public sealed class ProjectLoaderTests
                 loadResult
                     .Model);
 
-            var topCompilation
+            var cSharpCompilation
                 = loadResult
-                    .Model!
+                    .Model
                     .Compilations
                     .Single(
                         projectCompilation =>
@@ -1408,14 +1406,14 @@ public sealed class ProjectLoaderTests
             // (Bottom) types must resolve from Top's compilation.
             Assert.NotEqual(
                 TypeKind.Error,
-                topCompilation
+                cSharpCompilation
                     .GetTypeByMetadataName(
                         "Middle.Bridge")!
                     .TypeKind);
 
             Assert.NotEqual(
                 TypeKind.Error,
-                topCompilation
+                cSharpCompilation
                     .GetTypeByMetadataName(
                         "Bottom.Widget")!
                     .TypeKind);
@@ -1552,9 +1550,9 @@ public sealed class ProjectLoaderTests
             loadResult
                 .Model);
 
-        var compilation
+        var cSharpCompilation
             = loadResult
-                .Model!
+                .Model
                 .Compilations
                 .Single(
                     projectCompilation =>
@@ -1567,11 +1565,11 @@ public sealed class ProjectLoaderTests
                 .Compilation;
 
         var syntaxTree
-            = compilation
+            = cSharpCompilation
                 .SyntaxTrees
                 .Single(tree => tree.FilePath == libTestsSource);
 
-        return compilation
+        return cSharpCompilation
             .GetSemanticModel(
                 syntaxTree)
             .GetDiagnostics();

@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using Csf.Layout.Rewriters;
+﻿using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -146,7 +145,12 @@ public sealed class CaseBodyBraceRewriterTests
 
     private static SyntaxNode Rewrite(
         string source)
-        => new CaseBodyBraceRewriter().Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
+        => new CaseBodyBraceRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot());
 
     /// <summary>
     /// Asserts the rewritten tree compiles with no errors — in particular no CS0103
@@ -295,7 +299,7 @@ public sealed class CaseBodyBraceRewriterTests
 
         Assert.IsType<SwitchStatementSyntax>(
             methodDeclarationSyntax
-                .Body!
+                .Body
                 .Statements[0]);
 
         AssertCompiles(

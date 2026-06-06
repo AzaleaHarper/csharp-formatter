@@ -41,7 +41,7 @@ public sealed class ThisQualifierStripRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 

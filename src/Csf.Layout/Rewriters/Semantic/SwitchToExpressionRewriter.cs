@@ -125,10 +125,10 @@ public sealed class SwitchToExpressionRewriter
 
     // --- switch-expression construction -----------------------------------
     private static SwitchExpressionSyntax BuildSwitchExpression(
-        SwitchStatementSyntax switchStatement,
-        IReadOnlyList<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms)
+        IReadOnlyList<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms,
+        SwitchStatementSyntax switchStatement)
     {
-        IEnumerable<SwitchExpressionArmSyntax> expressionArms
+        var expressionArms
             = arms
                 .Select(arm => BuildArm(arm.Section, arm.Value));
 
@@ -202,8 +202,8 @@ public sealed class SwitchToExpressionRewriter
 
         var switchExpressionSyntax
             = BuildSwitchExpression(
-                switchStatement,
-                arms);
+                arms,
+                switchStatement);
 
         var assignmentExpressionSyntax
             = AssignmentExpression(
@@ -352,8 +352,8 @@ public sealed class SwitchToExpressionRewriter
 
         var switchExpressionSyntax
             = BuildSwitchExpression(
-                switchStatement,
-                arms);
+                arms,
+                switchStatement);
 
         return ReturnStatement(
             switchExpressionSyntax)

@@ -13,8 +13,8 @@ namespace Csf.Cli;
 public static class DaemonAdminCommand
 {
     public static Task<int> AddWorkspaceAsync(
-        string workspaceRoot,
         bool emitJson,
+        string workspaceRoot,
         CancellationToken cancellationToken)
         => RunAdminOpAsync(cancellationToken: cancellationToken, emitJson: emitJson, op: DaemonOp.AddWorkspace, successTextLine: $"csf daemon: added workspace {workspaceRoot}", workspaceRoot: workspaceRoot);
 
@@ -86,12 +86,6 @@ public static class DaemonAdminCommand
         return 0;
     }
 
-    public static Task<int> RemoveWorkspaceAsync(
-        string workspaceRoot,
-        bool emitJson,
-        CancellationToken cancellationToken)
-        => RunAdminOpAsync(cancellationToken: cancellationToken, emitJson: emitJson, op: DaemonOp.RemoveWorkspace, successTextLine: $"csf daemon: removed workspace {workspaceRoot}", workspaceRoot: workspaceRoot);
-
     private static bool DaemonReturnedError(
         DaemonResponse daemonResponse)
         => daemonResponse.Status == DaemonStatus.Errored;
@@ -132,8 +126,14 @@ public static class DaemonAdminCommand
         foreach (var workspaceSessionInfo in sessions)
         {
             DaemonSessionTablePrinter.PrintRow(
-                workspaceSessionInfo,
-                Console.Out);
+                Console.Out,
+                workspaceSessionInfo);
         }
     }
+
+    public static Task<int> RemoveWorkspaceAsync(
+        bool emitJson,
+        string workspaceRoot,
+        CancellationToken cancellationToken)
+        => RunAdminOpAsync(cancellationToken: cancellationToken, emitJson: emitJson, op: DaemonOp.RemoveWorkspace, successTextLine: $"csf daemon: removed workspace {workspaceRoot}", workspaceRoot: workspaceRoot);
 }

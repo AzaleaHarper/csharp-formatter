@@ -1,5 +1,4 @@
-﻿using Csf.Daemon;
-using Spectre.Console;
+﻿using Spectre.Console;
 using Spectre.Console.Rendering;
 using SpectreLayout = Spectre.Console.Layout;
 
@@ -283,6 +282,29 @@ internal static class TuiRenderer
         return table;
     }
 
+    private static string FormatIdle(
+        string? lastAcquiredAt)
+    {
+        if (lastAcquiredAt is null
+            || !DateTimeOffset.TryParse(lastAcquiredAt, out var lastAcquired))
+        {
+            return "-";
+        }
+
+        var timeSpan
+            = DateTimeOffset.UtcNow - lastAcquired;
+
+        if (timeSpan < TimeSpan.Zero)
+        {
+            timeSpan
+                = TimeSpan.Zero;
+        }
+
+        return $"{(int)timeSpan
+            .TotalMinutes}m {timeSpan
+            .Seconds}s";
+    }
+
     private static Panel BuildEventLogPanel(
         TuiSnapshot snapshot)
     {
@@ -380,27 +402,4 @@ internal static class TuiRenderer
             "skipped" => TuiTheme.Warning,
             _ => TuiTheme.Dim,
         };
-
-    private static string FormatIdle(
-        string? lastAcquiredAt)
-    {
-        if (lastAcquiredAt is null
-            || !DateTimeOffset.TryParse(lastAcquiredAt, out var lastAcquired))
-        {
-            return "-";
-        }
-
-        var idle
-            = DateTimeOffset.UtcNow - lastAcquired;
-
-        if (idle < TimeSpan.Zero)
-        {
-            idle
-                = TimeSpan.Zero;
-        }
-
-        return $"{(int)idle
-            .TotalMinutes}m {idle
-            .Seconds}s";
-    }
 }

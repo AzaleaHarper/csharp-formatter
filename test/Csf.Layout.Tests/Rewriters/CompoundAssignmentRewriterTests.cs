@@ -39,7 +39,7 @@ public sealed class CompoundAssignmentRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 

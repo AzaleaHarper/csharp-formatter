@@ -1,9 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using Csf.Domain;
+﻿using Csf.Domain;
 using Csf.Layout.Rewriters.Semantic;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 
 namespace Csf.Layout.Tests.Rewriters;

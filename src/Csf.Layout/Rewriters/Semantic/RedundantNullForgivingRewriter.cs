@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -76,34 +73,77 @@ namespace Csf.Layout.Rewriters.Semantic;
 public sealed class RedundantNullForgivingRewriter
     : CSharpSyntaxRewriter
 {
-    // The original tree's nullable-warning fingerprints (id + source span), computed once on
-    // first reference-type `!`. A `!` is redundant when stripping it adds NOTHING to this set.
-    private HashSet<string>? _baselineNullableWarnings;
+    // The conservative host-fallback FLOOR (spec § 6). True when the file's project has ANY TFM csf
+    // compiled against APPROXIMATE host-fallback references (net9's annotated TPA standing in for a
+    // netstandard*/net4x facade — ProjectCompilation.ReferencesAreApproximate). The per-TFM models
+    // then carry net9's nullable annotations — a lie — so csf CANNOT prove a REFERENCE-type `!` is
+    // redundant under the unmodelable TFM. The rewriter therefore keeps every reference-type `!`
+    // (POSITIVE-PROOF floor: a kept-but-redundant `!` is a safe false-negative; a wrongly-stripped
+    // load-bearing `!` is a net-new build break — the MoreLINQ CS8604 under netstandard2.0). The
+    // floor is NULLABLE-SENSITIVE: a value→value `!` carries no reference nullability (CS86xx tracks
+    // reference nullability only), so it still strips under the floor — the gate lives inside the
+    // reference-type strip-diff (RemovingSuppressionAddsNoNullableWarning), not at the visit head.
+    // False for an all-net{N} project / single-file mode → byte-identical to the accurate-refs fold.
+    private readonly bool _isReferencesAreApproximate;
 
     private readonly SemanticModel _model;
 
+    // Element 0 is the primary (bound) model — the same model every single-model path uses;
+    // the remaining elements are the file's model in the project's OTHER TFM compilations
+    // (multi-TFM safety, spec § 6). A `!` is removable only if its strip introduces no net-new
+    // nullable warning under EVERY model in this list; a single-TFM project (or the no-workspace
+    // / BCL-fallback path) has exactly one element, so the fold is byte-identical to today.
+    private readonly IReadOnlyList<SemanticModel> _models;
+
+    /// <summary>
+    /// Single-model construction — the file is compiled under exactly one TFM (or csf runs in
+    /// single-file / BCL-fallback mode). Equivalent to the multi-model ctor with a 1-element list
+    /// and accurate (non-approximate) references.
+    /// </summary>
     public RedundantNullForgivingRewriter(
         SemanticModel model)
+        : this(
+            [
+                model
+            ]) { }
+
+    /// <summary>
+    /// Multi-TFM construction (spec § 6): <paramref name="models"/> element 0 is the primary
+    /// bound model (every existing self-gate is decided against it); the remaining elements are
+    /// this file's model in the project's other TFM compilations. A reference-type <c>!</c> is
+    /// stripped only when doing so adds no net-new CS86xx nullable warning under <em>every</em>
+    /// model — so a <c>!</c> redundant under the newest TFM but load-bearing under an older one
+    /// (the MoreLINQ case: a BCL annotation differs across TFMs) is KEPT.
+    /// <paramref name="referencesAreApproximate"/> is the conservative FLOOR: when the project has
+    /// any host-fallback TFM (csf cannot accurately model its nullable annotations), the rewriter
+    /// keeps every <em>reference-type</em> <c>!</c> (a value→value <c>!</c> is nullable-insensitive
+    /// and still strips). Defaults to <c>false</c> (accurate references) so every existing caller
+    /// and the single-model path stay byte-identical.
+    /// </summary>
+    public RedundantNullForgivingRewriter(
+        IReadOnlyList<SemanticModel> models,
+        bool referencesAreApproximate = false)
     {
         ArgumentNullException.ThrowIfNull(
-            model);
+            models);
+
+        if (models.Count == 0)
+        {
+            throw new ArgumentException(
+                """At least one semantic model is required (element 0 is the primary bound model).""",
+                nameof(
+                    models));
+        }
+
+        _models
+            = models;
 
         _model
-            = model;
+            = models[0];
+
+        _isReferencesAreApproximate
+            = referencesAreApproximate;
     }
-
-    private HashSet<string> BaselineNullableWarnings()
-        => _baselineNullableWarnings ??= NullableWarningsOf(_model).ToHashSet();
-
-    // The nullable (CS86xx) warning fingerprints of a tree under this rewriter's compilation.
-    private static IEnumerable<string> NullableWarningsOf(
-        SemanticModel model)
-        => model
-            .GetDiagnostics()
-            .Where(
-                IsNullableWarning)
-            .Select(
-                NullableWarningFingerprint);
 
     private static bool IsNullableValueType(
         ITypeSymbol type)
@@ -136,6 +176,37 @@ public sealed class RedundantNullForgivingRewriter
     private static string NullableWarningFingerprint(
         Diagnostic diagnostic)
         => $"{diagnostic.Id}@{diagnostic.Location.SourceSpan}";
+
+    // The CS86xx warning fingerprints obtained by binding <paramref name="tree"/> in
+    // <paramref name="model"/>'s compilation, with the model's own syntax tree for the file
+    // swapped out for it (keeping every other tree + reference the TFM compilation carries).
+    private static IEnumerable<string> NullableWarningsBinding(
+        SemanticModel model,
+        SyntaxTree tree)
+    {
+        var semanticModel
+            = ((CSharpCompilation)model
+                .Compilation)
+                .ReplaceSyntaxTree(
+                    model
+                        .SyntaxTree,
+                    tree)
+                .GetSemanticModel(
+                    tree);
+
+        return NullableWarningsOf(
+            semanticModel);
+    }
+
+    // The nullable (CS86xx) warning fingerprints of a tree under this rewriter's compilation.
+    private static IEnumerable<string> NullableWarningsOf(
+        SemanticModel model)
+        => model
+            .GetDiagnostics()
+            .Where(
+                IsNullableWarning)
+            .Select(
+                NullableWarningFingerprint);
 
     // The `x!` expression's value is converted to a value type at its use site (its CONVERTED
     // type, not the operand's own type, is a value type). Removing the `!` then cannot introduce
@@ -193,41 +264,69 @@ public sealed class RedundantNullForgivingRewriter
             node);
     }
 
-    // Strips this one `!` (holding every other node), re-binds a model against the rewritten
-    // tree inside the SAME compilation, and returns true when the rewrite introduces no
-    // nullable warning beyond the original tree's baseline. The only reliable redundancy
-    // signal for a reference-type operand — see the class remarks.
+    // Strips this one `!` (holding every other node), then — for EVERY TFM model — checks the
+    // strip adds no net-new CS86xx warning under that model's references/options. The strip is
+    // redundant only when this holds for ALL models; one TFM where the `!` is load-bearing vetoes
+    // it. The only reliable redundancy signal for a reference-type operand — see the class remarks.
     private bool RemovingSuppressionAddsNoNullableWarning(
         PostfixUnaryExpressionSyntax node)
     {
-        var syntaxTree
+        // Host-fallback FLOOR (spec § 6), scoped to the reference-type strip-diff ONLY: the project
+        // has a TFM csf modelled against APPROXIMATE references (net9's annotated TPA, not the TFM's
+        // real facade), so a reference-type redundancy cannot be PROVEN under the unmodelable TFM —
+        // report "not safe to strip" so the `!` is kept. The nullable-INSENSITIVE value→value case
+        // never reaches here (OperandIsProvablyNonNull folds it before the strip-diff), so a value
+        // type still strips under the floor — CS86xx tracks reference nullability only.
+        if (_isReferencesAreApproximate)
+        {
+            return false;
+        }
+
+        var boundTree
             = node
                 .SyntaxTree;
 
-        var syntaxNode
-            = syntaxTree
+        var strippedTree
+            = boundTree
                 .GetRoot()
                 .ReplaceNode(
                     node,
                     node
                         .Operand
                         .WithTriviaFrom(
-                            node));
+                            node))
+                .SyntaxTree;
 
-        var semanticModel
-            = ((CSharpCompilation)_model
-                .Compilation)
-                .ReplaceSyntaxTree(
-                    syntaxTree,
-                    syntaxNode
-                        .SyntaxTree)
-                .GetSemanticModel(
-                    syntaxNode
-                        .SyntaxTree);
+        return _models
+            .All(model => StripAddsNoNullableWarningUnder(boundTree, model, strippedTree));
+    }
 
-        return NullableWarningsOf(
-            semanticModel)
-            .All(fingerprint => BaselineNullableWarnings().Contains(fingerprint));
+    // Whether stripping this `!` adds no net-new CS86xx warning under one TFM model's compilation.
+    // BOTH baseline (the unstripped boundTree) and candidate (the strippedTree) are bound in THIS
+    // model's compilation via ReplaceSyntaxTree of the model's own tree for the file — so the only
+    // variable is the strip itself, under this TFM's references/options/nullable context. Using the
+    // boundTree (not the model's own differently-parsed tree) for both cancels any tree-swap / #if
+    // noise (it appears identically in baseline and candidate) and isolates the strip's effect under
+    // this TFM's references — the MoreLINQ case, where a referenced BCL annotation differs per TFM.
+    // For element 0 the model's tree IS the boundTree, so the baseline swap is identity and this is
+    // byte-identical to the prior single-model strip-diff.
+    private static bool StripAddsNoNullableWarningUnder(
+        SyntaxTree boundTree,
+        SemanticModel model,
+        SyntaxTree strippedTree)
+    {
+        var baselineWarnings
+            = NullableWarningsBinding(
+                model,
+                boundTree)
+                .ToHashSet();
+
+        return NullableWarningsBinding(
+            model,
+            strippedTree)
+            .All(
+                baselineWarnings
+                    .Contains);
     }
 
     public override SyntaxNode? VisitPostfixUnaryExpression(
@@ -246,6 +345,9 @@ public sealed class RedundantNullForgivingRewriter
 
         // Query the model on the ORIGINAL node; return the VISITED operand so any inner
         // rewrite survives. The original `x!` node's outer trivia is carried onto it.
+        // The host-fallback FLOOR (spec § 6) is enforced INSIDE the reference-type strip-diff
+        // (RemovingSuppressionAddsNoNullableWarning), not here: the floor is nullable-sensitive,
+        // so a value→value `!` (proven non-null without the strip-diff) still folds under it.
         if (!OperandIsProvablyNonNull(
             node))
         {

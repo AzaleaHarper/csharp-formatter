@@ -1,5 +1,4 @@
-﻿using Csf.Cli;
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Cli.Tests;
 

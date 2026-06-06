@@ -17,8 +17,8 @@ public static class DaemonSessionTablePrinter
     /// <see cref="DaemonAdminCommand"/>'s single-row responses for add/remove.
     /// </summary>
     public static void PrintRow(
-        WorkspaceSessionInfo workspaceSessionInfo,
-        TextWriter textWriter)
+        TextWriter textWriter,
+        WorkspaceSessionInfo workspaceSessionInfo)
         => textWriter
             .WriteLine(
                 $"{workspaceSessionInfo.WorkspaceRoot, -38} " + $"{workspaceSessionInfo.LoadedAt ?? "", -28} " + $"{workspaceSessionInfo.TrackedFileCount, 7}  " + $"{workspaceSessionInfo.LeaseCount, 7}   " + $"{FormatIdle(workspaceSessionInfo.LastAcquiredAt), -10}  " + $"{(workspaceSessionInfo.MarkedForEviction ? "marked" : "")}");
@@ -35,17 +35,17 @@ public static class DaemonSessionTablePrinter
             return "-";
         }
 
-        var idle
+        var timeSpan
             = DateTimeOffset.UtcNow - lastAcquired;
 
-        if (idle < TimeSpan.Zero)
+        if (timeSpan < TimeSpan.Zero)
         {
-            idle
+            timeSpan
                 = TimeSpan.Zero;
         }
 
-        return $"{(int)idle
-            .TotalMinutes}m {idle
+        return $"{(int)timeSpan
+            .TotalMinutes}m {timeSpan
             .Seconds}s";
     }
 
@@ -73,8 +73,8 @@ public static class DaemonSessionTablePrinter
         foreach (var workspaceSessionInfo in sessions)
         {
             PrintRow(
-                workspaceSessionInfo,
-                textWriter);
+                textWriter,
+                workspaceSessionInfo);
         }
     }
 }

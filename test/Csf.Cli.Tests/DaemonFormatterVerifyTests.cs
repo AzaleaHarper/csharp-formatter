@@ -58,18 +58,18 @@ public class DaemonFormatterVerifyTests
                 verifyStats: verifyStats,
                 warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("same-text")));
 
-        using CancellationTokenSource cts
+        using CancellationTokenSource cancellationTokenSource
             = new();
 
         await wrappedDelegate(
             "/foo.cs",
             false,
             null,
-            cts
+            cancellationTokenSource
                 .Token);
 
         Assert.Equal(
-            cts
+            cancellationTokenSource
                 .Token,
             observedFreshToken);
     }
@@ -77,6 +77,19 @@ public class DaemonFormatterVerifyTests
     private static DaemonFormatResult WarmResult(
         string text)
         => ResultWith(DaemonFormatStatus.Changed, text);
+
+    public void Dispose()
+    {
+        GC.SuppressFinalize(
+            this);
+
+        if (Directory.Exists(_tempStateDirectory))
+        {
+            Directory.Delete(
+                _tempStateDirectory,
+                recursive: true);
+        }
+    }
 
     private static DaemonFormatResult ResultWith(
         DaemonFormatStatus status,
@@ -117,33 +130,20 @@ public class DaemonFormatterVerifyTests
                                 "warm-text"));
                     });
 
-        using CancellationTokenSource cts
+        using CancellationTokenSource cancellationTokenSource
             = new();
 
         await wrappedDelegate(
             "/foo.cs",
             false,
             null,
-            cts
+            cancellationTokenSource
                 .Token);
 
         Assert.Equal(
-            cts
+            cancellationTokenSource
                 .Token,
             observedToken);
-    }
-
-    public void Dispose()
-    {
-        GC.SuppressFinalize(
-            this);
-
-        if (Directory.Exists(_tempStateDirectory))
-        {
-            Directory.Delete(
-                _tempStateDirectory,
-                recursive: true);
-        }
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public class DaemonFormatterVerifyTests
                 verifyStats: verifyStats,
                 warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("warm-text")));
 
-        var result
+        var daemonFormatResult
             = await wrappedDelegate(
                 "/foo.cs",
                 false,
@@ -173,7 +173,7 @@ public class DaemonFormatterVerifyTests
 
         Assert.Equal(
             "warm-text",
-            result
+            daemonFormatResult
                 .FormattedText);
 
         Assert.Equal(
@@ -209,7 +209,7 @@ public class DaemonFormatterVerifyTests
                 verifyStats: verifyStats,
                 warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("warm-text")));
 
-        var result
+        var daemonFormatResult
             = await wrappedDelegate(
                 "/foo.cs",
                 false,
@@ -218,7 +218,7 @@ public class DaemonFormatterVerifyTests
 
         Assert.Equal(
             "fresh-text",
-            result
+            daemonFormatResult
                 .FormattedText);
 
         Assert.Equal(
@@ -265,13 +265,13 @@ public class DaemonFormatterVerifyTests
                 verifyStats: verifyStats,
                 warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("warm-text")));
 
-        using CancellationTokenSource cts
+        using CancellationTokenSource cancellationTokenSource
             = new();
 
-        await cts
+        await cancellationTokenSource
             .CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => wrappedDelegate("/foo.cs", false, null, cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => wrappedDelegate("/foo.cs", false, null, cancellationTokenSource.Token));
 
         Assert.Equal(
             0,
@@ -355,7 +355,7 @@ public class DaemonFormatterVerifyTests
             i < 100;
             i++)
         {
-            var result
+            var daemonFormatResult
                 = await wrappedDelegate(
                     "/foo.cs",
                     false,
@@ -364,7 +364,7 @@ public class DaemonFormatterVerifyTests
 
             Assert.Equal(
                 "warm-text",
-                result
+                daemonFormatResult
                     .FormattedText);
         }
 
@@ -405,7 +405,7 @@ public class DaemonFormatterVerifyTests
                 verifyStats: verifyStats,
                 warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(ResultWith(DaemonFormatStatus.NoChange, "same-text")));
 
-        var result
+        var daemonFormatResult
             = await wrappedDelegate(
                 "/foo.cs",
                 false,
@@ -414,7 +414,7 @@ public class DaemonFormatterVerifyTests
 
         Assert.Equal(
             DaemonFormatStatus.Changed,
-            result
+            daemonFormatResult
                 .Status);
 
         Assert.Equal(

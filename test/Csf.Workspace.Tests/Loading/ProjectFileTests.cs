@@ -1,6 +1,4 @@
-﻿using System.IO;
-using System.Linq;
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Xunit;
 
@@ -746,13 +744,13 @@ public sealed class ProjectFileTests
                 = ProjectFile.Parse(
                     projectPath);
 
-            var privateEntry
+            var projectReferenceEntry
                 = Assert.Single(
                     projectFile
                         .ProjectReferences);
 
             Assert.True(
-                privateEntry
+                projectReferenceEntry
                     .PrivateAssetsAll);
         }
         finally
@@ -799,13 +797,13 @@ public sealed class ProjectFileTests
                 = ProjectFile.Parse(
                     projectPath);
 
-            var entry
+            var projectReferenceEntry
                 = Assert.Single(
                     projectFile
                         .ProjectReferences);
 
             Assert.False(
-                entry
+                projectReferenceEntry
                     .PrivateAssetsAll);
         }
         finally

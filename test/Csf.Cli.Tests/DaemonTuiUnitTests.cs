@@ -1,5 +1,4 @@
-﻿using Csf.Cli;
-using Csf.Daemon;
+﻿using Csf.Daemon;
 using Spectre.Console;
 using Spectre.Console.Testing;
 using Xunit;
@@ -318,7 +317,7 @@ public class DaemonTuiUnitTests
         testConsole
             .EmitAnsiSequences();
 
-        DateTimeOffset timestamp
+        DateTimeOffset dateTimeOffset
             = new(
                 day: 31,
                 hour: 12,
@@ -334,17 +333,17 @@ public class DaemonTuiUnitTests
                 Op: "add-workspace /a",
                 Status: "ok",
                 Summary: "loadedAt=x",
-                Timestamp: timestamp),
+                Timestamp: dateTimeOffset),
             new(
                 Op: "remove-workspace /b",
                 Status: "errored",
                 Summary: "boom",
-                Timestamp: timestamp),
+                Timestamp: dateTimeOffset),
             new(
                 Op: "reload",
                 Status: "skipped",
                 Summary: "no session selected",
-                Timestamp: timestamp),
+                Timestamp: dateTimeOffset),
         ];
 
         TuiSnapshot tuiSnapshot

@@ -171,15 +171,15 @@ public class SourceFileReaderTests
             = SourceFileWriter.PrependBytes(
                 new byte[]
                 {
-                    0xFF,
-                    0xFE,
-                },
-                new byte[]
-                {
                     0x68,
                     0x00,
                     0x69,
                     0x00,
+                },
+                new byte[]
+                {
+                    0xFF,
+                    0xFE,
                 });
 
         Assert.Equal(
@@ -278,8 +278,8 @@ public class SourceFileReaderTests
 
         var result
             = SourceFileWriter.PrependBytes(
-                prefix,
-                Array.Empty<byte>());
+                Array.Empty<byte>(),
+                prefix);
 
         Assert.Equal(
             prefix,
@@ -299,8 +299,8 @@ public class SourceFileReaderTests
 
         var result
             = SourceFileWriter.PrependBytes(
-                Array.Empty<byte>(),
-                body);
+                body,
+                Array.Empty<byte>());
 
         Assert.Equal(
             body,

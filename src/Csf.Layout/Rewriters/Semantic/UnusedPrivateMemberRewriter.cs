@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
@@ -87,11 +85,35 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// requirement.
 /// </para>
 /// <para>
-/// Slice scope: <c>CS0169</c> (Slice 1) and the <c>CS0414</c> safe subset (Slice 2). Private
-/// methods land in Slice 3. The rule ships ON by default; it can be turned off per file via
-/// <c>csf_rule_unused_private_member = false</c> (or <c>dotnet_diagnostic.IDE0051.severity =
-/// none</c>), the one code-removal opt-out. It still no-ops outside a fully-sound workspace
-/// (single-file mode), so the default-on flip changes nothing for a <c>csf &lt;file.cs&gt;</c>.
+/// MULTI-TFM SAFETY (spec § 6) — CONSERVATIVE GATE, not a per-TFM fold. A multi-targeting
+/// project compiles the file under every TFM, and a private member is genuinely removable only
+/// when it is dead under EVERY one of those TFM compilations (a member referenced only by code
+/// active under one TFM — a helper called inside a sibling's <c>#if NET9_0</c> branch — is LIVE
+/// there and must be KEPT). The MEASURED cost of folding the removal decision over every per-TFM
+/// model is PROHIBITIVE on a large multi-TFM project: this rule's two whole-compilation signals
+/// (<c>Compilation.GetDiagnostics()</c> for the <c>CS0169</c>/<c>CS0414</c> fields, and the
+/// <see cref="CompilationUsageIndex"/> reachability walk over EVERY tree for the methods) are paid
+/// PER FILE, and <see cref="Csf.Workspace.SemanticModelProvider.AllModelsForTree"/> hands each file
+/// a freshly-rebound per-TFM compilation, so folding multiplies that whole-compilation cost by the
+/// TFM count on every file (an n-files x n-trees x n-TFMs blow-up the synthetic single-tree
+/// micro-benchmark hid but a real Newtonsoft.Json-scale run — ~233 trees x 2 TFMs — surfaced). The
+/// other (cheap, per-node) removal rules fold safely; this whole-compilation rule does not. So when
+/// the file's project is MULTI-TFM (<see cref="_isProjectMultiTfm"/>, i.e.
+/// <see cref="Csf.Workspace.SemanticModelProvider.AllModelsForTree"/> returned more than one model),
+/// the rule removes NOTHING and returns the tree untouched. This is a SAFE false-negative (a kept
+/// member is a missed cleanup, never a break) and is ≈ today's behaviour: under the shallow parser a
+/// multi-TFM file was largely <c>HasErrors</c> -> conservative anyway, so the default-on rule rarely
+/// fired on one. The FULL single-TFM removal (the common case) is UNCHANGED. A future
+/// FrameworkReferences fidelity pass plus an incremental, cross-file-shared per-TFM index could lift
+/// this gate to the correct fold; it is deliberately deferred behind the perf result.
+/// </para>
+/// <para>
+/// Slice scope: <c>CS0169</c> (Slice 1), the <c>CS0414</c> safe subset (Slice 2), private methods
+/// (Slice 3), and the multi-TFM conservative gate (Slice 3c). The rule ships ON by default; it can
+/// be turned off per file via <c>csf_rule_unused_private_member = false</c> (or
+/// <c>dotnet_diagnostic.IDE0051.severity = none</c>), the one code-removal opt-out. It still no-ops
+/// outside a fully-sound workspace (single-file mode) AND on any multi-TFM project, so the
+/// default-on flip changes nothing for a <c>csf &lt;file.cs&gt;</c> or a multi-targeting library.
 /// </para>
 /// </remarks>
 internal sealed class UnusedPrivateMemberRewriter
@@ -120,6 +142,13 @@ internal sealed class UnusedPrivateMemberRewriter
     private DisabledTextGuard _disabledTextGuard
         = DisabledTextGuard.None;
 
+    // The file's project is MULTI-TFM (its AllModelsForTree returned more than one model). True
+    // vetoes ALL removal in the file — the conservative multi-TFM gate (spec § 6): a per-TFM
+    // removal fold is correct but its whole-compilation-cost-per-file is prohibitive at scale (see
+    // the class remarks), so a multi-TFM file is left untouched (safe false-negative). False for a
+    // single-TFM project / single-file mode, where the full removal runs exactly as before.
+    private readonly bool _isProjectMultiTfm;
+
     private readonly bool _isWorkspaceFullySound;
 
     private readonly SemanticModel _model;
@@ -130,15 +159,50 @@ internal sealed class UnusedPrivateMemberRewriter
     private HashSet<TextSpan> _unusedFieldNameSpans
         = [];
 
+    /// <summary>
+    /// Single-model construction — the file is compiled under exactly one TFM (or csf runs in
+    /// single-file / BCL-fallback mode). The full removal runs (the common case). Equivalent to the
+    /// multi-model ctor with a 1-element list.
+    /// </summary>
     public UnusedPrivateMemberRewriter(
         SemanticModel model,
         bool workspaceFullySound)
+        : this(
+            [
+                model
+            ],
+            workspaceFullySound) { }
+
+    /// <summary>
+    /// Multi-TFM construction (spec § 6): <paramref name="models"/> element 0 is the primary bound
+    /// model (the one all removal logic uses); the remaining elements, if any, are this file's model
+    /// in the project's other TFM compilations. They are NOT folded — a per-TFM removal fold is
+    /// correct but its whole-compilation cost per file is prohibitive at scale (see the class
+    /// remarks) — they only signal that the project is MULTI-TFM, which VETOES all removal in the
+    /// file (a safe false-negative; the FULL single-TFM removal is unchanged). A 1-element list
+    /// (single-TFM project / single-file mode) runs the full removal, byte-identical to the prior
+    /// single-model behaviour.
+    /// </summary>
+    public UnusedPrivateMemberRewriter(
+        IReadOnlyList<SemanticModel> models,
+        bool workspaceFullySound)
     {
         ArgumentNullException.ThrowIfNull(
-            model);
+            models);
+
+        if (models.Count == 0)
+        {
+            throw new ArgumentException(
+                """At least one semantic model is required (element 0 is the primary bound model).""",
+                nameof(
+                    models));
+        }
 
         _model
-            = model;
+            = models[0];
+
+        _isProjectMultiTfm
+            = models.Count > 1;
 
         _isWorkspaceFullySound
             = workspaceFullySound;
@@ -470,7 +534,8 @@ internal sealed class UnusedPrivateMemberRewriter
 
     // Floor gates 1 (workspace sound) + 2 (file binds clean). Either failing vetoes all
     // removal in the file. The attribute guard carries the type-level serialization marker,
-    // so a serializer-driven type is handled per-field, not here.
+    // so a serializer-driven type is handled per-field, not here. (The conservative multi-TFM
+    // gate is enforced earlier, in Visit, so a multi-TFM file never reaches this per-pass floor.)
     private bool IsRemovalUnsafeForFile()
         => !_isWorkspaceFullySound || UnusedMemberSafety.HasErrors(_model);
 
@@ -556,7 +621,7 @@ internal sealed class UnusedPrivateMemberRewriter
 
         return (CompilationUnitSyntax)base
             .Visit(
-                compilationUnit)!;
+                compilationUnit);
     }
 
     // The EDGE-A fixed-point driver. Each iteration runs ONE collect-and-remove pass against a
@@ -619,6 +684,19 @@ internal sealed class UnusedPrivateMemberRewriter
             return base
                 .Visit(
                     node);
+        }
+
+        // CONSERVATIVE MULTI-TFM GATE (spec § 6). A multi-TFM project removes NOTHING — folding this
+        // rule's whole-compilation removal signals over every per-TFM model is prohibitive at scale
+        // (the measured Newtonsoft.Json regression; see the class remarks). Returning the node
+        // untouched skips the fixed-point driver entirely, so no per-file diagnostic / reachability
+        // work is paid on a multi-TFM file. This MUST be enforced here (not only in the per-pass
+        // floor): RemoveToFixpoint reconstructs the rewriter via the single-model ctor each
+        // iteration, which would otherwise lose the multi-TFM flag. A single-TFM project / single-
+        // file mode (a 1-element model list) falls through to the full removal, byte-identical.
+        if (_isProjectMultiTfm)
+        {
+            return compilationUnit;
         }
 
         return RemoveToFixpoint(

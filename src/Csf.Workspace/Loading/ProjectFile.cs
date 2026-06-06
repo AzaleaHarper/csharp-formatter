@@ -92,6 +92,190 @@ public sealed partial record ProjectFile(
             .Distinct()
             .ToList();
 
+    /// <summary>
+    /// Builds a <see cref="ProjectFile"/> from a full MSBuild <see cref="ProjectEvaluation"/>
+    /// (the PRIMARY load path — <see cref="MSBuildEvaluator"/>), so every value comes from the
+    /// SDK's own evaluation (conditions, imports, and <c>$(...)</c> expansions all resolved)
+    /// rather than the shallow <see cref="XDocument"/> approximation of <see cref="Parse"/>.
+    /// Each evaluated field maps onto the existing shape so nothing downstream in
+    /// <see cref="ProjectLoader"/> changes: the per-TFM <see cref="TfmEvaluation.DefineConstants"/>
+    /// become one <see cref="ConditionalDefineConstants"/> group per TFM (so
+    /// <see cref="DefineConstantsFor"/> resolves the right per-framework symbols — #245/#246),
+    /// the union of the per-TFM <see cref="TfmEvaluation.Compile"/> sets becomes
+    /// <see cref="CompileFiles"/>, and the project-level scalars (<see cref="LangVersion"/>,
+    /// <see cref="NullableContextOptions"/>, <see cref="ImplicitUsingsEnabled"/>) are taken from
+    /// the project's NEWEST RESOLVABLE TFM (the #240 ordering), which is the TFM
+    /// <see cref="ProjectLoader"/> binds every file against.
+    /// </summary>
+    /// <remarks>
+    /// <paramref name="internalsVisibleToAssemblies"/> is sourced from the shallow
+    /// <see cref="Parse"/> (carried over by the loader), because the
+    /// <c>&lt;InternalsVisibleTo&gt;</c> ItemGroup is not among the items
+    /// <see cref="MSBuildEvaluator"/> requests — it is orthogonal to property/Compile
+    /// evaluation, so the existing shallow read still supplies it (preserving the IVT-synthesis
+    /// feature). Every other field comes from evaluation.
+    /// </remarks>
+    public static ProjectFile FromEvaluation(
+        IReadOnlyList<string> internalsVisibleToAssemblies,
+        ProjectEvaluation projectEvaluation)
+    {
+        var targetFrameworks
+            = projectEvaluation
+                .TargetFrameworks
+                .Select(moniker => new TargetFramework(moniker))
+                .ToList();
+
+        var tfmEvaluation
+            = NewestResolvableEvaluation(
+                projectEvaluation,
+                targetFrameworks);
+
+        return new ProjectFile(
+            CompileFiles: EvaluatedCompileFiles(
+                projectEvaluation),
+            ConditionalDefineConstants: EvaluatedConditionalDefineConstants(
+                projectEvaluation),
+            // Every evaluated DefineConstants set is per-TFM (above), so there is no
+            // TFM-agnostic unconditional set to carry — DefineConstantsFor unions the
+            // per-TFM group with the framework symbols PreprocessorSymbols injects.
+            DefineConstants: [],
+            ImplicitUsingsEnabled: tfmEvaluation
+                .ImplicitUsings,
+            InternalsVisibleToAssemblies: internalsVisibleToAssemblies,
+            LangVersion: tfmEvaluation
+                .LangVersion,
+            NullableContextOptions: ParseNullableContext(
+                tfmEvaluation
+                    .Nullable),
+            ProjectFilePath: projectEvaluation
+                .ProjectFilePath,
+            ProjectReferences: EvaluatedProjectReferences(
+                projectEvaluation),
+            TargetFrameworks: targetFrameworks);
+    }
+
+    // The evaluation of the project's NEWEST RESOLVABLE TFM — the highest net{N}.{M}, else
+    // the first TFM — mirroring the #240 ordering ProjectLoader binds every file against. The
+    // project-level scalars (LangVersion, Nullable, ImplicitUsings) are read from it, so csf
+    // sees the same values the picked-[0] compilation does. A project always has at least one
+    // TFM (MSBuildEvaluator fails otherwise), so the evaluation lookup never misses.
+    private static TfmEvaluation NewestResolvableEvaluation(
+        ProjectEvaluation projectEvaluation,
+        IReadOnlyList<TargetFramework> targetFrameworks)
+    {
+        var primaryTargetFramework
+            = targetFrameworks
+                .OrderBy(
+                    NotResolvableRank)
+                .ThenByDescending(targetFramework => targetFramework.NetVersion ?? new Version(0, 0))
+                .ThenBy(
+                    targetFramework => targetFramework.Moniker,
+                    StringComparer.Ordinal)
+                .First();
+
+        return projectEvaluation
+            .TfmEvaluations[primaryTargetFramework.Moniker];
+    }
+
+    // The union of every TFM's evaluated Compile set, as absolute paths. ProjectFile's
+    // CompileFiles is TFM-agnostic (the loader compiles every file under every TFM), so the
+    // union is the faithful projection — a file compiled under any TFM belongs to the
+    // project's source universe. Deterministically ordered.
+    private static List<string> EvaluatedCompileFiles(
+        ProjectEvaluation projectEvaluation)
+        => projectEvaluation
+            .TfmEvaluations
+            .Values
+            .SelectMany(tfmEvaluation => tfmEvaluation.Compile)
+            .Distinct(
+                StringComparer.Ordinal)
+            .OrderBy(
+                file => file,
+                StringComparer.Ordinal)
+            .ToList();
+
+    // One ConditionalDefineConstants group per TFM, carrying that TFM's fully-evaluated
+    // symbols. DefineConstantsFor(tfm) then selects exactly the matching group, so each
+    // (project, TFM) compilation parses with its own per-framework symbols (#245/#246) —
+    // unioned with the framework symbols PreprocessorSymbols.AddFrameworkSymbols injects (a
+    // project's evaluated DefineConstants can OMIT e.g. NET8_0, so the framework symbols
+    // still come from the TFM, not from here).
+    private static List<ConditionalDefineConstants> EvaluatedConditionalDefineConstants(
+        ProjectEvaluation projectEvaluation)
+        => projectEvaluation
+            .TfmEvaluations
+            .Select(pair => new ConditionalDefineConstants(SplitList(pair.Value.DefineConstants).Distinct().ToList(), new TargetFramework(pair.Key)))
+            .ToList();
+
+    private static string[] SplitList(
+        string value)
+    {
+        return value
+            .Split(
+                ';',
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    // Maps the `<Nullable>` string to its NullableContextOptions value: enable →
+    // Enable, disable → Disable, annotations → Annotations, warnings → Warnings.
+    // null / empty / unknown → Disable, keeping the formatter conservative (it never
+    // assumes a nullable context the project did not declare).
+    private static NullableContextOptions ParseNullableContext(
+        string? value)
+    {
+        var normalized
+            = value?.ToLowerInvariant();
+
+        return normalized switch
+        {
+            "annotations" => NullableContextOptions.Annotations,
+            "enable" => NullableContextOptions.Enable,
+            "warnings" => NullableContextOptions.Warnings,
+            _ => NullableContextOptions.Disable,
+        };
+    }
+
+    // The union of every TFM's evaluated ProjectReferences (path + PrivateAssets), deduped
+    // by path. The loader walks ProjectReferences TFM-agnostically (TransitiveProjectReferences
+    // / InSetDependencyEdges), so the union is the projection it needs; first occurrence of a
+    // path wins (PrivateAssets is identical across TFMs for a given edge in practice).
+    private static List<ProjectReferenceEntry> EvaluatedProjectReferences(
+        ProjectEvaluation projectEvaluation)
+    {
+        List<ProjectReferenceEntry> entries
+            = new();
+
+        HashSet<string> seenPaths
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var tfmEvaluation in projectEvaluation.TfmEvaluations.Values)
+        {
+            AddEvaluatedProjectReferences(
+                entries,
+                seenPaths,
+                tfmEvaluation);
+        }
+
+        return entries;
+    }
+
+    private static void AddEvaluatedProjectReferences(
+        List<ProjectReferenceEntry> entries,
+        HashSet<string> seenPaths,
+        TfmEvaluation tfmEvaluation)
+    {
+        foreach (var projectReferenceEntry in tfmEvaluation.ProjectReferences)
+        {
+            if (seenPaths.Add(projectReferenceEntry.Path))
+            {
+                entries
+                    .Add(
+                        projectReferenceEntry);
+            }
+        }
+    }
+
     public static ProjectFile Parse(
         string projectPath)
     {
@@ -192,134 +376,113 @@ public sealed partial record ProjectFile(
             .Where(element => element.Name.LocalName == localName);
     }
 
-    // One ConditionalDefineConstants per DefineConstants element whose enclosing
-    // PropertyGroup (or own element) carries a `'$(TargetFramework)' == 'xxx'`
-    // condition.
-    private static List<ConditionalDefineConstants> ConditionalDefineConstantValues(
-        XDocument xDocument)
+    // Walks up from <paramref name="projectDirectory"/> reading the first
+    // Directory.Build.props that declares one or more TargetFramework(s). MSBuild
+    // imports the first Directory.Build.props it finds; csf adopts the same rule.
+    // Returns an empty list when no ancestor declares any.
+    private static List<TargetFramework> InheritedTargetFrameworks(
+        string projectDirectory)
     {
-        List<ConditionalDefineConstants> groups
-            = new();
-
-        foreach (var element in ElementsNamed("DefineConstants", xDocument))
+        foreach (var directory in DirectoryWalk.Ancestors(projectDirectory))
         {
-            var conditionTargetFramework
-                = ConditionTargetFramework(
-                    element);
+            var propsPath
+                = Path.Combine(
+                    directory,
+                    "Directory.Build.props");
 
-            if (conditionTargetFramework is null)
+            if (!File.Exists(
+                propsPath))
             {
                 continue;
             }
 
-            groups
-                .Add(
-                    new ConditionalDefineConstants(
-                        SplitList(
-                            element
-                                .Value)
-                            .Where(constant => !constant.StartsWith('$'))
-                            .Distinct()
-                            .ToList(),
-                        new TargetFramework(
-                            conditionTargetFramework)));
+            var xDocument
+                = XDocument.Load(
+                    propsPath);
+
+            var targetFrameworks
+                = TargetFrameworkValues(
+                    xDocument);
+
+            if (targetFrameworks.Count > 0)
+            {
+                return targetFrameworks;
+            }
         }
 
-        return groups;
+        return [];
     }
 
-    // The DefineConstants of every PropertyGroup that has no Condition, or whose
-    // Condition is not a TFM equality. `$(...)`-valued tokens (e.g. the inherited
-    // `$(DefineConstants)`) are MSBuild references, not literal symbols — dropped.
-    private static List<string> DefineConstantValues(
-        XDocument xDocument)
-        => ElementsNamed(
-            "DefineConstants",
-            xDocument)
-            .Where(element => ConditionTargetFramework(element)is null)
-            .SelectMany(element => SplitList(element.Value))
-            .Where(constant => !constant.StartsWith('$'))
-            .Distinct()
-            .ToList();
-
-    // `<ImplicitUsings>` is enable | disable | true | false (MSBuild compares it
-    // case-insensitively); last-wins mirrors MSBuild property semantics. When on,
-    // the SDK adds a fixed `global using` set to every file's scope, which csf
-    // must replicate or files relying on it fail to bind.
-    private static bool ImplicitUsingsEnabledValue(
+    private static List<string> CompileItems(
+        string projectDirectory,
         XDocument xDocument)
     {
-        var value
-            = ElementsNamed(
-                "ImplicitUsings",
+        var compileFiles
+            = DefaultCompileItemsEnabled(
                 xDocument)
-                .Select(
-                    element =>
-                        element
-                            .Value
-                            .Trim())
-                .LastOrDefault();
+                ? DefaultCompileGlob(
+                    projectDirectory)
+                : [];
 
-        return value is not null && (value.Equals("enable", StringComparison.OrdinalIgnoreCase) || value.Equals("true", StringComparison.OrdinalIgnoreCase));
-    }
+        foreach (var compileElement in ElementsNamed("Compile", xDocument))
+        {
+            ApplyCompileElement(
+                compileElement,
+                compileFiles,
+                projectDirectory);
+        }
 
-    // The assembly names a project grants internals access to via
-    // `<InternalsVisibleTo Include="X" />` ItemGroup items. The SDK turns each such
-    // MSBuild item into an `[assembly: InternalsVisibleTo("X")]` attribute it writes
-    // to a GENERATED obj/<config>/<tfm>/<AssemblyName>.AssemblyAttributes.cs file at
-    // build time — a file csf never compiles (it builds compilations from SOURCE and
-    // excludes obj/). Reading the grant names here lets ProjectLoader synthesize that
-    // attribute back into the compilation, exactly as it synthesizes <ImplicitUsings>
-    // global usings from another generated obj/ file it cannot see. Without it a
-    // CompilationReference to the granting project grants internals to nobody and a
-    // legitimately-IVT-visible internal type reports CS0122 "inaccessible" in the
-    // consuming (e.g. test) project, misfiring the semantic rules.
-    //
-    // v1 scope is the `<InternalsVisibleTo>` ITEM form declared in THIS project file
-    // only. The `[assembly: InternalsVisibleTo]` source-attribute form, the
-    // `<AssemblyAttribute>` MSBuild-item form, and Directory.Build.props inheritance
-    // are out of scope: each degrades safely (the grant is simply not synthesized, so
-    // the affected internal stays inaccessible — the conservative pre-fix behaviour).
-    private static List<string> InternalsVisibleToValues(
-        XDocument xDocument)
-        => ElementsNamed(
-            "InternalsVisibleTo",
-            xDocument)
-            .Select(element => element.Attribute("Include")?.Value)
-            .Where(include => !string.IsNullOrEmpty(include))
-            .Select(include => include!.Trim())
-            .Distinct()
+        return compileFiles
             .OrderBy(
-                assemblyName => assemblyName,
+                file => file,
                 StringComparer.Ordinal)
             .ToList();
+    }
 
-    // The last <LangVersion> element value, or null when none is declared.
-    // "Last" mirrors MSBuild's last-write-wins property semantics; a shallow
-    // read is enough for the file-scoped-namespace gate, which only needs to
-    // distinguish "explicitly &lt; C# 10" from "&gt;= C# 10 or unset".
-    private static string? LangVersionValue(
+    private static bool DefaultCompileItemsEnabled(
         XDocument xDocument)
-        => ElementsNamed(
-            "LangVersion",
+    {
+        return !ElementsNamed(
+            "EnableDefaultCompileItems",
             xDocument)
-            .Select(
+            .Any(
                 element =>
                     element
                         .Value
-                        .Trim())
-            .Where(value => value.Length > 0)
-            .LastOrDefault();
+                        .Equals(
+                            "false",
+                            StringComparison.OrdinalIgnoreCase));
+    }
 
-    // `<Nullable>` is enable | disable | annotations | warnings (MSBuild compares it
-    // case-insensitively); last-wins mirrors MSBuild property semantics. An absent
-    // element leaves the project nullable-oblivious — the SDK default for a project
-    // that does not opt in. The result becomes the compilation's
-    // NullableContextOptions so the SemanticModel reports real reference-type
-    // annotations (a nullable-aware model is what the semantic cleanup rewriters read).
-    private static NullableContextOptions NullableContextOptionsValue(
-        XDocument xDocument)
-        => ParseNullableContext(ElementsNamed("Nullable", xDocument).Select(element => element.Value.Trim()).LastOrDefault());
+    private static HashSet<string> DefaultCompileGlob(
+        string projectDirectory)
+    {
+        return Directory
+            .EnumerateFiles(
+                projectDirectory,
+                "*.cs",
+                SearchOption.AllDirectories)
+            .Where(file => !IsInBuildDirectory(file, projectDirectory))
+            .Select(
+                Path.GetFullPath)
+            .ToHashSet(
+                StringComparer.Ordinal);
+    }
+
+    private static bool IsInBuildDirectory(
+        string path,
+        string projectDirectory)
+    {
+        var separator
+            = Path.DirectorySeparatorChar;
+
+        var relativePath
+            = Path.GetRelativePath(
+                projectDirectory,
+                path);
+
+        return relativePath.StartsWith($"obj{separator}", StringComparison.Ordinal) || relativePath.StartsWith($"bin{separator}", StringComparison.Ordinal);
+    }
 
     private static void ApplyCompileElement(
         XElement compileElement,
@@ -468,60 +631,40 @@ public sealed partial record ProjectFile(
                 .ToString());
     }
 
-    private static List<string> CompileItems(
-        string projectDirectory,
+    // One ConditionalDefineConstants per DefineConstants element whose enclosing
+    // PropertyGroup (or own element) carries a `'$(TargetFramework)' == 'xxx'`
+    // condition.
+    private static List<ConditionalDefineConstants> ConditionalDefineConstantValues(
         XDocument xDocument)
     {
-        var compileFiles
-            = DefaultCompileItemsEnabled(
-                xDocument)
-                ? DefaultCompileGlob(
-                    projectDirectory)
-                : [];
+        List<ConditionalDefineConstants> groups
+            = new();
 
-        foreach (var compileElement in ElementsNamed("Compile", xDocument))
+        foreach (var element in ElementsNamed("DefineConstants", xDocument))
         {
-            ApplyCompileElement(
-                compileElement,
-                compileFiles,
-                projectDirectory);
+            var conditionTargetFramework
+                = ConditionTargetFramework(
+                    element);
+
+            if (conditionTargetFramework is null)
+            {
+                continue;
+            }
+
+            groups
+                .Add(
+                    new ConditionalDefineConstants(
+                        SplitList(
+                            element
+                                .Value)
+                            .Where(constant => !constant.StartsWith('$'))
+                            .Distinct()
+                            .ToList(),
+                        new TargetFramework(
+                            conditionTargetFramework)));
         }
 
-        return compileFiles
-            .OrderBy(
-                file => file,
-                StringComparer.Ordinal)
-            .ToList();
-    }
-
-    private static bool DefaultCompileItemsEnabled(
-        XDocument xDocument)
-    {
-        return !ElementsNamed(
-            "EnableDefaultCompileItems",
-            xDocument)
-            .Any(
-                element =>
-                    element
-                        .Value
-                        .Equals(
-                            "false",
-                            StringComparison.OrdinalIgnoreCase));
-    }
-
-    private static HashSet<string> DefaultCompileGlob(
-        string projectDirectory)
-    {
-        return Directory
-            .EnumerateFiles(
-                projectDirectory,
-                "*.cs",
-                SearchOption.AllDirectories)
-            .Where(file => !IsInBuildDirectory(file, projectDirectory))
-            .Select(
-                Path.GetFullPath)
-            .ToHashSet(
-                StringComparer.Ordinal);
+        return groups;
     }
 
     // The TFM named by a `'$(TargetFramework)' == 'net9.0'` condition on the element
@@ -563,6 +706,173 @@ public sealed partial record ProjectFile(
     [GeneratedRegex(
         @"'?\$\(TargetFramework\)'?\s*==\s*'([^']+)'")]
     private static partial Regex TargetFrameworkConditionRegex();
+
+    // The DefineConstants of every PropertyGroup that has no Condition, or whose
+    // Condition is not a TFM equality. `$(...)`-valued tokens (e.g. the inherited
+    // `$(DefineConstants)`) are MSBuild references, not literal symbols — dropped.
+    private static List<string> DefineConstantValues(
+        XDocument xDocument)
+        => ElementsNamed(
+            "DefineConstants",
+            xDocument)
+            .Where(element => ConditionTargetFramework(element)is null)
+            .SelectMany(element => SplitList(element.Value))
+            .Where(constant => !constant.StartsWith('$'))
+            .Distinct()
+            .ToList();
+
+    // `<ImplicitUsings>` is enable | disable | true | false (MSBuild compares it
+    // case-insensitively); last-wins mirrors MSBuild property semantics. When on,
+    // the SDK adds a fixed `global using` set to every file's scope, which csf
+    // must replicate or files relying on it fail to bind.
+    private static bool ImplicitUsingsEnabledValue(
+        XDocument xDocument)
+    {
+        var value
+            = ElementsNamed(
+                "ImplicitUsings",
+                xDocument)
+                .Select(
+                    element =>
+                        element
+                            .Value
+                            .Trim())
+                .LastOrDefault();
+
+        return value is not null && (value.Equals("enable", StringComparison.OrdinalIgnoreCase) || value.Equals("true", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // The assembly names a project grants internals access to via
+    // `<InternalsVisibleTo Include="X" />` ItemGroup items. The SDK turns each such
+    // MSBuild item into an `[assembly: InternalsVisibleTo("X")]` attribute it writes
+    // to a GENERATED obj/<config>/<tfm>/<AssemblyName>.AssemblyAttributes.cs file at
+    // build time — a file csf never compiles (it builds compilations from SOURCE and
+    // excludes obj/). Reading the grant names here lets ProjectLoader synthesize that
+    // attribute back into the compilation, exactly as it synthesizes <ImplicitUsings>
+    // global usings from another generated obj/ file it cannot see. Without it a
+    // CompilationReference to the granting project grants internals to nobody and a
+    // legitimately-IVT-visible internal type reports CS0122 "inaccessible" in the
+    // consuming (e.g. test) project, misfiring the semantic rules.
+    //
+    // v1 scope is the `<InternalsVisibleTo>` ITEM form declared in THIS project file
+    // only. The `[assembly: InternalsVisibleTo]` source-attribute form, the
+    // `<AssemblyAttribute>` MSBuild-item form, and Directory.Build.props inheritance
+    // are out of scope: each degrades safely (the grant is simply not synthesized, so
+    // the affected internal stays inaccessible — the conservative pre-fix behaviour).
+    private static List<string> InternalsVisibleToValues(
+        XDocument xDocument)
+        => ElementsNamed(
+            "InternalsVisibleTo",
+            xDocument)
+            .Select(element => element.Attribute("Include")?.Value)
+            .Where(include => !string.IsNullOrEmpty(include))
+            .Select(include => include!.Trim())
+            .Distinct()
+            .OrderBy(
+                assemblyName => assemblyName,
+                StringComparer.Ordinal)
+            .ToList();
+
+    // The last <LangVersion> element value, or null when none is declared.
+    // "Last" mirrors MSBuild's last-write-wins property semantics; a shallow
+    // read is enough for the file-scoped-namespace gate, which only needs to
+    // distinguish "explicitly &lt; C# 10" from "&gt;= C# 10 or unset".
+    private static string? LangVersionValue(
+        XDocument xDocument)
+        => ElementsNamed(
+            "LangVersion",
+            xDocument)
+            .Select(
+                element =>
+                    element
+                        .Value
+                        .Trim())
+            .Where(value => value.Length > 0)
+            .LastOrDefault();
+
+    // `<Nullable>` is enable | disable | annotations | warnings (MSBuild compares it
+    // case-insensitively); last-wins mirrors MSBuild property semantics. An absent
+    // element leaves the project nullable-oblivious — the SDK default for a project
+    // that does not opt in. The result becomes the compilation's
+    // NullableContextOptions so the SemanticModel reports real reference-type
+    // annotations (a nullable-aware model is what the semantic cleanup rewriters read).
+    private static NullableContextOptions NullableContextOptionsValue(
+        XDocument xDocument)
+        => ParseNullableContext(ElementsNamed("Nullable", xDocument).Select(element => element.Value.Trim()).LastOrDefault());
+
+    private static List<ProjectReferenceEntry> ProjectReferenceEntries(
+        string projectDirectory,
+        XDocument xDocument)
+    {
+        List<ProjectReferenceEntry> entries
+            = new();
+
+        HashSet<string> seenPaths
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var element in ElementsNamed("ProjectReference", xDocument))
+        {
+            var include
+                = element
+                    .Attribute(
+                        "Include")?.Value;
+
+            if (string.IsNullOrEmpty(include))
+            {
+                continue;
+            }
+
+            var path
+                = ResolveRelative(
+                    projectDirectory,
+                    include);
+
+            if (!seenPaths
+                .Add(
+                    path))
+            {
+                continue;
+            }
+
+            entries
+                .Add(
+                    new ProjectReferenceEntry(
+                        Path: path,
+                        PrivateAssetsAll: IsPrivateAssetsAll(
+                            element)));
+        }
+
+        return entries;
+    }
+
+    // PrivateAssets="All" (case-insensitive) on a ProjectReference means: consumers of
+    // THIS project don't see the reference's transitive closure. MSBuild allows the
+    // value as either an XML attribute or a nested element; both are accepted, child
+    // element wins if both are present (matches MSBuild precedence).
+    private static bool IsPrivateAssetsAll(
+        XElement projectReferenceElement)
+    {
+        var fromChild
+            = ElementsNamed(
+                "PrivateAssets",
+                projectReferenceElement)
+                .Select(element => element.Value)
+                .FirstOrDefault();
+
+        var fromAttribute
+            = projectReferenceElement
+                .Attribute(
+                    "PrivateAssets")?.Value;
+
+        var value
+            = fromChild ?? fromAttribute;
+
+        return string.Equals(
+            value?.Trim(),
+            "all",
+            StringComparison.OrdinalIgnoreCase);
+    }
 
     // ElementsNamed overload that descends from a single XElement (for nested element
     // lookups). The XDocument overload above descends from the document root; both
@@ -616,43 +926,6 @@ public sealed partial record ProjectFile(
             : 0;
     }
 
-    // Walks up from <paramref name="projectDirectory"/> reading the first
-    // Directory.Build.props that declares one or more TargetFramework(s). MSBuild
-    // imports the first Directory.Build.props it finds; csf adopts the same rule.
-    // Returns an empty list when no ancestor declares any.
-    private static List<TargetFramework> InheritedTargetFrameworks(
-        string projectDirectory)
-    {
-        foreach (var directory in DirectoryWalk.Ancestors(projectDirectory))
-        {
-            var propsPath
-                = Path.Combine(
-                    directory,
-                    "Directory.Build.props");
-
-            if (!File.Exists(
-                propsPath))
-            {
-                continue;
-            }
-
-            var xDocument
-                = XDocument.Load(
-                    propsPath);
-
-            var targetFrameworks
-                = TargetFrameworkValues(
-                    xDocument);
-
-            if (targetFrameworks.Count > 0)
-            {
-                return targetFrameworks;
-            }
-        }
-
-        return [];
-    }
-
     // <LangVersion>default</LangVersion> means "the compiler's default for the
     // target framework" (e.g. C# 7.3 for netstandard2.0 under a modern SDK), NOT
     // the latest — so it falls through to the per-TFM default like an unset value.
@@ -664,122 +937,15 @@ public sealed partial record ProjectFile(
                 "default",
                 StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsInBuildDirectory(
-        string path,
-        string projectDirectory)
-    {
-        var separator
-            = Path.DirectorySeparatorChar;
-
-        var relativePath
-            = Path.GetRelativePath(
-                projectDirectory,
-                path);
-
-        return relativePath.StartsWith($"obj{separator}", StringComparison.Ordinal) || relativePath.StartsWith($"bin{separator}", StringComparison.Ordinal);
-    }
-
-    // PrivateAssets="All" (case-insensitive) on a ProjectReference means: consumers of
-    // THIS project don't see the reference's transitive closure. MSBuild allows the
-    // value as either an XML attribute or a nested element; both are accepted, child
-    // element wins if both are present (matches MSBuild precedence).
-    private static bool IsPrivateAssetsAll(
-        XElement projectReferenceElement)
-    {
-        var fromChild
-            = ElementsNamed(
-                "PrivateAssets",
-                projectReferenceElement)
-                .Select(element => element.Value)
-                .FirstOrDefault();
-
-        var fromAttribute
-            = projectReferenceElement
-                .Attribute(
-                    "PrivateAssets")?.Value;
-
-        var value
-            = fromChild ?? fromAttribute;
-
-        return string.Equals(
-            value?.Trim(),
-            "all",
-            StringComparison.OrdinalIgnoreCase);
-    }
-
-    // Maps the `<Nullable>` string to its NullableContextOptions value: enable →
-    // Enable, disable → Disable, annotations → Annotations, warnings → Warnings.
-    // null / empty / unknown → Disable, keeping the formatter conservative (it never
-    // assumes a nullable context the project did not declare).
-    private static NullableContextOptions ParseNullableContext(
-        string? value)
-    {
-        var normalized
-            = value?.ToLowerInvariant();
-
-        return normalized switch
-        {
-            "annotations" => NullableContextOptions.Annotations,
-            "enable" => NullableContextOptions.Enable,
-            "warnings" => NullableContextOptions.Warnings,
-            _ => NullableContextOptions.Disable,
-        };
-    }
-
-    private static List<ProjectReferenceEntry> ProjectReferenceEntries(
-        string projectDirectory,
-        XDocument xDocument)
-    {
-        List<ProjectReferenceEntry> entries
-            = new();
-
-        HashSet<string> seenPaths
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var element in ElementsNamed("ProjectReference", xDocument))
-        {
-            var include
-                = element
-                    .Attribute(
-                        "Include")?.Value;
-
-            if (string.IsNullOrEmpty(include))
-            {
-                continue;
-            }
-
-            var path
-                = ResolveRelative(
-                    projectDirectory,
-                    include);
-
-            if (!seenPaths
-                .Add(
-                    path))
-            {
-                continue;
-            }
-
-            entries
-                .Add(
-                    new ProjectReferenceEntry(
-                        Path: path,
-                        PrivateAssetsAll: IsPrivateAssetsAll(
-                            element)));
-        }
-
-        return entries;
-    }
-
-    private static string[] SplitList(
-        string value)
-    {
-        return value
-            .Split(
-                ';',
-                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-    }
+    // 0 for a resolvable net{N}.{M} TFM (a real ref pack), 1 otherwise — the same primary
+    // ascending key ProjectLoader.NotResolvableTfmRank uses so a resolvable TFM is preferred
+    // for the project-level scalars (#240).
+    private static int NotResolvableRank(
+        TargetFramework targetFramework)
+        => targetFramework
+            .NetVersion is null
+            ? 1
+            : 0;
 
     // The SDK default C# major per target framework: net6.0 → 10, net7.0 → 11,
     // net8.0 → 12, net9.0 → 13 (major + 4 for net6+); net5.0 → 9; everything

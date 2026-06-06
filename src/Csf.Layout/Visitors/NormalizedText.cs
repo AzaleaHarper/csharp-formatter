@@ -71,33 +71,49 @@ internal static class NormalizedText
             .NormalizeWhitespace()
             .ToFullString();
 
-    private static bool HasEscapedQuote(
-        InterpolatedStringTextSyntax text)
-        => text
-            .TextToken
-            .Text
-            .Contains(
-                "\"\"");
-
-    private static IdentifierNameSyntax Placeholder(
-        InterpolatedStringExpressionSyntax original,
-        string placeholderBase,
-        Dictionary<string, string> substitutions,
-        ref int counter)
+    private static string RestoredNormalizedText(
+        List<InterpolatedStringExpressionSyntax> corrupting,
+        SyntaxNode node)
     {
-        var placeholder
-            = $"{placeholderBase}{counter++}";
+        var placeholderBase
+            = PlaceholderBase(
+                node);
 
-        substitutions[placeholder]
-            = original
-                .WithoutTrivia()
-                .ToFullString();
+        Dictionary<string, string> substitutions
+            = new(
+                corrupting
+                    .Count);
 
-        return SyntaxFactory
-            .IdentifierName(
-                placeholder)
-            .WithTriviaFrom(
-                original);
+        var counter
+            = 0;
+
+        var syntaxNode
+            = node
+                .ReplaceNodes(
+                    corrupting,
+                    (original, _) => Placeholder(ref counter, original, placeholderBase, substitutions));
+
+        var text
+            = PlainNormalizedText(
+                syntaxNode);
+
+        // Restore LONGEST KEY FIRST. Placeholders share a common base (`{base}0 … {base}10`),
+        // so a shorter key (`{base}1`) is a prefix of a longer one (`{base}10`). Replacing in
+        // insertion order would substitute `{base}1` while `{base}10` is still present, matching
+        // inside it and corrupting the 11th-plus string. Descending key length replaces the
+        // longer placeholder first, eliminating the prefix collision (#241 review).
+        foreach (var substitution in substitutions.OrderByDescending(s => s.Key.Length))
+        {
+            text
+                = text
+                    .Replace(
+                        substitution
+                            .Key,
+                        substitution
+                            .Value);
+        }
+
+        return text;
     }
 
     /// <summary>
@@ -124,48 +140,32 @@ internal static class NormalizedText
         return placeholderBase;
     }
 
-    private static string RestoredNormalizedText(
-        List<InterpolatedStringExpressionSyntax> corrupting,
-        SyntaxNode node)
+    private static IdentifierNameSyntax Placeholder(
+        ref int counter,
+        InterpolatedStringExpressionSyntax original,
+        string placeholderBase,
+        Dictionary<string, string> substitutions)
     {
-        var placeholderBase
-            = PlaceholderBase(
-                node);
+        var placeholder
+            = $"{placeholderBase}{counter++}";
 
-        Dictionary<string, string> substitutions
-            = new(
-                corrupting
-                    .Count);
+        substitutions[placeholder]
+            = original
+                .WithoutTrivia()
+                .ToFullString();
 
-        var counter
-            = 0;
-
-        var rewritten
-            = node
-                .ReplaceNodes(
-                    corrupting,
-                    (original, _) => Placeholder(original, placeholderBase, substitutions, ref counter));
-
-        var text
-            = PlainNormalizedText(
-                rewritten);
-
-        // Restore LONGEST KEY FIRST. Placeholders share a common base (`{base}0 … {base}10`),
-        // so a shorter key (`{base}1`) is a prefix of a longer one (`{base}10`). Replacing in
-        // insertion order would substitute `{base}1` while `{base}10` is still present, matching
-        // inside it and corrupting the 11th-plus string. Descending key length replaces the
-        // longer placeholder first, eliminating the prefix collision (#241 review).
-        foreach (var substitution in substitutions.OrderByDescending(s => s.Key.Length))
-        {
-            text
-                = text
-                    .Replace(
-                        substitution
-                            .Key,
-                        substitution
-                            .Value);
-        }
-
-        return text;
+        return SyntaxFactory
+            .IdentifierName(
+                placeholder)
+            .WithTriviaFrom(
+                original);
     }
+
+    private static bool HasEscapedQuote(
+        InterpolatedStringTextSyntax text)
+        => text
+            .TextToken
+            .Text
+            .Contains(
+                "\"\"");
 }

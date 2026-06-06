@@ -37,7 +37,7 @@ public sealed class GoldenIdempotencyTests
                     expectedPath));
 
         var formatted
-            = await FormatThroughHarness(
+            = await FormatThroughHarnessAsync(
                 expectedPath,
                 canonical);
 
@@ -46,12 +46,20 @@ public sealed class GoldenIdempotencyTests
             formatted);
     }
 
+    private static string StripBom(
+        string s)
+        => s
+            .StartsWith(
+                '﻿')
+            ? s[1..]
+            : s;
+
     /// <summary>
     /// Formats <paramref name="source"/> through the same path <see cref="GoldenTestRunner"/>
     /// uses — whole-set parameter / member reorder pre-pass, then the per-file pipeline
     /// in workspace mode — and returns the rendered text.
     /// </summary>
-    private static async Task<string> FormatThroughHarness(
+    private static async Task<string> FormatThroughHarnessAsync(
         string path,
         string source)
     {
@@ -71,7 +79,7 @@ public sealed class GoldenIdempotencyTests
                     tempPath,
                     source);
 
-            var result
+            var formatResult
                 = await new FormatRunner()
                     .FormatAsync(
                         checkOnly: false,
@@ -80,8 +88,8 @@ public sealed class GoldenIdempotencyTests
                         useWorkspace: true);
 
             Assert.True(
-                result.Status != FormatStatus.Errored,
-                $"format errored: {result
+                formatResult.Status != FormatStatus.Errored,
+                $"format errored: {formatResult
                     .ErrorMessage}");
 
             return StripBom(
@@ -126,12 +134,4 @@ public sealed class GoldenIdempotencyTests
                 .Source
             : null;
     }
-
-    private static string StripBom(
-        string s)
-        => s
-            .StartsWith(
-                '﻿')
-            ? s[1..]
-            : s;
 }

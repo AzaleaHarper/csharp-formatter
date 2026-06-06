@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using Csf.Layout.Rewriters;
+﻿using Csf.Layout.Rewriters;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -68,7 +67,7 @@ public sealed class TrailingCommaComplexInitializerTests
 
     private static CompilationUnitSyntax Rewrite(
         string source)
-        => (CompilationUnitSyntax)new TrailingCommaRewriter().Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
+        => (CompilationUnitSyntax)new TrailingCommaRewriter().Visit(CSharpSyntaxTree.ParseText(source).GetRoot());
 
     [Fact]
     public void Still_Adds_Comma_To_Ordinary_Collection_Initializer()

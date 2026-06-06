@@ -1,7 +1,4 @@
-﻿using System.IO;
-using System.Threading.Tasks;
-using Csf.Cli;
-using Csf.Workspace;
+﻿using Csf.Workspace;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -50,7 +47,7 @@ public class ParameterReorderPrePassFingerprintTests
                 aPath,
                 "namespace Tiny { class A { } }");
 
-            var result
+            var prePassResult
                 = await ParameterReorderPrePass.RunAsync(
                     [
                         aPath
@@ -60,13 +57,13 @@ public class ParameterReorderPrePassFingerprintTests
 
             // Caller publishes post-await — under the AsyncLocal refactor (#207 M1),
             // writes inside an awaited callee don't flow back to the awaiter.
-            if (result
+            if (prePassResult
                     .WorkspaceModel is not null)
             {
                 SemanticModelProvider.SetActiveWorkspace(
-                    result
+                    prePassResult
                         .WorkspaceModel,
-                    result
+                    prePassResult
                         .WorkspaceFingerprint);
             }
 
@@ -75,7 +72,8 @@ public class ParameterReorderPrePassFingerprintTests
 
             Assert.Equal(
                 40,
-                SemanticModelProvider.CurrentWorkspaceFingerprint!
+                SemanticModelProvider
+                    .CurrentWorkspaceFingerprint
                     .Length);
         }
         finally

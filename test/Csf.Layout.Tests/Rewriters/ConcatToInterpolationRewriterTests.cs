@@ -35,7 +35,7 @@ public sealed class ConcatToInterpolationRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 

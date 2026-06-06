@@ -58,6 +58,58 @@ public static class GitBlameProvider
         }
     }
 
+    private static string? RunGit(
+        string? workingDirectory,
+        params string[] arguments)
+    {
+        ProcessStartInfo processStartInfo
+            = new(
+                "git")
+            {
+                RedirectStandardError = true,
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                WorkingDirectory = workingDirectory,
+            };
+
+        foreach (var argument in arguments)
+        {
+            processStartInfo
+                .ArgumentList
+                .Add(
+                    argument);
+        }
+
+        using var process
+            = Process.Start(
+                processStartInfo);
+
+        if (process is null)
+        {
+            return null;
+        }
+
+        var standardOutput
+            = process
+                .StandardOutput
+                .ReadToEnd();
+
+        if (!process
+            .WaitForExit(
+                TimeoutMilliseconds))
+        {
+            process
+                .Kill(
+                    entireProcessTree: true);
+
+            return null;
+        }
+
+        return process.ExitCode == 0
+            ? standardOutput
+            : null;
+    }
+
     private static Dictionary<int, string?> Parse(
         string? currentUserHandle,
         string porcelain)
@@ -195,57 +247,5 @@ public static class GitBlameProvider
             ? null
             : EmailLocalPart(
                 email);
-    }
-
-    private static string? RunGit(
-        string? workingDirectory,
-        params string[] arguments)
-    {
-        ProcessStartInfo processStartInfo
-            = new(
-                "git")
-            {
-                RedirectStandardError = true,
-                RedirectStandardOutput = true,
-                UseShellExecute = false,
-                WorkingDirectory = workingDirectory,
-            };
-
-        foreach (var argument in arguments)
-        {
-            processStartInfo
-                .ArgumentList
-                .Add(
-                    argument);
-        }
-
-        using var process
-            = Process.Start(
-                processStartInfo);
-
-        if (process is null)
-        {
-            return null;
-        }
-
-        var standardOutput
-            = process
-                .StandardOutput
-                .ReadToEnd();
-
-        if (!process
-            .WaitForExit(
-                TimeoutMilliseconds))
-        {
-            process
-                .Kill(
-                    entireProcessTree: true);
-
-            return null;
-        }
-
-        return process.ExitCode == 0
-            ? standardOutput
-            : null;
     }
 }

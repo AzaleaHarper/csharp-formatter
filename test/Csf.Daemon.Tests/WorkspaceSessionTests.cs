@@ -119,13 +119,13 @@ public class WorkspaceSessionTests
         // that already uses 4-space indent (formatted under the initial config).
         var editorConfigPath
             = WriteFile(
-                ".editorconfig",
-                EditorConfigFourSpaces);
+                EditorConfigFourSpaces,
+                ".editorconfig");
 
         var filePath
             = WriteFile(
-                "Target.cs",
-                MethodSource);
+                MethodSource,
+                "Target.cs");
 
         StartServer();
 
@@ -149,7 +149,7 @@ public class WorkspaceSessionTests
 
         var firstText
             = firstResponse
-                .Text!;
+                .Text;
 
         Assert.NotNull(
             firstText);
@@ -159,8 +159,8 @@ public class WorkspaceSessionTests
             10); // ensure mtime differs
 
         WriteFile(
-            ".editorconfig",
-            EditorConfigTwoSpaces);
+            EditorConfigTwoSpaces,
+            ".editorconfig");
 
         // Second request — the daemon must detect the .editorconfig change and reload,
         // so the returned text uses 2-space indent (different from firstText).
@@ -193,8 +193,8 @@ public class WorkspaceSessionTests
     }
 
     private string WriteFile(
-        string name,
-        string content)
+        string content,
+        string name)
     {
         var path
             = Path.Combine(
@@ -230,7 +230,7 @@ public class WorkspaceSessionTests
 
     private async Task WaitForSocketAsync()
     {
-        using CancellationTokenSource timeoutCts
+        using CancellationTokenSource cancellationTokenSource
             = new(
                 TimeSpan.FromSeconds(
                     10));
@@ -240,7 +240,7 @@ public class WorkspaceSessionTests
         {
             await Task.Delay(
                 10,
-                timeoutCts
+                cancellationTokenSource
                     .Token);
         }
     }
@@ -348,8 +348,8 @@ public class WorkspaceSessionTests
         // Start with a formatted file — first request reports NoChange.
         var filePath
             = WriteFile(
-                "Target.cs",
-                FormattedSource);
+                FormattedSource,
+                "Target.cs");
 
         StartServer();
 
@@ -376,8 +376,8 @@ public class WorkspaceSessionTests
             10); // ensure mtime differs (filesystem resolution ≥ 1ms)
 
         WriteFile(
-            "Target.cs",
-            UnformattedSource);
+            UnformattedSource,
+            "Target.cs");
 
         // Second request — the daemon must re-read the file (new content) and
         // report Changed because the new content needs formatting.
@@ -410,8 +410,8 @@ public class WorkspaceSessionTests
     {
         var filePath
             = WriteFile(
-                "Target.cs",
-                FormattedSource);
+                FormattedSource,
+                "Target.cs");
 
         StartServer();
 

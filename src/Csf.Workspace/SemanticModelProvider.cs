@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -104,6 +103,160 @@ public static class SemanticModelProvider
             .Value;
 
     /// <summary>
+    /// The file's <see cref="SemanticModel"/> in EVERY one of its project's TFM compilations,
+    /// newest-first — element 0 is exactly the model <see cref="ForSingleTree(SyntaxTree)"/>
+    /// returns (the bound/primary model), and the remaining elements are the other TFMs' models
+    /// for the same file. Used by the multi-TFM removal-safety fold (spec § 6): a removal rule
+    /// strips a node only when it is redundant under <em>all</em> these models. For a single-TFM
+    /// project, the no-workspace single-file path, or a file not in the loaded set, the list has
+    /// exactly ONE element (today's bound model), so the fold is byte-identical to the single-model
+    /// behaviour there.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="Csf.Layout"/> cannot reference <see cref="Csf.Workspace"/>, so the rules consume
+    /// this as <see cref="IReadOnlyList{T}"/> of the Roslyn <see cref="SemanticModel"/> — not a
+    /// workspace type. Each model is bound to <paramref name="boundTree"/> (its TFM compilation's
+    /// stored tree for the file swapped out for <paramref name="boundTree"/>), matching
+    /// <see cref="ForSingleTree(SyntaxTree)"/>'s pre-pass-rewritten-tree handling.
+    /// </remarks>
+    public static IReadOnlyList<SemanticModel> AllModelsForTree(
+        SyntaxTree boundTree)
+    {
+        var projectCompilations
+            = WorkspaceCompilationsContaining(
+                boundTree);
+
+        if (projectCompilations is null)
+        {
+            // No workspace, no file path, or the file is not in the loaded set: fall back to the
+            // single (BCL-fallback or primary) model so element 0 is always today's bound model.
+            return [
+                ForSingleTree(
+                    boundTree)
+            ];
+        }
+
+        List<SemanticModel> models
+            = new(
+                projectCompilations
+                    .Count);
+
+        foreach (ProjectCompilation projectCompilation in projectCompilations)
+        {
+            AddBoundModel(
+                models,
+                projectCompilation,
+                boundTree);
+        }
+
+        // Defensive: if the file resolved to no model in any compilation (every SyntaxTreeFor
+        // returned null), keep element 0 as today's bound model rather than returning empty.
+        return models.Count > 0
+            ? models
+            : [
+                ForSingleTree(
+                    boundTree)
+            ];
+    }
+
+    // The active workspace's per-file compilations for the tree's file (newest-first), or null
+    // when no workspace is active, the tree has no file path, or no compilation contains the file.
+    private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
+        SyntaxTree tree)
+        => WorkspaceCompilationsContaining(tree.FilePath);
+
+    // The active workspace's per-file compilations for <paramref name="filePath"/> (newest-first),
+    // or null when no workspace is active, the path is empty, or no compilation contains the file.
+    // Path-based core: the multi-TFM cache-key gate (FormatRunner Finding 1) calls this BEFORE the
+    // file is parsed, since multi-TFM-ness / host-fallback fidelity is a property of the file's path
+    // within the workspace, not of its content.
+    private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
+        string? filePath)
+    {
+        var workspaceModel
+            = ActiveWorkspace
+                .Value;
+
+        if (workspaceModel is null)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrEmpty(filePath))
+        {
+            return null;
+        }
+
+        var projectCompilations
+            = workspaceModel
+                .ProjectCompilationsContaining(
+                    filePath);
+
+        return projectCompilations.Count > 0
+            ? projectCompilations
+            : null;
+    }
+
+    // Binds <paramref name="tree"/> in <paramref name="projectCompilation"/>, appending the
+    // resulting model to <paramref name="models"/> when the compilation actually parses the file.
+    private static void AddBoundModel(
+        List<SemanticModel> models,
+        ProjectCompilation projectCompilation,
+        SyntaxTree tree)
+    {
+        var semanticModel
+            = BindInProjectCompilation(
+                projectCompilation,
+                tree);
+
+        if (semanticModel is null)
+        {
+            return;
+        }
+
+        models
+            .Add(
+                semanticModel);
+    }
+
+    // The model for <paramref name="tree"/> in one TFM's compilation, or null when that
+    // compilation has no tree for the file. When the compilation's stored tree is the SAME
+    // identity as the caller's (no pre-pass rewrite) the model binds directly; otherwise the
+    // stored tree is swapped out for the caller's so the model binds to the NEW tree while
+    // keeping the compilation's full reference set.
+    private static SemanticModel? BindInProjectCompilation(
+        ProjectCompilation projectCompilation,
+        SyntaxTree tree)
+    {
+        var syntaxTree
+            = projectCompilation
+                .SyntaxTreeFor(
+                    tree
+                        .FilePath);
+
+        if (syntaxTree is null)
+        {
+            return null;
+        }
+
+        if (syntaxTree == tree)
+        {
+            return projectCompilation
+                .Compilation
+                .GetSemanticModel(
+                    tree);
+        }
+
+        return projectCompilation
+            .Compilation
+            .ReplaceSyntaxTree(
+                syntaxTree,
+                tree)
+            .GetSemanticModel(
+                tree);
+    }
+
+    /// <summary>
     /// Whether the active workspace permits <paramref name="feature"/> in
     /// <paramref name="filePath"/> — its effective C# version is high enough across
     /// every project that compiles it. Returns <c>true</c> when no workspace is active
@@ -119,6 +272,42 @@ public static class SemanticModelProvider
                 .Value;
 
         return workspaceModel is null || workspaceModel.Allows(feature, filePath);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="filePath"/>'s formatted output can depend on the multi-TFM
+    /// removal-safety machinery (spec § 6) — i.e. it is parsed under more than one TFM compilation
+    /// (its <see cref="AllModelsForTree"/> would carry extra models) OR any of its TFM compilations
+    /// resolved to APPROXIMATE host-fallback references (the floor engages). When <c>true</c> the
+    /// nullable-sensitive removal rules' decision for the file depends on the workspace's TFM/fidelity
+    /// environment, so <see cref="Csf.Cli.FormatRunner"/> must fold
+    /// <see cref="CurrentWorkspaceFingerprint"/> into the per-file cache key (Finding 1) — the
+    /// fingerprint now captures that environment via the per-project shape entries
+    /// (<see cref="WorkspaceModel.AllFileEntries"/>). <c>false</c> for a single-TFM accurate project,
+    /// the no-workspace single-file path, or a file not in the loaded set — keeping the cache key
+    /// byte-identical to today there.
+    /// </summary>
+    /// <remarks>
+    /// Path-based (not tree-based) so the cache-key gate can call it BEFORE parsing the file: a file's
+    /// TFM set and per-TFM fidelity are properties of its path within the workspace, independent of
+    /// its content. Threaded to <see cref="Csf.Layout"/> as a single bool the same way the existing
+    /// per-file workspace gates are.
+    /// </remarks>
+    public static bool FileOutputDependsOnTfmRemovalSafety(
+        string filePath)
+    {
+        var projectCompilations
+            = WorkspaceCompilationsContaining(
+                filePath);
+
+        if (projectCompilations is null)
+        {
+            return false;
+        }
+
+        return projectCompilations.Count > 1
+            || projectCompilations
+                .Any(projectCompilation => projectCompilation.ReferencesAreApproximate);
     }
 
     /// <summary>
@@ -150,14 +339,14 @@ public static class SemanticModelProvider
             return semanticModel;
         }
 
-        var compilation
+        var cSharpCompilation
             = SharedCompilation
                 .Value
                 .RemoveAllSyntaxTrees()
                 .AddSyntaxTrees(
                     tree);
 
-        return compilation
+        return cSharpCompilation
             .GetSemanticModel(
                 tree);
     }
@@ -171,30 +360,11 @@ public static class SemanticModelProvider
     private static SemanticModel? TryWorkspaceModel(
         SyntaxTree tree)
     {
-        var workspaceModel
-            = ActiveWorkspace
-                .Value;
-
-        if (workspaceModel is null)
-        {
-            return null;
-        }
-
-        var filePath
-            = tree
-                .FilePath;
-
-        if (string.IsNullOrEmpty(filePath))
-        {
-            return null;
-        }
-
         var projectCompilations
-            = workspaceModel
-                .ProjectCompilationsContaining(
-                    filePath);
+            = WorkspaceCompilationsContaining(
+                tree);
 
-        if (projectCompilations.Count == 0)
+        if (projectCompilations is null)
         {
             return null;
         }
@@ -202,37 +372,9 @@ public static class SemanticModelProvider
         // Deterministic by Compilations ordering. A file in a non-linked,
         // single-targeting project has exactly one entry; multi-targeting or
         // linked files take the first.
-        var projectCompilation
-            = projectCompilations[0];
-
-        var syntaxTree
-            = projectCompilation
-                .SyntaxTreeFor(
-                    filePath);
-
-        if (syntaxTree is null)
-        {
-            return null;
-        }
-
-        if (syntaxTree == tree)
-        {
-            return projectCompilation
-                .Compilation
-                .GetSemanticModel(
-                    tree);
-        }
-
-        var cSharpCompilation
-            = projectCompilation
-                .Compilation
-                .ReplaceSyntaxTree(
-                    syntaxTree,
-                    tree);
-
-        return cSharpCompilation
-            .GetSemanticModel(
-                tree);
+        return BindInProjectCompilation(
+            projectCompilations[0],
+            tree);
     }
 
     /// <summary>
@@ -249,14 +391,44 @@ public static class SemanticModelProvider
     {
         var cSharpCompilation
             = FileSetCompilation.Create(
+                nullableContextOptions,
                 [
                     tree
-                ],
-                nullableContextOptions);
+                ]);
 
         return cSharpCompilation
             .GetSemanticModel(
                 tree);
+    }
+
+    /// <summary>
+    /// Whether ANY of <paramref name="boundTree"/>'s project's per-TFM compilations was built
+    /// against APPROXIMATE host-fallback references (net9's annotated TPA standing in for the
+    /// TFM's real facade — see <see cref="ProjectCompilation.ReferencesAreApproximate"/>). When
+    /// <c>true</c>, csf cannot prove a nullable-sensitive node is redundant under the unmodelable
+    /// TFM, so the nullable-sensitive removal rules (<c>RedundantNullForgiving</c> now;
+    /// <c>RedundantCast</c> later) must NOT strip — the multi-TFM removal-safety floor (spec § 6;
+    /// see <see cref="WorkspaceModel.IsFullySound"/> for the analogous nullable-INDEPENDENT gate).
+    /// Returns <c>false</c> for a single-TFM <c>net{N}</c> project, the no-workspace single-file
+    /// path, or a file not in the loaded set — keeping those paths byte-identical.
+    /// </summary>
+    /// <remarks>
+    /// A single bool is threaded to <see cref="Csf.Layout"/> (which cannot reference
+    /// <see cref="Csf.Workspace"/>) the same way <c>workspaceIsFullySound</c> and the per-TFM
+    /// models already are. The gate is intentionally conservative across the WHOLE project: if
+    /// the project has even one host-fallback TFM, the rules cannot trust their redundancy proof
+    /// for the file under that TFM, so they keep the suppression. A false-negative (a kept-but-
+    /// redundant <c>!</c>) is safe; a false-positive (a wrongly-stripped load-bearing <c>!</c>)
+    /// is a net-new build break.
+    /// </remarks>
+    public static bool ProjectHasApproximateTfmReferences(
+        SyntaxTree boundTree)
+    {
+        var projectCompilations
+            = WorkspaceCompilationsContaining(
+                boundTree);
+
+        return projectCompilations is not null && projectCompilations.Any(projectCompilation => projectCompilation.ReferencesAreApproximate);
     }
 
     /// <summary>

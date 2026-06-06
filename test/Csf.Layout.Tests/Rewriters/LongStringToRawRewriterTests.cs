@@ -35,7 +35,7 @@ public sealed class LongStringToRawRewriterTests
                 CSharpSyntaxTree
                     .ParseText(
                         source)
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
 
     [Fact]
@@ -175,7 +175,7 @@ public sealed class LongStringToRawRewriterTests
     private static string LiteralValue(
         SyntaxTree tree)
     {
-        var literal
+        var syntaxToken
             = tree
                 .GetRoot()
                 .DescendantTokens()
@@ -183,7 +183,7 @@ public sealed class LongStringToRawRewriterTests
                     t =>
                         t.IsKind(SyntaxKind.StringLiteralToken) || t.IsKind(SyntaxKind.SingleLineRawStringLiteralToken) || t.IsKind(SyntaxKind.MultiLineRawStringLiteralToken));
 
-        return (string)literal
+        return (string)syntaxToken
             .Value!;
     }
 

@@ -40,7 +40,7 @@ public sealed class SplitVariableDeclarationRewriterTests
 
         return new SplitVariableDeclarationRewriter()
             .Visit(
-                syntaxNode)!
+                syntaxNode)
             .ToFullString();
     }
 

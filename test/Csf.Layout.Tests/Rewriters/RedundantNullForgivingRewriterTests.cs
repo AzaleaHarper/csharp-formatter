@@ -50,7 +50,7 @@ public sealed class RedundantNullForgivingRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 
@@ -97,6 +97,94 @@ public sealed class RedundantNullForgivingRewriterTests
         => Rewrite(NullableContextOptions.Disable, source);
 
     [Fact]
+    public void Keeps_A_Forgiving_Load_Bearing_Under_An_Older_Tfm_But_Redundant_Under_The_Newest()
+    {
+        // Multi-TFM safety (spec § 6) — the MoreLINQ regression. The bound file (`C`) is compiled
+        // under two TFMs whose ONLY difference is the referenced `Target.Accept` annotation:
+        //   newest TFM: Accept(string?) — `key!` redundant (stripping adds no CS8604);
+        //   older  TFM: Accept(string)  — `key!` load-bearing (stripping adds CS8604).
+        // Element 0 is the newest-TFM model (csf binds the newest resolvable TFM per #240), so the
+        // single-model behaviour would STRIP the `!`. The fold over BOTH TFM models must KEEP it,
+        // because it is load-bearing under the older TFM — mirroring MoreLINQ's IEqualityComparer
+        // annotation divergence (redundant under net9.0, needed under netstandard2.0).
+        var output
+            = RewriteMultiTfm(
+                boundSource: """
+                    #nullable enable
+                    class C { void M(string? key) { Target.Accept(key!); } }
+                    """,
+                newestTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(string? value) { } }",
+                olderTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(string value) { } }");
+
+        Assert.Contains(
+            "key!",
+            output);
+    }
+
+    // Builds two nullable-aware compilations that SHARE the bound tree (the file under format)
+    // but reference DIFFERENT `Target` definitions — the only cross-TFM divergence — then runs the
+    // multi-model rewriter with the newest-TFM model as element 0 and the older-TFM model as the
+    // extra. Mirrors a multi-TFM project where a referenced BCL annotation differs per TFM.
+    // referencesAreApproximate engages the conservative host-fallback floor (spec § 6).
+    private static string RewriteMultiTfm(
+        string boundSource,
+        string newestTfmTargetSource,
+        string olderTfmTargetSource,
+        bool referencesAreApproximate = false)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                boundSource,
+                path: "C.cs");
+
+        var newestModel
+            = ModelForBoundTree(
+                syntaxTree,
+                newestTfmTargetSource);
+
+        var olderModel
+            = ModelForBoundTree(
+                syntaxTree,
+                olderTfmTargetSource);
+
+        return new RedundantNullForgivingRewriter(
+            new List<SemanticModel>
+            {
+                newestModel,
+                olderModel,
+            },
+            referencesAreApproximate)
+            .Visit(
+                syntaxTree
+                    .GetRoot())
+            .ToFullString();
+    }
+
+    // A nullable-aware semantic model for boundTree inside a compilation that also holds the given
+    // `Target` definition — so boundTree's `Target.Accept(...)` call binds to THIS TFM's signature.
+    private static SemanticModel ModelForBoundTree(
+        SyntaxTree boundTree,
+        string targetSource)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                targetSource,
+                path: "Target.cs");
+
+        var cSharpCompilation
+            = FileSetCompilation.Create(
+                NullableContextOptions.Enable,
+                [
+                    boundTree,
+                    syntaxTree
+                ]);
+
+        return cSharpCompilation
+            .GetSemanticModel(
+                boundTree);
+    }
+
+    [Fact]
     public void Keeps_A_Maybe_Null_Local_Dereferenced_Non_Null()
     {
         // string? s = p — the model reports s as maybe-null where it is dereferenced, so
@@ -121,6 +209,32 @@ public sealed class RedundantNullForgivingRewriterTests
 
         Assert.Contains(
             "s!",
+            output);
+    }
+
+    [Fact]
+    public void Keeps_A_Redundant_Forgiving_When_The_Project_Has_An_Approximate_Host_Fallback_Tfm()
+    {
+        // The conservative host-fallback FLOOR (spec § 6) — the REAL MoreLINQ fix. Both TFM models
+        // AGREE the `!` is redundant (both reference the nullable Accept(string?)), so the slice-3a
+        // fold alone would STRIP it. But here the project has a host-fallback TFM (e.g. a
+        // netstandard2.0 modelled against net9's annotated TPA, not its true unannotated facade) —
+        // so the models' agreement is built on a LIE csf cannot prove. With the floor engaged the
+        // rewriter strips NOTHING and the `!` SURVIVES: a kept-but-redundant `!` is a safe
+        // false-negative; the stripped-but-load-bearing `!` it prevents is the net-new CS8604 under
+        // the real netstandard2.0 build. (RED before the gate: the fold strips because both agree.)
+        var output
+            = RewriteMultiTfm(
+                boundSource: """
+                    #nullable enable
+                    class C { void M(string? key) { Target.Accept(key!); } }
+                    """,
+                newestTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(string? value) { } }",
+                olderTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(string? value) { } }",
+                referencesAreApproximate: true);
+
+        Assert.Contains(
+            "key!",
             output);
     }
 
@@ -168,6 +282,174 @@ public sealed class RedundantNullForgivingRewriterTests
 
         Assert.Contains(
             "undefined!",
+            output);
+    }
+
+    [Fact]
+    public void Single_Tfm_List_Strips_A_Genuinely_Redundant_Forgiving()
+    {
+        // A 1-element model list (single-TFM project / single-file mode) must be byte-identical to
+        // the single-model path: a genuinely-redundant `!` is still stripped. Built through the
+        // explicit IReadOnlyList<SemanticModel> ctor with one element to exercise the list overload.
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                """class C { int M() { string s = "x"; return s!.Length; } }""");
+
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                NullableContextOptions.Enable,
+                syntaxTree);
+
+        var output
+            = new RedundantNullForgivingRewriter(
+                new List<SemanticModel>
+                {
+                    semanticModel
+                })
+                .Visit(
+                    syntaxTree
+                        .GetRoot())
+                .ToFullString();
+
+        Assert.Contains(
+            "return s.Length;",
+            output);
+
+        Assert.DoesNotContain(
+            "s!",
+            output);
+    }
+
+    [Fact]
+    public void Single_Tfm_List_With_Approximate_References_Keeps_The_Forgiving()
+    {
+        // The host-fallback floor also covers the single-TFM netstandard/net4x case (a one-element
+        // model list whose sole TFM is the approximate one): a genuinely-redundant `!` is KEPT
+        // because csf cannot prove redundancy under the unmodelable references. This is ≈ today's
+        // behaviour — shallow-parse saw such a file Nullable=disabled and the rule never fired.
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                """class C { int M() { string s = "x"; return s!.Length; } }""");
+
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                NullableContextOptions.Enable,
+                syntaxTree);
+
+        var output
+            = new RedundantNullForgivingRewriter(
+                new List<SemanticModel>
+                {
+                    semanticModel
+                },
+                referencesAreApproximate: true)
+                .Visit(
+                    syntaxTree
+                        .GetRoot())
+                .ToFullString();
+
+        Assert.Contains(
+            "s!",
+            output);
+    }
+
+    [Fact]
+    public void Strips_A_Redundant_Forgiving_When_All_Tfms_Agree_It_Is_Redundant()
+    {
+        // The no-over-conservatism counterpart: the SAME shape, but BOTH TFMs reference the
+        // nullable Accept(string?), so `key!` is redundant under every TFM. The multi-model fold
+        // must still STRIP it — a `!` redundant under ALL TFMs is removed exactly as before, so
+        // the multi-TFM safety does not regress genuinely-redundant cases.
+        var output
+            = RewriteMultiTfm(
+                boundSource: """
+                    #nullable enable
+                    class C { void M(string? key) { Target.Accept(key!); } }
+                    """,
+                newestTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(string? value) { } }",
+                olderTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(string? value) { } }");
+
+        Assert.Contains(
+            "Target.Accept(key);",
+            output);
+
+        Assert.DoesNotContain(
+            "key!",
+            output);
+    }
+
+    [Fact]
+    public void Strips_A_Redundant_Forgiving_When_All_Tfms_Are_Accurate_Even_For_A_Value_Type()
+    {
+        // No-over-conservatism: with accurate references (the all-net{N} multitarget case, gate
+        // false) a `!` redundant under every TFM is still stripped — the floor fires ONLY on a
+        // host-fallback TFM, never on accurate ones. A non-nullable value type is the strongest
+        // such case (nullable-independent), so it must still fold when references are accurate.
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                "class C { void M() { int count = 0; int y = count!; } }");
+
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                NullableContextOptions.Enable,
+                syntaxTree);
+
+        var output
+            = new RedundantNullForgivingRewriter(
+                new List<SemanticModel>
+                {
+                    semanticModel
+                },
+                referencesAreApproximate: false)
+                .Visit(
+                    syntaxTree
+                        .GetRoot())
+                .ToFullString();
+
+        Assert.Contains(
+            "int y = count;",
+            output);
+
+        Assert.DoesNotContain(
+            "count!",
+            output);
+    }
+
+    [Fact]
+    public void Strips_A_Value_Type_Even_When_References_Are_Approximate()
+    {
+        // The host-fallback floor is scoped to NULLABLE-SENSITIVE removal (spec § 6): CS86xx
+        // tracks REFERENCE nullability only, so a value→value `!` is redundant regardless of
+        // which references back the TFM. The floor must therefore NOT suppress it — only the
+        // reference-type strip-diff is gated by the approximate references. A non-nullable value
+        // type converted to a value type folds even with the floor engaged.
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                "class C { void M() { int count = 0; int y = count!; } }");
+
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                NullableContextOptions.Enable,
+                syntaxTree);
+
+        var output
+            = new RedundantNullForgivingRewriter(
+                new List<SemanticModel>
+                {
+                    semanticModel
+                },
+                referencesAreApproximate: true)
+                .Visit(
+                    syntaxTree
+                        .GetRoot())
+                .ToFullString();
+
+        Assert.Contains(
+            "int y = count;",
+            output);
+
+        Assert.DoesNotContain(
+            "count!",
             output);
     }
 }

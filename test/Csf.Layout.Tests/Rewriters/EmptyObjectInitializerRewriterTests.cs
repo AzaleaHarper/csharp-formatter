@@ -36,7 +36,7 @@ public sealed class EmptyObjectInitializerRewriterTests
 
         return new EmptyObjectInitializerRewriter()
             .Visit(
-                syntaxNode)!
+                syntaxNode)
             .ToFullString();
     }
 

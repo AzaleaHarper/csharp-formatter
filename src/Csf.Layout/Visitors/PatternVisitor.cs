@@ -306,8 +306,8 @@ internal static class PatternVisitor
                     new DocIndent(
                         1,
                         BuildSubpatternList(
-                            subpatternDocs,
-                            hasTrailingComma)),
+                            hasTrailingComma,
+                            subpatternDocs)),
                     new DocLine(
                         LineMode.Hard),
                     new DocText(
@@ -325,6 +325,46 @@ internal static class PatternVisitor
                 doc,
                 docConcat
             ]);
+    }
+
+    private static DocConcat BuildSubpatternList(
+        bool hasTrailingComma,
+        List<Doc> subpatternDocs)
+    {
+        List<Doc> docList
+            = new(
+                subpatternDocs.Count * 3);
+
+        for (
+            var index = 0;
+            index < subpatternDocs.Count;
+            index++)
+        {
+            var isLast
+                = index
+                    == subpatternDocs.Count - 1;
+
+            docList
+                .Add(
+                    new DocLine(
+                        LineMode.Hard));
+
+            docList
+                .Add(
+                    subpatternDocs[index]);
+
+            if (!isLast
+                || hasTrailingComma)
+            {
+                docList
+                    .Add(
+                        new DocText(
+                            ","));
+            }
+        }
+
+        return new DocConcat(
+            docList);
     }
 
     private static DocConcat BuildUnary(
@@ -401,45 +441,5 @@ internal static class PatternVisitor
         }
 
         return "";
-    }
-
-    private static DocConcat BuildSubpatternList(
-        List<Doc> subpatternDocs,
-        bool hasTrailingComma)
-    {
-        List<Doc> docList
-            = new(
-                subpatternDocs.Count * 3);
-
-        for (
-            var index = 0;
-            index < subpatternDocs.Count;
-            index++)
-        {
-            var isLast
-                = index
-                    == subpatternDocs.Count - 1;
-
-            docList
-                .Add(
-                    new DocLine(
-                        LineMode.Hard));
-
-            docList
-                .Add(
-                    subpatternDocs[index]);
-
-            if (!isLast
-                || hasTrailingComma)
-            {
-                docList
-                    .Add(
-                        new DocText(
-                            ","));
-            }
-        }
-
-        return new DocConcat(
-            docList);
     }
 }

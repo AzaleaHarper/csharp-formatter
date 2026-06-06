@@ -57,7 +57,7 @@ public sealed class NamedPipeTransportE2ETests
 
         _server
             = new DaemonServer(
-                StatelessFormatDelegate,
+                StatelessFormatDelegateAsync,
                 _pipeName,
                 _tempDir,
                 identity: "pipe-identity-abc",
@@ -83,20 +83,20 @@ public sealed class NamedPipeTransportE2ETests
 
         var filePath
             = WriteFile(
-                "Concurrent.cs",
-                NeedsFormattingSource);
+                NeedsFormattingSource,
+                "Concurrent.cs");
 
-        var baseline
+        var daemonResponse
             = await FormatOverPipeAsync(
                 filePath);
 
         Assert.Equal(
             DaemonStatus.Changed,
-            baseline
+            daemonResponse
                 .Status);
 
         Assert.NotNull(
-            baseline
+            daemonResponse
                 .Text);
 
         var concurrentResponses
@@ -110,13 +110,13 @@ public sealed class NamedPipeTransportE2ETests
         foreach (var concurrentResponse in concurrentResponses)
         {
             Assert.Equal(
-                baseline
+                daemonResponse
                     .Status,
                 concurrentResponse
                     .Status);
 
             Assert.Equal(
-                baseline
+                daemonResponse
                     .Text,
                 concurrentResponse
                     .Text);
@@ -150,6 +150,43 @@ public sealed class NamedPipeTransportE2ETests
             $"Named-pipe daemon did not answer a ping within 10s (pipe: {_pipeName}).");
     }
 
+    public async ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(
+            this);
+
+        await _cts
+            .CancelAsync();
+
+        try
+        {
+            await _serverTask
+                .WaitAsync(
+                    TimeSpan.FromSeconds(
+                        5));
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected.
+
+        }
+        catch (Exception)
+        {
+            // Best-effort cleanup.
+
+        }
+
+        _cts
+            .Dispose();
+
+        if (Directory.Exists(_tempDir))
+        {
+            Directory.Delete(
+                _tempDir,
+                recursive: true);
+        }
+    }
+
     private async Task<DaemonResponse> SendOverPipeAsync(
         DaemonRequest daemonRequest)
     {
@@ -171,8 +208,8 @@ public sealed class NamedPipeTransportE2ETests
             Workspace: null);
 
     private string WriteFile(
-        string name,
-        string content)
+        string content,
+        string name)
     {
         var path
             = Path.Combine(
@@ -223,43 +260,6 @@ public sealed class NamedPipeTransportE2ETests
                 .Error);
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        GC.SuppressFinalize(
-            this);
-
-        await _cts
-            .CancelAsync();
-
-        try
-        {
-            await _serverTask
-                .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        5));
-        }
-        catch (OperationCanceledException)
-        {
-            // Expected.
-
-        }
-        catch (Exception)
-        {
-            // Best-effort cleanup.
-
-        }
-
-        _cts
-            .Dispose();
-
-        if (Directory.Exists(_tempDir))
-        {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
-        }
-    }
-
     /// <summary>
     /// Format over the pipe must be byte-identical to a direct one-shot FormatRunner
     /// for every fixture — the transport moves bytes and must never perturb output.
@@ -289,13 +289,13 @@ public sealed class NamedPipeTransportE2ETests
         {
             var filePath
                 = WriteFile(
-                    $"{name}.cs",
-                    source);
+                    source,
+                    $"{name}.cs");
 
             FormatRunner formatRunner
                 = new();
 
-            var directResult
+            var formatResult
                 = await formatRunner
                     .FormatAsync(
                         cancellationToken: default,
@@ -306,7 +306,7 @@ public sealed class NamedPipeTransportE2ETests
 
             Assert.NotEqual(
                 FormatStatus.Errored,
-                directResult
+                formatResult
                     .Status);
 
             var daemonResponse
@@ -319,7 +319,7 @@ public sealed class NamedPipeTransportE2ETests
                     .Status);
 
             Assert.Equal(
-                directResult
+                formatResult
                     .FormattedText,
                 daemonResponse
                     .Text);
@@ -395,7 +395,7 @@ public sealed class NamedPipeTransportE2ETests
     {
         await WaitForDaemonAsync();
 
-        var shutdownResponse
+        var daemonResponse
             = await SendOverPipeAsync(
                 new DaemonRequest(
                     Check: false,
@@ -405,7 +405,7 @@ public sealed class NamedPipeTransportE2ETests
 
         Assert.Equal(
             DaemonStatus.Ok,
-            shutdownResponse
+            daemonResponse
                 .Status);
 
         await _serverTask
@@ -434,7 +434,7 @@ public sealed class NamedPipeTransportE2ETests
                 ? true
                 : null);
 
-    private static async Task<DaemonFormatResult> StatelessFormatDelegate(
+    private static async Task<DaemonFormatResult> StatelessFormatDelegateAsync(
         string absolutePath,
         bool checkOnly,
         string? workspaceHint,

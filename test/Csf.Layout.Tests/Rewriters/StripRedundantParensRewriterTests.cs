@@ -32,7 +32,7 @@ public sealed class StripRedundantParensRewriterTests
             semanticModel)
             .Visit(
                 syntaxTree
-                    .GetRoot())!
+                    .GetRoot())
             .ToFullString();
     }
 

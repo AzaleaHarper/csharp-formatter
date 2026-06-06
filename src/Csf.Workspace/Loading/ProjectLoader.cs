@@ -119,6 +119,21 @@ public static class ProjectLoader
             .FirstOrDefault();
     }
 
+    // True when the DLL's immediate parent directory is the TFM (or base TFM)
+    // moniker — the SDK output layout bin/<Config>/<TFM>/.
+    private static bool TfmDirectoryMatches(
+        string dllPath,
+        TargetFramework targetFramework)
+    {
+        var parentName
+            = Path.GetFileName(
+                Path.GetDirectoryName(
+                    dllPath));
+
+        return parentName == targetFramework.Moniker
+            || parentName == targetFramework.BaseMoniker;
+    }
+
     // The generated `.cs` files on disk for one (project, TFM), from a SINGLE config.
     // A dual-config build leaves the SAME generated hint under both obj/Debug/<tfm>/
     // generated/** and obj/Release/<tfm>/generated/**; parsing both would add the same
@@ -173,6 +188,26 @@ public static class ProjectLoader
                 file => file,
                 StringComparer.Ordinal)
             .ToList();
+    }
+
+    // A generated file lives at obj/<config>/<tfm>/generated/<gen-asm>/<gen>/<hint>.cs —
+    // the <tfm> directory is the GRANDPARENT (or higher) of the file, not its immediate
+    // parent, so the parent-only TfmDirectoryMatches (which fits GlobalUsings.g.cs and
+    // build-output DLLs that sit directly under <tfm>/) does not apply. Match the TFM as
+    // a path SEGMENT instead, accepting the moniker or its RID-stripped base. The caller
+    // (GeneratedSourceFiles) anchors on `/generated/` via IsUnderGeneratedDirectory before
+    // this runs, which keeps a stray <tfm> segment elsewhere in obj/ from matching here.
+    private static bool GeneratedSourceFileMatchesTfm(
+        string file,
+        TargetFramework targetFramework)
+    {
+        var segments
+            = file
+                .Split(
+                    Path.DirectorySeparatorChar,
+                    Path.AltDirectorySeparatorChar);
+
+        return segments.Contains(targetFramework.Moniker) || segments.Contains(targetFramework.BaseMoniker);
     }
 
     /// <summary>
@@ -300,11 +335,11 @@ public static class ProjectLoader
         List<LoadedProject> loadedProjects,
         string projectPath)
     {
-        ProjectFile projectFile;
+        ProjectFile shallowProjectFile;
 
         try
         {
-            projectFile
+            shallowProjectFile
                 = ProjectFile.Parse(
                     projectPath);
         }
@@ -316,6 +351,18 @@ public static class ProjectLoader
             // parsed project to describe).
             return;
         }
+
+        // PREFER full MSBuild evaluation (the §2 primary path): build the project model from
+        // the SDK's own evaluation — conditions, imports and $() expansions all resolved — so
+        // csf's view of the TFMs, per-TFM DefineConstants, Compile set, and ProjectReferences
+        // matches the real build (#237/#240/#245/#246). On evaluation failure (no SDK, a bad
+        // global.json, a timeout) fall back to the shallow parse — exactly today's behavior
+        // (§3). The shallow parse above is always done: it is the fallback AND the source of
+        // the <InternalsVisibleTo> grants evaluation does not request.
+        var projectFile
+            = EvaluatedOrShallowProjectFile(
+                projectPath,
+                shallowProjectFile);
 
         var assetsPath
             = RestoreInvoker.AssetsPathFor(
@@ -360,6 +407,32 @@ public static class ProjectLoader
                 new LoadedProject(
                     assetsFile,
                     projectFile));
+    }
+
+    // The project model from full MSBuild evaluation when it succeeds, else the shallow parse
+    // (§3 fallback). Evaluation is the §2 primary path; <paramref name="shallowProjectFile"/>
+    // both backs the fallback and supplies the <InternalsVisibleTo> grants evaluation does not
+    // request (carried onto the evaluated model so IVT synthesis keeps working). The decision
+    // is deterministic per environment (same SDK/global.json for daemon and CLI), so the
+    // byte-identical invariant holds.
+    private static ProjectFile EvaluatedOrShallowProjectFile(
+        string projectPath,
+        ProjectFile shallowProjectFile)
+    {
+        var evaluationResult
+            = MSBuildEvaluator.Evaluate(
+                projectPath);
+
+        if (evaluationResult
+                .Evaluation is not { } projectEvaluation)
+        {
+            return shallowProjectFile;
+        }
+
+        return ProjectFile.FromEvaluation(
+            shallowProjectFile
+                .InternalsVisibleToAssemblies,
+            projectEvaluation);
     }
 
     private static ProjectLoadOutcome FailedOutcome(
@@ -429,7 +502,7 @@ public static class ProjectLoader
         {
             Parallel.ForEach(
                 level,
-                loadedProject => BuildLevelEntry(alreadyBuilt, inSetByPath, loadedProject, projectCompilations, builtOutcomes));
+                loadedProject => BuildLevelEntry(alreadyBuilt, inSetByPath, loadedProject, builtOutcomes, projectCompilations));
         }
 
         // Sort the output grouped by project path, and within a project NEWEST
@@ -538,6 +611,35 @@ public static class ProjectLoader
                 dependencyEdges));
     }
 
+    // The in-set "depends-on" adjacency: each project path mapped to the loaded projects it
+    // directly references (out-of-set references are dropped — they resolve as metadata
+    // references, not in-set edges, so they cannot form an in-set cycle). Every node gets an
+    // entry (possibly empty) so downstream lookups never miss.
+    private static Dictionary<string, List<string>> InSetDependencyEdges(
+        Dictionary<string, LoadedProject> byPath,
+        List<LoadedProject> loadedProjects)
+    {
+        Dictionary<string, List<string>> edges
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var loadedProject in loadedProjects)
+        {
+            edges[loadedProject.Project.ProjectFilePath]
+                = loadedProject
+                    .Project
+                    .ProjectReferencePaths
+                    .Where(
+                        byPath
+                            .ContainsKey)
+                    .Distinct(
+                        StringComparer.Ordinal)
+                    .ToList();
+        }
+
+        return edges;
+    }
+
     private static List<string> ProjectPathsOf(
         List<LoadedProject> loadedProjects)
         => loadedProjects
@@ -547,6 +649,162 @@ public static class ProjectLoader
                         .Project
                         .ProjectFilePath)
             .ToList();
+
+    // The build levels of the condensation DAG, expanded back to LoadedProjects. Kahn's
+    // algorithm runs over SCC nodes (not individual projects): an SCC's level is one past
+    // the deepest SCC it depends on, and every member of an SCC shares that level. Each
+    // returned level is the union of its SCCs' members, so projects in one level depend only
+    // on earlier levels (modulo the intra-SCC back-edge, which is the cycle case). The DAG
+    // is acyclic by construction — SCC collapsing removes every cycle — so Kahn always
+    // drains completely.
+    private static List<List<LoadedProject>> CondensationLevels(
+        Dictionary<string, LoadedProject> byPath,
+        List<List<string>> components,
+        Dictionary<string, List<string>> dependencyEdges)
+    {
+        // Map every project path to the index of its component, so a project-level edge can
+        // be lifted to a component-level edge.
+        Dictionary<string, int> componentIndexByPath
+            = new(
+                StringComparer.Ordinal);
+
+        for (
+            var componentIndex = 0;
+            componentIndex < components.Count;
+            componentIndex++)
+        {
+            foreach (var path in components[componentIndex])
+            {
+                componentIndexByPath[path]
+                    = componentIndex;
+            }
+        }
+
+        var componentIndegree
+            = new int[components.Count];
+
+        var componentDependents
+            = ComponentDependents(
+                componentIndegree,
+                componentIndexByPath,
+                components,
+                dependencyEdges);
+
+        var currentComponents
+            = Enumerable
+                .Range(
+                    0,
+                    components
+                        .Count)
+                .Where(componentIndex => componentIndegree[componentIndex] == 0)
+                .ToList();
+
+        List<List<LoadedProject>> levels
+            = new();
+
+        while (currentComponents.Count > 0)
+        {
+            levels
+                .Add(
+                    currentComponents
+                        .SelectMany(componentIndex => components[componentIndex])
+                        .Select(path => byPath[path])
+                        .ToList());
+
+            List<int> nextComponents
+                = new();
+
+            foreach (var componentIndex in currentComponents)
+            {
+                foreach (var dependentComponentIndex in componentDependents[componentIndex])
+                {
+                    if (--componentIndegree[dependentComponentIndex] == 0)
+                    {
+                        nextComponents
+                            .Add(
+                                dependentComponentIndex);
+                    }
+                }
+            }
+
+            currentComponents
+                = nextComponents;
+        }
+
+        return levels;
+    }
+
+    // The condensation DAG's edges as a dependents-list per component, filling
+    // <paramref name="componentIndegree"/> as a side effect. An edge Q -> P (Q depends on P)
+    // between projects in DIFFERENT components becomes a condensation edge P's-component ->
+    // Q's-component (so P's component is built first). Edges inside one component are the
+    // cycle's own and are skipped. Duplicate cross-component edges are collapsed so a
+    // component's indegree counts each predecessor once.
+    private static List<List<int>> ComponentDependents(
+        int[] componentIndegree,
+        Dictionary<string, int> componentIndexByPath,
+        List<List<string>> components,
+        Dictionary<string, List<string>> dependencyEdges)
+    {
+        var dependents
+            = Enumerable
+                .Range(
+                    0,
+                    components
+                        .Count)
+                .Select(_ => new List<int>())
+                .ToList();
+
+        HashSet<(int From, int To)> seenEdges
+            = new();
+
+        foreach (var(dependentPath, referencedPaths) in dependencyEdges)
+        {
+            foreach (var referencedPath in referencedPaths)
+            {
+                AddCondensationEdge(
+                    componentIndegree,
+                    componentIndexByPath[dependentPath],
+                    dependents,
+                    componentIndexByPath[referencedPath],
+                    seenEdges);
+            }
+        }
+
+        return dependents;
+    }
+
+    // Records a single condensation edge: the referenced component must build before the
+    // dependent component, so the referenced component lists the dependent as a successor
+    // and the dependent's indegree rises by one. Self-edges (both endpoints in the same
+    // component — an intra-cycle reference) and duplicates are ignored.
+    private static void AddCondensationEdge(
+        int[] componentIndegree,
+        int dependentComponentIndex,
+        List<List<int>> dependents,
+        int referencedComponentIndex,
+        HashSet<(int From, int To)> seenEdges)
+    {
+        if (dependentComponentIndex == referencedComponentIndex)
+        {
+            return;
+        }
+
+        if (!seenEdges
+            .Add(
+                (
+                    referencedComponentIndex,
+                    dependentComponentIndex)))
+        {
+            return;
+        }
+
+        dependents[referencedComponentIndex]
+            .Add(
+                dependentComponentIndex);
+
+        componentIndegree[dependentComponentIndex]++;
+    }
 
     // The project paths belonging to a NON-TRIVIAL SCC — a genuine reference cycle. A
     // component of size > 1 is always a cycle. A singleton is a cycle only when the project
@@ -573,252 +831,90 @@ public static class ProjectLoader
         return cyclicProjectPaths;
     }
 
-    private static List<ProjectLoadOutcome> AllOutcomes(
-        ConcurrentBag<ProjectLoadOutcome> builtOutcomes,
-        HashSet<string> cyclicProjectPaths,
-        List<ProjectLoadOutcome> failures)
-        => builtOutcomes
-            .Concat(
-                failures)
-            .Select(outcome => CycleAwareOutcome(cyclicProjectPaths, outcome))
-            .OrderBy(
-                outcome =>
-                    outcome
-                        .Project
-                        .ProjectFilePath,
-                StringComparer.Ordinal)
-            .ToList();
+    private static bool IsNonTrivialComponent(
+        List<string> component,
+        Dictionary<string, List<string>> dependencyEdges)
+        => component.Count > 1
+            || ComponentHasSelfLoop(
+                component,
+                dependencyEdges);
 
-    // Tarjan's strongly-connected-components algorithm over a directed graph given as
-    // <paramref name="nodes"/> and an out-edge adjacency <paramref name="outEdges"/>. Each
-    // returned list is one SCC: a maximal set of nodes mutually reachable from one another.
-    // A node not on any cycle is its own singleton SCC. Components are emitted in REVERSE
-    // topological order of the condensation DAG (a component is emitted only after all the
-    // components it depends on), which is Tarjan's natural output order.
-    //
-    // The recursion is made EXPLICIT (a work stack of frames) rather than using the call
-    // stack, so a deep dependency chain (hundreds of projects) cannot overflow. Each frame
-    // records the node and how far through its out-edges the walk has progressed.
-    internal static List<List<string>> StronglyConnectedComponents(
-        IReadOnlyList<string> nodes,
-        IReadOnlyDictionary<string, List<string>> outEdges)
+    private static bool ComponentHasSelfLoop(
+        List<string> component,
+        Dictionary<string, List<string>> dependencyEdges)
     {
-        // Tarjan bookkeeping. `index` is the DFS discovery number assigned in visit order;
-        // `lowLink` is the smallest discovery number reachable from a node without leaving
-        // its (in-progress) component. A node whose lowLink equals its own index is the root
-        // of an SCC, and the SCC is exactly the nodes above it on `tarjanStack`.
-        Dictionary<string, int> discoveryIndex
-            = new(
-                StringComparer.Ordinal);
+        var onlyPath
+            = component[0];
 
-        Dictionary<string, int> lowLink
-            = new(
-                StringComparer.Ordinal);
-
-        HashSet<string> onStack
-            = new(
-                StringComparer.Ordinal);
-
-        Stack<string> tarjanStack
-            = new();
-
-        List<List<string>> components
-            = new();
-
-        var nextIndex
-            = 0;
-
-        foreach (var node in nodes)
-        {
-            if (discoveryIndex.ContainsKey(node))
-            {
-                continue;
-            }
-
-            nextIndex
-                = StrongConnect(
-                    components,
-                    discoveryIndex,
-                    lowLink,
-                    nextIndex,
-                    node,
-                    onStack,
-                    outEdges,
-                    tarjanStack);
-        }
-
-        return components;
+        return dependencyEdges[onlyPath]
+            .Contains(
+                onlyPath);
     }
 
-    // Records a single condensation edge: the referenced component must build before the
-    // dependent component, so the referenced component lists the dependent as a successor
-    // and the dependent's indegree rises by one. Self-edges (both endpoints in the same
-    // component — an intra-cycle reference) and duplicates are ignored.
-    private static void AddCondensationEdge(
-        int[] componentIndegree,
-        int dependentComponentIndex,
-        int referencedComponentIndex,
-        List<List<int>> dependents,
-        HashSet<(int From, int To)> seenEdges)
-    {
-        if (dependentComponentIndex == referencedComponentIndex)
-        {
-            return;
-        }
-
-        if (!seenEdges
-            .Add(
-                (
-                    referencedComponentIndex,
-                    dependentComponentIndex)))
-        {
-            return;
-        }
-
-        dependents[referencedComponentIndex]
-            .Add(
-                dependentComponentIndex);
-
-        componentIndegree[dependentComponentIndex]++;
-    }
-
-    // An in-set project reference resolves to a CompilationReference — same-TFM
-    // first, then the project's nearest base TFM. An out-of-set reference falls
-    // back to its build-output DLL (only resolution available without loading
-    // the project's own assets). Returns true when a reference was added; false
-    // when it resolved to nothing (no matching TFM, the referenced project is
-    // absent / Failed, or no build-output DLL). A false return is not fatal —
-    // it marks the referrer Degraded so the rewriter's safety gate leaves
-    // anything unresolved alone, preferable to failing the whole load on a
-    // single weakly-coupled project reference.
-    private static bool AddProjectReference(
+    // Builds every (project, TFM) compilation for one project and records its
+    // per-project soundness outcome. The project is Degraded when ANY of its TFM
+    // compilations had an unresolved reference (soundness is per-project, the
+    // conservative choice for the reorder gate), else Sound.
+    private static void BuildLevelEntry(
         ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
-        string referencedProjectPath,
-        List<MetadataReference> references,
-        TargetFramework targetFramework)
+        LoadedProject loadedProject,
+        ConcurrentBag<ProjectLoadOutcome> outcomes,
+        ConcurrentBag<ProjectCompilation> projectCompilations)
     {
-        if (inSetByPath.TryGetValue(referencedProjectPath, out var referencedProject))
+        var everyTfmResolved
+            = true;
+
+        foreach (var targetFramework in OrderedTargetFrameworks(loadedProject.Project))
         {
-            var matched
-                = MatchedTargetFramework(
-                    referencedProject,
+            var (
+                cSharpCompilation,
+                allResolved,
+                referencesAreApproximate)
+                = BuildCompilation(
+                    alreadyBuilt,
+                    inSetByPath,
+                    loadedProject,
                     targetFramework);
 
-            if (matched is { } matchedTargetFramework
-                && alreadyBuilt.TryGetValue((referencedProjectPath, matchedTargetFramework.Moniker), out var referencedCompilation))
-            {
-                references
-                    .Add(
-                        referencedCompilation
-                            .ToMetadataReference());
+            everyTfmResolved
+                &= allResolved;
 
-                return true;
-            }
+            alreadyBuilt[(loadedProject.Project.ProjectFilePath, targetFramework.Moniker)]
+                = cSharpCompilation;
 
-            return false;
+            projectCompilations
+                .Add(
+                    new ProjectCompilation(
+                        cSharpCompilation,
+                        loadedProject
+                            .Project,
+                        targetFramework)
+                    {
+                        ReferencesAreApproximate = referencesAreApproximate,
+                    });
         }
 
-        var externalAssembly
-            = ExternalProjectReferenceAssembly(
-                referencedProjectPath,
-                targetFramework);
-
-        if (externalAssembly is null)
-        {
-            return false;
-        }
-
-        references
+        outcomes
             .Add(
-                MetadataReferenceCache.Get(
-                    externalAssembly));
-
-        return true;
+                LoadedProjectOutcome(
+                    everyTfmResolved,
+                    loadedProject));
     }
 
-    // The reference list a single (project, TFM) compilation compiles against:
-    // BCL ref pack, the project's OWN NuGet assets (filtered to this TFM), then
-    // each ProjectReference resolved as either a CompilationReference (in-set,
-    // already built earlier in topological order) or a build-output metadata
-    // reference (out-of-set). Per-project ownership of the reference set is the
-    // correctness property the lumped FileSetCompilation lacked — it let one
-    // project's global usings, NuGet refs, and namespace imports leak into
-    // every other project at the same TFM.
-    // Every shared-framework name (e.g. Microsoft.AspNetCore.App) declared
-    // for THIS project at THIS TFM — explicitly via <FrameworkReference> or
-    // implicitly via the SDK type (Microsoft.NET.Sdk.Web implies the AspNetCore
-    // app ref). The default Microsoft.NETCore.App is filtered out: it's
-    // already loaded via FrameworkReferences.RefAssemblies above.
-    private static IEnumerable<string> AdditionalFrameworkReferences(
-        LoadedProject loadedProject,
-        TargetFramework targetFramework)
-    {
-        foreach (var frameworkReferenceUse in loadedProject.Assets.FrameworkReferences)
-        {
-            if (frameworkReferenceUse.TargetFramework != targetFramework)
-            {
-                continue;
-            }
-
-            if (frameworkReferenceUse.Name == "Microsoft.NETCore.App")
-            {
-                continue;
-            }
-
-            yield return frameworkReferenceUse.Name;
-        }
-    }
-
-    // Processes one out-edge of the frame's node, then advances the frame's cursor. An
-    // unvisited target is pushed as a new frame (recursion descent). An already-visited
-    // target that is still on the Tarjan stack is a back/cross edge WITHIN an open
-    // component, so it tightens this node's lowLink. A target no longer on the stack already
-    // belongs to a closed SCC and is ignored. Returns the (possibly unchanged) next index.
-    private static int AdvanceEdge(
-        Dictionary<string, int> discoveryIndex,
-        List<string> edges,
-        TarjanFrame frame,
-        Dictionary<string, int> lowLink,
-        int nextIndex,
-        HashSet<string> onStack,
-        Stack<TarjanFrame> workStack)
-    {
-        var target
-            = edges[frame.NextEdge];
-
-        frame
-            .NextEdge++;
-
-        if (!discoveryIndex
-            .TryGetValue(
-                target,
-                out var targetDiscoveryIndex))
-        {
-            workStack
-                .Push(
-                    new TarjanFrame(
-                        target));
-
-            return nextIndex;
-        }
-
-        if (onStack.Contains(target))
-        {
-            lowLink[frame.Node]
-                = Math.Min(
-                    lowLink[frame.Node],
-                    targetDiscoveryIndex);
-        }
-
-        return nextIndex;
-    }
+    private static IEnumerable<TargetFramework> OrderedTargetFrameworks(
+        ProjectFile projectFile)
+        => projectFile
+            .TargetFrameworks
+            .OrderBy(
+                targetFramework => targetFramework.Moniker,
+                StringComparer.Ordinal);
 
     // Builds one (project, TFM) compilation and reports whether every expected
     // reference resolved (propagated from ReferencesFor). AllResolved == false ⇒
     // the project is Degraded for this TFM (any-TFM shortfall degrades the whole
     // project — soundness is per-project, see BuildLevelEntry).
-    private static (CSharpCompilation Compilation, bool AllResolved) BuildCompilation(
+    private static (CSharpCompilation Compilation, bool AllResolved, bool ReferencesAreApproximate) BuildCompilation(
         ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
@@ -888,7 +984,8 @@ public static class ProjectLoader
 
         var (
             references,
-            allResolved)
+            allResolved,
+            referencesAreApproximate)
             = ReferencesFor(
                 alreadyBuilt,
                 inSetByPath,
@@ -914,7 +1011,8 @@ public static class ProjectLoader
 
         return (
             cSharpCompilation,
-            allResolved);
+            allResolved,
+            referencesAreApproximate);
     }
 
     // The SDK writes <ImplicitUsings>'s global usings to
@@ -1027,7 +1125,7 @@ public static class ProjectLoader
     // DLL candidate absent from disk, or a ProjectReference that resolves to
     // nothing — leaves AllResolved false, which the caller turns into a Degraded
     // classification (positive proof of completeness only; absence ⇒ not Sound).
-    private static (List<MetadataReference> References, bool AllResolved) ReferencesFor(
+    private static (List<MetadataReference> References, bool AllResolved, bool ReferencesAreApproximate) ReferencesFor(
         ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
@@ -1037,8 +1135,16 @@ public static class ProjectLoader
             = new();
 
         // Ref-pack BCL first so it wins the dedup race against any NuGet facade
-        // that ships a same-name netstandard DLL.
-        foreach (var refAssembly in FrameworkReferences.RefAssemblies(targetFramework))
+        // that ships a same-name netstandard DLL. referencesAreApproximate is true when
+        // the BCL came from the host-runtime TPA fallback (net9's annotated BCL standing in
+        // for the TFM's real facade) — recorded on the ProjectCompilation so the nullable-
+        // sensitive removal rules gate conservatively (spec § 6).
+        var bclRefAssemblies
+            = FrameworkReferences.RefAssemblies(
+                out var referencesAreApproximate,
+                targetFramework);
+
+        foreach (var refAssembly in bclRefAssemblies)
         {
             dllCandidates
                 .Add(
@@ -1124,7 +1230,41 @@ public static class ProjectLoader
 
         return (
             references,
-            allResolved);
+            allResolved,
+            referencesAreApproximate);
+    }
+
+    // The reference list a single (project, TFM) compilation compiles against:
+    // BCL ref pack, the project's OWN NuGet assets (filtered to this TFM), then
+    // each ProjectReference resolved as either a CompilationReference (in-set,
+    // already built earlier in topological order) or a build-output metadata
+    // reference (out-of-set). Per-project ownership of the reference set is the
+    // correctness property the lumped FileSetCompilation lacked — it let one
+    // project's global usings, NuGet refs, and namespace imports leak into
+    // every other project at the same TFM.
+    // Every shared-framework name (e.g. Microsoft.AspNetCore.App) declared
+    // for THIS project at THIS TFM — explicitly via <FrameworkReference> or
+    // implicitly via the SDK type (Microsoft.NET.Sdk.Web implies the AspNetCore
+    // app ref). The default Microsoft.NETCore.App is filtered out: it's
+    // already loaded via FrameworkReferences.RefAssemblies above.
+    private static IEnumerable<string> AdditionalFrameworkReferences(
+        LoadedProject loadedProject,
+        TargetFramework targetFramework)
+    {
+        foreach (var frameworkReferenceUse in loadedProject.Assets.FrameworkReferences)
+        {
+            if (frameworkReferenceUse.TargetFramework != targetFramework)
+            {
+                continue;
+            }
+
+            if (frameworkReferenceUse.Name == "Microsoft.NETCore.App")
+            {
+                continue;
+            }
+
+            yield return frameworkReferenceUse.Name;
+        }
     }
 
     private static string? PackageReferencePathOrNull(
@@ -1250,60 +1390,87 @@ public static class ProjectLoader
         return ordered;
     }
 
-    // Builds every (project, TFM) compilation for one project and records its
-    // per-project soundness outcome. The project is Degraded when ANY of its TFM
-    // compilations had an unresolved reference (soundness is per-project, the
-    // conservative choice for the reorder gate), else Sound.
-    private static void BuildLevelEntry(
+    // An in-set project reference resolves to a CompilationReference — same-TFM
+    // first, then the project's nearest base TFM. An out-of-set reference falls
+    // back to its build-output DLL (only resolution available without loading
+    // the project's own assets). Returns true when a reference was added; false
+    // when it resolved to nothing (no matching TFM, the referenced project is
+    // absent / Failed, or no build-output DLL). A false return is not fatal —
+    // it marks the referrer Degraded so the rewriter's safety gate leaves
+    // anything unresolved alone, preferable to failing the whole load on a
+    // single weakly-coupled project reference.
+    private static bool AddProjectReference(
         ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
-        LoadedProject loadedProject,
-        ConcurrentBag<ProjectCompilation> projectCompilations,
-        ConcurrentBag<ProjectLoadOutcome> outcomes)
+        string referencedProjectPath,
+        List<MetadataReference> references,
+        TargetFramework targetFramework)
     {
-        var everyTfmResolved
-            = true;
-
-        foreach (var targetFramework in OrderedTargetFrameworks(loadedProject.Project))
+        if (inSetByPath.TryGetValue(referencedProjectPath, out var referencedProject))
         {
-            var (
-                cSharpCompilation,
-                allResolved)
-                = BuildCompilation(
-                    alreadyBuilt,
-                    inSetByPath,
-                    loadedProject,
+            var matched
+                = MatchedTargetFramework(
+                    referencedProject,
                     targetFramework);
 
-            everyTfmResolved
-                &= allResolved;
+            if (matched is { } matchedTargetFramework
+                && alreadyBuilt.TryGetValue((referencedProjectPath, matchedTargetFramework.Moniker), out var referencedCompilation))
+            {
+                references
+                    .Add(
+                        referencedCompilation
+                            .ToMetadataReference());
 
-            alreadyBuilt[(loadedProject.Project.ProjectFilePath, targetFramework.Moniker)]
-                = cSharpCompilation;
+                return true;
+            }
 
-            projectCompilations
-                .Add(
-                    new ProjectCompilation(
-                        cSharpCompilation,
-                        loadedProject
-                            .Project,
-                        targetFramework));
+            return false;
         }
 
-        outcomes
+        var externalAssembly
+            = ExternalProjectReferenceAssembly(
+                referencedProjectPath,
+                targetFramework);
+
+        if (externalAssembly is null)
+        {
+            return false;
+        }
+
+        references
             .Add(
-                LoadedProjectOutcome(
-                    everyTfmResolved,
-                    loadedProject));
+                MetadataReferenceCache.Get(
+                    externalAssembly));
+
+        return true;
     }
 
-    private static IEnumerable<TargetFramework> OrderedTargetFrameworks(
-        ProjectFile projectFile)
-        => projectFile
-            .TargetFrameworks
-            .OrderBy(
-                targetFramework => targetFramework.Moniker,
-                StringComparer.Ordinal);
+    // The referenced project's TFM that best matches `targetFramework`: exact
+    // moniker first, then the base moniker (e.g. net9.0-windows → net9.0). Returns
+    // null when neither resolves — the reference is then unresolvable and the
+    // caller drops it (mirrors MSBuild's "compatible TargetFramework" rule).
+    private static TargetFramework? MatchedTargetFramework(
+        LoadedProject referencedProject,
+        TargetFramework targetFramework)
+    {
+        foreach (var candidate in referencedProject.Project.TargetFrameworks)
+        {
+            if (candidate.Moniker == targetFramework.Moniker)
+            {
+                return candidate;
+            }
+        }
+
+        foreach (var candidate in referencedProject.Project.TargetFrameworks)
+        {
+            if (candidate.Moniker == targetFramework.BaseMoniker)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
 
     // The Sound/Degraded outcome for a project that DID build at least one
     // compilation. (Failed is decided earlier, in LoadOneProject, before any
@@ -1327,13 +1494,256 @@ public static class ProjectLoader
                         .Project
                         .ProjectFilePath)}");
 
+    private static bool IsUnderGeneratedDirectory(
+        string file)
+        => file
+            .Contains(
+                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal);
+
+    private static List<ProjectLoadOutcome> AllOutcomes(
+        ConcurrentBag<ProjectLoadOutcome> builtOutcomes,
+        HashSet<string> cyclicProjectPaths,
+        List<ProjectLoadOutcome> failures)
+        => builtOutcomes
+            .Concat(
+                failures)
+            .Select(outcome => CycleAwareOutcome(cyclicProjectPaths, outcome))
+            .OrderBy(
+                outcome =>
+                    outcome
+                        .Project
+                        .ProjectFilePath,
+                StringComparer.Ordinal)
+            .ToList();
+
+    // Forces a project in a non-trivial SCC to Degraded, regardless of how its references
+    // happened to resolve when it built. A cycle member must NEVER be Sound: even if its
+    // back-edge peer's compilation happened to be present (a parallel-build timing accident),
+    // the family it declares cannot be verified across an unbreakable reference cycle, so the
+    // reorder gate must freeze it. A non-cyclic project keeps its built classification.
+    private static ProjectLoadOutcome CycleAwareOutcome(
+        HashSet<string> cyclicProjectPaths,
+        ProjectLoadOutcome outcome)
+        => cyclicProjectPaths
+            .Contains(
+                outcome
+                    .Project
+                    .ProjectFilePath)
+            ? outcome with
+            {
+                Detail = "participates in a project reference cycle",
+                Soundness = ProjectSoundness.Degraded,
+            }
+            : outcome;
+
+    // Tarjan's strongly-connected-components algorithm over a directed graph given as
+    // <paramref name="nodes"/> and an out-edge adjacency <paramref name="outEdges"/>. Each
+    // returned list is one SCC: a maximal set of nodes mutually reachable from one another.
+    // A node not on any cycle is its own singleton SCC. Components are emitted in REVERSE
+    // topological order of the condensation DAG (a component is emitted only after all the
+    // components it depends on), which is Tarjan's natural output order.
+    //
+    // The recursion is made EXPLICIT (a work stack of frames) rather than using the call
+    // stack, so a deep dependency chain (hundreds of projects) cannot overflow. Each frame
+    // records the node and how far through its out-edges the walk has progressed.
+    internal static List<List<string>> StronglyConnectedComponents(
+        IReadOnlyList<string> nodes,
+        IReadOnlyDictionary<string, List<string>> outEdges)
+    {
+        // Tarjan bookkeeping. `index` is the DFS discovery number assigned in visit order;
+        // `lowLink` is the smallest discovery number reachable from a node without leaving
+        // its (in-progress) component. A node whose lowLink equals its own index is the root
+        // of an SCC, and the SCC is exactly the nodes above it on `tarjanStack`.
+        Dictionary<string, int> discoveryIndex
+            = new(
+                StringComparer.Ordinal);
+
+        Dictionary<string, int> lowLink
+            = new(
+                StringComparer.Ordinal);
+
+        HashSet<string> onStack
+            = new(
+                StringComparer.Ordinal);
+
+        Stack<string> tarjanStack
+            = new();
+
+        List<List<string>> components
+            = new();
+
+        var nextIndex
+            = 0;
+
+        foreach (var node in nodes)
+        {
+            if (discoveryIndex.ContainsKey(node))
+            {
+                continue;
+            }
+
+            nextIndex
+                = StrongConnect(
+                    components,
+                    discoveryIndex,
+                    lowLink,
+                    nextIndex,
+                    onStack,
+                    outEdges,
+                    node,
+                    tarjanStack);
+        }
+
+        return components;
+    }
+
+    // One iterative DFS tree from <paramref name="rootNode"/>, discovering every SCC whose
+    // root lies under it. Returns the next free discovery index. The explicit
+    // <c>workStack</c> of frames replaces Tarjan's recursion: a frame is pushed when a node
+    // is first visited and popped once all its out-edges are processed, at which point the
+    // node's lowLink is final and an SCC root can be closed.
+    private static int StrongConnect(
+        List<List<string>> components,
+        Dictionary<string, int> discoveryIndex,
+        Dictionary<string, int> lowLink,
+        int nextIndex,
+        HashSet<string> onStack,
+        IReadOnlyDictionary<string, List<string>> outEdges,
+        string rootNode,
+        Stack<string> tarjanStack)
+    {
+        Stack<TarjanFrame> workStack
+            = new();
+
+        workStack
+            .Push(
+                new TarjanFrame(
+                    rootNode));
+
+        while (workStack.Count > 0)
+        {
+            var tarjanFrame
+                = workStack
+                    .Peek();
+
+            if (tarjanFrame.NextEdge == 0)
+            {
+                // First visit to this node: assign its discovery index and seed its
+                // lowLink, and place it on the Tarjan stack as part of an open component.
+                discoveryIndex[tarjanFrame.Node]
+                    = nextIndex;
+
+                lowLink[tarjanFrame.Node]
+                    = nextIndex;
+
+                nextIndex++;
+
+                tarjanStack
+                    .Push(
+                        tarjanFrame
+                            .Node);
+
+                onStack
+                    .Add(
+                        tarjanFrame
+                            .Node);
+            }
+
+            var edges
+                = outEdges[tarjanFrame.Node];
+
+            if (tarjanFrame.NextEdge < edges.Count)
+            {
+                nextIndex
+                    = AdvanceEdge(
+                        discoveryIndex,
+                        edges,
+                        tarjanFrame,
+                        lowLink,
+                        nextIndex,
+                        onStack,
+                        workStack);
+
+                continue;
+            }
+
+            // All out-edges processed: the node's lowLink is final. If it equals the node's
+            // own discovery index the node is an SCC root — pop the component off the stack.
+            if (lowLink[tarjanFrame.Node] == discoveryIndex[tarjanFrame.Node])
+            {
+                CloseComponent(
+                    components,
+                    onStack,
+                    tarjanFrame
+                        .Node,
+                    tarjanStack);
+            }
+
+            workStack
+                .Pop();
+
+            PropagateLowLinkToParent(
+                tarjanFrame
+                    .Node,
+                lowLink,
+                workStack);
+        }
+
+        return nextIndex;
+    }
+
+    // Processes one out-edge of the frame's node, then advances the frame's cursor. An
+    // unvisited target is pushed as a new frame (recursion descent). An already-visited
+    // target that is still on the Tarjan stack is a back/cross edge WITHIN an open
+    // component, so it tightens this node's lowLink. A target no longer on the stack already
+    // belongs to a closed SCC and is ignored. Returns the (possibly unchanged) next index.
+    private static int AdvanceEdge(
+        Dictionary<string, int> discoveryIndex,
+        List<string> edges,
+        TarjanFrame frame,
+        Dictionary<string, int> lowLink,
+        int nextIndex,
+        HashSet<string> onStack,
+        Stack<TarjanFrame> workStack)
+    {
+        var target
+            = edges[frame.NextEdge];
+
+        frame
+            .NextEdge++;
+
+        if (!discoveryIndex
+            .TryGetValue(
+                target,
+                out var targetDiscoveryIndex))
+        {
+            workStack
+                .Push(
+                    new TarjanFrame(
+                        target));
+
+            return nextIndex;
+        }
+
+        if (onStack.Contains(target))
+        {
+            lowLink[frame.Node]
+                = Math.Min(
+                    lowLink[frame.Node],
+                    targetDiscoveryIndex);
+        }
+
+        return nextIndex;
+    }
+
     // Pops the Tarjan stack down to and including <paramref name="rootNode"/>; those nodes
     // are exactly one strongly-connected component. Each is taken off the on-stack set as it
     // leaves an open component.
     private static void CloseComponent(
         List<List<string>> components,
-        string rootNode,
         HashSet<string> onStack,
+        string rootNode,
         Stack<string> tarjanStack)
     {
         List<string> component
@@ -1364,209 +1774,27 @@ public static class ProjectLoader
                 component);
     }
 
-    // The condensation DAG's edges as a dependents-list per component, filling
-    // <paramref name="componentIndegree"/> as a side effect. An edge Q -> P (Q depends on P)
-    // between projects in DIFFERENT components becomes a condensation edge P's-component ->
-    // Q's-component (so P's component is built first). Edges inside one component are the
-    // cycle's own and are skipped. Duplicate cross-component edges are collapsed so a
-    // component's indegree counts each predecessor once.
-    private static List<List<int>> ComponentDependents(
-        int[] componentIndegree,
-        Dictionary<string, int> componentIndexByPath,
-        List<List<string>> components,
-        Dictionary<string, List<string>> dependencyEdges)
+    // After a child frame finishes, fold its final lowLink into its parent's (the node now
+    // on top of the work stack) — the standard Tarjan "on return from recursion" step.
+    private static void PropagateLowLinkToParent(
+        string childNode,
+        Dictionary<string, int> lowLink,
+        Stack<TarjanFrame> workStack)
     {
-        var dependents
-            = Enumerable
-                .Range(
-                    0,
-                    components
-                        .Count)
-                .Select(_ => new List<int>())
-                .ToList();
-
-        HashSet<(int From, int To)> seenEdges
-            = new();
-
-        foreach (var(dependentPath, referencedPaths) in dependencyEdges)
+        if (workStack.Count == 0)
         {
-            foreach (var referencedPath in referencedPaths)
-            {
-                AddCondensationEdge(
-                    componentIndegree,
-                    componentIndexByPath[dependentPath],
-                    componentIndexByPath[referencedPath],
-                    dependents,
-                    seenEdges);
-            }
+            return;
         }
 
-        return dependents;
-    }
+        var parentNode
+            = workStack
+                .Peek()
+                .Node;
 
-    private static bool ComponentHasSelfLoop(
-        List<string> component,
-        Dictionary<string, List<string>> dependencyEdges)
-    {
-        var onlyPath
-            = component[0];
-
-        return dependencyEdges[onlyPath]
-            .Contains(
-                onlyPath);
-    }
-
-    // The build levels of the condensation DAG, expanded back to LoadedProjects. Kahn's
-    // algorithm runs over SCC nodes (not individual projects): an SCC's level is one past
-    // the deepest SCC it depends on, and every member of an SCC shares that level. Each
-    // returned level is the union of its SCCs' members, so projects in one level depend only
-    // on earlier levels (modulo the intra-SCC back-edge, which is the cycle case). The DAG
-    // is acyclic by construction — SCC collapsing removes every cycle — so Kahn always
-    // drains completely.
-    private static List<List<LoadedProject>> CondensationLevels(
-        Dictionary<string, LoadedProject> byPath,
-        List<List<string>> components,
-        Dictionary<string, List<string>> dependencyEdges)
-    {
-        // Map every project path to the index of its component, so a project-level edge can
-        // be lifted to a component-level edge.
-        Dictionary<string, int> componentIndexByPath
-            = new(
-                StringComparer.Ordinal);
-
-        for (
-            var componentIndex = 0;
-            componentIndex < components.Count;
-            componentIndex++)
-        {
-            foreach (var path in components[componentIndex])
-            {
-                componentIndexByPath[path]
-                    = componentIndex;
-            }
-        }
-
-        var componentIndegree
-            = new int[components.Count];
-
-        var componentDependents
-            = ComponentDependents(
-                componentIndegree,
-                componentIndexByPath,
-                components,
-                dependencyEdges);
-
-        var currentComponents
-            = Enumerable
-                .Range(
-                    0,
-                    components
-                        .Count)
-                .Where(componentIndex => componentIndegree[componentIndex] == 0)
-                .ToList();
-
-        List<List<LoadedProject>> levels
-            = new();
-
-        while (currentComponents.Count > 0)
-        {
-            levels
-                .Add(
-                    currentComponents
-                        .SelectMany(componentIndex => components[componentIndex])
-                        .Select(path => byPath[path])
-                        .ToList());
-
-            List<int> nextComponents
-                = new();
-
-            foreach (var componentIndex in currentComponents)
-            {
-                foreach (var dependentComponentIndex in componentDependents[componentIndex])
-                {
-                    if (--componentIndegree[dependentComponentIndex] == 0)
-                    {
-                        nextComponents
-                            .Add(
-                                dependentComponentIndex);
-                    }
-                }
-            }
-
-            currentComponents
-                = nextComponents;
-        }
-
-        return levels;
-    }
-
-    // Forces a project in a non-trivial SCC to Degraded, regardless of how its references
-    // happened to resolve when it built. A cycle member must NEVER be Sound: even if its
-    // back-edge peer's compilation happened to be present (a parallel-build timing accident),
-    // the family it declares cannot be verified across an unbreakable reference cycle, so the
-    // reorder gate must freeze it. A non-cyclic project keeps its built classification.
-    private static ProjectLoadOutcome CycleAwareOutcome(
-        HashSet<string> cyclicProjectPaths,
-        ProjectLoadOutcome outcome)
-        => cyclicProjectPaths
-            .Contains(
-                outcome
-                    .Project
-                    .ProjectFilePath)
-            ? outcome with
-            {
-                Detail = "participates in a project reference cycle",
-                Soundness = ProjectSoundness.Degraded,
-            }
-            : outcome;
-
-    // A generated file lives at obj/<config>/<tfm>/generated/<gen-asm>/<gen>/<hint>.cs —
-    // the <tfm> directory is the GRANDPARENT (or higher) of the file, not its immediate
-    // parent, so the parent-only TfmDirectoryMatches (which fits GlobalUsings.g.cs and
-    // build-output DLLs that sit directly under <tfm>/) does not apply. Match the TFM as
-    // a path SEGMENT instead, accepting the moniker or its RID-stripped base. The caller
-    // (GeneratedSourceFiles) anchors on `/generated/` via IsUnderGeneratedDirectory before
-    // this runs, which keeps a stray <tfm> segment elsewhere in obj/ from matching here.
-    private static bool GeneratedSourceFileMatchesTfm(
-        string file,
-        TargetFramework targetFramework)
-    {
-        var segments
-            = file
-                .Split(
-                    Path.DirectorySeparatorChar,
-                    Path.AltDirectorySeparatorChar);
-
-        return segments.Contains(targetFramework.Moniker) || segments.Contains(targetFramework.BaseMoniker);
-    }
-
-    // The in-set "depends-on" adjacency: each project path mapped to the loaded projects it
-    // directly references (out-of-set references are dropped — they resolve as metadata
-    // references, not in-set edges, so they cannot form an in-set cycle). Every node gets an
-    // entry (possibly empty) so downstream lookups never miss.
-    private static Dictionary<string, List<string>> InSetDependencyEdges(
-        Dictionary<string, LoadedProject> byPath,
-        List<LoadedProject> loadedProjects)
-    {
-        Dictionary<string, List<string>> edges
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var loadedProject in loadedProjects)
-        {
-            edges[loadedProject.Project.ProjectFilePath]
-                = loadedProject
-                    .Project
-                    .ProjectReferencePaths
-                    .Where(
-                        byPath
-                            .ContainsKey)
-                    .Distinct(
-                        StringComparer.Ordinal)
-                    .ToList();
-        }
-
-        return edges;
+        lowLink[parentNode]
+            = Math.Min(
+                lowLink[parentNode],
+                lowLink[childNode]);
     }
 
     // True when `file` sits under a `Debug` config directory (obj/.../Debug/...),
@@ -1578,48 +1806,6 @@ public static class ProjectLoader
             .Contains(
                 $"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}",
                 StringComparison.Ordinal);
-
-    private static bool IsNonTrivialComponent(
-        List<string> component,
-        Dictionary<string, List<string>> dependencyEdges)
-        => component.Count > 1
-            || ComponentHasSelfLoop(
-                component,
-                dependencyEdges);
-
-    private static bool IsUnderGeneratedDirectory(
-        string file)
-        => file
-            .Contains(
-                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
-                StringComparison.Ordinal);
-
-    // The referenced project's TFM that best matches `targetFramework`: exact
-    // moniker first, then the base moniker (e.g. net9.0-windows → net9.0). Returns
-    // null when neither resolves — the reference is then unresolvable and the
-    // caller drops it (mirrors MSBuild's "compatible TargetFramework" rule).
-    private static TargetFramework? MatchedTargetFramework(
-        LoadedProject referencedProject,
-        TargetFramework targetFramework)
-    {
-        foreach (var candidate in referencedProject.Project.TargetFrameworks)
-        {
-            if (candidate.Moniker == targetFramework.Moniker)
-            {
-                return candidate;
-            }
-        }
-
-        foreach (var candidate in referencedProject.Project.TargetFrameworks)
-        {
-            if (candidate.Moniker == targetFramework.BaseMoniker)
-            {
-                return candidate;
-            }
-        }
-
-        return null;
-    }
 
     // The compilation's net{N}.{M} version, or 0.0 for any other moniker shape
     // (netstandard2.0, net48, net20 — which carry no parseable NetVersion). Used as a
@@ -1644,139 +1830,6 @@ public static class ProjectLoader
             .NetVersion is null
             ? 1
             : 0;
-
-    // After a child frame finishes, fold its final lowLink into its parent's (the node now
-    // on top of the work stack) — the standard Tarjan "on return from recursion" step.
-    private static void PropagateLowLinkToParent(
-        Dictionary<string, int> lowLink,
-        string childNode,
-        Stack<TarjanFrame> workStack)
-    {
-        if (workStack.Count == 0)
-        {
-            return;
-        }
-
-        var parentNode
-            = workStack
-                .Peek()
-                .Node;
-
-        lowLink[parentNode]
-            = Math.Min(
-                lowLink[parentNode],
-                lowLink[childNode]);
-    }
-
-    // One iterative DFS tree from <paramref name="rootNode"/>, discovering every SCC whose
-    // root lies under it. Returns the next free discovery index. The explicit
-    // <c>workStack</c> of frames replaces Tarjan's recursion: a frame is pushed when a node
-    // is first visited and popped once all its out-edges are processed, at which point the
-    // node's lowLink is final and an SCC root can be closed.
-    private static int StrongConnect(
-        List<List<string>> components,
-        Dictionary<string, int> discoveryIndex,
-        Dictionary<string, int> lowLink,
-        int nextIndex,
-        string rootNode,
-        HashSet<string> onStack,
-        IReadOnlyDictionary<string, List<string>> outEdges,
-        Stack<string> tarjanStack)
-    {
-        Stack<TarjanFrame> workStack
-            = new();
-
-        workStack
-            .Push(
-                new TarjanFrame(
-                    rootNode));
-
-        while (workStack.Count > 0)
-        {
-            var frame
-                = workStack
-                    .Peek();
-
-            if (frame.NextEdge == 0)
-            {
-                // First visit to this node: assign its discovery index and seed its
-                // lowLink, and place it on the Tarjan stack as part of an open component.
-                discoveryIndex[frame.Node]
-                    = nextIndex;
-
-                lowLink[frame.Node]
-                    = nextIndex;
-
-                nextIndex++;
-
-                tarjanStack
-                    .Push(
-                        frame
-                            .Node);
-
-                onStack
-                    .Add(
-                        frame
-                            .Node);
-            }
-
-            var edges
-                = outEdges[frame.Node];
-
-            if (frame.NextEdge < edges.Count)
-            {
-                nextIndex
-                    = AdvanceEdge(
-                        discoveryIndex,
-                        edges,
-                        frame,
-                        lowLink,
-                        nextIndex,
-                        onStack,
-                        workStack);
-
-                continue;
-            }
-
-            // All out-edges processed: the node's lowLink is final. If it equals the node's
-            // own discovery index the node is an SCC root — pop the component off the stack.
-            if (lowLink[frame.Node] == discoveryIndex[frame.Node])
-            {
-                CloseComponent(
-                    components,
-                    frame
-                        .Node,
-                    onStack,
-                    tarjanStack);
-            }
-
-            workStack
-                .Pop();
-
-            PropagateLowLinkToParent(
-                lowLink,
-                frame
-                    .Node,
-                workStack);
-        }
-
-        return nextIndex;
-    }
-
-    // True when the DLL's immediate parent directory is the TFM (or base TFM)
-    // moniker — the SDK output layout bin/<Config>/<TFM>/.
-    private static bool TfmDirectoryMatches(
-        string dllPath,
-        TargetFramework targetFramework)
-    {
-        var parentName
-            = Path.GetFileName(
-                Path.GetDirectoryName(
-                    dllPath));
-
-        return parentName == targetFramework.Moniker
-            || parentName == targetFramework.BaseMoniker;
-    }
 
     /// <summary>
     /// A parsed project paired with its restored package-assets file. Pairing avoids

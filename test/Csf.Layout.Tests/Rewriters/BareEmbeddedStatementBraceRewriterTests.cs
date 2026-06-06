@@ -53,7 +53,12 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
     private static SyntaxNode Rewrite(
         string source)
-        => new BareEmbeddedStatementBraceRewriter().Visit(CSharpSyntaxTree.ParseText(source).GetRoot())!;
+        => new BareEmbeddedStatementBraceRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot());
 
     [Fact]
     public void Leaves_Braced_Body_Alone()
@@ -109,7 +114,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
             = Rewrite(
                 source);
 
-        UsingStatementSyntax usingStatementSyntax
+        var usingStatementSyntax
             = syntaxNode
                 .DescendantNodes()
                 .OfType<UsingStatementSyntax>()
@@ -130,7 +135,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                 Method(
                     "if (b) { } else if (c) { }"));
 
-        ElseClauseSyntax elseClauseSyntax
+        var elseClauseSyntax
             = syntaxNode
                 .DescendantNodes()
                 .OfType<ElseClauseSyntax>()
@@ -164,7 +169,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
             = Rewrite(
                 source);
 
-        UsingStatementSyntax usingStatementSyntax
+        var usingStatementSyntax
             = syntaxNode
                 .DescendantNodes()
                 .OfType<UsingStatementSyntax>()
@@ -202,7 +207,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert.IsType<BlockSyntax>(
             ifStatementSyntax
-                .Else!
+                .Else
                 .Statement);
     }
 

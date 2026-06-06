@@ -18,8 +18,8 @@ internal static class ReorderEligibility
     /// every project is safe — the fully-Sound workspace case.
     /// </summary>
     public static WholeSetReorderPlan PruneToSafeProjects(
-        WholeSetReorderPlan plan,
         IReadOnlyDictionary<string, string> declaringProjectPathByFamilyKey,
+        WholeSetReorderPlan plan,
         ISet<string> reorderSafeProjectPaths)
     {
         Dictionary<string, int[]> kept
@@ -29,8 +29,8 @@ internal static class ReorderEligibility
         foreach (var familyKey in plan.FamilyKeys)
         {
             if (!FamilyIsReorderSafe(
-                familyKey,
                 declaringProjectPathByFamilyKey,
+                familyKey,
                 reorderSafeProjectPaths))
             {
                 continue;
@@ -53,6 +53,15 @@ internal static class ReorderEligibility
         return new WholeSetReorderPlan(
             kept);
     }
+
+    // A family is reorder-safe when we can name its declaring project AND that project is in
+    // the safe set. A family whose declaring project is unknown (no symbol mapping) is treated
+    // as UNSAFE: positive proof only, mirroring the loader's other safety floors.
+    private static bool FamilyIsReorderSafe(
+        IReadOnlyDictionary<string, string> declaringProjectPathByFamilyKey,
+        string familyKey,
+        ISet<string> reorderSafeProjectPaths)
+        => declaringProjectPathByFamilyKey.TryGetValue(familyKey, out var declaringProjectPath) && reorderSafeProjectPaths.Contains(declaringProjectPath);
 
     /// <summary>
     /// The project paths whose families are safe to reorder: those NOT reachable, over the
@@ -82,10 +91,10 @@ internal static class ReorderEligibility
             if (outcome.Soundness != ProjectSoundness.Sound)
             {
                 MarkUnsafeFrom(
+                    dependenciesByPath,
                     outcome
                         .Project
                         .ProjectFilePath,
-                    dependenciesByPath,
                     unsafePaths);
             }
         }
@@ -113,20 +122,11 @@ internal static class ReorderEligibility
         return safePaths;
     }
 
-    // A family is reorder-safe when we can name its declaring project AND that project is in
-    // the safe set. A family whose declaring project is unknown (no symbol mapping) is treated
-    // as UNSAFE: positive proof only, mirroring the loader's other safety floors.
-    private static bool FamilyIsReorderSafe(
-        string familyKey,
-        IReadOnlyDictionary<string, string> declaringProjectPathByFamilyKey,
-        ISet<string> reorderSafeProjectPaths)
-        => declaringProjectPathByFamilyKey.TryGetValue(familyKey, out var declaringProjectPath) && reorderSafeProjectPaths.Contains(declaringProjectPath);
-
     // Forward-BFS over depends-on edges: marks `startPath` and every project it transitively
     // depends on as unsafe. Visits each node once.
     private static void MarkUnsafeFrom(
-        string startPath,
         Dictionary<string, IReadOnlyList<string>> dependenciesByPath,
+        string startPath,
         HashSet<string> unsafePaths)
     {
         Queue<string> frontier

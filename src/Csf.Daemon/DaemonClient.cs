@@ -96,12 +96,12 @@ public sealed class DaemonClient
                 .ConnectAsync(
                     cancellationToken);
 
-        using StreamReader reader
+        using StreamReader streamReader
             = new(
                 stream,
                 leaveOpen: true);
 
-        await using StreamWriter writer
+        await using StreamWriter streamWriter
             = new(
                 stream,
                 leaveOpen: true)
@@ -110,25 +110,25 @@ public sealed class DaemonClient
                 NewLine = "\n",
             };
 
-        await writer
+        await streamWriter
             .WriteLineAsync(
                 DaemonSerializer.SerializeRequest(
                     daemonRequest));
 
         var responseLine
-            = await reader
+            = await streamReader
                 .ReadLineAsync(
                     cancellationToken);
 
         return DaemonSerializer.DeserializeResponse(responseLine) ?? MalformedResponseError(responseLine);
     }
 
-    private static DaemonResponse ConnectFailedResponse(
-        string message)
+    private static DaemonResponse MalformedResponseError(
+        string? responseLine)
         => new(
             Deferred: null,
             EndOfLine: null,
-            Error: $"daemon connect failed: {message}",
+            Error: $"daemon returned malformed response: {responseLine}",
             Evictions: null,
             Files: null,
             Identity: null,
@@ -143,12 +143,12 @@ public sealed class DaemonClient
             VerifySampled: null,
             Workspace: null);
 
-    private static DaemonResponse MalformedResponseError(
-        string? responseLine)
+    private static DaemonResponse ConnectFailedResponse(
+        string message)
         => new(
             Deferred: null,
             EndOfLine: null,
-            Error: $"daemon returned malformed response: {responseLine}",
+            Error: $"daemon connect failed: {message}",
             Evictions: null,
             Files: null,
             Identity: null,

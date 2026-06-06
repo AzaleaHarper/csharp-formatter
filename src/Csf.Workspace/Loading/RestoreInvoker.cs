@@ -83,6 +83,29 @@ public static class RestoreInvoker
                             path)
                         : null);
 
+    private static IEnumerable<string> InputFiles(
+        string fullProjectPath)
+    {
+        yield return fullProjectPath;
+
+        var projectDirectory
+            = Path.GetDirectoryName(
+                fullProjectPath);
+
+        if (projectDirectory is null)
+        {
+            yield break;
+        }
+
+        foreach (var directory in DirectoryWalk.Ancestors(projectDirectory))
+        {
+            foreach (string buildPropFileName in BuildPropFileNames)
+            {
+                yield return Path.Combine(directory, buildPropFileName);
+            }
+        }
+    }
+
     /// <summary>
     /// Runs <c>dotnet restore</c> on <paramref name="targetPath"/> (a <c>.sln</c> or
     /// <c>.csproj</c>). Returns <c>true</c> when restore exits 0.
@@ -151,29 +174,6 @@ public static class RestoreInvoker
         {
             // `dotnet` is not on PATH, or the process could not be started.
             return false;
-        }
-    }
-
-    private static IEnumerable<string> InputFiles(
-        string fullProjectPath)
-    {
-        yield return fullProjectPath;
-
-        var projectDirectory
-            = Path.GetDirectoryName(
-                fullProjectPath);
-
-        if (projectDirectory is null)
-        {
-            yield break;
-        }
-
-        foreach (var directory in DirectoryWalk.Ancestors(projectDirectory))
-        {
-            foreach (string buildPropFileName in BuildPropFileNames)
-            {
-                yield return Path.Combine(directory, buildPropFileName);
-            }
         }
     }
 }

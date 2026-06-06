@@ -1,5 +1,4 @@
-﻿using Csf.Workspace;
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Csf.Workspace.Tests.Loading;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;

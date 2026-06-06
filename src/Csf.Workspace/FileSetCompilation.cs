@@ -39,7 +39,7 @@ public static class FileSetCompilation
     /// <summary>Builds a compilation containing exactly the given syntax trees.</summary>
     public static CSharpCompilation Create(
         IEnumerable<SyntaxTree> syntaxTrees)
-        => Create(syntaxTrees, NullableContextOptions.Disable);
+        => Create(NullableContextOptions.Disable, syntaxTrees);
 
     /// <summary>
     /// Builds a compilation containing exactly the given syntax trees under an explicit
@@ -49,8 +49,8 @@ public static class FileSetCompilation
     /// must exercise the model's nullable annotations / flow state.
     /// </summary>
     public static CSharpCompilation Create(
-        IEnumerable<SyntaxTree> syntaxTrees,
-        NullableContextOptions nullableContextOptions)
+        NullableContextOptions nullableContextOptions,
+        IEnumerable<SyntaxTree> syntaxTrees)
         => CSharpCompilation.Create(assemblyName: AssemblyName, options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: nullableContextOptions), references: PlatformReferences.Value, syntaxTrees: syntaxTrees);
 
     /// <summary>

@@ -136,7 +136,7 @@ public sealed class FormatRunner
                     path,
                     cancellationToken);
 
-            string originalText
+            var originalText
                 = sourceFile
                     .Text;
 
@@ -161,42 +161,56 @@ public sealed class FormatRunner
                     csfOptions
                         .DisabledRuleIds);
 
-            // Whether THIS run's output can depend on the workspace at all. A CrossFile rule
-            // (e.g. unused_private_member) runs only on a fully-sound workspace, and the
-            // generated-trees fingerprint fold (#150) only applies when a workspace is loaded —
-            // so in SINGLE-FILE mode (useWorkspace == false) neither can affect the output, and
-            // treating them as cache-relevant is spurious (FIX 2 / EDGE B). Gating on useWorkspace
-            // here keeps single-file caching correct AND silences the refuse-to-cache advisory
-            // that would otherwise fire on every `csf <file.cs>` once the rule is default-on.
+            // Whether THIS run's output can depend on the workspace at all. Three workspace
+            // dependencies make a file's output environment-sensitive:
+            //   (1) a CrossFile rule (e.g. unused_private_member) runs only on a fully-sound
+            //       workspace and reads sibling files;
+            //   (2) the generated-trees fingerprint fold (#150) — an IntraFile rule's output can
+            //       depend on an SDK-pre-emitted generated tree;
+            //   (3) the multi-TFM removal-safety machinery (spec § 6, Finding 1) — the
+            //       nullable-sensitive removal rule redundant_null_forgiving is RuleScope.IntraFile,
+            //       so it does NOT trip (1), yet its output now depends on the file's OTHER per-TFM
+            //       compilations (the extra models) and on whether the project has a host-fallback
+            //       TFM (the floor). Two workspaces that hand this file identical bytes+config but a
+            //       different TFM/fidelity environment (single-TFM net9 vs multi-TFM with a
+            //       netstandard2.0 host-fallback sibling) must NOT share a cache entry.
+            // All three only matter in workspace mode: in SINGLE-FILE mode (useWorkspace == false)
+            // no workspace is loaded, so none can affect the output and treating them as cache-
+            // relevant is spurious (FIX 2 / EDGE B). Gating on useWorkspace here keeps single-file
+            // caching correct AND silences the refuse-to-cache advisory that would otherwise fire on
+            // every `csf <file.cs>` once a default-on rule trips one of these.
             var workspaceMayAffectOutput
-                = useWorkspace && (hasCrossFileRules || SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees);
+                = useWorkspace && (hasCrossFileRules || SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees || SemanticModelProvider.FileOutputDependsOnTfmRemovalSafety(path));
 
-            // Fold the workspace fingerprint into the key when a CrossFile rule is enabled
-            // OR the workspace contributed SDK-pre-emitted generated trees (#150): in the
-            // latter case an IntraFile rule's output for this file can depend on a generated
-            // tree, so a regenerated obj/.../generated/** must bust the cached entry. The
-            // fingerprint covers the generated files (WorkspaceModel.AllFileEntries hashes
-            // every compilation syntax tree). No generated trees + no CrossFile rule → null,
-            // keeping the key byte-identical to today. In single-file mode the fold is skipped
-            // entirely (workspaceMayAffectOutput is false), so the key is byte-identical to a
-            // run with no CrossFile rule.
+            // Fold the workspace fingerprint into the key whenever the file's output is workspace-
+            // dependent (workspaceMayAffectOutput) — a CrossFile rule, SDK-pre-emitted generated
+            // trees (#150), or the multi-TFM removal-safety machinery (spec § 6, Finding 1). The
+            // fingerprint covers the generated files AND the per-project TFM/fidelity shape
+            // (WorkspaceModel.AllFileEntries hashes every compilation's syntax trees plus a shape
+            // entry per (project, TFM)), so a regenerated obj/.../generated/** busts the entry AND a
+            // single-TFM-net9 vs multi-TFM-with-host-fallback environment over the same file bytes
+            // yields a DIFFERENT key — the accurate environment's stripped `!` can never be served
+            // for the floor environment that keeps it. No workspace dependency → null, keeping the
+            // key byte-identical to today. In single-file mode the fold is skipped entirely
+            // (workspaceMayAffectOutput is false).
             var workspaceFingerprint
                 = workspaceMayAffectOutput
                     ? SemanticModelProvider.CurrentWorkspaceFingerprint
                     : null;
 
             // Cache-key contract: when the file's output depends on the workspace — a CrossFile
-            // rule is enabled, OR the workspace folded in SDK-pre-emitted generated trees (#150)
-            // — but no workspace fingerprint has been published (workspace mode without a pre-pass,
-            // or a workspace that failed to load fully Sound, which publishes a null fingerprint
-            // while still reporting HasGeneratedTrees), there is no fingerprint we could include
-            // that would correctly capture the workspace state — refuse to cache rather than
-            // cache under a null key, where a regenerated generated tree would never bust the
-            // entry. See spec § "Error handling / degraded mode". A one-line stderr advisory
+            // rule is enabled, the workspace folded in SDK-pre-emitted generated trees (#150), OR
+            // the file is multi-TFM / floor-engaged (spec § 6, Finding 1) — but no workspace
+            // fingerprint has been published (workspace mode without a pre-pass, or a workspace that
+            // failed to load fully Sound, which publishes a null fingerprint while still reporting
+            // the dependency), there is no fingerprint we could include that would correctly capture
+            // the workspace state — refuse to cache rather than cache under a null key, where a
+            // regenerated generated tree (or a changed TFM/fidelity environment) would never bust
+            // the entry. See spec § "Error handling / degraded mode". A one-line stderr advisory
             // fires the first time this branch hits per run so users understand why caching never
             // fires for those files (#184). In SINGLE-FILE mode this is never reached
-            // (workspaceMayAffectOutput is false): no CrossFile rule can run, so caching is safe
-            // and no advisory should print (FIX 2 / EDGE B).
+            // (workspaceMayAffectOutput is false): no workspace dependency can apply, so caching is
+            // safe and no advisory should print (FIX 2 / EDGE B).
             var refuseToCache
                 = workspaceMayAffectOutput && workspaceFingerprint is null;
 
@@ -222,14 +236,14 @@ public sealed class FormatRunner
                 // The cache stores the FINALIZED text (line ending / final newline / BOM
                 // already applied), so Finish writes it verbatim via the same whitespace
                 // branch the fresh path uses.
-                return await Finish(
+                return await FinishAsync(
                     captureText,
                     checkOnly,
                     cachedOutput,
-                    originalText,
-                    path,
                     sourceFile
                         .InputEncoding,
+                    originalText,
+                    path,
                     [],
                     csfOptions
                         .Whitespace,
@@ -256,8 +270,8 @@ public sealed class FormatRunner
             if (parseErrors.Count > 0)
             {
                 return ParseErrorResult(
-                    path,
                     parseErrors,
+                    path,
                     syntaxTree);
             }
 
@@ -284,7 +298,7 @@ public sealed class FormatRunner
                         = (CompilationUnitSyntax)new TodoAuthorRewriter(
                             blame)
                             .Visit(
-                                root)!;
+                                root);
 
                     syntaxTree
                         = root
@@ -319,6 +333,34 @@ public sealed class FormatRunner
                         syntaxTree)
                     : null;
 
+            // Multi-TFM removal safety (spec § 6): the file's model in the project's OTHER TFM
+            // compilations, so a removal rule can intersect its decision across every TFM (e.g.
+            // RedundantNullForgiving strips a `!` only when redundant under ALL of them — the
+            // MoreLINQ fix). AllModelsForTree element 0 is exactly `model`; the rule pipeline
+            // re-prepends the per-pass-rebound primary, so we thread only the EXTRAS here. Empty
+            // for a single-TFM project or single-file mode (no workspace) → byte-identical there.
+            // Read in Csf.Cli — Csf.Layout cannot see SemanticModelProvider — and threaded down,
+            // the same way the language-version gates and workspaceIsFullySound are.
+            var extraTfmModels
+                = ExtraTfmModelsFor(
+                    semanticModelNeeded,
+                    syntaxTree,
+                    useWorkspace);
+
+            // Multi-TFM removal-safety FLOOR (spec § 6): true when the file's project has any TFM
+            // csf compiled against APPROXIMATE host-fallback references (net9's annotated TPA
+            // standing in for a netstandard*/net4x facade). The per-TFM models then carry net9's
+            // nullable annotations — a lie — so the nullable-sensitive removal rules cannot prove a
+            // `!` redundant under the unmodelable TFM and must KEEP it (the MoreLINQ fix). Read here
+            // in Csf.Cli (Csf.Layout cannot see SemanticModelProvider) and threaded down as a single
+            // bool, the same way the version gates / workspaceIsFullySound are. False in single-file
+            // mode (no workspace) and for an all-net{N} project → those paths stay byte-identical.
+            var projectHasApproximateTfmReferences
+                = ProjectHasApproximateTfmReferencesFor(
+                    semanticModelNeeded,
+                    syntaxTree,
+                    useWorkspace);
+
             // Version-gated syntax upgrades must respect the file's project's
             // effective C# version, or the output fails to compile under the real
             // language version (file-scoped namespaces need C# 10 → CS8370; raw
@@ -349,21 +391,23 @@ public sealed class FormatRunner
 
             var rewrittenRoot
                 = CSharpDocBuilder.Rewrite(
-                    root,
-                    model,
-                    out var warnings,
-                    csfOptions
+                    compilationUnit: root,
+                    disabledRuleIds: csfOptions
                         .DisabledRuleIds,
-                    out var rewriteFinalModel,
-                    fileScopedNamespacesAllowed,
-                    _isMemberReorderEnabled,
-                    notPatternAllowed,
-                    rawStringLiteralsAllowed,
+                    extraTfmModels: extraTfmModels,
+                    fileScopedNamespacesAllowed: fileScopedNamespacesAllowed,
+                    finalModel: out var rewriteFinalModel,
+                    memberReorderAllowed: _isMemberReorderEnabled,
+                    model: model,
+                    notPatternAllowed: notPatternAllowed,
+                    projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
+                    rawStringLiteralsAllowed: rawStringLiteralsAllowed,
                     sortSystemDirectivesFirst: csfOptions
                         .SortSystemDirectivesFirst,
-                    switchExpressionAllowed,
-                    targetTypedDefaultAllowed,
-                    targetTypedNewAllowed,
+                    switchExpressionAllowed: switchExpressionAllowed,
+                    targetTypedDefaultAllowed: targetTypedDefaultAllowed,
+                    targetTypedNewAllowed: targetTypedNewAllowed,
+                    warnings: out var warnings,
                     // The unused_private_member rule removes code on PROVEN non-usage, so it
                     // fires only on a fully-sound workspace; a Degraded/Failed workspace (or
                     // single-file mode, where this reads false) skips removal. Read here in
@@ -424,10 +468,10 @@ public sealed class FormatRunner
             // original parse: the rewrite (e.g. attribute-list splitting) is part of the
             // formatter's structural contract, so we expect the output to match it.
             if (!RoundTripCheck.IsSafe(
-                rewrittenRoot
-                    .SyntaxTree,
+                out string? reason,
                 formatted,
-                out string? reason))
+                rewrittenRoot
+                    .SyntaxTree))
             {
                 MaybeDumpRoundTripFailureArtifacts(
                     formatted,
@@ -452,17 +496,17 @@ public sealed class FormatRunner
                     // reorder but NOT the per-file reformat (the render failed its
                     // round-trip check). Reporting it as a warning keeps a failed
                     // render from looking like a clean reformat.
-                    return await Finish(
+                    return await FinishAsync(
                         captureText,
                         checkOnly,
                         FinalizeWhitespace(
                             presuppliedSource,
                             csfOptions
                                 .Whitespace),
-                        originalText,
-                        path,
                         sourceFile
                             .InputEncoding,
+                        originalText,
+                        path,
                         [
                             ..warnings,
                             $"round-trip check failed; wrote parameter-reorder output only, skipped reformat ({reason})"
@@ -504,14 +548,14 @@ public sealed class FormatRunner
                         cacheKey);
             }
 
-            return await Finish(
+            return await FinishAsync(
                 captureText,
                 checkOnly,
                 finalized,
-                originalText,
-                path,
                 sourceFile
                     .InputEncoding,
+                originalText,
+                path,
                 warnings,
                 csfOptions
                     .Whitespace,
@@ -533,6 +577,311 @@ public sealed class FormatRunner
                 ex
                     .Message);
         }
+    }
+
+    /// <summary>
+    /// Shared tail for both the cache-hit and freshly-formatted paths: reports
+    /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
+    /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
+    /// When <paramref name="captureText"/> is true the finalized text is stored in
+    /// <see cref="FormatResult.FormattedText"/> (the daemon path) instead of being written.
+    /// </summary>
+    private static async Task<FormatResult> FinishAsync(
+        bool captureText,
+        bool checkOnly,
+        string formatted,
+        SourceEncoding inputEncoding,
+        string originalText,
+        string path,
+        IReadOnlyList<string> warnings,
+        WhitespaceOptions whitespace,
+        CancellationToken cancellationToken)
+    {
+        if (IsAlreadyFinal(formatted, inputEncoding, originalText, whitespace))
+        {
+            return new FormatResult(
+                path,
+                FormatStatus.NoChange,
+                FormattedText: captureText
+                    ? formatted
+                    : null,
+                Warnings: warnings);
+        }
+
+        if (!checkOnly
+            && !captureText)
+        {
+            await WriteFinalizedAsync(
+                formatted,
+                path,
+                whitespace,
+                cancellationToken);
+        }
+
+        return new FormatResult(
+            path,
+            FormatStatus.Changed,
+            FormattedText: captureText
+                ? formatted
+                : null,
+            Warnings: warnings);
+    }
+
+    // The file is already in its final form when its text equals the finalized text AND a
+    // requested UTF-8 BOM is already present on disk. The text comparison alone misses a
+    // BOM-only change — the BOM lives in the encoding, not the decoded text — so a
+    // `charset = utf-8-bom` file whose text is otherwise unchanged would wrongly report
+    // NoChange and never get its BOM. The default path (no `charset` override) keeps the
+    // pure text comparison, so it stays byte-identical: csf has never re-added a BOM to a
+    // BOM-less file on an otherwise-clean format, and still does not.
+    private static bool IsAlreadyFinal(
+        string formatted,
+        SourceEncoding inputEncoding,
+        string originalText,
+        WhitespaceOptions whitespace)
+    {
+        if (formatted != originalText)
+        {
+            return false;
+        }
+
+        return !whitespace
+            .Utf8Bom
+            || inputEncoding == SourceEncoding.Utf8Bom;
+    }
+
+    private static async Task WriteFinalizedAsync(
+        string finalized,
+        string path,
+        WhitespaceOptions whitespace,
+        CancellationToken cancellationToken)
+    {
+        if (UsesDefaultSerialization(whitespace))
+        {
+            await SourceFileWriter.WriteAsync(
+                path,
+                finalized,
+                cancellationToken);
+
+            return;
+        }
+
+        await SourceFileWriter.WriteFinalizedAsync(
+            finalized,
+            path,
+            whitespace
+                .Utf8Bom,
+            cancellationToken);
+    }
+
+    // True when a file wants csf's existing serialization — LF, a final newline, and the
+    // canonical (non-overridden) encoding. Such files take the unchanged WriteAsync path,
+    // keeping the default write byte-identical to today; any override routes to
+    // WriteFinalizedAsync, which writes the finalized text verbatim.
+    private static bool UsesDefaultSerialization(
+        WhitespaceOptions whitespace)
+        => whitespace
+            .InsertFinalNewline
+            && whitespace.LineEnding == LineEnding.Lf
+            && !whitespace
+                .Utf8Bom;
+
+    /// <summary>
+    /// Builds the result for a file whose default-configuration parse failed. csf parses a
+    /// single preprocessor configuration (no symbols defined); a construct whose closing
+    /// delimiter lives inside an <c>#if</c>/<c>#elif</c> branch — e.g. <c>Foo(a, b</c> ⏎
+    /// <c>#if DEBUG</c> ⏎ <c>?? c);</c> ⏎ <c>#endif</c> (issue #238) — is then unbalanced and
+    /// will not parse, even though it compiles cleanly under any real build config. Rather
+    /// than ERROR (which the round-trip guard would also do on the output), leave the file
+    /// UNCHANGED and report a non-fatal advisory: csf cannot reformat branch-dependent
+    /// syntax under symbol-agnostic parsing, but it must never corrupt it.
+    /// </summary>
+    private static FormatResult ParseErrorResult(
+        List<Diagnostic> parseErrors,
+        string path,
+        SyntaxTree syntaxTree)
+    {
+        if (BranchDependentSyntaxExplainsParseErrors(syntaxTree))
+        {
+            return new FormatResult(
+                path,
+                FormatStatus.NoChange,
+                Warnings: [
+                    """left unchanged: a construct's closing delimiter is inside an #if/#elif branch; csf parses one configuration and cannot safely reformat branch-dependent syntax""",
+                ]);
+        }
+
+        return new FormatResult(
+            path,
+            FormatStatus.Errored,
+            $"parse error: {parseErrors[0]}");
+    }
+
+    /// <summary>
+    /// True when the default-configuration parse errors disappear once one of the file's own
+    /// conditional-directive symbols is defined — proof that the failure is branch-dependent
+    /// syntax (a real configuration parses cleanly), not a genuine syntax error. Collects the
+    /// identifiers named in every <c>#if</c>/<c>#elif</c> condition and re-parses with each
+    /// one defined; a clean parse under any of them confirms the file is well-formed under a
+    /// real build config.
+    /// </summary>
+    private static bool BranchDependentSyntaxExplainsParseErrors(
+        SyntaxTree syntaxTree)
+    {
+        var conditionalSymbols
+            = ConditionalDirectiveSymbols(
+                syntaxTree);
+
+        if (conditionalSymbols.Count == 0)
+        {
+            return false;
+        }
+
+        var sourceText
+            = syntaxTree
+                .ToString();
+
+        return conditionalSymbols
+            .Any(symbol => ParsesCleanlyWith(sourceText, symbol));
+    }
+
+    private static HashSet<string> ConditionalDirectiveSymbols(
+        SyntaxTree syntaxTree)
+    {
+        HashSet<string> symbols
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var trivia in syntaxTree.GetRoot().DescendantTrivia())
+        {
+            CollectConditionDirectiveSymbols(
+                symbols,
+                trivia);
+        }
+
+        return symbols;
+    }
+
+    private static void CollectConditionDirectiveSymbols(
+        HashSet<string> symbols,
+        SyntaxTrivia trivia)
+    {
+        if (trivia
+                .GetStructure() is not ConditionalDirectiveTriviaSyntax conditionalDirective)
+        {
+            return;
+        }
+
+        foreach (var identifierName in conditionalDirective.Condition.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+        {
+            symbols
+                .Add(
+                    identifierName
+                        .Identifier
+                        .Text);
+        }
+    }
+
+    private static bool ParsesCleanlyWith(
+        string sourceText,
+        string symbol)
+    {
+        var cSharpParseOptions
+            = new CSharpParseOptions()
+                .WithPreprocessorSymbols(
+                    symbol);
+
+        return !CSharpSyntaxTree
+            .ParseText(
+                sourceText,
+                cSharpParseOptions)
+            .GetDiagnostics()
+            .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    /// <summary>
+    /// The file's models in the project's OTHER TFM compilations (spec § 6 multi-TFM removal
+    /// safety) — <see cref="SemanticModelProvider.AllModelsForTree"/> element 0 is the primary
+    /// model the rule pipeline re-binds per pass, so only the extras (elements 1..N) are threaded.
+    /// Empty when no semantic work is needed, in single-file mode (no workspace), or for a
+    /// single-TFM project — keeping those paths byte-identical.
+    /// </summary>
+    private static List<SemanticModel> ExtraTfmModelsFor(
+        bool semanticModelNeeded,
+        SyntaxTree syntaxTree,
+        bool useWorkspace)
+    {
+        if (!semanticModelNeeded
+            || !useWorkspace)
+        {
+            return [];
+        }
+
+        return SemanticModelProvider
+            .AllModelsForTree(
+                syntaxTree)
+            .Skip(
+                1)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Whether the file's project has any TFM csf compiled against APPROXIMATE host-fallback
+    /// references (spec § 6 multi-TFM removal-safety FLOOR) — when <c>true</c> the nullable-
+    /// sensitive removal rules cannot prove a node redundant under the unmodelable TFM and keep it.
+    /// <c>false</c> when no semantic work is needed, in single-file mode (no workspace), or for an
+    /// all-<c>net{N}</c> project — keeping those paths byte-identical.
+    /// </summary>
+    private static bool ProjectHasApproximateTfmReferencesFor(
+        bool semanticModelNeeded,
+        SyntaxTree syntaxTree,
+        bool useWorkspace)
+    {
+        if (!semanticModelNeeded
+            || !useWorkspace)
+        {
+            return false;
+        }
+
+        return SemanticModelProvider.ProjectHasApproximateTfmReferences(
+            syntaxTree);
+    }
+
+    /// <summary>
+    /// Returns the <see cref="SemanticModel"/> to use for the render phase (chain-chop
+    /// receiver classification). Reuses <paramref name="rewriteFinalModel"/> from the
+    /// rewrite phase when its <see cref="SemanticModel.SyntaxTree"/> reference-equals
+    /// <c>rewrittenRoot.SyntaxTree</c> — i.e. the syntactic pipeline was a no-op and
+    /// produced no new tree. Falls back to a fresh <see cref="SemanticModelProvider.ForSingleTree"/>
+    /// bind whenever the trees differ; <c>ForSingleTree</c> returns the workspace's
+    /// per-file compilation when one is published and the BCL-only fallback otherwise
+    /// (#205 design § 2.2).
+    /// </summary>
+    /// <remarks>
+    /// The reference check is the sound guard: <c>GetSymbolInfo</c> rejects nodes from
+    /// a different tree (silently degrading chain-chop), so reuse is only safe when the
+    /// trees are identical.
+    /// </remarks>
+    private static SemanticModel? RenderModelFor(
+        SemanticModel? rewriteFinalModel,
+        CompilationUnitSyntax rewrittenRoot)
+    {
+        // No useWorkspace gate: SemanticModelProvider.ForSingleTree handles the
+        // no-workspace case by returning the BCL-only fallback compilation. The
+        // render-phase chain-chop layer's ReceiverClassifier degrades gracefully
+        // when the model returns no symbol info for a node, falling back to the
+        // identifier-casing heuristic per receiver (see ChainChop.cs xmldoc).
+        // Always returning the best model we can produce is sound and consistent
+        // with the rewrite phase (#205 design § 2.2).
+        if (rewriteFinalModel is not null
+            && ReferenceEquals(rewriteFinalModel.SyntaxTree, rewrittenRoot.SyntaxTree))
+        {
+            return rewriteFinalModel;
+        }
+
+        return SemanticModelProvider.ForSingleTree(
+            rewrittenRoot
+                .SyntaxTree);
     }
 
     // Collapse \r\n and bare \r to \n, matching SourceFileWriter's write-time
@@ -634,18 +983,6 @@ public sealed class FormatRunner
             : withFinalNewline;
     }
 
-    // True when a file wants csf's existing serialization — LF, a final newline, and the
-    // canonical (non-overridden) encoding. Such files take the unchanged WriteAsync path,
-    // keeping the default write byte-identical to today; any override routes to
-    // WriteFinalizedAsync, which writes the finalized text verbatim.
-    private static bool UsesDefaultSerialization(
-        WhitespaceOptions whitespace)
-        => whitespace
-            .InsertFinalNewline
-            && whitespace.LineEnding == LineEnding.Lf
-            && !whitespace
-                .Utf8Bom;
-
     /// <summary>
     /// Resets the process-scope "advisory already fired" flag so the next refuse-to-cache
     /// branch re-emits. Test seam only — production code must not call this.
@@ -657,249 +994,4 @@ public sealed class FormatRunner
             .Exchange(
                 ref _refuseToCacheAdvisoryFired,
                 0);
-
-    /// <summary>
-    /// True when the default-configuration parse errors disappear once one of the file's own
-    /// conditional-directive symbols is defined — proof that the failure is branch-dependent
-    /// syntax (a real configuration parses cleanly), not a genuine syntax error. Collects the
-    /// identifiers named in every <c>#if</c>/<c>#elif</c> condition and re-parses with each
-    /// one defined; a clean parse under any of them confirms the file is well-formed under a
-    /// real build config.
-    /// </summary>
-    private static bool BranchDependentSyntaxExplainsParseErrors(
-        SyntaxTree syntaxTree)
-    {
-        var conditionalSymbols
-            = ConditionalDirectiveSymbols(
-                syntaxTree);
-
-        if (conditionalSymbols.Count == 0)
-        {
-            return false;
-        }
-
-        var sourceText
-            = syntaxTree
-                .ToString();
-
-        return conditionalSymbols
-            .Any(symbol => ParsesCleanlyWith(sourceText, symbol));
-    }
-
-    private static HashSet<string> ConditionalDirectiveSymbols(
-        SyntaxTree syntaxTree)
-    {
-        HashSet<string> symbols
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var trivia in syntaxTree.GetRoot().DescendantTrivia())
-        {
-            CollectConditionDirectiveSymbols(
-                symbols,
-                trivia);
-        }
-
-        return symbols;
-    }
-
-    private static void CollectConditionDirectiveSymbols(
-        HashSet<string> symbols,
-        SyntaxTrivia trivia)
-    {
-        if (trivia
-                .GetStructure() is not ConditionalDirectiveTriviaSyntax conditionalDirective)
-        {
-            return;
-        }
-
-        foreach (var identifierName in conditionalDirective.Condition.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
-        {
-            symbols
-                .Add(
-                    identifierName
-                        .Identifier
-                        .Text);
-        }
-    }
-
-    /// <summary>
-    /// Shared tail for both the cache-hit and freshly-formatted paths: reports
-    /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
-    /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
-    /// When <paramref name="captureText"/> is true the finalized text is stored in
-    /// <see cref="FormatResult.FormattedText"/> (the daemon path) instead of being written.
-    /// </summary>
-    private static async Task<FormatResult> Finish(
-        bool captureText,
-        bool checkOnly,
-        string formatted,
-        string originalText,
-        string path,
-        SourceEncoding inputEncoding,
-        IReadOnlyList<string> warnings,
-        WhitespaceOptions whitespace,
-        CancellationToken cancellationToken)
-    {
-        if (IsAlreadyFinal(formatted, inputEncoding, originalText, whitespace))
-        {
-            return new FormatResult(
-                path,
-                FormatStatus.NoChange,
-                FormattedText: captureText
-                    ? formatted
-                    : null,
-                Warnings: warnings);
-        }
-
-        if (!checkOnly
-            && !captureText)
-        {
-            await WriteFinalized(
-                formatted,
-                path,
-                whitespace,
-                cancellationToken);
-        }
-
-        return new FormatResult(
-            path,
-            FormatStatus.Changed,
-            FormattedText: captureText
-                ? formatted
-                : null,
-            Warnings: warnings);
-    }
-
-    // The file is already in its final form when its text equals the finalized text AND a
-    // requested UTF-8 BOM is already present on disk. The text comparison alone misses a
-    // BOM-only change — the BOM lives in the encoding, not the decoded text — so a
-    // `charset = utf-8-bom` file whose text is otherwise unchanged would wrongly report
-    // NoChange and never get its BOM. The default path (no `charset` override) keeps the
-    // pure text comparison, so it stays byte-identical: csf has never re-added a BOM to a
-    // BOM-less file on an otherwise-clean format, and still does not.
-    private static bool IsAlreadyFinal(
-        string formatted,
-        SourceEncoding inputEncoding,
-        string originalText,
-        WhitespaceOptions whitespace)
-    {
-        if (formatted != originalText)
-        {
-            return false;
-        }
-
-        return !whitespace
-            .Utf8Bom
-            || inputEncoding == SourceEncoding.Utf8Bom;
-    }
-
-    private static async Task WriteFinalized(
-        string finalized,
-        string path,
-        WhitespaceOptions whitespace,
-        CancellationToken cancellationToken)
-    {
-        if (UsesDefaultSerialization(whitespace))
-        {
-            await SourceFileWriter.WriteAsync(
-                path,
-                finalized,
-                cancellationToken);
-
-            return;
-        }
-
-        await SourceFileWriter.WriteFinalizedAsync(
-            path,
-            finalized,
-            whitespace
-                .Utf8Bom,
-            cancellationToken);
-    }
-
-    /// <summary>
-    /// Builds the result for a file whose default-configuration parse failed. csf parses a
-    /// single preprocessor configuration (no symbols defined); a construct whose closing
-    /// delimiter lives inside an <c>#if</c>/<c>#elif</c> branch — e.g. <c>Foo(a, b</c> ⏎
-    /// <c>#if DEBUG</c> ⏎ <c>?? c);</c> ⏎ <c>#endif</c> (issue #238) — is then unbalanced and
-    /// will not parse, even though it compiles cleanly under any real build config. Rather
-    /// than ERROR (which the round-trip guard would also do on the output), leave the file
-    /// UNCHANGED and report a non-fatal advisory: csf cannot reformat branch-dependent
-    /// syntax under symbol-agnostic parsing, but it must never corrupt it.
-    /// </summary>
-    private static FormatResult ParseErrorResult(
-        string path,
-        List<Diagnostic> parseErrors,
-        SyntaxTree syntaxTree)
-    {
-        if (BranchDependentSyntaxExplainsParseErrors(syntaxTree))
-        {
-            return new FormatResult(
-                path,
-                FormatStatus.NoChange,
-                Warnings: [
-                    """left unchanged: a construct's closing delimiter is inside an #if/#elif branch; csf parses one configuration and cannot safely reformat branch-dependent syntax""",
-                ]);
-        }
-
-        return new FormatResult(
-            path,
-            FormatStatus.Errored,
-            $"parse error: {parseErrors[0]}");
-    }
-
-    private static bool ParsesCleanlyWith(
-        string sourceText,
-        string symbol)
-    {
-        var cSharpParseOptions
-            = new CSharpParseOptions()
-                .WithPreprocessorSymbols(
-                    symbol);
-
-        return !CSharpSyntaxTree
-            .ParseText(
-                sourceText,
-                cSharpParseOptions)
-            .GetDiagnostics()
-            .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
-    }
-
-    /// <summary>
-    /// Returns the <see cref="SemanticModel"/> to use for the render phase (chain-chop
-    /// receiver classification). Reuses <paramref name="rewriteFinalModel"/> from the
-    /// rewrite phase when its <see cref="SemanticModel.SyntaxTree"/> reference-equals
-    /// <c>rewrittenRoot.SyntaxTree</c> — i.e. the syntactic pipeline was a no-op and
-    /// produced no new tree. Falls back to a fresh <see cref="SemanticModelProvider.ForSingleTree"/>
-    /// bind whenever the trees differ; <c>ForSingleTree</c> returns the workspace's
-    /// per-file compilation when one is published and the BCL-only fallback otherwise
-    /// (#205 design § 2.2).
-    /// </summary>
-    /// <remarks>
-    /// The reference check is the sound guard: <c>GetSymbolInfo</c> rejects nodes from
-    /// a different tree (silently degrading chain-chop), so reuse is only safe when the
-    /// trees are identical.
-    /// </remarks>
-    private static SemanticModel? RenderModelFor(
-        SemanticModel? rewriteFinalModel,
-        CompilationUnitSyntax rewrittenRoot)
-    {
-        // No useWorkspace gate: SemanticModelProvider.ForSingleTree handles the
-        // no-workspace case by returning the BCL-only fallback compilation. The
-        // render-phase chain-chop layer's ReceiverClassifier degrades gracefully
-        // when the model returns no symbol info for a node, falling back to the
-        // identifier-casing heuristic per receiver (see ChainChop.cs xmldoc).
-        // Always returning the best model we can produce is sound and consistent
-        // with the rewrite phase (#205 design § 2.2).
-        if (rewriteFinalModel is not null
-            && ReferenceEquals(rewriteFinalModel.SyntaxTree, rewrittenRoot.SyntaxTree))
-        {
-            return rewriteFinalModel;
-        }
-
-        return SemanticModelProvider.ForSingleTree(
-            rewrittenRoot
-                .SyntaxTree);
-    }
 }

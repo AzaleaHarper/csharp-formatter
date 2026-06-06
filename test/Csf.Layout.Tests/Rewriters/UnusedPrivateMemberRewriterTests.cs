@@ -1,4 +1,5 @@
 ﻿using Csf.Layout.Rewriters.Semantic;
+using Csf.Workspace;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -347,6 +348,79 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Keeps_A_Dead_Field_When_The_Project_Is_Multi_Tfm()
+    {
+        // Multi-TFM safety (spec § 6), the CONSERVATIVE GATE. `_seed` is genuinely dead (CS0169)
+        // under EVERY TFM — the single-model path REMOVES it (see the single-model counterpart
+        // below). But folding the whole-compilation removal signals over every per-TFM model is
+        // prohibitive at scale, so a MULTI-TFM project (a 2-element model list here) removes NOTHING:
+        // `_seed` is KEPT. A safe false-negative ≈ today's behaviour for a multi-TFM file.
+        var output
+            = RewriteMultiTfm(
+                "partial class C { private int _seed; public int Pub() => 0; }");
+
+        Assert.Contains(
+            "_seed",
+            output);
+    }
+
+    // Runs the rewriter on boundSource as a MULTI-TFM file: a 2-element model list (element 0 a
+    // primary model, plus one extra TFM model, both binding the SAME bound tree inside their own
+    // compilations — mirroring AllModelsForTree's per-TFM compilations). The conservative gate
+    // (spec § 6) keys on the list having more than one element, so the multi-TFM no-op is exercised
+    // regardless of the siblings' content. The workspace is sound so the ONLY thing vetoing removal
+    // is the multi-TFM gate under test.
+    private static string RewriteMultiTfm(
+        string boundSource)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                boundSource,
+                path: "/proj/C.cs");
+
+        return new UnusedPrivateMemberRewriter(
+            new List<SemanticModel>
+            {
+                ModelForBoundTree(
+                    syntaxTree,
+                    "partial class C { public int OtherA() => 0; }"),
+                ModelForBoundTree(
+                    syntaxTree,
+                    "partial class C { public int OtherB() => 0; }"),
+            },
+            workspaceFullySound: true)
+            .Visit(
+                syntaxTree
+                    .GetRoot())!
+            .ToFullString();
+    }
+
+    // A semantic model for boundTree inside a compilation that also holds the given sibling partial
+    // (a second tree at a distinct path). Two such models — built around the SAME bound tree —
+    // make the rewriter's model list multi-element, the signal the conservative multi-TFM gate keys
+    // on.
+    private static SemanticModel ModelForBoundTree(
+        SyntaxTree boundTree,
+        string siblingSource)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                siblingSource,
+                path: "/proj/C.Other.cs");
+
+        var cSharpCompilation
+            = FileSetCompilation.Create(
+                [
+                    boundTree,
+                    syntaxTree
+                ]);
+
+        return cSharpCompilation
+            .GetSemanticModel(
+                boundTree);
+    }
+
+    [Fact]
     public void Keeps_A_Dead_Method_When_The_File_Has_An_Unrelated_Error()
     {
         // CS0246 (Undefined) trips HasErrors -> the whole file's removal is vetoed.
@@ -357,6 +431,23 @@ public sealed class UnusedPrivateMemberRewriterTests
             "Helper",
             RewriteInSoundWorkspace(
                 source));
+    }
+
+    [Fact]
+    public void Keeps_A_Dead_Method_When_The_Project_Is_Multi_Tfm()
+    {
+        // Multi-TFM safety (spec § 6), the CONSERVATIVE GATE for the METHOD path. `Helper` is
+        // private, uncalled anywhere, so reachability reports it dead under every TFM — the
+        // single-model path REMOVES it (see the single-model counterpart below). But a MULTI-TFM
+        // project (a 2-element model list) removes NOTHING — folding the whole-compilation
+        // reachability over every per-TFM model is prohibitive at scale — so `Helper` is KEPT.
+        var output
+            = RewriteMultiTfm(
+                "partial class C { private void Helper(){} public int Pub() => 0; }");
+
+        Assert.Contains(
+            "Helper",
+            output);
     }
 
     [Fact]
@@ -1214,5 +1305,77 @@ public sealed class UnusedPrivateMemberRewriterTests
             firstPass,
             RewriteInSoundWorkspace(
                 firstPass));
+    }
+
+    [Fact]
+    public void Single_Model_List_Removes_A_Genuinely_Dead_Field()
+    {
+        // A 1-element model list (single-TFM project / single-file mode) must be byte-identical to
+        // the single-model ctor: a genuinely-dead field is still removed. Built through the explicit
+        // IReadOnlyList<SemanticModel> ctor with one element to exercise the list overload.
+        const string source
+            = "class C { private int _x; }";
+
+        AssertEmitsCs0169(
+            source);
+
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
+
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
+
+        var output
+            = new UnusedPrivateMemberRewriter(
+                new List<SemanticModel>
+                {
+                    semanticModel
+                },
+                workspaceFullySound: true)
+                .Visit(
+                    syntaxTree
+                        .GetRoot())!
+                .ToFullString();
+
+        Assert.DoesNotContain(
+            "_x",
+            output);
+    }
+
+    [Fact]
+    public void Single_Model_List_Removes_A_Genuinely_Dead_Method()
+    {
+        // The method counterpart: a 1-element model list (single-TFM project / single-file mode)
+        // still removes a genuinely-dead private method through the reachability path — proving the
+        // conservative multi-TFM gate suppresses removal ONLY when the list has more than one model,
+        // never for the common single-TFM case.
+        const string source
+            = "class C { private void Helper(){} public void Use(){} }";
+
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
+
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
+
+        var output
+            = new UnusedPrivateMemberRewriter(
+                new List<SemanticModel>
+                {
+                    semanticModel
+                },
+                workspaceFullySound: true)
+                .Visit(
+                    syntaxTree
+                        .GetRoot())!
+                .ToFullString();
+
+        Assert.DoesNotContain(
+            "Helper",
+            output);
     }
 }

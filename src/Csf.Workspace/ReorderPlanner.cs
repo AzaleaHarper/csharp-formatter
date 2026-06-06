@@ -316,6 +316,42 @@ internal sealed class ReorderPlanner
             _ => default,
         };
 
+    // The trailing simple identifier of an attribute's name, with the optional
+    // `Attribute` suffix stripped: `Xunit.TheoryAttribute` -> `Theory`.
+    private static string SimpleAttributeName(
+        AttributeSyntax attribute)
+    {
+        var name
+            = attribute
+                .Name switch
+            {
+                QualifiedNameSyntax qualifiedName =>
+                    qualifiedName
+                        .Right
+                        .Identifier
+                        .ValueText,
+                SimpleNameSyntax simpleName =>
+                    simpleName
+                        .Identifier
+                        .ValueText,
+                _ =>
+                    attribute
+                        .Name
+                        .ToString(),
+            };
+
+        const string AttributeSuffix
+            = "Attribute";
+
+        if (name.Length > AttributeSuffix.Length
+            && name.EndsWith(AttributeSuffix, StringComparison.Ordinal))
+        {
+            return name[..^AttributeSuffix.Length];
+        }
+
+        return name;
+    }
+
     // True when the method could be an override or interface implementation of a
     // member csf cannot see — its declaring type has an unresolved base type or
     // interface (a type from an unreferenced assembly). Constructors and local
@@ -371,6 +407,11 @@ internal sealed class ReorderPlanner
             }
 
             if (ReorderCausesAmbiguityWith(reorderedTypes, sibling))
+            {
+                return true;
+            }
+
+            if (ReorderCreatesOptionalPrefixAmbiguityWith(method, permutation, sibling))
             {
                 return true;
             }
@@ -640,6 +681,177 @@ internal sealed class ReorderPlanner
         return IsBaseOrInterfaceOf(
             candidate,
             baseline);
+    }
+
+    // Detects the OVERLOADED-with-optionals ambiguity the type-only checks miss:
+    // reordering `method` can give it a leading run of parameter types IDENTICAL
+    // to a sibling overload's, so a call passing exactly that many positional
+    // arguments binds to BOTH and the compiler raises CS0121. This is csf's own
+    // DaemonServer two-constructor shape — reordering the 12-param public ctor
+    // floats `string identity` up next to `string globalSocketPath`, giving it a
+    // (Func, string, string) prefix shared with the 7-param internal ctor, so
+    // `new DaemonServer(delegate, path, root)` becomes ambiguous.
+    //
+    // The ambiguity is declaration-side: it does NOT depend on where the call
+    // sites live, so this catches the CROSS-PROJECT case (declaration in one
+    // project, callers in another) that a per-compilation shadow-verify cannot
+    // see. It is gated to reorders that INTRODUCE the ambiguity (the original
+    // order was not already prefix-ambiguous with the sibling) so a safe reorder
+    // is never suppressed.
+    private static bool ReorderCreatesOptionalPrefixAmbiguityWith(
+        IMethodSymbol method,
+        int[] permutation,
+        IMethodSymbol sibling)
+    {
+        var reorderedParameters
+            = PermutedParameters(
+                method,
+                permutation);
+
+        if (!PrefixAmbiguous(
+            reorderedParameters,
+            sibling
+                .Parameters))
+        {
+            return false;
+        }
+
+        // The reorder is the culprit only if the original order was NOT already
+        // ambiguous with this sibling — otherwise the input never compiled and
+        // the reorder changes nothing about that.
+        return !PrefixAmbiguous(
+            method
+                .Parameters,
+            sibling
+                .Parameters);
+    }
+
+    // The reordered parameter symbols of `method` in new-index order, so callers
+    // can read each reordered position's TYPE and OPTIONALITY (the type-only
+    // PermutedParameterTypes drops optionality, which the prefix-ambiguity check
+    // needs).
+    private static IParameterSymbol[] PermutedParameters(
+        IMethodSymbol method,
+        int[] permutation)
+    {
+        var reordered
+            = new IParameterSymbol[method.Parameters.Length];
+
+        for (
+            int index = 0;
+            index < method.Parameters.Length;
+            index++)
+        {
+            var newIndex
+                = index < permutation.Length
+                    ? permutation[index]
+                    : index;
+
+            reordered[newIndex]
+                = method
+                    .Parameters[index];
+        }
+
+        return reordered;
+    }
+
+    // True when a call passing some number k of positional arguments would be
+    // applicable to BOTH parameter lists AND the compiler could not prefer one,
+    // making it ambiguous (CS0121). Sufficient conditions for that k:
+    //   • k ≥ the required-parameter count of EACH list (a k-arg call is valid),
+    //   • k < the total count of EACH list (so BOTH lists substitute at least one
+    //     defaulted optional — neither wins the "fewer omitted optionals"
+    //     tie-break, which only applies when one side needs zero defaults),
+    //   • the first k parameter types are pairwise identical (the k arguments
+    //     bind the same way in both).
+    private static bool PrefixAmbiguous(
+        IReadOnlyList<IParameterSymbol> first,
+        IReadOnlyList<IParameterSymbol> second)
+    {
+        // A trailing params array makes arity open-ended; the type-only
+        // ReorderCausesAmbiguityWith already handles params siblings, so skip
+        // them here to avoid double-reasoning about expansion.
+        if (HasParamsTail(first)
+            || HasParamsTail(second))
+        {
+            return false;
+        }
+
+        var lowestAmbiguousArgCount
+            = Math.Max(
+                RequiredCount(
+                    first),
+                RequiredCount(
+                    second));
+
+        var highestAmbiguousArgCount
+            = Math.Min(first.Count, second.Count) - 1;
+
+        for (
+            int argCount = lowestAmbiguousArgCount;
+            argCount <= highestAmbiguousArgCount;
+            argCount++)
+        {
+            if (FirstTypesIdentical(argCount, first, second))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasParamsTail(
+        IReadOnlyList<IParameterSymbol> parameters)
+        => parameters.Count > 0
+            && parameters[^1]
+                .IsParams;
+
+    // The count of leading non-optional parameters — the fewest positional
+    // arguments a caller must pass.
+    private static int RequiredCount(
+        IReadOnlyList<IParameterSymbol> parameters)
+    {
+        var required
+            = 0;
+
+        foreach (var parameter in parameters)
+        {
+            if (parameter.IsOptional
+                || parameter.HasExplicitDefaultValue)
+            {
+                break;
+            }
+
+            required++;
+        }
+
+        return required;
+    }
+
+    private static bool FirstTypesIdentical(
+        int count,
+        IReadOnlyList<IParameterSymbol> first,
+        IReadOnlyList<IParameterSymbol> second)
+    {
+        for (
+            int index = 0;
+            index < count;
+            index++)
+        {
+            if (!SymbolEqualityComparer
+                .Default
+                .Equals(
+                    first[index]
+                        .Type,
+                    second[index]
+                        .Type))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void ConsiderIndexer(
@@ -1025,9 +1237,9 @@ internal sealed class ReorderPlanner
                 }
 
                 if (!IsFamilyMember(
-                    iMethodSymbol,
                     candidateFamilyRoots,
-                    out var familyRoot))
+                    out var familyRoot,
+                    iMethodSymbol))
                 {
                     continue;
                 }
@@ -1072,6 +1284,42 @@ internal sealed class ReorderPlanner
         }
     }
 
+    // True when `method` is in source and its family root is one of the
+    // collected candidate family roots — but `method` itself is not a
+    // candidate. Outputs the family root for the caller to block.
+    private static bool IsFamilyMember(
+        HashSet<ISymbol> candidateFamilyRoots,
+        out ISymbol familyRoot,
+        IMethodSymbol method)
+    {
+        familyRoot
+            = method;
+
+        if (!ParameterReorder.IsInSource(
+            method))
+        {
+            return false;
+        }
+
+        var iMethodSymbol
+            = ParameterReorder.FamilyRootOf(
+                method);
+
+        if (!candidateFamilyRoots
+            .Contains(
+                iMethodSymbol
+                    .OriginalDefinition))
+        {
+            return false;
+        }
+
+        familyRoot
+            = iMethodSymbol
+                .OriginalDefinition;
+
+        return true;
+    }
+
     // The forward (member -> family key) and reverse (family key -> one
     // representative member) maps for surviving candidates, computed in one pass
     // after the gate has pruned `_candidates`. The reverse map lets the
@@ -1107,77 +1355,5 @@ internal sealed class ReorderPlanner
         return (
             familyKeyOf,
             memberByFamilyKey);
-    }
-
-    // True when `method` is in source and its family root is one of the
-    // collected candidate family roots — but `method` itself is not a
-    // candidate. Outputs the family root for the caller to block.
-    private static bool IsFamilyMember(
-        IMethodSymbol method,
-        HashSet<ISymbol> candidateFamilyRoots,
-        out ISymbol familyRoot)
-    {
-        familyRoot
-            = method;
-
-        if (!ParameterReorder.IsInSource(
-            method))
-        {
-            return false;
-        }
-
-        var iMethodSymbol
-            = ParameterReorder.FamilyRootOf(
-                method);
-
-        if (!candidateFamilyRoots
-            .Contains(
-                iMethodSymbol
-                    .OriginalDefinition))
-        {
-            return false;
-        }
-
-        familyRoot
-            = iMethodSymbol
-                .OriginalDefinition;
-
-        return true;
-    }
-
-    // The trailing simple identifier of an attribute's name, with the optional
-    // `Attribute` suffix stripped: `Xunit.TheoryAttribute` -> `Theory`.
-    private static string SimpleAttributeName(
-        AttributeSyntax attribute)
-    {
-        var name
-            = attribute
-                .Name switch
-            {
-                QualifiedNameSyntax qualifiedName =>
-                    qualifiedName
-                        .Right
-                        .Identifier
-                        .ValueText,
-                SimpleNameSyntax simpleName =>
-                    simpleName
-                        .Identifier
-                        .ValueText,
-                _ =>
-                    attribute
-                        .Name
-                        .ToString(),
-            };
-
-        const string AttributeSuffix
-            = "Attribute";
-
-        if (name.Length > AttributeSuffix.Length
-            && name.EndsWith(AttributeSuffix, StringComparison.Ordinal))
-        {
-            return name[..^AttributeSuffix.Length];
-        }
-
-        return name;
     }
 }

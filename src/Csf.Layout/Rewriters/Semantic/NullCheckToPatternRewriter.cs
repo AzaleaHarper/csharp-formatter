@@ -173,8 +173,17 @@ public sealed class NullCheckToPatternRewriter
                 invocation
                     .Expression)
             .OfType<IMethodSymbol>()
-            .Any(overload => ParameterTypeAt(overload, argumentIndex)is { } parameterType && IsExpressionType(parameterType));
+            .Any(overload => ParameterTypeAt(argumentIndex, overload)is { } parameterType && IsExpressionType(parameterType));
     }
+
+    private static ITypeSymbol? ParameterTypeAt(
+        int index,
+        IMethodSymbol method)
+        => index >= 0 && index < method.Parameters.Length
+            ? method
+                .Parameters[index]
+                .Type
+            : null;
 
     // System.Linq.Expressions.Expression or any generic instantiation /
     // subclass of it (Expression<TDelegate>, LambdaExpression, …).
@@ -274,15 +283,6 @@ public sealed class NullCheckToPatternRewriter
             MethodKind: MethodKind.BuiltinOperator
         };
     }
-
-    private static ITypeSymbol? ParameterTypeAt(
-        IMethodSymbol method,
-        int index)
-        => index >= 0 && index < method.Parameters.Length
-            ? method
-                .Parameters[index]
-                .Type
-            : null;
 
     public override SyntaxNode? VisitBinaryExpression(
         BinaryExpressionSyntax node)

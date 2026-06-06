@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -84,6 +83,8 @@ public sealed class SemanticRewriterPipeline
         bool switchExpressionAllowed,
         bool targetTypedDefaultAllowed,
         bool targetTypedNewAllowed,
+        IReadOnlyList<SemanticModel>? extraTfmModels = null,
+        bool projectHasApproximateTfmReferences = false,
         bool workspaceIsFullySound = false)
     {
         // Raw string literals are a C# 11 feature; converting to them under an
@@ -182,7 +183,16 @@ public sealed class SemanticRewriterPipeline
                 Id: "redundant_base_qualifier",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
-                Create: semanticModel => new RedundantCastRewriter(semanticModel),
+                // Multi-TFM safety (spec § 6): element 0 is the rebound primary model; the extras are
+                // this file's models in the project's OTHER TFM compilations, so a cast identity under
+                // the newest TFM but narrowing / nullability-changing under an older one is KEPT.
+                // extraTfmModels is empty/null for a single-TFM project or the no-workspace path → a
+                // 1-element list → byte-identical. projectHasApproximateTfmReferences is the
+                // conservative FLOOR (reference-type casts only): when the project has any
+                // host-fallback TFM the per-TFM models carry net9's nullable annotations (a lie csf
+                // can't prove against), so the rewriter keeps every reference-type cast; a value-type
+                // identity cast is nullable-insensitive and still folds.
+                Create: semanticModel => new RedundantCastRewriter(WithExtraTfmModels(extraTfmModels, semanticModel), projectHasApproximateTfmReferences),
                 Id: "redundant_cast",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
@@ -190,7 +200,15 @@ public sealed class SemanticRewriterPipeline
                 Id: "redundant_else",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
-                Create: semanticModel => new RedundantNullForgivingRewriter(semanticModel),
+                // Multi-TFM safety (spec § 6): element 0 is the rebound primary model (every
+                // existing self-gate is decided against it); the extras are this file's models in
+                // the project's OTHER TFM compilations, so a `!` redundant under the newest TFM but
+                // load-bearing under an older one is KEPT. extraTfmModels is empty/null for a
+                // single-TFM project or the no-workspace path → a 1-element list → byte-identical.
+                // projectHasApproximateTfmReferences is the conservative FLOOR: when the project has
+                // any host-fallback TFM the per-TFM models carry net9's annotations (a lie csf can't
+                // prove against), so the rewriter skips the strip entirely and keeps every `!`.
+                Create: semanticModel => new RedundantNullForgivingRewriter(WithExtraTfmModels(extraTfmModels, semanticModel), projectHasApproximateTfmReferences),
                 Id: "redundant_null_forgiving",
                 PrefilterKind: SyntaxKind.SuppressNullableWarningExpression,
                 Scope: RuleScope.IntraFile),
@@ -210,11 +228,30 @@ public sealed class SemanticRewriterPipeline
                 Id: "this_qualifier_strip",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
-                Create: semanticModel => new UnusedPrivateMemberRewriter(semanticModel, workspaceIsFullySound),
+                // Multi-TFM safety (spec § 6), CONSERVATIVE GATE — not a fold. element 0 is the
+                // rebound primary model (all removal logic uses it); the extras are this file's models
+                // in the project's OTHER TFM compilations, threaded ONLY so the rewriter can tell the
+                // project is multi-TFM (more than one model). Unlike the cheap per-node removal rules,
+                // this rule's signals are WHOLE-COMPILATION (CS0169/CS0414 diagnostics + the
+                // reachability walk over every tree) and are paid per file, so folding them over every
+                // per-TFM compilation is prohibitive at scale (the measured Newtonsoft.Json regression
+                // — see the rewriter remarks). So a MULTI-TFM file removes NOTHING (a safe
+                // false-negative ≈ today's shallow-parser-conservative behaviour); the FULL removal
+                // runs only for a single-TFM project. extraTfmModels empty/null (single-TFM project /
+                // no-workspace) → 1-element list → full removal, byte-identical.
+                Create: semanticModel => new UnusedPrivateMemberRewriter(WithExtraTfmModels(extraTfmModels, semanticModel), workspaceIsFullySound),
                 Id: "unused_private_member",
                 Scope: RuleScope.CrossFile),
             new RuleFactory(
-                Create: semanticModel => new UnusedUsingRewriter(semanticModel),
+                // Multi-TFM safety (spec § 6): element 0 is the rebound primary model; the extras are
+                // this file's models in the project's OTHER TFM compilations, so a using needed only
+                // inside one TFM's `#if` branch is SEEN as used by that TFM and KEPT. FOLD-ONLY — NO
+                // projectHasApproximateTfmReferences gate: a using unused under net9's API superset is
+                // unused under an older TFM's subset, and the host-fallback floor only ever resolves
+                // MORE names (keeping a using), so the intersection fold is host-fallback-safe.
+                // extraTfmModels empty/null (single-TFM project / no-workspace) → 1-element list →
+                // byte-identical.
+                Create: semanticModel => new UnusedUsingRewriter(WithExtraTfmModels(extraTfmModels, semanticModel)),
                 Id: "unused_using",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
@@ -223,6 +260,27 @@ public sealed class SemanticRewriterPipeline
                 Scope: RuleScope.IntraFile),
         ];
     }
+
+    // The full per-TFM model list for the multi-TFM removal-safety fold: the rebound
+    // <paramref name="primaryModel"/> as element 0 (today's single bound model — every existing
+    // self-gate decides against it), followed by the file's models in the project's OTHER TFM
+    // compilations. A null/empty <paramref name="extraTfmModels"/> (single-TFM project or the
+    // no-workspace path) yields a 1-element list, so the fold is byte-identical to the prior
+    // single-model behaviour.
+    private static IReadOnlyList<SemanticModel> WithExtraTfmModels(
+        IReadOnlyList<SemanticModel>? extraTfmModels,
+        SemanticModel primaryModel)
+        => extraTfmModels is not
+        {
+            Count: > 0
+        }
+            ? [
+                primaryModel
+            ]
+            : [
+                primaryModel,
+                ..extraTfmModels
+            ];
 
     /// <summary>
     /// Builds the default ordered set of semantic rewriters for the given model.
@@ -242,7 +300,9 @@ public sealed class SemanticRewriterPipeline
     public static SemanticRewriterPipeline Build(
         IReadOnlySet<string> disabledRuleIds,
         SemanticModel model,
+        IReadOnlyList<SemanticModel>? extraTfmModels = null,
         bool notPatternAllowed = true,
+        bool projectHasApproximateTfmReferences = false,
         bool rawStringLiteralsAllowed = true,
         bool switchExpressionAllowed = true,
         bool targetTypedDefaultAllowed = true,
@@ -262,7 +322,9 @@ public sealed class SemanticRewriterPipeline
                 switchExpressionAllowed,
                 targetTypedDefaultAllowed,
                 targetTypedNewAllowed,
-                workspaceIsFullySound)
+                extraTfmModels: extraTfmModels,
+                projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
+                workspaceIsFullySound: workspaceIsFullySound)
                 .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
                 .ToList();
 
@@ -363,7 +425,7 @@ public sealed class SemanticRewriterPipeline
                     syntaxNode,
                     semanticModel);
 
-            CSharpSyntaxRewriter cSharpSyntaxRewriter
+            var cSharpSyntaxRewriter
                 = ruleFactory
                     .Create(
                         semanticModel);
@@ -371,7 +433,7 @@ public sealed class SemanticRewriterPipeline
             syntaxNode
                 = cSharpSyntaxRewriter
                     .Visit(
-                        syntaxNode)!;
+                        syntaxNode);
 
             CollectWarnings(
                 cSharpSyntaxRewriter);
@@ -498,7 +560,7 @@ public sealed class SemanticRewriterPipeline
         return (CompilationUnitSyntax)new NewspaperOrderRewriter(
             semanticModel)
             .Visit(
-                syntacticallyRewritten)!;
+                syntacticallyRewritten);
     }
 
     private static bool HasReorderableMethodSection(
@@ -567,7 +629,7 @@ public sealed class SemanticRewriterPipeline
         return (CompilationUnitSyntax)new VarVsExplicitRewriter(
             semanticModel)
             .Visit(
-                syntacticallyRewritten)!;
+                syntacticallyRewritten);
     }
 
     private static bool HasSwitchStatement(

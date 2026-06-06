@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-
-namespace Csf.Domain;
+﻿namespace Csf.Domain;
 
 /// <summary>
 /// The csf rule ids that ship OFF by default — disabled unless the user opts in with

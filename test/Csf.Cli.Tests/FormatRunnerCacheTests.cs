@@ -1,7 +1,4 @@
-﻿using System;
-using System.IO;
-using System.Threading.Tasks;
-using Csf.Domain;
+﻿using Csf.Domain;
 using Csf.Io;
 using Xunit;
 

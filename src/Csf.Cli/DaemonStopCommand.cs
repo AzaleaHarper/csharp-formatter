@@ -39,10 +39,10 @@ public static class DaemonStopCommand
 
     public static async Task<int> RunAsync(
         CancellationToken cancellationToken,
-        string? socketPath = null,
-        TimeSpan? socketGoneTimeout = null)
+        TimeSpan? socketGoneTimeout = null,
+        string? socketPath = null)
     {
-        var effectiveEndpointGoneTimeout
+        var timeSpan
             = socketGoneTimeout ?? DefaultEndpointGoneTimeout;
 
         var effectiveEndpoint
@@ -65,7 +65,7 @@ public static class DaemonStopCommand
         // The daemon releases its endpoint as it exits, so an endpoint that stops listening
         // is the robust proof the stop landed. A stale endpoint (no listener) never goes
         // away; treat that timeout as "there was no live daemon" rather than a hard error.
-        if (await EndpointDisappearedAsync(effectiveEndpointGoneTimeout, effectiveEndpoint, cancellationToken))
+        if (await EndpointDisappearedAsync(effectiveEndpoint, timeSpan, cancellationToken))
         {
             Console
                 .Out
@@ -123,8 +123,8 @@ public static class DaemonStopCommand
     // exit) or the timeout elapses. Returns true when the daemon actually stopped, false
     // when it lingered (a stale Unix socket with no live daemon behind it).
     private static async Task<bool> EndpointDisappearedAsync(
-        TimeSpan endpointGoneTimeout,
         string endpoint,
+        TimeSpan endpointGoneTimeout,
         CancellationToken cancellationToken)
     {
         var stopwatch

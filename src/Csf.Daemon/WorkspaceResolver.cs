@@ -41,11 +41,11 @@ public static class WorkspaceResolver
 
         var solutionDir
             = WalkUpForExtensions(
-                startDirectory,
                 [
                     "*.sln",
                     "*.slnx",
-                ]);
+                ],
+                startDirectory);
 
         if (solutionDir is not null)
         {
@@ -54,12 +54,30 @@ public static class WorkspaceResolver
 
         var projectDir
             = WalkUpForExtensions(
-                startDirectory,
                 [
                     "*.csproj",
-                ]);
+                ],
+                startDirectory);
 
         return projectDir ?? startDirectory;
+    }
+
+    private static string? WalkUpForExtensions(
+        string[] searchPatterns,
+        string startDirectory)
+    {
+        for (
+            string? directory = startDirectory;
+            directory is not null;
+            directory = Path.GetDirectoryName(directory))
+        {
+            if (DirectoryHasAny(directory, searchPatterns))
+            {
+                return directory;
+            }
+        }
+
+        return null;
     }
 
     private static bool DirectoryHasAny(
@@ -83,23 +101,5 @@ public static class WorkspaceResolver
         {
             return false;
         }
-    }
-
-    private static string? WalkUpForExtensions(
-        string startDirectory,
-        string[] searchPatterns)
-    {
-        for (
-            string? directory = startDirectory;
-            directory is not null;
-            directory = Path.GetDirectoryName(directory))
-        {
-            if (DirectoryHasAny(directory, searchPatterns))
-            {
-                return directory;
-            }
-        }
-
-        return null;
     }
 }

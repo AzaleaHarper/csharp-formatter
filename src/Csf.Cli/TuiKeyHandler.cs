@@ -156,12 +156,12 @@ internal sealed class TuiKeyHandler
         while (!cancellationToken
             .IsCancellationRequested)
         {
-            var keyInfo
+            var consoleKeyInfo
                 = await _keyReader
                     .ReadKeyAsync(
                         cancellationToken);
 
-            if (keyInfo.Key == ConsoleKey.Enter)
+            if (consoleKeyInfo.Key == ConsoleKey.Enter)
             {
                 confirmed
                     = true;
@@ -169,12 +169,12 @@ internal sealed class TuiKeyHandler
                 break;
             }
 
-            if (keyInfo.Key == ConsoleKey.Escape)
+            if (consoleKeyInfo.Key == ConsoleKey.Escape)
             {
                 break;
             }
 
-            if (keyInfo.Key == ConsoleKey.Backspace)
+            if (consoleKeyInfo.Key == ConsoleKey.Backspace)
             {
                 if (stringBuilder.Length > 0)
                 {
@@ -193,12 +193,12 @@ internal sealed class TuiKeyHandler
             }
 
             if (!char.IsControl(
-                keyInfo
+                consoleKeyInfo
                     .KeyChar))
             {
                 stringBuilder
                     .Append(
-                        keyInfo
+                        consoleKeyInfo
                             .KeyChar);
 
                 _tuiState
@@ -250,6 +250,28 @@ internal sealed class TuiKeyHandler
                     Timestamp: DateTimeOffset.UtcNow));
     }
 
+    private static string BuildAddSummary(
+        DaemonResponse daemonResponse)
+    {
+        if (daemonResponse.Status == DaemonStatus.Errored)
+        {
+            return daemonResponse.Error ?? "(unknown error)";
+        }
+
+        var sessions
+            = daemonResponse
+                .Sessions;
+
+        if (sessions is null
+            || sessions.Length == 0)
+        {
+            return "";
+        }
+
+        return $"loadedAt={sessions[0]
+            .LoadedAt}";
+    }
+
     private async Task HandleRemoveAsync(
         CancellationToken cancellationToken)
     {
@@ -291,6 +313,17 @@ internal sealed class TuiKeyHandler
                     Timestamp: DateTimeOffset.UtcNow));
     }
 
+    private static string BuildRemoveSummary(
+        DaemonResponse daemonResponse)
+    {
+        if (daemonResponse.Status == DaemonStatus.Errored)
+        {
+            return daemonResponse.Error ?? "(unknown error)";
+        }
+
+        return $"deferred={daemonResponse.Deferred ?? false}";
+    }
+
     private async Task HandleReloadAsync(
         CancellationToken cancellationToken)
     {
@@ -329,38 +362,5 @@ internal sealed class TuiKeyHandler
                         .Status,
                     Summary: daemonResponse.Error ?? "",
                     Timestamp: DateTimeOffset.UtcNow));
-    }
-
-    private static string BuildAddSummary(
-        DaemonResponse daemonResponse)
-    {
-        if (daemonResponse.Status == DaemonStatus.Errored)
-        {
-            return daemonResponse.Error ?? "(unknown error)";
-        }
-
-        var sessions
-            = daemonResponse
-                .Sessions;
-
-        if (sessions is null
-            || sessions.Length == 0)
-        {
-            return "";
-        }
-
-        return $"loadedAt={sessions[0]
-            .LoadedAt}";
-    }
-
-    private static string BuildRemoveSummary(
-        DaemonResponse daemonResponse)
-    {
-        if (daemonResponse.Status == DaemonStatus.Errored)
-        {
-            return daemonResponse.Error ?? "(unknown error)";
-        }
-
-        return $"deferred={daemonResponse.Deferred ?? false}";
     }
 }
