@@ -92,7 +92,10 @@ public sealed class SwitchToExpressionRewriter
 
         return SwitchExpressionArm(
             PatternFor(
-                switchLabelSyntax),
+                switchLabelSyntax)
+                .WithLeadingTrivia(
+                    switchLabelSyntax
+                        .GetLeadingTrivia()),
             WhenClauseFor(
                 switchLabelSyntax),
             value
