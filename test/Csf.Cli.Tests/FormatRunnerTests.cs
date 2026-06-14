@@ -341,39 +341,4 @@ public class FormatRunnerTests
             formatResult
                 .ErrorMessage);
     }
-
-    [Fact]
-    public async Task Public_Async_Method_Without_Suffix_Surfaces_Warning()
-    {
-        // Spec § 4.12 / Task 22 Step 2b: a public Task-returning method missing the
-        // `Async` suffix is NOT auto-renamed (that would break callers) — instead the
-        // AsyncSuffixRewriter records an advisory warning, which must reach the user
-        // through FormatResult. A public bool member missing a prefix warns likewise.
-        var path
-            = Write(
-                "namespace Foo;\n\npublic class Bar\n{\n    public bool Ready { get; set; }\n\n    public System.Threading.Tasks.Task Load() => System.Threading.Tasks.Task.CompletedTask;\n}\n",
-                "X.cs");
-
-        var formatResult
-            = await _runner
-                .FormatAsync(
-                    checkOnly: true,
-                    path: path,
-                    useWorkspace: true);
-
-        Assert.NotEqual(
-            FormatStatus.Errored,
-            formatResult
-                .Status);
-
-        Assert.Contains(
-            formatResult
-                .Warnings,
-            w => w.Contains("Load") && w.Contains("""Async"""));
-
-        Assert.Contains(
-            formatResult
-                .Warnings,
-            w => w.Contains("Ready"));
-    }
 }

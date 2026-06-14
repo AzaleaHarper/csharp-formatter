@@ -148,14 +148,6 @@ public sealed class SemanticRewriterPipeline
 
         return [
             new RuleFactory(
-                Create: semanticModel => new AsyncSuffixRewriter(semanticModel),
-                Id: "async_suffix",
-                Scope: RuleScope.IntraFile),
-            new RuleFactory(
-                Create: semanticModel => new BoolPrefixRewriter(semanticModel),
-                Id: "bool_prefix",
-                Scope: RuleScope.IntraFile),
-            new RuleFactory(
                 Create: semanticModel => new CompoundAssignmentRewriter(semanticModel),
                 Id: "compound_assignment",
                 Scope: RuleScope.IntraFile),
@@ -211,10 +203,6 @@ public sealed class SemanticRewriterPipeline
                 Create: semanticModel => new RedundantNullForgivingRewriter(WithExtraTfmModels(extraTfmModels, semanticModel), projectHasApproximateTfmReferences),
                 Id: "redundant_null_forgiving",
                 PrefilterKind: SyntaxKind.SuppressNullableWarningExpression,
-                Scope: RuleScope.IntraFile),
-            new RuleFactory(
-                Create: semanticModel => new RenameLocalsRewriter(semanticModel),
-                Id: "rename_locals",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
                 Create: semanticModel => new StripRedundantParensRewriter(semanticModel),
@@ -287,10 +275,7 @@ public sealed class SemanticRewriterPipeline
     /// Plan 4 Tasks 13–22 each append one rewriter factory.
     /// </summary>
     /// <remarks>
-    /// The Task-22 naming rewriters — <see cref="AsyncSuffixRewriter"/>,
-    /// <see cref="BoolPrefixRewriter"/>, <see cref="RenameLocalsRewriter"/> — run
-    /// here in mega-pass 1. The fourth Task-22 rewriter,
-    /// <see cref="NewspaperOrderRewriter"/>, is <em>not</em> in this list: it must
+    /// <see cref="NewspaperOrderRewriter"/> is <em>not</em> in this list: it must
     /// run <em>after</em> the syntactic <c>MemberReorderRewriter</c> (which would
     /// otherwise re-alphabetise the methods section and undo the newspaper order),
     /// so <see cref="Csf.Layout.CSharpDocBuilder"/> runs it as a final semantic
