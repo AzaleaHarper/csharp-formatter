@@ -253,6 +253,18 @@ public sealed class RenameLocalsRewriter
         {
             switch (node)
             {
+                case VariableDeclaratorSyntax forUsingFixedDeclarator when forUsingFixedDeclarator.Parent is VariableDeclarationSyntax variableDeclaration && variableDeclaration.Parent is not LocalDeclarationStatementSyntax:
+                {
+                    // A for / using / fixed statement declares its variable in a
+                    // VariableDeclarationSyntax not wrapped in a
+                    // LocalDeclarationStatementSyntax, so LocalDeclarators never
+                    // sees it and it is not renameable — but it IS in scope, so a
+                    // rename target must not collide with it (#245: `Entry next`
+                    // renamed to `entry` over a `for (Entry entry …)` → CS0136).
+                    yield return forUsingFixedDeclarator.Identifier.ValueText;
+
+                    break;
+                }
                 case SingleVariableDesignationSyntax single when single.Parent is not VariableDeclaratorSyntax:
                 {
                     yield return single.Identifier.ValueText;
