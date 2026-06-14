@@ -31,6 +31,43 @@ public sealed class TargetFrameworkTests
                 .BaseMoniker);
     }
 
+    [Theory]
+    [InlineData(
+        "net9.0")]
+    [InlineData(
+        "net48")]
+    [InlineData(
+        "net99.9")]
+    public void NetStandardVersion_Is_Null_For_A_Non_NetStandard_Moniker(
+        string moniker)
+        => Assert.Null(new TargetFramework(moniker).NetStandardVersion);
+
+    [Theory]
+    [InlineData(
+        "netstandard2.0",
+        2,
+        0)]
+    [InlineData(
+        "netstandard2.1",
+        2,
+        1)]
+    public void NetStandardVersion_Parses_A_NetStandard_Moniker(
+        string moniker,
+        int major,
+        int minor)
+    {
+        TargetFramework targetFramework
+            = new(
+                moniker);
+
+        Assert.Equal(
+            new Version(
+                major,
+                minor),
+            targetFramework
+                .NetStandardVersion);
+    }
+
     // #240 invariant: net48 must parse to null (rank last), NOT version 48. The NetVersion
     // regex requires a dot (net{N}.{M}); a tweak that accepted the dot-less legacy moniker
     // would mis-sort net48 ABOVE net9.0 and bind the under-resolved TFM at Compilations[0].

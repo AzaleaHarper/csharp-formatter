@@ -32,6 +32,16 @@ public sealed record AssetsFile(
     private const string CompilePlaceholder
         = "_._";
 
+    // The raw inputs ResolvePackageFolder folds together: the nuget-cache roots and each
+    // library's id→relative-path map, exactly as parsed. Kept off the public positional
+    // shape (callers consume the resolved folder, not the raw maps) and populated only by
+    // Parse — the sole construction site.
+    private IReadOnlyDictionary<string, string> LibraryPathsById { get; init; }
+        = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    private IReadOnlyList<string> PackageFolderRoots { get; init; }
+        = [];
+
     public static AssetsFile Parse(
         string assetsJsonPath)
     {
@@ -66,7 +76,11 @@ public sealed record AssetsFile(
             AssemblyName: AssemblyNameOrNull(
                 jsonElement),
             frameworkReferences,
-            references);
+            references)
+        {
+            LibraryPathsById = libraryPaths,
+            PackageFolderRoots = packageFolders,
+        };
     }
 
     // Every packageFolders entry, in declaration order. A package can be restored
@@ -388,5 +402,89 @@ public sealed record AssetsFile(
 
         return projectName
             .GetString();
+    }
+
+    /// <summary>
+    /// The absolute on-disk folder of the restored package whose id (the part before
+    /// <c>/</c> in its <c>id/version</c> assets key) equals <paramref name="packageId"/>
+    /// (case-insensitive), or <c>null</c> when no such package is present or its folder
+    /// exists under none of the <c>packageFolders</c> roots. Joins the library's relative
+    /// path against each root and returns the first that exists — pure path joins plus
+    /// <see cref="Directory.Exists"/>, AOT-safe. Used to locate the
+    /// <c>NETStandard.Library</c> package whose <c>build/netstandard2.0/ref</c> folder
+    /// carries the real (unannotated) netstandard2.0 reference facade (#250).
+    /// </summary>
+    public string? ResolvePackageFolder(
+        string packageId)
+    {
+        var libraryPath
+            = LibraryPathForId(
+                packageId);
+
+        if (libraryPath is null)
+        {
+            return null;
+        }
+
+        var normalizedLibraryPath
+            = libraryPath
+                .Replace(
+                    '/',
+                    Path.DirectorySeparatorChar);
+
+        foreach (string packageFolderRoot in PackageFolderRoots)
+        {
+            var candidate
+                = Path.GetFullPath(
+                    Path.Combine(
+                        packageFolderRoot,
+                        normalizedLibraryPath));
+
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    // The relative path of the library whose id (before the '/version' suffix) matches
+    // packageId case-insensitively, else null. Linear scan — the libraries map is small
+    // and ResolvePackageFolder is called at most once per TFM per load.
+    private string? LibraryPathForId(
+        string packageId)
+    {
+        foreach (var libraryPathById in LibraryPathsById)
+        {
+            if (LibraryIdMatches(libraryPathById.Key, packageId))
+            {
+                return libraryPathById
+                    .Value;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool LibraryIdMatches(
+        string libraryKey,
+        string packageId)
+    {
+        var slashIndex
+            = libraryKey
+                .IndexOf(
+                    '/',
+                    StringComparison.Ordinal);
+
+        var libraryId
+            = slashIndex < 0
+                ? libraryKey
+                : libraryKey[..slashIndex];
+
+        return string.Equals(
+            libraryId,
+            packageId,
+            StringComparison.OrdinalIgnoreCase);
     }
 }

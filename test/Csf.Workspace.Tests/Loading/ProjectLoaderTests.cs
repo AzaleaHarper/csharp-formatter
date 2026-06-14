@@ -1427,6 +1427,231 @@ public sealed class ProjectLoaderTests
     }
 
     [Fact]
+    public void Load_Resolves_Real_References_For_A_NetStandard20_Project()
+    {
+        // A netstandard2.0 project whose assets carry the restored NETStandard.Library
+        // package must load against that package's REAL (unannotated) reference facade —
+        // not the host-runtime TPA. The loader threads the package folder
+        // (AssetsFile.ResolvePackageFolder → FrameworkReferences.RefAssemblies), so the
+        // resulting ProjectCompilation reports ReferencesAreApproximate == false and the
+        // §6 host-fallback floor relaxes (#250 slice 2). Before the wire-through this was
+        // true (netstandard2.0 always fell back to the host TPA).
+        var netStandardLibraryPackageFolder
+            = NetStandardLibraryPackageFolder();
+
+        // The package is a transitive dep of every netstandard2.0 project, so it is in the
+        // nuget cache on any machine that has restored one (it is, here and in CI). Assert
+        // its presence rather than skipping: a missing package would make the wire-through
+        // silently untested, which is the regression this test exists to catch.
+        Assert.NotNull(
+            netStandardLibraryPackageFolder);
+
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var sourcePath
+                = WriteNetStandard20ProjectAgainst(
+                    netStandardLibraryPackageFolder,
+                    directoryInfo
+                        .FullName);
+
+            var loadResult
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
+
+            Assert.NotNull(
+                loadResult
+                    .Model);
+
+            var projectCompilation
+                = loadResult
+                    .Model
+                    .Compilations
+                    .Single(compilation => compilation.TargetFramework.Moniker == "netstandard2.0");
+
+            Assert.False(
+                projectCompilation
+                    .ReferencesAreApproximate);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    // Locates the real NETStandard.Library 2.0.x package the loader will resolve via the
+    // assets — NUGET_PACKAGES env, else ~/.nuget/packages — taking the newest 2.0.x present.
+    private static string? NetStandardLibraryPackageFolder()
+    {
+        var nugetPackagesRoot
+            = NugetPackagesRoot();
+
+        if (nugetPackagesRoot is null)
+        {
+            return null;
+        }
+
+        var packageRoot
+            = Path.Combine(
+                nugetPackagesRoot,
+                "netstandard.library");
+
+        if (!Directory.Exists(
+            packageRoot))
+        {
+            return null;
+        }
+
+        return Directory
+            .EnumerateDirectories(
+                packageRoot)
+            .Where(
+                directory =>
+                    Path
+                        .GetFileName(
+                            directory)
+                        .StartsWith(
+                            "2.0",
+                            StringComparison.Ordinal))
+            .OrderByDescending(
+                directory => directory,
+                StringComparer.Ordinal)
+            .FirstOrDefault();
+    }
+
+    private static string? NugetPackagesRoot()
+    {
+        var nugetPackagesEnvironmentVariable
+            = Environment.GetEnvironmentVariable(
+                "NUGET_PACKAGES");
+
+        if (!string.IsNullOrEmpty(
+            nugetPackagesEnvironmentVariable))
+        {
+            return nugetPackagesEnvironmentVariable;
+        }
+
+        var userProfile
+            = Environment.GetFolderPath(
+                Environment
+                    .SpecialFolder
+                    .UserProfile);
+
+        if (string.IsNullOrEmpty(userProfile))
+        {
+            return null;
+        }
+
+        return Path.Combine(
+            userProfile,
+            ".nuget",
+            "packages");
+    }
+
+    // Writes a netstandard2.0 project plus a non-stale obj/project.assets.json whose
+    // packageFolders + libraries entries point at the REAL restored NETStandard.Library
+    // package, so AssetsFile.ResolvePackageFolder("NETStandard.Library") locates it on disk
+    // exactly as a real restore would. Returns the written source file path.
+    private static string WriteNetStandard20ProjectAgainst(
+        string netStandardLibraryPackageFolder,
+        string projectDirectory)
+    {
+        var nugetCacheRoot
+            = Path.GetDirectoryName(
+                Path.GetDirectoryName(
+                    netStandardLibraryPackageFolder))!;
+
+        var packageRelativePath
+            = Path
+                .GetRelativePath(
+                    nugetCacheRoot,
+                    netStandardLibraryPackageFolder)
+                .Replace(
+                    Path.DirectorySeparatorChar,
+                    '/');
+
+        var packageVersion
+            = Path.GetFileName(
+                netStandardLibraryPackageFolder);
+
+        var projectPath
+            = Path.Combine(
+                projectDirectory,
+                "Lib.csproj");
+
+        File.WriteAllText(
+            projectPath,
+            """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup><TargetFramework>netstandard2.0</TargetFramework></PropertyGroup>
+            </Project>
+            """);
+
+        var sourcePath
+            = Path.Combine(
+                projectDirectory,
+                "Widget.cs");
+
+        File.WriteAllText(
+            sourcePath,
+            "namespace Lib; public class Widget { }");
+
+        var directoryInfo
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    projectDirectory,
+                    "obj"));
+
+        var assetsPath
+            = Path.Combine(
+                directoryInfo
+                    .FullName,
+                "project.assets.json");
+
+        File.WriteAllText(
+            assetsPath,
+            $$"""
+            {
+              "targets": { "netstandard2.0": {} },
+              "libraries": {
+                "NETStandard.Library/{{packageVersion}}": { "path": "{{packageRelativePath}}" }
+              },
+              "packageFolders": { "{{JsonEscape(
+                nugetCacheRoot)}}": {} }
+            }
+            """);
+
+        File.SetLastWriteTimeUtc(
+            assetsPath,
+            File
+                .GetLastWriteTimeUtc(
+                    projectPath)
+                .AddMinutes(
+                    1));
+
+        return sourcePath;
+    }
+
+    // Escapes the two characters that would break a path embedded in a JSON string literal
+    // (backslash on Windows paths, double-quote). AOT-safe — no JsonSerializer (the test
+    // project treats IL2026 as an error).
+    private static string JsonEscape(
+        string value)
+        => value
+            .Replace(
+                "\\",
+                "\\\\")
+            .Replace(
+                "\"",
+                "\\\"");
+
+    [Fact]
     public void Load_Synthesizes_InternalsVisibleTo_So_A_Granted_Internal_Is_Accessible()
     {
         // `Lib` declares `<InternalsVisibleTo Include="LibTests" />`. The SDK turns that
