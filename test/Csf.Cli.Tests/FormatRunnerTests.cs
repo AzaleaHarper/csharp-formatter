@@ -169,6 +169,70 @@ public class FormatRunnerTests
     }
 
     [Fact]
+    public async Task Format_Format_X_Equals_Format_X_For_Switch_Case_Else_Cluster()
+    {
+        // Issue #251: a single format() must reach a byte-stable fixed point —
+        // format(format(x)) == format(x). The brace-cluster mechanism: an
+        // `if (cond) return X; else { ... }` sitting DIRECTLY in an (unbraced)
+        // switch `case` is a 2-pass input on the old per-file path. Pass 1
+        // RedundantElse skips the `if` (it is not inside a block, so the `else`
+        // is not provably redundant), but CaseBodyBraceRewriter braces the case
+        // body; pass 2 then sees the `if` inside a block and flattens the `else`.
+        // FormatRunner now iterates the transform to a fixed point, so ONE
+        // format() already produces the flattened form and a SECOND format() is
+        // a no-op. This test formats once, snapshots, formats again, and asserts
+        // the two outputs are byte-identical.
+        const string source
+            = "public class C\n{\n    public int M(object node)\n    {\n        switch (node)\n        {\n            case 1:\n                if (node is null) return -1; else { Use(node); return 0; }\n            default:\n                return 2;\n        }\n    }\n\n    private void Use(object o) { }\n}\n";
+
+        var path
+            = Write(
+                source,
+                "X.cs");
+
+        var firstResult
+            = await _runner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: path);
+
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            firstResult
+                .Status);
+
+        var afterFirstFormat
+            = await File.ReadAllTextAsync(
+                path);
+
+        var secondResult
+            = await _runner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: path);
+
+        var afterSecondFormat
+            = await File.ReadAllTextAsync(
+                path);
+
+        // The crux: re-formatting the formatted file is a no-op — both the bytes
+        // and the reported status agree the file is already at its fixed point.
+        Assert.Equal(
+            afterFirstFormat,
+            afterSecondFormat);
+
+        Assert.Equal(
+            FormatStatus.NoChange,
+            secondResult
+                .Status);
+
+        // And the fixed point is the FLATTENED form: the redundant `else` is gone.
+        Assert.DoesNotContain(
+            "else",
+            afterFirstFormat);
+    }
+
+    [Fact]
     public async Task Labeled_Empty_Statement_Survives_Round_Trip()
     {
         // Regression (PR #56): an EmptyStatementSyntax (`;`) is one NormalizeWhitespace
