@@ -137,6 +137,11 @@ internal static class SwitchStatementVisitor
 
             docList
                 .Add(
+                    CommentVisitor.BuildLeading(
+                        label)); // preserve a leading // comment on the case/default label (#256)
+
+            docList
+                .Add(
                     new DocText(
                         LabelText(
                             label)));
