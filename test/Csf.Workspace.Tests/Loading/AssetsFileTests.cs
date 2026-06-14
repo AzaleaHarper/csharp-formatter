@@ -175,4 +175,134 @@ public sealed class AssetsFileTests
                     recursive: true);
         }
     }
+
+    [Fact]
+    public void ResolvePackageFolder_Joins_The_Package_Folder_With_The_Library_Path()
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var packageFolder
+                = Directory
+                    .CreateDirectory(
+                        Path.Combine(
+                            directoryInfo
+                                .FullName,
+                            "packages"))
+                    .FullName;
+
+            // The library's restore folder exists on disk under the package folder.
+            var libraryFolder
+                = Directory
+                    .CreateDirectory(
+                        Path.Combine(
+                            packageFolder,
+                            "netstandard.library",
+                            "2.0.3"))
+                    .FullName;
+
+            var assetsPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "project.assets.json");
+
+            // The library id casing in the assets (NETStandard.Library) differs from the
+            // lookup (NETStandard.Library) AND from the on-disk path stem (netstandard.library):
+            // resolution must be case-insensitive on the id.
+            File.WriteAllText(
+                assetsPath,
+                $$"""
+                {
+                  "libraries": { "NETStandard.Library/2.0.3": { "type": "package", "path": "netstandard.library/2.0.3" } },
+                  "packageFolders": { "{{packageFolder
+                    .Replace(
+                        '\\',
+                        '/')}}": {} }
+                }
+                """);
+
+            var assetsFile
+                = AssetsFile.Parse(
+                    assetsPath);
+
+            var resolved
+                = assetsFile
+                    .ResolvePackageFolder(
+                        "netstandard.library");
+
+            Assert.NotNull(
+                resolved);
+
+            Assert.True(
+                Directory.Exists(
+                    resolved));
+
+            Assert.Equal(
+                Path.GetFullPath(
+                    libraryFolder),
+                Path.GetFullPath(
+                    resolved));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ResolvePackageFolder_Returns_Null_When_The_Package_Is_Absent()
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var packageFolder
+                = Directory
+                    .CreateDirectory(
+                        Path.Combine(
+                            directoryInfo
+                                .FullName,
+                            "packages"))
+                    .FullName;
+
+            var assetsPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "project.assets.json");
+
+            File.WriteAllText(
+                assetsPath,
+                $$"""
+                {
+                  "libraries": { "NETStandard.Library/2.0.3": { "type": "package", "path": "netstandard.library/2.0.3" } },
+                  "packageFolders": { "{{packageFolder
+                    .Replace(
+                        '\\',
+                        '/')}}": {} }
+                }
+                """);
+
+            var assetsFile
+                = AssetsFile.Parse(
+                    assetsPath);
+
+            Assert.Null(
+                assetsFile
+                    .ResolvePackageFolder(
+                        "No.Such.Package"));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
 }

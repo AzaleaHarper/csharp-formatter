@@ -1134,6 +1134,18 @@ public static class ProjectLoader
         List<string> dllCandidates
             = new();
 
+        // The restored NETStandard.Library package folder, when this project's assets
+        // include it (every netstandard2.0 project transitively depends on it). Handing it
+        // to RefAssemblies lets a netstandard2.0 project resolve its REAL (unannotated)
+        // reference facade from <folder>/build/netstandard2.0/ref instead of the host TPA —
+        // flipping referencesAreApproximate false (#250). null for every other TFM, which
+        // ignores it (netstandard2.1 resolves from the SDK pack; net{N} never consults it).
+        var netStandardPackageFolder
+            = loadedProject
+                .Assets
+                .ResolvePackageFolder(
+                    "NETStandard.Library");
+
         // Ref-pack BCL first so it wins the dedup race against any NuGet facade
         // that ships a same-name netstandard DLL. referencesAreApproximate is true when
         // the BCL came from the host-runtime TPA fallback (net9's annotated BCL standing in
@@ -1142,7 +1154,8 @@ public static class ProjectLoader
         var bclRefAssemblies
             = FrameworkReferences.RefAssemblies(
                 out var referencesAreApproximate,
-                targetFramework);
+                targetFramework,
+                netStandardPackageFolder);
 
         foreach (var refAssembly in bclRefAssemblies)
         {
