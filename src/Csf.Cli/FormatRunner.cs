@@ -45,6 +45,15 @@ public sealed record FormatResult(
 /// </summary>
 public sealed class FormatRunner
 {
+    // Upper bound on the per-file fixpoint loop (#251). The transform iterates until its
+    // rendered output is byte-stable; a well-behaved file reaches that in 1 pass (already
+    // conformant) or 2 (a syntactic rewrite enabling a semantic rule, e.g. brace-then-
+    // flatten-else). 5 leaves generous slack for chained interactions while bounding a file
+    // that oscillates (a separate latent bug) — which then keeps its last output plus a
+    // non-fatal advisory rather than looping forever.
+    private const int MaxFixpointPasses
+        = 5;
+
     /// <summary>
     /// Sink for the once-per-run advisory emitted when a CrossFile rule fires without
     /// a workspace fingerprint published — see <see cref="FireRefuseToCacheAdvisoryOnce"/>.
@@ -250,10 +259,41 @@ public sealed class FormatRunner
                     cancellationToken);
             }
 
+            // Build the SemanticModel only when there is semantic-aware work for
+            // CSharpDocBuilder.Rewrite to do — reorder, or at least one enabled
+            // SemanticRewriterPipeline rule. Otherwise the bind is pure waste:
+            // Rewrite short-circuits the entire semantic pipeline (var-settle pass,
+            // newspaper member-reorder pass, the cleanup rules) when the model is
+            // null. Independent of useWorkspace: when no workspace is published,
+            // SemanticModelProvider.ForSingleTree returns the BCL-only fallback
+            // compilation. Each rewriter has its own safety floor that makes
+            // BCL-fallback sound (UnusedUsingRewriter.HasErrors keeps all usings on
+            // any error-severity diagnostic; rename rewriters use positive-proof
+            // gates); see #205 design doc § 1.3.
+            //
+            // Correctness: SemanticRewriterPipeline.RuleIds uses all version-gate flags
+            // true (maximum rule set), so it is conservatively safe — if it reports an
+            // empty active set, every rule is disabled regardless of language version;
+            // if non-empty, we build the model (possibly unnecessarily on an old-C# file,
+            // but never wrongly skip it).
+            //
+            // Computed ONCE here, before the fixpoint loop (#251): semantic-need,
+            // the extra-TFM models, the host-fallback floor, and the version gates are
+            // all PER-PROJECT — they key on the file's path within the workspace and on
+            // useWorkspace, not on the iterated text — so they stay constant across
+            // passes. Only parse → TodoAuthor → bind primary model → Rewrite → Build →
+            // Render re-run per pass (see FormatOnce).
+            var semanticModelNeeded
+                = _isMemberReorderEnabled
+                    || SemanticRewriterPipeline.RuleIds(csfOptions.DisabledRuleIds).Count > 0;
+
             // Pass the file path so SemanticModelProvider.ForSingleTree can match this
             // tree to the workspace's per-file compilation (full project graph) instead
             // of falling back to the BCL-only model. Without a FilePath, the workspace
-            // lookup keys nothing and rewriters see no project references.
+            // lookup keys nothing and rewriters see no project references. Parsed once
+            // here both for the FIRST-iteration parse-error gate (a parse error returns
+            // ParseErrorResult exactly as before) AND to seed the per-project flags
+            // below, which key on the tree's FilePath, not its content.
             var syntaxTree
                 = CSharpSyntaxTree.ParseText(
                     inputText,
@@ -275,72 +315,17 @@ public sealed class FormatRunner
                     syntaxTree);
             }
 
-            var root
-                = (CompilationUnitSyntax)syntaxTree
-                    .GetRoot(
-                        cancellationToken);
-
-            // Author-tag TODO-family markers (spec § 4.12) — this pass runs
-            // FIRST, on the freshly parsed tree, so each comment's line number
-            // still matches the file git blame indexed. Skipped when the input
-            // did not come straight from disk (presupplied line numbers may not
-            // match the blamed file) or when there is no marker (the blame gate).
-            if (presuppliedSource is null
-                && TodoAuthorRewriter.ContainsMarker(inputText))
-            {
-                var blame
-                    = GitBlameProvider.Blame(
-                        path);
-
-                if (blame is not null)
-                {
-                    root
-                        = (CompilationUnitSyntax)new TodoAuthorRewriter(
-                            blame)
-                            .Visit(
-                                root);
-
-                    syntaxTree
-                        = root
-                            .SyntaxTree;
-                }
-            }
-
-            // Build the SemanticModel only when there is semantic-aware work for
-            // CSharpDocBuilder.Rewrite to do — reorder, or at least one enabled
-            // SemanticRewriterPipeline rule. Otherwise the bind is pure waste:
-            // Rewrite short-circuits the entire semantic pipeline (var-settle pass,
-            // newspaper member-reorder pass, the cleanup rules) when the model is
-            // null. Independent of useWorkspace: when no workspace is published,
-            // SemanticModelProvider.ForSingleTree returns the BCL-only fallback
-            // compilation. Each rewriter has its own safety floor that makes
-            // BCL-fallback sound (UnusedUsingRewriter.HasErrors keeps all usings on
-            // any error-severity diagnostic; rename rewriters use positive-proof
-            // gates); see #205 design doc § 1.3.
-            //
-            // Correctness: SemanticRewriterPipeline.RuleIds uses all version-gate flags
-            // true (maximum rule set), so it is conservatively safe — if it reports an
-            // empty active set, every rule is disabled regardless of language version;
-            // if non-empty, we build the model (possibly unnecessarily on an old-C# file,
-            // but never wrongly skip it).
-            var semanticModelNeeded
-                = _isMemberReorderEnabled
-                    || SemanticRewriterPipeline.RuleIds(csfOptions.DisabledRuleIds).Count > 0;
-
-            var model
-                = semanticModelNeeded
-                    ? SemanticModelProvider.ForSingleTree(
-                        syntaxTree)
-                    : null;
-
             // Multi-TFM removal safety (spec § 6): the file's model in the project's OTHER TFM
             // compilations, so a removal rule can intersect its decision across every TFM (e.g.
             // RedundantNullForgiving strips a `!` only when redundant under ALL of them — the
-            // MoreLINQ fix). AllModelsForTree element 0 is exactly `model`; the rule pipeline
-            // re-prepends the per-pass-rebound primary, so we thread only the EXTRAS here. Empty
-            // for a single-TFM project or single-file mode (no workspace) → byte-identical there.
-            // Read in Csf.Cli — Csf.Layout cannot see SemanticModelProvider — and threaded down,
-            // the same way the language-version gates and workspaceIsFullySound are.
+            // MoreLINQ fix). AllModelsForTree element 0 is exactly the primary model; the rule
+            // pipeline re-prepends the per-pass-rebound primary, so we thread only the EXTRAS
+            // here. Empty for a single-TFM project or single-file mode (no workspace) →
+            // byte-identical there. Read in Csf.Cli — Csf.Layout cannot see SemanticModelProvider
+            // — and threaded down, the same way the language-version gates and
+            // workspaceIsFullySound are. Keyed on the file's PATH within the workspace (not the
+            // iterated text), so it is computed once before the loop; the rules rebind each extra
+            // model onto the current pass's node tree per query (SemanticModelRebind.OntoNodeTree).
             var extraTfmModels
                 = ExtraTfmModelsFor(
                     semanticModelNeeded,
@@ -355,6 +340,7 @@ public sealed class FormatRunner
             // in Csf.Cli (Csf.Layout cannot see SemanticModelProvider) and threaded down as a single
             // bool, the same way the version gates / workspaceIsFullySound are. False in single-file
             // mode (no workspace) and for an all-net{N} project → those paths stay byte-identical.
+            // Keyed on the project, not the text → computed once before the loop.
             var projectHasApproximateTfmReferences
                 = ProjectHasApproximateTfmReferencesFor(
                     semanticModelNeeded,
@@ -367,7 +353,8 @@ public sealed class FormatRunner
             // string literals need C# 11 → CS8936/CS8967). A multi-targeting
             // library that also targets netstandard2.0 / net4xx compiles every
             // file under the LOWEST version. In single-file mode (no workspace)
-            // both return true and csf keeps its default behaviour.
+            // both return true and csf keeps its default behaviour. Per-project →
+            // computed once before the loop.
             var fileScopedNamespacesAllowed
                 = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.FileScopedNamespaces, path);
 
@@ -389,94 +376,286 @@ public sealed class FormatRunner
             var targetTypedNewAllowed
                 = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.TargetTypedNew, path);
 
-            var rewrittenRoot
-                = CSharpDocBuilder.Rewrite(
-                    compilationUnit: root,
-                    disabledRuleIds: csfOptions
-                        .DisabledRuleIds,
-                    extraTfmModels: extraTfmModels,
-                    fileScopedNamespacesAllowed: fileScopedNamespacesAllowed,
-                    finalModel: out var rewriteFinalModel,
-                    memberReorderAllowed: _isMemberReorderEnabled,
-                    model: model,
-                    notPatternAllowed: notPatternAllowed,
-                    projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
-                    rawStringLiteralsAllowed: rawStringLiteralsAllowed,
-                    sortSystemDirectivesFirst: csfOptions
-                        .SortSystemDirectivesFirst,
-                    switchExpressionAllowed: switchExpressionAllowed,
-                    targetTypedDefaultAllowed: targetTypedDefaultAllowed,
-                    targetTypedNewAllowed: targetTypedNewAllowed,
-                    warnings: out var warnings,
-                    // The unused_private_member rule removes code on PROVEN non-usage, so it
-                    // fires only on a fully-sound workspace; a Degraded/Failed workspace (or
-                    // single-file mode, where this reads false) skips removal. Read here in
-                    // Csf.Cli — Csf.Layout cannot see SemanticModelProvider — and threaded
-                    // down, the same way the language-version gate flags are.
-                    workspaceIsFullySound: SemanticModelProvider.CurrentWorkspaceIsFullySound);
-
-            // The chain-chop layer (spec § 4.4) classifies each member-access link's
-            // receiver as a type vs a value via a SemanticModel. The pre-format rewrites
-            // produce a fresh tree, so the rewrite-time `model` no longer maps to the
-            // rewritten nodes — we need a model bound to the REWRITTEN tree for the render.
+            // Bounded fixpoint loop (#251). csf's per-file transform was not idempotent in
+            // one pass: a SYNTACTIC rewrite (e.g. CaseBodyBraceRewriter braces a case body)
+            // can enable a SEMANTIC rule (RedundantElse, NullCheckToPattern) that already ran
+            // earlier in the SAME pass, so format(format(x)) != format(x) (it converged in 2).
+            // Iterate the transform until the rendered text is byte-stable: the result is then
+            // a single-pass fixed point — one csf run leaves a file that --check accepts.
             //
-            // Fast-path: reuse the model returned by Rewrite when its SyntaxTree
-            // reference-equals rewrittenRoot.SyntaxTree. This happens whenever the
-            // syntactic pipeline (last step of Rewrite) was a no-op — the rewritten
-            // tree is unchanged, so the final semantic model is still valid for the
-            // render phase. The reference check is the sound guard: GetSymbolInfo
-            // rejects nodes from a different tree (silently degrading chain-chop), so
-            // reuse is only safe when the trees are identical.
-            var renderModel
-                = RenderModelFor(
-                    rewriteFinalModel: rewriteFinalModel,
-                    rewrittenRoot: rewrittenRoot);
+            // Early exit (perf-critical): an already-conformant file renders to itself on the
+            // FIRST FormatOnce, so the loop breaks after exactly one pass — the --check /
+            // already-formatted hot path is unchanged. The existing in-builder idempotency
+            // guards (SplitVariableDeclaration pre-split, var-vs-explicit settle, newspaper
+            // settle) keep the common 2-pass cases converging in one extra pass.
+            //
+            // The FINAL FormatOnce's rewritten tree and warnings are the ones carried forward:
+            // the cache store and FinishAsync run on the FIXED POINT. (RoundTripCheck runs
+            // per-pass INSIDE the loop — see below — so a failing pass falls back before its
+            // output can be laundered by a later pass.)
+            //
+            // Seed pass 1 with the RAW text — NOT newline-normalized. This is load-bearing
+            // for the round-trip safety net, not a mere nicety: the per-pass RoundTripCheck
+            // compares the LF-rendered output to the pass's REWRITTEN tree, and that tree must
+            // carry the ORIGINAL line endings for the check to catch the known XML-doc
+            // `XmlTextLiteralNewLineToken` renderer issue. On a CRLF file the rewritten tree's
+            // XML newline token is `\r\n` while the render emits `\n`; the mismatch fails the
+            // check and the file falls back to parameter-reorder-only — exactly as single-pass
+            // csf does. LF-normalizing the seed (an earlier perf shortcut) silently DISARMED
+            // that net: the normalized tree's XML newline is already `\n`, so the broken output
+            // round-trips clean and the file gets fully reformatted, laundering the rejection.
+            // The one-pass early-exit on CRLF-conformant inputs is preserved by comparing
+            // newline-INSENSITIVELY for convergence (see the loop); FinalizeWhitespace still
+            // restores the file's resolved line ending on write.
+            var text
+                = inputText;
 
-            var doc
-                = CSharpDocBuilder.Build(
-                    rewrittenRoot,
-                    renderModel,
-                    newlinesInInterpolationsAllowed,
-                    separateImportDirectiveGroups: csfOptions
-                        .SeparateImportDirectiveGroups);
+            CompilationUnitSyntax compilationUnitSyntax
+                = null!;
 
-            // Per-file renderer carrying this file's resolved indent. Default whitespace
-            // (Space/4) yields `new DocRenderer(IndentStyle.Space, 4)` — identical to the
-            // old shared `new DocRenderer()` — so the unconfigured path stays byte-identical.
-            DocRenderer docRenderer
-                = new(
-                    indentStyle: csfOptions
-                        .Whitespace
-                        .IndentStyle,
-                    indentWidth: csfOptions
-                        .Whitespace
-                        .IndentSize);
+            IReadOnlyList<string> warnings
+                = [];
 
-            // Roslyn's NormalizeWhitespace() — spliced in by several visitors to render
-            // a node's header/expression — defaults to \r\n regardless of OS, while the
-            // Doc renderer emits \n. That mix leaks CRLF into otherwise-LF output, so the
-            // --check comparison (byte-exact) sees a difference the writer would erase
-            // (SourceFileWriter normalizes newlines on write) — a phantom non-idempotency.
-            // Normalize here so the comparison matches what gets written.
+            var reachedFixedPoint
+                = false;
+
+            // Round-trip is gated PER PASS, inside the loop, not once on the final fixed
+            // point (#251 / #251-fix). A single post-loop check launders failures: if pass 1
+            // renders non-round-tripping output (e.g. the XML-doc `XmlTextLiteralNewLineToken`
+            // renderer issue), feeding that already-changed text to pass 2 can produce output
+            // that DOES round-trip — bypassing the safety rejection and fully reformatting a
+            // file single-pass csf safely rejects. So we check each pass's output against ITS
+            // OWN rewritten tree; the FIRST failure stops the loop and falls through to the
+            // existing parameter-reorder-only fallback, exactly as single-pass csf does today.
+            var roundTripFailed
+                = false;
+
+            // The failing pass's reason / output / rewritten tree, captured for the fallback
+            // (mirrors what the old post-loop block read from `reason`/`formatted`/
+            // `compilationUnitSyntax`). `formatted` defaults to the seed and is overwritten
+            // each successful pass, so the success path past the loop sees the fixed point.
+            string? reason
+                = null;
+
             var formatted
-                = NormalizeNewlines(
-                    docRenderer
-                        .Render(
-                            doc));
+                = text;
 
-            // Round-trip compares the formatter's output to the REWRITTEN tree, not the
-            // original parse: the rewrite (e.g. attribute-list splitting) is part of the
-            // formatter's structural contract, so we expect the output to match it.
-            if (!RoundTripCheck.IsSafe(
-                out string? reason,
-                formatted,
-                rewrittenRoot
-                    .SyntaxTree))
+            // The whole per-file transform for ONE pass: parse the current text →
+            // author-tag TODOs (first pass only) → bind a primary SemanticModel to THIS
+            // tree → Rewrite → Build → Render → normalize newlines. Closes over the
+            // per-project flags computed above; returns the rendered (LF) text, the
+            // rewritten tree the round-trip check runs against, and that pass's warnings.
+            // The fixpoint loop below calls it until the output is byte-stable (#251).
+            (string Formatted, CompilationUnitSyntax RewrittenRoot, IReadOnlyList<string> Warnings) FormatOnce(
+                bool runTodoAuthor,
+                string text)
+            {
+                var passTree
+                    = CSharpSyntaxTree.ParseText(
+                        text,
+                        cancellationToken: cancellationToken,
+                        path: path);
+
+                var passRoot
+                    = (CompilationUnitSyntax)passTree
+                        .GetRoot(
+                            cancellationToken);
+
+                // Author-tag TODO-family markers (spec § 4.12) — only on the FIRST pass,
+                // on the freshly parsed original tree, so each comment's line number still
+                // matches the file git blame indexed. Re-tagging on a later pass would key
+                // off the reformatted (line-shifted) text, so it is skipped: an already-
+                // tagged marker is a no-op anyway, and a marker with no known handle stays
+                // untagged either way. Skipped when the input did not come straight from
+                // disk (presupplied line numbers may not match the blamed file) or when
+                // there is no marker (the blame gate).
+                if (runTodoAuthor
+                    && presuppliedSource is null
+                    && TodoAuthorRewriter.ContainsMarker(text))
+                {
+                    var blame
+                        = GitBlameProvider.Blame(
+                            path);
+
+                    if (blame is not null)
+                    {
+                        passRoot
+                            = (CompilationUnitSyntax)new TodoAuthorRewriter(
+                                blame)
+                                .Visit(
+                                    passRoot);
+
+                        passTree
+                            = passRoot
+                                .SyntaxTree;
+                    }
+                }
+
+                // Fresh primary model bound to THIS pass's tree (#251 correctness #1): the
+                // model MUST match the tree being rewritten, so it is re-bound every pass —
+                // a stale model from an earlier pass throws / silently degrades.
+                var passModel
+                    = semanticModelNeeded
+                        ? SemanticModelProvider.ForSingleTree(
+                            passTree)
+                        : null;
+
+                var passRewrittenRoot
+                    = CSharpDocBuilder.Rewrite(
+                        compilationUnit: passRoot,
+                        disabledRuleIds: csfOptions
+                            .DisabledRuleIds,
+                        extraTfmModels: extraTfmModels,
+                        fileScopedNamespacesAllowed: fileScopedNamespacesAllowed,
+                        finalModel: out var passRewriteFinalModel,
+                        memberReorderAllowed: _isMemberReorderEnabled,
+                        model: passModel,
+                        notPatternAllowed: notPatternAllowed,
+                        projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
+                        rawStringLiteralsAllowed: rawStringLiteralsAllowed,
+                        sortSystemDirectivesFirst: csfOptions
+                            .SortSystemDirectivesFirst,
+                        switchExpressionAllowed: switchExpressionAllowed,
+                        targetTypedDefaultAllowed: targetTypedDefaultAllowed,
+                        targetTypedNewAllowed: targetTypedNewAllowed,
+                        warnings: out var passWarnings,
+                        // The unused_private_member rule removes code on PROVEN non-usage, so it
+                        // fires only on a fully-sound workspace; a Degraded/Failed workspace (or
+                        // single-file mode, where this reads false) skips removal. Read here in
+                        // Csf.Cli — Csf.Layout cannot see SemanticModelProvider — and threaded
+                        // down, the same way the language-version gate flags are.
+                        workspaceIsFullySound: SemanticModelProvider.CurrentWorkspaceIsFullySound);
+
+                // The chain-chop layer (spec § 4.4) classifies each member-access link's
+                // receiver as a type vs a value via a SemanticModel. The pre-format rewrites
+                // produce a fresh tree, so the rewrite-time model no longer maps to the
+                // rewritten nodes — we need a model bound to the REWRITTEN tree for the render.
+                //
+                // Fast-path: reuse the model returned by Rewrite when its SyntaxTree
+                // reference-equals passRewrittenRoot.SyntaxTree. This happens whenever the
+                // syntactic pipeline (last step of Rewrite) was a no-op — the rewritten
+                // tree is unchanged, so the final semantic model is still valid for the
+                // render phase. The reference check is the sound guard: GetSymbolInfo
+                // rejects nodes from a different tree (silently degrading chain-chop), so
+                // reuse is only safe when the trees are identical.
+                var passRenderModel
+                    = RenderModelFor(
+                        rewriteFinalModel: passRewriteFinalModel,
+                        rewrittenRoot: passRewrittenRoot);
+
+                var passDoc
+                    = CSharpDocBuilder.Build(
+                        passRewrittenRoot,
+                        passRenderModel,
+                        newlinesInInterpolationsAllowed,
+                        separateImportDirectiveGroups: csfOptions
+                            .SeparateImportDirectiveGroups);
+
+                // Per-file renderer carrying this file's resolved indent. Default whitespace
+                // (Space/4) yields `new DocRenderer(IndentStyle.Space, 4)` — identical to the
+                // old shared `new DocRenderer()` — so the unconfigured path stays byte-identical.
+                DocRenderer passDocRenderer
+                    = new(
+                        indentStyle: csfOptions
+                            .Whitespace
+                            .IndentStyle,
+                        indentWidth: csfOptions
+                            .Whitespace
+                            .IndentSize);
+
+                // Roslyn's NormalizeWhitespace() — spliced in by several visitors to render
+                // a node's header/expression — defaults to \r\n regardless of OS, while the
+                // Doc renderer emits \n. That mix leaks CRLF into otherwise-LF output, so the
+                // --check comparison (byte-exact) sees a difference the writer would erase
+                // (SourceFileWriter normalizes newlines on write) — a phantom non-idempotency.
+                // Normalize here so the comparison matches what gets written.
+                var passFormatted
+                    = NormalizeNewlines(
+                        passDocRenderer
+                            .Render(
+                                passDoc));
+
+                return (
+                    passFormatted,
+                    passRewrittenRoot,
+                    passWarnings);
+            }
+
+            for (
+                var pass = 1;
+                pass <= MaxFixpointPasses;
+                pass++)
+            {
+                var (
+                    passFormatted,
+                    passRewrittenRoot,
+                    passWarnings)
+                    = FormatOnce(
+                        runTodoAuthor: pass == 1,
+                        text: text);
+
+                // Gate THIS pass against its own rewritten tree before adopting its output.
+                // A failure here means the per-file pipeline produced unsafe output on this
+                // pass — stop and hand the failing pass's output/tree to the fallback below
+                // (do NOT iterate further, which is what would launder the failure).
+                if (!RoundTripCheck.IsSafe(
+                    out reason,
+                    passFormatted,
+                    passRewrittenRoot
+                        .SyntaxTree))
+                {
+                    roundTripFailed
+                        = true;
+
+                    compilationUnitSyntax
+                        = passRewrittenRoot;
+
+                    formatted
+                        = passFormatted;
+
+                    warnings
+                        = passWarnings;
+
+                    break;
+                }
+
+                compilationUnitSyntax
+                    = passRewrittenRoot;
+
+                warnings
+                    = passWarnings;
+
+                formatted
+                    = passFormatted;
+
+                // Convergence is newline-INSENSITIVE: `passFormatted` is always LF (the
+                // renderer's output, normalized in FormatOnce) while `text` may still be the
+                // raw CRLF seed on pass 1. An already-conformant CRLF file thus reaches its
+                // fixed point in ONE pass — the early-exit / --check hot path is unchanged —
+                // without the seed having to be pre-normalized (which would disarm the
+                // round-trip net above). From pass 2 on, `text` is itself LF, so this is a
+                // plain equality.
+                if (passFormatted == NormalizeNewlines(text))
+                {
+                    reachedFixedPoint
+                        = true;
+
+                    break;
+                }
+
+                text
+                    = passFormatted;
+            }
+
+            // Round-trip failed on some pass: fall back to the parameter-reorder-only path
+            // using that pass's output/tree, exactly as single-pass csf does. No fixed-point /
+            // non-convergence advisory applies — we never accepted the reformat.
+            if (roundTripFailed)
             {
                 MaybeDumpRoundTripFailureArtifacts(
                     formatted,
                     path,
-                    rewrittenRoot);
+                    compilationUnitSyntax);
 
                 // The per-file pipeline produced unsafe output, but the
                 // pre-pass parameter-reorder text (`presuppliedSource`) IS
@@ -522,7 +701,20 @@ public sealed class FormatRunner
                     $"round-trip check failed: {reason}");
             }
 
-            // The round-trip check above ran on the LF `formatted` (its reparse is
+            // Past here every accepted pass round-tripped (`formatted` holds the fixed point,
+            // or the last pass's output if the cap was hit). A file that never reached a fixed
+            // point within the cap is a separate latent oscillation bug — do NOT crash. Surface
+            // a non-fatal advisory so it is visible, exactly like the other § 4.12 advisories.
+            if (!reachedFixedPoint)
+            {
+                warnings =
+                [
+                    ..warnings,
+                    $"{path}: formatter did not reach a fixed point in {MaxFixpointPasses} passes; output may differ on re-format"
+                ];
+            }
+
+            // The per-pass round-trip check ran on the LF `formatted` (its reparse is
             // compared trivia-for-trivia to the LF rewritten tree). ONLY NOW, past that
             // gate, apply the file's resolved line ending / final-newline serialization —
             // converting to CRLF beforehand would fail the check on the \r\n vs \n trivia
