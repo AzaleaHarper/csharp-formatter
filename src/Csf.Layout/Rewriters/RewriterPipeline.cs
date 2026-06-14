@@ -115,7 +115,6 @@ public sealed class RewriterPipeline
             {
                 new AttributeListSplitterRewriter(),
                 new SplitVariableDeclarationRewriter(),
-                new RegionStripRewriter(),
             };
 
         if (fileScopedNamespacesAllowed)

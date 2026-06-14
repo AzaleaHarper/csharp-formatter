@@ -5,21 +5,21 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Guards identifier renames against references hidden in inactive
+/// Guards symbol edits against references hidden in inactive
 /// <c>#if</c>/<c>#else</c>/<c>#elif</c> branches. csf parses ONE preprocessor
 /// configuration, so a reference inside a disabled branch is
 /// <see cref="SyntaxKind.DisabledTextTrivia"/> — invisible to the syntax walk. A
-/// per-file rename rewriter (<see cref="BoolPrefixRewriter"/>,
-/// <see cref="AsyncSuffixRewriter"/>, <see cref="RenameLocalsRewriter"/>) would rename
-/// the declaration and its visible references but leave the hidden one, so the build
-/// breaks under the symbol set that activates that branch — CS0103 (Serilog
-/// <c>SecondaryLoggerSink</c>'s <c>_attemptDispose</c>, <c>MessageTemplateTextFormatter</c>'s
-/// <c>pt</c>). A symbol whose name appears in disabled text is left unrenamed.
+/// per-file rewriter that removes a symbol (<see cref="UnusedPrivateMemberRewriter"/>,
+/// <see cref="UnusedUsingRewriter"/>) would see only the visible references and miss the
+/// hidden one, so the build breaks under the symbol set that activates that branch —
+/// CS0103 (Serilog <c>SecondaryLoggerSink</c>'s <c>_attemptDispose</c>,
+/// <c>MessageTemplateTextFormatter</c>'s <c>pt</c>). A symbol whose name appears in
+/// disabled text is left untouched.
 /// </summary>
 /// <remarks>
 /// The disabled text is matched as raw text, so a name appearing only in a comment or
-/// string literal within a disabled branch also suppresses the rename. That is a
-/// false-positive (a missed rename), which is harmless; the converse — renaming when a
+/// string literal within a disabled branch also suppresses the edit. That is a
+/// false-positive (a missed edit), which is harmless; the converse — editing when a
 /// hidden reference exists — is the build break this guards against.
 /// </remarks>
 internal sealed class DisabledTextGuard

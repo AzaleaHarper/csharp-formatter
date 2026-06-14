@@ -136,7 +136,7 @@ public sealed class FullSample
     private static readonly int Tau
         = 6;
 
-    private bool IsReady;
+    private bool Ready;
 
     private int _count;
 
@@ -598,7 +598,7 @@ public sealed class FullSample
     public void Lambdas()
     {
         // 0 parameters
-        NoParamDelegate noParamDelegate
+        NoParamDelegate zero
             = () => OneParam(0);
 
         // 1 parameter, no parens, expression body
@@ -982,7 +982,7 @@ public sealed class FullSample
     }
 
     // non-public Task method missing the Async suffix
-    private Task LoadAsync()
+    private Task Load()
     {
         return Task.CompletedTask;
     }

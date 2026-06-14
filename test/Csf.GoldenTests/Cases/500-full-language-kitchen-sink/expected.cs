@@ -12,7 +12,7 @@ using Text = System.Text;
 namespace Csf.Sample.Kitchen;
 
 using System.Globalization;
-
+#region Types
 [Flags]
 public enum Mode
 {
@@ -84,7 +84,7 @@ public record Coordinate(
             + Y
             + Z;
 }
-
+#endregion
 [Obsolete]
 public sealed class FullSample
     : IGreeter,
@@ -101,7 +101,7 @@ public sealed class FullSample
     private static readonly int Tau
         = 6;
 
-    private bool IsReady;
+    private bool Ready;
 
     private int _count;
 
@@ -455,7 +455,7 @@ public sealed class FullSample
     // Lambda cardinality: () => , x => , (x, y) => ; single-call vs chained body.
     public void Lambdas()
     {
-        Noop noop
+        Noop zero
             = () => OneArg(0);
 
         Func<int, int> one
@@ -733,7 +733,7 @@ public sealed class FullSample
     }
 
     // Non-public Task method missing the Async suffix.
-    private Task LoadAsync()
+    private Task Load()
     {
         return Task.CompletedTask;
     }

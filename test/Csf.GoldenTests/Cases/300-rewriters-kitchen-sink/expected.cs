@@ -1,25 +1,28 @@
 using static System.Math;
 using Aliased = System.Object;
 
-namespace Foo;
-
-// TODO: rename
-public class Service
+namespace Foo
 {
-    private const int Pi
-        = 3;
-
-    private static readonly int Tau
-        = 6;
-
-    public int A { get; set; }
-
-    public int Z { get; set; }
-
-    private void Run()
+#region Public API
+    // TODO: rename
+    public class Service
     {
-        void Helper() { }
+        private const int Pi
+            = 3;
 
-        Helper();
+        private static readonly int Tau
+            = 6;
+
+        public int A { get; set; }
+
+        public int Z { get; set; }
+
+        private void Run()
+        {
+            void Helper() { }
+
+            Helper();
+        }
     }
+#endregion
 }

@@ -18,14 +18,14 @@ public class SemanticKitchenSink
 
     public string Build()
     {
-        System.Text.StringBuilder stringBuilder
+        System.Text.StringBuilder x
             = new();
 
-        stringBuilder
+        x
             .Append(
                 "a");
 
-        return stringBuilder
+        return x
             .ToString();
     }
 
@@ -111,21 +111,21 @@ public class SemanticKitchenSink
 
     private void Stamp()
     {
-        System.Text.StringBuilder stringBuilder
+        System.Text.StringBuilder b
             = new();
 
-        stringBuilder
+        b
             .Append(
                 "t");
     }
 
-    private bool IsReady()
-    {
-        return true;
-    }
-
-    private Task LoadAsync()
+    private Task Load()
     {
         return Task.CompletedTask;
+    }
+
+    private bool Ready()
+    {
+        return true;
     }
 }

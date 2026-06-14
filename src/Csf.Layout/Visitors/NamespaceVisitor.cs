@@ -127,6 +127,15 @@ internal static class NamespaceVisitor
                         ns)),
                 new DocLine(
                     LineMode.Hard),
+                // Leading trivia of the close brace catches a directive or comment
+                // stranded between the last member and the namespace's `}` — e.g. an
+                // `#endregion` opened around the namespace's types. Mirrors the
+                // identical handling on a type's close brace in TypeVisitor; without
+                // it the directive is dropped and the render fails to round-trip
+                // (an `#endregion` with no `#region`, CS1038).
+                CommentVisitor.BuildLeading(
+                    ns
+                        .CloseBraceToken),
                 new DocText(
                     "}"),
                 new DocLine(
