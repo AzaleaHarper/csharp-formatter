@@ -38,6 +38,33 @@ public sealed class AlphabetizeUsingsRewriter(
         return 1;
     }
 
+    // Reordering usings that are interleaved with #if/#elif/#else/#endif is
+    // unsafe: the conditional directives ride along as leading/trailing trivia
+    // on the using nodes, so sorting re-pairs them — silently moving whatever
+    // follows (a namespace, a class) into the wrong branch. #246: it buried
+    // ExpressionValueProvider in a dead !HAVE_LINQ branch on netstandard2.0,
+    // yielding CS0246. Alphabetising is cosmetic; correctness wins, so a block
+    // carrying any conditional directive is left exactly as written.
+    private static bool BlockCarriesConditionalDirective(
+        SyntaxList<UsingDirectiveSyntax> usings)
+        => usings
+            .Any(usingDirective => usingDirective.ContainsDirectives && usingDirective.GetLeadingTrivia().Concat(usingDirective.GetTrailingTrivia()).Any(IsConditionalDirective));
+
+    private static bool IsConditionalDirective(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsKind(
+                SyntaxKind.IfDirectiveTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.ElifDirectiveTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.ElseDirectiveTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.EndIfDirectiveTrivia);
+
     private static bool IsSystemNamespace(
         UsingDirectiveSyntax usingDirective)
     {
@@ -91,6 +118,11 @@ public sealed class AlphabetizeUsingsRewriter(
         SyntaxList<UsingDirectiveSyntax> usings)
     {
         if (usings.Count < 2)
+        {
+            return usings;
+        }
+
+        if (BlockCarriesConditionalDirective(usings))
         {
             return usings;
         }
