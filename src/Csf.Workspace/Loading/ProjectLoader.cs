@@ -250,18 +250,60 @@ public static class ProjectLoader
         RestoreOnceIfAnyStale(
             solutionScope);
 
+        // Load each project IN PARALLEL: every project's load is independent and dominated by a
+        // `dotnet msbuild` subprocess evaluation (MSBuildEvaluator), so a sequential loop pays that
+        // subprocess cost once per project, serially — the dominant cost on a large solution (the id
+        // codebase: ~84 projects, ~110s of subprocess evals alone). Each project loads into its own
+        // local lists (LoadOneProject only appends), and the per-index results are reassembled in the
+        // ORIGINAL solution order below — preserving determinism (a file present in two projects must
+        // resolve to the same compilation as before; WorkspaceModel keys on Compilations order).
+        var perProjectResults
+            = new (List<LoadedProject> Loaded, List<ProjectLoadOutcome> Failures)[solutionScope.ProjectPaths.Count];
+
+        Parallel.For(
+            0,
+            solutionScope
+                .ProjectPaths
+                .Count,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Environment.ProcessorCount
+            },
+            index =>
+                {
+                    List<LoadedProject> localLoaded
+                        = new();
+
+                    List<ProjectLoadOutcome> localFailures
+                        = new();
+
+                    LoadOneProject(
+                        localFailures,
+                        localLoaded,
+                        solutionScope
+                            .ProjectPaths[index]);
+
+                    perProjectResults[index]
+                        = (
+                            localLoaded,
+                            localFailures);
+                });
+
         List<LoadedProject> loadedProjects
             = new();
 
         List<ProjectLoadOutcome> failures
             = new();
 
-        foreach (string projectPath in solutionScope.ProjectPaths)
+        foreach (var(localLoaded, localFailures) in perProjectResults)
         {
-            LoadOneProject(
-                failures,
-                loadedProjects,
-                projectPath);
+            loadedProjects
+                .AddRange(
+                    localLoaded);
+
+            failures
+                .AddRange(
+                    localFailures);
         }
 
         // Nothing loaded at all — fall back to file-only (BCL models, no reorder),

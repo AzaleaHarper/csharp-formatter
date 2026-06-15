@@ -6,6 +6,72 @@ namespace Csf.Workspace.Tests.Loading;
 public sealed class SolutionFileTests
 {
     [Fact]
+    public void ProjectPaths_Reads_The_Xml_Slnx_Including_Nested_Folders_And_Forward_Slashes()
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var solutionPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Demo.slnx");
+
+            // `.slnx` is XML: `<Project>` elements both nested in a `<Folder>` and at the top level,
+            // with `/`-separated paths. A `<File>` (a solution item) is NOT a project and is skipped.
+            File.WriteAllText(
+                solutionPath,
+                """
+                <Solution>
+                  <Folder Name="/src/">
+                    <Project Path="src/App/App.csproj" />
+                    <Project Path="src/Lib/Lib.csproj" />
+                  </Folder>
+                  <Project Path="tools/Tool.csproj" />
+                  <File Path="README.md" />
+                </Solution>
+                """);
+
+            var projectPaths
+                = SolutionFile.ProjectPaths(
+                    solutionPath);
+
+            string[] expected =
+            [
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "src",
+                    "App",
+                    "App.csproj"),
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "src",
+                    "Lib",
+                    "Lib.csproj"),
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "tools",
+                    "Tool.csproj"),
+            ];
+
+            Assert.Equal(
+                expected,
+                projectPaths);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
     public void ProjectPaths_Returns_Absolute_Csproj_Paths_From_The_Sln()
     {
         var directoryInfo
