@@ -815,6 +815,78 @@ public sealed class ProjectFileTests
     }
 
     [Fact]
+    public void Parse_Reads_ReferenceOutputAssembly_False()
+    {
+        // ReferenceOutputAssembly="false" (the analyzer / build-only reference shape, here also
+        // carrying OutputItemType="Analyzer") must surface as ReferenceOutputAssembly = false; a
+        // plain reference defaults true. ProjectLoader then skips the analyzer edge as a compile
+        // reference, so it never degrades the referrer.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Consumer.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <ProjectReference Include="..\Analyzers\Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+                    <ProjectReference Include="..\Lib\Lib.csproj" />
+                  </ItemGroup>
+                </Project>
+                """);
+
+            var projectFile
+                = ProjectFile.Parse(
+                    projectPath);
+
+            var analyzerEntry
+                = projectFile
+                    .ProjectReferences
+                    .Single(
+                        entry =>
+                            entry
+                                .Path
+                                .Contains(
+                                    "Analyzers"));
+
+            Assert.False(
+                analyzerEntry
+                    .ReferenceOutputAssembly);
+
+            var libEntry
+                = projectFile
+                    .ProjectReferences
+                    .Single(
+                        entry =>
+                            entry
+                                .Path
+                                .Contains(
+                                    "Lib"));
+
+            Assert.True(
+                libEntry
+                    .ReferenceOutputAssembly);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
     public void Parse_Reads_Single_TargetFramework_And_DefaultCompileItems()
     {
         var directoryInfo

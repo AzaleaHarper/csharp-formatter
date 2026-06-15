@@ -625,7 +625,10 @@ public static class MSBuildEvaluator
                         .FullPath,
                     PrivateAssetsAll: IsPrivateAssetsAll(
                         item
-                            .PrivateAssets)));
+                            .PrivateAssets),
+                    ReferenceOutputAssembly: !IsReferenceOutputAssemblyFalse(
+                        item
+                            .ReferenceOutputAssembly)));
     }
 
     // PrivateAssets="All" (case-insensitive) stops the transitive reference walk at this
@@ -633,6 +636,13 @@ public static class MSBuildEvaluator
     private static bool IsPrivateAssetsAll(
         string? privateAssets)
         => string.Equals(privateAssets?.Trim(), "all", StringComparison.OrdinalIgnoreCase);
+
+    // ReferenceOutputAssembly="false" (case-insensitive) marks an analyzer / build-only reference
+    // whose output assembly is NOT a compile reference. MSBuild emits the metadata only when set, so
+    // an absent value means the default (true — reference it normally).
+    private static bool IsReferenceOutputAssemblyFalse(
+        string? referenceOutputAssembly)
+        => string.Equals(referenceOutputAssembly?.Trim(), "false", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -674,14 +684,17 @@ internal sealed record MSBuildResult(
     [property: JsonPropertyName("Properties")] Dictionary<string, string>? Properties);
 
 /// <summary>
-/// One MSBuild item from the <c>Items</c> map. csf only reads <see cref="FullPath"/> (the
-/// absolute path MSBuild resolves via <c>%(FullPath)</c>) and the <see cref="PrivateAssets"/>
-/// metadata (present only on a <c>ProjectReference</c> that sets it); every other metadata
-/// key in the JSON is ignored.
+/// One MSBuild item from the <c>Items</c> map. csf reads <see cref="FullPath"/> (the
+/// absolute path MSBuild resolves via <c>%(FullPath)</c>), the <see cref="PrivateAssets"/>
+/// metadata (present only on a <c>ProjectReference</c> that sets it), and
+/// <see cref="ReferenceOutputAssembly"/> (a <c>ProjectReference</c> that sets it to <c>false</c>
+/// — an analyzer / build-only reference whose output assembly is NOT a compile reference); every
+/// other metadata key in the JSON is ignored.
 /// </summary>
 internal sealed record MSBuildItem(
     [property: JsonPropertyName("FullPath")] string? FullPath,
-    [property: JsonPropertyName("PrivateAssets")] string? PrivateAssets);
+    [property: JsonPropertyName("PrivateAssets")] string? PrivateAssets,
+    [property: JsonPropertyName("ReferenceOutputAssembly")] string? ReferenceOutputAssembly = null);
 
 /// <summary>
 /// Source-generated JSON context for the <c>dotnet msbuild -getProperty/-getItem</c> output

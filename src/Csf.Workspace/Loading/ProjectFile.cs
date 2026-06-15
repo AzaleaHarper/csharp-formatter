@@ -235,10 +235,11 @@ public sealed partial record ProjectFile(
         };
     }
 
-    // The union of every TFM's evaluated ProjectReferences (path + PrivateAssets), deduped
-    // by path. The loader walks ProjectReferences TFM-agnostically (TransitiveProjectReferences
-    // / InSetDependencyEdges), so the union is the projection it needs; first occurrence of a
-    // path wins (PrivateAssets is identical across TFMs for a given edge in practice).
+    // The union of every TFM's evaluated ProjectReferences (path + PrivateAssets +
+    // ReferenceOutputAssembly), deduped by path. The loader walks ProjectReferences
+    // TFM-agnostically (TransitiveProjectReferences / InSetDependencyEdges), so the union is the
+    // projection it needs; first occurrence of a path wins (the metadata is identical across TFMs
+    // for a given edge in practice).
     private static List<ProjectReferenceEntry> EvaluatedProjectReferences(
         ProjectEvaluation projectEvaluation)
     {
@@ -840,6 +841,8 @@ public sealed partial record ProjectFile(
                     new ProjectReferenceEntry(
                         Path: path,
                         PrivateAssetsAll: IsPrivateAssetsAll(
+                            element),
+                        ReferenceOutputAssembly: !IsReferenceOutputAssemblyFalse(
                             element)));
         }
 
@@ -884,6 +887,30 @@ public sealed partial record ProjectFile(
         return parent
             .Descendants()
             .Where(element => element.Name.LocalName == localName);
+    }
+
+    // ReferenceOutputAssembly="false" marks an analyzer / build-only ProjectReference whose output
+    // assembly is NOT a compile reference (see ProjectReferenceEntry). Like PrivateAssets, MSBuild
+    // accepts it as an XML attribute or a nested element; child element wins if both are present.
+    private static bool IsReferenceOutputAssemblyFalse(
+        XElement projectReferenceElement)
+    {
+        var fromChild
+            = ElementsNamed(
+                "ReferenceOutputAssembly",
+                projectReferenceElement)
+                .Select(element => element.Value)
+                .FirstOrDefault();
+
+        var fromAttribute
+            = projectReferenceElement
+                .Attribute(
+                    "ReferenceOutputAssembly")?.Value;
+
+        return string.Equals(
+            (fromChild ?? fromAttribute)?.Trim(),
+            "false",
+            StringComparison.OrdinalIgnoreCase);
     }
 
     // Maps the explicit <LangVersion> string to "supports file-scoped
