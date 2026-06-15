@@ -53,6 +53,12 @@ internal sealed class ReorderPlanner
         = new(
             SymbolEqualityComparer.Default);
 
+    // The whole-workspace candidate names driving the gate's syntactic pre-filter, set by
+    // CompletePlan before any gate walk. Empty until then; a never-null default keeps the
+    // gate safe to call even if no candidate names were contributed.
+    private ReorderCandidateNames _candidateNames
+        = new();
+
     // Candidate symbol -> permutation. Every member of a signature family is recorded
     // separately (so its own declaration is rewritten) but all share the family-root
     // permutation, so a call to any member reorders the same way.
@@ -85,78 +91,49 @@ internal sealed class ReorderPlanner
         CSharpCompilation compilation)
         => _compilation = compilation;
 
+    /// <summary>True when this compilation declared at least one reorder candidate.</summary>
+    public bool HasCandidates
+        => _candidates.Count > 0;
+
+    /// <summary>
+    /// Runs both phases for one compilation — Phase 1 candidate collection, then the
+    /// safety gate — and returns the finished plan. Used by the single-compilation
+    /// fallback and the planner unit tests. The whole-workspace builder instead drives
+    /// <see cref="CollectCandidates()"/> and <see cref="CompletePlan"/> separately
+    /// across a barrier so it can skip every gate when the whole set has no candidate.
+    /// </summary>
     public ReorderPlan BuildPlan()
+    {
+        CollectCandidates();
+
+        ReorderCandidateNames candidateNames
+            = new();
+
+        ContributeCandidateNamesTo(
+            candidateNames);
+
+        return CompletePlan(
+            candidateNames,
+            HasCandidates);
+    }
+
+    // --- Phase 1 (workspace step 1): candidate collection across this compilation ------
+    /// <summary>
+    /// Collects every reorder candidate declared in this compilation. Cheap relative to
+    /// the gate: it binds declarations only, not every reference. The whole-workspace
+    /// builder runs this for every compilation first, then decides — from whether ANY
+    /// compilation produced a candidate — whether to pay for the safety gate at all.
+    /// </summary>
+    public void CollectCandidates()
     {
         foreach (SyntaxTree tree in _compilation.SyntaxTrees)
         {
-            CollectCandidates(
+            CollectCandidatesIn(
                 tree);
         }
-
-        var consideredFamilyKeys
-            = ConsideredFamilyKeys();
-
-        if (_candidates.Count == 0)
-        {
-            // No source candidates here, but the gate still has to walk: a
-            // file in this compilation may reference a candidate that belongs
-            // to ANOTHER (project, TFM) compilation in an unrewritable shape.
-            // The intersection builder cross-references those references
-            // against the universal candidate set.
-            foreach (SyntaxTree tree in _compilation.SyntaxTrees)
-            {
-                ApplySafetyGate(
-                    tree);
-            }
-
-            return new ReorderPlan(
-                consideredFamilyKeys,
-                FamilyKeyOf: new Dictionary<ISymbol, string>(
-                    SymbolEqualityComparer.Default),
-                MemberByFamilyKey: new Dictionary<string, ISymbol>(
-                    StringComparer.Ordinal),
-                Permutations: _candidates,
-                UnrewritableReferenceFamilyKeys: _unrewritableReferenceFamilyKeys);
-        }
-
-        BlockHalfIncludedFamilies();
-
-        foreach (SyntaxTree tree in _compilation.SyntaxTrees)
-        {
-            ApplySafetyGate(
-                tree);
-        }
-
-        // Drop every candidate whose signature family had any member blocked —
-        // the family reorders atomically or not at all.
-        var blockedMembers
-            = _candidates
-                .Keys
-                .Where(member => _blocked.Contains(_familyRootOf[member]))
-                .ToList();
-
-        foreach (ISymbol member in blockedMembers)
-        {
-            _candidates
-                .Remove(
-                    member);
-        }
-
-        var (
-            familyKeyOf,
-            memberByFamilyKey)
-            = SurvivorFamilyMaps();
-
-        return new ReorderPlan(
-            consideredFamilyKeys,
-            FamilyKeyOf: familyKeyOf,
-            MemberByFamilyKey: memberByFamilyKey,
-            Permutations: _candidates,
-            UnrewritableReferenceFamilyKeys: _unrewritableReferenceFamilyKeys);
     }
 
-    // --- Phase 1: candidate collection -------------------------------------------------
-    private void CollectCandidates(
+    private void CollectCandidatesIn(
         SyntaxTree tree)
     {
         var semanticModel
@@ -919,6 +896,89 @@ internal sealed class ReorderPlanner
                 .OriginalDefinition;
     }
 
+    // --- Phase 2 (workspace step 2): safety gate + plan finalisation -------------------
+    /// <summary>
+    /// Completes the plan after <see cref="CollectCandidates()"/>. <paramref name="runGate"/>
+    /// is the WHOLE-WORKSPACE decision "some compilation has a candidate": the safety gate
+    /// only ever blocks candidates (locally via <c>_blocked</c>, cross-(project, TFM) via
+    /// <see cref="ReorderPlan.UnrewritableReferenceFamilyKeys"/>), so when the entire set has
+    /// zero candidates there is nothing any gate could block and the plan is provably empty —
+    /// we skip every gate walk (the dominant cost; it binds every reference). When some
+    /// compilation has a candidate, every compilation runs its gate, including ones with no
+    /// local candidate (their references can cross-block a candidate owned elsewhere).
+    /// </summary>
+    public ReorderPlan CompletePlan(
+        ReorderCandidateNames candidateNames,
+        bool runGate)
+    {
+        _candidateNames
+            = candidateNames;
+
+        var consideredFamilyKeys
+            = ConsideredFamilyKeys();
+
+        if (_candidates.Count == 0)
+        {
+            // No source candidates here. The gate still has to walk WHEN the workspace
+            // has a candidate elsewhere: a file in this compilation may reference that
+            // candidate in an unrewritable shape, and the intersection builder cross-
+            // references those against the universal candidate set. When the whole set
+            // has no candidate (runGate is false) there is nothing to cross-block, so skip.
+            if (runGate)
+            {
+                foreach (SyntaxTree tree in _compilation.SyntaxTrees)
+                {
+                    ApplySafetyGate(
+                        tree);
+                }
+            }
+
+            return new ReorderPlan(
+                consideredFamilyKeys,
+                FamilyKeyOf: new Dictionary<ISymbol, string>(
+                    SymbolEqualityComparer.Default),
+                MemberByFamilyKey: new Dictionary<string, ISymbol>(
+                    StringComparer.Ordinal),
+                Permutations: _candidates,
+                UnrewritableReferenceFamilyKeys: _unrewritableReferenceFamilyKeys);
+        }
+
+        BlockHalfIncludedFamilies();
+
+        foreach (SyntaxTree tree in _compilation.SyntaxTrees)
+        {
+            ApplySafetyGate(
+                tree);
+        }
+
+        // Drop every candidate whose signature family had any member blocked —
+        // the family reorders atomically or not at all.
+        var blockedMembers
+            = _candidates
+                .Keys
+                .Where(member => _blocked.Contains(_familyRootOf[member]))
+                .ToList();
+
+        foreach (ISymbol member in blockedMembers)
+        {
+            _candidates
+                .Remove(
+                    member);
+        }
+
+        var (
+            familyKeyOf,
+            memberByFamilyKey)
+            = SurvivorFamilyMaps();
+
+        return new ReorderPlan(
+            consideredFamilyKeys,
+            FamilyKeyOf: familyKeyOf,
+            MemberByFamilyKey: memberByFamilyKey,
+            Permutations: _candidates,
+            UnrewritableReferenceFamilyKeys: _unrewritableReferenceFamilyKeys);
+    }
+
     // Every considered family's key — including families the gate later blocks.
     // `_familyRootOf` is never pruned, so it still names every candidate's root.
     private HashSet<string> ConsideredFamilyKeys()
@@ -962,13 +1022,20 @@ internal sealed class ReorderPlanner
     /// named form where a positional permutation would not bind correctly), so only an
     /// UNresolved call — overload-resolution failure or dynamic dispatch — blocks.
     /// </summary>
+    /// <remarks>
+    /// Each case carries a <see cref="ReorderCandidateNames"/> pre-filter: a reference can
+    /// only block a candidate by NAMING it, so a reference whose syntactic name matches no
+    /// candidate is skipped WITHOUT binding (the dominant gate cost). The implicit-call
+    /// shapes that carry no token — a collection-initializer <c>Add</c>, a target-typed
+    /// <c>new(...)</c> — fall through to inspection, never to a silent skip.
+    /// </remarks>
     private void InspectReference(
         SemanticModel model,
         SyntaxNode node)
     {
         switch (node)
         {
-            case BaseObjectCreationExpressionSyntax objectCreation:
+            case BaseObjectCreationExpressionSyntax objectCreation when CouldNameCandidateConstructor(objectCreation):
             {
                 InspectObjectCreation(
                     model,
@@ -976,7 +1043,7 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case InitializerExpressionSyntax initializer:
+            case InitializerExpressionSyntax initializer when _candidateNames.HasAddCandidate:
             {
                 InspectCollectionInitializerElements(
                     initializer,
@@ -984,7 +1051,7 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case InvocationExpressionSyntax invocation:
+            case InvocationExpressionSyntax invocation when CouldNameCandidateMethod(invocation.Expression):
             {
                 InspectInvocation(
                     invocation,
@@ -992,7 +1059,7 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case IdentifierNameSyntax identifier:
+            case IdentifierNameSyntax identifier when _candidateNames.MatchesMethodName(identifier.Identifier.ValueText):
             {
                 InspectBareName(
                     identifier,
@@ -1002,6 +1069,43 @@ internal sealed class ReorderPlanner
             }
         }
     }
+
+    // True when this `new …(…)` could construct a candidate constructor's type. A
+    // target-typed `new(…)` names no type syntactically, so it can never be ruled out —
+    // it is always inspected. A `using`-alias creation (`new Alias(…)` where the type's
+    // own name differs) compares the alias's simple name, not the underlying type's, so it
+    // is skipped — but that only diverges for an UNRESOLVABLE creation (a resolved one
+    // never blocks; the gate returns early on a bound constructor), i.e. code that already
+    // fails to compile and that the rewriter likewise leaves untouched. So no compiling
+    // call site is ever wrongly left unblocked.
+    private bool CouldNameCandidateConstructor(
+        BaseObjectCreationExpressionSyntax objectCreation)
+        => objectCreation is not ObjectCreationExpressionSyntax explicitCreation
+            || TypeSimpleName(
+                explicitCreation
+                    .Type) is not { } typeSimpleName
+            || _candidateNames
+                .MatchesConstructedTypeName(
+                    typeSimpleName);
+
+    // The trailing simple name of a type reference — `T` / `T<X>` from `T`, `N.T`, `N.T<X>`,
+    // `global::N.T`. Null for an unusual type shape, which the caller treats as "inspect".
+    private static string? TypeSimpleName(
+        TypeSyntax type)
+        => type switch
+        {
+            SimpleNameSyntax simpleName =>
+                simpleName
+                    .Identifier
+                    .ValueText,
+            QualifiedNameSyntax qualifiedName => TypeSimpleName(
+                qualifiedName
+                    .Right),
+            AliasQualifiedNameSyntax aliasQualifiedName => TypeSimpleName(
+                aliasQualifiedName
+                    .Name),
+            _ => null,
+        };
 
     private void InspectObjectCreation(
         SemanticModel model,
@@ -1120,6 +1224,37 @@ internal sealed class ReorderPlanner
                 iSymbol);
         }
     }
+
+    // True when this invocation's callee could name a candidate method. A callee with no
+    // simple name (a delegate-returning expression invoked directly) names no candidate
+    // method but is inspected anyway — binding then resolves it to a delegate Invoke and
+    // the gate moves on.
+    private bool CouldNameCandidateMethod(
+        ExpressionSyntax callee)
+        => CalleeSimpleName(callee)is not { } calleeSimpleName || _candidateNames.MatchesMethodName(calleeSimpleName);
+
+    // The trailing simple name of an invocation's callee — `Foo` / `Foo<T>` from `Foo(…)`,
+    // `x.Foo(…)`, `x?.Foo(…)`. Null for a callee that is not a (member-)named expression.
+    private static string? CalleeSimpleName(
+        ExpressionSyntax callee)
+        => callee switch
+        {
+            SimpleNameSyntax simpleName =>
+                simpleName
+                    .Identifier
+                    .ValueText,
+            MemberAccessExpressionSyntax memberAccess =>
+                memberAccess
+                    .Name
+                    .Identifier
+                    .ValueText,
+            MemberBindingExpressionSyntax memberBinding =>
+                memberBinding
+                    .Name
+                    .Identifier
+                    .ValueText,
+            _ => null,
+        };
 
     private void InspectInvocation(
         InvocationExpressionSyntax invocation,
@@ -1355,5 +1490,20 @@ internal sealed class ReorderPlanner
         return (
             familyKeyOf,
             memberByFamilyKey);
+    }
+
+    /// <summary>
+    /// Adds this compilation's candidate names to <paramref name="candidateNames"/> — the
+    /// whole-workspace pre-filter the safety gate uses to skip irrelevant references.
+    /// </summary>
+    public void ContributeCandidateNamesTo(
+        ReorderCandidateNames candidateNames)
+    {
+        foreach (ISymbol candidate in _candidates.Keys)
+        {
+            candidateNames
+                .Add(
+                    candidate);
+        }
     }
 }

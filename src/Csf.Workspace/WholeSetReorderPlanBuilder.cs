@@ -17,11 +17,39 @@ internal static class WholeSetReorderPlanBuilder
         IReadOnlyList<ProjectCompilation> compilations,
         IReadOnlyList<ProjectLoadOutcome> loadOutcomes)
     {
-        // The planner walks each compilation's syntax trees TWICE (candidate
-        // collection + safety gate) — for a 85-project corpus the sequential
-        // cost dominates the pre-pass. Each ReorderPlanner is independent
-        // (one compilation, isolated state) and CSharpCompilation.GetSemanticModel
-        // is documented thread-safe, so run them in parallel.
+        // The planner walks each compilation's syntax trees TWICE — Phase 1 collects
+        // candidates (binds declarations only), Phase 2's safety gate binds every
+        // reference and is the dominant cost. The gate ONLY ever blocks candidates
+        // (locally, and cross-(project, TFM) via UnrewritableReferenceFamilyKeys), so a
+        // workspace with no candidate anywhere has nothing to block — its plan is empty
+        // regardless of the gate. Split the phases across a barrier: collect everywhere
+        // first (cheap), and pay for the gate only if some compilation found a candidate.
+        // On an already-reorder-normal set (the steady state: a re-format, a second pass,
+        // the daemon warm path) that skips ~two-thirds of the planning cost. Each
+        // ReorderPlanner is independent (one compilation, isolated state) and
+        // CSharpCompilation.GetSemanticModel is documented thread-safe, so run the
+        // compilations in parallel within each phase.
+        var planners
+            = new ReorderPlanner[compilations.Count];
+
+        Parallel.For(
+            0,
+            compilations
+                .Count,
+            index => planners[index] = CollectCandidatesFor(compilations[index]));
+
+        var anyCandidate
+            = planners
+                .Any(planner => planner.HasCandidates);
+
+        // The names by which any candidate can be referenced anywhere in the set — built
+        // once, then read concurrently by every compilation's gate to skip binding
+        // references that cannot name a candidate. Workspace-wide because a compilation's
+        // gate must recognise references to candidates OTHER compilations own.
+        var candidateNames
+            = WorkspaceCandidateNames(
+                planners);
+
         var perCompilationPlans
             = new ReorderPlan[compilations.Count];
 
@@ -29,7 +57,7 @@ internal static class WholeSetReorderPlanBuilder
             0,
             compilations
                 .Count,
-            index => perCompilationPlans[index] = new ReorderPlanner(compilations[index].Compilation).BuildPlan());
+            index => perCompilationPlans[index] = planners[index].CompletePlan(candidateNames, anyCandidate));
 
         var wholeSetReorderPlan
             = BuildFromPerCompilationPlans(
@@ -87,6 +115,39 @@ internal static class WholeSetReorderPlanBuilder
             declaringProjectPathByFamilyKey,
             wholeSetReorderPlan,
             reorderSafeProjectPaths);
+    }
+
+    // Phase 1 for one compilation: build its planner and collect candidates, leaving the
+    // safety gate for CompletePlan once the whole-set candidate count is known.
+    private static ReorderPlanner CollectCandidatesFor(
+        ProjectCompilation projectCompilation)
+    {
+        ReorderPlanner reorderPlanner
+            = new(
+                projectCompilation
+                    .Compilation);
+
+        reorderPlanner
+            .CollectCandidates();
+
+        return reorderPlanner;
+    }
+
+    // The union of every compilation's candidate names — the gate's syntactic pre-filter.
+    private static ReorderCandidateNames WorkspaceCandidateNames(
+        IReadOnlyList<ReorderPlanner> planners)
+    {
+        ReorderCandidateNames reorderCandidateNames
+            = new();
+
+        foreach (var planner in planners)
+        {
+            planner
+                .ContributeCandidateNamesTo(
+                    reorderCandidateNames);
+        }
+
+        return reorderCandidateNames;
     }
 
     private static WholeSetReorderPlan BuildFromPerCompilationPlans(
