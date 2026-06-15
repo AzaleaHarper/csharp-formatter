@@ -254,23 +254,38 @@ dotnet publish src/Csf.Cli -c Release -r linux-x64 -p:PublishAot=true -o publish
 
 ## Diagnostics
 
-| Env var | Default | What it does |
-|---------|---------|--------------|
-| `CSF_DEBUG_DUMP_BROKEN=1` | unset | When the round-trip check fails on a file, writes `{file}.csf-broken` (the renderer's output) and `{file}.csf-rewritten` (the rewriter's pre-render tree as canonical text) next to the source. Diff them to see where the renderer diverged from the AST. Used during corpus triage — does not change formatting. |
+All of these are opt-in environment variables, off by default, and **none change formatting** —
+they only emit extra information to stderr. The two timing variables are zero-overhead when unset,
+so they are safe to leave wired into a build.
+
+| Env var | What it does |
+|---------|--------------|
+| `CSF_PHASE_TIMINGS=1` | Print the top-level phase breakdown at the end of a run: workspace load (with `(project, TFM)` compilation count), parameter reorder, dead-candidate analysis, and per-file format. The first place to look when a run feels slow. |
+| `CSF_FINE_TIMINGS=1` | Print a fine-grained per-file profile: the pipeline seams (`parse` / `bindPrimary` / `rewrite` / `bindRender` / `build` / `render` / `roundtrip`), the `rewrite` sub-stages (`semanticPipeline` / `syntacticPipeline` / `newspaper` / …), and **every semantic rule by descending cost** (`[perf-rule]`). Times are CPU-seconds summed across the parallel loop — the ratios are the signal. Use it to find which rule or phase dominates before optimizing. |
+| `CSF_DEBUG_DUMP_BROKEN=1` | When the round-trip check fails on a file, writes `{file}.csf-broken` (the renderer's output) and `{file}.csf-rewritten` (the rewriter's pre-render tree as canonical text) next to the source. Diff them to see where the renderer diverged from the AST. Used during corpus triage. |
+| `CSF_NO_DAEMON=1` | Format in-process instead of via the background server (same as `--no-daemon`). |
+
+Quick benchmark of where time goes on a whole repo:
+
+```bash
+CSF_PHASE_TIMINGS=1 CSF_FINE_TIMINGS=1 csf --no-daemon --check src/ 2>&1 | grep '\[perf'
+```
 
 ## Project layout
 
 ```
 src/
-  Csf.Domain/   ← Doc IR types + spec constants
-  Csf.Render/   ← Wadler/Hughes pretty-printer
-  Csf.Io/       ← read/write with BOM-aware encoding
-  Csf.Layout/   ← SyntaxTree → Doc IR (per spec § 4)
-  Csf.Cli/      ← entry point, file discovery, parallelism, round-trip safety
+  Csf.Domain/     ← Doc IR types, spec constants, PerfTimers
+  Csf.Render/     ← Wadler/Hughes pretty-printer
+  Csf.Io/         ← read/write with BOM-aware encoding, the format cache
+  Csf.Layout/     ← SyntaxTree → Doc IR (per spec § 4), the rewriters
+  Csf.Workspace/  ← project loader (.sln/.slnx + msbuild eval), semantic models
+  Csf.Daemon/     ← the background server + warm workspace session pool
+  Csf.Cli/        ← entry point, file discovery, parallelism, round-trip safety
 test/
-  Csf.*.Tests/  ← per-component unit tests
+  Csf.*.Tests/    ← per-component unit tests
   Csf.GoldenTests/Cases/<N>-<name>/{input.cs,expected.cs}
-                ← snapshot regression suite (the spec encoder)
+                  ← snapshot regression suite (the spec encoder)
 ```
 
 ## Adding a regression case
