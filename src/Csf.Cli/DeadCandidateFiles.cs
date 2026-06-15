@@ -43,17 +43,34 @@ internal static class DeadCandidateFiles
     private static IReadOnlySet<string> Compute(
         WorkspaceModel workspaceModel)
     {
+        // Each compilation's analysis is independent and dominated by a whole-compilation
+        // GetDiagnostics + reachability walk, so run them IN PARALLEL — that per-(project,TFM)
+        // analysis is the work. Each writes its own slot; the union below is a cheap sequential
+        // merge. Roslyn compilations are immutable and CompilationUsageIndex.ForCompilation memoizes
+        // thread-safely, so distinct compilations never contend.
+        var perCompilation
+            = new IReadOnlySet<string>[workspaceModel.Compilations.Count];
+
+        System
+            .Threading
+            .Tasks
+            .Parallel
+            .For(
+                0,
+                workspaceModel
+                    .Compilations
+                    .Count,
+                index => perCompilation[index] = ProjectDeadCandidateAnalysis.FilesWithDeadCandidates(workspaceModel.Compilations[index].Compilation));
+
         HashSet<string> deadCandidateFiles
             = new(
                 StringComparer.Ordinal);
 
-        foreach (ProjectCompilation projectCompilation in workspaceModel.Compilations)
+        foreach (var compilationCandidates in perCompilation)
         {
             deadCandidateFiles
                 .UnionWith(
-                    ProjectDeadCandidateAnalysis.FilesWithDeadCandidates(
-                        projectCompilation
-                            .Compilation));
+                    compilationCandidates);
         }
 
         return deadCandidateFiles;

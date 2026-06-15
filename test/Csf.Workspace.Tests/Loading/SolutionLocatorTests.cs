@@ -60,6 +60,84 @@ public sealed class SolutionLocatorTests
     }
 
     [Fact]
+    public void Locate_Finds_A_Slnx_And_Prefers_It_Over_A_Colocated_Sln()
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "App.csproj"),
+                "<Project />");
+
+            var slnxPath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Demo.slnx");
+
+            File.WriteAllText(
+                slnxPath,
+                """
+                <Solution>
+                  <Project Path="App.csproj" />
+                </Solution>
+                """);
+
+            // A stale classic `.sln` co-located with the `.slnx`: a repo mid-migration. The `.slnx`
+            // is the source of truth, so Locate must pick it.
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Demo.sln"),
+                "Microsoft Visual Studio Solution File, Format Version 12.00");
+
+            var sourcePath
+                = Path.Combine(
+                    directoryInfo
+                        .FullName,
+                    "Thing.cs");
+
+            File.WriteAllText(
+                sourcePath,
+                "class Thing { }");
+
+            var solutionScope
+                = SolutionLocator.Locate(
+                    [
+                        sourcePath
+                    ]);
+
+            Assert.Equal(
+                Path.GetFullPath(
+                    slnxPath),
+                solutionScope
+                    .SolutionPath);
+
+            Assert.Equal(
+                [
+                    Path.Combine(
+                        directoryInfo
+                            .FullName,
+                        "App.csproj")
+                ],
+                solutionScope
+                    .ProjectPaths);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
     public void Locate_Finds_The_Enclosing_Sln_And_Its_Projects()
     {
         var directoryInfo

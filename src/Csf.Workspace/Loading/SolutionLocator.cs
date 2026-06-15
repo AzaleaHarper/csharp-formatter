@@ -7,10 +7,10 @@ public sealed record SolutionScope(
 
 /// <summary>
 /// Resolves the file universe the reorder must see. The universe is the enclosing
-/// solution: walk up from the formatted files to the nearest <c>.sln</c> and take every
-/// project it lists. With no <c>.sln</c>, fall back to the reachable project graph — the
-/// <c>.csproj</c> owning each formatted file plus the transitive closure of its
-/// <c>ProjectReference</c>s.
+/// solution: walk up from the formatted files to the nearest solution (<c>.slnx</c> preferred,
+/// else <c>.sln</c>) and take every project it lists. With no solution, fall back to the
+/// reachable project graph — the <c>.csproj</c> owning each formatted file plus the transitive
+/// closure of its <c>ProjectReference</c>s.
 /// </summary>
 public static class SolutionLocator
 {
@@ -187,12 +187,28 @@ public static class SolutionLocator
                 StringComparer.Ordinal)
             .FirstOrDefault();
 
-    private static string? FirstSlnIn(
+    // The nearest solution in a directory, preferring `.slnx` (the modern XML format) over a
+    // co-located `.sln` — a repo mid-migration may carry both, and the `.slnx` is the source of
+    // truth there. Matched on exact extension (Path.GetExtension), not a `*.sln` glob, because the
+    // glob would also match `.slnx` on some platforms.
+    private static string? FirstSolutionIn(
         string directory)
+        => FirstSolutionWithExtension(directory, ".slnx") ?? FirstSolutionWithExtension(directory, ".sln");
+
+    private static string? FirstSolutionWithExtension(
+        string directory,
+        string extension)
         => Directory
             .EnumerateFiles(
-                directory,
-                "*.sln")
+                directory)
+            .Where(
+                path =>
+                    Path
+                        .GetExtension(
+                            path)
+                        .Equals(
+                            extension,
+                            StringComparison.OrdinalIgnoreCase))
             .OrderBy(
                 path => path,
                 StringComparer.Ordinal)
@@ -204,7 +220,7 @@ public static class SolutionLocator
             .Ancestors(
                 startDirectory)
             .Select(
-                FirstSlnIn)
+                FirstSolutionIn)
             .OfType<string>()
             .FirstOrDefault();
 }
