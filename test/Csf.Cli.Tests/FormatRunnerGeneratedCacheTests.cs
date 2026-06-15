@@ -236,7 +236,7 @@ public sealed class FormatRunnerGeneratedCacheTests
     // AsyncLocal context and the subsequent FormatRunner reads it.
     private static void Publish(
         ParameterReorderPrePass.PrePassResult prePassResult)
-        => SemanticModelProvider.SetActiveWorkspace(prePassResult.WorkspaceModel, prePassResult.WorkspaceFingerprint, prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false);
+        => SemanticModelProvider.SetActiveWorkspace(hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false, workspace: prePassResult.WorkspaceModel, workspaceFingerprint: prePassResult.WorkspaceFingerprint);
 
     // Loads the real workspace for the file, the way the in-process pre-pass does.
     // The CALLER publishes the result via Publish in its OWN async context — the
@@ -586,11 +586,11 @@ public sealed class FormatRunnerGeneratedCacheTests
 
             // Publish the generated-trees workspace: the flag goes true.
             SemanticModelProvider.SetActiveWorkspace(
-                loadResult
-                    .Model,
                 hasGeneratedTrees: loadResult
                     .Model
                     .HasGeneratedTrees,
+                workspace: loadResult
+                    .Model,
                 workspaceFingerprint: "fp");
 
             Assert.True(

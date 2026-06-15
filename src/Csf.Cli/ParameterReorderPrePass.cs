@@ -78,12 +78,39 @@ internal static class ParameterReorderPrePass
                 paramRewrites,
                 scope);
 
+        var deadCandidateStopwatch
+            = string.Equals(
+                Environment.GetEnvironmentVariable(
+                    "CSF_PHASE_TIMINGS"),
+                "1",
+                StringComparison.Ordinal)
+                ? System
+                    .Diagnostics
+                    .Stopwatch
+                    .StartNew()
+                : null;
+
+        var deadCandidateFiles
+            = DeadCandidateFiles.For(
+                workspaceModel);
+
+        if (deadCandidateStopwatch is not null)
+        {
+            Console
+                .Error
+                .WriteLine(
+                    $"[phase]   dead-candidate analysis: {deadCandidateStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s ({deadCandidateFiles?.Count ?? 0} candidate files)");
+        }
+
         return new PrePassResult(
             inScope,
             outOfScope,
             reorderDisabledReason,
             workspaceFingerprint,
-            workspaceModel);
+            workspaceModel,
+            deadCandidateFiles);
     }
 
     // Loads the workspace and runs the parameter reorder over the whole universe.
@@ -359,10 +386,19 @@ internal static class ParameterReorderPrePass
     /// after awaiting <see cref="RunAsync"/> so the value lives in the caller's
     /// AsyncLocal context (writes inside the awaited callee don't flow back).
     /// </param>
+    /// <param name="DeadCandidateFiles">
+    /// The file paths whose project compilation holds an <c>unused_private_member</c> removal
+    /// candidate, computed ONCE here over the loaded compilations (non-null only when the workspace
+    /// is fully Sound, like <see cref="WorkspaceFingerprint"/>). The caller publishes it via
+    /// <see cref="SemanticModelProvider.SetActiveWorkspace"/>; the rule short-circuits its
+    /// whole-compilation work for any file absent from it. Null disables the optimization (the rule
+    /// runs its full per-file path).
+    /// </param>
     public sealed record PrePassResult(
         IReadOnlyDictionary<string, string> InScope,
         IReadOnlyDictionary<string, string> OutOfScope,
         string? ReorderDisabledReason,
         string? WorkspaceFingerprint,
-        WorkspaceModel? WorkspaceModel);
+        WorkspaceModel? WorkspaceModel,
+        IReadOnlySet<string>? DeadCandidateFiles = null);
 }

@@ -253,6 +253,7 @@ public static class CSharpDocBuilder
         SemanticModel? model,
         out IReadOnlyList<string> warnings,
         IReadOnlyList<SemanticModel>? extraTfmModels = null,
+        bool fileHasDeadMemberCandidates = true,
         bool fileScopedNamespacesAllowed = true,
         bool memberReorderAllowed = true,
         bool notPatternAllowed = true,
@@ -303,6 +304,7 @@ public static class CSharpDocBuilder
             = SemanticRewriterPipeline.Build(
                 disabledRuleIds: disabledRuleIds,
                 extraTfmModels: extraTfmModels,
+                fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
                 model: model,
                 notPatternAllowed: notPatternAllowed,
                 projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,

@@ -956,7 +956,7 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
             loadResult);
 
         SemanticModelProvider.SetActiveWorkspace(
-            loadResult
+            workspace: loadResult
                 .Model,
             workspaceFingerprint: null);
 
