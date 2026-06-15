@@ -764,6 +764,12 @@ internal static class Program
                         .Elapsed
                         .TotalSeconds:F2}s over {files
                         .Count} files");
+
+            Csf
+                .Domain
+                .PerfTimers
+                .Report(
+                    Console.Error);
         }
 
         if (erroredCount > 0)

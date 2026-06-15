@@ -465,11 +465,18 @@ public sealed class FormatRunner
                 bool runTodoAuthor,
                 string text)
             {
+                var tsParse
+                    = PerfTimers.Now();
+
                 var passTree
                     = CSharpSyntaxTree.ParseText(
                         text,
                         cancellationToken: cancellationToken,
                         path: path);
+
+                PerfTimers.Add(
+                    PerfPhase.Parse,
+                    tsParse);
 
                 var passRoot
                     = (CompilationUnitSyntax)passTree
@@ -509,11 +516,21 @@ public sealed class FormatRunner
                 // Fresh primary model bound to THIS pass's tree (#251 correctness #1): the
                 // model MUST match the tree being rewritten, so it is re-bound every pass —
                 // a stale model from an earlier pass throws / silently degrades.
+                var tsBindPrimary
+                    = PerfTimers.Now();
+
                 var passModel
                     = semanticModelNeeded
                         ? SemanticModelProvider.ForSingleTree(
                             passTree)
                         : null;
+
+                PerfTimers.Add(
+                    PerfPhase.BindPrimary,
+                    tsBindPrimary);
+
+                var tsRewrite
+                    = PerfTimers.Now();
 
                 var passRewrittenRoot
                     = CSharpDocBuilder.Rewrite(
@@ -554,10 +571,24 @@ public sealed class FormatRunner
                 // render phase. The reference check is the sound guard: GetSymbolInfo
                 // rejects nodes from a different tree (silently degrading chain-chop), so
                 // reuse is only safe when the trees are identical.
+                PerfTimers.Add(
+                    PerfPhase.Rewrite,
+                    tsRewrite);
+
+                var tsBindRender
+                    = PerfTimers.Now();
+
                 var passRenderModel
                     = RenderModelFor(
                         rewriteFinalModel: passRewriteFinalModel,
                         rewrittenRoot: passRewrittenRoot);
+
+                PerfTimers.Add(
+                    PerfPhase.BindRender,
+                    tsBindRender);
+
+                var tsBuild
+                    = PerfTimers.Now();
 
                 var passDoc
                     = CSharpDocBuilder.Build(
@@ -566,6 +597,10 @@ public sealed class FormatRunner
                         newlinesInInterpolationsAllowed,
                         separateImportDirectiveGroups: csfOptions
                             .SeparateImportDirectiveGroups);
+
+                PerfTimers.Add(
+                    PerfPhase.Build,
+                    tsBuild);
 
                 // Per-file renderer carrying this file's resolved indent. Default whitespace
                 // (Space/4) yields `new DocRenderer(IndentStyle.Space, 4)` — identical to the
@@ -585,11 +620,18 @@ public sealed class FormatRunner
                 // --check comparison (byte-exact) sees a difference the writer would erase
                 // (SourceFileWriter normalizes newlines on write) — a phantom non-idempotency.
                 // Normalize here so the comparison matches what gets written.
+                var tsRender
+                    = PerfTimers.Now();
+
                 var passFormatted
                     = NormalizeNewlines(
                         passDocRenderer
                             .Render(
                                 passDoc));
+
+                PerfTimers.Add(
+                    PerfPhase.Render,
+                    tsRender);
 
                 return (
                     passFormatted,
@@ -614,11 +656,21 @@ public sealed class FormatRunner
                 // A failure here means the per-file pipeline produced unsafe output on this
                 // pass — stop and hand the failing pass's output/tree to the fallback below
                 // (do NOT iterate further, which is what would launder the failure).
-                if (!RoundTripCheck.IsSafe(
-                    out reason,
-                    passFormatted,
-                    passRewrittenRoot
-                        .SyntaxTree))
+                var tsRoundTrip
+                    = PerfTimers.Now();
+
+                var roundTripSafe
+                    = RoundTripCheck.IsSafe(
+                        out reason,
+                        passFormatted,
+                        passRewrittenRoot
+                            .SyntaxTree);
+
+                PerfTimers.Add(
+                    PerfPhase.RoundTrip,
+                    tsRoundTrip);
+
+                if (!roundTripSafe)
                 {
                     roundTripFailed
                         = true;

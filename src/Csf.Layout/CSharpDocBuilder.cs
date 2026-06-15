@@ -295,10 +295,17 @@ public static class CSharpDocBuilder
         // convert them, so format(format(x)) != format(x). Pre-splitting makes the
         // semantic pipeline always observe one variable per declaration. The pass is
         // idempotent, so RewriterPipeline.Default re-running it later is a no-op.
+        var tsSplit
+            = PerfTimers.Now();
+
         var normalizedForSemantics
             = (CompilationUnitSyntax)new SplitVariableDeclarationRewriter()
                 .Visit(
                     compilationUnit);
+
+        PerfTimers.Add(
+            PerfPhase.Split,
+            tsSplit);
 
         var semanticRewriterPipeline
             = SemanticRewriterPipeline.Build(
@@ -314,11 +321,18 @@ public static class CSharpDocBuilder
                 targetTypedNewAllowed: targetTypedNewAllowed,
                 workspaceIsFullySound: workspaceIsFullySound);
 
+        var tsSemantic
+            = PerfTimers.Now();
+
         var semanticallyRewritten
             = semanticRewriterPipeline
                 .Run(
                     normalizedForSemantics,
                     out var semanticPipelineModel);
+
+        PerfTimers.Add(
+            PerfPhase.SemanticPipeline,
+            tsSemantic);
 
         warnings
             = semanticRewriterPipeline
@@ -330,10 +344,17 @@ public static class CSharpDocBuilder
         var semanticModel
             = semanticPipelineModel;
 
+        var tsSyntactic
+            = PerfTimers.Now();
+
         var syntacticallyRewritten
             = rewriterPipeline
                 .Run(
                     semanticallyRewritten);
+
+        PerfTimers.Add(
+            PerfPhase.SyntacticPipeline,
+            tsSyntactic);
 
         // IDEMPOTENCY GUARD: settle `var`↔explicit for locals that RewriterPipeline.Default
         // just braced out of a switch section — see RunVarVsExplicitSettlePass. Without
@@ -341,6 +362,9 @@ public static class CSharpDocBuilder
         // but converts to `var` on the second. Skipped when var_vs_explicit is disabled:
         // the settle pass re-runs VarVsExplicitRewriter, which the main pipeline already
         // omitted, so running it here would re-introduce the very rewrite the user disabled.
+        var tsSettle
+            = PerfTimers.Now();
+
         var settledVarVsExplicit
             = VarVsExplicitSettlePassEnabled(
                 disabledRuleIds)
@@ -351,6 +375,10 @@ public static class CSharpDocBuilder
                 : NoSettlePass(
                     syntacticallyRewritten,
                     out settleModel);
+
+        PerfTimers.Add(
+            PerfPhase.Settle,
+            tsSettle);
 
         if (settleModel is not null)
         {
@@ -372,11 +400,18 @@ public static class CSharpDocBuilder
             return settledVarVsExplicit;
         }
 
+        var tsNewspaper
+            = PerfTimers.Now();
+
         var newspaperOrdered
             = SemanticRewriterPipeline.RunNewspaperOrder(
                 out var newspaperModel,
                 model,
                 settledVarVsExplicit);
+
+        PerfTimers.Add(
+            PerfPhase.Newspaper,
+            tsNewspaper);
 
         if (newspaperModel is not null)
         {

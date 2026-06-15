@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using Csf.Domain;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -408,6 +409,9 @@ public sealed class SemanticRewriterPipeline
                 continue;
             }
 
+            var tsRule
+                = PerfTimers.Now();
+
             semanticModel
                 = Rebind(
                     syntaxNode,
@@ -422,6 +426,11 @@ public sealed class SemanticRewriterPipeline
                 = cSharpSyntaxRewriter
                     .Visit(
                         syntaxNode);
+
+            PerfTimers.AddRule(
+                ruleFactory
+                    .Id,
+                tsRule);
 
             CollectWarnings(
                 cSharpSyntaxRewriter);
