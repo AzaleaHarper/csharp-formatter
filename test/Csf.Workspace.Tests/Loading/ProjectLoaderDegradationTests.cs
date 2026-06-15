@@ -199,6 +199,39 @@ public sealed class ProjectLoaderDegradationTests
             outcome => Assert.Equal(ProjectSoundness.Degraded, outcome.Soundness));
     }
 
+    [Fact]
+    public void An_Analyzer_ProjectReference_Does_Not_Degrade_The_Referrer()
+    {
+        // The referenced analyzer project is even MISSING, yet because the reference is
+        // ReferenceOutputAssembly="false" (a build-only/analyzer edge, not a compile reference)
+        // the loader skips it and App stays Sound. Without the fix this degraded App exactly like
+        // WithMissingReference above.
+        using var degradationFixture
+            = DegradationFixture.WithAnalyzerReference();
+
+        var loadResult
+            = ProjectLoader.Load(
+                [
+                    degradationFixture
+                        .AppFilePath
+                ]);
+
+        Assert.NotNull(
+            loadResult
+                .Model);
+
+        var projectLoadOutcome
+            = loadResult
+                .Model
+                .Outcomes
+                .Single(outcome => outcome.Project.ProjectFilePath == degradationFixture.AppProjectPath);
+
+        Assert.Equal(
+            ProjectSoundness.Sound,
+            projectLoadOutcome
+                .Soundness);
+    }
+
     // Lays out and restores a one-project workspace whose only flaw is a ProjectReference
     // to a non-existent .csproj. App itself restores cleanly (no missing packages), so it
     // builds a compilation — but the dangling project reference cannot resolve to anything,
@@ -297,6 +330,103 @@ public sealed class ProjectLoaderDegradationTests
 
         public string SoundProjectPath { get; }
 
+        // App.csproj (net9.0) whose ONLY ProjectReference is an analyzer / build-only reference
+        // (ReferenceOutputAssembly="false", OutputItemType="Analyzer") to a MISSING project. Such a
+        // reference contributes no compile-time types, so the loader must NOT treat it as a compile
+        // reference — even though it is unresolvable, App stays SOUND (the real-world shape: an
+        // in-repo analyzer that is netstandard2.0 and referenced from net{N} consumers).
+        public static DegradationFixture WithAnalyzerReference()
+        {
+            var rootDirectory
+                = CreateVarTmpSubdirectory();
+
+            var appDirectory
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        rootDirectory
+                            .FullName,
+                        "App"));
+
+            var appProjectPath
+                = Path.Combine(
+                    appDirectory
+                        .FullName,
+                    "App.csproj");
+
+            File.WriteAllText(
+                appProjectPath,
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                  <ItemGroup><ProjectReference Include="..\Analyzers\Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" /></ItemGroup>
+                </Project>
+                """);
+
+            var appFilePath
+                = Path.Combine(
+                    appDirectory
+                        .FullName,
+                    "Program.cs");
+
+            File.WriteAllText(
+                appFilePath,
+                "class Program { static void Main() { } }");
+
+            Restore(
+                appDirectory
+                    .FullName);
+
+            return new DegradationFixture(
+                appFilePath: appFilePath,
+                appProjectPath: Path.GetFullPath(
+                    appProjectPath),
+                rootDirectory: rootDirectory);
+        }
+
+        public void Dispose()
+            => _rootDirectory
+                .Delete(
+                    recursive: true);
+
+        // A temp directory under /var/tmp (the main drive), NOT Directory.CreateTempSubdirectory's
+        // /tmp — a small tmpfs that a real `dotnet restore` (obj/, NuGet assets) can fill.
+        private static DirectoryInfo CreateVarTmpSubdirectory()
+            => Directory.CreateDirectory(Path.Combine("/var/tmp", $"csf-degradation-{Path.GetRandomFileName()}"));
+
+        // Restores <paramref name="projectDirectory"/> with TMPDIR forced to /var/tmp so the
+        // restore's scratch space also stays off the /tmp tmpfs. A dangling ProjectReference
+        // does not fail `dotnet restore` of the referrer (restore resolves NuGet packages, not
+        // project references), so assets are produced and the referrer still builds.
+        private static void Restore(
+            string projectDirectory)
+            => RunRestore("restore", projectDirectory);
+
+        private static void RunRestore(
+            string arguments,
+            string projectDirectory)
+        {
+            ProcessStartInfo processStartInfo
+                = new(
+                    "dotnet",
+                    arguments)
+                {
+                    RedirectStandardError = true,
+                    RedirectStandardOutput = true,
+                    WorkingDirectory = projectDirectory,
+                };
+
+            processStartInfo
+                .Environment["TMPDIR"]
+                = "/var/tmp";
+
+            using var process
+                = Process.Start(
+                    processStartInfo)!;
+
+            process
+                .WaitForExit();
+        }
+
         // Lays out a workspace where a genuine A <-> B cycle depends on an acyclic Core:
         //   Core/Core.csproj — no references; well-formed, fabricated assets
         //   A/A.csproj       — references B AND Core; well-formed, fabricated assets
@@ -344,16 +474,6 @@ public sealed class ProjectLoaderDegradationTests
                 coreProjectPath: coreProjectPath,
                 rootDirectory: directoryInfo);
         }
-
-        public void Dispose()
-            => _rootDirectory
-                .Delete(
-                    recursive: true);
-
-        // A temp directory under /var/tmp (the main drive), NOT Directory.CreateTempSubdirectory's
-        // /tmp — a small tmpfs that a real `dotnet restore` (obj/, NuGet assets) can fill.
-        private static DirectoryInfo CreateVarTmpSubdirectory()
-            => Directory.CreateDirectory(Path.Combine("/var/tmp", $"csf-degradation-{Path.GetRandomFileName()}"));
 
         // Writes <paramref name="projectName"/>'s .csproj (with a ProjectReference to each
         // name in <paramref name="referencedProjectNames"/>), one .cs source, and a non-stale
@@ -572,32 +692,6 @@ public sealed class ProjectLoaderDegradationTests
             string projectDirectory)
             => RunRestore("restore --no-dependencies", projectDirectory);
 
-        private static void RunRestore(
-            string arguments,
-            string projectDirectory)
-        {
-            ProcessStartInfo processStartInfo
-                = new(
-                    "dotnet",
-                    arguments)
-                {
-                    RedirectStandardError = true,
-                    RedirectStandardOutput = true,
-                    WorkingDirectory = projectDirectory,
-                };
-
-            processStartInfo
-                .Environment["TMPDIR"]
-                = "/var/tmp";
-
-            using var process
-                = Process.Start(
-                    processStartInfo)!;
-
-            process
-                .WaitForExit();
-        }
-
         public static DegradationFixture WithMissingReference()
         {
             var rootDirectory
@@ -647,14 +741,6 @@ public sealed class ProjectLoaderDegradationTests
                     appProjectPath),
                 rootDirectory: rootDirectory);
         }
-
-        // Restores <paramref name="projectDirectory"/> with TMPDIR forced to /var/tmp so the
-        // restore's scratch space also stays off the /tmp tmpfs. A dangling ProjectReference
-        // does not fail `dotnet restore` of the referrer (restore resolves NuGet packages, not
-        // project references), so assets are produced and the referrer still builds.
-        private static void Restore(
-            string projectDirectory)
-            => RunRestore("restore", projectDirectory);
 
         // Lays out a workspace where one project is fully loadable (Sound) and a peer
         // project has a well-formed .csproj but a corrupt assets file — so the loader

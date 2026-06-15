@@ -28,6 +28,16 @@ namespace Csf.Workspace.Loading;
 /// </summary>
 public static class ProjectLoader
 {
+    // CSF_DEBUG_REFS=1 prints each reference that fails to resolve (the specific package DLL or
+    // project reference behind a project's "did not resolve" degradation) to stderr — for debugging
+    // workspace soundness. Off by default (no output).
+    private static readonly bool DebugReferences
+        = string.Equals(
+            Environment.GetEnvironmentVariable(
+                "CSF_DEBUG_REFS"),
+            "1",
+            StringComparison.Ordinal);
+
     // Microsoft.NET.Sdk's base implicit `global using` set — the fallback used by
     // ImplicitGlobalUsingsTree when the project's actual generated file is absent.
     private static readonly string[] SdkImplicitUsings =
@@ -1266,6 +1276,14 @@ public static class ProjectLoader
         var allResolved
             = existingCandidates.Count == resolvableCandidates.Count;
 
+        foreach (var missing in resolvableCandidates.Except(existingCandidates))
+        {
+            ReportUnresolvedReference(
+                loadedProject,
+                $"package DLL {missing}",
+                targetFramework);
+        }
+
         var references
             = existingCandidates
                 .Select(
@@ -1274,13 +1292,25 @@ public static class ProjectLoader
 
         foreach (var referencedProjectPath in TransitiveProjectReferences(inSetByPath, loadedProject))
         {
-            allResolved
-                &= AddProjectReference(
+            var projectRefResolved
+                = AddProjectReference(
                     alreadyBuilt,
                     inSetByPath,
                     referencedProjectPath,
                     references,
                     targetFramework);
+
+            if (!projectRefResolved)
+            {
+                ReportUnresolvedReference(
+                    loadedProject,
+                    $"project ref {Path.GetFileName(
+                        referencedProjectPath)}",
+                    targetFramework);
+            }
+
+            allResolved
+                &= projectRefResolved;
         }
 
         return (
@@ -1363,6 +1393,29 @@ public static class ProjectLoader
             : packageReferencePath;
     }
 
+    // Surfaces a reference shortfall behind a Degraded project when CSF_DEBUG_REFS=1; a no-op
+    // otherwise. The default-on degradation summary names the project + category; this names the
+    // SPECIFIC unresolved reference, the missing piece when diagnosing why a workspace is not sound.
+    private static void ReportUnresolvedReference(
+        LoadedProject loadedProject,
+        string reference,
+        TargetFramework targetFramework)
+    {
+        if (!DebugReferences)
+        {
+            return;
+        }
+
+        Console
+            .Error
+            .WriteLine(
+                $"[refs] {Path.GetFileName(
+                    loadedProject
+                        .Project
+                        .ProjectFilePath)} ({targetFramework
+                    .Moniker}): unresolved {reference}");
+    }
+
     // The transitive closure of <paramref name="loadedProject"/>'s in-set
     // ProjectReferences. MSBuild propagates ProjectReferences from a referenced
     // project to its dependents by default (the referenced project's build
@@ -1391,11 +1444,15 @@ public static class ProjectLoader
         List<string> ordered
             = new();
 
+        // Seed with the DIRECT compile references only — an analyzer / build-only reference
+        // (ReferenceOutputAssembly="false") contributes no compile-time types, so it is not a
+        // compile reference and must not be resolved (and must not DEGRADE the referrer when it
+        // cannot be — e.g. a netstandard2.0 analyzer referenced from a net{N} project).
         Queue<string> pending
             = new(
-                loadedProject
-                    .Project
-                    .ProjectReferencePaths);
+                CompileProjectReferencePaths(
+                    loadedProject
+                        .Project));
 
         while (pending.Count > 0)
         {
@@ -1430,7 +1487,8 @@ public static class ProjectLoader
             // is gated. Closes #153.
             foreach (var entry in referencedProject.Project.ProjectReferences)
             {
-                if (entry.PrivateAssetsAll)
+                if (entry.PrivateAssetsAll
+                    || !entry.ReferenceOutputAssembly)
                 {
                     continue;
                 }
@@ -1444,6 +1502,18 @@ public static class ProjectLoader
 
         return ordered;
     }
+
+    // The DIRECT project references that are COMPILE references — i.e. excluding analyzer /
+    // build-only references (ReferenceOutputAssembly="false"), whose output assembly MSBuild does
+    // not reference. Those carry no compile-time types, so resolving them is both unnecessary and
+    // wrong: an analyzer project is typically netstandard2.0 and would be an unresolvable cross-TFM
+    // reference that degrades a net{N} referrer.
+    private static IEnumerable<string> CompileProjectReferencePaths(
+        ProjectFile projectFile)
+        => projectFile
+            .ProjectReferences
+            .Where(entry => entry.ReferenceOutputAssembly)
+            .Select(entry => entry.Path);
 
     // An in-set project reference resolves to a CompilationReference — same-TFM
     // first, then the project's nearest base TFM. An out-of-set reference falls
@@ -1522,6 +1592,25 @@ public static class ProjectLoader
             {
                 return candidate;
             }
+        }
+
+        // A modern net{N}.{M} project (net5.0+ — the only shape NetVersion matches) implements
+        // every netstandard up to 2.1, so it can reference a netstandard project even with no
+        // net-family TFM in common (MSBuild's "compatible TargetFramework" rule). Match the
+        // referenced project's HIGHEST netstandard TFM — its types are a subset the net{N} referrer
+        // consumes. Without this a net{N} project referencing a netstandard library (a common
+        // pattern — e.g. a net9.0 test project referencing its netstandard2.0 analyzer under test)
+        // wrongly resolves to nothing and DEGRADES the referrer.
+        if (targetFramework
+                .NetVersion is not null)
+        {
+            return referencedProject
+                .Project
+                .TargetFrameworks
+                .Where(candidate => candidate.NetStandardVersion is not null)
+                .OrderByDescending(candidate => candidate.NetStandardVersion)
+                .Cast<TargetFramework?>()
+                .FirstOrDefault();
         }
 
         return null;
