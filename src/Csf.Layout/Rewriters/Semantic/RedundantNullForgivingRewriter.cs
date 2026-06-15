@@ -73,6 +73,16 @@ namespace Csf.Layout.Rewriters.Semantic;
 public sealed class RedundantNullForgivingRewriter
     : CSharpSyntaxRewriter
 {
+    // The original file's nullable (CS86xx) warnings per model — the strip-diff BASELINE. It is
+    // identical for every `!` in the file under a given model (same unstripped tree, same model),
+    // so bind it ONCE per model and reuse it across all `!`s instead of re-binding the whole file
+    // per `!` (the strip-diff was O(reference-type-`!` count) full-file binds; this makes the
+    // baseline O(1)). The rewriter is constructed per file and visited on one thread, so a plain
+    // dictionary needs no synchronisation. Byte-identical: the cached set is the same value the
+    // per-`!` path computed.
+    private readonly Dictionary<SemanticModel, HashSet<string>> _baselineNullableWarningsByModel
+        = new();
+
     // The conservative host-fallback FLOOR (spec § 6). True when the file's project has ANY TFM csf
     // compiled against APPROXIMATE host-fallback references (net9's annotated TPA standing in for a
     // netstandard*/net4x facade — ProjectCompilation.ReferencesAreApproximate). The per-TFM models
@@ -145,37 +155,29 @@ public sealed class RedundantNullForgivingRewriter
             = referencesAreApproximate;
     }
 
-    private static bool IsNullableValueType(
-        ITypeSymbol type)
-        => type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
+    // The original (unstripped) file's nullable-warning fingerprints under one model, bound once
+    // and reused for every `!` the strip-diff evaluates in this file (see
+    // <see cref="_baselineNullableWarningsByModel"/>).
+    private HashSet<string> BaselineNullableWarnings(
+        SyntaxTree boundTree,
+        SemanticModel model)
+    {
+        if (_baselineNullableWarningsByModel.TryGetValue(model, out var cached))
+        {
+            return cached;
+        }
 
-    private static bool IsNullableWarning(
-        Diagnostic diagnostic)
-        => diagnostic.Severity == DiagnosticSeverity.Warning
-            && diagnostic
-                .Id
-                .StartsWith(
-                    "CS86",
-                    StringComparison.Ordinal);
+        var baselineWarnings
+            = NullableWarningsBinding(
+                model,
+                boundTree)
+                .ToHashSet();
 
-    // The operand's nullable context is oblivious — Roslyn reports reference types under a
-    // nullable-DISABLED compilation as NullableAnnotation.None. The strip-diff is meaningless
-    // there (a disabled compilation emits no nullable warnings), so the reference-type branch
-    // must not trust it; this is the self-gate that confines reference-type folds to a
-    // nullable-aware compilation. See the SELF-GATING note in the class remarks.
-    private static bool IsObliviousNullableContext(
-        TypeInfo typeInfo)
-        => typeInfo.Nullability.Annotation == NullableAnnotation.None;
+        _baselineNullableWarningsByModel[model]
+            = baselineWarnings;
 
-    private static bool IsSuppressNullableWarning(
-        PostfixUnaryExpressionSyntax node)
-        => node
-            .IsKind(
-                SyntaxKind.SuppressNullableWarningExpression);
-
-    private static string NullableWarningFingerprint(
-        Diagnostic diagnostic)
-        => $"{diagnostic.Id}@{diagnostic.Location.SourceSpan}";
+        return baselineWarnings;
+    }
 
     // The CS86xx warning fingerprints obtained by binding <paramref name="tree"/> in
     // <paramref name="model"/>'s compilation, with the model's own syntax tree for the file
@@ -207,6 +209,38 @@ public sealed class RedundantNullForgivingRewriter
                 IsNullableWarning)
             .Select(
                 NullableWarningFingerprint);
+
+    private static bool IsNullableValueType(
+        ITypeSymbol type)
+        => type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
+
+    private static bool IsNullableWarning(
+        Diagnostic diagnostic)
+        => diagnostic.Severity == DiagnosticSeverity.Warning
+            && diagnostic
+                .Id
+                .StartsWith(
+                    "CS86",
+                    StringComparison.Ordinal);
+
+    // The operand's nullable context is oblivious — Roslyn reports reference types under a
+    // nullable-DISABLED compilation as NullableAnnotation.None. The strip-diff is meaningless
+    // there (a disabled compilation emits no nullable warnings), so the reference-type branch
+    // must not trust it; this is the self-gate that confines reference-type folds to a
+    // nullable-aware compilation. See the SELF-GATING note in the class remarks.
+    private static bool IsObliviousNullableContext(
+        TypeInfo typeInfo)
+        => typeInfo.Nullability.Annotation == NullableAnnotation.None;
+
+    private static bool IsSuppressNullableWarning(
+        PostfixUnaryExpressionSyntax node)
+        => node
+            .IsKind(
+                SyntaxKind.SuppressNullableWarningExpression);
+
+    private static string NullableWarningFingerprint(
+        Diagnostic diagnostic)
+        => $"{diagnostic.Id}@{diagnostic.Location.SourceSpan}";
 
     // The `x!` expression's value is converted to a value type at its use site (its CONVERTED
     // type, not the operand's own type, is a value type). Removing the `!` then cannot introduce
@@ -309,25 +343,20 @@ public sealed class RedundantNullForgivingRewriter
     // noise (it appears identically in baseline and candidate) and isolates the strip's effect under
     // this TFM's references — the MoreLINQ case, where a referenced BCL annotation differs per TFM.
     // For element 0 the model's tree IS the boundTree, so the baseline swap is identity and this is
-    // byte-identical to the prior single-model strip-diff.
-    private static bool StripAddsNoNullableWarningUnder(
+    // byte-identical to the prior single-model strip-diff. The baseline is memoised per model (it is
+    // invariant across the file's `!`s); only the candidate (strippedTree) binds per `!`.
+    private bool StripAddsNoNullableWarningUnder(
         SyntaxTree boundTree,
         SemanticModel model,
         SyntaxTree strippedTree)
-    {
-        var baselineWarnings
-            = NullableWarningsBinding(
-                model,
-                boundTree)
-                .ToHashSet();
-
-        return NullableWarningsBinding(
+        => NullableWarningsBinding(
             model,
             strippedTree)
             .All(
-                baselineWarnings
+                BaselineNullableWarnings(
+                    boundTree,
+                    model)
                     .Contains);
-    }
 
     public override SyntaxNode? VisitPostfixUnaryExpression(
         PostfixUnaryExpressionSyntax node)
