@@ -142,6 +142,15 @@ internal sealed class UnusedPrivateMemberRewriter
     private DisabledTextGuard _disabledTextGuard
         = DisabledTextGuard.None;
 
+    // False when the workspace pre-pass (ProjectDeadCandidateAnalysis) proved this file holds NO
+    // removal candidate — Visit then short-circuits BEFORE the whole-compilation reachability /
+    // diagnostic work (the rule's O(files²) cost). Defaults true (no pre-pass, single-file, or a
+    // non-sound workspace) so the full per-file path runs, byte-identical. A true value never forces
+    // a removal — it only DECLINES to skip; every removal decision and safety-floor gate is unchanged.
+    // The pre-pass set is a SUPERSET of the files the rule would touch (the per-member floor only ever
+    // shrinks removals), so a skipped file provably has nothing removable.
+    private readonly bool _hasDeadMemberCandidates;
+
     // The file's project is MULTI-TFM (its AllModelsForTree returned more than one model). True
     // vetoes ALL removal in the file — the conservative multi-TFM gate (spec § 6): a per-TFM
     // removal fold is correct but its whole-compilation-cost-per-file is prohibitive at scale (see
@@ -185,7 +194,8 @@ internal sealed class UnusedPrivateMemberRewriter
     /// </summary>
     public UnusedPrivateMemberRewriter(
         IReadOnlyList<SemanticModel> models,
-        bool workspaceFullySound)
+        bool workspaceFullySound,
+        bool fileHasDeadMemberCandidates = true)
     {
         ArgumentNullException.ThrowIfNull(
             models);
@@ -200,6 +210,9 @@ internal sealed class UnusedPrivateMemberRewriter
 
         _model
             = models[0];
+
+        _hasDeadMemberCandidates
+            = fileHasDeadMemberCandidates;
 
         _isProjectMultiTfm
             = models.Count > 1;
@@ -633,7 +646,11 @@ internal sealed class UnusedPrivateMemberRewriter
     // member set — logged if it does). The first pass reuses the ctor model; later passes build a
     // fresh rewriter per iteration because _model is readonly and its span-sets are per-tree. The
     // soundness flag is threaded so a non-sound workspace still vetoes every pass (RemoveOnePass's
-    // floor reads it), exactly as the single-pass version did.
+    // floor reads it), exactly as the single-pass version did. The per-iteration rewriters use the
+    // single-model ctor, so _hasDeadMemberCandidates defaults TRUE for them — correct: the driver is
+    // only entered after Visit's top-level short-circuit passed (this file HAD a candidate) and only
+    // re-iterates after a productive pass, so there is provably remaining work; the short-circuit
+    // gates only the ONE top-level entry, never the within-file method→field cascade.
     private static CompilationUnitSyntax RemoveToFixpoint(
         CompilationUnitSyntax compilationUnit,
         SemanticModel initialModel,
@@ -684,6 +701,19 @@ internal sealed class UnusedPrivateMemberRewriter
             return base
                 .Visit(
                     node);
+        }
+
+        // SHORT-CIRCUIT (perf). The whole-project pre-pass (ProjectDeadCandidateAnalysis) proved this
+        // file holds NO removal candidate, so there is nothing to remove and the expensive
+        // whole-compilation reachability/diagnostic work below would only confirm that — skip it. This
+        // is what turns the rule's former O(files²) cost into O(files): the two whole-compilation
+        // signals are computed ONCE in the pre-pass, not re-derived per file. Defaults true (no
+        // pre-pass / single-file / non-sound workspace, and every internal RemoveToFixpoint
+        // reconstruction), so those paths keep the full removal, byte-identical. Returning the node
+        // untouched is safe — the pre-pass set is a superset of the files the rule would touch.
+        if (!_hasDeadMemberCandidates)
+        {
+            return compilationUnit;
         }
 
         // CONSERVATIVE MULTI-TFM GATE (spec § 6). A multi-TFM project removes NOTHING — folding this

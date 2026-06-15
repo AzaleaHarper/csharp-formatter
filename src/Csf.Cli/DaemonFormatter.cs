@@ -68,13 +68,19 @@ public static class DaemonFormatter
 
         // Publish the warm workspace so SemanticModelProvider.ForSingleTree uses
         // project-scoped compilations. AsyncLocal scope (M1) keeps this per-request.
+        // DeadCandidateFiles.For memoizes on the (warm, reused) WorkspaceModel, so the
+        // unused_private_member dead-candidate analysis is paid once per session load — not
+        // per request — letting clean files short-circuit the rule's whole-compilation work.
         SemanticModelProvider.SetActiveWorkspace(
-            workspaceSnapshot
+            deadCandidateFiles: DeadCandidateFiles.For(
+                workspaceSnapshot
+                    .WorkspaceModel),
+            hasGeneratedTrees: workspaceSnapshot.WorkspaceModel?.HasGeneratedTrees ?? false,
+            isFullySound: workspaceSnapshot.WorkspaceModel?.IsFullySound ?? false,
+            workspace: workspaceSnapshot
                 .WorkspaceModel,
-            workspaceSnapshot
-                .WorkspaceFingerprint,
-            workspaceSnapshot.WorkspaceModel?.HasGeneratedTrees ?? false,
-            workspaceSnapshot.WorkspaceModel?.IsFullySound ?? false);
+            workspaceFingerprint: workspaceSnapshot
+                .WorkspaceFingerprint);
 
         try
         {

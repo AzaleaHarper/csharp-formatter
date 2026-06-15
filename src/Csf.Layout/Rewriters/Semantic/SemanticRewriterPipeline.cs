@@ -84,6 +84,7 @@ public sealed class SemanticRewriterPipeline
         bool targetTypedDefaultAllowed,
         bool targetTypedNewAllowed,
         IReadOnlyList<SemanticModel>? extraTfmModels = null,
+        bool fileHasDeadMemberCandidates = true,
         bool projectHasApproximateTfmReferences = false,
         bool workspaceIsFullySound = false)
     {
@@ -227,7 +228,7 @@ public sealed class SemanticRewriterPipeline
                 // false-negative ≈ today's shallow-parser-conservative behaviour); the FULL removal
                 // runs only for a single-TFM project. extraTfmModels empty/null (single-TFM project /
                 // no-workspace) → 1-element list → full removal, byte-identical.
-                Create: semanticModel => new UnusedPrivateMemberRewriter(WithExtraTfmModels(extraTfmModels, semanticModel), workspaceIsFullySound),
+                Create: semanticModel => new UnusedPrivateMemberRewriter(WithExtraTfmModels(extraTfmModels, semanticModel), workspaceIsFullySound, fileHasDeadMemberCandidates),
                 Id: "unused_private_member",
                 Scope: RuleScope.CrossFile),
             new RuleFactory(
@@ -286,6 +287,7 @@ public sealed class SemanticRewriterPipeline
         IReadOnlySet<string> disabledRuleIds,
         SemanticModel model,
         IReadOnlyList<SemanticModel>? extraTfmModels = null,
+        bool fileHasDeadMemberCandidates = true,
         bool notPatternAllowed = true,
         bool projectHasApproximateTfmReferences = false,
         bool rawStringLiteralsAllowed = true,
@@ -308,6 +310,7 @@ public sealed class SemanticRewriterPipeline
                 targetTypedDefaultAllowed,
                 targetTypedNewAllowed,
                 extraTfmModels: extraTfmModels,
+                fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
                 projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
                 workspaceIsFullySound: workspaceIsFullySound)
                 .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))

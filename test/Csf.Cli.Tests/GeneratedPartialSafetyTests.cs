@@ -332,9 +332,9 @@ public sealed class GeneratedPartialSafetyTests
                 parameterReorderEnabled: true);
 
         SemanticModelProvider.SetActiveWorkspace(
-            prePassResult
-                .WorkspaceModel,
             hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
+            workspace: prePassResult
+                .WorkspaceModel,
             workspaceFingerprint: prePassResult
                 .WorkspaceFingerprint);
 

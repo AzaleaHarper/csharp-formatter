@@ -227,7 +227,7 @@ public sealed class UnusedPrivateMemberCrossFileTests
     // the way Program.cs does post-await. The soundness flag is what authorises the rule to remove.
     private static void Publish(
         ParameterReorderPrePass.PrePassResult prePassResult)
-        => SemanticModelProvider.SetActiveWorkspace(prePassResult.WorkspaceModel, hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false, isFullySound: prePassResult.WorkspaceModel?.IsFullySound ?? false, workspaceFingerprint: prePassResult.WorkspaceFingerprint);
+        => SemanticModelProvider.SetActiveWorkspace(hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false, isFullySound: prePassResult.WorkspaceModel?.IsFullySound ?? false, workspace: prePassResult.WorkspaceModel, workspaceFingerprint: prePassResult.WorkspaceFingerprint);
 
     private static async Task<ParameterReorderPrePass.PrePassResult> LoadWorkspaceAsync(
         string handWrittenPath)

@@ -376,6 +376,21 @@ public sealed class FormatRunner
             var targetTypedNewAllowed
                 = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.TargetTypedNew, path);
 
+            // unused_private_member short-circuit (perf): a file ABSENT from the workspace's
+            // precomputed dead-candidate set holds no removal candidate, so the rule can skip its
+            // whole-compilation reachability/diagnostic work — the two signals were computed ONCE in
+            // the pre-pass (ProjectDeadCandidateAnalysis) over the stable project compilations rather
+            // than re-derived from a fresh per-file compilation, which is what made the rule O(files²).
+            // A NULL set means the optimization is OFF (single-file mode, a non-sound workspace, or no
+            // pre-pass) → true, so the rule keeps its full per-file path, byte-identical to before.
+            // Path-keyed the SAME way the workspace binding is (raw FilePath, Ordinal), so a file that
+            // gets workspace binding is matched consistently; a path that misses the set also misses
+            // workspace binding, where the rule's soundness floor no-ops it anyway. Keyed on the file's
+            // path, not the iterated text → computed once before the loop. Read here in Csf.Cli
+            // (Csf.Layout cannot see SemanticModelProvider) and threaded down like workspaceIsFullySound.
+            var fileHasDeadMemberCandidates
+                = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles is not { } deadCandidateFiles || deadCandidateFiles.Contains(path);
+
             // Bounded fixpoint loop (#251). csf's per-file transform was not idempotent in
             // one pass: a SYNTACTIC rewrite (e.g. CaseBodyBraceRewriter braces a case body)
             // can enable a SEMANTIC rule (RedundantElse, NullCheckToPattern) that already ran
@@ -506,6 +521,7 @@ public sealed class FormatRunner
                         disabledRuleIds: csfOptions
                             .DisabledRuleIds,
                         extraTfmModels: extraTfmModels,
+                        fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
                         fileScopedNamespacesAllowed: fileScopedNamespacesAllowed,
                         finalModel: out var passRewriteFinalModel,
                         memberReorderAllowed: _isMemberReorderEnabled,

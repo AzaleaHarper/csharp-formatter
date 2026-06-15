@@ -653,6 +653,8 @@ internal static class Program
                     .WorkspaceModel,
                 prePassResult
                     .WorkspaceFingerprint,
+                prePassResult
+                    .DeadCandidateFiles,
                 prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
                 prePassResult.WorkspaceModel?.IsFullySound ?? false);
         }

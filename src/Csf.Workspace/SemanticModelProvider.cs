@@ -19,6 +19,17 @@ public static class SemanticModelProvider
     private static readonly AsyncLocal<WorkspaceModel?> ActiveWorkspace
         = new();
 
+    // The file paths whose project compilation holds an unused_private_member removal candidate
+    // (ProjectDeadCandidateAnalysis), computed ONCE over the stable project compilations, or null
+    // when not computed (single-file mode, a non-sound workspace, or no workspace). Read by the
+    // unused_private_member rule: a file ABSENT from a NON-null set holds nothing removable, so the
+    // rule short-circuits its whole-compilation reachability/diagnostic work (the O(files²) cost).
+    // A NULL set means "unknown" → the rule runs its full per-file path, so no regression. Same
+    // AsyncLocal scoping as ActiveWorkspace — set + cleared together via SetActiveWorkspace; defaults
+    // null so the clear call and any non-workspace caller leave the rule on its full path.
+    private static readonly AsyncLocal<IReadOnlySet<string>?> ActiveWorkspaceDeadCandidateFiles
+        = new();
+
     // The fingerprint of the workspace's input file set, captured at the same moment
     // the model itself was published. Read by Csf.Cli.FormatRunner when a cross-file
     // rewriter is enabled (see FormatCache L1 spec). Same AsyncLocal scoping as
@@ -63,6 +74,19 @@ public static class SemanticModelProvider
     private static readonly Lazy<CSharpCompilation> SharedCompilation
         = new(
             FileSetCompilation.CreateEmpty);
+
+    /// <summary>
+    /// The file paths whose project compilation holds an <c>unused_private_member</c> removal
+    /// candidate — a <c>CS0169</c>/<c>CS0414</c> field or a reachability-dead private method — set
+    /// together with <see cref="SetActiveWorkspace"/> from <c>ProjectDeadCandidateAnalysis</c>. A
+    /// file ABSENT from a NON-null set holds nothing removable, so the rule short-circuits its
+    /// whole-compilation work. <c>null</c> means the set was not computed (single-file mode, a
+    /// non-sound workspace, or no workspace) — the rule then runs its full per-file path, byte-
+    /// identical to before this optimization.
+    /// </summary>
+    public static IReadOnlySet<string>? CurrentWorkspaceDeadCandidateFiles
+        => ActiveWorkspaceDeadCandidateFiles
+            .Value;
 
     /// <summary>
     /// The fingerprint of the currently-active workspace's input file set, or
@@ -458,6 +482,7 @@ public static class SemanticModelProvider
     public static void SetActiveWorkspace(
         WorkspaceModel? workspace,
         string? workspaceFingerprint,
+        IReadOnlySet<string>? deadCandidateFiles = null,
         bool hasGeneratedTrees = false,
         bool isFullySound = false)
     {
@@ -476,5 +501,9 @@ public static class SemanticModelProvider
         ActiveWorkspaceIsFullySound
             .Value
             = isFullySound;
+
+        ActiveWorkspaceDeadCandidateFiles
+            .Value
+            = deadCandidateFiles;
     }
 }
