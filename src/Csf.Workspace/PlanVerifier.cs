@@ -102,9 +102,13 @@ internal static class PlanVerifier
             return;
         }
 
+        var planKeysByInsensitiveKey
+            = PlanKeysByPermutationInsensitiveKey(
+                plan);
+
         foreach (var diagnostic in introducedErrors)
         {
-            foreach (var familyKey in CulpritFamilyKeys(diagnostic, plan, shadowCompilation))
+            foreach (var familyKey in CulpritFamilyKeys(diagnostic, planKeysByInsensitiveKey, shadowCompilation))
             {
                 blockedFamilyKeys
                     .Add(
@@ -193,6 +197,18 @@ internal static class PlanVerifier
         Diagnostic diagnostic)
         => $"{diagnostic.Location.SourceTree?.FilePath ?? "<no-tree>"}|{diagnostic.Id}|{diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}";
 
+    // Plan family keys grouped by their permutation-insensitive form. The shadow
+    // compilation's symbols carry REORDERED signatures, so their doc-comment IDs
+    // no longer equal the plan's keys; matching the permutation-insensitive
+    // forms re-links a shadow symbol to the plan family that produced it.
+    private static ILookup<string, string> PlanKeysByPermutationInsensitiveKey(
+        WholeSetReorderPlan plan)
+        => plan
+            .FamilyKeys
+            .ToLookup(
+                PermutationInsensitive,
+                StringComparer.Ordinal);
+
     // The set of family keys (from the plan) that the diagnostic's
     // surrounding syntax names. For an invocation / object-creation the
     // candidate symbols ARE the culprits; one of them is always in the plan
@@ -201,7 +217,7 @@ internal static class PlanVerifier
     // which still surfaces the related symbol via CandidateSymbols.
     private static IEnumerable<string> CulpritFamilyKeys(
         Diagnostic diagnostic,
-        WholeSetReorderPlan plan,
+        ILookup<string, string> planKeysByInsensitiveKey,
         CSharpCompilation shadowCompilation)
     {
         var location
@@ -242,7 +258,7 @@ internal static class PlanVerifier
                 .GetSymbolInfo(
                     bindingNode);
 
-        foreach (var familyKey in FamilyKeysIn(plan, symbolInfo))
+        foreach (var familyKey in FamilyKeysIn(planKeysByInsensitiveKey, symbolInfo))
         {
             yield return familyKey;
         }
@@ -289,24 +305,141 @@ internal static class PlanVerifier
     // because Roslyn lists the candidate overloads when an ambiguity arises;
     // one of those candidates is always the reordered method.
     private static IEnumerable<string> FamilyKeysIn(
-        WholeSetReorderPlan plan,
+        ILookup<string, string> planKeysByInsensitiveKey,
         SymbolInfo symbolInfo)
     {
-        if (symbolInfo.Symbol is { } resolvedSymbol
-            && plan.PermutationFor(resolvedSymbol)is not null)
+        if (symbolInfo
+                .Symbol is { } resolvedSymbol)
         {
-            yield return FamilyKey.Of(FamilyRootOrSelf(resolvedSymbol));
+            foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, resolvedSymbol))
+            {
+                yield return familyKey;
+            }
         }
 
         foreach (var candidate in symbolInfo.CandidateSymbols)
         {
-            if (plan
-                    .PermutationFor(
-                        candidate) is not null)
+            foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, candidate))
             {
-                yield return FamilyKey.Of(FamilyRootOrSelf(candidate));
+                yield return familyKey;
             }
         }
+    }
+
+    // The plan families `symbol` implicates. A method / indexer implicates its
+    // own family. A NAMED TYPE implicates every plan family declared by the
+    // type, its interfaces, or its base types: a declaration-level regression
+    // (CS0535 "does not implement interface member", CS0534, CS0738) is
+    // reported on a type NAME — the interface in a class's base list — not on
+    // any call site, so the culprit family is only reachable through the
+    // type's members (#272).
+    private static IEnumerable<string> FamilyKeysOf(
+        ILookup<string, string> planKeysByInsensitiveKey,
+        ISymbol symbol)
+    {
+        if (symbol is not INamedTypeSymbol namedType)
+        {
+            return PlanKeysMatching(
+                planKeysByInsensitiveKey,
+                symbol);
+        }
+
+        return DeclaredAndInheritedMembersOf(
+            namedType)
+            .SelectMany(member => PlanKeysMatching(planKeysByInsensitiveKey, member));
+    }
+
+    // Every plan family key whose permutation-insensitive form matches the
+    // symbol's family key — the shadow symbol's signature is reordered, so the
+    // raw keys differ while the insensitive forms agree.
+    private static IEnumerable<string> PlanKeysMatching(
+        ILookup<string, string> planKeysByInsensitiveKey,
+        ISymbol symbol)
+        => planKeysByInsensitiveKey[PermutationInsensitive(FamilyKey.Of(FamilyRootOrSelf(symbol)))];
+
+    // A family key with its parameter-type list sorted — stable under any
+    // parameter permutation the plan applies. Overloads that are permutations
+    // of each other collapse to one form; attribution then blocks both, which
+    // is conservative and sound.
+    private static string PermutationInsensitive(
+        string familyKey)
+    {
+        var open
+            = familyKey
+                .IndexOf(
+                    '(');
+
+        if (open < 0
+            || !familyKey.EndsWith(')'))
+        {
+            return familyKey;
+        }
+
+        var segments
+            = SplitTopLevel(
+                familyKey[(open + 1)..^1]);
+
+        segments
+            .Sort(
+                StringComparer.Ordinal);
+
+        return $"{familyKey[..open]}({string.Join(
+            ",",
+            segments)})";
+    }
+
+    // Splits a doc-comment-ID parameter list on its TOP-LEVEL commas only —
+    // commas nested in generic instantiations (`{}`), array shapes (`[]`) or
+    // parens stay inside their segment.
+    private static List<string> SplitTopLevel(
+        string parameterList)
+    {
+        List<string> segments
+            = new();
+
+        var depth
+            = 0;
+
+        var start
+            = 0;
+
+        for (
+            int index = 0;
+            index < parameterList.Length;
+            index++)
+        {
+            var character
+                = parameterList[index];
+
+            if (character is '{'
+                or '['
+                or '(')
+            {
+                depth++;
+            }
+            else if (character is '}'
+                or ']'
+                or ')')
+            {
+                depth--;
+            }
+            else if (character == ','
+                && depth == 0)
+            {
+                segments
+                    .Add(
+                        parameterList[start..index]);
+
+                start
+                    = index + 1;
+            }
+        }
+
+        segments
+            .Add(
+                parameterList[start..]);
+
+        return segments;
     }
 
     private static ISymbol FamilyRootOrSelf(
@@ -320,6 +453,36 @@ internal static class PlanVerifier
                 .FamilyRootOf(
                     method)
             : symbol;
+
+    // The type's own members plus every member of its interfaces and base
+    // types — the declaration surface a type-level diagnostic can implicate.
+    private static IEnumerable<ISymbol> DeclaredAndInheritedMembersOf(
+        INamedTypeSymbol type)
+    {
+        foreach (var member in type.GetMembers())
+        {
+            yield return member;
+        }
+
+        foreach (var interfaceType in type.AllInterfaces)
+        {
+            foreach (var member in interfaceType.GetMembers())
+            {
+                yield return member;
+            }
+        }
+
+        for (
+            INamedTypeSymbol? baseType = type.BaseType;
+            baseType is not null;
+            baseType = baseType.BaseType)
+        {
+            foreach (var member in baseType.GetMembers())
+            {
+                yield return member;
+            }
+        }
+    }
 
     private static bool IsError(
         Diagnostic diagnostic)

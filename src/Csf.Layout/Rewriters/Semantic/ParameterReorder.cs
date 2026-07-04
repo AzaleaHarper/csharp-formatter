@@ -97,6 +97,10 @@ public static class ParameterReorder
     /// <summary>
     /// Walks up to the <em>family root</em> of <paramref name="methodSymbol"/> — the
     /// canonical member whose parameter order the whole signature family follows.
+    /// A partial method's two halves are distinct Roslyn symbols; both normalise to
+    /// the DEFINITION part before the walk, so the halves share one root and one
+    /// permutation (independently sorted halves would diverge — CS8795 — or
+    /// oscillate between passes).
     /// </summary>
     public static IMethodSymbol FamilyRootOf(
         IMethodSymbol methodSymbol)
@@ -106,14 +110,16 @@ public static class ParameterReorder
                 SymbolEqualityComparer.Default);
 
         var root
-            = methodSymbol;
+            = DefinitionPartOf(
+                methodSymbol);
 
         while (visited.Add(root))
         {
             var lifted
-                = InterfaceMemberOf(
-                    TopmostOverridden(
-                        root));
+                = DefinitionPartOf(
+                    InterfaceMemberOf(
+                        TopmostOverridden(
+                            root)));
 
             if (SymbolEqualityComparer.Default.Equals(lifted, root))
             {
@@ -127,9 +133,28 @@ public static class ParameterReorder
         return root;
     }
 
+    // A partial method's canonical symbol: the definition part when `method` is an
+    // implementation part, otherwise the method itself.
+    private static IMethodSymbol DefinitionPartOf(
+        IMethodSymbol method)
+        => method.PartialDefinitionPart ?? method;
+
     private static IMethodSymbol InterfaceMemberOf(
         IMethodSymbol methodSymbol)
     {
+        if (methodSymbol
+                .ExplicitInterfaceImplementations is [
+                { } explicitTarget
+            ])
+        {
+            // An explicit implementation names its target directly — `void I1.M(…)`.
+            // This also roots a default-interface-method explicit REimplementation in
+            // a derived interface (`interface I2 : I1 { void I1.M(…) { } }`), which
+            // the interface-container early-return below would otherwise self-root,
+            // desyncing it from I1.M (CS0539).
+            return explicitTarget;
+        }
+
         if (methodSymbol.ContainingType.TypeKind == TypeKind.Interface)
         {
             return methodSymbol;
@@ -178,13 +203,15 @@ public static class ParameterReorder
         IMethodSymbol methodSymbol)
     {
         var iMethodSymbol
-            = methodSymbol;
+            = DefinitionPartOf(
+                methodSymbol);
 
         while (iMethodSymbol
                 .OverriddenMethod is { } overridden)
         {
             iMethodSymbol
-                = overridden;
+                = DefinitionPartOf(
+                    overridden);
         }
 
         return iMethodSymbol;
@@ -202,16 +229,22 @@ public static class ParameterReorder
     public static IPropertySymbol IndexerFamilyRootOf(
         IPropertySymbol indexer)
     {
+        // A partial indexer's two halves are distinct symbols (same problem as
+        // partial methods) — normalise to the definition part so both halves
+        // resolve to one root and one permutation.
+        var canonicalIndexer
+            = indexer.PartialDefinitionPart ?? indexer;
+
         var iMethodSymbol
-            = indexer.GetMethod ?? indexer.SetMethod;
+            = canonicalIndexer.GetMethod ?? canonicalIndexer.SetMethod;
 
         if (iMethodSymbol is null)
         {
-            return indexer;
+            return canonicalIndexer;
         }
 
         return FamilyRootOf(iMethodSymbol).AssociatedSymbol as IPropertySymbol
-            ?? indexer;
+            ?? canonicalIndexer;
     }
 
     /// <summary>
@@ -270,6 +303,209 @@ public static class ParameterReorder
         => symbol
             .Locations
             .Any(location => location.IsInSource);
+
+    /// <summary>
+    /// Every distinct family root <paramref name="methodSymbol"/> is linked to: the root
+    /// of its override / interface walk (<see cref="FamilyRootOf"/>), EVERY interface
+    /// member its override chain implements, and the root of every base method it
+    /// <c>new</c>-hides. A single-element result is the normal case and its element
+    /// equals <see cref="FamilyRootOf"/>. More than one element means the method
+    /// <em>fuses</em> several signature families — one implicit implementation
+    /// satisfying same-signature members of two interfaces, an override that also
+    /// implements an interface member its base does not, or a hider whose hidden base
+    /// member must stay positionally aligned with it. Fused families can only reorder
+    /// as one unit, which the per-root reorder plan cannot express, so callers must
+    /// block every linked family.
+    /// </summary>
+    public static IReadOnlyList<IMethodSymbol> LinkedFamilyRootsOf(
+        IMethodSymbol methodSymbol)
+    {
+        List<IMethodSymbol> linkedRoots
+            = new(
+                1);
+
+        AddDistinctRoot(
+            FamilyRootOf(
+                methodSymbol),
+            linkedRoots);
+
+        foreach (var interfaceMember in ImplementedInterfaceMembersOf(methodSymbol))
+        {
+            AddDistinctRoot(
+                FamilyRootOf(
+                    interfaceMember),
+                linkedRoots);
+        }
+
+        foreach (var hiddenBaseMethod in HiddenBaseMethodsOf(methodSymbol))
+        {
+            AddDistinctRoot(
+                FamilyRootOf(
+                    hiddenBaseMethod),
+                linkedRoots);
+        }
+
+        return linkedRoots;
+    }
+
+    private static void AddDistinctRoot(
+        IMethodSymbol root,
+        List<IMethodSymbol> roots)
+    {
+        if (roots.Any(existing => SymbolEqualityComparer.Default.Equals(existing.OriginalDefinition, root.OriginalDefinition)))
+        {
+            return;
+        }
+
+        roots
+            .Add(
+                root);
+    }
+
+    // Every interface method any member of `method`'s override chain implements,
+    // resolved on the method's own declaring type (the most specific type whose
+    // interface mapping can involve the chain). Unlike the FirstOrDefault walk in
+    // InterfaceMemberOf, this collects ALL implemented members — a method
+    // implementing members of two interfaces links two family roots.
+    private static IEnumerable<IMethodSymbol> ImplementedInterfaceMembersOf(
+        IMethodSymbol method)
+    {
+        // Explicit targets are named on the declaration itself and cover the
+        // interface-container case too (a DIM explicit reimplementation).
+        foreach (var explicitTarget in method.ExplicitInterfaceImplementations)
+        {
+            yield return explicitTarget;
+        }
+
+        var containingType
+            = method
+                .ContainingType;
+
+        if (containingType is null
+            || containingType.TypeKind == TypeKind.Interface)
+        {
+            yield break;
+        }
+
+        var overrideChain
+            = OverrideChainOf(
+                method);
+
+        foreach (var interfaceMethod in containingType.AllInterfaces.SelectMany(interfaceType => interfaceType.GetMembers().OfType<IMethodSymbol>()))
+        {
+            if (containingType.FindImplementationForInterfaceMember(interfaceMethod)is IMethodSymbol implementation
+                && overrideChain.Contains(implementation.OriginalDefinition))
+            {
+                yield return interfaceMethod;
+            }
+        }
+    }
+
+    // The method's override chain as original definitions, including BOTH halves
+    // of any partial member on the chain — FindImplementationForInterfaceMember
+    // returns the definition part, while the walk may start from the
+    // implementation part.
+    private static HashSet<ISymbol> OverrideChainOf(
+        IMethodSymbol method)
+    {
+        HashSet<ISymbol> overrideChain
+            = new(
+                SymbolEqualityComparer.Default);
+
+        var chainMember
+            = DefinitionPartOf(
+                method);
+
+        while (true)
+        {
+            overrideChain
+                .Add(
+                    chainMember
+                        .OriginalDefinition);
+
+            if (chainMember
+                    .PartialImplementationPart is { } implementationPart)
+            {
+                overrideChain
+                    .Add(
+                        implementationPart
+                            .OriginalDefinition);
+            }
+
+            if (chainMember
+                    .OverriddenMethod is not { } overridden)
+            {
+                return overrideChain;
+            }
+
+            chainMember
+                = DefinitionPartOf(
+                    overridden);
+        }
+    }
+
+    // Every base-type method `method` HIDES: same name, same generic arity,
+    // identical positional parameter types, and not overridden by `method`. A
+    // hider and the member it hides must stay positionally aligned — when one
+    // reorders alone the hide relationship silently changes (CS0109 is only a
+    // warning, and base-typed call sites can silently rebind). A generic hider
+    // whose parameter types involve its own type parameters is not matched
+    // (conservative miss — its family may still reorder).
+    private static IEnumerable<IMethodSymbol> HiddenBaseMethodsOf(
+        IMethodSymbol method)
+    {
+        if (method.IsOverride
+            || method.MethodKind != MethodKind.Ordinary)
+        {
+            yield break;
+        }
+
+        for (
+            INamedTypeSymbol? baseType = method.ContainingType?.BaseType;
+            baseType is not null;
+            baseType = baseType.BaseType)
+        {
+            foreach (var baseMethod in baseType.GetMembers(method.Name).OfType<IMethodSymbol>())
+            {
+                if (HidesBaseMethod(baseMethod, method))
+                {
+                    yield return baseMethod;
+                }
+            }
+        }
+    }
+
+    private static bool HidesBaseMethod(
+        IMethodSymbol baseMethod,
+        IMethodSymbol method)
+    {
+        if (baseMethod.Arity != method.Arity
+            || baseMethod.Parameters.Length != method.Parameters.Length)
+        {
+            return false;
+        }
+
+        for (
+            int index = 0;
+            index < method.Parameters.Length;
+            index++)
+        {
+            if (!SymbolEqualityComparer
+                .Default
+                .Equals(
+                    method
+                        .Parameters[index]
+                        .Type,
+                    baseMethod
+                        .Parameters[index]
+                        .Type))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// Computes the old-index → new-index permutation for <paramref name="rootMethod"/>'s

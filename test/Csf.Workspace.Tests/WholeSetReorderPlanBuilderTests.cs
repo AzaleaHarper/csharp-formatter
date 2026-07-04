@@ -89,6 +89,173 @@ public sealed class WholeSetReorderPlanBuilderTests
     }
 
     [Fact]
+    public void Build_Drops_A_Family_Fused_By_An_Implementation_In_Another_Project()
+    {
+        // Cross-project #272 variant: the reorderable interface lives in Lib; a
+        // class in App implements it AND a same-signature interface of App's own,
+        // fusing the two families through one method. The fusion is only visible
+        // from App's compilation, so the cross-compilation block must carry it
+        // back and drop Lib's family — the plan ends up empty.
+        const string libSource
+            = """
+            public class Identity { }
+            public interface ISampleEmailSender
+            {
+                void SendNotification(Identity identity, string email);
+            }
+            """;
+
+        const string appSource
+            = """
+            public interface INotificationSender
+            {
+                void SendNotification(Identity identity, string replacedEmail);
+            }
+            public class SampleEmailSender : INotificationSender, ISampleEmailSender
+            {
+                public void SendNotification(Identity identity, string replacedEmail) { }
+            }
+            """;
+
+        var libCompilation
+            = CSharpCompilation.Create(
+                "Lib",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        libSource,
+                        path: "/repo/Lib.cs")
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var appCompilation
+            = CSharpCompilation.Create(
+                "App",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        appSource,
+                        path: "/repo/App.cs")
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References
+                    .Append(
+                        libCompilation
+                            .ToMetadataReference()),
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var wholeSetReorderPlan
+            = WholeSetReorderPlanBuilder.Build(
+                [
+                    ProjectCompilationFactory.Of(
+                        libCompilation,
+                        "/repo/Lib.csproj",
+                        new TargetFramework(
+                            "net9.0")),
+                    ProjectCompilationFactory.Of(
+                        appCompilation,
+                        "/repo/App.csproj",
+                        new TargetFramework(
+                            "net9.0"))
+                ],
+                []);
+
+        Assert.True(
+            wholeSetReorderPlan
+                .IsEmpty,
+            "the fused family must be blocked across projects");
+    }
+
+    [Fact]
+    public void Build_Drops_A_Family_Whose_Excluded_Member_Lives_In_Another_Project()
+    {
+        // Audit shape 16: the virtual root is a candidate in Lib; the override in
+        // App carries [Theory]/[InlineData] (a positional data contract) and is
+        // excluded per-member, so App has NO local candidate — the half-included
+        // pass used to be skipped there entirely and contributed no
+        // cross-compilation key. Lib then reordered the family, App's override
+        // was rewritten via the family-key hit, and the InlineData rows silently
+        // re-paired with the wrong parameters. The exclusion must cross projects.
+        const string libSource
+            = """
+            public class Checks
+            {
+                public virtual void Check(string zebra, int apple) { }
+            }
+            """;
+
+        const string appSource
+            = """
+            public class ChecksTests : Checks
+            {
+                [Xunit.Theory]
+                [Xunit.InlineData("x", 1)]
+                public override void Check(string zebra, int apple) { }
+            }
+            """;
+
+        var libCompilation
+            = CSharpCompilation.Create(
+                "Lib",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        libSource,
+                        path: "/repo/Lib.cs")
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var appCompilation
+            = CSharpCompilation.Create(
+                "App",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        appSource,
+                        path: "/repo/App.cs")
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References
+                    .Append(
+                        libCompilation
+                            .ToMetadataReference()),
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var wholeSetReorderPlan
+            = WholeSetReorderPlanBuilder.Build(
+                [
+                    ProjectCompilationFactory.Of(
+                        libCompilation,
+                        "/repo/Lib.csproj",
+                        new TargetFramework(
+                            "net9.0")),
+                    ProjectCompilationFactory.Of(
+                        appCompilation,
+                        "/repo/App.csproj",
+                        new TargetFramework(
+                            "net9.0"))
+                ],
+                []);
+
+        Assert.True(
+            wholeSetReorderPlan
+                .IsEmpty,
+            "the per-member exclusion must block the family across projects");
+    }
+
+    [Fact]
     public void Build_Drops_Family_When_Declaring_Project_Is_Degraded()
     {
         // `M(int b, int a)` is a reorder candidate (b→a alphabetical reorder).
@@ -290,6 +457,127 @@ public sealed class WholeSetReorderPlanBuilderTests
             wholeSetReorderPlan
                 .IsEmpty,
             "Ambiguous assembly name on partial workspace: family should be dropped");
+    }
+
+    [Fact]
+    public void Build_Keeps_A_Cross_Project_Family_With_A_Plain_Override()
+    {
+        // The GOOD cross-project case, pinning the invariant the Phase-1.5 key
+        // contribution depends on: in-set project references are
+        // CompilationReferences, so App resolves Lib's virtual root IN-SOURCE,
+        // the plain (unexcluded) override stays a LOCAL CANDIDATE in App and
+        // contributes no unrewritable key. Both declarations then share the
+        // root's permutation. If the loader ever switched to PE/emitted
+        // references, the override would stop being a candidate, Phase 1.5
+        // would cross-block the family, and this test fails loudly instead of
+        // every cross-project family silently going inert.
+        const string libSource
+            = """
+            public class Checks
+            {
+                public virtual void Check(string zebra, int apple) { }
+            }
+            """;
+
+        const string appSource
+            = """
+            public class ChecksTests : Checks
+            {
+                public override void Check(string zebra, int apple) { }
+            }
+            """;
+
+        var libCompilation
+            = CSharpCompilation.Create(
+                "Lib",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        libSource,
+                        path: "/repo/Lib.cs")
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var appCompilation
+            = CSharpCompilation.Create(
+                "App",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        appSource,
+                        path: "/repo/App.cs")
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References
+                    .Append(
+                        libCompilation
+                            .ToMetadataReference()),
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var wholeSetReorderPlan
+            = WholeSetReorderPlanBuilder.Build(
+                [
+                    ProjectCompilationFactory.Of(
+                        libCompilation,
+                        "/repo/Lib.csproj",
+                        new TargetFramework(
+                            "net9.0")),
+                    ProjectCompilationFactory.Of(
+                        appCompilation,
+                        "/repo/App.csproj",
+                        new TargetFramework(
+                            "net9.0"))
+                ],
+                []);
+
+        Assert.False(
+            wholeSetReorderPlan
+                .IsEmpty,
+            "a plain unexcluded cross-project override must not block its family");
+
+        // Both declarations resolve to the root's permutation: Check(zebra, apple)
+        // alphabetises to (apple, zebra) — zebra 0→1, apple 1→0.
+        int[] expectedPermutation =
+        [
+            1,
+            0
+        ];
+
+        var virtualRoot
+            = libCompilation
+                .GetTypeByMetadataName(
+                    "Checks")!
+                .GetMembers(
+                    "Check")
+                .OfType<IMethodSymbol>()
+                .Single();
+
+        var plainOverride
+            = appCompilation
+                .GetTypeByMetadataName(
+                    "ChecksTests")!
+                .GetMembers(
+                    "Check")
+                .OfType<IMethodSymbol>()
+                .Single();
+
+        Assert.Equal(
+            expectedPermutation,
+            wholeSetReorderPlan
+                .PermutationFor(
+                    virtualRoot));
+
+        Assert.Equal(
+            expectedPermutation,
+            wholeSetReorderPlan
+                .PermutationFor(
+                    plainOverride));
     }
 
     [Fact]

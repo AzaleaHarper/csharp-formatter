@@ -203,6 +203,13 @@ internal sealed class ReorderPlanner
             return;
         }
 
+        if (OtherPartialHalfHasPositionalDataAttribute(methodSymbol))
+        {
+            // Partial-half attributes are MERGED in metadata: a data attribute on
+            // the OTHER half makes this half just as positional a contract.
+            return;
+        }
+
         if (CouldImplementOrOverrideAnExternalMember(methodSymbol))
         {
             // The declaring type has an unresolved base type or interface, so this
@@ -221,9 +228,28 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        var iMethodSymbol
-            = ParameterReorder.FamilyRootOf(
+        var linkedFamilyRoots
+            = ParameterReorder.LinkedFamilyRootsOf(
                 methodSymbol);
+
+        if (linkedFamilyRoots.Count > 1)
+        {
+            // The method FUSES several signature families — one implicit
+            // implementation satisfying same-signature members of two interfaces
+            // (the ExampleCorp/id SampleEmailSender shape, #272), or an override
+            // that also implements an interface member its base does not. Fused
+            // families can only reorder as ONE unit; the per-root plan cannot
+            // express that, so block every linked family — locally via `_blocked`
+            // and, via the unrewritable-reference keys, in whichever other
+            // compilation owns a linked root.
+            BlockFusedFamilies(
+                linkedFamilyRoots);
+
+            return;
+        }
+
+        var iMethodSymbol
+            = linkedFamilyRoots[0];
 
         if (!ParameterReorder.IsInSource(
             iMethodSymbol))
@@ -329,6 +355,28 @@ internal sealed class ReorderPlanner
         return name;
     }
 
+    // True when the other half of a partial method carries a data-driven-test
+    // attribute. Attributes on the two halves are merged in metadata, so an
+    // [InlineData] on the implementation half binds rows positionally to the
+    // definition half's parameters just the same.
+    private static bool OtherPartialHalfHasPositionalDataAttribute(
+        IMethodSymbol method)
+    {
+        var otherHalf
+            = method.PartialImplementationPart ?? method.PartialDefinitionPart;
+
+        if (otherHalf is null)
+        {
+            return false;
+        }
+
+        return otherHalf
+            .DeclaringSyntaxReferences
+            .Select(syntaxReference => syntaxReference.GetSyntax())
+            .Any(
+                HasPositionalDataAttribute);
+    }
+
     // True when the method could be an override or interface implementation of a
     // member csf cannot see — its declaring type has an unresolved base type or
     // interface (a type from an unreferenced assembly). Constructors and local
@@ -345,6 +393,28 @@ internal sealed class ReorderPlanner
     private static bool IsOverrideWithUnresolvedBase(
         IMethodSymbol method)
         => method.IsOverride && method.OverriddenMethod is null;
+
+    // Blocks every family a fused method links, so no linked family reorders
+    // half-consistently. `_blocked` drops the families this compilation owns; the
+    // unrewritable-reference keys carry the block to whichever other compilation
+    // owns a linked root (the fusion is only visible from the implementing
+    // class's compilation).
+    private void BlockFusedFamilies(
+        IReadOnlyList<ISymbol> linkedFamilyRoots)
+    {
+        foreach (var familyRoot in linkedFamilyRoots)
+        {
+            _blocked
+                .Add(
+                    familyRoot
+                        .OriginalDefinition);
+
+            _unrewritableReferenceFamilyKeys
+                .Add(
+                    FamilyKey.Of(
+                        familyRoot));
+        }
+    }
 
     // True when applying `permutation` to `method`'s parameters would produce a
     // signature that matches another overload of the same name on the same
@@ -858,17 +928,39 @@ internal sealed class ReorderPlanner
 
         // Reorder via the indexer's get/set accessor method symbol so an interface or
         // override indexer family stays signature-consistent through the family root.
+        // A partial indexer's halves are distinct symbols; route through the
+        // DEFINITION part's accessor so both halves share one root and permutation.
+        var canonicalIndexer
+            = indexerSymbol.PartialDefinitionPart ?? indexerSymbol;
+
         var accessor
-            = indexerSymbol.GetMethod ?? indexerSymbol.SetMethod;
+            = canonicalIndexer.GetMethod ?? canonicalIndexer.SetMethod;
 
         if (accessor is null)
         {
             return;
         }
 
-        var accessorRoot
-            = ParameterReorder.FamilyRootOf(
+        var linkedAccessorRoots
+            = ParameterReorder.LinkedFamilyRootsOf(
                 accessor);
+
+        if (linkedAccessorRoots.Count > 1)
+        {
+            // The indexer fuses several signature families (it implements
+            // same-signature indexers of two interfaces) — block them all, same
+            // as the method-fusion case above.
+            BlockFusedFamilies(
+                linkedAccessorRoots
+                    .Select(
+                        OwningIndexerOrSelf)
+                    .ToList());
+
+            return;
+        }
+
+        var accessorRoot
+            = linkedAccessorRoots[0];
 
         if (!ParameterReorder.IsInSource(
             accessorRoot))
@@ -922,10 +1014,16 @@ internal sealed class ReorderPlanner
             // No source candidates here. The gate still has to walk WHEN the workspace
             // has a candidate elsewhere: a file in this compilation may reference that
             // candidate in an unrewritable shape, and the intersection builder cross-
-            // references those against the universal candidate set. When the whole set
-            // has no candidate (runGate is false) there is nothing to cross-block, so skip.
+            // references those against the universal candidate set. The half-included
+            // pass must run too: a member declared HERE but excluded per-member (a
+            // [Theory] override of a virtual root owned by another project) blocks its
+            // family via the same cross-compilation keys — the owning compilation
+            // cannot see this member at all. When the whole set has no candidate
+            // (runGate is false) there is nothing to cross-block, so skip everything.
             if (runGate)
             {
+                BlockHalfIncludedFamilies();
+
                 foreach (SyntaxTree tree in _compilation.SyntaxTrees)
                 {
                     ApplySafetyGate(
@@ -997,6 +1095,150 @@ internal sealed class ReorderPlanner
 
         return keys;
     }
+
+    // --- Phase 1.5: family completeness ------------------------------------------------
+    // Scans every in-source method in the compilation. For each method whose
+    // family root matches a candidate's family root but which is NOT itself a
+    // candidate, the family was silently half-included (a per-member filter
+    // rejected the impl while accepting the interface, or vice versa). Block
+    // the family root; the existing post-gate sweep then drops every candidate
+    // in the family. Without this pass, an interface declaration can reorder
+    // alphabetically while its implicit class implementation does not — the
+    // impl no longer satisfies the interface and the build breaks.
+    private void BlockHalfIncludedFamilies()
+    {
+        HashSet<ISymbol> candidateFamilyRoots
+            = new(
+                _familyRootOf
+                    .Values,
+                SymbolEqualityComparer.Default);
+
+        foreach (var namedTypeSymbol in InSourceNamedTypes())
+        {
+            foreach (var iMethodSymbol in namedTypeSymbol.GetMembers().OfType<IMethodSymbol>())
+            {
+                if (_candidates.ContainsKey(iMethodSymbol.OriginalDefinition))
+                {
+                    continue;
+                }
+
+                BlockCandidateFamiliesLinkedTo(
+                    candidateFamilyRoots,
+                    iMethodSymbol);
+            }
+        }
+    }
+
+    // Every named type DECLARED IN THIS COMPILATION, walked top-down through
+    // nested types. This must be the source assembly's own namespace, NOT the
+    // compilation's merged one: with in-set CompilationReferences a referenced
+    // project's types also pass the in-source test, and scanning them here
+    // would treat a family root that is a CANDIDATE in its own compilation as
+    // a half-included non-candidate — blocking (and, via the cross-compilation
+    // keys, dropping) every cross-project family. Each declaration is scanned
+    // by its declaring compilation, so no genuine half-inclusion is missed.
+    private IEnumerable<INamedTypeSymbol> InSourceNamedTypes()
+        => InSourceNamedTypesUnder(_compilation.Assembly.GlobalNamespace);
+
+    private static IEnumerable<INamedTypeSymbol> InSourceNamedTypesUnder(
+        INamespaceOrTypeSymbol container)
+    {
+        foreach (var namedTypeSymbol in container.GetTypeMembers())
+        {
+            if (ParameterReorder.IsInSource(namedTypeSymbol))
+            {
+                yield return namedTypeSymbol;
+            }
+
+            foreach (var nestedType in InSourceNamedTypesUnder(namedTypeSymbol))
+            {
+                yield return nestedType;
+            }
+        }
+
+        if (container is INamespaceSymbol namespaceSymbol)
+        {
+            foreach (var nestedNamespace in namespaceSymbol.GetNamespaceMembers())
+            {
+                foreach (var nestedType in InSourceNamedTypesUnder(nestedNamespace))
+                {
+                    yield return nestedType;
+                }
+            }
+        }
+    }
+
+    // A non-candidate method whose family root is a candidate's root half-includes
+    // that family; a FUSED method (one linking several roots — e.g. a data-driven
+    // test method implementing two interfaces, which the per-member filters
+    // rejected before the fusion check ran) half-includes EVERY candidate family
+    // it links. Block each such root locally, and ALWAYS record its family key in
+    // the unrewritable-reference set: the root may be owned by a DIFFERENT
+    // compilation that cannot see this member — a per-member exclusion here must
+    // still block the family there (the cross-project half-excluded-family hole).
+    private void BlockCandidateFamiliesLinkedTo(
+        HashSet<ISymbol> candidateFamilyRoots,
+        IMethodSymbol method)
+    {
+        if (method.Parameters.Length < 2)
+        {
+            // A signature family is arity-consistent: a sub-reorderable member
+            // cannot belong to any reorderable candidate family.
+            return;
+        }
+
+        if (IsAccessorOfACandidateIndexer(method))
+        {
+            // The indexer DECLARATION is the candidate; its accessors never appear
+            // in `_candidates`, so without this skip a candidate indexer would
+            // half-include (and block) its own family through its accessors.
+            return;
+        }
+
+        if (!ParameterReorder.IsInSource(
+            method))
+        {
+            return;
+        }
+
+        foreach (var familyRoot in ParameterReorder.LinkedFamilyRootsOf(method))
+        {
+            // Accessor roots live in method space; indexer families are keyed on
+            // the OWNING INDEXER property — same mapping as the fusion path.
+            var rootDefinition
+                = OwningIndexerOrSelf(
+                    familyRoot);
+
+            if (candidateFamilyRoots.Contains(rootDefinition))
+            {
+                _blocked
+                    .Add(
+                        rootDefinition);
+            }
+
+            _unrewritableReferenceFamilyKeys
+                .Add(
+                    FamilyKey.Of(
+                        rootDefinition));
+        }
+    }
+
+    // True when `method` is a get/set accessor of an indexer that is itself a
+    // reorder candidate in this compilation.
+    private bool IsAccessorOfACandidateIndexer(
+        IMethodSymbol method)
+        => method.AssociatedSymbol is IPropertySymbol { IsIndexer: true } owningIndexer && _candidates.ContainsKey(owningIndexer.OriginalDefinition);
+
+    // An indexer family is keyed on the accessor root's owning indexer property,
+    // not the accessor method itself (matching ConsiderIndexer / IndexerFamilyRootOf).
+    private static ISymbol OwningIndexerOrSelf(
+        IMethodSymbol accessorRoot)
+        => accessorRoot
+            .AssociatedSymbol is IPropertySymbol owningIndexer
+            ? owningIndexer
+                .OriginalDefinition
+            : accessorRoot
+                .OriginalDefinition;
 
     // --- Phase 2: safety gate ----------------------------------------------------------
     private void ApplySafetyGate(
@@ -1343,116 +1585,6 @@ internal sealed class ReorderPlanner
         }
 
         return false;
-    }
-
-    // --- Phase 1.5: family completeness ------------------------------------------------
-    // Scans every in-source method in the compilation. For each method whose
-    // family root matches a candidate's family root but which is NOT itself a
-    // candidate, the family was silently half-included (a per-member filter
-    // rejected the impl while accepting the interface, or vice versa). Block
-    // the family root; the existing post-gate sweep then drops every candidate
-    // in the family. Without this pass, an interface declaration can reorder
-    // alphabetically while its implicit class implementation does not — the
-    // impl no longer satisfies the interface and the build breaks.
-    private void BlockHalfIncludedFamilies()
-    {
-        HashSet<ISymbol> candidateFamilyRoots
-            = new(
-                _familyRootOf
-                    .Values,
-                SymbolEqualityComparer.Default);
-
-        foreach (var namedTypeSymbol in InSourceNamedTypes())
-        {
-            foreach (var iMethodSymbol in namedTypeSymbol.GetMembers().OfType<IMethodSymbol>())
-            {
-                if (_candidates.ContainsKey(iMethodSymbol.OriginalDefinition))
-                {
-                    continue;
-                }
-
-                if (!IsFamilyMember(
-                    candidateFamilyRoots,
-                    out var familyRoot,
-                    iMethodSymbol))
-                {
-                    continue;
-                }
-
-                _blocked
-                    .Add(
-                        familyRoot);
-            }
-        }
-    }
-
-    // Every in-source named type the compilation reaches, walked top-down
-    // through nested types.
-    private IEnumerable<INamedTypeSymbol> InSourceNamedTypes()
-        => InSourceNamedTypesUnder(_compilation.GlobalNamespace);
-
-    private static IEnumerable<INamedTypeSymbol> InSourceNamedTypesUnder(
-        INamespaceOrTypeSymbol container)
-    {
-        foreach (var namedTypeSymbol in container.GetTypeMembers())
-        {
-            if (ParameterReorder.IsInSource(namedTypeSymbol))
-            {
-                yield return namedTypeSymbol;
-            }
-
-            foreach (var nestedType in InSourceNamedTypesUnder(namedTypeSymbol))
-            {
-                yield return nestedType;
-            }
-        }
-
-        if (container is INamespaceSymbol namespaceSymbol)
-        {
-            foreach (var nestedNamespace in namespaceSymbol.GetNamespaceMembers())
-            {
-                foreach (var nestedType in InSourceNamedTypesUnder(nestedNamespace))
-                {
-                    yield return nestedType;
-                }
-            }
-        }
-    }
-
-    // True when `method` is in source and its family root is one of the
-    // collected candidate family roots — but `method` itself is not a
-    // candidate. Outputs the family root for the caller to block.
-    private static bool IsFamilyMember(
-        HashSet<ISymbol> candidateFamilyRoots,
-        out ISymbol familyRoot,
-        IMethodSymbol method)
-    {
-        familyRoot
-            = method;
-
-        if (!ParameterReorder.IsInSource(
-            method))
-        {
-            return false;
-        }
-
-        var iMethodSymbol
-            = ParameterReorder.FamilyRootOf(
-                method);
-
-        if (!candidateFamilyRoots
-            .Contains(
-                iMethodSymbol
-                    .OriginalDefinition))
-        {
-            return false;
-        }
-
-        familyRoot
-            = iMethodSymbol
-                .OriginalDefinition;
-
-        return true;
     }
 
     // The forward (member -> family key) and reverse (family key -> one
