@@ -447,35 +447,6 @@ internal static class CommentVisitor
     }
 
     /// <summary>
-    /// Builds Doc for a block comment found in <paramref name="token"/>'s trailing
-    /// trivia, emitted INLINE (a leading space + the <c>/* … */</c> text, no line
-    /// break) so a caller can splice an operand-token comment between expression
-    /// operands: <c>a /* x */ + b</c>. Returns <see cref="DocEmpty"/> when there is
-    /// no block comment.
-    /// </summary>
-    public static Doc BuildInline(
-        SyntaxToken token)
-    {
-        foreach (var trivia in token.TrailingTrivia)
-        {
-            if (trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
-            {
-                return new DocConcat(
-                    [
-                        new DocText(
-                            " "),
-                        new DocText(
-                            trivia
-                                .ToFullString()
-                                .Trim())
-                    ]);
-            }
-        }
-
-        return DocEmpty.Instance;
-    }
-
-    /// <summary>
     /// Renders the inline block-comment LABEL that leads the first argument of a call but
     /// is parked on the open-paren's TRAILING trivia — Roslyn attaches a same-line
     /// <c>/* x: */</c> before the first argument to the <c>(</c> token, not the argument.
@@ -777,4 +748,17 @@ internal static class CommentVisitor
             token
                 .TrailingTrivia)
             .Any(static trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia));
+
+    /// <summary>
+    /// True when <paramref name="token"/>'s trailing trivia holds a <c>//</c> line
+    /// comment on the SAME source line as the token (<c>a + b // c</c>). Unlike a
+    /// block comment, a line comment terminates its line — a caller that would emit
+    /// same-line text after it must force a line break first.
+    /// </summary>
+    public static bool HasSameLineTrailingLineComment(
+        SyntaxToken token)
+        => SameLineLeadingTrivia(
+            token
+                .TrailingTrivia)
+            .Any(static trivia => trivia.IsKind(SyntaxKind.SingleLineCommentTrivia));
 }

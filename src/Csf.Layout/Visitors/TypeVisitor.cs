@@ -236,7 +236,7 @@ internal static class TypeVisitor
 
     private static bool BodyHasComments(
         TypeDeclarationSyntax type)
-        => CommentVisitor.BuildLeading(type.CloseBraceToken)is not DocEmpty;
+        => CommentVisitor.BuildLeading(type.CloseBraceToken)is not DocEmpty || CommentVisitor.BuildLeading(type.OpenBraceToken)is not DocEmpty;
 
     private static DocConcat BuildEmptyTypeWithComments(
         TypeDeclarationSyntax type)
@@ -262,6 +262,9 @@ internal static class TypeVisitor
                         .ConstraintClauses),
                 new DocLine(
                     LineMode.Hard),
+                CommentVisitor.BuildLeading(
+                    type
+                        .OpenBraceToken),
                 new DocText(
                     "{"),
                 new DocIndent(

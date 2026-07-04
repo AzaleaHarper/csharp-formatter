@@ -109,14 +109,19 @@ internal static class BinaryExpressionVisitor
     private static Operand BuildOperand(
         ExpressionSyntax expression,
         string operatorText)
-        // A block comment in the operand's trailing trivia (`a /* x */ + b`) is spliced
-        // inline after the operand so it survives a round-trip; CommentVisitor.BuildInline
-        // returns DocEmpty when there is none.
+        // A same-line comment in the operand's trailing trivia (`a /* x */ + b`,
+        // `a + b // c`) is spliced inline after the operand so it survives a
+        // round-trip; CommentVisitor.BuildSameLineTrailing returns DocEmpty when
+        // there is none. A `//` comment terminates its line, so EndsLine lets the
+        // chain force a break before any caller-appended same-line text.
         => new(
             Doc: ExpressionVisitor.Build(
                 expression),
+            EndsLine: CommentVisitor.HasSameLineTrailingLineComment(
+                expression
+                    .GetLastToken()),
             OperatorText: operatorText,
-            TrailingComment: CommentVisitor.BuildInline(
+            TrailingComment: CommentVisitor.BuildSameLineTrailing(
                 expression
                     .GetLastToken()));
 
@@ -151,6 +156,12 @@ internal static class BinaryExpressionVisitor
                         operands[index]));
         }
 
+        if (LastOperandEndsItsLine(operands))
+        {
+            AppendTerminatorBreak(
+                docList);
+        }
+
         return docList;
     }
 
@@ -168,6 +179,21 @@ internal static class BinaryExpressionVisitor
                 operand
                     .TrailingComment,
             ]);
+
+    private static bool LastOperandEndsItsLine(
+        List<Operand> operands)
+        => operands[^1]
+            .EndsLine;
+
+    // A trailing `//` comment on the FINAL operand would swallow any same-line text
+    // the caller appends after the chain (`;`, `)`, …), so force the break here —
+    // the terminator lands on its own continuation line instead.
+    private static void AppendTerminatorBreak(
+        List<Doc> docList)
+        => docList
+            .Add(
+                new DocLine(
+                    LineMode.Hard));
 
     /// <summary>
     /// Body-level form (Plan 4 Task 24f gap 1): the binary is the right-hand side of an
@@ -198,6 +224,12 @@ internal static class BinaryExpressionVisitor
                 .Add(
                     BuildBodyLevelOperatorLine(
                         operands[index]));
+        }
+
+        if (LastOperandEndsItsLine(operands))
+        {
+            AppendTerminatorBreak(
+                continuationLines);
         }
 
         return new DocConcat(
@@ -337,6 +369,7 @@ internal static class BinaryExpressionVisitor
 
     private readonly record struct Operand(
         Doc Doc,
+        bool EndsLine,
         string OperatorText,
         Doc TrailingComment);
 }
