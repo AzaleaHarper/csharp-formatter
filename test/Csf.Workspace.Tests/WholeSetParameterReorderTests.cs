@@ -117,23 +117,108 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
-    public void A_Required_CancellationToken_Closes_The_Required_Group_Before_Optionals()
+    public void A_Method_Implementing_Two_Interface_Members_Blocks_Every_Linked_Family()
     {
-        // Required group alphabetised (a, z), then the required CancellationToken closing
-        // the required group, then the optional group alphabetised (p, q). The token must
-        // NOT trail the optionals — that leaves an optional ahead of a required param (CS1737).
+        // The ExampleCorp/id SampleEmailSender shape (#272): ONE class method
+        // implicitly implements a same-signature member of TWO interfaces. The
+        // interfaces name their parameters differently, so their alphabetical
+        // permutations disagree (ISampleEmailSender swaps, INotificationSender is
+        // already canonical). The three members are fused into one reorder group
+        // through the shared implementation; the per-family plan cannot reorder
+        // them as one unit, so every linked family must be blocked — nothing moves.
+        const string notificationInterface
+            = """
+            public class Identity { }
+            public interface INotificationSender
+            {
+                void SendNotification(Identity identity, string replacedEmail);
+            }
+            """;
+
+        const string senderInterface
+            = """
+            public interface ISampleEmailSender
+            {
+                void SendNotification(Identity identity, string email);
+            }
+            """;
+
+        const string implementer
+            = """
+            public class SampleEmailSender : INotificationSender, ISampleEmailSender
+            {
+                public void SendNotification(Identity identity, string replacedEmail) { }
+            }
+            """;
+
+        var output
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "notification.cs",
+                        notificationInterface),
+                    new WholeSetParameterReorder.FileText(
+                        "sender.cs",
+                        senderInterface),
+                    new WholeSetParameterReorder.FileText(
+                        "implementer.cs",
+                        implementer),
+                ]);
+
+        Assert.Contains(
+            "SendNotification(Identity identity, string replacedEmail)",
+            output[0]
+                .Source);
+
+        Assert.Contains(
+            "SendNotification(Identity identity, string email)",
+            output[1]
+                .Source);
+
+        Assert.Contains(
+            "SendNotification(Identity identity, string replacedEmail)",
+            output[2]
+                .Source);
+
+        AssertCompiles(
+            output[0]
+                .Source,
+            output[1]
+                .Source,
+            output[2]
+                .Source);
+    }
+
+    [Fact]
+    public void A_New_Hiding_Method_With_Different_Parameter_Names_Blocks_The_Hidden_Family()
+    {
+        // The id TryParse shape: D.M `new`-hides B.M (same parameter types). Their
+        // names differ, so B.M's alphabetical permutation swaps while D.M's is the
+        // identity. Reordering B.M alone silently changes what the hider hides
+        // (CS0109 — warning-level only, so AssertCompiles cannot catch it): the
+        // hider and the hidden member are one linked group and must be vetoed.
         const string source
             = """
-            using System.Threading;
-            class C { void F(int z, int a, CancellationToken ct, int q = 9, int p = 8) { } }
+            public class B
+            {
+                public void M(string zebra, int apple) { }
+            }
+            public class D : B
+            {
+                public new void M(string alpha, int beta) { }
+            }
             """;
 
         var output
             = RunSingle(
                 source);
 
-        Assert.Matches(
-            @"F\(int a,\s*int z,\s*CancellationToken ct,\s*int p = 8,\s*int q = 9\)",
+        Assert.Contains(
+            "void M(string zebra, int apple)",
+            output);
+
+        Assert.Contains(
+            "new void M(string alpha, int beta)",
             output);
 
         AssertCompiles(
@@ -155,6 +240,239 @@ public sealed class WholeSetParameterReorderTests
         return WholeSetParameterReorder.Run(
             input)[0]
             .Source;
+    }
+
+    [Fact]
+    public void A_Partial_Indexer_Reorders_Both_Halves_Consistently_And_Idempotently()
+    {
+        // Shape 6 from the reorder audit: C# 13 partial indexers have the same
+        // two-distinct-symbols problem as partial methods. Without part
+        // unification the halves oscillate between passes exactly like shape 5b.
+        const string definitionHalf
+            = """public partial class C { public partial int this[string b, int a] { get; } }""";
+
+        const string implementationHalf
+            = """public partial class C { public partial int this[string a, int b] { get => 0; } }""";
+
+        var passOne
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "definition.cs",
+                        definitionHalf),
+                    new WholeSetParameterReorder.FileText(
+                        "implementation.cs",
+                        implementationHalf)
+                ]);
+
+        var passTwo
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "definition.cs",
+                        passOne[0]
+                            .Source),
+                    new WholeSetParameterReorder.FileText(
+                        "implementation.cs",
+                        passOne[1]
+                            .Source)
+                ]);
+
+        Assert.Equal(
+            passOne[0]
+                .Source,
+            passTwo[0]
+                .Source);
+
+        Assert.Equal(
+            passOne[1]
+                .Source,
+            passTwo[1]
+                .Source);
+
+        AssertCompiles(
+            passOne[0]
+                .Source,
+            passOne[1]
+                .Source);
+    }
+
+    [Fact]
+    public void A_Partial_Method_Implementing_An_Interface_Reorders_Both_Halves_With_The_Interface()
+    {
+        // Shape 5a from the reorder audit: a partial method's two halves are
+        // DISTINCT Roslyn symbols. The definition half roots at the interface
+        // member; without part unification the implementation half roots at
+        // ITSELF, gets an independent permutation, and the halves' parameter
+        // types diverge (CS8795) while the interface goes unimplemented (CS0535).
+        // Both halves must follow the interface root's ordering positionally.
+        const string interfaceSource
+            = """public interface ISender { void Send(int identity, string email); }""";
+
+        const string definitionHalf
+            = """
+            public partial class Sender : ISender
+            {
+                public partial void Send(int identity, string replacedEmail);
+            }
+            """;
+
+        const string implementationHalf
+            = """
+            public partial class Sender
+            {
+                public partial void Send(int identity, string replacedEmail) { }
+            }
+            """;
+
+        var output
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "isender.cs",
+                        interfaceSource),
+                    new WholeSetParameterReorder.FileText(
+                        "definition.cs",
+                        definitionHalf),
+                    new WholeSetParameterReorder.FileText(
+                        "implementation.cs",
+                        implementationHalf),
+                ]);
+
+        Assert.Contains(
+            "Send(string email, int identity)",
+            output[0]
+                .Source);
+
+        Assert.Contains(
+            "Send(string replacedEmail, int identity)",
+            output[1]
+                .Source);
+
+        Assert.Contains(
+            "Send(string replacedEmail, int identity)",
+            output[2]
+                .Source);
+
+        AssertCompiles(
+            output[0]
+                .Source,
+            output[1]
+                .Source,
+            output[2]
+                .Source);
+    }
+
+    [Fact]
+    public void A_Plain_Partial_Method_Reorders_Both_Halves_Consistently_And_Idempotently()
+    {
+        // Shape 5b from the reorder audit: the halves share one family KEY (same
+        // doc-comment ID) but are distinct symbols with different parameter
+        // names. Without part unification the not-yet-alphabetical half wins the
+        // key each pass and swaps BOTH halves back and forth forever. With
+        // unification the definition half is the root: one permutation, applied
+        // to both halves once, then a fixpoint.
+        const string definitionHalf
+            = """public partial class C { public partial void M(string b, int a); }""";
+
+        const string implementationHalf
+            = """public partial class C { public partial void M(string a, int b) { } }""";
+
+        var passOne
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "definition.cs",
+                        definitionHalf),
+                    new WholeSetParameterReorder.FileText(
+                        "implementation.cs",
+                        implementationHalf)
+                ]);
+
+        var passTwo
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "definition.cs",
+                        passOne[0]
+                            .Source),
+                    new WholeSetParameterReorder.FileText(
+                        "implementation.cs",
+                        passOne[1]
+                            .Source)
+                ]);
+
+        Assert.Equal(
+            passOne[0]
+                .Source,
+            passTwo[0]
+                .Source);
+
+        Assert.Equal(
+            passOne[1]
+                .Source,
+            passTwo[1]
+                .Source);
+
+        AssertCompiles(
+            passOne[0]
+                .Source,
+            passOne[1]
+                .Source);
+    }
+
+    [Fact]
+    public void A_Positional_Data_Attribute_On_Either_Partial_Half_Excludes_The_Family()
+    {
+        // Shape 5c from the reorder audit: partial-half attributes are MERGED in
+        // metadata, so a [Theory]/[InlineData] on the IMPLEMENTATION half is just
+        // as positional a contract as one on the definition half. Neither half
+        // may reorder when either half carries a data attribute.
+        const string source
+            = """
+            public partial class C
+            {
+                public partial void T(string b, string a);
+            }
+            public partial class C
+            {
+                [Xunit.Theory]
+                [Xunit.InlineData("x", "y")]
+                public partial void T(string b, string a) { }
+            }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert.DoesNotContain(
+            "T(string a, string b)",
+            output);
+    }
+
+    [Fact]
+    public void A_Required_CancellationToken_Closes_The_Required_Group_Before_Optionals()
+    {
+        // Required group alphabetised (a, z), then the required CancellationToken closing
+        // the required group, then the optional group alphabetised (p, q). The token must
+        // NOT trail the optionals — that leaves an optional ahead of a required param (CS1737).
+        const string source
+            = """
+            using System.Threading;
+            class C { void F(int z, int a, CancellationToken ct, int q = 9, int p = 8) { } }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert.Matches(
+            @"F\(int a,\s*int z,\s*CancellationToken ct,\s*int p = 8,\s*int q = 9\)",
+            output);
+
+        AssertCompiles(
+            output);
     }
 
     [Fact]
@@ -189,6 +507,104 @@ public sealed class WholeSetParameterReorderTests
 
         Assert.Matches(
             @"F\(int a,\s*int z,\s*int p = 8,\s*int q = 9\)",
+            output);
+    }
+
+    [Fact]
+    public void An_Explicit_Reimplementation_In_A_Derived_Interface_Follows_The_Root_Interface()
+    {
+        // Shape 2b from the reorder audit: a default-interface-member explicit
+        // REimplementation (`interface I2 : I1 { void I1.M(...) { } }`) lives in
+        // an interface, which the family-root walk used to early-return — the
+        // reimplementation self-rooted and reordered independently of I1.M
+        // (CS0539). It must follow I1.M's ordering positionally.
+        const string source
+            = """
+            public interface I1 { void M(int b, string a); }
+            public interface I2 : I1 { void I1.M(int a, string b) { } }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert.Contains(
+            "void M(string a, int b)",
+            output);
+
+        Assert.Contains(
+            "void I1.M(string b, int a)",
+            output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
+    public void An_Indexer_Implementing_Two_Interface_Indexers_Blocks_Every_Linked_Family()
+    {
+        // The indexer variant of the #272 fusion shape: one class indexer
+        // implicitly implements same-signature indexers of TWO interfaces whose
+        // parameter names sort differently (IRow swaps, ICell is already
+        // canonical). The fused families must all be blocked — nothing moves.
+        const string source
+            = """
+            interface IRow { string this[int row, string col] { get; } }
+            interface ICell { string this[int index, string name] { get; } }
+            class Grid : IRow, ICell
+            {
+                public string this[int zebra, string apple] => apple;
+            }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert.Contains(
+            "this[int row, string col]",
+            output);
+
+        Assert.Contains(
+            "this[int index, string name]",
+            output);
+
+        Assert.Contains(
+            "this[int zebra, string apple]",
+            output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
+    public void An_Interface_Indexer_With_An_Excluded_Implementer_Is_Blocked()
+    {
+        // Half-included INDEXER family: the interface indexer is a candidate, but
+        // its implementer sits on a type with an unresolved base class and is
+        // excluded per-member. The half-included pass compares family roots in
+        // INDEXER-property space — an accessor-method root that is not mapped to
+        // its owning indexer misses the match and the interface reorders alone
+        // (CS0535).
+        const string source
+            = """
+            interface IGrid { string this[int row, string col] { get; } }
+            class Grid : Some.External.Unresolved, IGrid
+            {
+                public string this[int zebra, string apple] => apple;
+            }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert.Contains(
+            "this[int row, string col]",
+            output);
+
+        Assert.Contains(
+            "this[int zebra, string apple]",
             output);
     }
 
@@ -229,6 +645,81 @@ public sealed class WholeSetParameterReorderTests
         Assert.Equal(
             declarationReordered,
             callReordered);
+    }
+
+    [Fact]
+    public void An_Override_That_Also_Implements_An_Interface_Member_Blocks_Both_Families()
+    {
+        // D.M overrides B.M AND implements IThing.M — one method fusing TWO family
+        // roots (the virtual base root and the interface member). B's parameter
+        // names are already canonical (identity permutation) while IThing's swap,
+        // so the fused group cannot reorder consistently; both families must be
+        // blocked and nothing moves.
+        const string source
+            = """
+            public interface IThing { void M(string zebra, int apple); }
+            public class B { public virtual void M(string alpha, int beta) { } }
+            public class D : B, IThing { public override void M(string alpha, int beta) { } }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert.Contains(
+            "void M(string zebra, int apple)",
+            output);
+
+        Assert.Contains(
+            "virtual void M(string alpha, int beta)",
+            output);
+
+        Assert.Contains(
+            "override void M(string alpha, int beta)",
+            output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
+    public void Explicit_Implementation_With_Different_Parameter_Names_Reorders_With_The_Interface()
+    {
+        // An explicit interface implementation names its parameters differently from
+        // the interface; both must follow the ONE ordering computed from the family
+        // root (the interface member), applied positionally, or CS0539 follows.
+        const string interfaceSource
+            = """
+            public class Identity { }
+            public interface ISender { void Send(Identity identity, string email); }
+            """;
+
+        const string implementerSource
+            = """
+            public class Sender : ISender
+            {
+                void ISender.Send(Identity identity, string replacedEmail) { }
+            }
+            """;
+
+        (
+            string rewrittenInterface,
+            string rewrittenImplementer)
+            = RunTwo(
+                interfaceSource,
+                implementerSource);
+
+        Assert.Contains(
+            "Send(string email, Identity identity)",
+            rewrittenInterface);
+
+        Assert.Contains(
+            "Send(string replacedEmail, Identity identity)",
+            rewrittenImplementer);
+
+        AssertCompiles(
+            rewrittenInterface,
+            rewrittenImplementer);
     }
 
     [Fact]
@@ -322,6 +813,48 @@ public sealed class WholeSetParameterReorderTests
                 .Source,
             output[2]
                 .Source);
+    }
+
+    [Fact]
+    public void Implicit_Implementation_With_Different_Parameter_Names_Reorders_With_The_Interface()
+    {
+        // The simplified #272 repro shape: an implicit implementation names its
+        // second parameter differently from the interface. Both members must follow
+        // the ONE ordering computed from the family root (the interface member),
+        // applied positionally — an independent per-member alphabetization would
+        // diverge and break the implementation (CS0535).
+        const string interfaceSource
+            = """
+            public class Identity { }
+            public interface ISender { void Send(Identity identity, string email); }
+            """;
+
+        const string implementerSource
+            = """
+            public class Sender : ISender
+            {
+                public void Send(Identity identity, string replacedEmail) { }
+            }
+            """;
+
+        (
+            string rewrittenInterface,
+            string rewrittenImplementer)
+            = RunTwo(
+                interfaceSource,
+                implementerSource);
+
+        Assert.Contains(
+            "Send(string email, Identity identity)",
+            rewrittenInterface);
+
+        Assert.Contains(
+            "Send(string replacedEmail, Identity identity)",
+            rewrittenImplementer);
+
+        AssertCompiles(
+            rewrittenInterface,
+            rewrittenImplementer);
     }
 
     [Fact]
