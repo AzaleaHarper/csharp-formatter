@@ -73,14 +73,17 @@ namespace Csf.Layout.Rewriters.Semantic;
 public sealed class RedundantNullForgivingRewriter
     : CSharpSyntaxRewriter
 {
-    // The original file's nullable (CS86xx) warnings per model — the strip-diff BASELINE. It is
-    // identical for every `!` in the file under a given model (same unstripped tree, same model),
-    // so bind it ONCE per model and reuse it across all `!`s instead of re-binding the whole file
-    // per `!` (the strip-diff was O(reference-type-`!` count) full-file binds; this makes the
-    // baseline O(1)). The rewriter is constructed per file and visited on one thread, so a plain
-    // dictionary needs no synchronisation. Byte-identical: the cached set is the same value the
-    // per-`!` path computed.
-    private readonly Dictionary<SemanticModel, HashSet<string>> _baselineNullableWarningsByModel
+    // The original file's strip-diff BASELINE per model: its nullable (CS86xx) warning
+    // fingerprints PLUS whether the file binds with any error-severity diagnostic (the #283
+    // ERROR VETO — see StripAddsNoNullableWarningUnder). Both come from the SAME
+    // GetDiagnostics call, so the veto costs no extra bind. The baseline is identical for
+    // every `!` in the file under a given model (same unstripped tree, same model), so bind it
+    // ONCE per model and reuse it across all `!`s instead of re-binding the whole file per `!`
+    // (the strip-diff was O(reference-type-`!` count) full-file binds; this makes the baseline
+    // O(1)). The rewriter is constructed per file and visited on one thread, so a plain
+    // dictionary needs no synchronisation. Byte-identical for an error-free file: the cached
+    // warning set is the same value the per-`!` path computed.
+    private readonly Dictionary<SemanticModel, FileBaseline> _baselineByModel
         = new();
 
     // The conservative host-fallback FLOOR (spec § 6). True when the file's project has ANY TFM csf
@@ -155,60 +158,55 @@ public sealed class RedundantNullForgivingRewriter
             = referencesAreApproximate;
     }
 
-    // The original (unstripped) file's nullable-warning fingerprints under one model, bound once
-    // and reused for every `!` the strip-diff evaluates in this file (see
-    // <see cref="_baselineNullableWarningsByModel"/>).
-    private HashSet<string> BaselineNullableWarnings(
+    // The original (unstripped) file's baseline under one model — nullable-warning fingerprints
+    // plus the error-veto flag — bound once and reused for every `!` the strip-diff evaluates in
+    // this file (see <see cref="_baselineByModel"/>).
+    private FileBaseline BaselineOf(
         SyntaxTree boundTree,
         SemanticModel model)
     {
-        if (_baselineNullableWarningsByModel.TryGetValue(model, out var cached))
+        if (_baselineByModel.TryGetValue(model, out var cached))
         {
             return cached;
         }
 
-        var baselineWarnings
-            = NullableWarningsBinding(
+        var diagnostics
+            = BindingOf(
                 model,
                 boundTree)
-                .ToHashSet();
+                .GetDiagnostics();
 
-        _baselineNullableWarningsByModel[model]
-            = baselineWarnings;
+        FileBaseline fileBaseline
+            = new(
+                HasErrors: diagnostics
+                    .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error),
+                NullableWarnings: diagnostics
+                    .Where(
+                        IsNullableWarning)
+                    .Select(
+                        NullableWarningFingerprint)
+                    .ToHashSet());
 
-        return baselineWarnings;
+        _baselineByModel[model]
+            = fileBaseline;
+
+        return fileBaseline;
     }
 
-    // The CS86xx warning fingerprints obtained by binding <paramref name="tree"/> in
-    // <paramref name="model"/>'s compilation, with the model's own syntax tree for the file
-    // swapped out for it (keeping every other tree + reference the TFM compilation carries).
-    private static IEnumerable<string> NullableWarningsBinding(
+    // A model for <paramref name="tree"/> in <paramref name="model"/>'s compilation, with the
+    // model's own syntax tree for the file swapped out for it (keeping every other tree +
+    // reference the TFM compilation carries).
+    private static SemanticModel BindingOf(
         SemanticModel model,
         SyntaxTree tree)
-    {
-        var semanticModel
-            = ((CSharpCompilation)model
-                .Compilation)
-                .ReplaceSyntaxTree(
-                    model
-                        .SyntaxTree,
-                    tree)
-                .GetSemanticModel(
-                    tree);
-
-        return NullableWarningsOf(
-            semanticModel);
-    }
-
-    // The nullable (CS86xx) warning fingerprints of a tree under this rewriter's compilation.
-    private static IEnumerable<string> NullableWarningsOf(
-        SemanticModel model)
-        => model
-            .GetDiagnostics()
-            .Where(
-                IsNullableWarning)
-            .Select(
-                NullableWarningFingerprint);
+        => ((CSharpCompilation)model
+            .Compilation)
+            .ReplaceSyntaxTree(
+                model
+                    .SyntaxTree,
+                tree)
+            .GetSemanticModel(
+                tree);
 
     private static bool IsNullableValueType(
         ITypeSymbol type)
@@ -241,6 +239,20 @@ public sealed class RedundantNullForgivingRewriter
     private static string NullableWarningFingerprint(
         Diagnostic diagnostic)
         => $"{diagnostic.Id}@{diagnostic.Location.SourceSpan}";
+
+    // The CS86xx warning fingerprints obtained by binding <paramref name="tree"/> in
+    // <paramref name="model"/>'s compilation (see <see cref="BindingOf"/>).
+    private static IEnumerable<string> NullableWarningsBinding(
+        SemanticModel model,
+        SyntaxTree tree)
+        => BindingOf(
+            model,
+            tree)
+            .GetDiagnostics()
+            .Where(
+                IsNullableWarning)
+            .Select(
+                NullableWarningFingerprint);
 
     // The `x!` expression's value is converted to a value type at its use site (its CONVERTED
     // type, not the operand's own type, is a value type). Removing the `!` then cannot introduce
@@ -345,18 +357,38 @@ public sealed class RedundantNullForgivingRewriter
     // For element 0 the model's tree IS the boundTree, so the baseline swap is identity and this is
     // byte-identical to the prior single-model strip-diff. The baseline is memoised per model (it is
     // invariant across the file's `!`s); only the candidate (strippedTree) binds per `!`.
+    //
+    // ERROR VETO (#283): when the baseline bind carries ANY error-severity diagnostic, the
+    // strip-diff is meaningless — the compiler suppresses nullable analysis around unbound code
+    // (an argument that never maps to a parameter gets no CS8604), so the warning the `!` guards
+    // can be absent from BOTH baseline and candidate while being real in a clean build. Seen live
+    // when the whole-set parameter reorder rewrote this file's call sites but a sibling file's
+    // declaration was stale in the bound compilation (the id `_state.Email!` regression). Absence
+    // of a warning is only evidence over a compilation that binds cleanly — POSITIVE proof only —
+    // so any baseline error KEEPS the `!` (and skips the candidate bind entirely).
     private bool StripAddsNoNullableWarningUnder(
         SyntaxTree boundTree,
         SemanticModel model,
         SyntaxTree strippedTree)
-        => NullableWarningsBinding(
+    {
+        var fileBaseline
+            = BaselineOf(
+                boundTree,
+                model);
+
+        if (fileBaseline.HasErrors)
+        {
+            return false;
+        }
+
+        return NullableWarningsBinding(
             model,
             strippedTree)
             .All(
-                BaselineNullableWarnings(
-                    boundTree,
-                    model)
+                fileBaseline
+                    .NullableWarnings
                     .Contains);
+    }
 
     public override SyntaxNode? VisitPostfixUnaryExpression(
         PostfixUnaryExpressionSyntax node)
@@ -388,4 +420,11 @@ public sealed class RedundantNullForgivingRewriter
             .WithTriviaFrom(
                 postfixUnaryExpressionSyntax);
     }
+
+    // The memoised per-model strip-diff baseline: the unstripped file's CS86xx warning
+    // fingerprints, plus whether its bind carried any error-severity diagnostic (the #283
+    // error veto — see StripAddsNoNullableWarningUnder).
+    private sealed record FileBaseline(
+        bool HasErrors,
+        HashSet<string> NullableWarnings);
 }

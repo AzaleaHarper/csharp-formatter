@@ -185,6 +185,32 @@ public sealed class RedundantNullForgivingRewriterTests
     }
 
     [Fact]
+    public void Keeps_A_Load_Bearing_Forgiving_When_The_File_Has_A_Bind_Error()
+    {
+        // #283 minimal repro. The whole-set parameter reorder rewrote this CALL SITE to the
+        // callee's NEW parameter order `(string value, int n)`, but the compilation the
+        // strip-diff binds against still carries the STALE declaration `(int n, string value)`
+        // (the pre-reorder sibling tree). The call fails to bind (CS1503), nullable analysis
+        // never maps `key` to a parameter, and the CS8604 the `!` guards appears in NEITHER
+        // the baseline NOR the stripped candidate — so the strip-diff "proves" redundancy
+        // against a broken compilation and strips a load-bearing `!` (the id `_state.Email!`
+        // regression). Absence of a warning proves nothing when the file does not bind
+        // cleanly: any error-severity diagnostic in the baseline must VETO the strip.
+        var output
+            = RewriteMultiTfm(
+                boundSource: """
+                    #nullable enable
+                    class C { void M(string? key) { Target.Accept(key!, 1); } }
+                    """,
+                newestTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(int n, string value) { } }",
+                olderTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(int n, string value) { } }");
+
+        Assert.Contains(
+            "key!",
+            output);
+    }
+
+    [Fact]
     public void Keeps_A_Maybe_Null_Local_Dereferenced_Non_Null()
     {
         // string? s = p — the model reports s as maybe-null where it is dereferenced, so

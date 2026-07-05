@@ -1,4 +1,8 @@
-﻿namespace Csf.Workspace.Loading;
+﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Text;
+
+namespace Csf.Workspace.Loading;
 
 /// <summary>
 /// The loaded workspace the reorder consumes: one <see cref="ProjectCompilation"/>
@@ -329,6 +333,108 @@ public sealed record WorkspaceModel(
         }
 
         return byFilePath;
+    }
+
+    /// <summary>
+    /// A copy of this workspace whose compilations carry <paramref name="rewrittenTextByPath"/>'s
+    /// files with their NEW text — every other tree, reference, and per-TFM parse option is kept
+    /// (each rewritten tree is re-parsed via <see cref="SyntaxTree.WithChangedText"/>, so it
+    /// inherits its own compilation's options and path). Returns <c>this</c> when there is
+    /// nothing to fold.
+    /// </summary>
+    /// <remarks>
+    /// #283: the whole-set parameter reorder rewrites declarations in one file and their call
+    /// sites in others, but the per-file semantic bind
+    /// (<see cref="Csf.Workspace.SemanticModelProvider.ForSingleTree(SyntaxTree)"/>) swaps ONLY
+    /// the file under format into the published compilation. Publishing the PRE-reorder model
+    /// therefore bound post-reorder call sites against stale sibling declarations — the call
+    /// failed to bind, nullable analysis never mapped the arguments, and the
+    /// <c>redundant_null_forgiving</c> strip-diff stripped load-bearing <c>!</c>s against that
+    /// broken compilation (the id <c>_state.Email!</c> regression). The pre-pass folds its
+    /// rewrites through this method before the model is published, so every per-file model
+    /// binds against a consistently POST-reorder workspace.
+    /// </remarks>
+    public WorkspaceModel WithRewrittenFiles(
+        IReadOnlyDictionary<string, string> rewrittenTextByPath)
+    {
+        ArgumentNullException.ThrowIfNull(
+            rewrittenTextByPath);
+
+        if (rewrittenTextByPath.Count == 0)
+        {
+            return this;
+        }
+
+        // A NEW model (not a record `with` copy): the lazy per-path indexes must be rebuilt
+        // from the folded compilations, not cloned pointing at the replaced trees.
+        return new WorkspaceModel(
+            Compilations: Compilations
+                .Select(projectCompilation => WithRewrittenTrees(projectCompilation, rewrittenTextByPath))
+                .ToList(),
+            DeclaredProjects: DeclaredProjects,
+            FormattingScope: FormattingScope,
+            HasGeneratedTrees: HasGeneratedTrees,
+            LoadOutcomes: LoadOutcomes,
+            Universe: Universe);
+    }
+
+    // One (project, TFM) compilation with every rewritten file's tree swapped for a re-parse of
+    // its new text. Files the compilation does not parse are skipped; an untouched compilation
+    // is returned as-is. The result is a NEW ProjectCompilation (not a record `with` copy) so
+    // its lazy path->tree index is rebuilt from the folded compilation.
+    private static ProjectCompilation WithRewrittenTrees(
+        ProjectCompilation projectCompilation,
+        IReadOnlyDictionary<string, string> rewrittenTextByPath)
+    {
+        var cSharpCompilation
+            = projectCompilation
+                .Compilation;
+
+        var changed
+            = false;
+
+        foreach (var(path, text) in rewrittenTextByPath)
+        {
+            var syntaxTree
+                = projectCompilation
+                    .SyntaxTreeFor(
+                        path);
+
+            if (syntaxTree is null)
+            {
+                continue;
+            }
+
+            // SourceText.From's default (null) encoding is fine here: these compilations are
+            // only ever BOUND for diagnostics, never emitted, so no encoding is required.
+            cSharpCompilation
+                = cSharpCompilation
+                    .ReplaceSyntaxTree(
+                        syntaxTree,
+                        syntaxTree
+                            .WithChangedText(
+                                SourceText.From(
+                                    text)));
+
+            changed
+                = true;
+        }
+
+        if (!changed)
+        {
+            return projectCompilation;
+        }
+
+        return new ProjectCompilation(
+            cSharpCompilation,
+            projectCompilation
+                .Project,
+            projectCompilation
+                .TargetFramework)
+        {
+            ReferencesAreApproximate = projectCompilation
+                .ReferencesAreApproximate,
+        };
     }
 }
 
