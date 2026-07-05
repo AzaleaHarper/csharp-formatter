@@ -22,10 +22,13 @@ namespace Csf.Workspace;
 /// <item>a candidate named <c>Add</c> → <see cref="HasAddCandidate"/>, because a collection
 /// initializer calls <c>Add</c> IMPLICITLY (no <c>Add</c> token appears in syntax), so the
 /// gate must inspect every collection initializer whenever an <c>Add</c> candidate exists.</item>
+/// <item>an indexer candidate → <see cref="HasIndexerCandidate"/>, because an element access
+/// (<c>x[a, b]</c>) references it IMPLICITLY (no name token appears in syntax), so the gate
+/// must inspect every element access whenever an indexer candidate exists — this is where the
+/// positional-accessor veto (#285) catches a mocked multi-parameter indexer.</item>
 /// </list>
-/// An indexer candidate contributes no name: the gate never inspects element-access, so an
-/// indexer reference is outside its scope entirely. Target-typed <c>new(...)</c> names no
-/// type syntactically, so the gate always inspects it regardless of this set.
+/// Target-typed <c>new(...)</c> names no type syntactically, so the gate always inspects it
+/// regardless of this set.
 /// </remarks>
 internal sealed class ReorderCandidateNames
 {
@@ -43,14 +46,29 @@ internal sealed class ReorderCandidateNames
     /// </summary>
     public bool HasAddCandidate { get; private set; }
 
+    /// <summary>
+    /// True when any candidate is an indexer — an element access then references it
+    /// implicitly, so the gate cannot name-filter element accesses away (the #285 veto).
+    /// </summary>
+    public bool HasIndexerCandidate { get; private set; }
+
     /// <summary>Records the gate-relevant name(s) of one reorder candidate symbol.</summary>
     public void Add(
         ISymbol candidate)
     {
         if (candidate is not IMethodSymbol method)
         {
-            // Indexer (IPropertySymbol): referenced via element-access, which the gate
-            // does not inspect — it contributes no gate-relevant name.
+            // Indexer (IPropertySymbol): referenced via element access, which carries no
+            // name token — flag its presence so the gate inspects every element access.
+            if (candidate is IPropertySymbol
+                {
+                    IsIndexer: true
+                })
+            {
+                HasIndexerCandidate
+                    = true;
+            }
+
             return;
         }
 

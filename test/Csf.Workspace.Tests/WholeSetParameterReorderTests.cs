@@ -190,6 +190,138 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void A_Mocked_Indexer_Setup_Blocks_The_Indexer_Familys_Reorder()
+    {
+        // Escape 1 (#285 round 2): a MULTI-PARAMETER indexer is referenced by ELEMENT
+        // ACCESS (`mock[a, b]`), not by an invocation. An NSubstitute-style
+        // `mock[a, b].Returns(x => x.ArgAt<T>(0))` setup reads the mocked call's slots
+        // BY POSITIONAL INDEX, so reordering the indexer's parameters (and thus the
+        // element-access arguments) would misalign them. Nothing may move.
+        const string declaring
+            = """
+            public interface IGrid
+            {
+                string this[int zebra, int alpha] { get; }
+            }
+
+            public class Grid : IGrid
+            {
+                public string this[int zebra, int alpha] => alpha.ToString();
+            }
+            """;
+
+        const string usingFile
+            = """
+            using System;
+
+            public interface ICallInfo
+            {
+                T ArgAt<T>(int position);
+            }
+
+            public static class SubstituteExtensions
+            {
+                public static void Returns<T>(this T value, Func<ICallInfo, T> returnThis) { }
+            }
+
+            public class GridTests
+            {
+                public void Setup(IGrid mock)
+                {
+                    mock[1, 2].Returns(x => x.ArgAt<string>(0));
+                }
+            }
+            """;
+
+        (
+            string rewrittenDeclaring,
+            string rewrittenUsing)
+            = RunTwo(
+                declaring,
+                usingFile);
+
+        Assert.Contains(
+            "this[int zebra, int alpha]",
+            rewrittenDeclaring);
+
+        Assert.Contains(
+            "mock[1, 2]",
+            rewrittenUsing);
+
+        AssertCompiles(
+            rewrittenDeclaring,
+            rewrittenUsing);
+    }
+
+    [Fact]
+    public void A_Named_Method_Forwarder_Blocks_The_Familys_Reorder()
+    {
+        // Escape 2 (#285 round 2): the forwarding callback is a NAMED METHOD passed as
+        // `Returns(Forward)`, so the CallInfo (`call`) is an ordinary method parameter,
+        // not a lambda parameter. The candidate call inside the forwarder still reads
+        // the mocked slots by positional index, so the family must be vetoed.
+        const string declaring
+            = """
+            public interface IShareService
+            {
+                string SampleShares(int minSharesToRecover, int sharesToMake, string secret);
+            }
+
+            public class ShareService : IShareService
+            {
+                public string SampleShares(int minSharesToRecover, int sharesToMake, string secret) => secret;
+            }
+            """;
+
+        const string usingFile
+            = """
+            using System;
+
+            public interface ICallInfo
+            {
+                T ArgAt<T>(int position);
+            }
+
+            public static class SubstituteExtensions
+            {
+                public static void Returns<T>(this T value, Func<ICallInfo, T> returnThis) { }
+            }
+
+            public class ShareServiceTests
+            {
+                private readonly ShareService realService = new ShareService();
+
+                public string Forward(ICallInfo call)
+                    => realService.SampleShares(call.ArgAt<int>(0), call.ArgAt<int>(1), call.ArgAt<string>(2));
+
+                public void Setup(IShareService mock)
+                {
+                    mock.SampleShares(1, 2, "s").Returns(Forward);
+                }
+            }
+            """;
+
+        (
+            string rewrittenDeclaring,
+            string rewrittenUsing)
+            = RunTwo(
+                declaring,
+                usingFile);
+
+        Assert.Contains(
+            "SampleShares(int minSharesToRecover, int sharesToMake, string secret)",
+            rewrittenDeclaring);
+
+        Assert.Contains(
+            """realService.SampleShares(call.ArgAt<int>(0), call.ArgAt<int>(1), call.ArgAt<string>(2))""",
+            rewrittenUsing);
+
+        AssertCompiles(
+            rewrittenDeclaring,
+            rewrittenUsing);
+    }
+
+    [Fact]
     public void A_New_Hiding_Method_With_Different_Parameter_Names_Blocks_The_Hidden_Family()
     {
         // The id TryParse shape: D.M `new`-hides B.M (same parameter types). Their
@@ -364,6 +496,38 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void A_Plain_Lambda_Argument_Without_A_Positional_Accessor_Still_Reorders()
+    {
+        // The negative guard for the #285 veto: an ordinary lambda argument carries
+        // no positional accessor, so the family must still reorder — the veto is
+        // scoped to positional-accessor shapes, not to lambdas in general.
+        const string source
+            = """
+            using System;
+            class C
+            {
+                int Apply(int z, Func<int, int> a) => a(z);
+                int Use() => Apply(5, x => x + 1);
+            }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert.Matches(
+            @"Apply\(Func<int, int> a,\s*int z\)",
+            output);
+
+        Assert.Matches(
+            @"Apply\(x => x \+ 1,\s*5\)",
+            output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
     public void A_Plain_Partial_Method_Reorders_Both_Halves_Consistently_And_Idempotently()
     {
         // Shape 5b from the reorder audit: the halves share one family KEY (same
@@ -508,6 +672,201 @@ public sealed class WholeSetParameterReorderTests
         Assert.Matches(
             @"F\(int a,\s*int z,\s*int p = 8,\s*int q = 9\)",
             output);
+    }
+
+    [Fact]
+    public void An_ArgAt_Forwarding_Lambda_Blocks_The_Familys_Reorder()
+    {
+        // The ExampleCorp/id SampleShares shape (#285): an NSubstitute-style
+        // `.Returns(x => real.SampleShares(x.ArgAt<int>(0), …))` forwarding lambda
+        // reads the MOCKED call's arguments BY POSITIONAL INDEX. Permuting the
+        // argument expressions re-pairs each index with the wrong slot type —
+        // a clean build that throws InvalidCastException at runtime. The gate
+        // must veto the whole family; nothing may move in either file.
+        const string declaring
+            = """
+            public interface IShareService
+            {
+                string SampleShares(int minSharesToRecover, int sharesToMake, string secret);
+            }
+
+            public class ShareService : IShareService
+            {
+                public string SampleShares(int minSharesToRecover, int sharesToMake, string secret) => secret;
+            }
+            """;
+
+        const string usingFile
+            = """
+            using System;
+
+            public interface ICallInfo
+            {
+                T ArgAt<T>(int position);
+            }
+
+            public static class SubstituteExtensions
+            {
+                public static void Returns<T>(this T value, Func<ICallInfo, T> returnThis) { }
+            }
+
+            public class ShareServiceTests
+            {
+                public void Setup(IShareService mock, ShareService realService)
+                {
+                    mock.SampleShares(1, 2, "s").Returns(x => realService.SampleShares(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2)));
+                }
+            }
+            """;
+
+        (
+            string rewrittenDeclaring,
+            string rewrittenUsing)
+            = RunTwo(
+                declaring,
+                usingFile);
+
+        Assert.Contains(
+            "SampleShares(int minSharesToRecover, int sharesToMake, string secret)",
+            rewrittenDeclaring);
+
+        Assert.Contains(
+            "realService.SampleShares(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2))",
+            rewrittenUsing);
+
+        AssertCompiles(
+            rewrittenDeclaring,
+            rewrittenUsing);
+    }
+
+    [Fact]
+    public void An_ArgAt_In_A_Block_Lambda_Statement_Blocks_The_Familys_Reorder()
+    {
+        // Same hazard as the expression-lambda shape, but the positional reads
+        // live in SEPARATE statements of a block-bodied lambda: the forwarding
+        // call's own argument list contains no ArgAt, so the veto must scan the
+        // enclosing lambda's whole body, not just the call's arguments.
+        const string declaring
+            = """
+            public interface IShareService
+            {
+                string SampleShares(int minSharesToRecover, int sharesToMake, string secret);
+            }
+
+            public class ShareService : IShareService
+            {
+                public string SampleShares(int minSharesToRecover, int sharesToMake, string secret) => secret;
+            }
+            """;
+
+        const string usingFile
+            = """
+            using System;
+
+            public interface ICallInfo
+            {
+                T ArgAt<T>(int position);
+            }
+
+            public static class SubstituteExtensions
+            {
+                public static void Returns<T>(this T value, Func<ICallInfo, T> returnThis) { }
+            }
+
+            public class ShareServiceTests
+            {
+                public void Setup(IShareService mock, ShareService realService)
+                {
+                    mock.SampleShares(1, 2, "s").Returns(x =>
+                    {
+                        var minShares = x.ArgAt<int>(0);
+                        var shareCount = x.ArgAt<int>(1);
+                        var secretText = x.ArgAt<string>(2);
+                        return realService.SampleShares(minShares, shareCount, secretText);
+                    });
+                }
+            }
+            """;
+
+        (
+            string rewrittenDeclaring,
+            string rewrittenUsing)
+            = RunTwo(
+                declaring,
+                usingFile);
+
+        Assert.Contains(
+            "SampleShares(int minSharesToRecover, int sharesToMake, string secret)",
+            rewrittenDeclaring);
+
+        Assert.Contains(
+            "realService.SampleShares(minShares, shareCount, secretText)",
+            rewrittenUsing);
+
+        AssertCompiles(
+            rewrittenDeclaring,
+            rewrittenUsing);
+    }
+
+    [Fact]
+    public void An_ArgAt_Near_A_Setup_Call_Blocks_Even_When_The_Forwarding_Target_Is_Not_A_Candidate()
+    {
+        // Here only the SETUP call names the candidate — the forwarding lambda
+        // calls a non-candidate helper. Reordering the setup's matcher arguments
+        // alone still shifts the mocked call's slot order out from under the
+        // lambda's ArgAt indices, so the veto must fire from the enclosing
+        // statement, not just from the candidate call's own argument list.
+        const string declaring
+            = """
+            public interface IShareService
+            {
+                string SampleShares(int minSharesToRecover, int sharesToMake, string secret);
+            }
+            """;
+
+        const string usingFile
+            = """
+            using System;
+
+            public interface ICallInfo
+            {
+                T ArgAt<T>(int position);
+            }
+
+            public static class SubstituteExtensions
+            {
+                public static void Returns<T>(this T value, Func<ICallInfo, T> returnThis) { }
+            }
+
+            public class ShareServiceTests
+            {
+                public string Combine(int first, int second, string third) => third;
+
+                public void Setup(IShareService mock)
+                {
+                    mock.SampleShares(1, 2, "s").Returns(x => Combine(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2)));
+                }
+            }
+            """;
+
+        (
+            string rewrittenDeclaring,
+            string rewrittenUsing)
+            = RunTwo(
+                declaring,
+                usingFile);
+
+        Assert.Contains(
+            "SampleShares(int minSharesToRecover, int sharesToMake, string secret)",
+            rewrittenDeclaring);
+
+        Assert.Contains(
+            "Combine(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2))",
+            rewrittenUsing);
+
+        AssertCompiles(
+            rewrittenDeclaring,
+            rewrittenUsing);
     }
 
     [Fact]
