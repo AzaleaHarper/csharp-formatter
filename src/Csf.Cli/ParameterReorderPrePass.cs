@@ -218,6 +218,16 @@ internal static class ParameterReorderPrePass
                             .Count} files rewritten)");
             }
 
+            // #283: publish the POST-reorder workspace. The reorder rewrote declarations in some
+            // files and call sites in others; the per-file semantic bind swaps ONLY the file under
+            // format into the published compilation, so publishing the pre-reorder model would bind
+            // post-reorder call sites against stale sibling declarations — the broken-bind
+            // compilation the redundant_null_forgiving strip-diff wrongly "proved" redundancy
+            // against. The fingerprint stays the PRE-reorder hash computed above: the reorder is a
+            // pure function of the loaded workspace + config, so it keys the cache just as
+            // deterministically without re-hashing every rewritten file. Fold cost is
+            // O(rewrites x TFM compilations containing them) — one incremental re-parse +
+            // ReplaceSyntaxTree per (rewritten file, containing compilation), a one-off per run.
             return (
                 parameterReorderEnabled
                     ? DegradationSummary(
@@ -225,7 +235,9 @@ internal static class ParameterReorderPrePass
                             .Model)
                     : null,
                 paramRewrites,
-                workspaceModel,
+                workspaceModel
+                    .WithRewrittenFiles(
+                        paramRewrites),
                 workspaceFingerprint);
         }
         catch (ReorderConflictException reorderConflictException)
