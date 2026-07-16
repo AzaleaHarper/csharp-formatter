@@ -69,6 +69,48 @@ public sealed class UnusedUsingRewriterTests
     }
 
     [Fact]
+    public void Keeps_A_Using_Needed_Only_By_A_Nullable_Annotated_Type_Reference()
+    {
+        // The diagnostics bind runs under a NULLABLE-DISABLED derivative of the model's
+        // compilation (perf: skip nullable flow analysis). A using needed ONLY by a
+        // nullable-ANNOTATED type reference must still count as used there: `List<string?>?`
+        // binds `List<>` from System.Collections.Generic identically under disable (the
+        // annotations merely raise CS8632 warnings), so CS8019 does not fire and the using
+        // is KEPT — the using-usage set is nullable-independent from the annotation side.
+        var output
+            = RewriteNullableEnabled(
+                "using System.Collections.Generic; class C { List<string?>? M() => null; }");
+
+        Assert.Contains(
+            "using System.Collections.Generic;",
+            output);
+    }
+
+    // Like Rewrite, but the model's compilation is built nullable-ENABLED — the shape a
+    // <Nullable>enable</Nullable> project loads with — so the rewriter's nullable-DISABLED
+    // diagnostics derivation (SemanticModelRebind.OntoNodeTreeWithNullableDisabled) is a real
+    // options change, not the fallback path's no-op.
+    private static string RewriteNullableEnabled(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
+
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                NullableContextOptions.Enable,
+                syntaxTree);
+
+        return new UnusedUsingRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree
+                    .GetRoot())
+            .ToFullString();
+    }
+
+    [Fact]
     public void Keeps_A_Using_Needed_Only_Under_One_Tfm()
     {
         // Multi-TFM safety (spec § 6), FOLD. The bound file's `t.Do()` resolves differently per TFM:
@@ -163,6 +205,23 @@ public sealed class UnusedUsingRewriterTests
 
         Assert.Contains(
             "using static System.Math;",
+            output);
+    }
+
+    [Fact]
+    public void Keeps_All_Usings_When_A_Nullable_Annotated_File_Has_An_Error()
+    {
+        // GUARD 1 must survive the nullable-disabled diagnostics derivation: nullable context
+        // moves only WARNINGS (CS8632 fires for `string?` under the derived disable), never
+        // error-severity diagnostics, so the genuine CS0246 on `Undefined` is still seen and
+        // every using is KEPT — a warning must never mask, and never masquerade as, the error
+        // veto.
+        var output
+            = RewriteNullableEnabled(
+                "using System.Text; class C { string? _s; Undefined _f; }");
+
+        Assert.Contains(
+            "using System.Text;",
             output);
     }
 
@@ -283,6 +342,44 @@ public sealed class UnusedUsingRewriterTests
 
         Assert.DoesNotContain(
             "using N;",
+            output);
+    }
+
+    [Fact]
+    public void Removes_An_Unused_Using_In_A_File_With_A_Nullable_Enable_Directive()
+    {
+        // An in-source `#nullable enable` directive re-enables annotations + warnings for its
+        // span even under the derived DISABLE option — so `string?` after it raises no CS8632
+        // and, more importantly, CS8019 on the unused System.Text is unchanged: the directive
+        // only shrinks the perf win, never the verdict. (The directive sits AFTER the usings,
+        // so it does not trip the per-using ContainsDirectives keep.)
+        var output
+            = RewriteNullableEnabled(
+                """
+                using System.Text;
+                #nullable enable
+                class C { string? M(string? s) => s; }
+                """);
+
+        Assert.DoesNotContain(
+            "using System.Text;",
+            output);
+    }
+
+    [Fact]
+    public void Removes_An_Unused_Using_In_A_Nullable_Enabled_File_With_Annotations()
+    {
+        // THE CS8632-UNDER-DISABLE CASE. The compilation is nullable-ENABLED; the diagnostics
+        // bind derives a nullable-DISABLED compilation for speed, under which every `string?`
+        // annotation raises CS8632 ("annotation in a '#nullable' context that is disabled").
+        // CS8632 is a WARNING, so it must neither trip the error veto nor perturb CS8019 —
+        // the genuinely-unused System.Text is still removed.
+        var output
+            = RewriteNullableEnabled(
+                "using System.Text; class C { string? M(string? s) => s; }");
+
+        Assert.DoesNotContain(
+            "using System.Text;",
             output);
     }
 
