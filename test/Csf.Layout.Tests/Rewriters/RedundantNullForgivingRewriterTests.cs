@@ -73,6 +73,64 @@ public sealed class RedundantNullForgivingRewriterTests
     }
 
     [Fact]
+    public void Folds_A_Redundant_Forgiving_In_A_Constructor_Initializer_Of_A_Nullable_Clean_File()
+    {
+        // FAST-PATH shape (clean baseline + member-isolated candidate): a `: base(...)`
+        // argument is analyzed in the same flow pass as the ctor body, so it qualifies for
+        // the span-limited bind — which must reach the whole-tree verdict: `"x"` is
+        // non-null, the `!` strips.
+        var output
+            = Rewrite(
+                """class B { protected B(string value) { } } class C : B { public C() : base("x"!) { } }""");
+
+        Assert.Contains(
+            """base("x")""",
+            output);
+
+        Assert.DoesNotContain(
+            "\"x\"!",
+            output);
+    }
+
+    [Fact]
+    public void Folds_A_Redundant_Forgiving_In_A_Field_Initializer()
+    {
+        // A field initializer is analyzed WITH the constructors, not member-isolated — the
+        // candidate is disqualified from the fast path, and the exact whole-tree strip-diff
+        // must still run and strip the redundant `!` exactly as before.
+        var output
+            = Rewrite(
+                """class C { string s = "x"!; }""");
+
+        Assert.Contains(
+            """string s = "x";""",
+            output);
+
+        Assert.DoesNotContain(
+            "\"x\"!",
+            output);
+    }
+
+    [Fact]
+    public void Folds_A_Redundant_Forgiving_In_A_Method_Body_Of_A_Nullable_Clean_File()
+    {
+        // FAST-PATH shape: CS86xx-clean baseline + method-body candidate → the span-limited
+        // bind must reach the same verdict as the whole-tree strip-diff and strip the `!`.
+        // The sibling member makes the member isolation observable.
+        var output
+            = Rewrite(
+                """class C { int M() { string s = "x"; return s!.Length; } int N(string t) => t.Length; }""");
+
+        Assert.Contains(
+            "return s.Length;",
+            output);
+
+        Assert.DoesNotContain(
+            "s!",
+            output);
+    }
+
+    [Fact]
     public void Folds_A_Value_Type_That_Converts_To_A_Value_Type_Even_When_Oblivious()
     {
         // A pure value→value `!` carries no reference nullability, so the narrowed fast path
@@ -182,6 +240,37 @@ public sealed class RedundantNullForgivingRewriterTests
         return cSharpCompilation
             .GetSemanticModel(
                 boundTree);
+    }
+
+    [Fact]
+    public void Keeps_A_Load_Bearing_Forgiving_In_A_Constructor_Initializer()
+    {
+        // The riskiest fast-path admission (`: base(...)` arguments) must still VETO: the
+        // baseline is clean and the candidate qualifies, so the span-limited bind runs — and
+        // it must see the CS8604 the strip re-introduces inside the ctor initializer, keeping
+        // the `!` exactly as the whole-tree diff would.
+        var output
+            = Rewrite(
+                """class B { protected B(string value) { } } class C : B { public C(string? p) : base(p!) { } }""");
+
+        Assert.Contains(
+            "p!",
+            output);
+    }
+
+    [Fact]
+    public void Keeps_A_Load_Bearing_Forgiving_In_A_Field_Initializer()
+    {
+        // The exact-path counterpart to the strippable field initializer: stripping this `!`
+        // re-introduces a CS86xx (possible null assignment), so the whole-tree strip-diff —
+        // which a field-initializer candidate must still take — keeps it.
+        var output
+            = Rewrite(
+                "class C { string s = N()!; static string? N() => null; }");
+
+        Assert.Contains(
+            "N()!",
+            output);
     }
 
     [Fact]
@@ -376,6 +465,98 @@ public sealed class RedundantNullForgivingRewriterTests
 
         Assert.Contains(
             "s!",
+            output);
+    }
+
+    [Fact]
+    public void Strips_A_Redundant_And_Keeps_A_Load_Bearing_Forgiving_In_Top_Level_Statements()
+    {
+        // Top-level statements all form ONE synthesized Main, so nullable analysis is NOT
+        // member-isolated there — the candidates are disqualified from the fast path, and the
+        // exact whole-tree strip-diff decides them exactly as before: the redundant `s!`
+        // strips, the load-bearing `p!` (ReadLine() is maybe-null) is kept.
+        var output
+            = RewriteTopLevel(
+                """
+                string? p = System.Console.ReadLine();
+                string q = p!;
+                string s = "x";
+                System.Console.WriteLine(q + s!.Length);
+                """);
+
+        Assert.Contains(
+            "p!",
+            output);
+
+        Assert.Contains(
+            "s.Length",
+            output);
+
+        Assert.DoesNotContain(
+            "s!",
+            output);
+    }
+
+    // Binds the source as TOP-LEVEL STATEMENTS: a ConsoleApplication compilation is required —
+    // under the DLL-kind FileSetCompilation a top-level file reports CS8805, and the rewriter's
+    // baseline error veto would keep every `!` vacuously instead of exercising the strip-diff.
+    private static string RewriteTopLevel(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source);
+
+        var cSharpCompilation
+            = FileSetCompilation
+                .Create(
+                    NullableContextOptions.Enable,
+                    [
+                        syntaxTree
+                    ])
+                .WithOptions(
+                    new CSharpCompilationOptions(
+                        OutputKind.ConsoleApplication,
+                        nullableContextOptions: NullableContextOptions.Enable));
+
+        return new RedundantNullForgivingRewriter(
+            cSharpCompilation
+                .GetSemanticModel(
+                    syntaxTree))
+            .Visit(
+                syntaxTree
+                    .GetRoot())
+            .ToFullString();
+    }
+
+    [Fact]
+    public void Strips_A_Redundant_And_Keeps_A_Load_Bearing_Forgiving_When_The_File_Has_A_Preexisting_Nullable_Warning()
+    {
+        // NON-EMPTY baseline: K's CS8602 pre-exists, so the fast path must not fire and the
+        // exact whole-tree diff decides both candidates exactly as before — the redundant `s!`
+        // still strips (K's warning PRECEDES the strip point, so its fingerprint span is
+        // unshifted and matches the baseline) and the load-bearing `r!` is still kept.
+        var output
+            = Rewrite(
+                """
+                class C
+                {
+                    int K(string? q) { return q.Length; }
+                    int M() { string s = "x"; return s!.Length; }
+                    string L(string? r) => r!;
+                }
+                """);
+
+        Assert.Contains(
+            "return s.Length;",
+            output);
+
+        Assert.DoesNotContain(
+            "s!",
+            output);
+
+        Assert.Contains(
+            "r!",
             output);
     }
 
