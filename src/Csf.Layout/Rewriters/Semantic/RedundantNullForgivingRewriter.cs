@@ -1,6 +1,7 @@
 ﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Csf.Layout.Rewriters.Semantic;
 
@@ -208,6 +209,91 @@ public sealed class RedundantNullForgivingRewriter
             .GetSemanticModel(
                 tree);
 
+    // Whether the candidate `!` sits where Roslyn's nullable flow analysis is provably
+    // MEMBER-ISOLATED — stripping it can only change CS86xx warnings reported within the
+    // enclosing member's span, never in any other member — so the fast path may bind the
+    // stripped candidate span-limited (see StripAddsNoNullableWarningUnder). Qualifying
+    // positions:
+    //   • a method/operator/conversion/destructor body or expression body (local functions
+    //     and lambdas inside are analyzed with the member and lie within its span);
+    //   • a constructor body, expression body, or `: base(...)`/`: this(...)` initializer —
+    //     the initializer is KEPT in the fast path because it is analyzed in the same flow
+    //     pass as the ctor body, AFTER the field/property initializers (Roslyn inserts the
+    //     analyzed initializers at statement 0, the OPPOSITE of runtime execution order —
+    //     easy to misremember), so the strip cannot reach the (earlier) initializer state of
+    //     other members; independently, C# forbids `: base(...)`/`: this(...)` arguments from
+    //     referencing instance members at all, so no channel into a sibling field/property
+    //     initializer exists regardless of ordering. Every warning the strip can introduce
+    //     (including a ctor-exit CS8618, reported on the ctor identifier) lies within the
+    //     constructor declaration's span;
+    //   • an accessor body/expression body, or a property/indexer expression body (a
+    //     property INITIALIZER does not qualify — it is analyzed with the constructors).
+    // Everything else is conservatively DISQUALIFIED — the positions nullable analysis
+    // couples across members: field/property/event initializers (analyzed with the
+    // constructors), primary-constructor/base-list arguments, top-level statements
+    // (GlobalStatementSyntax — all form one synthesized Main), parameter default values,
+    // and attribute arguments.
+    private static bool IsInIsolatedMemberBody(
+        PostfixUnaryExpressionSyntax node)
+    {
+        foreach (var ancestor in node.Ancestors())
+        {
+            switch (ancestor)
+            {
+                case AccessorDeclarationSyntax accessorDeclarationSyntax:
+                {
+                    return IsWithin(accessorDeclarationSyntax.Body, node) || IsWithin(accessorDeclarationSyntax.ExpressionBody, node);
+                }
+                case ConstructorDeclarationSyntax constructorDeclarationSyntax:
+                {
+                    return IsWithin(
+                        constructorDeclarationSyntax
+                            .Body,
+                        node)
+                        || IsWithin(
+                            constructorDeclarationSyntax
+                                .ExpressionBody,
+                            node)
+                        || IsWithin(
+                            constructorDeclarationSyntax
+                                .Initializer,
+                            node);
+                }
+                case BaseMethodDeclarationSyntax baseMethodDeclarationSyntax:
+                {
+                    return IsWithin(baseMethodDeclarationSyntax.Body, node) || IsWithin(baseMethodDeclarationSyntax.ExpressionBody, node);
+                }
+                case IndexerDeclarationSyntax indexerDeclarationSyntax:
+                {
+                    return IsWithin(
+                        indexerDeclarationSyntax
+                            .ExpressionBody,
+                        node);
+                }
+                case PropertyDeclarationSyntax propertyDeclarationSyntax:
+                {
+                    return IsWithin(
+                        propertyDeclarationSyntax
+                            .ExpressionBody,
+                        node);
+                }
+                case MemberDeclarationSyntax:
+                {
+                    return false;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // Whether <paramref name="node"/> lies inside <paramref name="container"/> (a member's
+    // Body / ExpressionBody / constructor Initializer); a null container contains nothing.
+    private static bool IsWithin(
+        SyntaxNode? container,
+        PostfixUnaryExpressionSyntax node)
+        => container is not null && container.Span.Contains(node.Span);
+
     private static bool IsNullableValueType(
         ITypeSymbol type)
         => type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
@@ -235,6 +321,47 @@ public sealed class RedundantNullForgivingRewriter
         => node
             .IsKind(
                 SyntaxKind.SuppressNullableWarningExpression);
+
+    // The candidate's enclosing member FullSpan in strippedTree's COORDINATES, or null when
+    // the candidate does not qualify for the member-isolated fast path (see
+    // IsInIsolatedMemberBody) — a null routes every model through the exact whole-tree
+    // strip-diff. The annotated surviving operand locates the strip point in strippedTree
+    // (text positions after it shifted by the removed `!` token), and its first enclosing
+    // MemberDeclarationSyntax there is the same member the qualification saw on the original
+    // node (ReplaceNode preserves all other structure). For an accessor candidate this is the
+    // whole property/indexer/event declaration — a SUPERSET of the accessor, safe in both
+    // directions: the strip cannot add a warning to the sibling initializer (that couples
+    // initializer→constructor, not accessor→initializer), and under the fast path's empty
+    // baseline the initializer carries no pre-existing warning to false-veto on.
+    private static TextSpan? IsolatedMemberSpanIn(
+        PostfixUnaryExpressionSyntax node,
+        SyntaxTree strippedTree,
+        SyntaxAnnotation syntaxAnnotation)
+    {
+        if (!IsInIsolatedMemberBody(
+            node))
+        {
+            return null;
+        }
+
+        return strippedTree
+            .GetRoot()
+            .GetAnnotatedNodes(
+                syntaxAnnotation)
+            .Single()
+            .FirstAncestorOrSelf<MemberDeclarationSyntax>()!
+            .FullSpan;
+    }
+
+    // The FAST-PATH candidate bind: strippedTree bound in this model's compilation, with
+    // diagnostics requested for ONLY the qualifying member's span instead of the whole file.
+    // True iff that span-limited list carries no CS86xx warning — under an EMPTY baseline this
+    // is exactly the whole-tree verdict (see StripAddsNoNullableWarningUnder).
+    private static bool MemberSpanBindsNullableCleanUnder(
+        SemanticModel model,
+        SyntaxTree strippedTree,
+        TextSpan textSpan)
+        => !BindingOf(model, strippedTree).GetDiagnostics(textSpan).Any(IsNullableWarning);
 
     private static string NullableWarningFingerprint(
         Diagnostic diagnostic)
@@ -332,6 +459,13 @@ public sealed class RedundantNullForgivingRewriter
             = node
                 .SyntaxTree;
 
+        // The annotation marks the surviving operand so the enclosing member can be located in
+        // strippedTree's coordinates (see IsolatedMemberSpanIn). A SyntaxAnnotation carries no
+        // text and is invisible to GetDiagnostics, and strippedTree is only ever bound, never
+        // rendered — so annotating cannot change any diagnostic either path compares.
+        SyntaxAnnotation syntaxAnnotation
+            = new();
+
         var strippedTree
             = boundTree
                 .GetRoot()
@@ -340,11 +474,21 @@ public sealed class RedundantNullForgivingRewriter
                     node
                         .Operand
                         .WithTriviaFrom(
-                            node))
+                            node)
+                        .WithAdditionalAnnotations(
+                            syntaxAnnotation))
                 .SyntaxTree;
 
+        // Decided ONCE per candidate — the fast-path qualification is purely syntactic and
+        // model-independent; each model then picks fast vs exact against its own baseline.
+        var isolatedMemberSpan
+            = IsolatedMemberSpanIn(
+                node,
+                strippedTree,
+                syntaxAnnotation);
+
         return _models
-            .All(model => StripAddsNoNullableWarningUnder(boundTree, model, strippedTree));
+            .All(model => StripAddsNoNullableWarningUnder(boundTree, isolatedMemberSpan, model, strippedTree));
     }
 
     // Whether stripping this `!` adds no net-new CS86xx warning under one TFM model's compilation.
@@ -368,6 +512,7 @@ public sealed class RedundantNullForgivingRewriter
     // so any baseline error KEEPS the `!` (and skips the candidate bind entirely).
     private bool StripAddsNoNullableWarningUnder(
         SyntaxTree boundTree,
+        TextSpan? isolatedMemberSpan,
         SemanticModel model,
         SyntaxTree strippedTree)
     {
@@ -379,6 +524,30 @@ public sealed class RedundantNullForgivingRewriter
         if (fileBaseline.HasErrors)
         {
             return false;
+        }
+
+        // FAST PATH (pure perf — provably the same verdict as the whole-tree diff below):
+        // when the file's baseline is CS86xx-CLEAN under this model AND the candidate sits in
+        // a member-isolated position (isolatedMemberSpan non-null, see IsInIsolatedMemberBody),
+        // bind strippedTree but request diagnostics for ONLY the enclosing member's span.
+        // Roslyn nullable flow analysis is INTRA-MEMBER: stripping a `!` inside a qualifying
+        // member body can only change CS86xx warnings reported within that member's span (local
+        // functions and lambdas are analyzed with it and lie inside it), never in any other
+        // member. With an EMPTY baseline, "no CS86xx anywhere in strippedTree" (the exact
+        // verdict) ⇔ "no CS86xx in the member span": outside the member the analysis is
+        // untouched and the baseline says it was warning-free. With a NON-empty baseline the
+        // equivalence breaks — the whole-tree compare also matches baseline warnings whose
+        // SPANS SHIFTED past the strip point (a fingerprint miss the exact diff treats as a
+        // net-new warning) — so the fast path must not fire there; nor for candidates in the
+        // positions nullable analysis couples ACROSS members (see IsInIsolatedMemberBody).
+        // Both fall through to the exact whole-tree path, byte-identical to before.
+        if (fileBaseline.NullableWarnings.Count == 0
+            && isolatedMemberSpan is { } textSpan)
+        {
+            return MemberSpanBindsNullableCleanUnder(
+                model,
+                strippedTree,
+                textSpan);
         }
 
         return NullableWarningsBinding(
