@@ -73,8 +73,10 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// host-fallback floor errs toward "used" (its approximate references resolve MORE, not fewer,
 /// names) — which only ever KEEPS a using, so the fold is already host-fallback-safe. An earlier
 /// semantic pass may re-parent the file into a new tree, and only element 0 is rebound by the
-/// pipeline, so each model is rebound onto the CURRENT tree (see <see cref="SemanticModelRebind"/>)
-/// before its diagnostics are pulled — guaranteeing each directive's <see cref="TextSpan"/> is
+/// pipeline, so each model is rebound onto the CURRENT tree — under a NULLABLE-DISABLED
+/// derivative of its compilation, so the bind skips nullable flow analysis without changing the
+/// CS8019 / error verdict (see <see cref="SemanticModelRebind.OntoNodeTreeWithNullableDisabled"/>)
+/// — before its diagnostics are pulled, guaranteeing each directive's <see cref="TextSpan"/> is
 /// comparable across models and keys into <c>node.Usings[i].Span</c>. The
 /// <see cref="DisabledTextGuard"/> veto is KEPT as belt-and-suspenders. A single-TFM project /
 /// single-file mode passes a 1-element list → byte-identical to the prior behaviour.
@@ -255,7 +257,15 @@ public sealed class UnusedUsingRewriter
     // parse-time tree (only element 0 is rebound by the pipeline). Usings sit at the file top and
     // body rewrites do not move them, so the spans happen to coincide today — but to GUARANTEE the
     // spans are comparable, each model is rebound onto the current `node` tree before its
-    // diagnostics are pulled (a no-op for element 0). See SemanticModelRebind.
+    // diagnostics are pulled. See SemanticModelRebind.
+    //
+    // PERF — the bind runs under a NULLABLE-DISABLED derivative of each model's compilation
+    // (OntoNodeTreeWithNullableDisabled), so GetDiagnostics skips Roslyn's nullable flow analysis
+    // of every method body — the dominant cost of this rule's full-tree bind. The verdict is
+    // byte-identical: CS8019's using-usage computation is symbolic (nullable context never changes
+    // which usings bind), and nullable context moves only WARNINGS (CS86xx under enable, CS8632
+    // under disable) — never error-severity diagnostics — so the error veto sees the same error
+    // set; see the helper's remarks for the full argument.
     private bool TryUnnecessaryUsingSpans(
         CompilationUnitSyntax node,
         out HashSet<TextSpan> unusedSpans)
@@ -270,7 +280,7 @@ public sealed class UnusedUsingRewriter
         {
             var diagnostics
                 = SemanticModelRebind
-                    .OntoNodeTree(
+                    .OntoNodeTreeWithNullableDisabled(
                         model,
                         node)
                     .GetDiagnostics();
