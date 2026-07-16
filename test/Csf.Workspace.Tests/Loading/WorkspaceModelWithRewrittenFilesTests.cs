@@ -1,4 +1,5 @@
 ﻿using Csf.Workspace.Loading;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -29,8 +30,35 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
     private const string CallerPath
         = "/repo/Caller.cs";
 
+    private const string CallerRewrittenSource
+        = """class Caller { void M() { Callee.Accept("x", 1); } }""";
+
     private const string CallerSource
         = """class Caller { void M() { Callee.Accept(1, "x"); } }""";
+
+    private const string UnrelatedPath
+        = "/repo/C/Unrelated.cs";
+
+    private const string UnrelatedSource
+        = "class Unrelated { }";
+
+    private const string UtilCallerPath
+        = "/repo/A/Program.cs";
+
+    private const string UtilCallerRewrittenSource
+        = """class Program { static void Run() { Util.M("x", 1); } }""";
+
+    private const string UtilCallerSource
+        = """class Program { static void Run() { Util.M(1, "x"); } }""";
+
+    private const string UtilPath
+        = "/repo/B/Util.cs";
+
+    private const string UtilRewrittenSource
+        = "public static class Util { public static void M(string beta, int alpha) { } }";
+
+    private const string UtilSource
+        = "public static class Util { public static void M(int alpha, string beta) { } }";
 
     [Fact]
     public void Empty_Rewrites_Return_The_Same_Model_Instance()
@@ -64,6 +92,111 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
         string moniker,
         bool referencesAreApproximate)
         => ProjectCompilationFactory.Of(FileSetCompilation.Create([CSharpSyntaxTree.ParseText(CallerSource, path: CallerPath), CSharpSyntaxTree.ParseText(CalleeSource, path: CalleePath), ]), "/repo/P.csproj", new TargetFramework(moniker), referencesAreApproximate);
+
+    [Fact]
+    public void Keeps_Projects_Outside_The_Reverse_Cone_Reference_Identical()
+    {
+        // C neither parses a rewritten file nor references (transitively) a project that does,
+        // so the fold must return C's ORIGINAL ProjectCompilation object — rebuilding it would
+        // throw away warm Roslyn caches on the pre-pass hot path.
+        var workspaceModel
+            = CrossProjectWorkspace();
+
+        var rewritten
+            = workspaceModel
+                .WithRewrittenFiles(
+                    ReorderRewrites());
+
+        Assert.Same(
+            workspaceModel
+                .Compilations[2],
+            rewritten
+                .Compilations[2]);
+    }
+
+    // Three (project, TFM) compilations wired the way ProjectLoader wires an in-set project
+    // reference: A references B via a CompilationReference snapshot of B's compilation object
+    // (ProjectLoader.AddProjectReference's ToMetadataReference()); C is unrelated to both.
+    private static WorkspaceModel CrossProjectWorkspace()
+    {
+        var utilCompilation
+            = CSharpCompilation.Create(
+                "B",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        UtilSource,
+                        path: UtilPath)
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var utilCallerCompilation
+            = CSharpCompilation.Create(
+                "A",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        UtilCallerSource,
+                        path: UtilCallerPath)
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References
+                    .Append(
+                        utilCompilation
+                            .ToMetadataReference()),
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var unrelatedCompilation
+            = CSharpCompilation.Create(
+                "C",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        UnrelatedSource,
+                        path: UnrelatedPath)
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        return new WorkspaceModel(
+            Compilations: [
+                ProjectCompilationFactory.Of(
+                    utilCallerCompilation,
+                    "/repo/A/A.csproj",
+                    new TargetFramework(
+                        "net9.0")),
+                ProjectCompilationFactory.Of(
+                    utilCompilation,
+                    "/repo/B/B.csproj",
+                    new TargetFramework(
+                        "net9.0")),
+                ProjectCompilationFactory.Of(
+                    unrelatedCompilation,
+                    "/repo/C/C.csproj",
+                    new TargetFramework(
+                        "net9.0")),
+            ],
+            FormattingScope: [],
+            Universe: []);
+    }
+
+    // The two halves of one simulated parameter reorder: B's M(int alpha, string beta)
+    // becomes M(string beta, int alpha) and A's call site is rewritten to match.
+    private static Dictionary<string, string> ReorderRewrites()
+        => new()
+        {
+            [UtilCallerPath] = UtilCallerRewrittenSource,
+            [UtilPath] = UtilRewrittenSource,
+        };
 
     [Fact]
     public void Preserves_The_Compilation_Shape_And_Reference_Fidelity()
@@ -180,6 +313,28 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
     }
 
     [Fact]
+    public void Repoints_In_Set_References_So_A_Referrers_Rewritten_Call_Sites_Bind()
+    {
+        // #288: the whole-set reorder rewrites B's declaration and A's call site together, but
+        // A's reference to B is a load-time CompilationReference SNAPSHOT of B's pre-reorder
+        // compilation object. Folding B's new tree into B's OWN compilation does not update
+        // that snapshot — A's post-reorder call would keep binding against the pre-reorder M
+        // and error, sending the semantic rules down their conservative paths on the first
+        // run only (the 15-file second-run drift). The fold must re-point A at rebuilt B.
+        var workspaceModel
+            = CrossProjectWorkspace()
+                .WithRewrittenFiles(
+                    ReorderRewrites());
+
+        Assert.Empty(
+            workspaceModel
+                .Compilations[0]
+                .Compilation
+                .GetDiagnostics()
+                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+    }
+
+    [Fact]
     public void Rewritten_Tree_Keeps_Its_Path_And_Parse_Options()
     {
         var originalOptions
@@ -209,5 +364,27 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
             originalOptions,
             rewrittenTree
                 .Options);
+    }
+
+    [Fact]
+    public void Same_Project_Declaration_And_Call_Rewrites_Still_Bind()
+    {
+        // The #283 control: a declaration + call-site reorder folded within ONE project must
+        // keep binding cleanly (no cross-project re-wiring involved).
+        var workspaceModel
+            = TwoTfmWorkspace()
+                .WithRewrittenFiles(
+                    new Dictionary<string, string>
+                    {
+                        [CalleePath] = CalleeRewrittenSource,
+                        [CallerPath] = CallerRewrittenSource,
+                    });
+
+        Assert.Empty(
+            workspaceModel
+                .Compilations[0]
+                .Compilation
+                .GetDiagnostics()
+                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
     }
 }
