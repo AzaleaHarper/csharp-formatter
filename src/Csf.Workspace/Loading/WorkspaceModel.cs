@@ -343,6 +343,7 @@ public sealed record WorkspaceModel(
     /// nothing to fold.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// #283: the whole-set parameter reorder rewrites declarations in one file and their call
     /// sites in others, but the per-file semantic bind
     /// (<see cref="Csf.Workspace.SemanticModelProvider.ForSingleTree(SyntaxTree)"/>) swaps ONLY
@@ -353,6 +354,18 @@ public sealed record WorkspaceModel(
     /// broken compilation (the id <c>_state.Email!</c> regression). The pre-pass folds its
     /// rewrites through this method before the model is published, so every per-file model
     /// binds against a consistently POST-reorder workspace.
+    /// </para>
+    /// <para>
+    /// #288: replacing trees within each compilation is NOT enough across projects. An in-set
+    /// project reference is a <see cref="CompilationReference"/> snapshotted at load time
+    /// (<c>ProjectLoader.AddProjectReference</c> calls <c>ToMetadataReference()</c> on the
+    /// peer's compilation OBJECT), so a referrer of a rewritten peer kept binding against the
+    /// peer's PRE-reorder declarations while its own call sites were already POST-reorder —
+    /// exactly those call sites errored, the semantic rules took their conservative paths, and
+    /// a second run (with no reorder to fold) produced different output. The fold therefore
+    /// rebuilds the rewritten files' REVERSE CONE over the in-set project-reference graph,
+    /// re-pointing every rebuilt project's in-set references at the rebuilt peers.
+    /// </para>
     /// </remarks>
     public WorkspaceModel WithRewrittenFiles(
         IReadOnlyDictionary<string, string> rewrittenTextByPath)
@@ -365,11 +378,18 @@ public sealed record WorkspaceModel(
             return this;
         }
 
+        ReverseConeFold reverseConeFold
+            = new(
+                Compilations,
+                rewrittenTextByPath);
+
         // A NEW model (not a record `with` copy): the lazy per-path indexes must be rebuilt
         // from the folded compilations, not cloned pointing at the replaced trees.
         return new WorkspaceModel(
             Compilations: Compilations
-                .Select(projectCompilation => WithRewrittenTrees(projectCompilation, rewrittenTextByPath))
+                .Select(
+                    reverseConeFold
+                        .Final)
                 .ToList(),
             DeclaredProjects: DeclaredProjects,
             FormattingScope: FormattingScope,
@@ -378,20 +398,16 @@ public sealed record WorkspaceModel(
             Universe: Universe);
     }
 
-    // One (project, TFM) compilation with every rewritten file's tree swapped for a re-parse of
-    // its new text. Files the compilation does not parse are skipped; an untouched compilation
-    // is returned as-is. The result is a NEW ProjectCompilation (not a record `with` copy) so
-    // its lazy path->tree index is rebuilt from the folded compilation.
-    private static ProjectCompilation WithRewrittenTrees(
+    // One (project, TFM) compilation with every rewritten file's tree swapped for a re-parse
+    // of its new text. Files the compilation does not parse are skipped; an untouched
+    // compilation is returned as the SAME instance so callers can detect no-ops by reference.
+    private static CSharpCompilation WithRewrittenTrees(
         ProjectCompilation projectCompilation,
         IReadOnlyDictionary<string, string> rewrittenTextByPath)
     {
         var cSharpCompilation
             = projectCompilation
                 .Compilation;
-
-        var changed
-            = false;
 
         foreach (var(path, text) in rewrittenTextByPath)
         {
@@ -415,26 +431,156 @@ public sealed record WorkspaceModel(
                             .WithChangedText(
                                 SourceText.From(
                                     text)));
-
-            changed
-                = true;
         }
 
-        if (!changed)
+        return cSharpCompilation;
+    }
+
+    // Rebuilds the rewritten files' reverse cone over the in-set project-reference graph,
+    // bottom-up with memoisation (project references are acyclic): a project is rebuilt iff
+    // it parses a rewritten file OR any in-set compilation it references was rebuilt. Every
+    // other project keeps its ORIGINAL ProjectCompilation object — the pre-pass fold is on
+    // the hot path, and a rebuilt compilation forfeits its warm Roslyn caches. An in-set
+    // reference is recognised by REFERENCE identity of CompilationReference.Compilation
+    // against the pre-fold compilation objects; each (project, TFM) compilation is a distinct
+    // object, so multi-TFM peers pair up automatically.
+    private sealed class ReverseConeFold
+    {
+        private readonly Dictionary<ProjectCompilation, ProjectCompilation> _finalByOriginal;
+
+        private readonly Dictionary<Compilation, ProjectCompilation> _inSetByCompilation;
+
+        private readonly IReadOnlyDictionary<string, string> _rewrittenTextByPath;
+
+        public ReverseConeFold(
+            IReadOnlyList<ProjectCompilation> compilations,
+            IReadOnlyDictionary<string, string> rewrittenTextByPath)
         {
-            return projectCompilation;
+            _finalByOriginal
+                = new(
+                    ReferenceEqualityComparer.Instance);
+
+            _inSetByCompilation
+                = new(
+                    ReferenceEqualityComparer.Instance);
+
+            _rewrittenTextByPath
+                = rewrittenTextByPath;
+
+            foreach (var projectCompilation in compilations)
+            {
+                _inSetByCompilation[projectCompilation.Compilation]
+                    = projectCompilation;
+            }
         }
 
-        return new ProjectCompilation(
-            cSharpCompilation,
-            projectCompilation
-                .Project,
-            projectCompilation
-                .TargetFramework)
+        public ProjectCompilation Final(
+            ProjectCompilation projectCompilation)
         {
-            ReferencesAreApproximate = projectCompilation
-                .ReferencesAreApproximate,
-        };
+            if (_finalByOriginal.TryGetValue(projectCompilation, out var final))
+            {
+                return final;
+            }
+
+            final
+                = Rebuilt(
+                    projectCompilation);
+
+            _finalByOriginal[projectCompilation]
+                = final;
+
+            return final;
+        }
+
+        private ProjectCompilation Rebuilt(
+            ProjectCompilation projectCompilation)
+        {
+            var cSharpCompilation
+                = WithRepointedInSetReferences(
+                    WithRewrittenTrees(
+                        projectCompilation,
+                        _rewrittenTextByPath),
+                    projectCompilation);
+
+            if (ReferenceEquals(cSharpCompilation, projectCompilation.Compilation))
+            {
+                return projectCompilation;
+            }
+
+            // A NEW ProjectCompilation (not a record `with` copy) so its lazy path->tree
+            // index is rebuilt from the folded compilation.
+            return new ProjectCompilation(
+                cSharpCompilation,
+                projectCompilation
+                    .Project,
+                projectCompilation
+                    .TargetFramework)
+            {
+                ReferencesAreApproximate = projectCompilation
+                    .ReferencesAreApproximate,
+            };
+        }
+
+        private CSharpCompilation WithRepointedInSetReferences(
+            CSharpCompilation cSharpCompilation,
+            ProjectCompilation projectCompilation)
+        {
+            // Enumerate the ORIGINAL reference objects: tree folding never changes them, and
+            // the in-set map is keyed by the pre-fold peer compilation objects they snapshot.
+            foreach (var metadataReference in projectCompilation.Compilation.References)
+            {
+                cSharpCompilation
+                    = WithRepointedInSetReference(
+                        cSharpCompilation,
+                        metadataReference);
+            }
+
+            return cSharpCompilation;
+        }
+
+        private CSharpCompilation WithRepointedInSetReference(
+            CSharpCompilation cSharpCompilation,
+            MetadataReference metadataReference)
+        {
+            if (metadataReference is not CompilationReference compilationReference)
+            {
+                return cSharpCompilation;
+            }
+
+            if (!_inSetByCompilation
+                .TryGetValue(
+                    compilationReference
+                        .Compilation,
+                    out var peer))
+            {
+                return cSharpCompilation;
+            }
+
+            var finalPeer
+                = Final(
+                    peer);
+
+            if (ReferenceEquals(finalPeer, peer))
+            {
+                return cSharpCompilation;
+            }
+
+            // Carry the old snapshot's reference properties over (the loader creates these
+            // with ToMetadataReference() defaults, but aliases / interop flags must survive
+            // if a future loader ever sets them).
+            return cSharpCompilation
+                .ReplaceReference(
+                    compilationReference,
+                    finalPeer
+                        .Compilation
+                        .ToMetadataReference(
+                            compilationReference
+                                .Properties
+                                .Aliases,
+                            compilationReference
+                                .Properties
+                                .EmbedInteropTypes));
+        }
     }
 }
 
