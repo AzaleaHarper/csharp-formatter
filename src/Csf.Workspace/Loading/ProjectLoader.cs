@@ -330,8 +330,9 @@ public static class ProjectLoader
                 loadedProjects));
     }
 
-    // Runs `dotnet restore` exactly once for the whole solution, IF any project's
-    // assets file is missing or older than its governing inputs. Restore is
+    // Runs `dotnet restore` once for the whole solution, IF any project's assets
+    // file is missing or older than its governing inputs — falling back to
+    // per-project restores when the solution-level restore fails. Restore is
     // BEST-EFFORT: a failed/never-run restore surfaces as a project with no assets,
     // which LoadOneProject classifies Failed (the rest of the workspace still loads).
     // A no-op restore — already up to date — does not bump the assets file's
@@ -350,8 +351,28 @@ public static class ProjectLoader
         var restoreTarget
             = solutionScope.SolutionPath ?? solutionScope.ProjectPaths[0];
 
-        RestoreInvoker.Restore(
-            restoreTarget);
+        if (RestoreInvoker.Restore(restoreTarget))
+        {
+            return;
+        }
+
+        // The solution-level restore can fail for a reason no individual project
+        // shares: the resolved SDK may not understand the solution FILE itself —
+        // e.g. `.slnx` under a global.json pinning an SDK older than 9.0.200 fails
+        // with MSB4068 before looking at any project — which would otherwise leave
+        // EVERY project assets-less (all Failed) and silently degrade the whole
+        // workspace to file-only. Only a solution target warrants the fallback;
+        // when the target was already a lone project, retrying it would just fail
+        // the same way.
+        if (solutionScope
+                .SolutionPath is null)
+        {
+            return;
+        }
+
+        RestoreStaleProjectsIndividually(
+            solutionScope
+                .ProjectPaths);
     }
 
     private static bool AnyAssetsStale(
@@ -366,6 +387,33 @@ public static class ProjectLoader
         }
 
         return false;
+    }
+
+    // Restores each still-stale project individually, in parallel — the fallback
+    // for a failed solution-level restore. Per-project `dotnet restore <csproj>`
+    // works on any SDK (no solution-format parsing involved) and restores
+    // transitive ProjectReferences; NuGet handles concurrent restores safely.
+    // Still BEST-EFFORT: an individual failure surfaces as that project
+    // classifying Failed, exactly as above. The IsAssetsStale answers come from
+    // RestoreInvoker's process-wide stat cache, populated BEFORE the failed
+    // solution restore — so "stale" means stale at run start, precisely the set
+    // the solution restore was supposed to cover.
+    private static void RestoreStaleProjectsIndividually(
+        IReadOnlyList<string> projectPaths)
+    {
+        var staleProjectPaths
+            = projectPaths
+                .Where(
+                    RestoreInvoker.IsAssetsStale)
+                .ToList();
+
+        Parallel.ForEach(
+            staleProjectPaths,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Environment.ProcessorCount
+            },
+            projectPath => RestoreInvoker.Restore(projectPath));
     }
 
     // Attempts to load one project's (parsed .csproj + restored assets) pair. Never
