@@ -37,9 +37,15 @@ internal sealed class CallSiteAndDeclarationRewriter
 
     private readonly WholeSetReorderPlan _plan;
 
+    // Descends into structured trivia (the base-call flag): explicit-parameter
+    // crefs (`<see cref="M(int, string)"/>`) live in XML doc comments and must
+    // reorder with the declaration they name, or they go stale (CS1574, a
+    // build break under TreatWarningsAsErrors with doc generation on).
     public CallSiteAndDeclarationRewriter(
         SemanticModel model,
         WholeSetReorderPlan plan)
+        : base(
+            visitIntoStructuredTrivia: true)
     {
         _model
             = model;
@@ -398,6 +404,40 @@ internal sealed class CallSiteAndDeclarationRewriter
                     .OriginalDefinition);
     }
 
+    // The plan permutation for the member a cref names — a method, constructor,
+    // or indexer. Same family-root resolution as call sites, so a cref to an
+    // override or interface member reorders with its family. The parameter is
+    // typed CrefSyntax so the cref-aware GetSymbolInfo overload binds — the
+    // SyntaxNode-typed ModelExtensions overload reports no symbol for crefs.
+    private int[]? PermutationForCref(
+        CrefSyntax cref)
+    {
+        var iSymbol
+            = _model
+                .GetSymbolInfo(
+                    cref)
+                .Symbol;
+
+        if (iSymbol is null)
+        {
+            return null;
+        }
+
+        if (iSymbol is IMethodSymbol
+            {
+                AssociatedSymbol: IPropertySymbol owningIndexer
+            })
+        {
+            iSymbol
+                = owningIndexer;
+        }
+
+        return _plan
+            .PermutationFor(
+                iSymbol
+                    .OriginalDefinition);
+    }
+
     private int[]? PermutationForDeclaration(
         SyntaxNode declaration)
     {
@@ -472,6 +512,50 @@ internal sealed class CallSiteAndDeclarationRewriter
         return _plan
             .PermutationFor(
                 iSymbol);
+    }
+
+    // ParameterReorder.Apply moves each element WITH its trivia — right for
+    // declarations, where attached comments must travel with their parameter.
+    // Inside a cref the space after each comma lexes as LEADING trivia of the
+    // next type (doc-comment lexing, not normal code), so a moved element
+    // would drag its slot's whitespace along: `(int, string)` reordering to
+    // `( string,int)`. Cref trivia is whitespace-only (XML admits no comments
+    // there), so each moved element instead ADOPTS the trivia of the slot it
+    // lands in, keeping the list's spacing exactly as written.
+    private static SeparatedSyntaxList<CrefParameterSyntax> PermutedCrefParameters(
+        SeparatedSyntaxList<CrefParameterSyntax> parameters,
+        int[] permutation)
+    {
+        if (parameters.Count != permutation.Length)
+        {
+            return parameters;
+        }
+
+        var slotted
+            = new CrefParameterSyntax[parameters.Count];
+
+        for (
+            int oldIndex = 0;
+            oldIndex < parameters.Count;
+            oldIndex++)
+        {
+            var slot
+                = permutation[oldIndex];
+
+            slotted[slot]
+                = parameters[oldIndex]
+                    .WithLeadingTrivia(
+                        parameters[slot]
+                            .GetLeadingTrivia())
+                    .WithTrailingTrivia(
+                        parameters[slot]
+                            .GetTrailingTrivia());
+        }
+
+        return SyntaxFactory.SeparatedList(
+            slotted,
+            parameters
+                .GetSeparators());
     }
 
     // --- argument rewriting ------------------------------------------------------------
@@ -838,6 +922,45 @@ internal sealed class CallSiteAndDeclarationRewriter
                             permutation)));
     }
 
+    // --- doc-comment crefs -------------------------------------------------------------
+    // An explicit-parameter cref names ONE member by its full parameter-type
+    // list, so the list must permute exactly like the declaration's. A bare
+    // cref (`<see cref="M"/>`) carries no list and needs no rewrite. The
+    // doc-comment binder resolves crefs through GetSymbolInfo like any other
+    // reference; an unresolved cref (already CS1574 before the reorder) is
+    // left untouched.
+    public override SyntaxNode? VisitIndexerMemberCref(
+        IndexerMemberCrefSyntax node)
+    {
+        var indexerMemberCrefSyntax
+            = (IndexerMemberCrefSyntax)base
+                .VisitIndexerMemberCref(
+                    node)!;
+
+        if (indexerMemberCrefSyntax
+                .Parameters is null)
+        {
+            return indexerMemberCrefSyntax;
+        }
+
+        if (PermutationForCref(
+                node) is not { } permutation)
+        {
+            return indexerMemberCrefSyntax;
+        }
+
+        return indexerMemberCrefSyntax
+            .WithParameters(
+                indexerMemberCrefSyntax
+                    .Parameters
+                    .WithParameters(
+                        PermutedCrefParameters(
+                            indexerMemberCrefSyntax
+                                .Parameters
+                                .Parameters,
+                            permutation)));
+    }
+
     // --- call sites --------------------------------------------------------------------
     public override SyntaxNode? VisitInvocationExpression(
         InvocationExpressionSyntax node)
@@ -930,6 +1053,38 @@ internal sealed class CallSiteAndDeclarationRewriter
                         ParameterReorder.Apply(
                             methodDeclarationSyntax
                                 .ParameterList
+                                .Parameters,
+                            permutation)));
+    }
+
+    public override SyntaxNode? VisitNameMemberCref(
+        NameMemberCrefSyntax node)
+    {
+        var nameMemberCrefSyntax
+            = (NameMemberCrefSyntax)base
+                .VisitNameMemberCref(
+                    node)!;
+
+        if (nameMemberCrefSyntax
+                .Parameters is null)
+        {
+            return nameMemberCrefSyntax;
+        }
+
+        if (PermutationForCref(
+                node) is not { } permutation)
+        {
+            return nameMemberCrefSyntax;
+        }
+
+        return nameMemberCrefSyntax
+            .WithParameters(
+                nameMemberCrefSyntax
+                    .Parameters
+                    .WithParameters(
+                        PermutedCrefParameters(
+                            nameMemberCrefSyntax
+                                .Parameters
                                 .Parameters,
                             permutation)));
     }
