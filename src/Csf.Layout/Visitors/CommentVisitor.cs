@@ -750,6 +750,19 @@ internal static class CommentVisitor
             .Any(static trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia));
 
     /// <summary>
+    /// True when <paramref name="token"/>'s trailing trivia holds ANY comment — line or
+    /// block — on the SAME source line as the token: exactly the comments
+    /// <see cref="BuildSameLineTrailing"/> would splice.
+    /// </summary>
+    public static bool HasSameLineTrailingComment(
+        SyntaxToken token)
+        => SameLineLeadingTrivia(
+            token
+                .TrailingTrivia)
+            .Any(
+                IsComment);
+
+    /// <summary>
     /// True when <paramref name="token"/>'s trailing trivia holds a <c>//</c> line
     /// comment on the SAME source line as the token (<c>a + b // c</c>). Unlike a
     /// block comment, a line comment terminates its line — a caller that would emit

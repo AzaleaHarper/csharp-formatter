@@ -13,6 +13,39 @@ namespace Csf.Layout.Tests.Visitors;
 public sealed class ExpressionWrappingTests
 {
     [Fact]
+    public void Assignment_Of_Single_Operator_Binary_With_Block_Comment_Wraps()
+    {
+        // The block-comment flavour of #280: `x /* mid */ + y` keeps the
+        // comment by wrapping.
+        const string source
+            = """
+            class C
+            {
+                int M(int x, int y)
+                {
+                    var r = x /* mid */ + y;
+                    return r;
+                }
+            }
+            """;
+
+        var formatted
+            = Format(
+                source);
+
+        Assert.Contains(
+            "/* mid */",
+            formatted);
+    }
+
+    private static string Format(
+        string source)
+        => new DocRenderer()
+            .Render(
+                CSharpDocBuilder.BuildFromSource(
+                    source));
+
+    [Fact]
     public void Binary_Expression_Keeps_First_Operand_On_Return_Line()
     {
         // Plan 4 Task 24f gap 1: the first operand stays on the `return` line; only
@@ -44,13 +77,6 @@ public sealed class ExpressionWrappingTests
             "            + z;",
             formatted);
     }
-
-    private static string Format(
-        string source)
-        => new DocRenderer()
-            .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
 
     [Fact]
     public void Chain_Lambda_Body_Wraps()
@@ -272,6 +298,38 @@ public sealed class ExpressionWrappingTests
 
         Assert.Contains(
             "        return x + y;",
+            formatted);
+    }
+
+    [Fact]
+    public void Return_Of_Single_Operator_Binary_With_Operand_Comment_Wraps()
+    {
+        // #280: a single-operator binary normally stays inline, but an
+        // operand-attached same-line comment cannot survive the flat
+        // NormalizeWhitespace path — the file was round-trip-refused. Such a
+        // binary must take the wrapped path, which splices the comment.
+        const string source
+            = """
+            class C
+            {
+                int M(int x, int y)
+                {
+                    return x // first
+                        + y;
+                }
+            }
+            """;
+
+        var formatted
+            = Format(
+                source);
+
+        Assert.Contains(
+            "x // first",
+            formatted);
+
+        Assert.Contains(
+            "+ y",
             formatted);
     }
 
