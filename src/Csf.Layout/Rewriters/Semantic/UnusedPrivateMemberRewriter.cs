@@ -162,6 +162,16 @@ internal sealed class UnusedPrivateMemberRewriter
 
     private readonly SemanticModel _model;
 
+    // Directive trivia rescued from removed members, waiting to be re-attached
+    // to the next surviving token (#263). A `#region` in a removed member's
+    // leading trivia whose `#endregion` sits on a LATER member must survive the
+    // removal, or the pairing breaks (CS1038) and the round-trip guard leaves
+    // the whole file permanently unformatted. Always drained within the same
+    // pass: a class member is always followed by at least its type's close
+    // brace.
+    private readonly List<SyntaxTrivia> _pendingRelocatedDirectives
+        = [];
+
     // The declarator-name spans flagged dead (CS0169 OR a removable CS0414 field) IN THIS
     // FILE'S TREE. Empty until the compilation unit is visited; null-checked nowhere because
     // the empty set simply removes nothing.
@@ -693,6 +703,114 @@ internal sealed class UnusedPrivateMemberRewriter
         return currentUnit;
     }
 
+    // --- directive rescue (#263) -------------------------------------------------------
+    // Collects the directive trivia of a node about to be removed. A
+    // `#region`/`#endregion` pair FULLY CONTAINED in the removal cancels — the
+    // pair disappears with the code it wrapped, leaving no empty husk. A
+    // region directive whose partner lives OUTSIDE the node is queued for
+    // relocation onto the next surviving token, keeping the file's pairing
+    // balanced. Conditional directives (#if/#elif/#else/#endif) change
+    // compilation activity, so relocating them is not provably
+    // meaning-preserving: a group fully contained in the node drops with it
+    // (its code is gone anyway), but any half-in-half-out group VETOES the
+    // removal (returns false; the member stays — a safe false-negative).
+    // Self-contained directives (#pragma, #line …) drop with the member, the
+    // pre-#263 behaviour.
+    private bool TryStashRelocatableDirectives(
+        SyntaxNode node)
+    {
+        List<SyntaxTrivia> relocatable
+            = [];
+
+        List<int> openRegionIndexes
+            = [];
+
+        var openConditionals
+            = 0;
+
+        foreach (var trivia in node.DescendantTrivia())
+        {
+            if (!trivia
+                .IsDirective)
+            {
+                continue;
+            }
+
+            switch (trivia.Kind())
+            {
+                case SyntaxKind.RegionDirectiveTrivia:
+                {
+                    openRegionIndexes
+                        .Add(
+                            relocatable
+                                .Count);
+
+                    relocatable
+                        .Add(
+                            trivia);
+
+                    break;
+                }
+                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes.Count > 0:
+                {
+                    // Matched inside the removal — cancel the pair. The open
+                    // region is always the newest relocatable entry (regions
+                    // nest; nothing else is appended while one is open), so
+                    // earlier indexes stay valid.
+                    relocatable
+                        .RemoveAt(
+                            openRegionIndexes[^1]);
+
+                    openRegionIndexes
+                        .RemoveAt(
+                            openRegionIndexes.Count - 1);
+
+                    break;
+                }
+                case SyntaxKind.EndRegionDirectiveTrivia:
+                {
+                    relocatable
+                        .Add(
+                            trivia);
+
+                    break;
+                }
+                case SyntaxKind.IfDirectiveTrivia:
+                {
+                    openConditionals++;
+
+                    break;
+                }
+                case SyntaxKind.EndIfDirectiveTrivia when openConditionals > 0:
+                {
+                    openConditionals--;
+
+                    break;
+                }
+                case SyntaxKind.EndIfDirectiveTrivia:
+                case SyntaxKind.ElifDirectiveTrivia when openConditionals == 0:
+                case SyntaxKind.ElseDirectiveTrivia when openConditionals == 0:
+                {
+                    // Half of a conditional group whose other half lives
+                    // outside the node — removal would orphan it.
+                    return false;
+                }
+            }
+        }
+
+        if (openConditionals != 0)
+        {
+            // An `#if` opened here closes outside the node.
+            return false;
+        }
+
+        _pendingRelocatedDirectives
+            .AddRange(
+                relocatable);
+
+        return true;
+    }
+
     public override SyntaxNode? Visit(
         SyntaxNode? node)
     {
@@ -740,8 +858,10 @@ internal sealed class UnusedPrivateMemberRewriter
     {
         // Drop a CS0414 dead field's assignment statement (`_x = 5;`). The span set was computed
         // against the ORIGINAL tree in Visit, so the original node's span is the key. Returning
-        // null removes the statement and the renderer collapses any resulting spacing.
-        if (_deadAssignmentStatementSpans.Contains(node.Span))
+        // null removes the statement and the renderer collapses any resulting spacing. Directive
+        // trivia is rescued or vetoes the drop, like every removal (#263).
+        if (_deadAssignmentStatementSpans.Contains(node.Span)
+            && TryStashRelocatableDirectives(node))
         {
             return null;
         }
@@ -768,15 +888,27 @@ internal sealed class UnusedPrivateMemberRewriter
 
         if (deadDeclarators.Count == 0)
         {
-            return node;
+            // Early return skips token descent, so drain any pending relocated
+            // directives here — otherwise they would drift past this field.
+            return WithPendingRelocatedDirectives(
+                node);
+        }
+
+        if (deadDeclarators.Count == node.Declaration.Variables.Count
+            && TryStashRelocatableDirectives(node))
+        {
+            // Every declarator is dead → drop the whole field (its own leading doc-comment
+            // and blank lines go with it). Returning null removes the node from its parent's
+            // member list; the renderer collapses any resulting spacing. Directive trivia is
+            // rescued or vetoes the drop (#263).
+            return null;
         }
 
         if (deadDeclarators.Count == node.Declaration.Variables.Count)
         {
-            // Every declarator is dead → drop the whole field (its own leading doc-comment
-            // and blank lines go with it). Returning null removes the node from its parent's
-            // member list; the renderer collapses any resulting spacing.
-            return null;
+            // Unrelocatable conditional machinery in the trivia — keep the field (#263).
+            return WithPendingRelocatedDirectives(
+                node);
         }
 
         // Some-but-not-all declarators dead → keep the field, drop only the dead ones. In
@@ -784,9 +916,10 @@ internal sealed class UnusedPrivateMemberRewriter
         // CSharpDocBuilder.Rewrite BEFORE the semantic pipeline, so this rewriter only ever
         // sees single-declarator fields. The partial-survivor path is defensive, exercised by
         // the direct-rewriter unit test.
-        return FieldWithOnlySurvivors(
-            deadDeclarators,
-            node);
+        return WithPendingRelocatedDirectives(
+            FieldWithOnlySurvivors(
+                deadDeclarators,
+                node));
     }
 
     public override SyntaxNode? VisitMethodDeclaration(
@@ -798,8 +931,9 @@ internal sealed class UnusedPrivateMemberRewriter
         // member list — its own leading doc-comment and blank lines go with it — and the renderer
         // collapses any resulting spacing, leaving no stranded comment or double blank line. A whole
         // dead cluster (every member of it in _deadMethodNameSpans) is dropped in this one pass, so
-        // re-running is a no-op.
-        if (_deadMethodNameSpans.Contains(node.Identifier.Span))
+        // re-running is a no-op. Directive trivia is rescued or vetoes the drop (#263).
+        if (_deadMethodNameSpans.Contains(node.Identifier.Span)
+            && TryStashRelocatableDirectives(node))
         {
             return null;
         }
@@ -807,5 +941,64 @@ internal sealed class UnusedPrivateMemberRewriter
         return base
             .VisitMethodDeclaration(
                 node);
+    }
+
+    // Re-attaches rescued directives ahead of the first token visited after
+    // the removal — the next surviving member, or the containing type's close
+    // brace when the removed member was last. Rescued directives each carry
+    // their own end-of-line, so prepending keeps the following token's
+    // indentation intact.
+    public override SyntaxToken VisitToken(
+        SyntaxToken token)
+    {
+        var visited
+            = base
+                .VisitToken(
+                    token);
+
+        if (_pendingRelocatedDirectives.Count == 0
+            || visited.IsKind(SyntaxKind.None))
+        {
+            return visited;
+        }
+
+        var relocated
+            = visited
+                .WithLeadingTrivia(
+                    _pendingRelocatedDirectives
+                        .Concat(
+                            visited
+                                .LeadingTrivia));
+
+        _pendingRelocatedDirectives
+            .Clear();
+
+        return relocated;
+    }
+
+    // The early-return counterpart of the VisitToken drain: a node returned
+    // WITHOUT token descent adopts the pending directives into its leading
+    // trivia so they cannot drift past it.
+    private TNode WithPendingRelocatedDirectives<TNode>(
+        TNode node)
+        where TNode : SyntaxNode
+    {
+        if (_pendingRelocatedDirectives.Count == 0)
+        {
+            return node;
+        }
+
+        var relocated
+            = node
+                .WithLeadingTrivia(
+                    _pendingRelocatedDirectives
+                        .Concat(
+                            node
+                                .GetLeadingTrivia()));
+
+        _pendingRelocatedDirectives
+            .Clear();
+
+        return relocated;
     }
 }

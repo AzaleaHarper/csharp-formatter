@@ -22,19 +22,35 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class UnusedPrivateMemberRewriterTests
 {
     [Fact]
-    public void Keeps_A_Called_Partial_Method_Implementation()
+    public void Drops_A_Region_Pair_Fully_Contained_In_The_Removed_Member()
     {
-        // A partial-method IMPLEMENTATION (`partial void M(){...}`) that IS called must be kept.
-        // The call `M()` binds to the DEFINITION part, whose canonical node is anchored live; the
-        // impl part canonicalizes to the SAME node, so it is live too. (Removing a split partial is
-        // a cross-file edit csf does not do, so the impl is also excluded from removal outright.)
+        // A #region matched by its #endregion INSIDE the removed span cannot
+        // orphan anything — dropping the pair avoids leaving an empty husk.
         const string source
-            = """partial class C { partial void M(); public void P(){ M(); } partial void M(){} }""";
+            = """
+            class C
+            {
+                private void Dead()
+                {
+                    #region Inner
+                    int x = 1;
+                    #endregion
+                }
+                public void Kept() { }
+            }
+            """;
 
-        Assert.Contains(
-            "void M(){",
-            RewriteInSoundWorkspace(
-                source));
+        var rewritten
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.DoesNotContain(
+            "Dead",
+            rewritten);
+
+        Assert.DoesNotContain(
+            "#region",
+            rewritten);
     }
 
     private static string RewriteInSoundWorkspace(
@@ -82,6 +98,22 @@ public sealed class UnusedPrivateMemberRewriterTests
                 ])
             .GetSemanticModel(
                 syntaxTree);
+    }
+
+    [Fact]
+    public void Keeps_A_Called_Partial_Method_Implementation()
+    {
+        // A partial-method IMPLEMENTATION (`partial void M(){...}`) that IS called must be kept.
+        // The call `M()` binds to the DEFINITION part, whose canonical node is anchored live; the
+        // impl part canonicalizes to the SAME node, so it is live too. (Removing a split partial is
+        // a cross-file edit csf does not do, so the impl is also excluded from removal outright.)
+        const string source
+            = """partial class C { partial void M(); public void P(){ M(); } partial void M(){} }""";
+
+        Assert.Contains(
+            "void M(){",
+            RewriteInSoundWorkspace(
+                source));
     }
 
     [Fact]
@@ -465,6 +497,37 @@ public sealed class UnusedPrivateMemberRewriterTests
     private static string RewriteInUnsoundWorkspace(
         string source)
         => RewriteWithSoundness(source: source, workspaceIsFullySound: false);
+
+    [Fact]
+    public void Keeps_A_Dead_Method_Whose_Trivia_Carries_Conditional_Directives()
+    {
+        // Non-region directives (#if/#endif machinery) change compilation
+        // activity; relocating them is not provably meaning-preserving, so a
+        // dead member carrying any is kept instead (safe false-negative —
+        // strictly better than the old behaviour of orphaning the #endif).
+        const string source
+            = """
+            class C
+            {
+            #if !SOME_UNDEFINED_SYMBOL
+                private void Dead() { }
+            #endif
+                public void Kept() { }
+            }
+            """;
+
+        var rewritten
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.Contains(
+            "Dead",
+            rewritten);
+
+        Assert.Contains(
+            "#if !SOME_UNDEFINED_SYMBOL",
+            rewritten);
+    }
 
     [Fact]
     public void Keeps_A_Field_Assigned_A_Method_Call_Result()
@@ -946,6 +1009,103 @@ public sealed class UnusedPrivateMemberRewriterTests
         Assert.Contains(
             "_b",
             output);
+    }
+
+    [Fact]
+    public void Relocates_A_Leading_Region_When_Removing_A_Dead_Field()
+    {
+        const string source
+            = """
+            class C
+            {
+                #region State
+                private int _dead;
+                #endregion
+                public void Kept() { }
+            }
+            """;
+
+        var rewritten
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.DoesNotContain(
+            "_dead",
+            rewritten);
+
+        Assert.Contains(
+            "#region State",
+            rewritten);
+
+        Assert.True(
+            rewritten.IndexOf("#region State", StringComparison.Ordinal) < rewritten.IndexOf("#endregion", StringComparison.Ordinal),
+            "the relocated #region must still precede its #endregion");
+    }
+
+    [Fact]
+    public void Relocates_A_Leading_Region_When_Removing_A_Dead_Method()
+    {
+        // #263: removing the member used to take its leading `#region` with it,
+        // orphaning the `#endregion` on the next member (CS1038; caught by the
+        // round-trip guard, leaving the file permanently unformatted). The
+        // directive must survive the removal so the pairing stays balanced.
+        const string source
+            = """
+            class C
+            {
+                #region Helpers
+                private void Dead() { }
+                #endregion
+                public void Kept() { }
+            }
+            """;
+
+        var rewritten
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.DoesNotContain(
+            "Dead",
+            rewritten);
+
+        Assert.Contains(
+            "#region Helpers",
+            rewritten);
+
+        Assert.True(
+            rewritten.IndexOf("#region Helpers", StringComparison.Ordinal) < rewritten.IndexOf("#endregion", StringComparison.Ordinal),
+            "the relocated #region must still precede its #endregion");
+    }
+
+    [Fact]
+    public void Relocates_A_Region_Onto_The_Close_Brace_When_The_Dead_Method_Is_Last()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Kept() { }
+                #region Tail
+                private void Dead() { }
+                #endregion
+            }
+            """;
+
+        var rewritten
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert.DoesNotContain(
+            "Dead",
+            rewritten);
+
+        Assert.Contains(
+            "#region Tail",
+            rewritten);
+
+        Assert.True(
+            rewritten.IndexOf("#region Tail", StringComparison.Ordinal) < rewritten.IndexOf("#endregion", StringComparison.Ordinal),
+            "the relocated #region must still precede its #endregion");
     }
 
     [Fact]
