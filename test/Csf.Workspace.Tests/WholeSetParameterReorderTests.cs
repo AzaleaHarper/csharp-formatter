@@ -30,6 +30,78 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void A_Generic_Method_Group_Blocks_Reorder()
+    {
+        // #275 shape 1: the gate's bare-name case matched IdentifierNameSyntax
+        // only, so a GENERIC method group (`H.Run<string>` as a delegate) fell
+        // through — the declaration reordered and the group's delegate type no
+        // longer matched (CS0123). Same family as the bare `H.Run` block below.
+        const string source
+            = """
+            using System;
+            public static class H
+            {
+                public static void Run<T>(T value, int count) { }
+            }
+            public class U
+            {
+                Action<string, int> a = H.Run<string>;
+            }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert.Contains(
+            "void Run<T>(T value, int count)",
+            output);
+
+        AssertCompiles(
+            output);
+    }
+
+    // --- harness -----------------------------------------------------------------------
+    private static string RunSingle(
+        string source)
+    {
+        var input
+            = new[]
+            {
+                new WholeSetParameterReorder.FileText(
+                    "a.cs",
+                    source)
+            };
+
+        return WholeSetParameterReorder.Run(
+            input)[0]
+            .Source;
+    }
+
+    private static void AssertCompiles(
+        params string[] sources)
+    {
+        var cSharpCompilation
+            = CSharpCompilation.Create(
+                "WholeSetParameterReorderTests",
+                sources
+                    .Select(source => CSharpSyntaxTree.ParseText(source)),
+                PlatformReferences,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var errors
+            = cSharpCompilation
+                .GetDiagnostics()
+                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                .ToList();
+
+        Assert.True(
+            errors.Count == 0,
+            "rewritten code must compile; errors: " + string.Join("; ", errors.Select(diagnostic => diagnostic.ToString())));
+    }
+
+    [Fact]
     public void A_Method_Group_In_One_File_Blocks_Reorder_Despite_A_Plain_Call_Elsewhere()
     {
         // The whole-set gate sees the method-group use in the other file and skips F,
@@ -91,29 +163,6 @@ public sealed class WholeSetParameterReorderTests
                 .Source,
             output[1]
                 .Source);
-    }
-
-    private static void AssertCompiles(
-        params string[] sources)
-    {
-        var cSharpCompilation
-            = CSharpCompilation.Create(
-                "WholeSetParameterReorderTests",
-                sources
-                    .Select(source => CSharpSyntaxTree.ParseText(source)),
-                PlatformReferences,
-                new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary));
-
-        var errors
-            = cSharpCompilation
-                .GetDiagnostics()
-                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-                .ToList();
-
-        Assert.True(
-            errors.Count == 0,
-            "rewritten code must compile; errors: " + string.Join("; ", errors.Select(diagnostic => diagnostic.ToString())));
     }
 
     [Fact]
@@ -355,23 +404,6 @@ public sealed class WholeSetParameterReorderTests
 
         AssertCompiles(
             output);
-    }
-
-    // --- harness -----------------------------------------------------------------------
-    private static string RunSingle(
-        string source)
-    {
-        var input
-            = new[]
-            {
-                new WholeSetParameterReorder.FileText(
-                    "a.cs",
-                    source)
-            };
-
-        return WholeSetParameterReorder.Run(
-            input)[0]
-            .Source;
     }
 
     [Fact]
@@ -1558,6 +1590,38 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void Rewrites_A_Conditional_Element_Access()
+    {
+        // #275 shape 2: `g?[1, 2]` references the indexer through an
+        // ElementBindingExpression — a distinct node the rewriter previously had
+        // no visitor for, so the declaration reordered while the `?[…]` site
+        // kept its old argument order.
+        const string source
+            = """
+            class G
+            {
+                public int this[int z, int a] => z + a;
+                static int Read(G g) => g?[1, 2] ?? 0;
+            }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert.Contains(
+            "this[int a, int z]",
+            output);
+
+        Assert.Contains(
+            "?[2, 1]",
+            output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
     public void Rewrites_A_Mixed_Positional_And_Named_Call_Via_Naming()
     {
         // A mixed call is always safely rewritable: the positional `1` is converted
@@ -1936,6 +2000,36 @@ public sealed class WholeSetParameterReorderTests
 
         Assert.Contains(
             "new C(2, 1)",
+            output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
+    public void Rewrites_An_Object_Initializer_Indexer_Assignment()
+    {
+        // #275 shape 3: `new C { [1, 2] = 5 }` references the indexer through an
+        // ImplicitElementAccess — same rewriter gap as the conditional access.
+        const string source
+            = """
+            class C
+            {
+                public int this[int z, int a] { get => z + a; set { } }
+                static C Make() => new C { [1, 2] = 5 };
+            }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert.Contains(
+            "this[int a, int z]",
+            output);
+
+        Assert.Contains(
+            "[2, 1] = 5",
             output);
 
         AssertCompiles(

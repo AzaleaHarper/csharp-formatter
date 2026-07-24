@@ -417,6 +417,43 @@ internal sealed class CallSiteAndDeclarationRewriter
                     .OriginalDefinition);
     }
 
+    // The plan permutation for a node that binds to an indexer, with the get/set
+    // accessor RewriteArguments needs for parameter names — null when the node
+    // does not resolve to a planned indexer.
+    private int[]? PermutationForIndexerReference(
+        out IMethodSymbol? accessor,
+        SyntaxNode node)
+    {
+        accessor
+            = null;
+
+        if (_model
+                .GetSymbolInfo(
+                    node)
+                .Symbol is not IPropertySymbol indexer)
+        {
+            return null;
+        }
+
+        var permutation
+            = _plan
+                .PermutationFor(
+                    indexer
+                        .OriginalDefinition);
+
+        if (permutation is null)
+        {
+            return null;
+        }
+
+        accessor
+            = indexer.GetMethod ?? indexer.SetMethod;
+
+        return accessor is null
+            ? null
+            : permutation;
+    }
+
     private int[]? PermutationForMethod(
         out IMethodSymbol declared,
         IMethodSymbol method)
@@ -679,6 +716,69 @@ internal sealed class CallSiteAndDeclarationRewriter
                                 .ArgumentList
                                 .Arguments,
                             callee: iMethodSymbol,
+                            indexShift: 0,
+                            permutation: permutation)));
+    }
+
+    // `g?[1, "x"]` — the element access of a conditional-access chain references
+    // the indexer through an ElementBindingExpression, a distinct node from the
+    // plain ElementAccessExpression above (#275 shape 2).
+    public override SyntaxNode? VisitElementBindingExpression(
+        ElementBindingExpressionSyntax node)
+    {
+        var elementBindingExpressionSyntax
+            = (ElementBindingExpressionSyntax)base
+                .VisitElementBindingExpression(
+                    node)!;
+
+        if (PermutationForIndexerReference(
+                out IMethodSymbol? accessor,
+                node) is not { } permutation)
+        {
+            return elementBindingExpressionSyntax;
+        }
+
+        return elementBindingExpressionSyntax
+            .WithArgumentList(
+                elementBindingExpressionSyntax
+                    .ArgumentList
+                    .WithArguments(
+                        RewriteArguments(
+                            arguments: elementBindingExpressionSyntax
+                                .ArgumentList
+                                .Arguments,
+                            callee: accessor!,
+                            indexShift: 0,
+                            permutation: permutation)));
+    }
+
+    // `new T { [1, "x"] = 5 }` — an object-initializer indexer assignment
+    // references the indexer through an ImplicitElementAccess (#275 shape 3).
+    public override SyntaxNode? VisitImplicitElementAccess(
+        ImplicitElementAccessSyntax node)
+    {
+        var implicitElementAccessSyntax
+            = (ImplicitElementAccessSyntax)base
+                .VisitImplicitElementAccess(
+                    node)!;
+
+        if (PermutationForIndexerReference(
+                out IMethodSymbol? accessor,
+                node) is not { } permutation)
+        {
+            return implicitElementAccessSyntax;
+        }
+
+        return implicitElementAccessSyntax
+            .WithArgumentList(
+                implicitElementAccessSyntax
+                    .ArgumentList
+                    .WithArguments(
+                        RewriteArguments(
+                            arguments: implicitElementAccessSyntax
+                                .ArgumentList
+                                .Arguments,
+                            callee: accessor!,
                             indexShift: 0,
                             permutation: permutation)));
     }
