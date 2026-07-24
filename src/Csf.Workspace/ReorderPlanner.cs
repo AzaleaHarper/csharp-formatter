@@ -1417,8 +1417,28 @@ internal sealed class ReorderPlanner
             }
             case ElementAccessExpressionSyntax elementAccess when _candidateNames.HasIndexerCandidate:
             {
-                InspectElementAccess(
+                InspectIndexerReference(
                     elementAccess,
+                    model);
+
+                break;
+            }
+            case ElementBindingExpressionSyntax elementBinding when _candidateNames.HasIndexerCandidate:
+            {
+                // `g?[1, "x"]` — the element access of a conditional-access chain
+                // (#275 shape 2). Same implicit indexer reference as x[a, b].
+                InspectIndexerReference(
+                    elementBinding,
+                    model);
+
+                break;
+            }
+            case ImplicitElementAccessSyntax implicitElementAccess when _candidateNames.HasIndexerCandidate:
+            {
+                // `new T { [1, "x"] = 5 }` — an object-initializer indexer
+                // assignment (#275 shape 3).
+                InspectIndexerReference(
+                    implicitElementAccess,
                     model);
 
                 break;
@@ -1439,10 +1459,13 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case IdentifierNameSyntax identifier when _candidateNames.MatchesMethodName(identifier.Identifier.ValueText):
+            case SimpleNameSyntax simpleName when _candidateNames.MatchesMethodName(simpleName.Identifier.ValueText):
             {
+                // SimpleNameSyntax covers both `Run` and `Run<string>` — a GENERIC
+                // method group (`H.Run<string>` used as a delegate) references a
+                // candidate just as unrewritably as a bare one (#275 shape 1).
                 InspectBareName(
-                    identifier,
+                    simpleName,
                     model);
 
                 break;
@@ -1696,19 +1719,23 @@ internal sealed class ReorderPlanner
     // nearby but unresolved" are the same outcome (approve) either way the checks are
     // ordered — so running the free syntactic scan first is behavior-identical and
     // skips the bind entirely on every element access that isn't near an accessor.
-    private void InspectElementAccess(
-        ElementAccessExpressionSyntax elementAccess,
+    // One gate for the three syntactic shapes that reference an indexer without
+    // naming it: `x[a, b]`, the `?[a, b]` of a conditional-access chain, and the
+    // `[a, b] = v` of an object initializer. All three are rewritable call sites
+    // when resolved, so the only veto is the #285 positional-accessor scan.
+    private void InspectIndexerReference(
+        ExpressionSyntax indexerReference,
         SemanticModel model)
     {
         if (!HasPositionalAccessorNearby(
-            elementAccess))
+            indexerReference))
         {
             return;
         }
 
         if (model
                 .GetSymbolInfo(
-                    elementAccess)
+                    indexerReference)
                 .Symbol is not IPropertySymbol
             {
                 IsIndexer: true
@@ -1813,7 +1840,7 @@ internal sealed class ReorderPlanner
     /// use this pass cannot rewrite — it blocks the candidate.
     /// </summary>
     private void InspectBareName(
-        IdentifierNameSyntax identifier,
+        SimpleNameSyntax identifier,
         SemanticModel model)
     {
         if (IsCalleeOfInvocation(identifier))
@@ -1837,7 +1864,7 @@ internal sealed class ReorderPlanner
     // The identifier is the invoked expression (directly, or as the .Name of the
     // member-access that is invoked). Those are handled by InspectInvocation.
     private static bool IsCalleeOfInvocation(
-        IdentifierNameSyntax identifier)
+        SimpleNameSyntax identifier)
     {
         SyntaxNode syntaxNode
             = identifier;
@@ -1857,12 +1884,12 @@ internal sealed class ReorderPlanner
     // True when the identifier is (part of) the type name of an attribute — e.g.
     // `Mark` or `Mark` inside `Ns.Mark` in `[Mark(...)]` / `[Ns.Mark(...)]`.
     private static bool IsAttributeName(
-        IdentifierNameSyntax identifier)
+        SimpleNameSyntax identifier)
     {
         SyntaxNode? syntaxNode
             = identifier;
 
-        while (syntaxNode is IdentifierNameSyntax
+        while (syntaxNode is SimpleNameSyntax
             or QualifiedNameSyntax)
         {
             if (syntaxNode.Parent is AttributeSyntax)
