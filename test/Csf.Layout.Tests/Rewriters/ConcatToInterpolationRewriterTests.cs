@@ -8,15 +8,18 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class ConcatToInterpolationRewriterTests
 {
     [Fact]
-    public void Escapes_Braces_And_Quotes_In_Literal_Text()
+    public void Drops_The_Parens_Around_A_Converted_Chain()
     {
-        // A literal containing { } " \ must be escaped inside the interpolation.
+        // #284: `("test@" + domain)` converted to `($"test@{domain}")` kept the
+        // wrapper that was load-bearing for the concat — but an interpolated
+        // string is a primary expression, so the parens are pure noise
+        // (IDE0047) in every context and must go with the conversion.
         var output
             = Rewrite(
-                "class C { string F(string x) { return \"a{b}\\\"c\\\\d\" + x; } }");
+                """class C { string F(string domain) { return M(("test@" + domain)); } string M(string s) => s; }""");
 
         Assert.Contains(
-            "$\"a{{b}}\\\"c\\\\d{x}\"",
+            "M($\"test@{domain}\")",
             output);
     }
 
@@ -37,6 +40,33 @@ public sealed class ConcatToInterpolationRewriterTests
                 syntaxTree
                     .GetRoot())
             .ToFullString();
+    }
+
+    [Fact]
+    public void Escapes_Braces_And_Quotes_In_Literal_Text()
+    {
+        // A literal containing { } " \ must be escaped inside the interpolation.
+        var output
+            = Rewrite(
+                "class C { string F(string x) { return \"a{b}\\\"c\\\\d\" + x; } }");
+
+        Assert.Contains(
+            "$\"a{{b}}\\\"c\\\\d{x}\"",
+            output);
+    }
+
+    [Fact]
+    public void Keeps_The_Parens_Around_A_Preexisting_Interpolated_String()
+    {
+        // Paren removal rides ON the conversion only — a `($"...")` already in
+        // the source is not this rule's business.
+        var output
+            = Rewrite(
+                """class C { string F(string domain) { return M(($"test@{domain}")); } string M(string s) => s; }""");
+
+        Assert.Contains(
+            "M(($\"test@{domain}\"))",
+            output);
     }
 
     [Fact]

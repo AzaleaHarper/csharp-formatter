@@ -378,4 +378,41 @@ public sealed class ConcatToInterpolationRewriter
         return BuildInterpolatedString(
             node);
     }
+
+    // Drops parens made redundant BY the conversion (#284): `("a" + b)`
+    // becomes `($"a{b}")`, but an interpolated string is a primary
+    // expression, so the wrapper that was load-bearing for the concat is
+    // pure noise (IDE0047) in every context. Scoped to the conversion —
+    // the ORIGINAL inner expression must be the concat chain — so a
+    // `($"...")` already in the source is left alone (paren policing is
+    // not this rule's business, and idempotency needs no second-pass
+    // rewrite).
+    public override SyntaxNode? VisitParenthesizedExpression(
+        ParenthesizedExpressionSyntax node)
+    {
+        var visited
+            = (ParenthesizedExpressionSyntax)base
+                .VisitParenthesizedExpression(
+                    node)!;
+
+        if (!node.Expression.IsKind(SyntaxKind.AddExpression)
+            || visited.Expression is not InterpolatedStringExpressionSyntax interpolated)
+        {
+            return visited;
+        }
+
+        return interpolated
+            .WithLeadingTrivia(
+                visited
+                    .GetLeadingTrivia()
+                    .AddRange(
+                        interpolated
+                            .GetLeadingTrivia()))
+            .WithTrailingTrivia(
+                interpolated
+                    .GetTrailingTrivia()
+                    .AddRange(
+                        visited
+                            .GetTrailingTrivia()));
+    }
 }
