@@ -729,6 +729,93 @@ public sealed class WholeSetReorderPlanBuilderTests
     }
 
     [Fact]
+    public void Build_Rewrites_Explicit_Parameter_Crefs_For_A_Reordered_Family()
+    {
+        // #279: `<see cref="M(int, string)"/>` lives in structured trivia, which
+        // neither the gate nor the rewriter used to visit — the declaration
+        // reordered while every explicit-parameter cref kept the OLD list,
+        // leaving CS1574 warnings (a build break under TreatWarningsAsErrors
+        // with doc generation on). Crefs must be rewritten alongside call
+        // sites: bare-name, qualified, and indexer forms.
+        const string source
+            = """
+            class Docs
+            {
+                /// <summary>
+                /// Pairs with <see cref="Emit(int, string)"/> and
+                /// <see cref="Docs.Emit(int, string)"/> via <see cref="this[int, string]"/>.
+                /// </summary>
+                public void Other() { }
+
+                public void Emit(int zebra, string apple) { }
+
+                public int this[int zebra, string apple] => 0;
+
+                void Use() { Emit(1, "x"); _ = this[1, "x"]; }
+            }
+            """;
+
+        var rewritten
+            = ApplyPlanAndRewrite(
+                source);
+
+        Assert.Contains(
+            "public void Emit(string apple, int zebra)",
+            rewritten);
+
+        Assert.Contains(
+            "cref=\"Emit(string, int)\"",
+            rewritten);
+
+        Assert.Contains(
+            "cref=\"Docs.Emit(string, int)\"",
+            rewritten);
+
+        Assert.Contains(
+            "cref=\"this[string, int]\"",
+            rewritten);
+    }
+
+    private static string ApplyPlanAndRewrite(
+        string source)
+    {
+        var projectCompilation
+            = CompilationOf(
+                source);
+
+        var wholeSetReorderPlan
+            = WholeSetReorderPlanBuilder.Build(
+                [
+                    projectCompilation
+                ],
+                []);
+
+        WorkspaceModel workspaceModel
+            = new(
+                [
+                    projectCompilation
+                ],
+                FormattingScope: [
+                    "/repo/Fixture.cs"
+                ],
+                Universe: [
+                    "/repo/Fixture.cs"
+                ]);
+
+        var rewrites
+            = ReorderEditExtractor.Extract(
+                wholeSetReorderPlan,
+                workspaceModel);
+
+        return rewrites
+            .TryGetValue(
+                "/repo/Fixture.cs",
+                out var rewritten)
+            ? rewritten
+            : source;
+    }
+
+    [Fact]
     public void Build_Skips_A_Generic_Overload_Collision_When_The_Call_Sites_Live_In_Another_Project()
     {
         // #252's escape route: the same-compilation case is backstopped by the
@@ -924,45 +1011,6 @@ public sealed class WholeSetReorderPlanBuilderTests
 
         AssertCompiles(
             rewritten);
-    }
-
-    private static string ApplyPlanAndRewrite(
-        string source)
-    {
-        var projectCompilation
-            = CompilationOf(
-                source);
-
-        var wholeSetReorderPlan
-            = WholeSetReorderPlanBuilder.Build(
-                [
-                    projectCompilation
-                ],
-                []);
-
-        WorkspaceModel workspaceModel
-            = new(
-                [
-                    projectCompilation
-                ],
-                FormattingScope: [
-                    "/repo/Fixture.cs"
-                ],
-                Universe: [
-                    "/repo/Fixture.cs"
-                ]);
-
-        var rewrites
-            = ReorderEditExtractor.Extract(
-                wholeSetReorderPlan,
-                workspaceModel);
-
-        return rewrites
-            .TryGetValue(
-                "/repo/Fixture.cs",
-                out var rewritten)
-            ? rewritten
-            : source;
     }
 
     private static void AssertCompiles(
