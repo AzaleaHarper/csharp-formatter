@@ -606,6 +606,60 @@ public sealed class WholeSetReorderPlanBuilderTests
     }
 
     [Fact]
+    public void Build_Keeps_A_Generic_Overload_Whose_Reorder_Stays_Unambiguous()
+    {
+        // Guard against over-blocking: the position-aware comparison must not
+        // treat EVERY generic overload pair as colliding. The reorder gives
+        // (string apple, T zebra) against a sibling (int count, T value) —
+        // distinct at position 0, so the family stays reorderable.
+        const string source
+            = """
+            class Mixer
+            {
+                // count < value ⇒ already alphabetical ⇒ not a candidate.
+                public void Mix<T>(int count, T value) { }
+
+                // zebra > apple ⇒ reorders to (string apple, T zebra) — no
+                // collision or shared prefix with the sibling.
+                public void Mix<T>(T zebra, string apple) { }
+
+                void Use() { Mix(1, 2.0); Mix(3.0, "s"); }
+            }
+            """;
+
+        var wholeSetReorderPlan
+            = BuildPlanFor(
+                source);
+
+        Assert.Contains(
+            wholeSetReorderPlan
+                .FamilyKeys,
+            familyKey => familyKey.Contains("Mixer.Mix", StringComparison.Ordinal));
+    }
+
+    private static WholeSetReorderPlan BuildPlanFor(
+        string source)
+        => WholeSetReorderPlanBuilder.Build([CompilationOf(source)], []);
+
+    private static ProjectCompilation CompilationOf(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                source,
+                path: "/repo/Fixture.cs");
+
+        return ProjectCompilationFactory.Of(
+            FileSetCompilation.Create(
+                [
+                    syntaxTree
+                ]),
+            "/repo/Fixture.net9.0.csproj",
+            new TargetFramework(
+                "net9.0"));
+    }
+
+    [Fact]
     public void Build_Keeps_An_Ambiguous_Assembly_Family_When_The_Workspace_Is_Fully_Sound()
     {
         // Same A/B "Shared" setup as the ambiguity test above, but here BOTH projects are Sound
@@ -675,6 +729,153 @@ public sealed class WholeSetReorderPlanBuilderTests
     }
 
     [Fact]
+    public void Build_Skips_A_Generic_Overload_Collision_When_The_Call_Sites_Live_In_Another_Project()
+    {
+        // #252's escape route: the same-compilation case is backstopped by the
+        // opt-in PlanVerifier, but a caller in ANOTHER project never sees the
+        // collision. The guard is declaration-side, so it must block the family
+        // with no local call site at all.
+        const string libSource
+            = """
+            public class Buffer
+            {
+                public void Fill<T>(int count, T value) { }
+
+                public void Fill<T>(T value, int count) { }
+            }
+            """;
+
+        const string appSource
+            = """
+            public class User
+            {
+                void Use(Buffer buffer) { buffer.Fill(1, "x"); buffer.Fill("x", 1); }
+            }
+            """;
+
+        var libCompilation
+            = CSharpCompilation.Create(
+                "Lib",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        libSource,
+                        path: "/repo/Lib.cs")
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var appCompilation
+            = CSharpCompilation.Create(
+                "App",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        appSource,
+                        path: "/repo/App.cs")
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References
+                    .Append(
+                        libCompilation
+                            .ToMetadataReference()),
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var wholeSetReorderPlan
+            = WholeSetReorderPlanBuilder.Build(
+                [
+                    ProjectCompilationFactory.Of(
+                        libCompilation,
+                        "/repo/Lib.csproj",
+                        new TargetFramework(
+                            "net9.0")),
+                    ProjectCompilationFactory.Of(
+                        appCompilation,
+                        "/repo/App.csproj",
+                        new TargetFramework(
+                            "net9.0"))
+                ],
+                []);
+
+        Assert.DoesNotContain(
+            wholeSetReorderPlan
+                .FamilyKeys,
+            familyKey => familyKey.Contains("Buffer.Fill", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Build_Skips_A_Generic_Overload_Whose_Reorder_Collides_With_Its_Sibling()
+    {
+        // #252: two distinct generic methods declare DIFFERENT type-parameter
+        // symbols, so a symbol-identity comparison treats `Fill<T>(T, int)` and
+        // `Fill<T>(int, T)` as unrelated. The compiler compares signatures by
+        // type-parameter POSITION: reordering the second overload to
+        // (int count, T value) collides exactly with the first — CS0111.
+        const string source
+            = """
+            class Buffer
+            {
+                // count < value ⇒ already alphabetical ⇒ not a candidate.
+                public void Fill<T>(int count, T value) { }
+
+                // value > count ⇒ reorders to (int count, T value) — the sibling's
+                // exact signature under type-parameter-position identity ⇒ CS0111.
+                public void Fill<T>(T value, int count) { }
+
+                void Use() { Fill(1, "x"); Fill("x", 1); }
+            }
+            """;
+
+        var wholeSetReorderPlan
+            = BuildPlanFor(
+                source);
+
+        Assert.DoesNotContain(
+            wholeSetReorderPlan
+                .FamilyKeys,
+            familyKey => familyKey.Contains("Buffer.Fill", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Build_Skips_A_Generic_Overloaded_Family_Whose_Reorder_Shares_An_Optional_Prefix()
+    {
+        // #252's headline shape: alphabetising the second overload's optional
+        // group floats `between` into slot 2, giving it a (T, string, string)
+        // callable prefix identical to the first overload's under
+        // type-parameter-position identity — `Send(1L, "x", "y")` becomes
+        // CS0121 (both overloads applicable, both substituting defaults).
+        const string source
+            = """
+            class Sender
+            {
+                // Required group (apex < mid < zenith) and optional group
+                // (opt1 < opt2) both alphabetical ⇒ not a candidate.
+                public void Send<T>(T apex, string mid, string zenith, int opt1 = 0, long opt2 = 0L) { }
+
+                // Optional group alphabetises `between` into slot 2 ⇒ shared
+                // (T, string, string) prefix with the sibling ⇒ CS0121.
+                public void Send<T>(T apex, string mid, int num = 0, double dbl = 0.0, string between = "") { }
+
+                void Use() { Send(1L, "x", "y"); }
+            }
+            """;
+
+        var wholeSetReorderPlan
+            = BuildPlanFor(
+                source);
+
+        Assert.DoesNotContain(
+            wholeSetReorderPlan
+                .FamilyKeys,
+            familyKey => familyKey.Contains("Sender.Send", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Build_Skips_An_Overloaded_Family_Whose_Reorder_Would_Become_Ambiguous()
     {
         // The reorder gate detects that floating `string between` up next to
@@ -695,28 +896,6 @@ public sealed class WholeSetReorderPlanBuilderTests
             wholeSetReorderPlan
                 .FamilyKeys,
             familyKey => familyKey.Contains("Caller.Solo", StringComparison.Ordinal));
-    }
-
-    private static WholeSetReorderPlan BuildPlanFor(
-        string source)
-        => WholeSetReorderPlanBuilder.Build([CompilationOf(source)], []);
-
-    private static ProjectCompilation CompilationOf(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source,
-                path: "/repo/Fixture.cs");
-
-        return ProjectCompilationFactory.Of(
-            FileSetCompilation.Create(
-                [
-                    syntaxTree
-                ]),
-            "/repo/Fixture.net9.0.csproj",
-            new TargetFramework(
-                "net9.0"));
     }
 
     [Fact]

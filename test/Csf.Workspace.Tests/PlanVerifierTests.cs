@@ -155,6 +155,112 @@ public sealed class PlanVerifierTests
     }
 
     [Fact]
+    public void FamiliesIntroducingNewErrors_Blocks_A_Regression_Whose_Error_Surfaces_In_A_Referrer_Project()
+    {
+        // #252: the verifier was per-compilation — each project's shadow kept
+        // binding against its peers' PRE-reorder declarations (the in-set
+        // CompilationReference snapshots), so a regression whose ERROR surfaces
+        // in a referrer was invisible: App's method group `lib.M` matches
+        // `Action<int, string>` against the original Lib but breaks (CS0123)
+        // against the reordered one. App has no rewritten tree of its own, so
+        // the old verifier skipped it outright. The shadow set must be chained
+        // like the post-reorder fold (#288): every referrer re-pointed at its
+        // peers' shadows and diffed even when its own trees are untouched.
+        const string libSource
+            = """
+            public class Lib
+            {
+                public void M(int zebra, string apple) { }
+            }
+            """;
+
+        const string appSource
+            = """
+            public class User
+            {
+                public System.Action<int, string> Wire(Lib lib) => lib.M;
+            }
+            """;
+
+        var libCompilation
+            = CSharpCompilation.Create(
+                "Lib",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        libSource,
+                        path: "/repo/Lib.cs")
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var appCompilation
+            = CSharpCompilation.Create(
+                "App",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        appSource,
+                        path: "/repo/App.cs")
+                ],
+                FileSetCompilation
+                    .Create(
+                        [])
+                    .References
+                    .Append(
+                        libCompilation
+                            .ToMetadataReference()),
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        var libMethod
+            = libCompilation
+                .GetTypeByMetadataName(
+                    "Lib")!
+                .GetMembers(
+                    "M")
+                .OfType<IMethodSymbol>()
+                .Single();
+
+        var familyKey
+            = FamilyKey.Of(
+                libMethod);
+
+        WholeSetReorderPlan wholeSetReorderPlan
+            = new(
+                new Dictionary<string, int[]>(
+                    StringComparer.Ordinal)
+                {
+                    [familyKey] = [
+                        1,
+                        0
+                    ],
+                });
+
+        var blockedFamilyKeys
+            = PlanVerifier.FamiliesIntroducingNewErrors(
+                [
+                    ProjectCompilationFactory.Of(
+                        libCompilation,
+                        "/repo/Lib.csproj",
+                        new TargetFramework(
+                            "net9.0")),
+                    ProjectCompilationFactory.Of(
+                        appCompilation,
+                        "/repo/App.csproj",
+                        new TargetFramework(
+                            "net9.0"))
+                ],
+                wholeSetReorderPlan);
+
+        Assert.Contains(
+            familyKey,
+            blockedFamilyKeys);
+    }
+
+    [Fact]
     public void FamiliesIntroducingNewErrors_Blocks_A_Reorder_That_Introduces_A_CS0108_Hiding_Warning()
     {
         // #276: reordering D.M onto B.M's exact signature COMPILES — the only
