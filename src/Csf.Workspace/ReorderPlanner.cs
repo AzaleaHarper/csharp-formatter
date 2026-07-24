@@ -23,6 +23,19 @@ namespace Csf.Workspace;
 /// </remarks>
 internal sealed class ReorderPlanner
 {
+    // Method-level interop attributes (System.Runtime.InteropServices) that make
+    // the parameter order a native ABI: the native side reads arguments by SLOT,
+    // not by name, and no rewriter can touch it. Matched by attribute CLASS name
+    // (a same-named user attribute merely blocks a reorder — conservative).
+    private static readonly HashSet<string> MethodInteropAttributeNames
+        = new(
+            StringComparer.Ordinal)
+        {
+            "DllImportAttribute",
+            "LibraryImportAttribute",
+            "UnmanagedCallersOnlyAttribute",
+        };
+
     // Mocking-library accessor METHODS that read a mocked call's argument BY
     // POSITIONAL INDEX when invoked on a callback-lambda parameter: NSubstitute's
     // CallInfo.ArgAt<T>(int) and FakeItEasy's IFakeObjectCall.GetArgument<T>(int).
@@ -68,6 +81,18 @@ internal sealed class ReorderPlanner
             "TestCaseSource",
             "ValueSource",
             "Values",
+        };
+
+    // Type-level interop attributes: EVERY member of a COM-shaped type dispatches
+    // positionally through a native vtable, so all of its methods and indexers
+    // are positional contracts.
+    private static readonly HashSet<string> TypeInteropAttributeNames
+        = new(
+            StringComparer.Ordinal)
+        {
+            "ComImportAttribute",
+            "GeneratedComClassAttribute",
+            "GeneratedComInterfaceAttribute",
         };
 
     // Candidates dropped by the safety gate.
@@ -307,7 +332,8 @@ internal sealed class ReorderPlanner
     }
 
     // A method whose positional order is a contract — an operator, a conversion, a
-    // Deconstruct, a delegate Invoke, or a program entry point — is never reordered.
+    // Deconstruct, a delegate Invoke, a program entry point, or a native-interop
+    // boundary — is never reordered.
     private static bool IsPositionalContract(
         IMethodSymbol method)
         => method
@@ -316,7 +342,47 @@ internal sealed class ReorderPlanner
         or MethodKind.BuiltinOperator
         or MethodKind.DelegateInvoke
             || method.Name == "Deconstruct"
-            || method.Name == "Main" && method.IsStatic;
+            || method.Name == "Main" && method.IsStatic
+            || IsNativeInteropContract(
+                method);
+
+    // A method whose parameters cross the managed/native boundary is a positional
+    // contract the OTHER SIDE never re-reads: an extern P/Invoke ([DllImport] —
+    // IsExtern also catches [MethodImpl(InternalCall)]), a [LibraryImport]
+    // source-generated partial, an [UnmanagedCallersOnly] native callback, or any
+    // member of a COM-shaped type, whose vtable dispatch is positional. Reordering
+    // one rewrites the declaration and every MANAGED caller consistently — it
+    // compiles and shadow-verifies clean — but the native side still passes and
+    // reads the OLD slot order, corrupting the ABI at runtime with no diagnostic.
+    private static bool IsNativeInteropContract(
+        IMethodSymbol method)
+        => method
+            .IsExtern
+            || HasInteropAttribute(
+                MethodInteropAttributeNames,
+                method)
+            || OtherPartialHalfHasMethodInteropAttribute(
+                method)
+            || method.ContainingType is { } containingType && HasInteropAttribute(TypeInteropAttributeNames, containingType);
+
+    private static bool HasInteropAttribute(
+        HashSet<string> names,
+        ISymbol symbol)
+        => symbol
+            .GetAttributes()
+            .Any(attributeData => attributeData.AttributeClass?.Name is { } name && names.Contains(name));
+
+    // Attributes on a partial method's two halves are MERGED in metadata, and
+    // [LibraryImport] in particular always sits on the user-written definition
+    // half — check the other half so either half is recognized as interop.
+    private static bool OtherPartialHalfHasMethodInteropAttribute(
+        IMethodSymbol method)
+    {
+        var otherHalf
+            = method.PartialImplementationPart ?? method.PartialDefinitionPart;
+
+        return otherHalf is not null && HasInteropAttribute(MethodInteropAttributeNames, otherHalf);
+    }
 
     // True when the declaration carries any data-driven-test attribute. Matches by
     // attribute simple name, tolerating the optional `Attribute` suffix and any
@@ -945,6 +1011,14 @@ internal sealed class ReorderPlanner
         {
             // The declaring type has an unresolved base or interface — this indexer
             // might override or implement an external one csf cannot see.
+            return;
+        }
+
+        if (indexerSymbol.ContainingType is { } indexerOwner
+            && HasInteropAttribute(TypeInteropAttributeNames, indexerOwner))
+        {
+            // A COM-shaped type's indexer dispatches positionally through the
+            // native vtable — same positional contract as its methods.
             return;
         }
 
