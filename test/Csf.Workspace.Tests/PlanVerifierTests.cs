@@ -91,4 +91,128 @@ public sealed class PlanVerifierTests
             familyKey,
             blockedFamilyKeys);
     }
+
+    [Fact]
+    public void FamiliesIntroducingNewErrors_Blocks_A_Base_Reorder_That_Introduces_A_CS0109_On_A_New_Member()
+    {
+        // The id preview's empirical shape: reordering a BASE method under a
+        // `new`-hiding subclass makes the derived `new` redundant — CS0109 on
+        // the DERIVED declaration, whose own family is not in the plan. The
+        // culprit base family is only reachable through the containing type's
+        // inherited-members walk.
+        const string source
+            = """
+            public class B { public void M(long size, int fd) { } }
+            public class D : B { public new void M(long size, int fd) { } }
+            """;
+
+        var cSharpCompilation
+            = FileSetCompilation.Create(
+                [
+                    CSharpSyntaxTree.ParseText(
+                        source,
+                        path: "/repo/NewHiding.cs")
+                ]);
+
+        var baseMethod
+            = cSharpCompilation
+                .GetTypeByMetadataName(
+                    "B")!
+                .GetMembers(
+                    "M")
+                .OfType<IMethodSymbol>()
+                .Single();
+
+        var familyKey
+            = FamilyKey.Of(
+                baseMethod);
+
+        WholeSetReorderPlan wholeSetReorderPlan
+            = new(
+                new Dictionary<string, int[]>(
+                    StringComparer.Ordinal)
+                {
+                    [familyKey] = [
+                        1,
+                        0
+                    ],
+                });
+
+        var blockedFamilyKeys
+            = PlanVerifier.FamiliesIntroducingNewErrors(
+                [
+                    ProjectCompilationFactory.Of(
+                        cSharpCompilation,
+                        "/repo/NewHiding.csproj",
+                        new TargetFramework(
+                            "net9.0"))
+                ],
+                wholeSetReorderPlan);
+
+        Assert.Contains(
+            familyKey,
+            blockedFamilyKeys);
+    }
+
+    [Fact]
+    public void FamiliesIntroducingNewErrors_Blocks_A_Reorder_That_Introduces_A_CS0108_Hiding_Warning()
+    {
+        // #276: reordering D.M onto B.M's exact signature COMPILES — the only
+        // compiler signal is the CS0108 hiding warning on D.M's declaration —
+        // while existing d.M(...) call sites silently rebind from B.M to D.M.
+        // The verifier must treat that warning as a regression and block the
+        // family, attributing the declaration-located diagnostic to it.
+        const string source
+            = """
+            public class B { public void M(int x, string y) { } }
+            public class D : B { public void M(string z, int a) { } }
+            """;
+
+        var cSharpCompilation
+            = FileSetCompilation.Create(
+                [
+                    CSharpSyntaxTree.ParseText(
+                        source,
+                        path: "/repo/Hiding.cs")
+                ]);
+
+        var derivedMethod
+            = cSharpCompilation
+                .GetTypeByMetadataName(
+                    "D")!
+                .GetMembers(
+                    "M")
+                .OfType<IMethodSymbol>()
+                .Single();
+
+        var familyKey
+            = FamilyKey.Of(
+                derivedMethod);
+
+        WholeSetReorderPlan wholeSetReorderPlan
+            = new(
+                new Dictionary<string, int[]>(
+                    StringComparer.Ordinal)
+                {
+                    [familyKey] = [
+                        1,
+                        0
+                    ],
+                });
+
+        var blockedFamilyKeys
+            = PlanVerifier.FamiliesIntroducingNewErrors(
+                [
+                    ProjectCompilationFactory.Of(
+                        cSharpCompilation,
+                        "/repo/Hiding.csproj",
+                        new TargetFramework(
+                            "net9.0"))
+                ],
+                wholeSetReorderPlan);
+
+        Assert.Contains(
+            familyKey,
+            blockedFamilyKeys);
+    }
 }

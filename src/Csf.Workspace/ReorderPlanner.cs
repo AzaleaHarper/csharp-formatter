@@ -506,10 +506,13 @@ internal sealed class ReorderPlanner
 
     // True when applying `permutation` to `method`'s parameters would produce a
     // signature that matches another overload of the same name on the same
-    // type. Reordering it would then produce CS0111 "already defines a member
-    // with the same parameter types". Two AssertMap(A, B) and AssertMap(B, A)
-    // overloads on a TestHelper partial class are the canonical case: their
-    // alphabetical reorders both collapse to AssertMap(A, B).
+    // type OR on an inherited one. A same-type match would produce CS0111
+    // "already defines a member with the same parameter types" — two
+    // AssertMap(A, B) and AssertMap(B, A) overloads on a TestHelper partial
+    // class are the canonical case: their alphabetical reorders both collapse
+    // to AssertMap(A, B). An INHERITED match is worse: it compiles with at most
+    // a CS0108 hiding warning, and every existing call site that bound the base
+    // method silently rebinds to the reordered one (#276).
     private static bool ReorderCreatesOverloadCollision(
         IMethodSymbol method,
         int[] permutation)
@@ -528,27 +531,30 @@ internal sealed class ReorderPlanner
                 method,
                 permutation);
 
-        foreach (ISymbol member in iNamedTypeSymbol.GetMembers(method.Name))
+        foreach (var scope in SelfAndInheritedScopes(iNamedTypeSymbol))
         {
-            if (member is not IMethodSymbol sibling
-                || SymbolEqualityComparer.Default.Equals(sibling.OriginalDefinition, method.OriginalDefinition))
+            foreach (ISymbol member in scope.GetMembers(method.Name))
             {
-                continue;
-            }
+                if (member is not IMethodSymbol sibling
+                    || SymbolEqualityComparer.Default.Equals(sibling.OriginalDefinition, method.OriginalDefinition))
+                {
+                    continue;
+                }
 
-            if (HasSameParameterTypes(reorderedTypes, sibling))
-            {
-                return true;
-            }
+                if (HasSameParameterTypes(reorderedTypes, sibling))
+                {
+                    return true;
+                }
 
-            if (ReorderCausesAmbiguityWith(reorderedTypes, sibling))
-            {
-                return true;
-            }
+                if (ReorderCausesAmbiguityWith(reorderedTypes, sibling))
+                {
+                    return true;
+                }
 
-            if (ReorderCreatesOptionalPrefixAmbiguityWith(method, permutation, sibling))
-            {
-                return true;
+                if (ReorderCreatesOptionalPrefixAmbiguityWith(method, permutation, sibling))
+                {
+                    return true;
+                }
             }
         }
 
@@ -579,6 +585,34 @@ internal sealed class ReorderPlanner
         }
 
         return iTypeSymbols;
+    }
+
+    // The type itself plus every scope its members can hide: the base-class
+    // chain, and for an interface its full inherited-interface closure. Only
+    // the FAMILY ROOT's containing type ever reaches this walk (overrides
+    // reorder through their root), so same-family members never show up here
+    // as false collisions — the root's ancestors are, by definition of a root,
+    // outside the family.
+    private static IEnumerable<INamedTypeSymbol> SelfAndInheritedScopes(
+        INamedTypeSymbol type)
+    {
+        for (
+            INamedTypeSymbol? current = type;
+            current is not null;
+            current = current.BaseType)
+        {
+            yield return current;
+        }
+
+        if (type.TypeKind != TypeKind.Interface)
+        {
+            yield break;
+        }
+
+        foreach (var inheritedInterface in type.AllInterfaces)
+        {
+            yield return inheritedInterface;
+        }
     }
 
     private static bool HasSameParameterTypes(

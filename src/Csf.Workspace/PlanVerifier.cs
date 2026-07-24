@@ -32,10 +32,21 @@ namespace Csf.Workspace;
 /// </remarks>
 internal static class PlanVerifier
 {
+    private static readonly HashSet<string> HidingWarningIds
+        = new(
+            StringComparer.Ordinal)
+        {
+            "CS0108",
+            "CS0109",
+            "CS0114",
+        };
+
     /// <summary>
     /// Returns every family key whose reorder, when applied to
     /// <paramref name="compilations"/>, introduces a new compile diagnostic of
-    /// severity <see cref="DiagnosticSeverity.Error"/>. Callers (<see cref="WholeSetReorderPlanBuilder"/>)
+    /// severity <see cref="DiagnosticSeverity.Error"/> — or one of the hiding
+    /// warnings (CS0108 / CS0109 / CS0114) that mark a base/derived rebind
+    /// hazard. Callers (<see cref="WholeSetReorderPlanBuilder"/>)
     /// remove these families from the plan and emit a final
     /// <see cref="WholeSetReorderPlan"/> that has been proven not to break the
     /// build.
@@ -248,6 +259,17 @@ internal static class PlanVerifier
 
         if (bindingNode is null)
         {
+            // No bindable expression wraps the location — the diagnostic sits on
+            // a DECLARATION, not a use site. The hiding warnings land there: a
+            // CS0108/CS0114 names the derived member the reorder collided into a
+            // base signature; a CS0109 names a `new` member whose hidden BASE
+            // member the reorder changed — reachable only through the containing
+            // type's inherited-members walk.
+            foreach (var familyKey in DeclarationCulpritFamilyKeys(planKeysByInsensitiveKey, shadowCompilation, syntaxNode, tree))
+            {
+                yield return familyKey;
+            }
+
             yield break;
         }
 
@@ -300,29 +322,46 @@ internal static class PlanVerifier
         SyntaxNode node)
         => node is InvocationExpressionSyntax or ObjectCreationExpressionSyntax or ImplicitObjectCreationExpressionSyntax or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax or MemberAccessExpressionSyntax or IdentifierNameSyntax or ElementAccessExpressionSyntax;
 
-    // Every plan family key the Symbol or CandidateSymbols of this binding
-    // could name. Both the resolved symbol and the unresolved candidates count
-    // because Roslyn lists the candidate overloads when an ambiguity arises;
-    // one of those candidates is always the reordered method.
-    private static IEnumerable<string> FamilyKeysIn(
+    // Attribution for a declaration-located diagnostic: the declared member's
+    // own family, plus every plan family reachable through its containing
+    // type's declared and inherited members (the FamilyKeysOf named-type walk).
+    private static IEnumerable<string> DeclarationCulpritFamilyKeys(
         ILookup<string, string> planKeysByInsensitiveKey,
-        SymbolInfo symbolInfo)
+        CSharpCompilation shadowCompilation,
+        SyntaxNode syntaxNode,
+        SyntaxTree tree)
     {
-        if (symbolInfo
-                .Symbol is { } resolvedSymbol)
+        if (syntaxNode
+                .AncestorsAndSelf()
+                .OfType<MemberDeclarationSyntax>()
+                .FirstOrDefault() is not { } memberDeclaration)
         {
-            foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, resolvedSymbol))
-            {
-                yield return familyKey;
-            }
+            yield break;
         }
 
-        foreach (var candidate in symbolInfo.CandidateSymbols)
+        if (shadowCompilation
+                .GetSemanticModel(
+                    tree)
+                .GetDeclaredSymbol(
+                    memberDeclaration) is not { } declaredSymbol)
         {
-            foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, candidate))
-            {
-                yield return familyKey;
-            }
+            yield break;
+        }
+
+        foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, declaredSymbol))
+        {
+            yield return familyKey;
+        }
+
+        if (declaredSymbol
+                .ContainingType is not { } containingType)
+        {
+            yield break;
+        }
+
+        foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, containingType))
+        {
+            yield return familyKey;
         }
     }
 
@@ -484,7 +523,43 @@ internal static class PlanVerifier
         }
     }
 
+    // Every plan family key the Symbol or CandidateSymbols of this binding
+    // could name. Both the resolved symbol and the unresolved candidates count
+    // because Roslyn lists the candidate overloads when an ambiguity arises;
+    // one of those candidates is always the reordered method.
+    private static IEnumerable<string> FamilyKeysIn(
+        ILookup<string, string> planKeysByInsensitiveKey,
+        SymbolInfo symbolInfo)
+    {
+        if (symbolInfo
+                .Symbol is { } resolvedSymbol)
+        {
+            foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, resolvedSymbol))
+            {
+                yield return familyKey;
+            }
+        }
+
+        foreach (var candidate in symbolInfo.CandidateSymbols)
+        {
+            foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, candidate))
+            {
+                yield return familyKey;
+            }
+        }
+    }
+
+    // Errors always block. Three WARNINGS block too: CS0108 / CS0109 / CS0114
+    // fire exactly when a reorder CHANGES a hiding relationship between a base
+    // and a derived member — the compile still succeeds, but existing call
+    // sites can silently rebind across the hierarchy (#276). A pre-existing
+    // occurrence is in the baseline fingerprint set and never blocks; a
+    // suppressed one (#pragma / NoWarn) never surfaces on either side.
     private static bool IsError(
         Diagnostic diagnostic)
-        => diagnostic.Severity == DiagnosticSeverity.Error;
+        => diagnostic.Severity == DiagnosticSeverity.Error
+            || HidingWarningIds
+                .Contains(
+                    diagnostic
+                        .Id);
 }
