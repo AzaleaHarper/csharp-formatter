@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis.CSharp.Syntax;
+﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
 
@@ -43,7 +44,11 @@ internal static class ExpressionWrapping
         {
             AwaitExpressionSyntax @await => HasInlineCommentLabeledArguments(
                 @await),
-            BinaryExpressionSyntax binary => CountBinaryOperators(binary) >= 2,
+            BinaryExpressionSyntax binary =>
+
+                    CountBinaryOperators(binary) >= 2
+                    || AnyOperandCarriesSameLineTrailingComment(
+                        binary),
             ConditionalExpressionSyntax => true,
             InvocationExpressionSyntax invocation => ChainWraps(invocation) || HasInlineCommentLabeledArguments(invocation),
             LambdaExpressionSyntax lambda => LambdaBodyWraps(
@@ -97,6 +102,43 @@ internal static class ExpressionWrapping
             + CountBinaryOperators(
                 binary
                     .Right);
+    }
+
+    /// <summary>
+    /// True when any operand of the same-kind chain rooted at <paramref name="binary"/>
+    /// carries a same-line trailing comment (<c>a // why</c>, <c>a /* mid */ + b</c>).
+    /// The flat path cannot render such a comment — a line comment either swallows the
+    /// rest of the expression or dangles it unindented, and a dropped comment
+    /// round-trip-refuses the file (#280) — so a comment-bearing binary takes the
+    /// wrapped path, whose per-operand splice (<see cref="BinaryExpressionVisitor"/>)
+    /// preserves it. Mirrors the operand flattening the wrapped renderer uses.
+    /// </summary>
+    private static bool AnyOperandCarriesSameLineTrailingComment(
+        BinaryExpressionSyntax binary)
+    {
+        var syntaxKind
+            = binary
+                .Kind();
+
+        ExpressionSyntax expression
+            = binary;
+
+        while (expression is BinaryExpressionSyntax inner
+            && inner.IsKind(syntaxKind))
+        {
+            if (CommentVisitor.HasSameLineTrailingComment(inner.Right.GetLastToken()))
+            {
+                return true;
+            }
+
+            expression
+                = inner
+                    .Left;
+        }
+
+        return CommentVisitor.HasSameLineTrailingComment(
+            expression
+                .GetLastToken());
     }
 
     /// <summary>
