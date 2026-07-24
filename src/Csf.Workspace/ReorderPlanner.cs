@@ -629,19 +629,73 @@ internal sealed class ReorderPlanner
             index < reorderedTypes.Length;
             index++)
         {
-            if (!SymbolEqualityComparer
-                .Default
-                .Equals(
-                    reorderedTypes[index],
-                    sibling
-                        .Parameters[index]
-                        .Type))
+            if (!TypesIdenticalUnderTypeParameterPositions(
+                reorderedTypes[index],
+                sibling
+                    .Parameters[index]
+                    .Type))
             {
                 return false;
             }
         }
 
         return true;
+    }
+
+    // Type identity for cross-overload signature comparison. Two distinct
+    // generic methods declare DIFFERENT type-parameter symbols, so a
+    // symbol-identity comparison treats `M<T>(T)` and a sibling `M<T>(T)` as
+    // unrelated — exactly the CS0111 / CS0121 shapes these guards exist to
+    // block (#252). The compiler compares such signatures by type-parameter
+    // POSITION; mirror that here: method type parameters are identical iff
+    // their ordinals agree, recursing through constructed generics and arrays
+    // so `List<T>` and `T[]` positions match too. Cross-arity ordinal matches
+    // over-approximate identity, which can only over-block — never corrupt.
+    private static bool TypesIdenticalUnderTypeParameterPositions(
+        ITypeSymbol first,
+        ITypeSymbol second)
+    {
+        if (first is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Method } firstTypeParameter
+            && second is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Method } secondTypeParameter)
+        {
+            return firstTypeParameter.Ordinal == secondTypeParameter.Ordinal;
+        }
+
+        if (first is INamedTypeSymbol { IsGenericType: true } firstNamed
+            && second is INamedTypeSymbol { IsGenericType: true } secondNamed)
+        {
+            return SymbolEqualityComparer
+                .Default
+                .Equals(
+                    firstNamed
+                        .OriginalDefinition,
+                    secondNamed
+                        .OriginalDefinition)
+                && firstNamed.TypeArguments.Length == secondNamed.TypeArguments.Length
+                && firstNamed
+                    .TypeArguments
+                    .Zip(
+                        secondNamed
+                            .TypeArguments)
+                    .All(pair => TypesIdenticalUnderTypeParameterPositions(pair.First, pair.Second));
+        }
+
+        if (first is IArrayTypeSymbol firstArray
+            && second is IArrayTypeSymbol secondArray)
+        {
+            return firstArray.Rank == secondArray.Rank
+                && TypesIdenticalUnderTypeParameterPositions(
+                    firstArray
+                        .ElementType,
+                    secondArray
+                        .ElementType);
+        }
+
+        return SymbolEqualityComparer
+            .Default
+            .Equals(
+                first,
+                second);
     }
 
     // Detects subtle ambiguities the same-type-exactly check misses: an
@@ -785,7 +839,7 @@ internal sealed class ReorderPlanner
         ITypeSymbol a,
         ITypeSymbol b)
     {
-        if (SymbolEqualityComparer.Default.Equals(a, b))
+        if (TypesIdenticalUnderTypeParameterPositions(a, b))
         {
             return true;
         }
@@ -836,7 +890,7 @@ internal sealed class ReorderPlanner
         ITypeSymbol baseline,
         ITypeSymbol candidate)
     {
-        if (SymbolEqualityComparer.Default.Equals(candidate, baseline))
+        if (TypesIdenticalUnderTypeParameterPositions(candidate, baseline))
         {
             return false;
         }
@@ -1008,13 +1062,11 @@ internal sealed class ReorderPlanner
             index < count;
             index++)
         {
-            if (!SymbolEqualityComparer
-                .Default
-                .Equals(
-                    first[index]
-                        .Type,
-                    second[index]
-                        .Type))
+            if (!TypesIdenticalUnderTypeParameterPositions(
+                first[index]
+                    .Type,
+                second[index]
+                    .Type))
             {
                 return false;
             }

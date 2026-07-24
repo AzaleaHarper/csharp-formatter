@@ -60,37 +60,197 @@ internal static class PlanVerifier
             return [];
         }
 
+        var shadowCompilations
+            = ChainedShadowCompilations(
+                compilations,
+                plan);
+
         ConcurrentBag<string> blockedFamilyKeys
             = new();
 
-        Parallel.ForEach(
-            compilations,
-            projectCompilation => CollectIntroducedFailures(blockedFamilyKeys, plan, projectCompilation));
+        Parallel.For(
+            0,
+            compilations
+                .Count,
+            index => CollectIntroducedFailures(blockedFamilyKeys, plan, compilations[index], shadowCompilations[index]));
 
         return blockedFamilyKeys
             .ToHashSet(
                 StringComparer.Ordinal);
     }
 
-    // Build a shadow compilation by rewriting every tree in the project
-    // compilation with the plan's reorders. Compare error fingerprints
-    // (location-stable: file, code, message — line/col stripped because the
-    // rewrites shift positions). Every error in the shadow that did not exist
-    // in the original is a regression; trace each back to the family it
-    // names and block that family.
-    private static void CollectIntroducedFailures(
-        ConcurrentBag<string> blockedFamilyKeys,
+    // The whole set's shadow compilations, CHAINED across projects the same way
+    // the post-reorder fold chains real output (#288): an in-set project
+    // reference is a CompilationReference snapshotted at load time, so a
+    // referrer's shadow must be re-pointed at its peers' SHADOWS — otherwise it
+    // keeps binding against pre-reorder declarations and a regression whose
+    // error surfaces in the referrer (a method group over a reordered peer
+    // method, a rewriter miss) is invisible to the diff (#252). A project whose
+    // own trees AND reference cone are untouched keeps its ORIGINAL compilation
+    // instance; callers skip those by reference identity.
+    private static CSharpCompilation[] ChainedShadowCompilations(
+        IReadOnlyList<ProjectCompilation> compilations,
+        WholeSetReorderPlan plan)
+    {
+        // Phase 1 — per-project tree shadows, in parallel (the rewriter binds
+        // every tree; this is the expensive half). An untouched project yields
+        // its original compilation instance.
+        var treeShadows
+            = new CSharpCompilation[compilations.Count];
+
+        Parallel.For(
+            0,
+            compilations
+                .Count,
+            index => treeShadows[index] = WithReorderedTrees(plan, compilations[index]));
+
+        // Phase 2 — memoised bottom-up re-pointing over the acyclic in-set
+        // reference graph, mirroring WorkspaceModel's ReverseConeFold: in-set
+        // references are recognised by REFERENCE identity of their snapshotted
+        // peer compilation object.
+        Dictionary<Compilation, int> indexByOriginal
+            = new(
+                ReferenceEqualityComparer.Instance);
+
+        for (
+            int index = 0;
+            index < compilations.Count;
+            index++)
+        {
+            indexByOriginal[compilations[index].Compilation]
+                = index;
+        }
+
+        var chained
+            = new CSharpCompilation? [compilations.Count];
+
+        CSharpCompilation Chained(
+            int index)
+        {
+            if (chained[index] is { } memoised)
+            {
+                return memoised;
+            }
+
+            var shadow
+                = treeShadows[index];
+
+            // Enumerate the ORIGINAL reference objects: tree replacement never
+            // changes them, and the in-set map is keyed by the pre-shadow peer
+            // compilation objects they snapshot.
+            foreach (var metadataReference in compilations[index].Compilation.References)
+            {
+                if (metadataReference is not CompilationReference compilationReference
+                    || !indexByOriginal.TryGetValue(compilationReference.Compilation, out var peerIndex))
+                {
+                    continue;
+                }
+
+                var chainedPeer
+                    = Chained(
+                        peerIndex);
+
+                if (ReferenceEquals(chainedPeer, compilations[peerIndex].Compilation))
+                {
+                    continue;
+                }
+
+                shadow
+                    = shadow
+                        .ReplaceReference(
+                            compilationReference,
+                            chainedPeer
+                                .ToMetadataReference(
+                                    compilationReference
+                                        .Properties
+                                        .Aliases,
+                                    compilationReference
+                                        .Properties
+                                        .EmbedInteropTypes));
+            }
+
+            chained[index]
+                = shadow;
+
+            return shadow;
+        }
+
+        for (
+            int index = 0;
+            index < compilations.Count;
+            index++)
+        {
+            Chained(
+                index);
+        }
+
+        return chained!;
+    }
+
+    // One project's tree-level shadow: every tree rewritten with the plan's
+    // reorders. Returns the ORIGINAL compilation instance when no tree changed,
+    // so callers can detect an untouched project by reference identity.
+    private static CSharpCompilation WithReorderedTrees(
         WholeSetReorderPlan plan,
         ProjectCompilation projectCompilation)
     {
-        var (
-            shadowCompilation,
-            treeBySourcePath)
-            = BuildShadowCompilation(
-                plan,
-                projectCompilation);
+        var cSharpCompilation
+            = projectCompilation
+                .Compilation;
 
-        if (treeBySourcePath.Count == 0)
+        foreach (var originalTree in projectCompilation.Compilation.SyntaxTrees)
+        {
+            if (SyntaxTreeErrors.HasError(originalTree))
+            {
+                continue;
+            }
+
+            CallSiteAndDeclarationRewriter callSiteAndDeclarationRewriter
+                = new(
+                    projectCompilation
+                        .Compilation
+                        .GetSemanticModel(
+                            originalTree),
+                    plan);
+
+            var syntaxNode
+                = callSiteAndDeclarationRewriter
+                    .Visit(
+                        originalTree
+                            .GetRoot());
+
+            if (syntaxNode is null
+                || ReferenceEquals(syntaxNode, originalTree.GetRoot()))
+            {
+                continue;
+            }
+
+            cSharpCompilation
+                = cSharpCompilation
+                    .ReplaceSyntaxTree(
+                        originalTree,
+                        originalTree
+                            .WithRootAndOptions(
+                                syntaxNode,
+                                originalTree
+                                    .Options));
+        }
+
+        return cSharpCompilation;
+    }
+
+    // Diff one project's chained shadow against its original. Compare error
+    // fingerprints (location-stable: file, code, message — line/col stripped
+    // because the rewrites shift positions). Every error in the shadow that
+    // did not exist in the original is a regression; trace each back to the
+    // family it names and block that family.
+    private static void CollectIntroducedFailures(
+        ConcurrentBag<string> blockedFamilyKeys,
+        WholeSetReorderPlan plan,
+        ProjectCompilation projectCompilation,
+        CSharpCompilation shadowCompilation)
+    {
+        if (ReferenceEquals(shadowCompilation, projectCompilation.Compilation))
         {
             return;
         }
@@ -126,67 +286,6 @@ internal static class PlanVerifier
                         familyKey);
             }
         }
-    }
-
-    private static (CSharpCompilation ShadowCompilation, Dictionary<string, SyntaxTree> ShadowTreeBySourcePath) BuildShadowCompilation(
-        WholeSetReorderPlan plan,
-        ProjectCompilation projectCompilation)
-    {
-        Dictionary<string, SyntaxTree> shadowTreeBySourcePath
-            = new(
-                StringComparer.Ordinal);
-
-        var cSharpCompilation
-            = projectCompilation
-                .Compilation;
-
-        foreach (var originalTree in projectCompilation.Compilation.SyntaxTrees)
-        {
-            if (SyntaxTreeErrors.HasError(originalTree))
-            {
-                continue;
-            }
-
-            CallSiteAndDeclarationRewriter callSiteAndDeclarationRewriter
-                = new(
-                    projectCompilation
-                        .Compilation
-                        .GetSemanticModel(
-                            originalTree),
-                    plan);
-
-            var syntaxNode
-                = callSiteAndDeclarationRewriter
-                    .Visit(
-                        originalTree
-                            .GetRoot());
-
-            if (syntaxNode is null
-                || ReferenceEquals(syntaxNode, originalTree.GetRoot()))
-            {
-                continue;
-            }
-
-            var syntaxTree
-                = originalTree
-                    .WithRootAndOptions(
-                        syntaxNode,
-                        originalTree
-                            .Options);
-
-            cSharpCompilation
-                = cSharpCompilation
-                    .ReplaceSyntaxTree(
-                        originalTree,
-                        syntaxTree);
-
-            shadowTreeBySourcePath[originalTree.FilePath]
-                = syntaxTree;
-        }
-
-        return (
-            cSharpCompilation,
-            shadowTreeBySourcePath);
     }
 
     private static HashSet<string> ErrorFingerprints(
