@@ -19,6 +19,10 @@
 # Build
 dotnet build
 
+# Install as an on-PATH NativeAOT binary (~/.local/bin/csf); re-run to update
+scripts/install-local.sh
+# See docs/windows-setup.md for the Windows laptop (install from source).
+
 # Format a file (or directory) in place — just works
 dotnet run --project src/Csf.Cli -- path/to/file.cs
 
