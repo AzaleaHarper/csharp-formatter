@@ -150,6 +150,32 @@ internal static class LambdaVisitor
                 .Trim());
 
     /// <summary>
+    /// Builds the wrapped form — <c>header =&gt;</c> then the body on the next line at
+    /// +1 — regardless of the inline rule. Issue #297: an inline-eligible lambda in
+    /// argument position still needs a multi-line fallback for when the flat form
+    /// overflows the width budget; the caller puts this behind a
+    /// <see cref="DocIfBreak"/> so it renders only when the enclosing group breaks.
+    /// </summary>
+    public static Doc BuildWrapped(
+        LambdaExpressionSyntax lambda)
+        => BuildForBodyWrapped(HeaderText(lambda), lambda);
+
+    private static DocConcat BuildForBodyWrapped(
+        string headerText,
+        LambdaExpressionSyntax lambda)
+        => lambda
+            .Body switch
+        {
+            BlockSyntax block => BuildBlockBodied(
+                block,
+                headerText),
+            ExpressionSyntax expression => BuildExpressionBodied(
+                expression,
+                headerText),
+            _ => throw new NotImplementedException($"lambda body kind {lambda.Body.GetType().Name} is not supported"),
+        };
+
+    /// <summary>
     /// True when <paramref name="lambda"/> renders fully on a single line — its body does
     /// not wrap under the unified rule (<see cref="ExpressionWrapping.Wraps"/>) and is not
     /// a block. Plan 4 Task 24f gap 6: an argument list whose only argument is such a
