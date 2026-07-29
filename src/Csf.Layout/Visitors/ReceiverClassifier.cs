@@ -41,6 +41,28 @@ internal static class ReceiverClassifier
     private static bool ReceiverIsType(
         ExpressionSyntax receiver)
     {
+        // A predefined-type keyword (`int.Parse`, `string.Join`) always binds to its
+        // special type: the semantic answer is "type" unconditionally, and the casing
+        // fallback agrees — so answer without the symbol query.
+        if (receiver is PredefinedTypeSyntax)
+        {
+            return true;
+        }
+
+        // A receiver whose syntactic FORM already proves it denotes a value never needs
+        // the symbol query: only a name-shaped expression (identifier, generic name,
+        // member access, alias-qualified name) can bind to a type or namespace, so for
+        // an invocation / object creation / literal / element access / `this` / etc. the
+        // semantic path could only ever return a non-type symbol (→ value) or null (→
+        // the casing fallback, which classifies every non-identifier as a value). Both
+        // roads lead to "value", so skipping the bind is decision-identical — and in a
+        // fluent chain every link's receiver past the first is an invocation, making
+        // this the chain-chop hot path.
+        if (ReceiverFormIsAlwaysValue(receiver))
+        {
+            return false;
+        }
+
         if (TrySemanticClassification(
                 receiver) is { } semanticResult)
         {
@@ -50,6 +72,16 @@ internal static class ReceiverClassifier
         return CasingHeuristicSaysType(
             receiver);
     }
+
+    /// <summary>
+    /// True when <paramref name="receiver"/>'s syntactic form guarantees a value —
+    /// expression shapes the language never binds to a type or namespace symbol.
+    /// Name-shaped receivers (identifier, generic name, member access, alias-qualified
+    /// name) and anything not listed keep the semantic query.
+    /// </summary>
+    private static bool ReceiverFormIsAlwaysValue(
+        ExpressionSyntax receiver)
+        => receiver is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax or LiteralExpressionSyntax or InterpolatedStringExpressionSyntax or ElementAccessExpressionSyntax or ConditionalAccessExpressionSyntax or ThisExpressionSyntax or AwaitExpressionSyntax or TypeOfExpressionSyntax or TupleExpressionSyntax or ArrayCreationExpressionSyntax or ImplicitArrayCreationExpressionSyntax or CollectionExpressionSyntax or AnonymousObjectCreationExpressionSyntax;
 
     /// <summary>
     /// Asks the ambient semantic model whether <paramref name="receiver"/> binds to a
