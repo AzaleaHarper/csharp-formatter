@@ -184,19 +184,14 @@ public sealed class UnusedUsingRewriter
                 .IsKind(
                     SyntaxKind.MultiLineDocumentationCommentTrivia);
 
-    private static bool ShouldRemove(
-        HashSet<TextSpan> unusedSpans,
+    // The cheap, purely syntactic per-using vetoes — every test a directive must pass
+    // before its CS8019 verdict even matters. Shared by ShouldRemove and by
+    // VisitCompilationUnit's pre-bind gate: a file where NO directive passes these can
+    // skip the diagnostic bind entirely, because the removal set is empty whatever the
+    // compiler would say.
+    private static bool IsRemovalCandidate(
         UsingDirectiveSyntax usingDirective)
     {
-        // The compiler did not flag this directive: it contributes a bound symbol, keep it.
-        if (!unusedSpans
-            .Contains(
-                usingDirective
-                    .Span))
-        {
-            return false;
-        }
-
         // A `global using` serves the whole compilation, not just this file — CS8019 on it
         // reflects only this file's needs, so removing it could break others. KEEP (v1).
         if (usingDirective.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword))
@@ -233,11 +228,28 @@ public sealed class UnusedUsingRewriter
             return false;
         }
 
-        // GUARD 2 (the disabled-`#if` blind spot) is now a file-level veto applied in
-        // VisitCompilationUnit, not a per-using test here: a CS8019 using survives the
-        // per-using vetoes above, then the whole file is kept if any disabled branch carries
-        // an identifier (see the remarks).
         return true;
+    }
+
+    private static bool ShouldRemove(
+        HashSet<TextSpan> unusedSpans,
+        UsingDirectiveSyntax usingDirective)
+    {
+        // The compiler did not flag this directive: it contributes a bound symbol, keep it.
+        if (!unusedSpans
+            .Contains(
+                usingDirective
+                    .Span))
+        {
+            return false;
+        }
+
+        // GUARD 2 (the disabled-`#if` blind spot) is a file-level veto applied in
+        // VisitCompilationUnit, not a per-using test here: a CS8019 using survives the
+        // per-using vetoes in IsRemovalCandidate, then the whole file is kept if any
+        // disabled branch carries an identifier (see the remarks).
+        return IsRemovalCandidate(
+            usingDirective);
     }
 
     // Binds each TFM model's diagnostics for the file ONCE and derives BOTH guards from that single
@@ -327,6 +339,43 @@ public sealed class UnusedUsingRewriter
                 .VisitCompilationUnit(
                     node)!;
 
+        // PRE-BIND GATES, cheapest first. Every early return below leaves the file
+        // byte-identical to the post-bind path (each corresponds to a provably-empty
+        // removal set or an unconditional veto); their point is to skip the diagnostic
+        // bind — the rule's dominant cost, a full-tree body bind per model — whenever
+        // its verdict cannot matter.
+        //
+        // Gate A: no top-level using at all (v1 scope never touches namespace-nested
+        // usings) — nothing this rule could ever remove.
+        if (node.Usings.Count == 0)
+        {
+            return compilationUnitSyntax;
+        }
+
+        // Gate B: every directive fails the cheap per-using vetoes (global / static /
+        // alias / directive-spanning / commented) — the removal set is empty whatever
+        // CS8019 says, so the bind would be pure waste.
+        if (!node
+            .Usings
+            .Any(
+                IsRemovalCandidate))
+        {
+            return compilationUnitSyntax;
+        }
+
+        // Gate C = GUARD 2 (the disabled-`#if` blind spot, file-level): any identifier in
+        // a disabled branch could be the TYPE a using imports — whose name need not match
+        // the namespace csf can match against — so csf cannot tell which using that hidden
+        // reference needs. Conservatively KEEP every using in the file (see remarks). The
+        // veto is purely syntactic, so it runs BEFORE the bind — an `#if`-carrying file
+        // skips the bind entirely. The O(1) ContainsDirectives check keeps the common
+        // directive-free file from paying the guard's full-trivia walk.
+        if (node.ContainsDirectives
+            && DisabledTextGuard.ForNode(node).ContainsAnyIdentifier())
+        {
+            return compilationUnitSyntax;
+        }
+
         // GUARD 1 + the CS8019 "unnecessary using" spans together, from ONE diagnostic bind per
         // model (GetDiagnostics is the rule's dominant cost). False ⇒ a model reported an error, so
         // csf's view diverges from the real build and its CS8019 verdict is untrustworthy — veto
@@ -344,20 +393,12 @@ public sealed class UnusedUsingRewriter
             return compilationUnitSyntax;
         }
 
-        // GUARD 2 (the disabled-`#if` blind spot, file-level): any identifier in a disabled
-        // branch could be the TYPE a using imports — whose name need not match the namespace
-        // csf can match against — so csf cannot tell which using that hidden reference needs.
-        // Conservatively KEEP every using in the file (see remarks).
-        if (DisabledTextGuard.ForNode(node).ContainsAnyIdentifier())
-        {
-            return compilationUnitSyntax;
-        }
-
         // Decide on the ORIGINAL directive (the model's tree), keep the VISITED directive.
         var survivors
             = compilationUnitSyntax
                 .Usings
-                .Where((_, index) => !ShouldRemove(unusedSpans, node.Usings[index]))
+                .Where(
+                    (_, index) => !ShouldRemove(unusedSpans, node.Usings[index]))
                 .ToArray();
 
         if (survivors.Length == compilationUnitSyntax.Usings.Count)
