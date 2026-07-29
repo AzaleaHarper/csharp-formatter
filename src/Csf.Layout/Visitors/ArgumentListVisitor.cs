@@ -52,9 +52,9 @@ internal static class ArgumentListVisitor
 
         if (IsSingleInlineLambdaArgument(argumentList))
         {
-            return BuildInlineSingleArgument(
-                argumentList
-                    .Arguments[0]);
+            return BuildSingleInlineLambdaArgument(
+                argumentList,
+                linePrefix);
         }
 
         // Inside an interpolation hole that must stay on one line (a hole below C# 11),
@@ -88,6 +88,71 @@ internal static class ArgumentListVisitor
         ArgumentListSyntax argumentList)
         => argumentList.Arguments is [{ Expression: LambdaExpressionSyntax lambda }] && LambdaVisitor.IsInlineLambda(lambda);
 
+    /// <summary>
+    /// Renders the single-inline-lambda list width-aware (issue #297). The group's flat
+    /// form is the gap-6 inline shape — <c>(x =&gt; x.Foo())</c> on one line; when that
+    /// overflows the budget the group breaks to the standard § 4.3 chop, and the lambda
+    /// itself gets a second flat-or-wrapped choice at its chopped position (inline on
+    /// the chopped line when it now fits, else <c>header =&gt;</c> with the body below).
+    /// Inside a flat interpolation hole the list must stay on one physical line
+    /// (CS8967), so the flat form is returned outright — same reasoning as the
+    /// <see cref="SemanticContext.InFlatInterpolationHole"/> branch below.
+    /// </summary>
+    private static Doc BuildSingleInlineLambdaArgument(
+        ArgumentListSyntax argumentList,
+        string linePrefix)
+    {
+        var argument
+            = argumentList
+                .Arguments[0];
+
+        var inlineList
+            = BuildInlineSingleArgument(
+                argument);
+
+        if (SemanticContext.InFlatInterpolationHole)
+        {
+            return inlineList;
+        }
+
+        var lambda
+            = (LambdaExpressionSyntax)argument
+                .Expression;
+
+        DocGroup lambdaChoice
+            = new(
+                new DocIfBreak(
+                    WhenBroken: LambdaVisitor.BuildWrapped(
+                        lambda),
+                    WhenFlat: LambdaVisitor.Build(
+                        lambda)));
+
+        var choppedList
+            = BuildChopped(
+                argumentDocs: [
+                    PrependPrecedingLabel(
+                        RenderWithPrefix(
+                            argument,
+                            lambdaChoice,
+                            ArgumentPrefix(
+                                argument)),
+                        argumentList
+                            .OpenParenToken),
+                ],
+                linePrefix: linePrefix,
+                openParenTrailing: OpenParenTrailing(
+                    argumentList
+                        .OpenParenToken),
+                separatorComments: SeparatorComments(
+                    argumentList
+                        .Arguments));
+
+        return new DocGroup(
+            new DocIfBreak(
+                WhenBroken: choppedList,
+                WhenFlat: inlineList));
+    }
+
     private static DocConcat BuildInlineSingleArgument(
         ArgumentSyntax argument)
         => new DocConcat(
@@ -108,6 +173,12 @@ internal static class ArgumentListVisitor
         SyntaxNode argument,
         ExpressionSyntax expression,
         string prefix)
+        => RenderWithPrefix(argument, ExpressionVisitor.Build(expression), prefix);
+
+    private static DocConcat RenderWithPrefix(
+        SyntaxNode argument,
+        Doc expressionDoc,
+        string prefix)
     {
         // An own-line comment above an argument (`// note\n2`) is parked in the
         // argument node's leading trivia — emit it on its own line(s) above the
@@ -117,10 +188,6 @@ internal static class ArgumentListVisitor
         var leadingComment
             = CommentVisitor.BuildArgumentLeading(
                 argument);
-
-        var expressionDoc
-            = ExpressionVisitor.Build(
-                expression);
 
         if (prefix.Length == 0)
         {
@@ -171,45 +238,6 @@ internal static class ArgumentListVisitor
                     .ValueText} ";
 
         return $"{nameColon}{refKind}";
-    }
-
-    private static DocConcat BuildInlineArguments(
-        SeparatedSyntaxList<ArgumentSyntax> arguments)
-    {
-        List<Doc> docList
-            = new(
-                arguments.Count * 2 + 1)
-            {
-                new DocText(
-                    "("),
-            };
-
-        for (
-            var index = 0;
-            index < arguments.Count;
-            index++)
-        {
-            if (index > 0)
-            {
-                docList
-                    .Add(
-                        new DocText(
-                            ", "));
-            }
-
-            docList
-                .Add(
-                    RenderArgument(
-                        arguments[index]));
-        }
-
-        docList
-            .Add(
-                new DocText(
-                    ")"));
-
-        return new DocConcat(
-            docList);
     }
 
     private static DocConcat BuildChopped(
@@ -336,49 +364,6 @@ internal static class ArgumentListVisitor
             docList);
     }
 
-    private static List<Doc> RenderArguments(
-        ArgumentListSyntax argumentList)
-        => RenderArguments(argumentList.Arguments, argumentList.OpenParenToken, RenderArgument);
-
-    /// <summary>
-    /// Renders each argument, prepending any inline block-comment label that Roslyn parks
-    /// on the token PRECEDING it on the same line: the open-paren for the first argument
-    /// (<c>( /* x: */ first</c>) and the preceding comma for every later one
-    /// (<c>first, /* y: */ second</c>). Roslyn attaches a same-line label to that
-    /// preceding token, not to the argument, so each argument adopts its own label here.
-    /// A label that follows a newline is already on the argument's own leading trivia and
-    /// is rendered by <see cref="RenderArgument"/>.
-    /// </summary>
-    private static List<Doc> RenderArguments<TNode>(
-        SeparatedSyntaxList<TNode> arguments,
-        SyntaxToken openParenToken,
-        Func<TNode, Doc> renderArgument)
-        where TNode : SyntaxNode
-    {
-        List<Doc> argumentDocs
-            = new(
-                arguments
-                    .Count);
-
-        for (
-            var index = 0;
-            index < arguments.Count;
-            index++)
-        {
-            argumentDocs
-                .Add(
-                    PrependPrecedingLabel(
-                        renderArgument(
-                            arguments[index]),
-                        PrecedingToken(
-                            arguments,
-                            index,
-                            openParenToken)));
-        }
-
-        return argumentDocs;
-    }
-
     private static Doc PrependPrecedingLabel(
         Doc argumentDoc,
         SyntaxToken precedingToken)
@@ -398,19 +383,6 @@ internal static class ArgumentListVisitor
                 argumentDoc,
             ]);
     }
-
-    // The token whose trailing trivia carries a same-line inline label for argument
-    // `index`: the open paren for the first argument, otherwise the comma before it.
-    private static SyntaxToken PrecedingToken<TNode>(
-        SeparatedSyntaxList<TNode> arguments,
-        int index,
-        SyntaxToken openParenToken)
-        where TNode : SyntaxNode
-        => index == 0
-            ? openParenToken
-            : arguments
-                .GetSeparator(
-                    index - 1);
 
     /// <summary>
     /// The Doc emitted immediately after the open <c>(</c>. An inline block-comment label
@@ -464,6 +436,101 @@ internal static class ArgumentListVisitor
 
         return comments;
     }
+
+    private static DocConcat BuildInlineArguments(
+        SeparatedSyntaxList<ArgumentSyntax> arguments)
+    {
+        List<Doc> docList
+            = new(
+                arguments.Count * 2 + 1)
+            {
+                new DocText(
+                    "("),
+            };
+
+        for (
+            var index = 0;
+            index < arguments.Count;
+            index++)
+        {
+            if (index > 0)
+            {
+                docList
+                    .Add(
+                        new DocText(
+                            ", "));
+            }
+
+            docList
+                .Add(
+                    RenderArgument(
+                        arguments[index]));
+        }
+
+        docList
+            .Add(
+                new DocText(
+                    ")"));
+
+        return new DocConcat(
+            docList);
+    }
+
+    private static List<Doc> RenderArguments(
+        ArgumentListSyntax argumentList)
+        => RenderArguments(argumentList.Arguments, argumentList.OpenParenToken, RenderArgument);
+
+    /// <summary>
+    /// Renders each argument, prepending any inline block-comment label that Roslyn parks
+    /// on the token PRECEDING it on the same line: the open-paren for the first argument
+    /// (<c>( /* x: */ first</c>) and the preceding comma for every later one
+    /// (<c>first, /* y: */ second</c>). Roslyn attaches a same-line label to that
+    /// preceding token, not to the argument, so each argument adopts its own label here.
+    /// A label that follows a newline is already on the argument's own leading trivia and
+    /// is rendered by <see cref="RenderArgument"/>.
+    /// </summary>
+    private static List<Doc> RenderArguments<TNode>(
+        SeparatedSyntaxList<TNode> arguments,
+        SyntaxToken openParenToken,
+        Func<TNode, Doc> renderArgument)
+        where TNode : SyntaxNode
+    {
+        List<Doc> argumentDocs
+            = new(
+                arguments
+                    .Count);
+
+        for (
+            var index = 0;
+            index < arguments.Count;
+            index++)
+        {
+            argumentDocs
+                .Add(
+                    PrependPrecedingLabel(
+                        renderArgument(
+                            arguments[index]),
+                        PrecedingToken(
+                            arguments,
+                            index,
+                            openParenToken)));
+        }
+
+        return argumentDocs;
+    }
+
+    // The token whose trailing trivia carries a same-line inline label for argument
+    // `index`: the open paren for the first argument, otherwise the comma before it.
+    private static SyntaxToken PrecedingToken<TNode>(
+        SeparatedSyntaxList<TNode> arguments,
+        int index,
+        SyntaxToken openParenToken)
+        where TNode : SyntaxNode
+        => index == 0
+            ? openParenToken
+            : arguments
+                .GetSeparator(
+                    index - 1);
 
     public static Doc Build(
         AttributeArgumentListSyntax argumentList)
