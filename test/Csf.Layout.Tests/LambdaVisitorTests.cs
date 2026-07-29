@@ -151,4 +151,24 @@ public class LambdaVisitorTests
                     LambdaVisitor.Build(
                         simpleLambdaExpressionSyntax)));
     }
+
+    [Fact]
+    public void Two_Operator_Binary_Body_Chops_Per_Operand()
+    {
+        // `x => x.Count > 0 && x.IsActive && x.Name != null` — a 2+-operator binary
+        // body wraps the lambda (WrapsAsLambdaBody), and the chain itself chops one
+        // operand per line with the operator at line start, glued directly under the
+        // `=>` with no stray blank line (#297). The single-operator `>`/`!=` operands
+        // stay inline; the 1-deep accessor operand chops as a standalone value link.
+        var simpleLambdaExpressionSyntax
+            = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
+                """x => x.Count > 0 && x.IsActive && x.Name != null""");
+
+        Assert.Equal(
+            "x =>\n" + "    x.Count > 0\n" + "    && x\n" + "        .IsActive\n" + "    && x.Name != null",
+            _renderer
+                .Render(
+                    LambdaVisitor.Build(
+                        simpleLambdaExpressionSyntax)));
+    }
 }

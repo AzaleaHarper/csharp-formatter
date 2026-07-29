@@ -20,3 +20,11 @@ public class LambdaArgumentWidth
         return Verify.That(() => repository.EnsureConfigurationEntriesMatchExpectedState(expectedConfigurationSnapshot));
     }
 }
+
+public class LambdaBinaryBody
+{
+    public void PredicateChainChopsUnderTheArrow()
+    {
+        auditClient.Received(1).Audit(Arg.Is<AuditEvent>(x => x.Acr == null && x.AcrValues == notification.AcrValues && x.Amrs == null && x.ClaimsRequested == null));
+    }
+}
