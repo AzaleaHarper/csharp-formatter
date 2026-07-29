@@ -35,10 +35,39 @@ internal static class WholeSetReorderPlanBuilder
         var collectTimestamp
             = WorkspacePhaseTimers.Now();
 
+        // COLLECT RUNS SEQUENTIAL BY DEFAULT — the #300 fix. Candidate collection's
+        // GetDeclaredSymbol + family-root linking walks base/interface chains through
+        // symbols SHARED across compilations (CompilationReference source symbols, PE
+        // reference symbols), and running those first-touches from many threads at once
+        // intermittently left shared lazy state unresolvable for the rest of the run:
+        // every referring compilation's bind of an affected member then failed TOGETHER
+        // (fresh SemanticModels included — the poison lives below the model), flipping
+        // the whole-set plan between identical runs (id corpus: 0/1/14/15 files across
+        // 16 runs). Serializing ONLY this phase pinned 16/16 runs to the race-free
+        // verdict while the gate — the expensive phase — keeps full parallelism: by gate
+        // time the shared declaration graph is already materialized, and 16/16 parallel
+        // gates over a sequentially-collected workspace stayed stable. Cost: ~2.5s on
+        // the warm id corpus. CSF_REORDER_SEQ overrides for diagnosis: `1` serializes
+        // both phases, `gate` just the gate, `0` forces the old full-parallel collect.
+        var sequentialMode
+            = Environment.GetEnvironmentVariable(
+                "CSF_REORDER_SEQ");
+
+        var collectOptions
+            = PhaseOptions(
+                sequentialMode is not ("0"
+                or "gate"));
+
+        var gateOptions
+            = PhaseOptions(
+                sequentialMode is "1"
+                or "gate");
+
         Parallel.For(
             0,
             compilations
                 .Count,
+            collectOptions,
             index => planners[index] = CollectCandidatesFor(compilations[index]));
 
         WorkspacePhaseTimers.Add(
@@ -57,6 +86,15 @@ internal static class WholeSetReorderPlanBuilder
             = WorkspaceCandidateNames(
                 planners);
 
+        // #300: force every candidate's signature types to materialize HERE, single-
+        // threaded, before the gate's parallel walks bind call sites against them from
+        // many threads at once — see ReorderPlanner.PrewarmCandidateSignatures.
+        foreach (var planner in planners)
+        {
+            planner
+                .PrewarmCandidateSignatures();
+        }
+
         var perCompilationPlans
             = new ReorderPlan[compilations.Count];
 
@@ -67,6 +105,7 @@ internal static class WholeSetReorderPlanBuilder
             0,
             compilations
                 .Count,
+            gateOptions,
             index => perCompilationPlans[index] = planners[index].CompletePlan(candidateNames, anyCandidate));
 
         WorkspacePhaseTimers.Add(
@@ -130,6 +169,15 @@ internal static class WholeSetReorderPlanBuilder
             wholeSetReorderPlan,
             reorderSafeProjectPaths);
     }
+
+    private static ParallelOptions PhaseOptions(
+        bool sequential)
+        => new()
+        {
+            MaxDegreeOfParallelism = sequential
+                ? 1
+                : -1,
+        };
 
     // Phase 1 for one compilation: build its planner and collect candidates, leaving the
     // safety gate for CompletePlan once the whole-set candidate count is known.
@@ -265,8 +313,18 @@ internal static class WholeSetReorderPlanBuilder
         Dictionary<string, int[]> keptPermutations,
         IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
+        var diagMatch
+            = ReorderPlanner.DiagMatchesText(
+                familyKey);
+
         if (crossCompilationBlocked.Contains(familyKey))
         {
+            if (diagMatch)
+            {
+                DiagLine(
+                    $"family DROPPED (cross-compilation block): {familyKey}");
+            }
+
             return;
         }
 
@@ -275,12 +333,35 @@ internal static class WholeSetReorderPlanBuilder
             perCompilationPlans,
             out var permutation))
         {
+            if (diagMatch)
+            {
+                DiagLine(
+                    $"family DROPPED (blocked in a considering compilation, or no consensus): {familyKey}");
+            }
+
             return;
+        }
+
+        if (diagMatch)
+        {
+            DiagLine(
+                $"family KEPT perm=[{string.Join(
+                    ',',
+                    permutation)}]: {familyKey}");
         }
 
         keptPermutations[familyKey]
             = permutation;
     }
+
+    // #300 diagnosis sibling of ReorderPlanner.Diag for the whole-set intersection,
+    // which has no single owning compilation to prefix with.
+    private static void DiagLine(
+        string message)
+        => Console
+            .Error
+            .WriteLine(
+                $"[reorder-diag] (intersection): {message}");
 
     // Returns true with the consensus permutation when every compilation that
     // considered `familyKey` kept it AND every surviving permutation is

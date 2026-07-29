@@ -526,8 +526,14 @@ public static class ProjectLoader
     // (§3 fallback). Evaluation is the §2 primary path; <paramref name="shallowProjectFile"/>
     // both backs the fallback and supplies the <InternalsVisibleTo> grants evaluation does not
     // request (carried onto the evaluated model so IVT synthesis keeps working). The decision
-    // is deterministic per environment (same SDK/global.json for daemon and CLI), so the
-    // byte-identical invariant holds.
+    // is deterministic per environment (same SDK/global.json for daemon and CLI) ONLY when the
+    // evaluation subprocess itself behaves deterministically — a TRANSIENT failure (a timeout
+    // under load, a spawn error) silently swaps this project's model for the shallow parse in
+    // that one run, whose TFM/DefineConstants/Compile picture can differ and flow into every
+    // downstream decision (reorder gate verdicts, version gates). The fallback therefore
+    // announces itself on stderr: an environment where it fires PERSISTENTLY (no SDK) sees a
+    // stable per-run set of lines, while a line that appears in one run and not the next is
+    // exactly the run-to-run divergence signature (#300) made visible.
     private static ProjectFile EvaluatedOrShallowProjectFile(
         string projectPath,
         ProjectFile shallowProjectFile)
@@ -539,6 +545,13 @@ public static class ProjectLoader
         if (evaluationResult
                 .Evaluation is not { } projectEvaluation)
         {
+            Console
+                .Error
+                .WriteLine(
+                    $"csf: msbuild evaluation of {Path.GetFileName(
+                        projectPath)} failed ({evaluationResult
+                        .FailureReason}); using the shallow project parse for this run");
+
             return shallowProjectFile;
         }
 
