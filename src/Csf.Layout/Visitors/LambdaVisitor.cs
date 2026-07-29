@@ -127,8 +127,15 @@ internal static class LambdaVisitor
         // own +1 indent AND leading hard line, so it glues directly onto the header:
         // `x =>` ⏎ `    a` ⏎ `    && b`. Adding this method's usual hard line as well
         // would render a stray blank line between `=>` and the first operand.
+        //
+        // An own-line comment INSIDE the chain (leading trivia of an operand or of an
+        // operator token) would be dropped by the per-operand splice, which only
+        // carries same-line trailing comments — a round-trip refusal (#296 tracks the
+        // splice gap). Such a chain keeps the flat body path below: Roslyn's
+        // NormalizeWhitespace preserves interior comments.
         if (expression is BinaryExpressionSyntax binary
-            && ExpressionWrapping.Wraps(binary))
+            && ExpressionWrapping.Wraps(binary)
+            && !AnyTokenCarriesLeadingComment(binary))
         {
             return new DocConcat(
                 [
@@ -156,6 +163,18 @@ internal static class LambdaVisitor
                         ])),
             ]);
     }
+
+    private static bool AnyTokenCarriesLeadingComment(
+        BinaryExpressionSyntax binary)
+        => binary
+            .DescendantTokens()
+            .Any(
+                static token =>
+                    token
+                        .LeadingTrivia
+                        .Any(
+                            static trivia =>
+                                trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)));
 
     private static DocText BuildInline(
         LambdaExpressionSyntax lambda)
