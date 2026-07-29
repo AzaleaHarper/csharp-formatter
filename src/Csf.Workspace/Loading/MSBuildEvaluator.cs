@@ -79,25 +79,37 @@ public static class MSBuildEvaluator
     public static EvaluationResult Evaluate(
         string projectPath)
     {
-        var fullProjectPath
-            = Path.GetFullPath(
-                projectPath);
+        var timestamp
+            = WorkspacePhaseTimers.Now();
 
-        var targetFrameworksResult
-            = ResolveTargetFrameworks(
-                fullProjectPath);
-
-        if (targetFrameworksResult
-                .Reason is { } reason)
+        try
         {
-            return EvaluationResult.Failure(
-                reason);
-        }
+            var fullProjectPath
+                = Path.GetFullPath(
+                    projectPath);
 
-        return EvaluateEachTargetFramework(
-            fullProjectPath,
-            targetFrameworksResult
-                .TargetFrameworks);
+            var targetFrameworksResult
+                = ResolveTargetFrameworks(
+                    fullProjectPath);
+
+            if (targetFrameworksResult
+                    .Reason is { } reason)
+            {
+                return EvaluationResult.Failure(
+                    reason);
+            }
+
+            return EvaluateEachTargetFramework(
+                fullProjectPath,
+                targetFrameworksResult
+                    .TargetFrameworks);
+        }
+        finally
+        {
+            WorkspacePhaseTimers.Add(
+                WorkspacePhase.MsBuildEval,
+                timestamp);
+        }
     }
 
     // The outer call: resolve the TFM list. A multi-TFM project names them in

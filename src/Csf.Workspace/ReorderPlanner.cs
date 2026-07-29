@@ -203,6 +203,16 @@ internal sealed class ReorderPlanner
         if (node is BaseMethodDeclarationSyntax
             or LocalFunctionStatementSyntax)
         {
+            // Syntax-first arity filter: a declaration with fewer than two parameters can
+            // never be a candidate (ConsiderMethodLike's first symbol test), and its
+            // declared parameter list maps 1:1 onto the symbol's — so the sub-2 majority
+            // of methods skips the GetDeclaredSymbol bind, the collection phase's
+            // dominant cost, with an identical verdict.
+            if (DeclaredParameterCount(node) < 2)
+            {
+                return;
+            }
+
             ConsiderMethodLike(
                 node,
                 model);
@@ -219,6 +229,27 @@ internal sealed class ReorderPlanner
             indexerDeclaration,
             model);
     }
+
+    // The declared parameter count of a method-like declaration — identical to the
+    // declared symbol's Parameters.Length for every shape ConsiderMethodLike accepts
+    // (an extension method's `this` parameter is declared; a destructor declares an
+    // empty list).
+    private static int DeclaredParameterCount(
+        SyntaxNode declaration)
+        => declaration switch
+        {
+            BaseMethodDeclarationSyntax baseMethodDeclaration =>
+                baseMethodDeclaration
+                    .ParameterList
+                    .Parameters
+                    .Count,
+            LocalFunctionStatementSyntax localFunction =>
+                localFunction
+                    .ParameterList
+                    .Parameters
+                    .Count,
+            _ => 0,
+        };
 
     private void ConsiderMethodLike(
         SyntaxNode declaration,
@@ -370,7 +401,9 @@ internal sealed class ReorderPlanner
         ISymbol symbol)
         => symbol
             .GetAttributes()
-            .Any(attributeData => attributeData.AttributeClass?.Name is { } name && names.Contains(name));
+            .Any(
+                attributeData =>
+                    attributeData.AttributeClass?.Name is { } name && names.Contains(name));
 
     // Attributes on a partial method's two halves are MERGED in metadata, and
     // [LibraryImport] in particular always sits on the user-written definition
@@ -392,7 +425,12 @@ internal sealed class ReorderPlanner
         => AttributeListsOf(
             declaration)
             .SelectMany(attributeList => attributeList.Attributes)
-            .Any(attribute => PositionalDataAttributeNames.Contains(SimpleAttributeName(attribute)));
+            .Any(
+                attribute =>
+                    PositionalDataAttributeNames
+                        .Contains(
+                            SimpleAttributeName(
+                                attribute)));
 
     private static SyntaxList<AttributeListSyntax> AttributeListsOf(
         SyntaxNode declaration)
@@ -677,7 +715,13 @@ internal sealed class ReorderPlanner
                     .Zip(
                         secondNamed
                             .TypeArguments)
-                    .All(pair => TypesIdenticalUnderTypeParameterPositions(pair.First, pair.Second));
+                    .All(
+                        pair =>
+                            TypesIdenticalUnderTypeParameterPositions(
+                                pair
+                                    .First,
+                                pair
+                                    .Second));
         }
 
         if (first is IArrayTypeSymbol firstArray
@@ -1079,6 +1123,15 @@ internal sealed class ReorderPlanner
         IndexerDeclarationSyntax indexer,
         SemanticModel model)
     {
+        // Syntax-first arity filter, mirroring ConsiderDeclaration: a single-parameter
+        // indexer (the overwhelmingly common `this[int]` shape) can never be a
+        // candidate, and the bracketed parameter list maps 1:1 onto the symbol's — so
+        // it skips the GetDeclaredSymbol bind with an identical verdict.
+        if (indexer.ParameterList.Parameters.Count < 2)
+        {
+            return;
+        }
+
         if (model
                 .GetDeclaredSymbol(
                     indexer) is not IPropertySymbol indexerSymbol)
@@ -1208,6 +1261,11 @@ internal sealed class ReorderPlanner
 
                 foreach (SyntaxTree tree in _compilation.SyntaxTrees)
                 {
+                    if (TreeSkippedByTextPrefilter(tree))
+                    {
+                        continue;
+                    }
+
                     ApplySafetyGate(
                         tree);
                 }
@@ -1227,6 +1285,11 @@ internal sealed class ReorderPlanner
 
         foreach (SyntaxTree tree in _compilation.SyntaxTrees)
         {
+            if (TreeSkippedByTextPrefilter(tree))
+            {
+                continue;
+            }
+
             ApplySafetyGate(
                 tree);
         }
@@ -1289,6 +1352,16 @@ internal sealed class ReorderPlanner
     // impl no longer satisfies the interface and the build breaks.
     private void BlockHalfIncludedFamilies()
     {
+        // No candidate here ⇒ no family root to half-include ⇒ the scan below can
+        // block nothing. Returning early skips the InSourceNamedTypes enumeration,
+        // which materializes every in-source type's members from the symbol table —
+        // on a reorder-normal workspace (the steady state) that walk was the gate's
+        // dominant cost, paid by every compilation for an always-empty root set.
+        if (_familyRootOf.Count == 0)
+        {
+            return;
+        }
+
         HashSet<ISymbol> candidateFamilyRoots
             = new(
                 _familyRootOf
@@ -1423,6 +1496,49 @@ internal sealed class ReorderPlanner
                 .OriginalDefinition;
 
     // --- Phase 2: safety gate ----------------------------------------------------------
+    // True when the gate can prove — from source TEXT alone — that this tree references
+    // no candidate, so its per-node walk (and per-tree GetSemanticModel) is skipped
+    // entirely. Sound only under ReorderCandidateNames.TreeTextPrefilterNames's
+    // conditions: every candidate is a NAMED method, and every bindable reference shape
+    // to a named method (invocation callee, bare method group, nameof) carries the name
+    // as an identifier token, whose text necessarily appears in the source. Nameless
+    // reference shapes (collection-initializer Add, element access, target-typed new)
+    // disable the prefilter via a null name list. A tree whose text is not readily
+    // available is walked as before — on the loader's string-backed trees TryGetText
+    // always succeeds, so that branch is a defensive no-op.
+    private bool TreeSkippedByTextPrefilter(
+        SyntaxTree tree)
+    {
+        if (_candidateNames
+                .TreeTextPrefilterNames is not { } prefilterNames)
+        {
+            return false;
+        }
+
+        if (!tree
+            .TryGetText(
+                out var sourceText))
+        {
+            return false;
+        }
+
+        // String-backed trees (the loader parses from ReadAllText strings) return the
+        // retained string without copying.
+        var text
+            = sourceText
+                .ToString();
+
+        foreach (var name in prefilterNames)
+        {
+            if (text.Contains(name, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private void ApplySafetyGate(
         SyntaxTree tree)
     {

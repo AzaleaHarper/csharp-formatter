@@ -187,9 +187,21 @@ public static class WholeSetParameterReorder
             return EmptyRewrites;
         }
 
-        return ReorderEditExtractor.Extract(
-            wholeSetReorderPlan,
-            workspaceModel);
+        var extractTimestamp
+            = WorkspacePhaseTimers.Now();
+
+        try
+        {
+            return ReorderEditExtractor.Extract(
+                wholeSetReorderPlan,
+                workspaceModel);
+        }
+        finally
+        {
+            WorkspacePhaseTimers.Add(
+                WorkspacePhase.ReorderExtract,
+                extractTimestamp);
+        }
     }
 
     /// <summary>One file's source text before and after the pre-pass.</summary>

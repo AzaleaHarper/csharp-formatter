@@ -45,7 +45,8 @@ internal static class ParameterReorderPrePass
     public static async Task<PrePassResult> RunAsync(
         IReadOnlyList<string> files,
         bool memberReorderEnabled,
-        bool parameterReorderEnabled)
+        bool parameterReorderEnabled,
+        Csf.Io.FormatCache? formatCache = null)
     {
         var scope
             = files
@@ -62,9 +63,43 @@ internal static class ParameterReorderPrePass
                 parameterReorderEnabled,
                 scope);
 
+        var phaseTimings
+            = string.Equals(
+                Environment.GetEnvironmentVariable(
+                    "CSF_PHASE_TIMINGS"),
+                "1",
+                StringComparison.Ordinal);
+
+        var readStopwatch
+            = phaseTimings
+                ? System
+                    .Diagnostics
+                    .Stopwatch
+                    .StartNew()
+                : null;
+
         var originalText
             = await ReadOriginalsAsync(
                 scope);
+
+        if (readStopwatch is not null)
+        {
+            Console
+                .Error
+                .WriteLine(
+                    $"[phase]   read originals: {readStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s ({scope
+                        .Count} files)");
+        }
+
+        var memberReorderStopwatch
+            = phaseTimings
+                ? System
+                    .Diagnostics
+                    .Stopwatch
+                    .StartNew()
+                : null;
 
         var inScope
             = MemberReorderInScope(
@@ -72,6 +107,16 @@ internal static class ParameterReorderPrePass
                 originalText,
                 paramRewrites,
                 scope);
+
+        if (memberReorderStopwatch is not null)
+        {
+            Console
+                .Error
+                .WriteLine(
+                    $"[phase]   member-reorder scan: {memberReorderStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s");
+        }
 
         var outOfScope
             = OutOfScopeRewrites(
@@ -92,7 +137,11 @@ internal static class ParameterReorderPrePass
 
         var deadCandidateFiles
             = DeadCandidateFiles.For(
-                workspaceModel);
+                diskCache: formatCache,
+                diskCacheAnchorPath: scope
+                    .FirstOrDefault(),
+                workspaceFingerprint: workspaceFingerprint,
+                workspaceModel: workspaceModel);
 
         if (deadCandidateStopwatch is not null)
         {
@@ -103,6 +152,11 @@ internal static class ParameterReorderPrePass
                         .Elapsed
                         .TotalSeconds:F2}s ({deadCandidateFiles?.Count ?? 0} candidate files)");
         }
+
+        // Sub-phase detail for the [phase] lines above (loader thread-time sums,
+        // pre-pass wall stages). No-op unless CSF_PHASE_TIMINGS=1.
+        WorkspacePhaseTimers.Report(
+            Console.Error);
 
         return new PrePassResult(
             inScope,
@@ -171,6 +225,9 @@ internal static class ParameterReorderPrePass
         // than caching with a fingerprint that omits the failed projects (#183).
         // The CALLER publishes the model + fingerprint via SemanticModelProvider in its
         // own AsyncLocal context (see method-level comment above).
+        var fingerprintTimestamp
+            = WorkspacePhaseTimers.Now();
+
         var workspaceFingerprint
             = loadResult
                 .Model
@@ -180,6 +237,10 @@ internal static class ParameterReorderPrePass
                         .Model
                         .AllFileEntries())
                 : null;
+
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.Fingerprint,
+            fingerprintTimestamp);
 
         var workspaceModel
             = loadResult
@@ -228,6 +289,18 @@ internal static class ParameterReorderPrePass
             // deterministically without re-hashing every rewritten file. Fold cost is
             // O(rewrites x TFM compilations containing them) — one incremental re-parse +
             // ReplaceSyntaxTree per (rewritten file, containing compilation), a one-off per run.
+            var foldTimestamp
+                = WorkspacePhaseTimers.Now();
+
+            var postReorderModel
+                = workspaceModel
+                    .WithRewrittenFiles(
+                        paramRewrites);
+
+            WorkspacePhaseTimers.Add(
+                WorkspacePhase.PostReorderFold,
+                foldTimestamp);
+
             return (
                 parameterReorderEnabled
                     ? DegradationSummary(
@@ -235,9 +308,7 @@ internal static class ParameterReorderPrePass
                             .Model)
                     : null,
                 paramRewrites,
-                workspaceModel
-                    .WithRewrittenFiles(
-                        paramRewrites),
+                postReorderModel,
                 workspaceFingerprint);
         }
         catch (ReorderConflictException reorderConflictException)
@@ -271,7 +342,13 @@ internal static class ParameterReorderPrePass
             = string.Join(
                 ", ",
                 degraded
-                    .Select(outcome => $"{Path.GetFileNameWithoutExtension(outcome.Project.ProjectFilePath)} ({outcome.Detail})"));
+                    .Select(
+                        outcome =>
+                            $"{Path.GetFileNameWithoutExtension(
+                                outcome
+                                    .Project
+                                    .ProjectFilePath)} ({outcome
+                                .Detail})"));
 
         return $"{degraded
             .Count} project(s) degraded/failed; reorder limited to the sound set: {names}";
@@ -310,7 +387,14 @@ internal static class ParameterReorderPrePass
     {
         var memberInputs
             = scope
-                .Select(file => new WholeSetMemberReorder.FileText(file, ScopeInput(file, originalText, paramRewrites)))
+                .Select(
+                    file =>
+                        new WholeSetMemberReorder.FileText(
+                            file,
+                            ScopeInput(
+                                file,
+                                originalText,
+                                paramRewrites)))
                 .ToList();
 
         var afterMembers
