@@ -23,6 +23,34 @@ namespace Csf.Workspace;
 /// </remarks>
 internal sealed class ReorderPlanner
 {
+    // How many fresh-model re-binds an EMPTY symbol answer gets before it is trusted
+    // (#300 defense-in-depth). An empty answer on the paths below would SKIP a block —
+    // the direction that de-syncs a reordered declaration from a call site — so it is
+    // confirmed before being believed. NOTE the limits: the measured id-corpus flip was
+    // sticky shared-compilation state that fresh models do NOT clear (the real fix is
+    // the sequential collect phase — see WholeSetReorderPlanBuilder.Build); these
+    // retries only cover a hypothetical non-sticky transient, and they cost nothing on
+    // resolved paths.
+    private const int TransientBindRetryCount
+        = 2;
+
+    // #300 diagnosis: when CSF_REORDER_DIAG is set to one or more comma-separated
+    // substrings, every plan-affecting decision touching a symbol (or family key)
+    // whose name contains any of them is logged to stderr as a `[reorder-diag]` line.
+    // Diffing two runs' lines pinpoints WHERE a run-to-run verdict flip is decided.
+    // Null (off) in normal runs — every check is one null test.
+    internal static readonly string[]? DiagFilter
+        = Environment.GetEnvironmentVariable(
+            "CSF_REORDER_DIAG") is
+        {
+            Length: > 0
+        } filter
+            ? filter
+                .Split(
+                    ',',
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            : null;
+
     // Method-level interop attributes (System.Runtime.InteropServices) that make
     // the parameter order a native ABI: the native side reads arguments by SLOT,
     // not by name, and no rewriter can touch it. Matched by attribute CLASS name
@@ -294,6 +322,13 @@ internal sealed class ReorderPlanner
             // method might override or implement a member in an assembly csf does
             // not reference. Reordering it standalone would desync that invisible
             // signature family — leave the whole type's methods alone.
+            if (DiagMatches(methodSymbol))
+            {
+                Diag(
+                    $"collect REJECT {methodSymbol
+                        .Name}: could implement/override an external member");
+            }
+
             return;
         }
 
@@ -303,6 +338,13 @@ internal sealed class ReorderPlanner
             // the family root is in metadata we cannot bind (a NuGet facade
             // shadowing a ref-pack DLL is the canonical case). Reordering the
             // override standalone desynchronises the invisible family.
+            if (DiagMatches(methodSymbol))
+            {
+                Diag(
+                    $"collect REJECT {methodSymbol
+                        .Name}: override with unresolved base");
+            }
+
             return;
         }
 
@@ -320,6 +362,14 @@ internal sealed class ReorderPlanner
             // express that, so block every linked family — locally via `_blocked`
             // and, via the unrewritable-reference keys, in whichever other
             // compilation owns a linked root.
+            if (DiagMatches(methodSymbol))
+            {
+                Diag(
+                    $"collect REJECT {methodSymbol
+                        .Name}: fuses {linkedFamilyRoots
+                        .Count} families (all blocked)");
+            }
+
             BlockFusedFamilies(
                 linkedFamilyRoots);
 
@@ -334,6 +384,14 @@ internal sealed class ReorderPlanner
         {
             // The family root lives in metadata — we cannot reorder a signature we
             // do not own, nor can we see all of its call sites.
+            if (DiagMatches(methodSymbol))
+            {
+                Diag(
+                    $"collect REJECT {methodSymbol
+                        .Name}: family root {iMethodSymbol
+                        .Name} not in source");
+            }
+
             return;
         }
 
@@ -351,7 +409,24 @@ internal sealed class ReorderPlanner
             // After applying the permutation, this method's signature would
             // match a sibling overload on the SAME type — CS0111. The reorder
             // is unsound; leave the family alone.
+            if (DiagMatches(methodSymbol))
+            {
+                Diag(
+                    $"collect REJECT {methodSymbol
+                        .Name}: reorder creates overload collision");
+            }
+
             return;
+        }
+
+        if (DiagMatches(methodSymbol))
+        {
+            Diag(
+                $"collect ADD {methodSymbol
+                    .Name} root={iMethodSymbol
+                    .Name} perm=[{string.Join(
+                    ',',
+                    permutation)}]");
         }
 
         _candidates[methodSymbol.OriginalDefinition]
@@ -511,6 +586,20 @@ internal sealed class ReorderPlanner
     private static bool CouldImplementOrOverrideAnExternalMember(
         IMethodSymbol method)
         => method.MethodKind is MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation && !ParameterReorder.InheritanceIsResolved(method.ContainingType);
+
+    // True when #300 diagnosis is on and this symbol's own or containing type's name
+    // matches any filter substring. Ordinal, case-sensitive.
+    private static bool DiagMatches(
+        ISymbol? symbol)
+        => symbol is not null && (DiagMatchesText(symbol.Name) || symbol.ContainingType is { } containingType && DiagMatchesText(containingType.Name));
+
+    private void Diag(
+        string message)
+        => Console
+            .Error
+            .WriteLine(
+                $"[reorder-diag] {_compilation
+                    .AssemblyName}: {message}");
 
     // True when the method is syntactically marked `override` but Roslyn cannot
     // bind its base — OverriddenMethod is null. This happens when a duplicate-
@@ -1352,16 +1441,14 @@ internal sealed class ReorderPlanner
     // impl no longer satisfies the interface and the build breaks.
     private void BlockHalfIncludedFamilies()
     {
-        // No candidate here ⇒ no family root to half-include ⇒ the scan below can
-        // block nothing. Returning early skips the InSourceNamedTypes enumeration,
-        // which materializes every in-source type's members from the symbol table —
-        // on a reorder-normal workspace (the steady state) that walk was the gate's
-        // dominant cost, paid by every compilation for an always-empty root set.
-        if (_familyRootOf.Count == 0)
-        {
-            return;
-        }
-
+        // NO empty-`_familyRootOf` early-out, deliberately: this pass does DOUBLE duty.
+        // Besides blocking LOCALLY half-included families (which needs a local candidate
+        // root), BlockCandidateFamiliesLinkedTo ALWAYS records each linked root's family
+        // key into the unrewritable-reference set — the cross-project half-excluded-family
+        // hole: a compilation with ZERO local candidates can still declare a per-member-
+        // excluded member of a family the OWNING compilation wants to reorder, and that
+        // exclusion must cross-block the family there. Skipping the walk for candidate-less
+        // compilations (tried as a perf cut) silently dropped those keys.
         HashSet<ISymbol> candidateFamilyRoots
             = new(
                 _familyRootOf
@@ -1463,6 +1550,17 @@ internal sealed class ReorderPlanner
             var rootDefinition
                 = OwningIndexerOrSelf(
                     familyRoot);
+
+            if (DiagMatches(rootDefinition)
+                || DiagMatches(method))
+            {
+                Diag(
+                    $"half-included: non-candidate {method
+                        .Name} links root {rootDefinition
+                        .Name}; locally-blocked={candidateFamilyRoots
+                        .Contains(
+                            rootDefinition)}");
+            }
 
             if (candidateFamilyRoots.Contains(rootDefinition))
             {
@@ -1786,12 +1884,22 @@ internal sealed class ReorderPlanner
         => callSite.Ancestors().OfType<AnonymousFunctionExpressionSyntax>().LastOrDefault() ?? callSite;
 
     private void BlockIfCandidate(
-        ISymbol? symbol)
+        ISymbol? symbol,
+        [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
     {
         if (ReorderTargetOf(
                 symbol) is not { } reorderTarget)
         {
             return;
+        }
+
+        if (DiagMatches(reorderTarget))
+        {
+            Diag(
+                $"unrewritable-reference key for {reorderTarget
+                    .Name} via {caller}; locally-blocked={_candidates
+                    .ContainsKey(
+                        reorderTarget)}");
         }
 
         // Always record the family key of the unrewritable reference; the
@@ -1859,6 +1967,29 @@ internal sealed class ReorderPlanner
                 .GetSymbolInfo(
                     reference);
 
+        // Confirm a TOTALLY empty answer before trusting it (#300, mirror direction of
+        // InspectInvocation's retry): this path blocks based on what the reference
+        // names, so an empty answer blocks NOTHING — a transient concurrent-bind
+        // failure here would SKIP a block, the unsafe direction. Re-bind on fresh
+        // models; a genuinely unbindable reference stays empty and still blocks
+        // nothing, exactly as before.
+        for (
+            var retry = 0;
+            symbolInfo.Symbol is null && symbolInfo.CandidateSymbols.IsEmpty && retry < TransientBindRetryCount;
+            retry++)
+        {
+            model
+                = _compilation
+                    .GetSemanticModel(
+                        reference
+                            .SyntaxTree);
+
+            symbolInfo
+                = model
+                    .GetSymbolInfo(
+                        reference);
+        }
+
         BlockIfCandidate(
             symbolInfo
                 .Symbol);
@@ -1901,9 +2032,33 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        if (model
+        var symbolInfo
+            = model
                 .GetSymbolInfo(
-                    indexerReference)
+                    indexerReference);
+
+        // Confirm an empty answer before trusting it (#300, unsafe direction): a
+        // RESOLVED indexer is what the #285 veto blocks here, so a transient
+        // concurrent-bind failure would skip the veto. Cheap — this only runs when a
+        // positional accessor is already nearby.
+        for (
+            var retry = 0;
+            symbolInfo.Symbol is null && symbolInfo.CandidateSymbols.IsEmpty && retry < TransientBindRetryCount;
+            retry++)
+        {
+            model
+                = _compilation
+                    .GetSemanticModel(
+                        indexerReference
+                            .SyntaxTree);
+
+            symbolInfo
+                = model
+                    .GetSymbolInfo(
+                        indexerReference);
+        }
+
+        if (symbolInfo
                 .Symbol is not IPropertySymbol
             {
                 IsIndexer: true
@@ -1934,14 +2089,35 @@ internal sealed class ReorderPlanner
 
         foreach (var expressionSyntax in initializer.Expressions)
         {
-            var iSymbol
+            var symbolInfo
                 = model
                     .GetCollectionInitializerSymbolInfo(
-                        expressionSyntax)
-                    .Symbol;
+                        expressionSyntax);
+
+            // Confirm an empty answer before trusting it (#300, unsafe direction): a
+            // RESOLVED initializer Add is what blocks here, so a transient concurrent-
+            // bind failure would silently SKIP the block. A genuinely unresolvable
+            // element stays empty across the retries and still blocks nothing.
+            for (
+                var retry = 0;
+                symbolInfo.Symbol is null && symbolInfo.CandidateSymbols.IsEmpty && retry < TransientBindRetryCount;
+                retry++)
+            {
+                model
+                    = _compilation
+                        .GetSemanticModel(
+                            expressionSyntax
+                                .SyntaxTree);
+
+                symbolInfo
+                    = model
+                        .GetCollectionInitializerSymbolInfo(
+                            expressionSyntax);
+            }
 
             BlockIfCandidate(
-                iSymbol);
+                symbolInfo
+                    .Symbol);
         }
     }
 
@@ -2122,6 +2298,109 @@ internal sealed class ReorderPlanner
             candidateNames
                 .Add(
                     candidate);
+        }
+    }
+
+    /// <summary>True when #300 diagnosis is on and <paramref name="text"/> contains any filter substring.</summary>
+    internal static bool DiagMatchesText(
+        string text)
+    {
+        if (DiagFilter is not { } filters)
+        {
+            return false;
+        }
+
+        foreach (var filter in filters)
+        {
+            if (text.Contains(filter, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Forces every candidate's externally-visible signature — parameter types, return
+    /// type, default values, constraint types — to materialize NOW, on the caller's single
+    /// thread, before the parallel gate begins (#300).
+    /// </summary>
+    /// <remarks>
+    /// Defense-in-depth for the parallel gate: candidate signatures are the shared
+    /// symbols every referring compilation's call-site binds read concurrently, so
+    /// publishing them from one thread removes that first-touch window. NOTE: this
+    /// alone did NOT stop the measured id-corpus plan flip — the racy first-touch that
+    /// actually fired lived in the concurrent COLLECT phase (fixed by serializing it;
+    /// see <see cref="WholeSetReorderPlanBuilder"/>) — but the window this closes is
+    /// real and the walk is a few dozen property reads per candidate.
+    /// </remarks>
+    public void PrewarmCandidateSignatures()
+    {
+        foreach (ISymbol candidate in _candidates.Keys)
+        {
+            PrewarmSignature(
+                candidate);
+
+            PrewarmSignature(
+                _familyRootOf[candidate]);
+        }
+    }
+
+    private static void PrewarmSignature(
+        ISymbol symbol)
+    {
+        switch (symbol)
+        {
+            case IMethodSymbol method:
+            {
+                _
+                    = method
+                        .ReturnType;
+
+                PrewarmParameters(
+                    method
+                        .Parameters);
+
+                foreach (var typeParameter in method.TypeParameters)
+                {
+                    _
+                        = typeParameter
+                            .ConstraintTypes;
+                }
+
+                return;
+            }
+            case IPropertySymbol property:
+            {
+                _
+                    = property
+                        .Type;
+
+                PrewarmParameters(
+                    property
+                        .Parameters);
+
+                return;
+            }
+        }
+    }
+
+    private static void PrewarmParameters(
+        System.Collections.Immutable.ImmutableArray<IParameterSymbol> parameters)
+    {
+        foreach (var parameter in parameters)
+        {
+            _
+                = parameter
+                    .Type;
+
+            if (parameter.HasExplicitDefaultValue)
+            {
+                _
+                    = parameter
+                        .ExplicitDefaultValue;
+            }
         }
     }
 
