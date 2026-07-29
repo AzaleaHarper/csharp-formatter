@@ -123,7 +123,12 @@ public static class ProjectLoader
                 assemblyFileName,
                 SearchOption.AllDirectories)
             .Where(dll => TfmDirectoryMatches(dll, targetFramework))
-            .OrderByDescending(dll => dll.Contains($"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .OrderByDescending(
+                dll =>
+                    dll
+                        .Contains(
+                            $"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}",
+                            StringComparison.Ordinal))
             .Select(
                 Path.GetFullPath)
             .FirstOrDefault();
@@ -179,7 +184,8 @@ public static class ProjectLoader
                     SearchOption.AllDirectories)
                 .Where(
                     IsUnderGeneratedDirectory)
-                .Where(file => GeneratedSourceFileMatchesTfm(file, targetFramework))
+                .Where(
+                    file => GeneratedSourceFileMatchesTfm(file, targetFramework))
                 .ToList();
 
         var debugGeneratedFiles
@@ -485,9 +491,16 @@ public static class ProjectLoader
                 return;
             }
 
+            var timestamp
+                = WorkspacePhaseTimers.Now();
+
             assetsFile
                 = AssetsFile.Parse(
                     assetsPath);
+
+            WorkspacePhaseTimers.Add(
+                WorkspacePhase.AssetsParse,
+                timestamp);
         }
         catch (Exception exception)
         when (exception is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
@@ -649,7 +662,11 @@ public static class ProjectLoader
                         projectCompilation
                             .Compilation
                             .SyntaxTrees
-                            .Any(syntaxTree => IsUnderGeneratedDirectory(syntaxTree.FilePath))),
+                            .Any(
+                                syntaxTree =>
+                                    IsUnderGeneratedDirectory(
+                                        syntaxTree
+                                            .FilePath))),
             // Every attempted project's soundness: the Sound/Degraded outcomes from the
             // projects that built (builtOutcomes) plus the Failed outcomes that never
             // reached compilation (failures). A project in a non-trivial SCC (a genuine
@@ -807,7 +824,8 @@ public static class ProjectLoader
             levels
                 .Add(
                     currentComponents
-                        .SelectMany(componentIndex => components[componentIndex])
+                        .SelectMany(
+                            componentIndex => components[componentIndex])
                         .Select(path => byPath[path])
                         .ToList());
 
@@ -1030,13 +1048,22 @@ public static class ProjectLoader
                                 targetFramework),
                         targetFramework));
 
+        var treeParseTimestamp
+            = WorkspacePhaseTimers.Now();
+
         var syntaxTrees
             = loadedProject
                 .Project
                 .CompileFiles
                 .Where(
                     File.Exists)
-                .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), cSharpParseOptions, file))
+                .Select(
+                    file =>
+                        CSharpSyntaxTree.ParseText(
+                            File.ReadAllText(
+                                file),
+                            cSharpParseOptions,
+                            file))
                 .ToList();
 
         // <ImplicitUsings>enable</ImplicitUsings> makes the SDK emit a generated
@@ -1082,6 +1109,13 @@ public static class ProjectLoader
                     loadedProject,
                     targetFramework));
 
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.TreeParse,
+            treeParseTimestamp);
+
+        var referenceResolveTimestamp
+            = WorkspacePhaseTimers.Now();
+
         var (
             references,
             allResolved,
@@ -1092,12 +1126,19 @@ public static class ProjectLoader
                 loadedProject,
                 targetFramework);
 
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.ReferenceResolve,
+            referenceResolveTimestamp);
+
         // Prefer the MSBuild-resolved AssemblyName (from project.restore.projectName
         // in assets.json — picks up <AssemblyName> overrides + SDK defaults like
         // Directory.Build.props's `$(BaseNamespace).$(MSbuildProjectName)`) so
         // [InternalsVisibleTo("X")] matches the actual consuming assembly. Fall
         // back to the project's filename stem only when assets had no name (a
         // weakly-restored project, or our own tests that fabricate assets).
+        var compilationCreateTimestamp
+            = WorkspacePhaseTimers.Now();
+
         var cSharpCompilation
             = CSharpCompilation.Create(
                 assemblyName: loadedProject.Assets.AssemblyName ?? Path.GetFileNameWithoutExtension(loadedProject.Project.ProjectFilePath),
@@ -1108,6 +1149,10 @@ public static class ProjectLoader
                         .NullableContextOptions),
                 references: references,
                 syntaxTrees: syntaxTrees);
+
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.CompilationCreate,
+            compilationCreateTimestamp);
 
         return (
             cSharpCompilation,
@@ -1137,7 +1182,9 @@ public static class ProjectLoader
                     generatedFile)
                 : string.Concat(
                     SdkImplicitUsings
-                        .Select(@namespace => $"global using global::{@namespace};\n"));
+                        .Select(
+                            @namespace =>
+                                $"global using global::{@namespace};\n"));
 
         return CSharpSyntaxTree.ParseText(
             source,
@@ -1169,7 +1216,12 @@ public static class ProjectLoader
                 "*.GlobalUsings.g.cs",
                 SearchOption.AllDirectories)
             .Where(file => TfmDirectoryMatches(file, targetFramework))
-            .OrderByDescending(file => file.Contains($"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .OrderByDescending(
+                file =>
+                    file
+                        .Contains(
+                            $"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}",
+                            StringComparison.Ordinal))
             .FirstOrDefault();
     }
 
@@ -1194,7 +1246,9 @@ public static class ProjectLoader
                 loadedProject
                     .Project
                     .InternalsVisibleToAssemblies
-                    .Select(assemblyName => $"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"{assemblyName}\")]\n"));
+                    .Select(
+                        assemblyName =>
+                            $"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"{assemblyName}\")]\n"));
 
         return CSharpSyntaxTree.ParseText(
             source,
@@ -1217,7 +1271,13 @@ public static class ProjectLoader
         => GeneratedSourceFiles(
             loadedProject,
             targetFramework)
-            .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), cSharpParseOptions, file))
+            .Select(
+                file =>
+                    CSharpSyntaxTree.ParseText(
+                        File.ReadAllText(
+                            file),
+                        cSharpParseOptions,
+                        file))
             .ToList();
 
     // The reference set for one (project, TFM) compilation, plus whether EVERY

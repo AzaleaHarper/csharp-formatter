@@ -32,11 +32,18 @@ internal static class WholeSetReorderPlanBuilder
         var planners
             = new ReorderPlanner[compilations.Count];
 
+        var collectTimestamp
+            = WorkspacePhaseTimers.Now();
+
         Parallel.For(
             0,
             compilations
                 .Count,
             index => planners[index] = CollectCandidatesFor(compilations[index]));
+
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.ReorderCollect,
+            collectTimestamp);
 
         var anyCandidate
             = planners
@@ -53,11 +60,18 @@ internal static class WholeSetReorderPlanBuilder
         var perCompilationPlans
             = new ReorderPlan[compilations.Count];
 
+        var gateTimestamp
+            = WorkspacePhaseTimers.Now();
+
         Parallel.For(
             0,
             compilations
                 .Count,
             index => perCompilationPlans[index] = planners[index].CompletePlan(candidateNames, anyCandidate));
+
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.ReorderGate,
+            gateTimestamp);
 
         var wholeSetReorderPlan
             = BuildFromPerCompilationPlans(
