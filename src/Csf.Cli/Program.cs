@@ -597,12 +597,17 @@ internal static class Program
                                     file))
                             .ReorderParameters);
 
+        // One FormatCache instance shared by the per-file runner and the pre-pass's
+        // dead-candidate disk layer, so both anchor the same .csf-cache preparation.
+        var formatCache
+            = commandLineOptions
+                .NoCache
+                ? null
+                : new Csf.Io.FormatCache();
+
         FormatRunner formatRunner
             = new(
-                cache: commandLineOptions
-                    .NoCache
-                    ? null
-                    : new Csf.Io.FormatCache(),
+                cache: formatCache,
                 memberReorderEnabled: memberReorderEnabled,
                 resolver: csfConfigResolver);
 
@@ -637,7 +642,8 @@ internal static class Program
                 ? await ParameterReorderPrePass.RunAsync(
                     files,
                     memberReorderEnabled,
-                    parameterReorderEnabled)
+                    parameterReorderEnabled,
+                    formatCache)
                 : EmptyPrePassResult;
 
         // Publish the workspace AFTER the await — under the AsyncLocal refactor (#207 M1),

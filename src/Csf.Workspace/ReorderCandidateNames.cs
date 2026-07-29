@@ -32,6 +32,15 @@ namespace Csf.Workspace;
 /// </remarks>
 internal sealed class ReorderCandidateNames
 {
+    /// <summary>
+    /// Upper bound on the candidate-name count for which <see cref="TreeTextPrefilterNames"/>
+    /// engages. Per-tree text scanning costs O(names × source length); past a handful of
+    /// names (a cold, candidate-rich run) the per-node walk the prefilter replaces is
+    /// cheaper, so the prefilter switches itself off.
+    /// </summary>
+    private const int TreeTextPrefilterMaxNames
+        = 16;
+
     private readonly HashSet<string> _constructedTypeNames
         = new(
             StringComparer.Ordinal);
@@ -51,6 +60,23 @@ internal sealed class ReorderCandidateNames
     /// implicitly, so the gate cannot name-filter element accesses away (the #285 veto).
     /// </summary>
     public bool HasIndexerCandidate { get; private set; }
+
+    /// <summary>
+    /// The candidate method names to use as a per-TREE text pre-filter in the safety gate,
+    /// or null when tree-level filtering is unsound or unprofitable. Non-null ONLY when
+    /// every candidate is a named method / local function — no <c>Add</c> candidate (a
+    /// collection initializer references it with no token), no indexer (element accesses
+    /// are nameless), no constructor (a target-typed <c>new(...)</c> names no type) — and
+    /// the name count is small. A tree whose source text contains NONE of these names
+    /// cannot reference any candidate in any bindable shape (every remaining reference
+    /// form — invocation callee, bare method group, <c>nameof</c> — carries the name as an
+    /// identifier token, and an identifier's text always appears in the source), so the
+    /// gate skips the tree without walking or binding it.
+    /// </summary>
+    public IReadOnlyCollection<string>? TreeTextPrefilterNames
+        => !HasAddCandidate && !HasIndexerCandidate && _constructedTypeNames.Count == 0 && _methodNames.Count >= 1 && _methodNames.Count <= TreeTextPrefilterMaxNames
+            ? _methodNames
+            : null;
 
     /// <summary>Records the gate-relevant name(s) of one reorder candidate symbol.</summary>
     public void Add(

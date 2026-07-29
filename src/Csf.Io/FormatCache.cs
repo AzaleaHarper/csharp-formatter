@@ -249,6 +249,131 @@ public sealed class FormatCache
     }
 
     /// <summary>
+    /// The cached auxiliary payload named <paramref name="auxName"/> for the repo
+    /// containing <paramref name="anchorPath"/>, when its entry holds exactly
+    /// <paramref name="key"/>; null on a miss, a superseded entry, or when the cache
+    /// is unavailable (no enclosing git repo). Auxiliary entries are run-level
+    /// artifacts derived from the whole workspace (e.g. the dead-candidate file
+    /// set) rather than one file's output; they share the per-build-id entry
+    /// directory, so a csf upgrade invalidates them exactly like per-file entries.
+    /// </summary>
+    public string? TryGetAux(
+        string anchorPath,
+        string auxName,
+        string key)
+    {
+        try
+        {
+            var entryPath
+                = AuxEntryPath(
+                    anchorPath,
+                    auxName);
+
+            if (entryPath is null
+                || !File.Exists(entryPath))
+            {
+                return null;
+            }
+
+            var entry
+                = File.ReadAllText(
+                    entryPath);
+
+            var firstNewline
+                = entry
+                    .IndexOf(
+                        '\n');
+
+            return firstNewline >= 0 && entry[..firstNewline] == key
+                ? entry[(firstNewline + 1)..]
+                : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Stores <paramref name="payload"/> as the one auxiliary entry named
+    /// <paramref name="auxName"/> for the repo containing <paramref name="anchorPath"/>,
+    /// superseding any previous entry. Best-effort, same envelope and atomic-move
+    /// discipline as <see cref="Store"/>.
+    /// </summary>
+    public void StoreAux(
+        string anchorPath,
+        string auxName,
+        string key,
+        string payload)
+    {
+        try
+        {
+            var entryPath
+                = AuxEntryPath(
+                    anchorPath,
+                    auxName);
+
+            if (entryPath is null)
+            {
+                return;
+            }
+
+            var tempPath
+                = $"{entryPath}.tmp.{Guid.NewGuid():N}";
+
+            File.WriteAllText(
+                tempPath,
+                $"{key}\n{payload}");
+
+            File.Move(
+                tempPath,
+                entryPath,
+                overwrite: true);
+        }
+        catch
+        {
+            // Best-effort — a failed Store just means a future miss.
+
+        }
+    }
+
+    // The path of the repo-level auxiliary entry `auxName` for the repo containing
+    // `anchorPath`, or null when the anchor is not in a git repository. Lives in the
+    // same per-build-id directory as the per-file entries (PrepareRepoRoot has run by
+    // the time the path is returned), named `aux-<name>` — the per-file entries are
+    // 40-char hex hashes, so the `aux-` prefix can never collide with them.
+    private string? AuxEntryPath(
+        string anchorPath,
+        string auxName)
+    {
+        var repoRoot
+            = ResolveRepoRoot(
+                anchorPath);
+
+        if (repoRoot is null)
+        {
+            return null;
+        }
+
+        _preparedRepoRoots
+            .GetOrAdd(
+                repoRoot,
+                root =>
+                    {
+                        PrepareRepoRoot(
+                            root);
+
+                        return true;
+                    });
+
+        return Path.Combine(
+            repoRoot,
+            ".csf-cache",
+            _buildIdText,
+            $"aux-{auxName}");
+    }
+
+    /// <summary>
     /// Deletes the <c>.csf-cache</c> of the repo containing <paramref name="path"/>
     /// — which may be a file or a directory (e.g. the repo root for
     /// <c>csf --clear-cache .</c>).

@@ -68,23 +68,31 @@ public static class WholeSetMemberReorder
         var kindGroupedTrees
             = new SyntaxTree[files.Count];
 
-        for (
-            int index = 0;
-            index < files.Count;
-            index++)
-        {
-            var syntaxTree
-                = CSharpSyntaxTree.ParseText(
-                    files[index]
-                        .Source);
+        // Each file's parse + kind-grouping is independent (fresh rewriter per file,
+        // results into per-index slots), so run them in parallel — this loop and the
+        // newspaper loop below were the pre-pass's largest single-threaded stretch.
+        Parallel.For(
+            0,
+            files
+                .Count,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Environment.ProcessorCount
+            },
+            index =>
+                {
+                    var syntaxTree
+                        = CSharpSyntaxTree.ParseText(
+                            files[index]
+                                .Source);
 
-            originalTrees[index]
-                = syntaxTree;
+                    originalTrees[index]
+                        = syntaxTree;
 
-            kindGroupedTrees[index]
-                = KindGroupedTreeOrOriginal(
-                    syntaxTree);
-        }
+                    kindGroupedTrees[index]
+                        = KindGroupedTreeOrOriginal(
+                            syntaxTree);
+                });
 
         var usableKindGroupedTrees
             = kindGroupedTrees
@@ -103,18 +111,27 @@ public static class WholeSetMemberReorder
         var rewritten
             = new FileText[files.Count];
 
-        for (
-            int index = 0;
-            index < files.Count;
-            index++)
-        {
-            rewritten[index]
-                = NewspaperRewriteFile(
-                    cSharpCompilation,
-                    kindGroupedTrees[index],
-                    files[index],
-                    originalTrees[index]);
-        }
+        // Per-file newspaper rewrites share one immutable compilation;
+        // CSharpCompilation.GetSemanticModel is documented thread-safe and each file
+        // gets its own rewriter instance and result slot, so the parallel loop is
+        // deterministic and byte-identical to the sequential one.
+        Parallel.For(
+            0,
+            files
+                .Count,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Environment.ProcessorCount
+            },
+            index =>
+                {
+                    rewritten[index]
+                        = NewspaperRewriteFile(
+                            cSharpCompilation,
+                            kindGroupedTrees[index],
+                            files[index],
+                            originalTrees[index]);
+                });
 
         return rewritten;
     }
