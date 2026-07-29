@@ -120,9 +120,28 @@ internal static class LambdaVisitor
     private static DocConcat BuildExpressionBodied(
         ExpressionSyntax expression,
         string headerText)
+    {
+        // A 2+-operator binary body — the very chain whose wrapping made the lambda
+        // take this path (WrapsAsLambdaBody) — must not then render flat below the
+        // `=>` (#297). BinaryExpressionVisitor.Build chops per operand and brings its
+        // own +1 indent AND leading hard line, so it glues directly onto the header:
+        // `x =>` ⏎ `    a` ⏎ `    && b`. Adding this method's usual hard line as well
+        // would render a stray blank line between `=>` and the first operand.
+        if (expression is BinaryExpressionSyntax binary
+            && ExpressionWrapping.Wraps(binary))
+        {
+            return new DocConcat(
+                [
+                    new DocText(
+                        $"{headerText} =>"),
+                    BinaryExpressionVisitor.Build(
+                        binary),
+                ]);
+        }
+
         // `header =>\n    body` — hard line after `=>`, body indented +1 from
         // the lambda's start column. Spec § 4.10.
-        => new DocConcat(
+        return new DocConcat(
             [
                 new DocText(
                     $"{headerText} =>"),
@@ -136,6 +155,7 @@ internal static class LambdaVisitor
                                 expression),
                         ])),
             ]);
+    }
 
     private static DocText BuildInline(
         LambdaExpressionSyntax lambda)
