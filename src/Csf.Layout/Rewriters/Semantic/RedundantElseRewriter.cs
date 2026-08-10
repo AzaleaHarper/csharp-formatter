@@ -344,7 +344,13 @@ public sealed class RedundantElseRewriter
         var rewrittenStatements
             = node
                 .Statements
-                .SelectMany((originalStatement, index) => FoldAt(index, node, originalStatement, blockSyntax));
+                .SelectMany(
+                    (originalStatement, index) =>
+                        FoldAt(
+                            index,
+                            node,
+                            originalStatement,
+                            blockSyntax));
 
         return blockSyntax
             .WithStatements(

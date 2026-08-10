@@ -265,7 +265,12 @@ internal static class PlanVerifier
                 .GetDiagnostics()
                 .Where(
                     IsError)
-                .Where(diagnostic => !baselineErrors.Contains(Fingerprint(diagnostic)))
+                .Where(
+                    diagnostic =>
+                        !baselineErrors
+                            .Contains(
+                                Fingerprint(
+                                    diagnostic)))
                 .ToList();
 
         if (introducedErrors.Count == 0)
@@ -484,7 +489,8 @@ internal static class PlanVerifier
 
         return DeclaredAndInheritedMembersOf(
             namedType)
-            .SelectMany(member => PlanKeysMatching(planKeysByInsensitiveKey, member));
+            .SelectMany(
+                member => PlanKeysMatching(planKeysByInsensitiveKey, member));
     }
 
     // Every plan family key whose permutation-insensitive form matches the

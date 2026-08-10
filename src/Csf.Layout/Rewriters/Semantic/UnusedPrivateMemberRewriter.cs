@@ -352,7 +352,13 @@ internal sealed class UnusedPrivateMemberRewriter
         => compilationUnit
             .DescendantNodes()
             .OfType<VariableDeclaratorSyntax>()
-            .Where(declarator => cs0414CandidateSpans.Contains(declarator.Identifier.Span));
+            .Where(
+                declarator =>
+                    cs0414CandidateSpans
+                        .Contains(
+                            declarator
+                                .Identifier
+                                .Span));
 
     private void TryCollectRemovableCs0414Field(
         VariableDeclaratorSyntax declarator)
@@ -463,7 +469,8 @@ internal sealed class UnusedPrivateMemberRewriter
             .GetRoot()
             .DescendantNodes()
             .OfType<AssignmentExpressionSyntax>()
-            .Where(assignment => AssignmentTargetsField(assignment, fieldSymbol));
+            .Where(
+                assignment => AssignmentTargetsField(assignment, fieldSymbol));
 
     // The declarator-name spans the compiler flagged with `id` (CS0169 or CS0414) in THIS
     // file's tree. Both are WHOLE-COMPILATION diagnostics (Compilation.GetDiagnostics, not the

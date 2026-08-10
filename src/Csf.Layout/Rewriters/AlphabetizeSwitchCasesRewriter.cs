@@ -18,7 +18,9 @@ public sealed class AlphabetizeSwitchCasesRewriter
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
         => arms.Count >= 2
             && arms
-                .All(arm => arm.WhenClause is null && arm.Pattern is ConstantPatternSyntax or DiscardPatternSyntax);
+                .All(
+                    arm =>
+                        arm.WhenClause is null && arm.Pattern is ConstantPatternSyntax or DiscardPatternSyntax);
 
     private static bool CanReorderSections(
         SyntaxList<SwitchSectionSyntax> sections)
@@ -29,7 +31,9 @@ public sealed class AlphabetizeSwitchCasesRewriter
         }
 
         return sections
-            .All(section => section.Labels.All(label => label is not CasePatternSwitchLabelSyntax) && !HasGotoCaseOrDefault(section));
+            .All(
+                section =>
+                    section.Labels.All(label => label is not CasePatternSwitchLabelSyntax) && !HasGotoCaseOrDefault(section));
     }
 
     private static bool HasGotoCaseOrDefault(
@@ -37,7 +41,12 @@ public sealed class AlphabetizeSwitchCasesRewriter
         => section
             .DescendantNodes()
             .OfType<GotoStatementSyntax>()
-            .Any(gotoStatement => !gotoStatement.CaseOrDefaultKeyword.IsKind(SyntaxKind.None));
+            .Any(
+                gotoStatement =>
+                    !gotoStatement
+                        .CaseOrDefaultKeyword
+                        .IsKind(
+                            SyntaxKind.None));
 
     private static bool GroupContainsDefault(
         IEnumerable<SwitchSectionSyntax> group)

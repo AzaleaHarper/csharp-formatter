@@ -24,7 +24,10 @@ public sealed class WholeSetMemberReorderTests
             return trustedPlatformAssemblies
                 .Split(
                     Path.PathSeparator)
-                .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+                .Select(
+                    path =>
+                        (MetadataReference)MetadataReference.CreateFromFile(
+                            path))
                 .ToList();
         }
     }
@@ -284,7 +287,9 @@ public sealed class WholeSetMemberReorderTests
         var errors
             = cSharpCompilation
                 .GetDiagnostics()
-                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                .Where(
+                    diagnostic =>
+                        diagnostic.Severity == DiagnosticSeverity.Error)
                 .ToList();
 
         Assert.True(

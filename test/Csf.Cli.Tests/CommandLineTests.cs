@@ -59,7 +59,8 @@ public class CommandLineTests
     {
         // The routing flipped (spec § 1): the daemon is the default, so the old
         // opt-IN flag no longer exists and must be rejected like any unknown flag.
-        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["""--daemon""", "x.cs"]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(["""--daemon""", "x.cs"]));
     }
 
     [Fact]
@@ -181,7 +182,8 @@ public class CommandLineTests
     [Fact]
     public void Unknown_Flag_Throws()
     {
-        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["""--bogus"""]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(["""--bogus"""]));
     }
 
     [Theory]

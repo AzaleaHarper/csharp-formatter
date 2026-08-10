@@ -58,7 +58,8 @@ public class CommandLineSessionIdleTests
     [Fact]
     public void Parse_Rejects_Invalid_Format()
     {
-        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["daemon", "--session-idle", "abc"]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(["daemon", "--session-idle", "abc"]));
     }
 
     [Fact]
@@ -67,7 +68,8 @@ public class CommandLineSessionIdleTests
         // Without the 'daemon' subcommand on the front, --session-idle has no effect
         // (only RunDaemonServerAsync's pool ctor consumes it). Surface the misuse at
         // parse time so the user sees an error instead of a silent no-op.
-        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["foo.cs", "--session-idle", "30m"]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(["foo.cs", "--session-idle", "30m"]));
     }
 
     [Fact]

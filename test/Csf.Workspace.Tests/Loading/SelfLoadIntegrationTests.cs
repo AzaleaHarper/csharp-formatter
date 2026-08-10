@@ -92,6 +92,7 @@ public sealed class SelfLoadIntegrationTests
         return DirectoryWalk
             .Ancestors(
                 startDirectory)
-            .FirstOrDefault(directory => File.Exists(Path.Combine(directory, "Csf.sln")));
+            .FirstOrDefault(
+                directory => File.Exists(Path.Combine(directory, "Csf.sln")));
     }
 }

@@ -62,7 +62,13 @@ internal static class UnusedMemberSafety
             .SyntaxTrees
             .Where(
                 TreeIsForeign)
-            .Any(syntaxTree => TreeAssignsField(model.Compilation, field, syntaxTree));
+            .Any(
+                syntaxTree =>
+                    TreeAssignsField(
+                        model
+                            .Compilation,
+                        field,
+                        syntaxTree));
     }
 
     // The path of the file declaring the field — a field is declared exactly once, so a single

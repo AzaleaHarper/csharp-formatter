@@ -131,7 +131,20 @@ public class VerifyLogTests
         await cancellationTokenSource
             .CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => verifyLog.WriteAsync(new VerifyMismatchEntry(FilePath: "/foo.cs", FirstDiffOffset: 13, FreshStatus: "changed", FreshTextLength: 251, TimestampUtc: "2026-05-30T09:42:11.4837Z", WarmStatus: "changed", WarmTextLength: 247), cancellationTokenSource.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () =>
+                verifyLog
+                    .WriteAsync(
+                        new VerifyMismatchEntry(
+                            FilePath: "/foo.cs",
+                            FirstDiffOffset: 13,
+                            FreshStatus: "changed",
+                            FreshTextLength: 251,
+                            TimestampUtc: "2026-05-30T09:42:11.4837Z",
+                            WarmStatus: "changed",
+                            WarmTextLength: 247),
+                        cancellationTokenSource
+                            .Token));
     }
 
     [Fact]
@@ -181,6 +194,7 @@ public class VerifyLogTests
             = new(
                 logFilePath);
 
-        await Assert.ThrowsAsync<ArgumentNullException>(() => verifyLog.WriteAsync(null !, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentNullException>(
+            () => verifyLog.WriteAsync(null !, CancellationToken.None));
     }
 }

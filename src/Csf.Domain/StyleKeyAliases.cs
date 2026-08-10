@@ -303,7 +303,8 @@ public static class StyleKeyAliases
         IReadOnlyDictionary<string, string> resolvedKeys)
         => alias
             .Keys
-            .Any(key => KeyTurnsRuleOff(key, resolvedKeys, alias.TransformValue));
+            .Any(
+                key => KeyTurnsRuleOff(key, resolvedKeys, alias.TransformValue));
 
     // A present key turns its rule off when severity is none/silent OR its boolean value differs
     // from the rule's transform value. Absent or malformed-bool keys are neutral (return false).
@@ -410,7 +411,13 @@ public static class StyleKeyAliases
         IReadOnlyDictionary<string, string> resolvedKeys)
         => enumAlias
             .Keys
-            .Any(key => EnumKeyTurnsRuleOff(enumAlias.DisableValue, key, resolvedKeys));
+            .Any(
+                key =>
+                    EnumKeyTurnsRuleOff(
+                        enumAlias
+                            .DisableValue,
+                        key,
+                        resolvedKeys));
 
     private static bool EnumKeyTurnsRuleOff(
         string disableValue,

@@ -24,5 +24,7 @@ internal static class PreprocessorTrivia
                     .GetTrailingTrivia())
             .Any(
                 trivia =>
-                    trivia.HasStructure && trivia.GetStructure() is DirectiveTriviaSyntax);
+                    trivia
+                        .HasStructure
+                    && trivia.GetStructure() is DirectiveTriviaSyntax);
 }
