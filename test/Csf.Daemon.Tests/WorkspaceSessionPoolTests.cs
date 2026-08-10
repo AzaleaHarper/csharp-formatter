@@ -306,7 +306,8 @@ public class WorkspaceSessionPoolTests
 
         // After pool dispose, calling Snapshot on a session that was in the pool
         // must throw ObjectDisposedException — the session was disposed by the pool.
-        Assert.Throws<ObjectDisposedException>(() => workspaceSession.Snapshot());
+        Assert.Throws<ObjectDisposedException>(
+            () => workspaceSession.Snapshot());
     }
 
     [Fact]
@@ -413,7 +414,8 @@ public class WorkspaceSessionPoolTests
 
         // The evicted session should now throw on use — Snapshot is the post-Phase-4
         // public mutator that throws ObjectDisposedException after Dispose.
-        Assert.Throws<ObjectDisposedException>(() => workspaceSession.Snapshot());
+        Assert.Throws<ObjectDisposedException>(
+            () => workspaceSession.Snapshot());
     }
 
     [Fact]
@@ -1325,7 +1327,8 @@ public class WorkspaceSessionPoolTests
             = new();
 
         var exception
-            = Record.Exception(() => workspaceSessionPool.Invalidate("/nonexistent/workspace"));
+            = Record.Exception(
+                () => workspaceSessionPool.Invalidate("/nonexistent/workspace"));
 
         Assert.Null(
             exception);

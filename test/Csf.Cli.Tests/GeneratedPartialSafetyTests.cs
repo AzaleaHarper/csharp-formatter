@@ -127,7 +127,9 @@ public sealed class GeneratedPartialSafetyTests
                     .GetRoot()
                     .DescendantNodes()
                     .OfType<IdentifierNameSyntax>()
-                    .Single(identifierName => identifierName.Identifier.ValueText == "_seed");
+                    .Single(
+                        identifierName =>
+                            identifierName.Identifier.ValueText == "_seed");
 
             var iSymbol
                 = semanticModel
@@ -401,7 +403,8 @@ public sealed class GeneratedPartialSafetyTests
                         generatedSource)
                 ])
             .GetDiagnostics()
-            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Where(
+                diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .Select(diagnostic => diagnostic.Id)
             .ToHashSet();
 

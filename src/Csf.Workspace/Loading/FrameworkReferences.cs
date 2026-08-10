@@ -246,7 +246,9 @@ public static class FrameworkReferences
             .Split(
                 Path.PathSeparator,
                 StringSplitOptions.RemoveEmptyEntries)
-            .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) && File.Exists(path))
+            .Where(
+                path =>
+                    path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) && File.Exists(path))
             .ToList();
     }
 
@@ -391,7 +393,8 @@ public static class FrameworkReferences
             .EnumerateDirectories(
                 refPackRoot)
             .Where(directory => MatchesMajor(major, directory))
-            .OrderByDescending(directory => ParsedVersion(directory) ?? new Version(0, 0))
+            .OrderByDescending(
+                directory => ParsedVersion(directory) ?? new Version(0, 0))
             .Select(directory => Path.Combine(directory, "ref", moniker))
             .FirstOrDefault(
                 ContainsRefDlls);

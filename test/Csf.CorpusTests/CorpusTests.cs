@@ -162,7 +162,9 @@ public class CorpusTests
         var home
             = Environment.GetEnvironmentVariable(
                 "HOME")
-                ?? Environment.GetEnvironmentVariable("USERPROFILE") ?? "";
+                ?? Environment.GetEnvironmentVariable(
+                    "USERPROFILE")
+                ?? "";
 
         // The corpus sits beside this repo under ~/nas/projects; fall back to the
         // plain ~/projects layout for hosts without the nas mount.

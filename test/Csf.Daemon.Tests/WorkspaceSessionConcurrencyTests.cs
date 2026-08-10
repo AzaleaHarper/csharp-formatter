@@ -105,7 +105,8 @@ public class WorkspaceSessionConcurrencyTests
                 TimeSpan.FromSeconds(
                     2));
 
-        Assert.Throws<ObjectDisposedException>(() => workspaceSession.Snapshot());
+        Assert.Throws<ObjectDisposedException>(
+            () => workspaceSession.Snapshot());
     }
 
     [Fact]

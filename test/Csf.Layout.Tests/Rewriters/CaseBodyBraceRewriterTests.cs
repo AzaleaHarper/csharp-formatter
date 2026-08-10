@@ -22,7 +22,10 @@ public sealed class CaseBodyBraceRewriterTests
                         .IO
                         .Path
                         .PathSeparator)
-                .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+                .Select(
+                    path =>
+                        (MetadataReference)MetadataReference.CreateFromFile(
+                            path))
                 .ToList();
         }
     }

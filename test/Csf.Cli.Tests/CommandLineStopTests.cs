@@ -34,7 +34,15 @@ public class CommandLineStopTests
     public void Stop_Is_Mutually_Exclusive_With_Add_Workspace()
     {
         var argumentException
-            = Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["daemon", "--stop", "--add-workspace", "/some/path"]));
+            = Assert.Throws<ArgumentException>(
+                () =>
+                    CommandLineOptions.Parse(
+                        [
+                            "daemon",
+                            "--stop",
+                            "--add-workspace",
+                            "/some/path"
+                        ]));
 
         Assert.Contains(
             "mutually exclusive",
@@ -46,7 +54,8 @@ public class CommandLineStopTests
     public void Stop_Is_Mutually_Exclusive_With_Status()
     {
         var argumentException
-            = Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["daemon", "--stop", "--status"]));
+            = Assert.Throws<ArgumentException>(
+                () => CommandLineOptions.Parse(["daemon", "--stop", "--status"]));
 
         Assert.Contains(
             "mutually exclusive",

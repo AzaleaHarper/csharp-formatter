@@ -181,7 +181,15 @@ public sealed class LongStringToRawRewriterTests
                 .DescendantTokens()
                 .First(
                     t =>
-                        t.IsKind(SyntaxKind.StringLiteralToken) || t.IsKind(SyntaxKind.SingleLineRawStringLiteralToken) || t.IsKind(SyntaxKind.MultiLineRawStringLiteralToken));
+                        t
+                            .IsKind(
+                                SyntaxKind.StringLiteralToken)
+                        || t
+                            .IsKind(
+                                SyntaxKind.SingleLineRawStringLiteralToken)
+                        || t
+                            .IsKind(
+                                SyntaxKind.MultiLineRawStringLiteralToken));
 
         return (string)syntaxToken
             .Value!;

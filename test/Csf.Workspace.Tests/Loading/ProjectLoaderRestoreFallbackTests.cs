@@ -94,7 +94,9 @@ public sealed class ProjectLoaderRestoreFallbackTests
                 loadResult
                     .Model
                     .Outcomes
-                    .Single(outcome => outcome.Project.ProjectFilePath == Path.GetFullPath(appProjectPath))
+                    .Single(
+                        outcome =>
+                            outcome.Project.ProjectFilePath == Path.GetFullPath(appProjectPath))
                     .Soundness);
         }
         finally

@@ -304,7 +304,9 @@ public sealed class FormatRunner
                 = syntaxTree
                     .GetDiagnostics(
                         cancellationToken)
-                    .Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
+                    .Where(
+                        d =>
+                            d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
                     .ToList();
 
             if (parseErrors.Count > 0)

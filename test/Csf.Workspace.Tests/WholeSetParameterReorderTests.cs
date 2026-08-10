@@ -24,7 +24,10 @@ public sealed class WholeSetParameterReorderTests
             return trustedPlatformAssemblies
                 .Split(
                     Path.PathSeparator)
-                .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+                .Select(
+                    path =>
+                        (MetadataReference)MetadataReference.CreateFromFile(
+                            path))
                 .ToList();
         }
     }
@@ -93,7 +96,9 @@ public sealed class WholeSetParameterReorderTests
         var errors
             = cSharpCompilation
                 .GetDiagnostics()
-                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                .Where(
+                    diagnostic =>
+                        diagnostic.Severity == DiagnosticSeverity.Error)
                 .ToList();
 
         Assert.True(

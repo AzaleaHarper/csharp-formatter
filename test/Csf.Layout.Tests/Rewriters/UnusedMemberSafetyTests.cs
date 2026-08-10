@@ -75,7 +75,8 @@ public sealed class UnusedMemberSafetyTests
                 .GetRoot()
                 .DescendantNodes()
                 .OfType<VariableDeclaratorSyntax>()
-                .Select(declarator => semanticModel.GetDeclaredSymbol(declarator))
+                .Select(
+                    declarator => semanticModel.GetDeclaredSymbol(declarator))
                 .OfType<IFieldSymbol>()
                 .Single(symbol => symbol.Name == "_x");
 
@@ -176,7 +177,8 @@ public sealed class UnusedMemberSafetyTests
                 .GetRoot()
                 .DescendantNodes()
                 .OfType<TypeDeclarationSyntax>()
-                .Select(declaration => semanticModel.GetDeclaredSymbol(declaration))
+                .Select(
+                    declaration => semanticModel.GetDeclaredSymbol(declaration))
                 .OfType<INamedTypeSymbol>()
                 .First(symbol => symbol.Name == typeName);
 
@@ -203,7 +205,9 @@ public sealed class UnusedMemberSafetyTests
             = type
                 .GetMembers()
                 .OfType<IMethodSymbol>()
-                .Single(method => method.MethodKind == MethodKind.ExplicitInterfaceImplementation);
+                .Single(
+                    method =>
+                        method.MethodKind == MethodKind.ExplicitInterfaceImplementation);
 
         Assert.False(
             UnusedMemberSafety.IsRemovableShape(
@@ -535,7 +539,9 @@ public sealed class UnusedMemberSafetyTests
             = type
                 .GetMembers()
                 .OfType<IMethodSymbol>()
-                .Single(method => method.MethodKind == MethodKind.UserDefinedOperator);
+                .Single(
+                    method =>
+                        method.MethodKind == MethodKind.UserDefinedOperator);
 
         Assert.False(
             UnusedMemberSafety.IsRemovableShape(

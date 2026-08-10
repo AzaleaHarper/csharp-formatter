@@ -86,7 +86,13 @@ public sealed class MemberReorderRewriter
                     initializer
                         .DescendantNodesAndSelf()
                         .OfType<IdentifierNameSyntax>())
-            .Any(identifier => siblingNames.Contains(identifier.Identifier.ValueText));
+            .Any(
+                identifier =>
+                    siblingNames
+                        .Contains(
+                            identifier
+                                .Identifier
+                                .ValueText));
     }
 
     private static IEnumerable<ExpressionSyntax> InitializersOf(

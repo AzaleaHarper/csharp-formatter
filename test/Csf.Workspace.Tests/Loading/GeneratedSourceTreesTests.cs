@@ -535,7 +535,9 @@ public sealed class GeneratedSourceTreesTests
             = loadResult
                 .Model!
                 .Compilations
-                .Single(projectCompilation => projectCompilation.TargetFramework.Moniker == expectedTfmSegment)
+                .Single(
+                    projectCompilation =>
+                        projectCompilation.TargetFramework.Moniker == expectedTfmSegment)
                 .Compilation;
 
         Assert.Contains(
