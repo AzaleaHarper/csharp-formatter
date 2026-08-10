@@ -49,10 +49,12 @@ internal static class BinaryExpressionVisitor
     }
 
     /// <summary>
-    /// Walks the left-spine of <paramref name="binary"/> collecting operands joined by
+    /// Walks the spine of <paramref name="binary"/> collecting operands joined by
     /// the SAME operator kind. <c>a + b + c</c> (parsed as <c>(a + b) + c</c>) flattens
     /// to <c>[a, +b, +c]</c>; <c>a + b - c</c> stops at the differing operator and
-    /// returns <c>[(a + b), -c]</c>.
+    /// returns <c>[(a + b), -c]</c>. The chain hangs off the LEFT spine for every
+    /// operator except right-associative <c>??</c>, whose chain hangs off the RIGHT
+    /// spine (see <see cref="FlattenRightAssociative"/>).
     /// </summary>
     private static List<Operand> FlattenSameOperator(
         BinaryExpressionSyntax binary)
@@ -65,6 +67,14 @@ internal static class BinaryExpressionVisitor
             = binary
                 .OperatorToken
                 .Text;
+
+        if (IsRightAssociative(syntaxKind))
+        {
+            return FlattenRightAssociative(
+                binary,
+                operatorText,
+                syntaxKind);
+        }
 
         List<Operand> operands
             = new()
@@ -102,6 +112,64 @@ internal static class BinaryExpressionVisitor
 
         operands
             .Reverse();
+
+        return operands;
+    }
+
+    // `??` is the one right-associative operator among the binary kinds this visitor
+    // handles: `a ?? b ?? c` parses as `a ?? (b ?? c)`, so a left-spine walk sees a
+    // single operator and treats the whole nested chain as ONE flat operand — which
+    // left `return`/assignment `??` chains un-chopped past the line limit.
+    private static bool IsRightAssociative(
+        SyntaxKind syntaxKind)
+        => syntaxKind == SyntaxKind.CoalesceExpression;
+
+    /// <summary>
+    /// Right-associative counterpart of the left-spine walk: <c>a ?? b ?? c</c> (parsed
+    /// as <c>a ?? (b ?? c)</c>) flattens to <c>[a, ??b, ??c]</c>. The first operand is
+    /// the top <c>Left</c>; each deeper same-kind level contributes its <c>Left</c>; the
+    /// deepest <c>Right</c> closes the chain. Operands emerge in source order, so no
+    /// reverse is needed. An explicitly parenthesized operand is a
+    /// <see cref="ParenthesizedExpressionSyntax"/>, which stops the descent and keeps
+    /// the author's grouping.
+    /// </summary>
+    private static List<Operand> FlattenRightAssociative(
+        BinaryExpressionSyntax binary,
+        string operatorText,
+        SyntaxKind syntaxKind)
+    {
+        List<Operand> operands
+            = new()
+            {
+                BuildOperand(
+                    binary
+                        .Left,
+                    operatorText: ""),
+            };
+
+        var current
+            = binary;
+
+        while (current.Right is BinaryExpressionSyntax inner
+            && inner.IsKind(syntaxKind))
+        {
+            operands
+                .Add(
+                    BuildOperand(
+                        inner
+                            .Left,
+                        operatorText));
+
+            current
+                = inner;
+        }
+
+        operands
+            .Add(
+                BuildOperand(
+                    current
+                        .Right,
+                    operatorText));
 
         return operands;
     }
