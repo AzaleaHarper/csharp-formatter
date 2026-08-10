@@ -22,6 +22,23 @@ public class BinaryExpressionVisitorTests
         = new();
 
     [Fact]
+    public void BuildBodyLevelInline_Null_Coalesce_Chain_Wraps_Each_Operator()
+    {
+        // Body-level form (`= a ?? b ?? c`): first operand inline on the keyword line,
+        // every subsequent `??` on its own continuation line.
+        var binaryExpressionSyntax
+            = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
+                """a ?? b ?? c""");
+
+        Assert.Equal(
+            "a\n    ?? b\n    ?? c",
+            _renderer
+                .Render(
+                    BinaryExpressionVisitor.BuildBodyLevelInline(
+                        binaryExpressionSyntax)));
+    }
+
+    [Fact]
     public void BuildBodyLevelInline_Wraps_Continuations_At_Flat_Plus_Four()
     {
         // The first operand renders inline (the caller emits the keyword before it);
@@ -102,6 +119,41 @@ public class BinaryExpressionVisitorTests
 
         Assert.Equal(
             "\n    a + b\n    - c",
+            _renderer
+                .Render(
+                    BinaryExpressionVisitor.Build(
+                        binaryExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Null_Coalesce_Chain_Flattens_To_One_Operand_Per_Line()
+    {
+        // `??` is right-associative: a ?? b ?? c ?? d parses as a ?? (b ?? (c ?? d)).
+        // The chain must still flatten to one operand per line — a left-spine walk
+        // would render `?? b ?? c ?? d` flat on a single continuation line.
+        var binaryExpressionSyntax
+            = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
+                """a ?? b ?? c ?? d""");
+
+        Assert.Equal(
+            "\n    a\n    ?? b\n    ?? c\n    ?? d",
+            _renderer
+                .Render(
+                    BinaryExpressionVisitor.Build(
+                        binaryExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Null_Coalesce_Parenthesized_Operand_Keeps_Author_Grouping()
+    {
+        // Explicit parens are a ParenthesizedExpressionSyntax — the flatten stops
+        // there, so the author's grouping survives as a single operand.
+        var binaryExpressionSyntax
+            = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
+                """a ?? (b ?? c)""");
+
+        Assert.Equal(
+            "\n    a\n    ?? (b ?? c)",
             _renderer
                 .Render(
                     BinaryExpressionVisitor.Build(
