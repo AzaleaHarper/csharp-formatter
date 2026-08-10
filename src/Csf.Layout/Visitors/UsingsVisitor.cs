@@ -101,7 +101,8 @@ internal static class UsingsVisitor
         }
 
         return (nameSyntax as IdentifierNameSyntax)?.Identifier.ValueText
-            ?? nameSyntax?.ToString() ?? string.Empty;
+            ?? nameSyntax?.ToString()
+            ?? string.Empty;
     }
 
     // dotnet_separate_import_directive_groups puts a blank between groups, where a group is a run of

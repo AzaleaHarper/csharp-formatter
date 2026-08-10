@@ -63,7 +63,11 @@ internal static class CommentVisitor
         SyntaxTriviaList leadingTrivia)
         => InlineTailTrivia(
             leadingTrivia)
-            .Any(static trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia));
+            .Any(
+                static trivia =>
+                    trivia
+                        .IsKind(
+                            SyntaxKind.MultiLineCommentTrivia));
 
     /// <summary>
     /// The trivia AFTER the last end-of-line — the run that shares the node's token line.
@@ -747,7 +751,11 @@ internal static class CommentVisitor
         => SameLineLeadingTrivia(
             token
                 .TrailingTrivia)
-            .Any(static trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia));
+            .Any(
+                static trivia =>
+                    trivia
+                        .IsKind(
+                            SyntaxKind.MultiLineCommentTrivia));
 
     /// <summary>
     /// True when <paramref name="token"/>'s trailing trivia holds ANY comment — line or
@@ -773,5 +781,9 @@ internal static class CommentVisitor
         => SameLineLeadingTrivia(
             token
                 .TrailingTrivia)
-            .Any(static trivia => trivia.IsKind(SyntaxKind.SingleLineCommentTrivia));
+            .Any(
+                static trivia =>
+                    trivia
+                        .IsKind(
+                            SyntaxKind.SingleLineCommentTrivia));
 }

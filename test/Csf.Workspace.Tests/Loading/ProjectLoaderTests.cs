@@ -158,7 +158,13 @@ public sealed class ProjectLoaderTests
                     .GetRoot()
                     .DescendantNodes()
                     .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax>()
-                    .Select(parameter => (IParameterSymbol)cSharpCompilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(parameter)!)
+                    .Select(
+                        parameter =>
+                            (IParameterSymbol)cSharpCompilation
+                                .GetSemanticModel(
+                                    syntaxTree)
+                                .GetDeclaredSymbol(
+                                    parameter)!)
                     .ToList();
 
             Assert.Equal(
@@ -914,7 +920,9 @@ public sealed class ProjectLoaderTests
                     .GetRoot()
                     .DescendantNodes()
                     .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.IdentifierNameSyntax>()
-                    .First(identifierName => identifierName.Identifier.Text == "TraceLevel");
+                    .First(
+                        identifierName =>
+                            identifierName.Identifier.Text == "TraceLevel");
 
             var iSymbol
                 = semanticModel
@@ -1471,7 +1479,9 @@ public sealed class ProjectLoaderTests
                 = loadResult
                     .Model
                     .Compilations
-                    .Single(compilation => compilation.TargetFramework.Moniker == "netstandard2.0");
+                    .Single(
+                        compilation =>
+                            compilation.TargetFramework.Moniker == "netstandard2.0");
 
             Assert.False(
                 projectCompilation

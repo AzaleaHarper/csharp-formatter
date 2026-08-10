@@ -180,7 +180,9 @@ public sealed class RedundantNullForgivingRewriter
         FileBaseline fileBaseline
             = new(
                 HasErrors: diagnostics
-                    .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error),
+                    .Any(
+                        diagnostic =>
+                            diagnostic.Severity == DiagnosticSeverity.Error),
                 NullableWarnings: diagnostics
                     .Where(
                         IsNullableWarning)
@@ -488,7 +490,13 @@ public sealed class RedundantNullForgivingRewriter
                 syntaxAnnotation);
 
         return _models
-            .All(model => StripAddsNoNullableWarningUnder(boundTree, isolatedMemberSpan, model, strippedTree));
+            .All(
+                model =>
+                    StripAddsNoNullableWarningUnder(
+                        boundTree,
+                        isolatedMemberSpan,
+                        model,
+                        strippedTree));
     }
 
     // Whether stripping this `!` adds no net-new CS86xx warning under one TFM model's compilation.

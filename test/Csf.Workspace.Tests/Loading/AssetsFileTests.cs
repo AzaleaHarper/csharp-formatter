@@ -148,7 +148,9 @@ public sealed class AssetsFileTests
             var net9References
                 = assetsFile
                     .References
-                    .Where(reference => reference.TargetFramework == new TargetFramework("net9.0"))
+                    .Where(
+                        reference =>
+                            reference.TargetFramework == new TargetFramework("net9.0"))
                     .Select(reference => reference.DllPath)
                     .ToList();
 

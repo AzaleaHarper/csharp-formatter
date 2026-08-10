@@ -167,7 +167,9 @@ public sealed partial record ProjectFile(
             = targetFrameworks
                 .OrderBy(
                     NotResolvableRank)
-                .ThenByDescending(targetFramework => targetFramework.NetVersion ?? new Version(0, 0))
+                .ThenByDescending(
+                    targetFramework =>
+                        targetFramework.NetVersion ?? new Version(0, 0))
                 .ThenBy(
                     targetFramework => targetFramework.Moniker,
                     StringComparer.Ordinal)
@@ -204,7 +206,18 @@ public sealed partial record ProjectFile(
         ProjectEvaluation projectEvaluation)
         => projectEvaluation
             .TfmEvaluations
-            .Select(pair => new ConditionalDefineConstants(SplitList(pair.Value.DefineConstants).Distinct().ToList(), new TargetFramework(pair.Key)))
+            .Select(
+                pair =>
+                    new ConditionalDefineConstants(
+                        SplitList(
+                            pair
+                                .Value
+                                .DefineConstants)
+                            .Distinct()
+                            .ToList(),
+                        new TargetFramework(
+                            pair
+                                .Key)))
             .ToList();
 
     private static string[] SplitList(

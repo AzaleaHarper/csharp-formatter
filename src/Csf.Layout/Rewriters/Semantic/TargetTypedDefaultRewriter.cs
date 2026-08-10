@@ -168,7 +168,14 @@ public sealed class TargetTypedDefaultRewriter
         var variableDeclaratorSyntaxes
             = variableDeclarationSyntax
                 .Variables
-                .Select((visitedDeclarator, index) => FoldDeclarator(node.Type, node.Variables[index], visitedDeclarator));
+                .Select(
+                    (visitedDeclarator, index) =>
+                        FoldDeclarator(
+                            node
+                                .Type,
+                            node
+                                .Variables[index],
+                            visitedDeclarator));
 
         return variableDeclarationSyntax
             .WithVariables(

@@ -89,7 +89,9 @@ public sealed class ProjectLoaderEvaluationTests
         WorkspaceModel workspaceModel)
         => workspaceModel
             .Compilations
-            .Single(projectCompilation => projectCompilation.TargetFramework.Moniker == targetFrameworkMoniker)
+            .Single(
+                projectCompilation =>
+                    projectCompilation.TargetFramework.Moniker == targetFrameworkMoniker)
             .Compilation;
 
     [Fact]
@@ -149,7 +151,8 @@ public sealed class ProjectLoaderEvaluationTests
             ],
             workspaceModel
                 .Compilations
-                .Select(projectCompilation => projectCompilation.TargetFramework));
+                .Select(
+                    projectCompilation => projectCompilation.TargetFramework));
 
         Assert.Contains(
             sourcePath,

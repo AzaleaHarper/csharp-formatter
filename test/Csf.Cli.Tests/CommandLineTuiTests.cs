@@ -16,7 +16,8 @@ public class CommandLineTuiTests
         // The TUI has exactly one entry point (`csf tui`); the old
         // `csf daemon --tui` form is removed, so --tui under daemon is rejected
         // like any unknown flag.
-        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["daemon", "--tui"]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(["daemon", "--tui"]));
     }
 
     [Fact]

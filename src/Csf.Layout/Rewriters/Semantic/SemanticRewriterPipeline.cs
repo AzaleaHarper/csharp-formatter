@@ -565,7 +565,9 @@ public sealed class SemanticRewriterPipeline
         => compilationUnit
             .DescendantNodes()
             .OfType<TypeDeclarationSyntax>()
-            .Any(type => type.Members.OfType<MethodDeclarationSyntax>().Count() >= 2);
+            .Any(
+                type =>
+                    type.Members.OfType<MethodDeclarationSyntax>().Count() >= 2);
 
     /// <summary>
     /// IDEMPOTENCY GUARD. Re-runs <see cref="VarVsExplicitRewriter"/> against a tree

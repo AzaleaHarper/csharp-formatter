@@ -68,7 +68,9 @@ public sealed class NewspaperOrderRewriter
     {
         IEnumerable<MethodDeclarationSyntax> orphanRoots
             = privates
-                .Where(method => SymbolOf(method)is { } symbol && !emitted.Contains(symbol))
+                .Where(
+                    method =>
+                        SymbolOf(method)is { } symbol && !emitted.Contains(symbol))
                 .OrderBy(
                     method =>
                         method
@@ -421,7 +423,13 @@ public sealed class NewspaperOrderRewriter
                     initializer
                         .DescendantNodesAndSelf()
                         .OfType<IdentifierNameSyntax>())
-            .Any(identifier => siblingNames.Contains(identifier.Identifier.ValueText));
+            .Any(
+                identifier =>
+                    siblingNames
+                        .Contains(
+                            identifier
+                                .Identifier
+                                .ValueText));
     }
 
     private static bool ImplementsAnInterfaceMember(

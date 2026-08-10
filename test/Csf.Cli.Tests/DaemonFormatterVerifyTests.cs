@@ -271,7 +271,14 @@ public class DaemonFormatterVerifyTests
         await cancellationTokenSource
             .CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => wrappedDelegate("/foo.cs", false, null, cancellationTokenSource.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () =>
+                wrappedDelegate(
+                    "/foo.cs",
+                    false,
+                    null,
+                    cancellationTokenSource
+                        .Token));
 
         Assert.Equal(
             0,
@@ -454,7 +461,13 @@ public class DaemonFormatterVerifyTests
                 verifyStats: verifyStats,
                 warmDelegate: (path, check, workspaceHint, token) => throw new InvalidOperationException("warm boom"));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => wrappedDelegate("/foo.cs", false, null, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () =>
+                wrappedDelegate(
+                    "/foo.cs",
+                    false,
+                    null,
+                    CancellationToken.None));
 
         Assert.Equal(
             0,

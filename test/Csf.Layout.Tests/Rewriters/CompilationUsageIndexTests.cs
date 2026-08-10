@@ -379,7 +379,9 @@ public sealed class CompilationUsageIndexTests
             .GetMembers(
                 name)
             .OfType<IMethodSymbol>()
-            .Single(method => method.Parameters.Single().Type.Name == parameterTypeName);
+            .Single(
+                method =>
+                    method.Parameters.Single().Type.Name == parameterTypeName);
 
     [Fact]
     public void The_Index_Is_Memoized_Per_Compilation()

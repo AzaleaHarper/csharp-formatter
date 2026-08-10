@@ -18,5 +18,11 @@ internal static class ConditionalDirectives
         SyntaxNode node)
         => node
             .DescendantTrivia()
-            .Any(trivia => trivia.Kind()is SyntaxKind.IfDirectiveTrivia or SyntaxKind.ElifDirectiveTrivia or SyntaxKind.ElseDirectiveTrivia or SyntaxKind.EndIfDirectiveTrivia);
+            .Any(
+                trivia =>
+                    trivia
+                        .Kind() is SyntaxKind.IfDirectiveTrivia
+                    or SyntaxKind.ElifDirectiveTrivia
+                    or SyntaxKind.ElseDirectiveTrivia
+                    or SyntaxKind.EndIfDirectiveTrivia);
 }
