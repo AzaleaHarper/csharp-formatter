@@ -174,7 +174,8 @@ public sealed class LocalFunctionPlacementRewriter
         List<StatementSyntax> otherStatements =
         [
             ..statements
-                .Where(statement => statement is not LocalFunctionStatementSyntax)
+                .Where(
+                    statement => statement is not LocalFunctionStatementSyntax)
         ];
 
         HashSet<string> names =

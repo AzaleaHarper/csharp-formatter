@@ -138,7 +138,12 @@ public static class ProjectDeadCandidateAnalysis
             .GetRoot()
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
-            .Any(method => IsDeadRemovableMethod(compilationUsageIndex, method, semanticModel));
+            .Any(
+                method =>
+                    IsDeadRemovableMethod(
+                        compilationUsageIndex,
+                        method,
+                        semanticModel));
     }
 
     private static bool IsDeadRemovableMethod(

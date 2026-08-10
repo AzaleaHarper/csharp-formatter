@@ -215,7 +215,15 @@ public sealed class DaemonAutoSpawnTests
             await WaitForSocketAsync(
                 socketPath);
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => DaemonAutoSpawn.TryConnectOrSpawnAsync(cancellationToken: _cts.Token, csfExecutablePath: "/bin/true", socketPath: socketPath, socketWaitTimeout: TimeSpan.FromMilliseconds(500)));
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () =>
+                    DaemonAutoSpawn.TryConnectOrSpawnAsync(
+                        cancellationToken: _cts
+                            .Token,
+                        csfExecutablePath: "/bin/true",
+                        socketPath: socketPath,
+                        socketWaitTimeout: TimeSpan.FromMilliseconds(
+                            500)));
 
             // The stale daemon received op:shutdown and stopped on its own (we never
             // cancelled staleCts), and its socket file was removed — the two signals
@@ -267,7 +275,15 @@ public sealed class DaemonAutoSpawnTests
                 "global.sock");
 
         var invalidOperationException
-            = await Assert.ThrowsAsync<InvalidOperationException>(() => DaemonAutoSpawn.TryConnectOrSpawnAsync(cancellationToken: _cts.Token, csfExecutablePath: "/bin/true", socketPath: socketPath, socketWaitTimeout: TimeSpan.FromMilliseconds(500)));
+            = await Assert.ThrowsAsync<InvalidOperationException>(
+                () =>
+                    DaemonAutoSpawn.TryConnectOrSpawnAsync(
+                        cancellationToken: _cts
+                            .Token,
+                        csfExecutablePath: "/bin/true",
+                        socketPath: socketPath,
+                        socketWaitTimeout: TimeSpan.FromMilliseconds(
+                            500)));
 
         Assert.Contains(
             "/bin/true",

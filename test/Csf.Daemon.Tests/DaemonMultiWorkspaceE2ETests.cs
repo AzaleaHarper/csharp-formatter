@@ -80,7 +80,17 @@ public class DaemonMultiWorkspaceE2ETests
             {
                 var tasks
                     = workspaceRoots
-                        .Select(workspaceRoot => daemonClient.SendAsync(new DaemonRequest(Check: true, Op: DaemonOp.Format, Path: Path.Combine(workspaceRoot, "A.cs"), Workspace: workspaceRoot)));
+                        .Select(
+                            workspaceRoot =>
+                                daemonClient
+                                    .SendAsync(
+                                        new DaemonRequest(
+                                            Check: true,
+                                            Op: DaemonOp.Format,
+                                            Path: Path.Combine(
+                                                workspaceRoot,
+                                                "A.cs"),
+                                            Workspace: workspaceRoot)));
 
                 responses
                     .AddRange(

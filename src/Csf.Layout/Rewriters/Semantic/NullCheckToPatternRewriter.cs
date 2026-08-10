@@ -173,7 +173,9 @@ public sealed class NullCheckToPatternRewriter
                 invocation
                     .Expression)
             .OfType<IMethodSymbol>()
-            .Any(overload => ParameterTypeAt(argumentIndex, overload)is { } parameterType && IsExpressionType(parameterType));
+            .Any(
+                overload =>
+                    ParameterTypeAt(argumentIndex, overload)is { } parameterType && IsExpressionType(parameterType));
     }
 
     private static ITypeSymbol? ParameterTypeAt(

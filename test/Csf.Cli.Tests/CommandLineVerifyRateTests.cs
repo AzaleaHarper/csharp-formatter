@@ -28,7 +28,8 @@ public class CommandLineVerifyRateTests
     [Fact]
     public void Verify_Above_One_Rejected()
     {
-        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["daemon", "--verify", "1.5"]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(["daemon", "--verify", "1.5"]));
     }
 
     [Fact]
@@ -36,7 +37,8 @@ public class CommandLineVerifyRateTests
     {
         // ParseVerifyRate uses InvariantCulture, so the European decimal separator
         // must not parse as 0.5 even when CurrentCulture would otherwise accept it.
-        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["daemon", "--verify", "0,5"]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(["daemon", "--verify", "0,5"]));
     }
 
     [Fact]
@@ -59,14 +61,16 @@ public class CommandLineVerifyRateTests
     [Fact]
     public void Verify_Missing_Value_Rejected()
     {
-        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["daemon", "--verify"]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(["daemon", "--verify"]));
     }
 
     [Fact]
     public void Verify_Negative_Rejected()
     {
         var argumentException
-            = Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["daemon", "--verify", "-0.1"]));
+            = Assert.Throws<ArgumentException>(
+                () => CommandLineOptions.Parse(["daemon", "--verify", "-0.1"]));
 
         // HasNextValue treats any `-`-prefixed arg as a flag rather than a value, so
         // --verify -0.1 fires the "requires a rate value" guard rather than
@@ -83,7 +87,8 @@ public class CommandLineVerifyRateTests
     [Fact]
     public void Verify_Non_Numeric_Rejected()
     {
-        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["daemon", "--verify", "high"]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(["daemon", "--verify", "high"]));
     }
 
     [Fact]
@@ -106,7 +111,8 @@ public class CommandLineVerifyRateTests
     [Fact]
     public void Verify_Outside_Daemon_Rejected()
     {
-        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["--verify", "0.5", "src/foo.cs"]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(["--verify", "0.5", "src/foo.cs"]));
     }
 
     [Fact]

@@ -63,7 +63,9 @@ public sealed class ProjectLoaderDegradationTests
             = loadResult
                 .Model
                 .Outcomes
-                .Single(outcome => outcome.Project.ProjectFilePath == degradationFixture.AppProjectPath);
+                .Single(
+                    outcome =>
+                        outcome.Project.ProjectFilePath == degradationFixture.AppProjectPath);
 
         Assert.Equal(
             ProjectSoundness.Degraded,
@@ -99,7 +101,9 @@ public sealed class ProjectLoaderDegradationTests
             loadResult
                 .Model
                 .Outcomes
-                .Single(outcome => outcome.Project.ProjectFilePath == degradationFixture.CProjectPath)
+                .Single(
+                    outcome =>
+                        outcome.Project.ProjectFilePath == degradationFixture.CProjectPath)
                 .Soundness);
 
         // Every cycle member (A, B) is Degraded — and specifically with the CYCLE detail,
@@ -111,7 +115,9 @@ public sealed class ProjectLoaderDegradationTests
             loadResult
                 .Model
                 .Outcomes
-                .Where(outcome => outcome.Project.ProjectFilePath != degradationFixture.CProjectPath),
+                .Where(
+                    outcome =>
+                        outcome.Project.ProjectFilePath != degradationFixture.CProjectPath),
             outcome =>
                 {
                     Assert.Equal(
@@ -150,7 +156,9 @@ public sealed class ProjectLoaderDegradationTests
             = loadResult
                 .Model
                 .Outcomes
-                .Single(outcome => outcome.Project.ProjectFilePath == degradationFixture.SoloProjectPath);
+                .Single(
+                    outcome =>
+                        outcome.Project.ProjectFilePath == degradationFixture.SoloProjectPath);
 
         Assert.Equal(
             ProjectSoundness.Degraded,
@@ -188,14 +196,18 @@ public sealed class ProjectLoaderDegradationTests
             loadResult
                 .Model
                 .Outcomes
-                .Single(outcome => outcome.Project.ProjectFilePath == degradationFixture.CoreProjectPath)
+                .Single(
+                    outcome =>
+                        outcome.Project.ProjectFilePath == degradationFixture.CoreProjectPath)
                 .Soundness);
 
         Assert.All(
             loadResult
                 .Model
                 .Outcomes
-                .Where(outcome => outcome.Project.ProjectFilePath != degradationFixture.CoreProjectPath),
+                .Where(
+                    outcome =>
+                        outcome.Project.ProjectFilePath != degradationFixture.CoreProjectPath),
             outcome => Assert.Equal(ProjectSoundness.Degraded, outcome.Soundness));
     }
 
@@ -224,7 +236,9 @@ public sealed class ProjectLoaderDegradationTests
             = loadResult
                 .Model
                 .Outcomes
-                .Single(outcome => outcome.Project.ProjectFilePath == degradationFixture.AppProjectPath);
+                .Single(
+                    outcome =>
+                        outcome.Project.ProjectFilePath == degradationFixture.AppProjectPath);
 
         Assert.Equal(
             ProjectSoundness.Sound,
@@ -495,7 +509,9 @@ public sealed class ProjectLoaderDegradationTests
             var projectReferenceItems
                 = string.Concat(
                     referencedProjectNames
-                        .Select(referencedProjectName => $"""<ItemGroup><ProjectReference Include="..\{referencedProjectName}\{referencedProjectName}.csproj" /></ItemGroup>"""));
+                        .Select(
+                            referencedProjectName =>
+                                $"""<ItemGroup><ProjectReference Include="..\{referencedProjectName}\{referencedProjectName}.csproj" /></ItemGroup>"""));
 
             var projectPath
                 = Path.Combine(
@@ -561,7 +577,11 @@ public sealed class ProjectLoaderDegradationTests
             var projectLines
                 = string.Concat(
                     projectPaths
-                        .Select(projectPath => SolutionProjectLine(projectPath, rootDirectory)));
+                        .Select(
+                            projectPath =>
+                                SolutionProjectLine(
+                                    projectPath,
+                                    rootDirectory)));
 
             File.WriteAllText(
                 Path.Combine(

@@ -331,7 +331,10 @@ public static class SemanticModelProvider
 
         return projectCompilations.Count > 1
             || projectCompilations
-                .Any(projectCompilation => projectCompilation.ReferencesAreApproximate);
+                .Any(
+                    projectCompilation =>
+                        projectCompilation
+                            .ReferencesAreApproximate);
     }
 
     /// <summary>

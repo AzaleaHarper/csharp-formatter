@@ -90,5 +90,10 @@ public static class FileDiscovery
             .Split(
                 Path.DirectorySeparatorChar,
                 Path.AltDirectorySeparatorChar)
-            .Any(segment => ExcludedDirectorySegments.Contains(segment, StringComparer.OrdinalIgnoreCase));
+            .Any(
+                segment =>
+                    ExcludedDirectorySegments
+                        .Contains(
+                            segment,
+                            StringComparer.OrdinalIgnoreCase));
 }

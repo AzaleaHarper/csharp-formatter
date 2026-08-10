@@ -64,12 +64,26 @@ public sealed class SplitVariableDeclarationRewriter
                 field
                     .Declaration
                     .Variables
-                    .Select(variable => (MemberDeclarationSyntax)field.WithDeclaration(SingleVariable(field.Declaration, variable))),
+                    .Select(
+                        variable =>
+                            (MemberDeclarationSyntax)field
+                                .WithDeclaration(
+                                    SingleVariable(
+                                        field
+                                            .Declaration,
+                                        variable))),
             EventFieldDeclarationSyntax eventField when IsMultiVariable(eventField.Declaration) =>
                 eventField
                     .Declaration
                     .Variables
-                    .Select(variable => (MemberDeclarationSyntax)eventField.WithDeclaration(SingleVariable(eventField.Declaration, variable))),
+                    .Select(
+                        variable =>
+                            (MemberDeclarationSyntax)eventField
+                                .WithDeclaration(
+                                    SingleVariable(
+                                        eventField
+                                            .Declaration,
+                                        variable))),
             _ => [
                 member
             ],
@@ -116,7 +130,14 @@ public sealed class SplitVariableDeclarationRewriter
         return local
             .Declaration
             .Variables
-            .Select(variable => (StatementSyntax)local.WithDeclaration(SingleVariable(local.Declaration, variable)));
+            .Select(
+                variable =>
+                    (StatementSyntax)local
+                        .WithDeclaration(
+                            SingleVariable(
+                                local
+                                    .Declaration,
+                                variable)));
     }
 
     private static SyntaxList<StatementSyntax> SplitStatements(

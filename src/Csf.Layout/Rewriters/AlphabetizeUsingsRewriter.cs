@@ -48,7 +48,9 @@ public sealed class AlphabetizeUsingsRewriter(
     private static bool BlockCarriesConditionalDirective(
         SyntaxList<UsingDirectiveSyntax> usings)
         => usings
-            .Any(usingDirective => usingDirective.ContainsDirectives && usingDirective.GetLeadingTrivia().Concat(usingDirective.GetTrailingTrivia()).Any(IsConditionalDirective));
+            .Any(
+                usingDirective =>
+                    usingDirective.ContainsDirectives && usingDirective.GetLeadingTrivia().Concat(usingDirective.GetTrailingTrivia()).Any(IsConditionalDirective));
 
     private static bool IsConditionalDirective(
         SyntaxTrivia trivia)
@@ -88,7 +90,9 @@ public sealed class AlphabetizeUsingsRewriter(
             = sortSystemDirectivesFirst && block.Key is 0 or 1;
 
         return block
-            .OrderByDescending(usingDirective => hoistSystem && IsSystemNamespace(usingDirective))
+            .OrderByDescending(
+                usingDirective =>
+                    hoistSystem && IsSystemNamespace(usingDirective))
             .ThenBy(
                 SortKeyOf,
                 StringComparer.Ordinal);
@@ -107,7 +111,9 @@ public sealed class AlphabetizeUsingsRewriter(
         var name
             = usingDirective
                 .Alias?.Name.ToString()
-                ?? usingDirective.Name?.ToString() ?? string.Empty;
+                ?? usingDirective
+                    .Name?.ToString()
+                ?? string.Empty;
 
         return string.Concat(
             name

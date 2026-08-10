@@ -1026,7 +1026,9 @@ public sealed class WholeSetReorderPlanBuilderTests
         var errors
             = cSharpCompilation
                 .GetDiagnostics()
-                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                .Where(
+                    diagnostic =>
+                        diagnostic.Severity == DiagnosticSeverity.Error)
                 .ToList();
 
         Assert.True(

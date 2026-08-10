@@ -18,7 +18,8 @@ public class SemanticModelProviderAsyncLocalTests
             workspaceFingerprint: "PARENT");
 
         var observedByChild
-            = await Task.Run(() => SemanticModelProvider.CurrentWorkspaceFingerprint);
+            = await Task.Run(
+                () => SemanticModelProvider.CurrentWorkspaceFingerprint);
 
         Assert.Equal(
             "PARENT",
@@ -45,7 +46,11 @@ public class SemanticModelProviderAsyncLocalTests
                     .Range(
                         0,
                         32)
-                    .Select(_ => Task.Run(() => SemanticModelProvider.CurrentWorkspaceFingerprint)));
+                    .Select(
+                        _ =>
+                            Task.Run(
+                                () =>
+                                    SemanticModelProvider.CurrentWorkspaceFingerprint)));
 
         Assert.All(
             observed,
@@ -233,7 +238,11 @@ public class SemanticModelProviderAsyncLocalTests
             workspace: null,
             workspaceFingerprint: "PARENT");
 
-        await Task.Run(() => SemanticModelProvider.SetActiveWorkspace(workspace: null, workspaceFingerprint: null));
+        await Task.Run(
+            () =>
+                SemanticModelProvider.SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null));
 
         // The parent context's value is unchanged by the child's clear — AsyncLocal
         // flow is one-way (parent → child) so child writes don't propagate back.

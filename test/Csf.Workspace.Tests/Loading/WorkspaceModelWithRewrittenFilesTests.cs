@@ -331,7 +331,9 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 .Compilations[0]
                 .Compilation
                 .GetDiagnostics()
-                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+                .Where(
+                    diagnostic =>
+                        diagnostic.Severity == DiagnosticSeverity.Error));
     }
 
     [Fact]
@@ -385,6 +387,8 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 .Compilations[0]
                 .Compilation
                 .GetDiagnostics()
-                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+                .Where(
+                    diagnostic =>
+                        diagnostic.Severity == DiagnosticSeverity.Error));
     }
 }
