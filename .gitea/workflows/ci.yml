@@ -114,11 +114,15 @@ jobs:
     # test suite on a real Windows runner to close that gap.
     #
     # INFORMATIONAL / NON-GATING (continue-on-error): the Gitea Actions instance that
-    # hosts this repo currently has Linux runners only, so on that instance this job
-    # queues and never starts — and a hard gate would wedge every merge. It is wired
-    # correctly and will execute as written once a windows-latest runner is available
-    # (or on a GitHub mirror that provides one). Promote it to a required gate then.
+    # hosts this repo currently has Linux runners only. continue-on-error is NOT
+    # enough on such an instance: a job no runner ever picks up stays waiting
+    # forever, and the whole RUN then never reaches a terminal status — every CI
+    # run on this repo hung that way until 2026-08-10. The `if` below skips the
+    # job (skipped IS terminal) unless the Actions variable HAS_WINDOWS_RUNNER is
+    # set to 'true' on the repo/org — set it once a windows-latest runner is
+    # registered and this job runs as written, no code change needed.
     # Tracking follow-up: native-Windows daemon validation (#155 Phase 4 tail).
+    if: ${{ vars.HAS_WINDOWS_RUNNER == 'true' }}
     runs-on: windows-latest
     continue-on-error: true
     steps:
