@@ -174,7 +174,12 @@ internal static class LambdaVisitor
                         .LeadingTrivia
                         .Any(
                             static trivia =>
-                                trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)));
+                                trivia
+                                    .IsKind(
+                                        SyntaxKind.SingleLineCommentTrivia)
+                                || trivia
+                                    .IsKind(
+                                        SyntaxKind.MultiLineCommentTrivia)));
 
     private static DocText BuildInline(
         LambdaExpressionSyntax lambda)

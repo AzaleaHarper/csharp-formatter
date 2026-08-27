@@ -96,7 +96,11 @@ public sealed class RewriterPipeline
 
     private static bool AnySyntacticRuleDisabled(
         IReadOnlySet<string>? disabledRuleIds)
-        => disabledRuleIds is not null && SyntacticRuleIds.Any(disabledRuleIds.Contains);
+        => disabledRuleIds is not null
+            && SyntacticRuleIds
+                .Any(
+                    disabledRuleIds
+                        .Contains);
 
     // The pipeline is a single ordered list. `FileScopedNamespaceRewriter` (file-scoped
     // namespaces need C# 10), `MemberReorderRewriter` (gated off by

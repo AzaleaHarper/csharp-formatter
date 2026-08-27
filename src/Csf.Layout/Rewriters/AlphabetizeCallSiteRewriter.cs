@@ -19,7 +19,14 @@ public sealed class AlphabetizeCallSiteRewriter
     // a named constructor argument (`name: value`), or null for a positional argument.
     private static string? AttributeArgumentKey(
         AttributeArgumentSyntax argument)
-        => argument.NameEquals?.Name.ToString() ?? argument.NameColon?.Name.ToString();
+        => argument
+            .NameEquals
+            ?.Name
+            .ToString()
+            ?? argument
+                .NameColon
+                ?.Name
+                .ToString();
 
     // An object / `with` initializer is always a name = value assignment; its key is
     // the assignment target. No positional form exists, so every element sorts.
@@ -90,7 +97,8 @@ public sealed class AlphabetizeCallSiteRewriter
             = new();
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < nodes.Length;
             index++)
         {
@@ -121,7 +129,8 @@ public sealed class AlphabetizeCallSiteRewriter
                 .Clone();
 
         for (
-            int order = 0;
+            int order
+                = 0;
             order < namedSlots.Count;
             order++)
         {
@@ -141,7 +150,8 @@ public sealed class AlphabetizeCallSiteRewriter
                     .Count);
 
         for (
-            int slot = 0;
+            int slot
+                = 0;
             slot < syntaxNodeOrTokenList.Count;
             slot++)
         {
@@ -174,7 +184,11 @@ public sealed class AlphabetizeCallSiteRewriter
                 SortNamedAroundPositionals(
                     node
                         .Arguments,
-                    argument => argument.NameColon?.Name.ToString()));
+                    argument =>
+                        argument
+                            .NameColon
+                            ?.Name
+                            .ToString()));
     }
 
     public override SyntaxNode? VisitAttributeArgumentList(

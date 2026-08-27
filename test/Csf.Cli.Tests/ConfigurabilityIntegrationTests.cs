@@ -642,7 +642,9 @@ public sealed class ConfigurabilityIntegrationTests
         => formatted
             .Split(
                 '\n')
-            .Select(line => line.Length - line.TrimStart(' ').Length)
+            .Select(
+                line =>
+                    line.Length - line.TrimStart(' ').Length)
             .Where(leadingSpaces => leadingSpaces > 0)
             .Min();
 

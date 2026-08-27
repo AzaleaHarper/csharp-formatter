@@ -295,7 +295,11 @@ public static class SemanticModelProvider
             = ActiveWorkspace
                 .Value;
 
-        return workspaceModel is null || workspaceModel.Allows(feature, filePath);
+        return workspaceModel is null
+            || workspaceModel
+                .Allows(
+                    feature,
+                    filePath);
     }
 
     /// <summary>
@@ -455,7 +459,12 @@ public static class SemanticModelProvider
             = WorkspaceCompilationsContaining(
                 boundTree);
 
-        return projectCompilations is not null && projectCompilations.Any(projectCompilation => projectCompilation.ReferencesAreApproximate);
+        return projectCompilations is not null
+            && projectCompilations
+                .Any(
+                    projectCompilation =>
+                        projectCompilation
+                            .ReferencesAreApproximate);
     }
 
     /// <summary>

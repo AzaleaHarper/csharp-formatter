@@ -81,7 +81,8 @@ internal static class CommentVisitor
                 leadingTrivia);
 
         for (
-            var index = lastEndOfLineIndex + 1;
+            var index
+                = lastEndOfLineIndex + 1;
             index < leadingTrivia.Count;
             index++)
         {
@@ -96,7 +97,8 @@ internal static class CommentVisitor
             = -1;
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < leadingTrivia.Count;
             index++)
         {
@@ -176,7 +178,12 @@ internal static class CommentVisitor
         //     ///  comments:  DocLine + DocText(trimmed) — reflow at current indent
         //   trailing:         DocLine(Hard) — transition back to caller's indent for next content
         var isBlockComment
-            = trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
+            = trivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia)
+                || trivia
+                    .IsKind(
+                        SyntaxKind.MultiLineDocumentationCommentTrivia);
 
         var commentText
             = trivia
@@ -188,7 +195,8 @@ internal static class CommentVisitor
                     '\n');
 
         for (
-            var lineIndex = 0;
+            var lineIndex
+                = 0;
             lineIndex < lines.Length;
             lineIndex++)
         {
@@ -299,7 +307,8 @@ internal static class CommentVisitor
                     '\n');
 
         for (
-            var lineIndex = 0;
+            var lineIndex
+                = 0;
             lineIndex < lines.Length;
             lineIndex++)
         {
@@ -343,7 +352,8 @@ internal static class CommentVisitor
                 leadingTrivia);
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index <= lastEndOfLineIndex;
             index++)
         {

@@ -40,7 +40,15 @@ internal static class NormalizedText
     /// </summary>
     public static bool IsCorruptingVerbatimInterpolatedString(
         InterpolatedStringExpressionSyntax interpolatedString)
-        => interpolatedString.StringStartToken.IsKind(SyntaxKind.InterpolatedVerbatimStringStartToken) && interpolatedString.Contents.OfType<InterpolatedStringTextSyntax>().Any(HasEscapedQuote);
+        => interpolatedString
+            .StringStartToken
+            .IsKind(
+                SyntaxKind.InterpolatedVerbatimStringStartToken)
+            && interpolatedString
+                .Contents
+                .OfType<InterpolatedStringTextSyntax>()
+                .Any(
+                    HasEscapedQuote);
 
     public static string SafeNormalizedText(
         SyntaxNode node)

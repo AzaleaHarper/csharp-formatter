@@ -58,7 +58,8 @@ internal static class BaseListVisitor
             };
 
         for (
-            var typeIndex = 1;
+            var typeIndex
+                = 1;
             typeIndex < types.Count;
             typeIndex++)
         {

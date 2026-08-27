@@ -115,10 +115,14 @@ internal sealed class CompilationUsageIndex
         IMethodSymbol method)
     {
         var iMethodSymbol
-            = method.ReducedFrom ?? method;
+            = method
+                .ReducedFrom
+                ?? method;
 
         iMethodSymbol
-            = iMethodSymbol.PartialDefinitionPart ?? iMethodSymbol;
+            = iMethodSymbol
+                .PartialDefinitionPart
+                ?? iMethodSymbol;
 
         return iMethodSymbol
             .OriginalDefinition;
@@ -302,7 +306,10 @@ internal sealed class CompilationUsageIndex
     // reference node, so no disabled-text check is needed for the encloser.)
     private static bool EncloserIsRemovalCandidate(
         IMethodSymbol enclosingMethod)
-        => IsRemovalCandidateMethod(enclosingMethod) && !UnusedMemberSafety.IsProtectedByAttribute(enclosingMethod);
+        => IsRemovalCandidateMethod(
+            enclosingMethod)
+            && !UnusedMemberSafety.IsProtectedByAttribute(
+                enclosingMethod);
 
     // True when the symbol is a private method of a removable SHAPE — the same structural gate the
     // rewriter applies (private; not a ctor / partial-def / extern / operator / entry point). The

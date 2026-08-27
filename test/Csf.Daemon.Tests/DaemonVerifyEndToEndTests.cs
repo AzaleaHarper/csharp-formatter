@@ -38,7 +38,8 @@ public class DaemonVerifyEndToEndTests
         GC.SuppressFinalize(
             this);
 
-        _workspaceSession?.Dispose();
+        _workspaceSession
+            ?.Dispose();
 
         await _cts
             .CancelAsync();
@@ -365,7 +366,8 @@ public class DaemonVerifyEndToEndTests
             ];
 
             for (
-                var i = 0;
+                var i
+                    = 0;
                 i < fixtures.Length;
                 i++)
             {

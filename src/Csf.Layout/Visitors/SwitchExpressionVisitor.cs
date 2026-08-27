@@ -107,7 +107,8 @@ internal static class SwitchExpressionVisitor
                 arms.Count * 4);
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < arms.Count;
             index++)
         {

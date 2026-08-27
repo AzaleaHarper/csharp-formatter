@@ -34,7 +34,12 @@ public sealed class RedundantEmptyStatementRewriter
 
     private static bool IsComment(
         SyntaxTrivia syntaxTrivia)
-        => syntaxTrivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || syntaxTrivia.IsKind(SyntaxKind.MultiLineCommentTrivia);
+        => syntaxTrivia
+            .IsKind(
+                SyntaxKind.SingleLineCommentTrivia)
+            || syntaxTrivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia);
 
     /// <summary>
     /// True when the empty statement is a free-standing entry in a block and carries no

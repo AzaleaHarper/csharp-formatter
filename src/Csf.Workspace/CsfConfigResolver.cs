@@ -91,9 +91,11 @@ public sealed class CsfConfigResolver
         string? startingDirectory)
     {
         for (
-            var directory = startingDirectory;
+            var directory
+                = startingDirectory;
             directory is not null;
-            directory = Path.GetDirectoryName(directory))
+            directory = Path.GetDirectoryName(
+                directory))
         {
             var editorConfigPath
                 = Path.Combine(
@@ -517,5 +519,12 @@ public sealed class CsfConfigResolver
 
     private static bool ResolvedUtf8Bom(
         ImmutableDictionary<string, string> options)
-        => options.TryGetValue("charset", out var value) && value.Equals("utf-8-bom", StringComparison.OrdinalIgnoreCase);
+        => options
+            .TryGetValue(
+                "charset",
+                out var value)
+            && value
+                .Equals(
+                    "utf-8-bom",
+                    StringComparison.OrdinalIgnoreCase);
 }

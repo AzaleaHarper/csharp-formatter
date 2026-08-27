@@ -49,7 +49,9 @@ public sealed class AttributeListSplitterRewriter
     private static bool HasMultiAttributeList(
         SyntaxList<AttributeListSyntax> lists)
         => lists
-            .Any(static l => l.Attributes.Count > 1);
+            .Any(
+                static l =>
+                    l.Attributes.Count > 1);
 
     private static bool IsMemberWithGroupedAttributes(
         [NotNullWhen(true)] out MemberDeclarationSyntax? member,

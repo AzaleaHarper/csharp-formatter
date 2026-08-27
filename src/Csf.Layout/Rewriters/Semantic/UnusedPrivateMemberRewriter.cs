@@ -242,12 +242,31 @@ internal sealed class UnusedPrivateMemberRewriter
     // also be side-effect-free.
     private bool AssignmentIsRemovableStatement(
         AssignmentExpressionSyntax assignment)
-        => assignment.Parent is ExpressionStatementSyntax { Parent: BlockSyntax } && UnusedMemberSafety.IsSideEffectFree(assignment.Right, _model);
+        => assignment
+            .Parent is ExpressionStatementSyntax
+        {
+            Parent: BlockSyntax
+        }
+            && UnusedMemberSafety.IsSideEffectFree(
+                assignment
+                    .Right,
+                _model);
 
     private bool AssignmentTargetsField(
         AssignmentExpressionSyntax assignment,
         IFieldSymbol fieldSymbol)
-        => _model.GetSymbolInfo(assignment.Left).Symbol is IFieldSymbol boundField && SymbolEqualityComparer.Default.Equals(boundField.OriginalDefinition, fieldSymbol.OriginalDefinition);
+        => _model
+            .GetSymbolInfo(
+                assignment
+                    .Left)
+            .Symbol is IFieldSymbol boundField
+            && SymbolEqualityComparer
+                .Default
+                .Equals(
+                    boundField
+                        .OriginalDefinition,
+                    fieldSymbol
+                        .OriginalDefinition);
 
     // Records the identifier-token span of every dead private method declared in this tree: one
     // the whole-compilation reachability proved unreachable from a live anchor AND that clears the
@@ -447,7 +466,12 @@ internal sealed class UnusedPrivateMemberRewriter
     // removable iff its RHS is side-effect-free. A field with no initializer is trivially fine.
     private bool InitializerIsRemovable(
         IFieldSymbol fieldSymbol)
-        => FieldInitializer(fieldSymbol)is not { } initializer || UnusedMemberSafety.IsSideEffectFree(initializer.Value, _model);
+        => FieldInitializer(
+            fieldSymbol) is not { } initializer
+            || UnusedMemberSafety.IsSideEffectFree(
+                initializer
+                    .Value,
+                _model);
 
     // The field's initializer value clause in this tree, or null when the field is uninitialised.
     private static EqualsValueClauseSyntax? FieldInitializer(
@@ -559,7 +583,14 @@ internal sealed class UnusedPrivateMemberRewriter
             return false;
         }
 
-        return _model.GetDeclaredSymbol(declarator)is IFieldSymbol fieldSymbol && PassesPerMemberFloor(declarator.Identifier.ValueText, fieldSymbol);
+        return _model
+            .GetDeclaredSymbol(
+                declarator) is IFieldSymbol fieldSymbol
+            && PassesPerMemberFloor(
+                declarator
+                    .Identifier
+                    .ValueText,
+                fieldSymbol);
     }
 
     // Floor gates 1 (workspace sound) + 2 (file binds clean). Either failing vetoes all
@@ -567,7 +598,9 @@ internal sealed class UnusedPrivateMemberRewriter
     // so a serializer-driven type is handled per-field, not here. (The conservative multi-TFM
     // gate is enforced earlier, in Visit, so a multi-TFM file never reaches this per-pass floor.)
     private bool IsRemovalUnsafeForFile()
-        => !_isWorkspaceFullySound || UnusedMemberSafety.HasErrors(_model);
+        => !_isWorkspaceFullySound
+            || UnusedMemberSafety.HasErrors(
+                _model);
 
     private static bool MethodMightBePrivate(
         MethodDeclarationSyntax method)
@@ -680,7 +713,8 @@ internal sealed class UnusedPrivateMemberRewriter
             = initialModel;
 
         for (
-            var iteration = 0;
+            var iteration
+                = 0;
             iteration < MaxFixpointIterations;
             iteration++)
         {

@@ -33,7 +33,8 @@ public static class DaemonAutoSpawn
     /// </summary>
     /// <exception cref="InvalidOperationException"><see cref="Environment.ProcessPath"/> is null.</exception>
     public static string ResolveSelfExecutablePath()
-        => Environment.ProcessPath ?? throw new InvalidOperationException("""Could not resolve the running csf executable path (Environment.ProcessPath is null).""");
+        => Environment.ProcessPath
+            ?? throw new InvalidOperationException("""Could not resolve the running csf executable path (Environment.ProcessPath is null).""");
 
     /// <summary>
     /// Returns a <see cref="DaemonClient"/> targeting the shared multi-workspace
@@ -64,7 +65,8 @@ public static class DaemonAutoSpawn
         CancellationToken cancellationToken = default)
     {
         var effectiveEndpoint
-            = socketPath ?? GlobalEndpoint.Current;
+            = socketPath
+                ?? GlobalEndpoint.Current;
 
         var daemonClient
             = DaemonClient.FromExplicitPath(
@@ -72,7 +74,8 @@ public static class DaemonAutoSpawn
                 DaemonTransport.Default);
 
         var timeSpan
-            = socketWaitTimeout ?? DefaultEndpointWaitTimeout;
+            = socketWaitTimeout
+                ?? DefaultEndpointWaitTimeout;
 
         var pingResult
             = await PingAsync(
@@ -147,7 +150,11 @@ public static class DaemonAutoSpawn
     // older csf build and must be replaced (the version guard).
     private static bool CanReuseRunningDaemon(
         PingResult pingResult)
-        => pingResult.Responded && IdentityMatchesCurrent(pingResult.Identity);
+        => pingResult
+            .Responded
+            && IdentityMatchesCurrent(
+                pingResult
+                    .Identity);
 
     private static bool IdentityMatchesCurrent(
         string? daemonIdentity)
@@ -157,7 +164,11 @@ public static class DaemonAutoSpawn
     // the endpoint (so we must shut it down before spawning) but running the wrong build.
     private static bool IsStaleRunningDaemon(
         PingResult pingResult)
-        => pingResult.Responded && !IdentityMatchesCurrent(pingResult.Identity);
+        => pingResult
+            .Responded
+            && !IdentityMatchesCurrent(
+                pingResult
+                    .Identity);
 
     // Shuts down a stale daemon and blocks until its endpoint stops listening, so the
     // subsequent spawn binds a clean endpoint rather than racing the dying process. A

@@ -478,7 +478,12 @@ internal sealed class ReorderPlanner
             .GetAttributes()
             .Any(
                 attributeData =>
-                    attributeData.AttributeClass?.Name is { } name && names.Contains(name));
+                    attributeData
+                        .AttributeClass
+                        ?.Name is { } name
+                    && names
+                        .Contains(
+                            name));
 
     // Attributes on a partial method's two halves are MERGED in metadata, and
     // [LibraryImport] in particular always sits on the user-written definition
@@ -487,9 +492,15 @@ internal sealed class ReorderPlanner
         IMethodSymbol method)
     {
         var otherHalf
-            = method.PartialImplementationPart ?? method.PartialDefinitionPart;
+            = method
+                .PartialImplementationPart
+                ?? method
+                    .PartialDefinitionPart;
 
-        return otherHalf is not null && HasInteropAttribute(MethodInteropAttributeNames, otherHalf);
+        return otherHalf is not null
+            && HasInteropAttribute(
+                MethodInteropAttributeNames,
+                otherHalf);
     }
 
     // True when the declaration carries any data-driven-test attribute. Matches by
@@ -564,7 +575,10 @@ internal sealed class ReorderPlanner
         IMethodSymbol method)
     {
         var otherHalf
-            = method.PartialImplementationPart ?? method.PartialDefinitionPart;
+            = method
+                .PartialImplementationPart
+                ?? method
+                    .PartialDefinitionPart;
 
         if (otherHalf is null)
         {
@@ -585,13 +599,19 @@ internal sealed class ReorderPlanner
     // methods are at risk.
     private static bool CouldImplementOrOverrideAnExternalMember(
         IMethodSymbol method)
-        => method.MethodKind is MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation && !ParameterReorder.InheritanceIsResolved(method.ContainingType);
+        => method
+            .MethodKind is MethodKind.Ordinary
+        or MethodKind.ExplicitInterfaceImplementation
+            && !ParameterReorder.InheritanceIsResolved(
+                method
+                    .ContainingType);
 
     // True when #300 diagnosis is on and this symbol's own or containing type's name
     // matches any filter substring. Ordinal, case-sensitive.
     private static bool DiagMatches(
         ISymbol? symbol)
-        => symbol is not null && (DiagMatchesText(symbol.Name) || symbol.ContainingType is { } containingType && DiagMatchesText(containingType.Name));
+        => symbol is not null
+            && (DiagMatchesText(symbol.Name) || symbol.ContainingType is { } containingType && DiagMatchesText(containingType.Name));
 
     private void Diag(
         string message)
@@ -607,7 +627,10 @@ internal sealed class ReorderPlanner
     // ref-pack) corrupts metadata resolution.
     private static bool IsOverrideWithUnresolvedBase(
         IMethodSymbol method)
-        => method.IsOverride && method.OverriddenMethod is null;
+        => method
+            .IsOverride
+            && method
+                .OverriddenMethod is null;
 
     // Blocks every family a fused method links, so no linked family reorders
     // half-consistently. `_blocked` drops the families this compilation owns; the
@@ -696,7 +719,8 @@ internal sealed class ReorderPlanner
             = new ITypeSymbol[method.Parameters.Length];
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < method.Parameters.Length;
             index++)
         {
@@ -724,9 +748,11 @@ internal sealed class ReorderPlanner
         INamedTypeSymbol type)
     {
         for (
-            INamedTypeSymbol? current = type;
+            INamedTypeSymbol? current
+                = type;
             current is not null;
-            current = current.BaseType)
+            current = current
+                .BaseType)
         {
             yield return current;
         }
@@ -752,7 +778,8 @@ internal sealed class ReorderPlanner
         }
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < reorderedTypes.Length;
             index++)
         {
@@ -888,7 +915,8 @@ internal sealed class ReorderPlanner
             = false;
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < reorderedTypes.Length;
             index++)
         {
@@ -916,7 +944,8 @@ internal sealed class ReorderPlanner
             }
         }
 
-        return anyMnewStrictlyBetter && anySiblingStrictlyBetter;
+        return anyMnewStrictlyBetter
+            && anySiblingStrictlyBetter;
     }
 
     private static ITypeSymbol? SiblingParamTypeAt(
@@ -983,7 +1012,12 @@ internal sealed class ReorderPlanner
             return true;
         }
 
-        return IsBaseOrInterfaceOf(a, b) || IsBaseOrInterfaceOf(b, a);
+        return IsBaseOrInterfaceOf(
+            a,
+            b)
+            || IsBaseOrInterfaceOf(
+                b,
+                a);
     }
 
     // True when `parent` appears anywhere in `child`'s base-class chain or
@@ -994,9 +1028,12 @@ internal sealed class ReorderPlanner
         ITypeSymbol parent)
     {
         for (
-            INamedTypeSymbol? baseType = child.BaseType;
+            INamedTypeSymbol? baseType
+                = child
+                    .BaseType;
             baseType is not null;
-            baseType = baseType.BaseType)
+            baseType = baseType
+                .BaseType)
         {
             if (SymbolEqualityComparer.Default.Equals(baseType, parent))
             {
@@ -1094,7 +1131,8 @@ internal sealed class ReorderPlanner
             = new IParameterSymbol[method.Parameters.Length];
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < method.Parameters.Length;
             index++)
         {
@@ -1144,7 +1182,8 @@ internal sealed class ReorderPlanner
             = Math.Min(first.Count, second.Count) - 1;
 
         for (
-            int argCount = lowestAmbiguousArgCount;
+            int argCount
+                = lowestAmbiguousArgCount;
             argCount <= highestAmbiguousArgCount;
             argCount++)
         {
@@ -1191,7 +1230,8 @@ internal sealed class ReorderPlanner
         IReadOnlyList<IParameterSymbol> second)
     {
         for (
-            int index = 0;
+            int index
+                = 0;
             index < count;
             index++)
         {
@@ -1255,10 +1295,15 @@ internal sealed class ReorderPlanner
         // A partial indexer's halves are distinct symbols; route through the
         // DEFINITION part's accessor so both halves share one root and permutation.
         var canonicalIndexer
-            = indexerSymbol.PartialDefinitionPart ?? indexerSymbol;
+            = indexerSymbol
+                .PartialDefinitionPart
+                ?? indexerSymbol;
 
         var accessor
-            = canonicalIndexer.GetMethod ?? canonicalIndexer.SetMethod;
+            = canonicalIndexer
+                .GetMethod
+                ?? canonicalIndexer
+                    .SetMethod;
 
         if (accessor is null)
         {
@@ -1580,7 +1625,15 @@ internal sealed class ReorderPlanner
     // reorder candidate in this compilation.
     private bool IsAccessorOfACandidateIndexer(
         IMethodSymbol method)
-        => method.AssociatedSymbol is IPropertySymbol { IsIndexer: true } owningIndexer && _candidates.ContainsKey(owningIndexer.OriginalDefinition);
+        => method
+            .AssociatedSymbol is IPropertySymbol
+        {
+            IsIndexer: true
+        } owningIndexer
+            && _candidates
+                .ContainsKey(
+                    owningIndexer
+                        .OriginalDefinition);
 
     // An indexer family is keyed on the accessor root's owning indexer property,
     // not the accessor method itself (matching ConsiderIndexer / IndexerFamilyRootOf).
@@ -1881,7 +1934,11 @@ internal sealed class ReorderPlanner
     // accessor is scanned alongside the setup call it is chained onto.
     private static SyntaxNode OutermostCallbackOrigin(
         SyntaxNode callSite)
-        => callSite.Ancestors().OfType<AnonymousFunctionExpressionSyntax>().LastOrDefault() ?? callSite;
+        => callSite
+            .Ancestors()
+            .OfType<AnonymousFunctionExpressionSyntax>()
+            .LastOrDefault()
+            ?? callSite;
 
     private void BlockIfCandidate(
         ISymbol? symbol,
@@ -1945,7 +2002,9 @@ internal sealed class ReorderPlanner
         IMethodSymbol method)
     {
         var iMethodSymbol
-            = method.ReducedFrom ?? method;
+            = method
+                .ReducedFrom
+                ?? method;
 
         if (iMethodSymbol
                 .AssociatedSymbol is IPropertySymbol indexerProperty)
@@ -1974,8 +2033,14 @@ internal sealed class ReorderPlanner
         // models; a genuinely unbindable reference stays empty and still blocks
         // nothing, exactly as before.
         for (
-            var retry = 0;
-            symbolInfo.Symbol is null && symbolInfo.CandidateSymbols.IsEmpty && retry < TransientBindRetryCount;
+            var retry
+                = 0;
+            symbolInfo
+                .Symbol is null
+                && symbolInfo
+                    .CandidateSymbols
+                    .IsEmpty
+                && retry < TransientBindRetryCount;
             retry++)
         {
             model
@@ -2042,8 +2107,14 @@ internal sealed class ReorderPlanner
         // concurrent-bind failure would skip the veto. Cheap — this only runs when a
         // positional accessor is already nearby.
         for (
-            var retry = 0;
-            symbolInfo.Symbol is null && symbolInfo.CandidateSymbols.IsEmpty && retry < TransientBindRetryCount;
+            var retry
+                = 0;
+            symbolInfo
+                .Symbol is null
+                && symbolInfo
+                    .CandidateSymbols
+                    .IsEmpty
+                && retry < TransientBindRetryCount;
             retry++)
         {
             model
@@ -2099,8 +2170,14 @@ internal sealed class ReorderPlanner
             // bind failure would silently SKIP the block. A genuinely unresolvable
             // element stays empty across the retries and still blocks nothing.
             for (
-                var retry = 0;
-                symbolInfo.Symbol is null && symbolInfo.CandidateSymbols.IsEmpty && retry < TransientBindRetryCount;
+                var retry
+                    = 0;
+                symbolInfo
+                    .Symbol is null
+                    && symbolInfo
+                        .CandidateSymbols
+                        .IsEmpty
+                    && retry < TransientBindRetryCount;
                 retry++)
             {
                 model
@@ -2127,7 +2204,11 @@ internal sealed class ReorderPlanner
     // the gate moves on.
     private bool CouldNameCandidateMethod(
         ExpressionSyntax callee)
-        => CalleeSimpleName(callee)is not { } calleeSimpleName || _candidateNames.MatchesMethodName(calleeSimpleName);
+        => CalleeSimpleName(
+            callee) is not { } calleeSimpleName
+            || _candidateNames
+                .MatchesMethodName(
+                    calleeSimpleName);
 
     // The trailing simple name of an invocation's callee — `Foo` / `Foo<T>` from `Foo(…)`,
     // `x.Foo(…)`, `x?.Foo(…)`. Null for a callee that is not a (member-)named expression.
@@ -2424,7 +2505,10 @@ internal sealed class ReorderPlanner
     private static bool DeclaresParameterNamed(
         string name,
         ParameterListSyntax? parameterList)
-        => parameterList?.Parameters.Any(parameter => parameter.Identifier.ValueText == name) ?? false;
+        => parameterList
+            ?.Parameters
+            .Any(parameter => parameter.Identifier.ValueText == name)
+            ?? false;
 
     // True when a callback container — an anonymous function, a named method, or a
     // local function — declares a parameter with this name. The three shapes a
@@ -2458,7 +2542,9 @@ internal sealed class ReorderPlanner
     // an accepted residual, vanishingly rare on a CallInfo.
     private static bool IsCallbackParameterReceiver(
         ExpressionSyntax receiver)
-        => receiver is IdentifierNameSyntax identifier && NamesAnEnclosingCallbackParameter(identifier);
+        => receiver is IdentifierNameSyntax identifier
+            && NamesAnEnclosingCallbackParameter(
+                identifier);
 
     // True when the identifier matches a parameter declared by any enclosing callback
     // container — an anonymous function, a named method, or a local function. The
@@ -2545,7 +2631,10 @@ internal sealed class ReorderPlanner
             return true;
         }
 
-        return OneHopReceiver(receiver)is { } oneHopReceiver && IsCallbackParameterReceiver(oneHopReceiver);
+        return OneHopReceiver(
+            receiver) is { } oneHopReceiver
+            && IsCallbackParameterReceiver(
+                oneHopReceiver);
     }
 
     // The inner identifier of a positional-accessor receiver, unwrapping trivial

@@ -143,7 +143,8 @@ internal static class PatternVisitor
                 list.Patterns.Count * 3);
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < list.Patterns.Count;
             index++)
         {
@@ -245,7 +246,13 @@ internal static class PatternVisitor
         // forms even when the recursive pattern has properties that chop. A
         // standalone `{ … }` (no Type, no positional) yields an empty header.
         var typeText
-            = recursive.Type?.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim() ?? "";
+            = recursive
+                .Type
+                ?.WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim()
+                ?? "";
 
         var positionalText
             = recursive
@@ -336,7 +343,8 @@ internal static class PatternVisitor
                 subpatternDocs.Count * 3);
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < subpatternDocs.Count;
             index++)
         {

@@ -111,7 +111,8 @@ public class CorpusTests
                     .TotalSeconds:F1} s");
 
         for (
-            var failureIndex = 0;
+            var failureIndex
+                = 0;
             failureIndex < Math.Min(20, corpusResult.Failed.Count);
             failureIndex++)
         {
@@ -312,7 +313,8 @@ public class CorpusTests
             = RunGit(
                 corpusRoot,
                 "rev-parse",
-                "--show-toplevel")?.Trim();
+                "--show-toplevel")
+                ?.Trim();
 
         if (repoRoot is null)
         {
@@ -392,7 +394,11 @@ public class CorpusTests
                 ]);
 
             var residualDiff
-                = RunGit(worktree, "status", "--porcelain") ?? "";
+                = RunGit(
+                    worktree,
+                    "status",
+                    "--porcelain")
+                    ?? "";
 
             Assert.True(
                 residualDiff.Length == 0,

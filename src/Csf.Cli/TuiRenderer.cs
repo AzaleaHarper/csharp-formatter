@@ -101,7 +101,9 @@ internal static class TuiRenderer
             && verifySampled > 0)
         {
             var verifyMismatches
-                = snapshot.VerifyMismatches ?? 0;
+                = snapshot
+                    .VerifyMismatches
+                    ?? 0;
 
             var color
                 = verifyMismatches > 0
@@ -224,7 +226,8 @@ internal static class TuiRenderer
         }
 
         for (
-            var i = 0;
+            var i
+                = 0;
             i < snapshot.Sessions.Count;
             i++)
         {

@@ -113,7 +113,8 @@ internal static class PlanVerifier
                 ReferenceEqualityComparer.Instance);
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < compilations.Count;
             index++)
         {
@@ -176,7 +177,8 @@ internal static class PlanVerifier
         }
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < compilations.Count;
             index++)
         {
@@ -402,9 +404,11 @@ internal static class PlanVerifier
             = null;
 
         for (
-            SyntaxNode? cursor = node;
+            SyntaxNode? cursor
+                = node;
             cursor is not null;
-            cursor = cursor.Parent)
+            cursor = cursor
+                .Parent)
         {
             if (IsBindable(cursor))
             {
@@ -548,7 +552,8 @@ internal static class PlanVerifier
             = 0;
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < parameterList.Length;
             index++)
         {
@@ -617,9 +622,12 @@ internal static class PlanVerifier
         }
 
         for (
-            INamedTypeSymbol? baseType = type.BaseType;
+            INamedTypeSymbol? baseType
+                = type
+                    .BaseType;
             baseType is not null;
-            baseType = baseType.BaseType)
+            baseType = baseType
+                .BaseType)
         {
             foreach (var member in baseType.GetMembers())
             {

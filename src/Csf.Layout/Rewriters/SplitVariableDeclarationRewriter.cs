@@ -29,7 +29,10 @@ public sealed class SplitVariableDeclarationRewriter
 
     private static bool IsMultiVariableLocal(
         StatementSyntax statement)
-        => statement is LocalDeclarationStatementSyntax local && IsMultiVariable(local.Declaration);
+        => statement is LocalDeclarationStatementSyntax local
+            && IsMultiVariable(
+                local
+                    .Declaration);
 
     private static bool IsMultiVariableMember(
         MemberDeclarationSyntax member)

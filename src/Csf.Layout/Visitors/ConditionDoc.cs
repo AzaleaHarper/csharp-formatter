@@ -111,11 +111,18 @@ internal static class ConditionDoc
 
     private static bool IsCompoundLogical(
         ExpressionSyntax expression)
-        => expression is BinaryExpressionSyntax binary && IsLogicalOperator(binary);
+        => expression is BinaryExpressionSyntax binary
+            && IsLogicalOperator(
+                binary);
 
     private static bool IsLogicalOperator(
         BinaryExpressionSyntax binary)
-        => binary.IsKind(SyntaxKind.LogicalAndExpression) || binary.IsKind(SyntaxKind.LogicalOrExpression);
+        => binary
+            .IsKind(
+                SyntaxKind.LogicalAndExpression)
+            || binary
+                .IsKind(
+                    SyntaxKind.LogicalOrExpression);
 
     private static DocIndent BuildChoppedCondition(
         ExpressionSyntax condition)
@@ -139,7 +146,8 @@ internal static class ConditionDoc
             };
 
         for (
-            var index = 1;
+            var index
+                = 1;
             index < operands.Count;
             index++)
         {
@@ -225,5 +233,11 @@ internal static class ConditionDoc
 
     private static bool IsArrayTypeListPatternCondition(
         ExpressionSyntax condition)
-        => condition is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.IsExpression, Right: TypeSyntax type } && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(type);
+        => condition is BinaryExpressionSyntax
+        {
+            RawKind: (int)SyntaxKind.IsExpression,
+            Right: TypeSyntax type
+        }
+            && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(
+                type);
 }

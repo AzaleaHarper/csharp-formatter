@@ -377,7 +377,14 @@ public static class StyleKeyAliases
             return false;
         }
 
-        return severity.Equals("none", StringComparison.OrdinalIgnoreCase) || severity.Equals("silent", StringComparison.OrdinalIgnoreCase);
+        return severity
+            .Equals(
+                "none",
+                StringComparison.OrdinalIgnoreCase)
+            || severity
+                .Equals(
+                    "silent",
+                    StringComparison.OrdinalIgnoreCase);
     }
 
     // Case-insensitive editorconfig bool; null for absent/malformed so the caller treats it as

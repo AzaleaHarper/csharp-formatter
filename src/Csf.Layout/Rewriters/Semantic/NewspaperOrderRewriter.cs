@@ -70,7 +70,11 @@ public sealed class NewspaperOrderRewriter
             = privates
                 .Where(
                     method =>
-                        SymbolOf(method)is { } symbol && !emitted.Contains(symbol))
+                        SymbolOf(
+                            method) is { } symbol
+                        && !emitted
+                            .Contains(
+                                symbol))
                 .OrderBy(
                     method =>
                         method
@@ -196,7 +200,8 @@ public sealed class NewspaperOrderRewriter
         List<int> permutation)
     {
         for (
-            int position = 0;
+            int position
+                = 0;
             position < permutation.Count;
             position++)
         {
@@ -362,7 +367,10 @@ public sealed class NewspaperOrderRewriter
 
         // Undeterminable name → keep the call (conservative); a definite name
         // not among the private siblings → safe to skip GetSymbolInfo.
-        return simpleName is null || privateNames.Contains(simpleName);
+        return simpleName is null
+            || privateNames
+                .Contains(
+                    simpleName);
     }
 
     /// <summary>
@@ -633,7 +641,8 @@ public sealed class NewspaperOrderRewriter
             = new();
 
         for (
-            int methodIndex = 0;
+            int methodIndex
+                = 0;
             methodIndex < methods.Count;
             methodIndex++)
         {
@@ -664,7 +673,8 @@ public sealed class NewspaperOrderRewriter
             = new();
 
         for (
-            int slot = 0;
+            int slot
+                = 0;
             slot < methods.Count;
             slot++)
         {
@@ -695,7 +705,8 @@ public sealed class NewspaperOrderRewriter
             = 0;
 
         for (
-            int slot = 0;
+            int slot
+                = 0;
             slot < methods.Count;
             slot++)
         {

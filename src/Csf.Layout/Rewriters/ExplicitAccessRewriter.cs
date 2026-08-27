@@ -46,7 +46,12 @@ public sealed class ExplicitAccessRewriter
         => modifiers
             .Any(
                 t =>
-                    t.IsKind(SyntaxKind.FileKeyword) || t.IsKind(SyntaxKind.PartialKeyword));
+                    t
+                        .IsKind(
+                            SyntaxKind.FileKeyword)
+                    || t
+                        .IsKind(
+                            SyntaxKind.PartialKeyword));
 
     private static bool HasAccessModifier(
         SyntaxTokenList modifiers)

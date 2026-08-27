@@ -790,7 +790,8 @@ public sealed class ProjectLoaderTests
             Assert.Equal(
                 "Lib.Widget",
                 typeInfo
-                    .Type?.ToDisplayString());
+                    .Type
+                    ?.ToDisplayString());
         }
         finally
         {
@@ -934,7 +935,9 @@ public sealed class ProjectLoaderTests
             // the local App.TraceLevel polyfill, so no CS8019 fires on the using.
             Assert.Equal(
                 "System.Diagnostics",
-                iSymbol?.ContainingNamespace?.ToString());
+                iSymbol
+                    ?.ContainingNamespace
+                    ?.ToString());
 
             Assert.DoesNotContain(
                 semanticModel

@@ -79,7 +79,12 @@ public sealed class ConcatToInterpolationRewriter
             return false;
         }
 
-        return AllOperatorsAndOperandsAreSafe(addExpression.Left) && AllOperatorsAndOperandsAreSafe(addExpression.Right);
+        return AllOperatorsAndOperandsAreSafe(
+            addExpression
+                .Left)
+            && AllOperatorsAndOperandsAreSafe(
+                addExpression
+                    .Right);
     }
 
     /// <summary>
@@ -90,7 +95,10 @@ public sealed class ConcatToInterpolationRewriter
     /// </summary>
     private static bool OperandIsSafe(
         ExpressionSyntax operand)
-        => IsStringLiteral(operand) || IsSimpleReference(operand);
+        => IsStringLiteral(
+            operand)
+            || IsSimpleReference(
+                operand);
 
     private static bool IsStringLiteral(
         ExpressionSyntax operand)
@@ -126,7 +134,17 @@ public sealed class ConcatToInterpolationRewriter
             return true;
         }
 
-        return iSymbol is IMethodSymbol { MethodKind: MethodKind.BuiltinOperator } && _model.GetTypeInfo(addExpression).Type is { SpecialType: SpecialType.System_String };
+        return iSymbol is IMethodSymbol
+        {
+            MethodKind: MethodKind.BuiltinOperator
+        }
+            && _model
+                .GetTypeInfo(
+                    addExpression)
+                .Type is
+            {
+                SpecialType: SpecialType.System_String
+            };
     }
 
     /// <summary>
@@ -314,7 +332,12 @@ public sealed class ConcatToInterpolationRewriter
                 RawKind: (int)SyntaxKind.AddExpression
             } addExpression)
         {
-            return HasNonLiteralOperand(addExpression.Left) || HasNonLiteralOperand(addExpression.Right);
+            return HasNonLiteralOperand(
+                addExpression
+                    .Left)
+                || HasNonLiteralOperand(
+                    addExpression
+                        .Right);
         }
 
         return !IsStringLiteral(
@@ -323,7 +346,14 @@ public sealed class ConcatToInterpolationRewriter
 
     private static bool IsInsideAnotherConcatChain(
         BinaryExpressionSyntax binaryExpression)
-        => binaryExpression.IsKind(SyntaxKind.AddExpression) && binaryExpression.Parent is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression };
+        => binaryExpression
+            .IsKind(
+                SyntaxKind.AddExpression)
+            && binaryExpression
+                .Parent is BinaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.AddExpression
+            };
 
     private bool IsRewritableConcatChain(
         BinaryExpressionSyntax chainRoot)

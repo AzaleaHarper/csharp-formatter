@@ -244,7 +244,14 @@ public sealed class RedundantNullForgivingRewriter
             {
                 case AccessorDeclarationSyntax accessorDeclarationSyntax:
                 {
-                    return IsWithin(accessorDeclarationSyntax.Body, node) || IsWithin(accessorDeclarationSyntax.ExpressionBody, node);
+                    return IsWithin(
+                        accessorDeclarationSyntax
+                            .Body,
+                        node)
+                        || IsWithin(
+                            accessorDeclarationSyntax
+                                .ExpressionBody,
+                            node);
                 }
                 case ConstructorDeclarationSyntax constructorDeclarationSyntax:
                 {
@@ -263,7 +270,14 @@ public sealed class RedundantNullForgivingRewriter
                 }
                 case BaseMethodDeclarationSyntax baseMethodDeclarationSyntax:
                 {
-                    return IsWithin(baseMethodDeclarationSyntax.Body, node) || IsWithin(baseMethodDeclarationSyntax.ExpressionBody, node);
+                    return IsWithin(
+                        baseMethodDeclarationSyntax
+                            .Body,
+                        node)
+                        || IsWithin(
+                            baseMethodDeclarationSyntax
+                                .ExpressionBody,
+                            node);
                 }
                 case IndexerDeclarationSyntax indexerDeclarationSyntax:
                 {
@@ -294,7 +308,12 @@ public sealed class RedundantNullForgivingRewriter
     private static bool IsWithin(
         SyntaxNode? container,
         PostfixUnaryExpressionSyntax node)
-        => container is not null && container.Span.Contains(node.Span);
+        => container is not null
+            && container
+                .Span
+                .Contains(
+                    node
+                        .Span);
 
     private static bool IsNullableValueType(
         ITypeSymbol type)

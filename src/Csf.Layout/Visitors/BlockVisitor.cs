@@ -382,7 +382,10 @@ internal static class BlockVisitor
 
     private static bool IsBlockOrJump(
         StatementSyntax statement)
-        => IsBlockStatement(statement) || JumpStatementVisitor.IsJumpStatement(statement);
+        => IsBlockStatement(
+            statement)
+            || JumpStatementVisitor.IsJumpStatement(
+                statement);
 
     /// <summary>
     /// True for "block statements" — control-flow statements that introduce their own
@@ -404,5 +407,8 @@ internal static class BlockVisitor
     private static bool IsMultiLineLocalDeclaration(
         StatementSyntax statement,
         Doc statementDoc)
-        => statement is LocalDeclarationStatementSyntax or LocalFunctionStatementSyntax && DocShape.IsMultiLine(statementDoc);
+        => statement is LocalDeclarationStatementSyntax
+        or LocalFunctionStatementSyntax
+            && DocShape.IsMultiLine(
+                statementDoc);
 }

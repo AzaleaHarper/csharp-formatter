@@ -116,7 +116,12 @@ public sealed class NullCheckToPatternRewriter
 
     private static bool HasNullOperand(
         BinaryExpressionSyntax binaryExpression)
-        => IsNullLiteral(binaryExpression.Left) || IsNullLiteral(binaryExpression.Right);
+        => IsNullLiteral(
+            binaryExpression
+                .Left)
+            || IsNullLiteral(
+                binaryExpression
+                    .Right);
 
     private bool IsConvertedToExpressionTree(
         LambdaExpressionSyntax lambda)
@@ -175,7 +180,11 @@ public sealed class NullCheckToPatternRewriter
             .OfType<IMethodSymbol>()
             .Any(
                 overload =>
-                    ParameterTypeAt(argumentIndex, overload)is { } parameterType && IsExpressionType(parameterType));
+                    ParameterTypeAt(
+                        argumentIndex,
+                        overload) is { } parameterType
+                    && IsExpressionType(
+                        parameterType));
     }
 
     private static ITypeSymbol? ParameterTypeAt(
@@ -193,9 +202,11 @@ public sealed class NullCheckToPatternRewriter
         ITypeSymbol type)
     {
         for (
-            ITypeSymbol? current = type;
+            ITypeSymbol? current
+                = type;
             current is not null;
-            current = current.BaseType)
+            current = current
+                .BaseType)
         {
             if (current is INamedTypeSymbol
                 {
@@ -216,7 +227,12 @@ public sealed class NullCheckToPatternRewriter
 
     private static bool IsEqualityComparison(
         BinaryExpressionSyntax binaryExpression)
-        => binaryExpression.IsKind(SyntaxKind.EqualsExpression) || binaryExpression.IsKind(SyntaxKind.NotEqualsExpression);
+        => binaryExpression
+            .IsKind(
+                SyntaxKind.EqualsExpression)
+            || binaryExpression
+                .IsKind(
+                    SyntaxKind.NotEqualsExpression);
 
     // An expression inside a lambda converted to Expression&lt;TDelegate&gt; cannot
     // contain `is` pattern-matching (CS8122). Rewriting `x != null` to
@@ -226,9 +242,11 @@ public sealed class NullCheckToPatternRewriter
         SyntaxNode node)
     {
         for (
-            SyntaxNode? syntaxNode = node;
+            SyntaxNode? syntaxNode
+                = node;
             syntaxNode is not null;
-            syntaxNode = syntaxNode.Parent)
+            syntaxNode = syntaxNode
+                .Parent)
         {
             if (syntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax
                 && IsConvertedToExpressionTree(lambdaExpressionSyntax))

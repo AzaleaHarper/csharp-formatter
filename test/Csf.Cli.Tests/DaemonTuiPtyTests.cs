@@ -73,7 +73,8 @@ public sealed class DaemonTuiPtyTests
                 process);
 
             for (
-                var i = 0;
+                var i
+                    = 0;
                 i < 5;
                 i++)
             {
@@ -1375,7 +1376,9 @@ internal static class PtyTuiTestHelpers
             .EnvironmentVariables["XDG_RUNTIME_DIR"]
             = xdgRuntimeDir;
 
-        return Process.Start(processStartInfo) ?? throw new InvalidOperationException("Failed to start TUI process via script(1)");
+        return Process.Start(
+            processStartInfo)
+            ?? throw new InvalidOperationException("Failed to start TUI process via script(1)");
     }
 
     /// <summary>
@@ -1407,7 +1410,8 @@ internal static class PtyTuiTestHelpers
         bool normalizeVisibleText = false)
     {
         var effectiveDeadlineMs
-            = deadlineMs ?? ReadDeadlineMs;
+            = deadlineMs
+                ?? ReadDeadlineMs;
 
         var deadline
             = DateTime

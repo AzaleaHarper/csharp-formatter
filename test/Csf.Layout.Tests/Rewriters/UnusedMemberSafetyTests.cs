@@ -342,7 +342,9 @@ public sealed class UnusedMemberSafetyTests
                 .GetRoot()
                 .DescendantNodes()
                 .OfType<VariableDeclaratorSyntax>()
-                .First(declarator => declarator.Identifier.ValueText == "_rhs")
+                .First(
+                    declarator =>
+                        declarator.Identifier.ValueText == "_rhs")
                 .Initializer!
                 .Value;
 

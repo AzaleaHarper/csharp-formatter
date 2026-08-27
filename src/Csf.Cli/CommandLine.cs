@@ -160,7 +160,8 @@ public sealed record CommandLineOptions(
         }
 
         for (
-            var i = 0;
+            var i
+                = 0;
             i < argList.Count;
             i++)
         {
@@ -691,6 +692,13 @@ public sealed record CommandLineOptions(
             return false;
         }
 
-        return !string.Equals(csfNoDaemon, "0", StringComparison.Ordinal) && !string.Equals(csfNoDaemon, "false", StringComparison.OrdinalIgnoreCase);
+        return !string.Equals(
+            csfNoDaemon,
+            "0",
+            StringComparison.Ordinal)
+            && !string.Equals(
+                csfNoDaemon,
+                "false",
+                StringComparison.OrdinalIgnoreCase);
     }
 }

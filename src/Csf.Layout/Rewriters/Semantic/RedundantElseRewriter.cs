@@ -88,7 +88,12 @@ public sealed class RedundantElseRewriter
 
     private static bool BraceHasComment(
         SyntaxToken brace)
-        => HasComment(brace.LeadingTrivia) || HasComment(brace.TrailingTrivia);
+        => HasComment(
+            brace
+                .LeadingTrivia)
+            || HasComment(
+                brace
+                    .TrailingTrivia);
 
     private static bool HasComment(
         SyntaxTriviaList triviaList)
@@ -211,7 +216,12 @@ public sealed class RedundantElseRewriter
             return false;
         }
 
-        return BraceHasComment(block.OpenBraceToken) || BraceHasComment(block.CloseBraceToken);
+        return BraceHasComment(
+            block
+                .OpenBraceToken)
+            || BraceHasComment(
+                block
+                    .CloseBraceToken);
     }
 
     // Emits the rewritten form of one statement: when the original is a foldable

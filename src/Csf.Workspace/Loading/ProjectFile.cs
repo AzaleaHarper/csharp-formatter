@@ -169,7 +169,11 @@ public sealed partial record ProjectFile(
                     NotResolvableRank)
                 .ThenByDescending(
                     targetFramework =>
-                        targetFramework.NetVersion ?? new Version(0, 0))
+                        targetFramework
+                            .NetVersion
+                        ?? new Version(
+                            0,
+                            0))
                 .ThenBy(
                     targetFramework => targetFramework.Moniker,
                     StringComparer.Ordinal)
@@ -237,7 +241,8 @@ public sealed partial record ProjectFile(
         string? value)
     {
         var normalized
-            = value?.ToLowerInvariant();
+            = value
+                ?.ToLowerInvariant();
 
         return normalized switch
         {
@@ -387,7 +392,9 @@ public sealed partial record ProjectFile(
     {
         return xDocument
             .Descendants()
-            .Where(element => element.Name.LocalName == localName);
+            .Where(
+                element =>
+                    element.Name.LocalName == localName);
     }
 
     // Walks up from <paramref name="projectDirectory"/> reading the first
@@ -495,7 +502,14 @@ public sealed partial record ProjectFile(
                 projectDirectory,
                 path);
 
-        return relativePath.StartsWith($"obj{separator}", StringComparison.Ordinal) || relativePath.StartsWith($"bin{separator}", StringComparison.Ordinal);
+        return relativePath
+            .StartsWith(
+                $"obj{separator}",
+                StringComparison.Ordinal)
+            || relativePath
+                .StartsWith(
+                    $"bin{separator}",
+                    StringComparison.Ordinal);
     }
 
     private static void ApplyCompileElement(
@@ -506,7 +520,8 @@ public sealed partial record ProjectFile(
         var include
             = compileElement
                 .Attribute(
-                    "Include")?.Value;
+                    "Include")
+                ?.Value;
 
         if (!string.IsNullOrEmpty(
             include))
@@ -521,7 +536,8 @@ public sealed partial record ProjectFile(
         var remove
             = compileElement
                 .Attribute(
-                    "Remove")?.Value;
+                    "Remove")
+                ?.Value;
 
         if (!string.IsNullOrEmpty(
             remove))
@@ -582,7 +598,12 @@ public sealed partial record ProjectFile(
 
     private static bool ContainsGlob(
         string pattern)
-        => pattern.Contains('*') || pattern.Contains('?');
+        => pattern
+            .Contains(
+                '*')
+            || pattern
+                .Contains(
+                    '?');
 
     // Translates an MSBuild file glob (already rooted to an absolute path) into an
     // anchored regex: `**` spans directories, `*` matches within a path segment, `?`
@@ -595,7 +616,8 @@ public sealed partial record ProjectFile(
                 "^");
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < rootedPattern.Length;
             index++)
         {
@@ -694,7 +716,9 @@ public sealed partial record ProjectFile(
 })
         {
             var condition
-                = candidate?.Attribute("Condition")?.Value;
+                = candidate
+                    ?.Attribute("Condition")
+                    ?.Value;
 
             if (condition is null)
             {
@@ -753,7 +777,8 @@ public sealed partial record ProjectFile(
                             .Trim())
                 .LastOrDefault();
 
-        return value is not null && (value.Equals("enable", StringComparison.OrdinalIgnoreCase) || value.Equals("true", StringComparison.OrdinalIgnoreCase));
+        return value is not null
+            && (value.Equals("enable", StringComparison.OrdinalIgnoreCase) || value.Equals("true", StringComparison.OrdinalIgnoreCase));
     }
 
     // The assembly names a project grants internals access to via
@@ -778,7 +803,12 @@ public sealed partial record ProjectFile(
         => ElementsNamed(
             "InternalsVisibleTo",
             xDocument)
-            .Select(element => element.Attribute("Include")?.Value)
+            .Select(
+                element =>
+                    element
+                        .Attribute(
+                            "Include")
+                        ?.Value)
             .Where(include => !string.IsNullOrEmpty(include))
             .Select(include => include!.Trim())
             .Distinct()
@@ -830,7 +860,8 @@ public sealed partial record ProjectFile(
             var include
                 = element
                     .Attribute(
-                        "Include")?.Value;
+                        "Include")
+                    ?.Value;
 
             if (string.IsNullOrEmpty(include))
             {
@@ -879,13 +910,16 @@ public sealed partial record ProjectFile(
         var fromAttribute
             = projectReferenceElement
                 .Attribute(
-                    "PrivateAssets")?.Value;
+                    "PrivateAssets")
+                ?.Value;
 
         var value
-            = fromChild ?? fromAttribute;
+            = fromChild
+                ?? fromAttribute;
 
         return string.Equals(
-            value?.Trim(),
+            value
+                ?.Trim(),
             "all",
             StringComparison.OrdinalIgnoreCase);
     }
@@ -899,7 +933,9 @@ public sealed partial record ProjectFile(
     {
         return parent
             .Descendants()
-            .Where(element => element.Name.LocalName == localName);
+            .Where(
+                element =>
+                    element.Name.LocalName == localName);
     }
 
     // ReferenceOutputAssembly="false" marks an analyzer / build-only ProjectReference whose output
@@ -918,10 +954,12 @@ public sealed partial record ProjectFile(
         var fromAttribute
             = projectReferenceElement
                 .Attribute(
-                    "ReferenceOutputAssembly")?.Value;
+                    "ReferenceOutputAssembly")
+                ?.Value;
 
         return string.Equals(
-            (fromChild ?? fromAttribute)?.Trim(),
+            (fromChild ?? fromAttribute)
+                ?.Trim(),
             "false",
             StringComparison.OrdinalIgnoreCase);
     }

@@ -100,8 +100,11 @@ internal static class UsingsVisitor
                     .Left;
         }
 
-        return (nameSyntax as IdentifierNameSyntax)?.Identifier.ValueText
-            ?? nameSyntax?.ToString()
+        return (nameSyntax as IdentifierNameSyntax)
+            ?.Identifier
+            .ValueText
+            ?? nameSyntax
+                ?.ToString()
             ?? string.Empty;
     }
 

@@ -65,7 +65,8 @@ public sealed record WorkspaceModel(
 
     /// <summary>Every attempted project's load outcome; empty when not supplied (test fixtures).</summary>
     public IReadOnlyList<ProjectLoadOutcome> Outcomes
-        => LoadOutcomes ?? Array.Empty<ProjectLoadOutcome>();
+        => LoadOutcomes
+            ?? Array.Empty<ProjectLoadOutcome>();
 
     /// <summary>
     /// Every loaded file as a (path, source) pair, deduplicated across multi-TFM

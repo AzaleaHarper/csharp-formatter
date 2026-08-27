@@ -143,7 +143,8 @@ public sealed class CaseBodyBraceRewriter
                 StringComparer.Ordinal);
 
         for (
-            var declaringIndex = 0;
+            var declaringIndex
+                = 0;
             declaringIndex < sectionLocals.Count;
             declaringIndex++)
         {
@@ -167,7 +168,8 @@ public sealed class CaseBodyBraceRewriter
         SwitchStatementSyntax @switch)
     {
         for (
-            var referencingIndex = 0;
+            var referencingIndex
+                = 0;
             referencingIndex < @switch.Sections.Count;
             referencingIndex++)
         {
@@ -303,7 +305,12 @@ public sealed class CaseBodyBraceRewriter
                             .Type
                             .IsVar;
 
-                return isMultiOrVar && DeclarationNames(local.Declaration).Contains(name);
+                return isMultiOrVar
+                    && DeclarationNames(
+                        local
+                            .Declaration)
+                        .Contains(
+                            name);
             }
             case DeclarationPatternSyntax declarationPattern:
             {

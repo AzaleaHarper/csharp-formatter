@@ -231,7 +231,12 @@ public sealed class InvertIfRewriter
 
     private static bool IsMutatingPrefix(
         PrefixUnaryExpressionSyntax prefixUnary)
-        => prefixUnary.IsKind(SyntaxKind.PreIncrementExpression) || prefixUnary.IsKind(SyntaxKind.PreDecrementExpression);
+        => prefixUnary
+            .IsKind(
+                SyntaxKind.PreIncrementExpression)
+            || prefixUnary
+                .IsKind(
+                    SyntaxKind.PreDecrementExpression);
 
     private static bool IsSideEffectingNode(
         SyntaxNode node)

@@ -109,7 +109,8 @@ public sealed class GeneratedSourceTreesTests
                         syntaxTree)
                     .GetSymbolInfo(
                         invocationExpressionSyntax)
-                    .Symbol?.ToDisplayString());
+                    .Symbol
+                    ?.ToDisplayString());
         }
         finally
         {
@@ -556,5 +557,14 @@ public sealed class GeneratedSourceTreesTests
     private static bool IsGeneratedTreeForTfm(
         string tfmSegment,
         SyntaxTree tree)
-        => tree.FilePath.Contains($"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}", StringComparison.Ordinal) && tree.FilePath.Contains($"{Path.DirectorySeparatorChar}{tfmSegment}{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
+        => tree
+            .FilePath
+            .Contains(
+                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal)
+            && tree
+                .FilePath
+                .Contains(
+                    $"{Path.DirectorySeparatorChar}{tfmSegment}{Path.DirectorySeparatorChar}",
+                    StringComparison.Ordinal);
 }

@@ -58,7 +58,8 @@ public static partial class SolutionFile
         {
             if (projectElement
                     .Attribute(
-                        "Path")?.Value is not { } relativePath)
+                        "Path")
+                    ?.Value is not { } relativePath)
             {
                 continue;
             }

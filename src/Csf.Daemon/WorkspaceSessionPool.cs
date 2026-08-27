@@ -49,7 +49,8 @@ public sealed class WorkspaceSessionPool
             = onEvict;
 
         _sessionIdle
-            = sessionIdle ?? TimeSpan.Zero;
+            = sessionIdle
+                ?? TimeSpan.Zero;
     }
 
     public WorkspaceSessionLease Acquire(
@@ -192,7 +193,11 @@ public sealed class WorkspaceSessionPool
                         nodeIterator);
 
                 var loadedAt
-                    = entry.Session.LastLoadedAtOrNull?.ToString("o") ?? string.Empty;
+                    = entry
+                        .Session
+                        .LastLoadedAtOrNull
+                        ?.ToString("o")
+                        ?? string.Empty;
 
                 entry
                     .Session
@@ -252,7 +257,11 @@ public sealed class WorkspaceSessionPool
                         tailNode);
 
                 var loadedAt
-                    = entry.Session.LastLoadedAtOrNull?.ToString("o") ?? string.Empty;
+                    = entry
+                        .Session
+                        .LastLoadedAtOrNull
+                        ?.ToString("o")
+                        ?? string.Empty;
 
                 entry
                     .Session
@@ -480,7 +489,11 @@ public sealed class WorkspaceSessionPool
                         .LruNode);
 
             var loadedAt
-                = entry.Session.LastLoadedAtOrNull?.ToString("o") ?? string.Empty;
+                = entry
+                    .Session
+                    .LastLoadedAtOrNull
+                    ?.ToString("o")
+                    ?? string.Empty;
 
             entry
                 .Session
@@ -568,7 +581,11 @@ public sealed class WorkspaceSessionPool
                             .LruNode);
 
                 var loadedAt
-                    = entry.Session.LastLoadedAtOrNull?.ToString("o") ?? string.Empty;
+                    = entry
+                        .Session
+                        .LastLoadedAtOrNull
+                        ?.ToString("o")
+                        ?? string.Empty;
 
                 entry
                     .Session
@@ -657,7 +674,9 @@ public sealed class WorkspaceSessionPool
                     "o"),
             LeaseCount: entry
                 .LeaseCount,
-            LoadedAt: workspaceSnapshot?.LoadedAt.ToString("o"),
+            LoadedAt: workspaceSnapshot
+                ?.LoadedAt
+                .ToString("o"),
             MarkedForEviction: entry
                 .MarkedForEviction,
             TrackedFileCount: workspaceSnapshot?.TrackedFileCount ?? 0,
@@ -707,7 +726,8 @@ public sealed class WorkspaceSessionPool
             return new PoolSnapshot(
                 Evictions: _evictions,
                 MaxSessions: _maxSessions,
-                OldestLoadedAt: oldestLoadedAt?.ToString("o"),
+                OldestLoadedAt: oldestLoadedAt
+                    ?.ToString("o"),
                 SessionCount: sessionCount,
                 TotalTrackedFiles: totalTrackedFiles);
         }
@@ -743,7 +763,9 @@ public sealed class WorkspaceSessionPool
                                 .LastAcquiredAt,
                             LeaseCount: entry
                                 .LeaseCount,
-                            LoadedAt: workspaceSnapshot?.LoadedAt.ToString("o"),
+                            LoadedAt: workspaceSnapshot
+                                ?.LoadedAt
+                                .ToString("o"),
                             MarkedForEviction: entry
                                 .MarkedForEviction,
                             TrackedFileCount: workspaceSnapshot?.TrackedFileCount ?? 0,

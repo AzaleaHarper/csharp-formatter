@@ -74,7 +74,8 @@ public class DaemonMultiWorkspaceE2ETests
                     capacity: 50);
 
             for (
-                var roundIndex = 0;
+                var roundIndex
+                    = 0;
                 roundIndex < 5;
                 roundIndex++)
             {
@@ -996,12 +997,14 @@ public class DaemonMultiWorkspaceE2ETests
             var loadedAtABefore
                 = pool
                     .GetSessionForTesting(
-                        workspaceA)?.LastLoadedAtOrNull;
+                        workspaceA)
+                    ?.LastLoadedAtOrNull;
 
             var loadedAtBBefore
                 = pool
                     .GetSessionForTesting(
-                        workspaceB)?.LastLoadedAtOrNull;
+                        workspaceB)
+                    ?.LastLoadedAtOrNull;
 
             Assert.NotNull(
                 loadedAtABefore);
@@ -1023,12 +1026,14 @@ public class DaemonMultiWorkspaceE2ETests
             var loadedAtAAfter
                 = pool
                     .GetSessionForTesting(
-                        workspaceA)?.LastLoadedAtOrNull;
+                        workspaceA)
+                    ?.LastLoadedAtOrNull;
 
             var loadedAtBAfter
                 = pool
                     .GetSessionForTesting(
-                        workspaceB)?.LastLoadedAtOrNull;
+                        workspaceB)
+                    ?.LastLoadedAtOrNull;
 
             // workspaceA was invalidated → LastLoadedAtOrNull drops to null until next format.
             Assert.Null(

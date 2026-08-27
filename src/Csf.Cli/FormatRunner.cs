@@ -150,7 +150,8 @@ public sealed class FormatRunner
                     .Text;
 
             var inputText
-                = presuppliedSource ?? originalText;
+                = presuppliedSource
+                    ?? originalText;
 
             // Per-file .editorconfig config. A null resolver (the common path:
             // `new FormatRunner()` / `new FormatRunner(cache)`) yields CsfOptions.Default
@@ -159,7 +160,9 @@ public sealed class FormatRunner
             // because the key must reflect the config (an .editorconfig edit changes the
             // output, so it must change the key).
             var csfOptions
-                = _resolver?.For(path) ?? CsfOptions.Default;
+                = _resolver
+                    ?.For(path)
+                    ?? CsfOptions.Default;
 
             // Incremental cache. A marker-bearing file's output depends on git
             // blame (TODO author tagging), which the key does not capture, so
@@ -189,7 +192,8 @@ public sealed class FormatRunner
             // caching correct AND silences the refuse-to-cache advisory that would otherwise fire on
             // every `csf <file.cs>` once a default-on rule trips one of these.
             var workspaceMayAffectOutput
-                = useWorkspace && (hasCrossFileRules || SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees || SemanticModelProvider.FileOutputDependsOnTfmRemovalSafety(path));
+                = useWorkspace
+                    && (hasCrossFileRules || SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees || SemanticModelProvider.FileOutputDependsOnTfmRemovalSafety(path));
 
             // Fold the workspace fingerprint into the key whenever the file's output is workspace-
             // dependent (workspaceMayAffectOutput) — a CrossFile rule, SDK-pre-emitted generated
@@ -221,7 +225,8 @@ public sealed class FormatRunner
             // (workspaceMayAffectOutput is false): no workspace dependency can apply, so caching is
             // safe and no advisory should print (FIX 2 / EDGE B).
             var refuseToCache
-                = workspaceMayAffectOutput && workspaceFingerprint is null;
+                = workspaceMayAffectOutput
+                    && workspaceFingerprint is null;
 
             if (refuseToCache)
             {
@@ -358,25 +363,46 @@ public sealed class FormatRunner
             // both return true and csf keeps its default behaviour. Per-project →
             // computed once before the loop.
             var fileScopedNamespacesAllowed
-                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.FileScopedNamespaces, path);
+                = !useWorkspace
+                    || SemanticModelProvider.Allows(
+                        LanguageFeature.FileScopedNamespaces,
+                        path);
 
             var newlinesInInterpolationsAllowed
-                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.NewlinesInInterpolations, path);
+                = !useWorkspace
+                    || SemanticModelProvider.Allows(
+                        LanguageFeature.NewlinesInInterpolations,
+                        path);
 
             var notPatternAllowed
-                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.NotPattern, path);
+                = !useWorkspace
+                    || SemanticModelProvider.Allows(
+                        LanguageFeature.NotPattern,
+                        path);
 
             var rawStringLiteralsAllowed
-                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.RawStringLiterals, path);
+                = !useWorkspace
+                    || SemanticModelProvider.Allows(
+                        LanguageFeature.RawStringLiterals,
+                        path);
 
             var switchExpressionAllowed
-                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.SwitchExpression, path);
+                = !useWorkspace
+                    || SemanticModelProvider.Allows(
+                        LanguageFeature.SwitchExpression,
+                        path);
 
             var targetTypedDefaultAllowed
-                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.TargetTypedDefault, path);
+                = !useWorkspace
+                    || SemanticModelProvider.Allows(
+                        LanguageFeature.TargetTypedDefault,
+                        path);
 
             var targetTypedNewAllowed
-                = !useWorkspace || SemanticModelProvider.Allows(LanguageFeature.TargetTypedNew, path);
+                = !useWorkspace
+                    || SemanticModelProvider.Allows(
+                        LanguageFeature.TargetTypedNew,
+                        path);
 
             // unused_private_member short-circuit (perf): a file ABSENT from the workspace's
             // precomputed dead-candidate set holds no removal candidate, so the rule can skip its
@@ -391,7 +417,10 @@ public sealed class FormatRunner
             // path, not the iterated text → computed once before the loop. Read here in Csf.Cli
             // (Csf.Layout cannot see SemanticModelProvider) and threaded down like workspaceIsFullySound.
             var fileHasDeadMemberCandidates
-                = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles is not { } deadCandidateFiles || deadCandidateFiles.Contains(path);
+                = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles is not { } deadCandidateFiles
+                    || deadCandidateFiles
+                        .Contains(
+                            path);
 
             // Bounded fixpoint loop (#251). csf's per-file transform was not idempotent in
             // one pass: a SYNTACTIC rewrite (e.g. CaseBodyBraceRewriter braces a case body)
@@ -642,7 +671,8 @@ public sealed class FormatRunner
             }
 
             for (
-                var pass = 1;
+                var pass
+                    = 1;
                 pass <= MaxFixpointPasses;
                 pass++)
             {

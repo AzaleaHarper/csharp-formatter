@@ -102,7 +102,8 @@ internal static class ParameterListVisitor
             };
 
         for (
-            var index = 1;
+            var index
+                = 1;
             index < lines.Length;
             index++)
         {
@@ -131,7 +132,8 @@ internal static class ParameterListVisitor
                 parameters.Count * 2);
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < parameters.Count;
             index++)
         {

@@ -462,7 +462,11 @@ public sealed class SemanticRewriterPipeline
     private static bool RuleSkippedByPrefilter(
         HashSet<SyntaxKind> kindsPresent,
         RuleFactory ruleFactory)
-        => ruleFactory.PrefilterKind is { } prefilterKind && !kindsPresent.Contains(prefilterKind);
+        => ruleFactory
+            .PrefilterKind is { } prefilterKind
+            && !kindsPresent
+                .Contains(
+                    prefilterKind);
 
     /// <summary>
     /// Returns a <see cref="SemanticModel"/> bound to <paramref name="currentRoot"/>.

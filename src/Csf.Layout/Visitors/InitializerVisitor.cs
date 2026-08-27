@@ -140,7 +140,8 @@ internal static class InitializerVisitor
                 expressions.Count * 5);
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < expressions.Count;
             index++)
         {

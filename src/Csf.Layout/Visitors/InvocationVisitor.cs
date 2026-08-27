@@ -29,7 +29,10 @@ internal static class InvocationVisitor
 {
     public static Doc Build(
         InvocationExpressionSyntax invocation)
-        => ChainChop.TryBuild(invocation) ?? BuildSimple(invocation);
+        => ChainChop.TryBuild(
+            invocation)
+            ?? BuildSimple(
+                invocation);
 
     private static DocConcat BuildSimple(
         InvocationExpressionSyntax invocation)
