@@ -172,8 +172,18 @@ internal static class LoopStatementVisitor
     private static Doc ForInitializerDoc(
         ForStatementSyntax @for)
     {
-        // `int i = 0` — a single-declarator declaration splits at `=` exactly
-        // like a local declaration statement.
+        // `var i = 0` (or an equivalent trivial atom) keeps the whole clause
+        // on one line — ruled 2026-08-27: the header `=` split is for
+        // initializers with something to say, not loop counters.
+        if (ForInitializerIsTrivial(@for))
+        {
+            return new DocText(
+                ForInitializerText(
+                    @for));
+        }
+
+        // `int i = Compute(n)` — a single-declarator declaration splits at `=`
+        // exactly like a local declaration statement.
         if (@for.Declaration is { Variables: [{ Initializer: { } initializer } declarator] } declaration
             && declarator.ArgumentList is null)
         {
@@ -207,6 +217,46 @@ internal static class LoopStatementVisitor
         return new DocText(
             ForInitializerText(
                 @for));
+    }
+
+    /// <summary>
+    /// True when the initializer's value is a trivial atom — a literal, an
+    /// identifier, or a signed literal (<c>0</c>, <c>n</c>, <c>-1</c>) — for
+    /// either the declaration or the expression-initializer form.
+    /// </summary>
+    private static bool ForInitializerIsTrivial(
+        ForStatementSyntax @for)
+    {
+        var value
+            = @for switch
+            {
+
+                {
+                    Declaration.Variables: [
+
+                        {
+                            Initializer.Value: { } declared
+                        }
+                    ]
+                } => declared,
+
+                {
+                    Declaration: null,
+                    Initializers: [
+                        AssignmentExpressionSyntax assigned
+                    ]
+                } =>
+                    assigned
+                        .Right,
+                _ => null,
+            };
+
+        return value is LiteralExpressionSyntax
+        or IdentifierNameSyntax
+        or PrefixUnaryExpressionSyntax
+        {
+            Operand: LiteralExpressionSyntax
+        };
     }
 
     private static string ForInitializerText(
