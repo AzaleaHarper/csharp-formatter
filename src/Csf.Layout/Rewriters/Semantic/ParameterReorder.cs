@@ -60,8 +60,7 @@ public static class ParameterReorder
             = new T[elements.Count];
 
         for (
-            int oldIndex
-                = 0;
+            int oldIndex = 0;
             oldIndex < elements.Count;
             oldIndex++)
         {
@@ -79,8 +78,7 @@ public static class ParameterReorder
                     .Count);
 
         for (
-            int slot
-                = 0;
+            int slot = 0;
             slot < syntaxNodeOrTokenList.Count;
             slot++)
         {
@@ -295,8 +293,7 @@ public static class ParameterReorder
         int[] permutation)
     {
         for (
-            int index
-                = 0;
+            int index = 0;
             index < permutation.Length;
             index++)
         {
@@ -506,8 +503,7 @@ public static class ParameterReorder
         }
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index < method.Parameters.Length;
             index++)
         {
@@ -549,8 +545,7 @@ public static class ParameterReorder
             = new int[count];
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index < count;
             index++)
         {
@@ -586,8 +581,7 @@ public static class ParameterReorder
                 .ToArray();
 
         for (
-            int offset
-                = 0;
+            int offset = 0;
             offset < orderedOldIndices.Length;
             offset++)
         {

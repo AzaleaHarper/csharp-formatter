@@ -97,8 +97,7 @@ public sealed class AlphabetizeCallSiteRewriter
             = new();
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index < nodes.Length;
             index++)
         {
@@ -129,8 +128,7 @@ public sealed class AlphabetizeCallSiteRewriter
                 .Clone();
 
         for (
-            int order
-                = 0;
+            int order = 0;
             order < namedSlots.Count;
             order++)
         {
@@ -150,8 +148,7 @@ public sealed class AlphabetizeCallSiteRewriter
                     .Count);
 
         for (
-            int slot
-                = 0;
+            int slot = 0;
             slot < syntaxNodeOrTokenList.Count;
             slot++)
         {

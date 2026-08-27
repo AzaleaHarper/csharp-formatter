@@ -671,8 +671,7 @@ public sealed class FormatRunner
             }
 
             for (
-                var pass
-                    = 1;
+                var pass = 1;
                 pass <= MaxFixpointPasses;
                 pass++)
             {

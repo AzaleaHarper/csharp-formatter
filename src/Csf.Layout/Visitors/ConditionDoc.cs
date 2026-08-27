@@ -146,8 +146,7 @@ internal static class ConditionDoc
             };
 
         for (
-            var index
-                = 1;
+            var index = 1;
             index < operands.Count;
             index++)
         {

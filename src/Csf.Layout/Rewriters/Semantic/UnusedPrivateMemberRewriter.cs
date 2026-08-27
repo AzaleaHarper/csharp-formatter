@@ -713,8 +713,7 @@ internal sealed class UnusedPrivateMemberRewriter
             = initialModel;
 
         for (
-            var iteration
-                = 0;
+            var iteration = 0;
             iteration < MaxFixpointIterations;
             iteration++)
         {

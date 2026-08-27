@@ -34,8 +34,7 @@ internal static class ArrayTypeListPatternVisitor
             = array.RankSpecifiers.Count - 1;
 
         for (
-            var index
-                = 0;
+            var index = 0;
             index < inlineRankCount;
             index++)
         {
@@ -74,8 +73,7 @@ internal static class ArrayTypeListPatternVisitor
                 listRank.Sizes.Count * 3);
 
         for (
-            var index
-                = 0;
+            var index = 0;
             index < listRank.Sizes.Count;
             index++)
         {

@@ -451,8 +451,7 @@ public class WorkspaceSessionTests
             = 0L;
 
         for (
-            var i
-                = 0;
+            var i = 0;
             i < WarmRuns;
             i++)
         {

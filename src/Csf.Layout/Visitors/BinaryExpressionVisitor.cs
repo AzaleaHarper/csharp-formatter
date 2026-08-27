@@ -214,8 +214,7 @@ internal static class BinaryExpressionVisitor
             };
 
         for (
-            var index
-                = 1;
+            var index = 1;
             index < operands.Count;
             index++)
         {
@@ -285,8 +284,7 @@ internal static class BinaryExpressionVisitor
                 (operands.Count - 1) * 4);
 
         for (
-            var index
-                = 1;
+            var index = 1;
             index < operands.Count;
             index++)
         {
@@ -417,8 +415,7 @@ internal static class BinaryExpressionVisitor
             };
 
         for (
-            var index
-                = 1;
+            var index = 1;
             index < operands.Count;
             index++)
         {

@@ -60,8 +60,7 @@ public static class PreprocessorSymbols
                 "NETCOREAPP");
 
         for (
-            int major
-                = FirstNetMajor;
+            int major = FirstNetMajor;
             major <= version.Major;
             major++)
         {

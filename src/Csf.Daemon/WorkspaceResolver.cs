@@ -68,8 +68,7 @@ public static class WorkspaceResolver
         string startDirectory)
     {
         for (
-            string? directory
-                = startDirectory;
+            string? directory = startDirectory;
             directory is not null;
             directory = Path.GetDirectoryName(
                 directory))

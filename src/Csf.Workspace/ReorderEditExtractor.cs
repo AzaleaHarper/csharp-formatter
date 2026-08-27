@@ -196,8 +196,7 @@ internal static class ReorderEditExtractor
                 .ToList();
 
         for (
-            int index
-                = 1;
+            int index = 1;
             index < sorted.Count;
             index++)
         {

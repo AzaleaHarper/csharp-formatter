@@ -292,8 +292,7 @@ internal static class ArgumentListVisitor
                 argumentDocs.Count * 5 + 1);
 
         for (
-            var index
-                = 0;
+            var index = 0;
             index < argumentDocs.Count;
             index++)
         {
@@ -429,8 +428,7 @@ internal static class ArgumentListVisitor
             = new Doc[nodes.Count];
 
         for (
-            var index
-                = 0;
+            var index = 0;
             index < nodes.Count;
             index++)
         {
@@ -459,8 +457,7 @@ internal static class ArgumentListVisitor
             };
 
         for (
-            var index
-                = 0;
+            var index = 0;
             index < arguments.Count;
             index++)
         {
@@ -512,8 +509,7 @@ internal static class ArgumentListVisitor
                     .Count);
 
         for (
-            var index
-                = 0;
+            var index = 0;
             index < arguments.Count;
             index++)
         {

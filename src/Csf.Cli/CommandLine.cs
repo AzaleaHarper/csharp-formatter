@@ -160,8 +160,7 @@ public sealed record CommandLineOptions(
         }
 
         for (
-            var i
-                = 0;
+            var i = 0;
             i < argList.Count;
             i++)
         {

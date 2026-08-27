@@ -14,8 +14,7 @@ public class DaemonTuiUnitTests
             = new();
 
         for (
-            var i
-                = 0;
+            var i = 0;
             i
                 < TuiEventLog.Capacity + 1;
             i++)

@@ -200,8 +200,7 @@ public sealed class NewspaperOrderRewriter
         List<int> permutation)
     {
         for (
-            int position
-                = 0;
+            int position = 0;
             position < permutation.Count;
             position++)
         {
@@ -641,8 +640,7 @@ public sealed class NewspaperOrderRewriter
             = new();
 
         for (
-            int methodIndex
-                = 0;
+            int methodIndex = 0;
             methodIndex < methods.Count;
             methodIndex++)
         {
@@ -673,8 +671,7 @@ public sealed class NewspaperOrderRewriter
             = new();
 
         for (
-            int slot
-                = 0;
+            int slot = 0;
             slot < methods.Count;
             slot++)
         {
@@ -705,8 +702,7 @@ public sealed class NewspaperOrderRewriter
             = 0;
 
         for (
-            int slot
-                = 0;
+            int slot = 0;
             slot < methods.Count;
             slot++)
         {

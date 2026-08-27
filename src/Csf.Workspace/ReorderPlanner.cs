@@ -719,8 +719,7 @@ internal sealed class ReorderPlanner
             = new ITypeSymbol[method.Parameters.Length];
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index < method.Parameters.Length;
             index++)
         {
@@ -748,8 +747,7 @@ internal sealed class ReorderPlanner
         INamedTypeSymbol type)
     {
         for (
-            INamedTypeSymbol? current
-                = type;
+            INamedTypeSymbol? current = type;
             current is not null;
             current = current
                 .BaseType)
@@ -778,8 +776,7 @@ internal sealed class ReorderPlanner
         }
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index < reorderedTypes.Length;
             index++)
         {
@@ -915,8 +912,7 @@ internal sealed class ReorderPlanner
             = false;
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index < reorderedTypes.Length;
             index++)
         {
@@ -1131,8 +1127,7 @@ internal sealed class ReorderPlanner
             = new IParameterSymbol[method.Parameters.Length];
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index < method.Parameters.Length;
             index++)
         {
@@ -1182,8 +1177,7 @@ internal sealed class ReorderPlanner
             = Math.Min(first.Count, second.Count) - 1;
 
         for (
-            int argCount
-                = lowestAmbiguousArgCount;
+            int argCount = lowestAmbiguousArgCount;
             argCount <= highestAmbiguousArgCount;
             argCount++)
         {
@@ -1230,8 +1224,7 @@ internal sealed class ReorderPlanner
         IReadOnlyList<IParameterSymbol> second)
     {
         for (
-            int index
-                = 0;
+            int index = 0;
             index < count;
             index++)
         {
@@ -2033,8 +2026,7 @@ internal sealed class ReorderPlanner
         // models; a genuinely unbindable reference stays empty and still blocks
         // nothing, exactly as before.
         for (
-            var retry
-                = 0;
+            var retry = 0;
             symbolInfo
                 .Symbol is null
                 && symbolInfo
@@ -2107,8 +2099,7 @@ internal sealed class ReorderPlanner
         // concurrent-bind failure would skip the veto. Cheap — this only runs when a
         // positional accessor is already nearby.
         for (
-            var retry
-                = 0;
+            var retry = 0;
             symbolInfo
                 .Symbol is null
                 && symbolInfo
@@ -2170,8 +2161,7 @@ internal sealed class ReorderPlanner
             // bind failure would silently SKIP the block. A genuinely unresolvable
             // element stays empty across the retries and still blocks nothing.
             for (
-                var retry
-                    = 0;
+                var retry = 0;
                 symbolInfo
                     .Symbol is null
                     && symbolInfo

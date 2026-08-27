@@ -366,8 +366,7 @@ public class DaemonVerifyEndToEndTests
             ];
 
             for (
-                var i
-                    = 0;
+                var i = 0;
                 i < fixtures.Length;
                 i++)
             {
