@@ -425,8 +425,7 @@ public static class DaemonFormatter
                     .Length);
 
         for (
-            var i
-                = 0;
+            var i = 0;
             i < commonLength;
             i++)
         {

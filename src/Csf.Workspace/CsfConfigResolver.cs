@@ -91,8 +91,7 @@ public sealed class CsfConfigResolver
         string? startingDirectory)
     {
         for (
-            var directory
-                = startingDirectory;
+            var directory = startingDirectory;
             directory is not null;
             directory = Path.GetDirectoryName(
                 directory))

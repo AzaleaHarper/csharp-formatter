@@ -226,8 +226,7 @@ internal static class TuiRenderer
         }
 
         for (
-            var i
-                = 0;
+            var i = 0;
             i < snapshot.Sessions.Count;
             i++)
         {

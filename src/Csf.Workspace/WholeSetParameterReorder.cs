@@ -61,8 +61,7 @@ public static class WholeSetParameterReorder
             = new SyntaxTree[files.Count];
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index < files.Count;
             index++)
         {
@@ -101,8 +100,7 @@ public static class WholeSetParameterReorder
             = new FileText[files.Count];
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index < files.Count;
             index++)
         {

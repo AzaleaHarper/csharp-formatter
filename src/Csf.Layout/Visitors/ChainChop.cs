@@ -303,8 +303,7 @@ internal static class ChainChop
         }
 
         for (
-            var index
-                = 0;
+            var index = 0;
             index < segments.Count;
             index++)
         {

@@ -69,8 +69,7 @@ internal static class NamespaceVisitor
             // hard line, so a blank line BEFORE each member after the first produces
             // exactly one visually blank line between them.
             for (
-                var index
-                    = 0;
+                var index = 0;
                 index < fileScoped.Members.Count;
                 index++)
             {
@@ -175,8 +174,7 @@ internal static class NamespaceVisitor
 
         // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level type.
         for (
-            var index
-                = 0;
+            var index = 0;
             index < ns.Members.Count;
             index++)
         {

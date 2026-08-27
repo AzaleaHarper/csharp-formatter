@@ -616,8 +616,7 @@ public sealed partial record ProjectFile(
                 "^");
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index < rootedPattern.Length;
             index++)
         {

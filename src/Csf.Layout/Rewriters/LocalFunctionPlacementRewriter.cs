@@ -58,8 +58,7 @@ public sealed class LocalFunctionPlacementRewriter
         // A callee must appear no later than its caller's first use — propagate
         // the caller's (earlier) slot down the call graph until slots stabilise.
         for (
-            bool changed
-                = true;
+            bool changed = true;
             changed;
             )
         {
@@ -95,8 +94,7 @@ public sealed class LocalFunctionPlacementRewriter
         List<StatementSyntax> otherStatements)
     {
         for (
-            int index
-                = 0;
+            int index = 0;
             index < otherStatements.Count;
             index++)
         {
@@ -233,8 +231,7 @@ public sealed class LocalFunctionPlacementRewriter
                     .Count);
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index <= otherStatements.Count;
             index++)
         {

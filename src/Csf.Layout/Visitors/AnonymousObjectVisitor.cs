@@ -70,8 +70,7 @@ internal static class AnonymousObjectVisitor
                 members.Count * 3);
 
         for (
-            var index
-                = 0;
+            var index = 0;
             index < members.Count;
             index++)
         {

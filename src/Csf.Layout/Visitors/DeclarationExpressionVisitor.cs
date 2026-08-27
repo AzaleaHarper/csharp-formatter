@@ -88,8 +88,7 @@ internal static class DeclarationExpressionVisitor
                 designatorDocs.Count * 3 + 1);
 
         for (
-            var index
-                = 0;
+            var index = 0;
             index < designatorDocs.Count;
             index++)
         {

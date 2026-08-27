@@ -141,8 +141,7 @@ public static partial class RoundTripCheck
         }
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index < originalTokens.Count;
             index++)
         {
@@ -210,8 +209,7 @@ public static partial class RoundTripCheck
         }
 
         for (
-            int index
-                = 0;
+            int index = 0;
             index < originalBodies.Count;
             index++)
         {

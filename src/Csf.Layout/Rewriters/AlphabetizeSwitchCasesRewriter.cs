@@ -100,8 +100,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
                     .Count);
 
         for (
-            int slot
-                = 0;
+            int slot = 0;
             slot < syntaxNodeOrTokenList.Count;
             slot++)
         {

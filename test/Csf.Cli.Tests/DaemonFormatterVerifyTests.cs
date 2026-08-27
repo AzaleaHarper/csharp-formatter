@@ -303,8 +303,7 @@ public class DaemonFormatterVerifyTests
                 warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("same-text")));
 
         for (
-            var i
-                = 0;
+            var i = 0;
             i < 10;
             i++)
         {
@@ -359,8 +358,7 @@ public class DaemonFormatterVerifyTests
                 warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("warm-text")));
 
         for (
-            var i
-                = 0;
+            var i = 0;
             i < 100;
             i++)
         {

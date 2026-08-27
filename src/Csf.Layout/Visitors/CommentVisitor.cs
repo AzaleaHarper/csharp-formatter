@@ -97,8 +97,7 @@ internal static class CommentVisitor
             = -1;
 
         for (
-            var index
-                = 0;
+            var index = 0;
             index < leadingTrivia.Count;
             index++)
         {
@@ -195,8 +194,7 @@ internal static class CommentVisitor
                     '\n');
 
         for (
-            var lineIndex
-                = 0;
+            var lineIndex = 0;
             lineIndex < lines.Length;
             lineIndex++)
         {
@@ -307,8 +305,7 @@ internal static class CommentVisitor
                     '\n');
 
         for (
-            var lineIndex
-                = 0;
+            var lineIndex = 0;
             lineIndex < lines.Length;
             lineIndex++)
         {
@@ -352,8 +349,7 @@ internal static class CommentVisitor
                 leadingTrivia);
 
         for (
-            var index
-                = 0;
+            var index = 0;
             index <= lastEndOfLineIndex;
             index++)
         {

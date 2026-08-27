@@ -74,8 +74,7 @@ public class DaemonMultiWorkspaceE2ETests
                     capacity: 50);
 
             for (
-                var roundIndex
-                    = 0;
+                var roundIndex = 0;
                 roundIndex < 5;
                 roundIndex++)
             {

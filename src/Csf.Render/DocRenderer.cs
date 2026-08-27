@@ -101,8 +101,7 @@ public sealed class DocRenderer
             newCount);
 
         for (
-            var i
-                = oldCount;
+            var i = oldCount;
             i < newCount;
             i++)
         {
@@ -520,8 +519,7 @@ public sealed class DocRenderer
             = 0;
 
         for (
-            var i
-                = 0;
+            var i = 0;
             i <= span.Length;
             i++)
         {
@@ -555,8 +553,7 @@ public sealed class DocRenderer
                     .Length);
 
         for (
-            var k
-                = 0;
+            var k = 0;
             k < lines.Count;
             k++)
         {
@@ -709,8 +706,7 @@ public sealed class DocRenderer
             = 0;
 
         for (
-            var i
-                = 0;
+            var i = 0;
             i <= span.Length;
             i++)
         {
@@ -754,8 +750,7 @@ public sealed class DocRenderer
             = new string[InitialIndentCacheCount];
 
         for (
-            var i
-                = 0;
+            var i = 0;
             i < InitialIndentCacheCount;
             i++)
         {

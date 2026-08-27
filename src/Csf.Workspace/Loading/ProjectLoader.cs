@@ -809,8 +809,7 @@ public static class ProjectLoader
                 StringComparer.Ordinal);
 
         for (
-            var componentIndex
-                = 0;
+            var componentIndex = 0;
             componentIndex < components.Count;
             componentIndex++)
         {

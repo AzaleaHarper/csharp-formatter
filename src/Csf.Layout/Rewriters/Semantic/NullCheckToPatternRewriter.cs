@@ -202,8 +202,7 @@ public sealed class NullCheckToPatternRewriter
         ITypeSymbol type)
     {
         for (
-            ITypeSymbol? current
-                = type;
+            ITypeSymbol? current = type;
             current is not null;
             current = current
                 .BaseType)
@@ -242,8 +241,7 @@ public sealed class NullCheckToPatternRewriter
         SyntaxNode node)
     {
         for (
-            SyntaxNode? syntaxNode
-                = node;
+            SyntaxNode? syntaxNode = node;
             syntaxNode is not null;
             syntaxNode = syntaxNode
                 .Parent)

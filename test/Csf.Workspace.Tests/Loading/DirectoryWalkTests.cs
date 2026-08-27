@@ -28,8 +28,7 @@ public sealed class DirectoryWalkTests
 
         // Each subsequent entry is the parent of the previous one.
         for (
-            var i
-                = 1;
+            var i = 1;
             i < ancestors.Count;
             i++)
         {
