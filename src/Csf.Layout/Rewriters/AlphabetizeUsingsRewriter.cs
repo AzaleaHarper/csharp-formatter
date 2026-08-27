@@ -50,7 +50,15 @@ public sealed class AlphabetizeUsingsRewriter(
         => usings
             .Any(
                 usingDirective =>
-                    usingDirective.ContainsDirectives && usingDirective.GetLeadingTrivia().Concat(usingDirective.GetTrailingTrivia()).Any(IsConditionalDirective));
+                    usingDirective
+                        .ContainsDirectives
+                    && usingDirective
+                        .GetLeadingTrivia()
+                        .Concat(
+                            usingDirective
+                                .GetTrailingTrivia())
+                        .Any(
+                            IsConditionalDirective));
 
     private static bool IsConditionalDirective(
         SyntaxTrivia trivia)
@@ -71,7 +79,10 @@ public sealed class AlphabetizeUsingsRewriter(
         UsingDirectiveSyntax usingDirective)
     {
         var name
-            = usingDirective.Name?.ToString() ?? string.Empty;
+            = usingDirective
+                .Name
+                ?.ToString()
+                ?? string.Empty;
 
         return name == "System"
             || name
@@ -87,12 +98,17 @@ public sealed class AlphabetizeUsingsRewriter(
         // when sortSystemDirectivesFirst is enabled; the static and alias blocks
         // are always pure alphabetical (spec § 4.6).
         var hoistSystem
-            = sortSystemDirectivesFirst && block.Key is 0 or 1;
+            = sortSystemDirectivesFirst
+                && block
+                    .Key is 0
+                or 1;
 
         return block
             .OrderByDescending(
                 usingDirective =>
-                    hoistSystem && IsSystemNamespace(usingDirective))
+                    hoistSystem
+                    && IsSystemNamespace(
+                        usingDirective))
             .ThenBy(
                 SortKeyOf,
                 StringComparer.Ordinal);
@@ -110,9 +126,12 @@ public sealed class AlphabetizeUsingsRewriter(
     {
         var name
             = usingDirective
-                .Alias?.Name.ToString()
+                .Alias
+                ?.Name
+                .ToString()
                 ?? usingDirective
-                    .Name?.ToString()
+                    .Name
+                    ?.ToString()
                 ?? string.Empty;
 
         return string.Concat(

@@ -73,7 +73,9 @@ public sealed class TargetTypedNewRewriter
         ObjectCreationExpressionSyntax objectCreation)
     {
         var argumentListSyntax
-            = objectCreation.ArgumentList ?? ArgumentList();
+            = objectCreation
+                .ArgumentList
+                ?? ArgumentList();
 
         return ImplicitObjectCreationExpression(
             Token(

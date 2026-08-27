@@ -138,7 +138,9 @@ public sealed record AssetsFile(
             }
 
             paths[libraryProperty.Name]
-                = path.GetString() ?? string.Empty;
+                = path
+                    .GetString()
+                    ?? string.Empty;
         }
 
         return paths;
@@ -224,7 +226,13 @@ public sealed record AssetsFile(
 
     private static bool IsPackageLibrary(
         JsonElement libraryElement)
-        => libraryElement.TryGetProperty("type", out var type) && type.ValueEquals("package");
+        => libraryElement
+            .TryGetProperty(
+                "type",
+                out var type)
+            && type
+                .ValueEquals(
+                    "package");
 
     private static void CollectCompileReferences(
         JsonElement compile,
@@ -301,7 +309,8 @@ public sealed record AssetsFile(
             }
         }
 
-        return firstCandidate ?? string.Empty;
+        return firstCandidate
+            ?? string.Empty;
     }
 
     private static bool IsPlaceholder(

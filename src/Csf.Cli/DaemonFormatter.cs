@@ -35,7 +35,12 @@ public static class DaemonFormatter
         // WalkUp is total (daemon-default spec §4) — a marker-less path resolves
         // to its own directory, so every request acquires a pooled session.
         var workspaceRoot
-            = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
+            = workspaceHint
+                ?? Csf
+                    .Daemon
+                    .WorkspaceResolver
+                    .WalkUp(
+                        absolutePath);
 
         using var workspaceSessionLease
             = pool
@@ -182,7 +187,12 @@ public static class DaemonFormatter
                 // WalkUp is total (daemon-default spec §4) — a marker-less path
                 // resolves to its own directory, so every request pools.
                 var workspaceRoot
-                    = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
+                    = workspaceHint
+                        ?? Csf
+                            .Daemon
+                            .WorkspaceResolver
+                            .WalkUp(
+                                absolutePath);
 
                 // Hold the lease across warm + verify so eviction (later in M2) cannot
                 // dispose the underlying session mid-double-format.
@@ -344,10 +354,16 @@ public static class DaemonFormatter
         CancellationToken cancellationToken)
     {
         var warmTextLength
-            = warmResult.FormattedText?.Length ?? 0;
+            = warmResult
+                .FormattedText
+                ?.Length
+                ?? 0;
 
         var freshTextLength
-            = freshResult.FormattedText?.Length ?? 0;
+            = freshResult
+                .FormattedText
+                ?.Length
+                ?? 0;
 
         var firstDiffOffset
             = FirstDiffOffset(
@@ -409,7 +425,8 @@ public static class DaemonFormatter
                     .Length);
 
         for (
-            var i = 0;
+            var i
+                = 0;
             i < commonLength;
             i++)
         {

@@ -106,7 +106,13 @@ public sealed class ThisQualifierStripRewriter
 
     private static bool IsThisMemberAccess(
         MemberAccessExpressionSyntax memberAccessExpression)
-        => memberAccessExpression.IsKind(SyntaxKind.SimpleMemberAccessExpression) && memberAccessExpression.Expression.IsKind(SyntaxKind.ThisExpression);
+        => memberAccessExpression
+            .IsKind(
+                SyntaxKind.SimpleMemberAccessExpression)
+            && memberAccessExpression
+                .Expression
+                .IsKind(
+                    SyntaxKind.ThisExpression);
 
     private static SimpleNameSyntax StripQualifier(
         MemberAccessExpressionSyntax memberAccessExpression)

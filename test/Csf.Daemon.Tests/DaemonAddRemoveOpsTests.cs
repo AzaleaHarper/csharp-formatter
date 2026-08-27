@@ -117,7 +117,8 @@ public class DaemonAddRemoveOpsTests
         // until the socket file exists. 10 s upper bound matches the established
         // pattern in DaemonMultiWorkspaceE2ETests for CI tolerance.
         for (
-            var i = 0;
+            var i
+                = 0;
             i < 500;
             i++)
         {
@@ -159,9 +160,11 @@ public class DaemonAddRemoveOpsTests
             }
         }
 
-        _daemonServer?.Dispose();
+        _daemonServer
+            ?.Dispose();
 
-        _workspaceSessionPool?.Dispose();
+        _workspaceSessionPool
+            ?.Dispose();
 
         try
         {

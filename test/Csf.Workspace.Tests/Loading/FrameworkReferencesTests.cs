@@ -115,7 +115,8 @@ public sealed class FrameworkReferencesTests
 
         Assert.Contains(
             refAssemblies,
-            path => Path.GetFileName(path) == "netstandard.dll");
+            path =>
+                Path.GetFileName(path) == "netstandard.dll");
     }
 
     // Locate the real NETStandard.Library 2.0.x package the loader will resolve via the
@@ -207,7 +208,8 @@ public sealed class FrameworkReferencesTests
 
         Assert.Contains(
             refAssemblies,
-            path => Path.GetFileName(path) == "netstandard.dll");
+            path =>
+                Path.GetFileName(path) == "netstandard.dll");
     }
 
     [Fact]

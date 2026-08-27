@@ -64,7 +64,8 @@ public static class BlankLineNormalizer
             = false;
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < concat.Items.Count;
             index++)
         {
@@ -77,7 +78,9 @@ public static class BlankLineNormalizer
                     original);
 
             var dropped
-                = IsBlank(doc) && previousWasBlank;
+                = IsBlank(
+                    doc)
+                    && previousWasBlank;
 
             if (IsBlank(doc))
             {
@@ -103,7 +106,8 @@ public static class BlankLineNormalizer
                             .Count);
 
                 for (
-                    var copied = 0;
+                    var copied
+                        = 0;
                     copied < index;
                     copied++)
                 {

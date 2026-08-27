@@ -88,7 +88,8 @@ public sealed class WorkspaceSession
 
                 try
                 {
-                    return _state?.LoadedAt;
+                    return _state
+                        ?.LoadedAt;
                 }
                 finally
                 {
@@ -254,7 +255,8 @@ public sealed class WorkspaceSession
 
         try
         {
-            OnAfterReadLockEnteredForTesting?.Invoke();
+            OnAfterReadLockEnteredForTesting
+                ?.Invoke();
 
             if (IsFreshLocked())
             {
@@ -289,7 +291,9 @@ public sealed class WorkspaceSession
     }
 
     private bool IsFreshLocked()
-        => _state is not null && !AnyTrackedFileChanged(_state);
+        => _state is not null
+            && !AnyTrackedFileChanged(
+                _state);
 
     /// <inheritdoc/>
     public void Dispose()
@@ -307,7 +311,8 @@ public sealed class WorkspaceSession
         // releasing the write lock once. If the drain waited on a writer that
         // was mid-LoadSession + EnsureWatcher, that writer may have just
         // installed a fresh _watcher — dispose it too. Then dispose the lock.
-        _watcher?.Dispose();
+        _watcher
+            ?.Dispose();
 
         try
         {
@@ -324,7 +329,8 @@ public sealed class WorkspaceSession
         }
 
         // Catch any watcher installed by the in-flight writer the drain waited on.
-        _watcher?.Dispose();
+        _watcher
+            ?.Dispose();
 
         _stateLock
             .Dispose();
@@ -378,7 +384,8 @@ public sealed class WorkspaceSession
 
     private void LoadSession()
     {
-        OnBeforeLoadForTesting?.Invoke();
+        OnBeforeLoadForTesting
+            ?.Invoke();
 
         List<string> formattingScope
             = new()
@@ -522,7 +529,9 @@ public sealed class WorkspaceSession
                     _workspaceRoot)
                 {
                     IncludeSubdirectories = true,
-                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+                    NotifyFilter = NotifyFilters.FileName
+                        | NotifyFilters.LastWrite
+                        | NotifyFilters.Size,
                 };
 
             _watcher
@@ -556,7 +565,8 @@ public sealed class WorkspaceSession
             // an unsupported filesystem, or insufficient permissions on the workspace
             // root. The mtime poll inside Snapshot remains as the fallback path;
             // the daemon stays correct, just less reactive.
-            _watcher?.Dispose();
+            _watcher
+                ?.Dispose();
 
             _watcher
                 = null;

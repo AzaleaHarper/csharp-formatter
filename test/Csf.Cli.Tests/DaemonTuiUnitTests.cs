@@ -14,8 +14,10 @@ public class DaemonTuiUnitTests
             = new();
 
         for (
-            var i = 0;
-            i < TuiEventLog.Capacity + 1;
+            var i
+                = 0;
+            i
+                < TuiEventLog.Capacity + 1;
             i++)
         {
             tuiState
@@ -45,7 +47,8 @@ public class DaemonTuiUnitTests
         // The last-added entry should be present.
         Assert.Contains(
             entries,
-            entry => entry.Summary == $"i={TuiEventLog.Capacity}");
+            entry =>
+                entry.Summary == $"i={TuiEventLog.Capacity}");
     }
 
     // In-process coverage for the add-workspace modal's character-capture loop

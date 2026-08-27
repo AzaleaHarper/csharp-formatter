@@ -86,7 +86,15 @@ internal static class ArgumentListVisitor
     /// </summary>
     private static bool IsSingleInlineLambdaArgument(
         ArgumentListSyntax argumentList)
-        => argumentList.Arguments is [{ Expression: LambdaExpressionSyntax lambda }] && LambdaVisitor.IsInlineLambda(lambda);
+        => argumentList
+            .Arguments is [
+
+            {
+                Expression: LambdaExpressionSyntax lambda
+            }
+        ]
+            && LambdaVisitor.IsInlineLambda(
+                lambda);
 
     /// <summary>
     /// Renders the single-inline-lambda list width-aware (issue #297). The group's flat
@@ -284,7 +292,8 @@ internal static class ArgumentListVisitor
                 argumentDocs.Count * 5 + 1);
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < argumentDocs.Count;
             index++)
         {
@@ -420,7 +429,8 @@ internal static class ArgumentListVisitor
             = new Doc[nodes.Count];
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < nodes.Count;
             index++)
         {
@@ -449,7 +459,8 @@ internal static class ArgumentListVisitor
             };
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < arguments.Count;
             index++)
         {
@@ -501,7 +512,8 @@ internal static class ArgumentListVisitor
                     .Count);
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < arguments.Count;
             index++)
         {
@@ -571,7 +583,15 @@ internal static class ArgumentListVisitor
     /// </summary>
     public static bool HasInlineCommentLabeledArguments(
         ArgumentListSyntax argumentList)
-        => CommentVisitor.HasInlineTrailingBlockComment(argumentList.OpenParenToken) || argumentList.Arguments.Any(static argument => CommentVisitor.HasInlineLeadingBlockComment(argument));
+        => CommentVisitor.HasInlineTrailingBlockComment(
+            argumentList
+                .OpenParenToken)
+            || argumentList
+                .Arguments
+                .Any(
+                    static argument =>
+                        CommentVisitor.HasInlineLeadingBlockComment(
+                            argument));
 
     private static string AttributeArgumentPrefix(
         AttributeArgumentSyntax argument)

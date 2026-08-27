@@ -111,7 +111,9 @@ public static class DaemonAdminCommand
         }
 
         var sessions
-            = daemonResponse.Sessions ?? Array.Empty<WorkspaceSessionInfo>();
+            = daemonResponse
+                .Sessions
+                ?? Array.Empty<WorkspaceSessionInfo>();
 
         if (sessions.Length == 0)
         {

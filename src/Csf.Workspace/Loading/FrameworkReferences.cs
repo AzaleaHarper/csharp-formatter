@@ -248,7 +248,12 @@ public static class FrameworkReferences
                 StringSplitOptions.RemoveEmptyEntries)
             .Where(
                 path =>
-                    path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) && File.Exists(path))
+                    path
+                        .EndsWith(
+                            ".dll",
+                            StringComparison.OrdinalIgnoreCase)
+                    && File.Exists(
+                        path))
             .ToList();
     }
 
@@ -347,7 +352,10 @@ public static class FrameworkReferences
         }
 
         var userHome
-            = Environment.GetEnvironmentVariable("HOME") ?? Environment.GetEnvironmentVariable("USERPROFILE");
+            = Environment.GetEnvironmentVariable(
+                "HOME")
+                ?? Environment.GetEnvironmentVariable(
+                    "USERPROFILE");
 
         if (userHome is null)
         {
@@ -394,7 +402,12 @@ public static class FrameworkReferences
                 refPackRoot)
             .Where(directory => MatchesMajor(major, directory))
             .OrderByDescending(
-                directory => ParsedVersion(directory) ?? new Version(0, 0))
+                directory =>
+                    ParsedVersion(
+                        directory)
+                    ?? new Version(
+                        0,
+                        0))
             .Select(directory => Path.Combine(directory, "ref", moniker))
             .FirstOrDefault(
                 ContainsRefDlls);
@@ -448,7 +461,13 @@ public static class FrameworkReferences
     // caller falls through to the host TPA (usedHostFallback = true), per csf's positive-proof floor.
     private static bool ContainsRefDlls(
         string directory)
-        => Directory.Exists(directory) && Directory.EnumerateFiles(directory, "*.dll").Any();
+        => Directory.Exists(
+            directory)
+            && Directory
+                .EnumerateFiles(
+                    directory,
+                    "*.dll")
+                .Any();
 
     private static List<string> SortedDlls(
         string refDirectory)

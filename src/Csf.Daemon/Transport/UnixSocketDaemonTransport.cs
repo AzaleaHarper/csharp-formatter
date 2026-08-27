@@ -28,7 +28,8 @@ public sealed class UnixSocketDaemonListener
         CancellationToken cancellationToken)
     {
         var socket
-            = _socket ?? throw new InvalidOperationException("Start() must be called before AcceptAsync().");
+            = _socket
+                ?? throw new InvalidOperationException("Start() must be called before AcceptAsync().");
 
         var connection
             = await socket
@@ -63,7 +64,8 @@ public sealed class UnixSocketDaemonListener
     /// <inheritdoc/>
     public void Dispose()
     {
-        _socket?.Dispose();
+        _socket
+            ?.Dispose();
 
         _socket
             = null;

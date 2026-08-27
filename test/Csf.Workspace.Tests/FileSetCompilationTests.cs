@@ -147,7 +147,8 @@ public sealed class FileSetCompilationTests
         Assert.Equal(
             SpecialType.System_String,
             typeInfo
-                .Type?.SpecialType);
+                .Type
+                ?.SpecialType);
     }
 
     [Fact]

@@ -544,7 +544,10 @@ public static class MSBuildEvaluator
         MSBuildResult msBuildResult)
     {
         var properties
-            = msBuildResult.Properties ?? new Dictionary<string, string>(StringComparer.Ordinal);
+            = msBuildResult
+                .Properties
+                ?? new Dictionary<string, string>(
+                    StringComparer.Ordinal);
 
         return new TfmEvaluation(
             AssemblyName: PropertyOrNull(
@@ -596,7 +599,8 @@ public static class MSBuildEvaluator
     // case-insensitively); enable/true → on. Matches ProjectFile.ImplicitUsingsEnabledValue.
     private static bool ImplicitUsingsEnabled(
         string? value)
-        => value is not null && (value.Equals("enable", StringComparison.OrdinalIgnoreCase) || value.Equals("true", StringComparison.OrdinalIgnoreCase));
+        => value is not null
+            && (value.Equals("enable", StringComparison.OrdinalIgnoreCase) || value.Equals("true", StringComparison.OrdinalIgnoreCase));
 
     private static List<ProjectReferenceEntry> ProjectReferenceEntries(
         MSBuildResult msBuildResult)

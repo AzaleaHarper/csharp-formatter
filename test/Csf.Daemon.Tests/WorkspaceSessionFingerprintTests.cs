@@ -63,7 +63,8 @@ public sealed class WorkspaceSessionFingerprintTests
         // so the assertion does NOT force a load — that would defeat the test.
         Assert.Null(
             _session
-                .LastSnapshotOrNull?.WorkspaceFingerprint);
+                .LastSnapshotOrNull
+                ?.WorkspaceFingerprint);
     }
 
     [Fact]
@@ -96,6 +97,7 @@ public sealed class WorkspaceSessionFingerprintTests
 
         Assert.Null(
             _session
-                .LastSnapshotOrNull?.WorkspaceFingerprint);
+                .LastSnapshotOrNull
+                ?.WorkspaceFingerprint);
     }
 }

@@ -60,7 +60,8 @@ public static class ParameterReorder
             = new T[elements.Count];
 
         for (
-            int oldIndex = 0;
+            int oldIndex
+                = 0;
             oldIndex < elements.Count;
             oldIndex++)
         {
@@ -78,7 +79,8 @@ public static class ParameterReorder
                     .Count);
 
         for (
-            int slot = 0;
+            int slot
+                = 0;
             slot < syntaxNodeOrTokenList.Count;
             slot++)
         {
@@ -137,7 +139,9 @@ public static class ParameterReorder
     // implementation part, otherwise the method itself.
     private static IMethodSymbol DefinitionPartOf(
         IMethodSymbol method)
-        => method.PartialDefinitionPart ?? method;
+        => method
+            .PartialDefinitionPart
+            ?? method;
 
     private static IMethodSymbol InterfaceMemberOf(
         IMethodSymbol methodSymbol)
@@ -161,9 +165,12 @@ public static class ParameterReorder
         }
 
         for (
-            INamedTypeSymbol? type = methodSymbol.ContainingType;
+            INamedTypeSymbol? type
+                = methodSymbol
+                    .ContainingType;
             type is not null;
-            type = type.BaseType)
+            type = type
+                .BaseType)
         {
             var iMethodSymbol
                 = InterfaceMemberImplementedBy(
@@ -233,10 +240,15 @@ public static class ParameterReorder
         // partial methods) — normalise to the definition part so both halves
         // resolve to one root and one permutation.
         var canonicalIndexer
-            = indexer.PartialDefinitionPart ?? indexer;
+            = indexer
+                .PartialDefinitionPart
+                ?? indexer;
 
         var iMethodSymbol
-            = canonicalIndexer.GetMethod ?? canonicalIndexer.SetMethod;
+            = canonicalIndexer
+                .GetMethod
+                ?? canonicalIndexer
+                    .SetMethod;
 
         if (iMethodSymbol is null)
         {
@@ -260,9 +272,12 @@ public static class ParameterReorder
         INamedTypeSymbol type)
     {
         for (
-            INamedTypeSymbol? baseType = type.BaseType;
+            INamedTypeSymbol? baseType
+                = type
+                    .BaseType;
             baseType is not null;
-            baseType = baseType.BaseType)
+            baseType = baseType
+                .BaseType)
         {
             if (baseType.TypeKind == TypeKind.Error)
             {
@@ -280,7 +295,8 @@ public static class ParameterReorder
         int[] permutation)
     {
         for (
-            int index = 0;
+            int index
+                = 0;
             index < permutation.Length;
             index++)
         {
@@ -461,9 +477,13 @@ public static class ParameterReorder
         }
 
         for (
-            INamedTypeSymbol? baseType = method.ContainingType?.BaseType;
+            INamedTypeSymbol? baseType
+                = method
+                    .ContainingType
+                    ?.BaseType;
             baseType is not null;
-            baseType = baseType.BaseType)
+            baseType = baseType
+                .BaseType)
         {
             foreach (var baseMethod in baseType.GetMembers(method.Name).OfType<IMethodSymbol>())
             {
@@ -486,7 +506,8 @@ public static class ParameterReorder
         }
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < method.Parameters.Length;
             index++)
         {
@@ -528,7 +549,8 @@ public static class ParameterReorder
             = new int[count];
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < count;
             index++)
         {
@@ -564,7 +586,8 @@ public static class ParameterReorder
                 .ToArray();
 
         for (
-            int offset = 0;
+            int offset
+                = 0;
             offset < orderedOldIndices.Length;
             offset++)
         {
@@ -614,7 +637,10 @@ public static class ParameterReorder
         IParameterSymbol parameter)
     {
         var isOptional
-            = parameter.IsOptional || parameter.HasExplicitDefaultValue;
+            = parameter
+                .IsOptional
+                || parameter
+                    .HasExplicitDefaultValue;
 
         if (IsCancellationToken(parameter))
         {

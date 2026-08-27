@@ -193,7 +193,12 @@ public static class SolutionLocator
     // glob would also match `.slnx` on some platforms.
     private static string? FirstSolutionIn(
         string directory)
-        => FirstSolutionWithExtension(directory, ".slnx") ?? FirstSolutionWithExtension(directory, ".sln");
+        => FirstSolutionWithExtension(
+            directory,
+            ".slnx")
+            ?? FirstSolutionWithExtension(
+                directory,
+                ".sln");
 
     private static string? FirstSolutionWithExtension(
         string directory,

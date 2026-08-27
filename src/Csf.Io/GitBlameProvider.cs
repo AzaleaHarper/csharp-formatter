@@ -240,7 +240,8 @@ public static class GitBlameProvider
             = RunGit(
                 workingDirectory,
                 "config",
-                "user.email")?.Trim();
+                "user.email")
+                ?.Trim();
 
         return string.IsNullOrEmpty(
             email)

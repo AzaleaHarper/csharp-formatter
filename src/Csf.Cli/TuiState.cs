@@ -205,7 +205,8 @@ internal sealed class TuiState
         lock (_stateLock)
         {
             _sessions
-                = sessions ?? Array.Empty<WorkspaceSessionInfo>();
+                = sessions
+                    ?? Array.Empty<WorkspaceSessionInfo>();
 
             if (_selectionIndex >= _sessions.Length)
             {

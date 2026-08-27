@@ -59,7 +59,8 @@ public static class WorkspaceResolver
                 ],
                 startDirectory);
 
-        return projectDir ?? startDirectory;
+        return projectDir
+            ?? startDirectory;
     }
 
     private static string? WalkUpForExtensions(
@@ -67,9 +68,11 @@ public static class WorkspaceResolver
         string startDirectory)
     {
         for (
-            string? directory = startDirectory;
+            string? directory
+                = startDirectory;
             directory is not null;
-            directory = Path.GetDirectoryName(directory))
+            directory = Path.GetDirectoryName(
+                directory))
         {
             if (DirectoryHasAny(directory, searchPatterns))
             {

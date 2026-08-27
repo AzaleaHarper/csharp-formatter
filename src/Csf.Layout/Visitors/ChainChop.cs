@@ -251,7 +251,11 @@ internal static class ChainChop
         // The innermost receiver may itself be `new Qualified.Type(args)`, whose
         // qualified-name dots count as (always-inline) chain links too.
         var receiver
-            = SplitQualifiedObjectCreation(expressionSyntax, segments) ?? new Lazy<Doc>(() => ExpressionVisitor.Build(expressionSyntax));
+            = SplitQualifiedObjectCreation(
+                expressionSyntax,
+                segments)
+                ?? new Lazy<Doc>(
+                    () => ExpressionVisitor.Build(expressionSyntax));
 
         if (segments.Count == 0)
         {
@@ -299,7 +303,8 @@ internal static class ChainChop
         }
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < segments.Count;
             index++)
         {

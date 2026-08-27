@@ -98,7 +98,8 @@ public class WorkspaceSessionTests
         _cts
             .Dispose();
 
-        _session?.Dispose();
+        _session
+            ?.Dispose();
 
         if (Directory.Exists(_tempDir))
         {
@@ -450,7 +451,8 @@ public class WorkspaceSessionTests
             = 0L;
 
         for (
-            var i = 0;
+            var i
+                = 0;
             i < WarmRuns;
             i++)
         {

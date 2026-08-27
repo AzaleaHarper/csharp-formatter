@@ -41,7 +41,8 @@ internal static class AttributeVisitor
             = new();
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < attributeLists.Count;
             index++)
         {
@@ -91,7 +92,8 @@ internal static class AttributeVisitor
                 .Attributes;
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < attributes.Count;
             index++)
         {

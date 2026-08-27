@@ -43,7 +43,8 @@ public sealed class DaemonFixture
             }
         }
 
-        _daemonProcess?.Dispose();
+        _daemonProcess
+            ?.Dispose();
 
         try
         {
@@ -91,7 +92,9 @@ public sealed class DaemonFixture
             = XdgRuntimeDir;
 
         _daemonProcess
-            = Process.Start(processStartInfo) ?? throw new InvalidOperationException("Failed to start csf daemon process");
+            = Process.Start(
+                processStartInfo)
+                ?? throw new InvalidOperationException("Failed to start csf daemon process");
 
         await WaitForSocketAsync();
     }

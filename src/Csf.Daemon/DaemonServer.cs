@@ -204,7 +204,8 @@ public sealed class DaemonServer
             = socketPath;
 
         _transportFactory
-            = transportFactory ?? new UnixSocketDaemonTransportFactory();
+            = transportFactory
+                ?? new UnixSocketDaemonTransportFactory();
 
         _verifyInfo
             = verifyInfo;
@@ -277,7 +278,8 @@ public sealed class DaemonServer
             = globalSocketPath;
 
         _transportFactory
-            = transportFactory ?? new UnixSocketDaemonTransportFactory();
+            = transportFactory
+                ?? new UnixSocketDaemonTransportFactory();
 
         _verifyInfo
             = verifyInfo;
@@ -676,7 +678,9 @@ public sealed class DaemonServer
     private DaemonResponse HandleListSessions()
     {
         var sessions
-            = _sessionList?.Invoke() ?? Array.Empty<WorkspaceSessionInfo>();
+            = _sessionList
+                ?.Invoke()
+                ?? Array.Empty<WorkspaceSessionInfo>();
 
         return new DaemonResponse(
             Deferred: null,
@@ -705,20 +709,24 @@ public sealed class DaemonServer
         // report request-time as loadedAt and omit pool fields so older clients
         // still see a populated LoadedAt.
         var poolSnapshot
-            = _sessionInfo?.Invoke();
+            = _sessionInfo
+                ?.Invoke();
 
         // Capture the verify counters in a single snapshot — calling _verifyInfo
         // twice would race against in-flight VerifyStats.Increment* writers and
         // could report inconsistent (Sampled, Mismatches) pairs to the client.
         var verifySnapshot
-            = _verifyInfo?.Invoke();
+            = _verifyInfo
+                ?.Invoke();
 
         return new DaemonResponse(
             Deferred: null,
             EndOfLine: null,
             Error: null,
-            Evictions: poolSnapshot?.Evictions,
-            Files: poolSnapshot?.TotalTrackedFiles,
+            Evictions: poolSnapshot
+                ?.Evictions,
+            Files: poolSnapshot
+                ?.TotalTrackedFiles,
             Identity: _identity,
             InsertFinalNewline: null,
             LoadedAt: poolSnapshot is not null
@@ -728,13 +736,16 @@ public sealed class DaemonServer
                     .UtcNow
                     .ToString(
                         "o"),
-            MaxSessions: poolSnapshot?.MaxSessions,
+            MaxSessions: poolSnapshot
+                ?.MaxSessions,
             Sessions: null,
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
-            VerifyMismatches: verifySnapshot?.Mismatches,
-            VerifySampled: verifySnapshot?.Sampled,
+            VerifyMismatches: verifySnapshot
+                ?.Mismatches,
+            VerifySampled: verifySnapshot
+                ?.Sampled,
             Workspace: _workspaceRoot);
     }
 
@@ -744,11 +755,13 @@ public sealed class DaemonServer
         if (daemonRequest
                 .Workspace is { } workspaceHint)
         {
-            _sessionInvalidateOne?.Invoke(workspaceHint);
+            _sessionInvalidateOne
+                ?.Invoke(workspaceHint);
         }
         else
         {
-            _sessionInvalidate?.Invoke();
+            _sessionInvalidate
+                ?.Invoke();
         }
 
         return new(

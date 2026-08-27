@@ -223,7 +223,14 @@ public static class ProjectLoader
                     Path.DirectorySeparatorChar,
                     Path.AltDirectorySeparatorChar);
 
-        return segments.Contains(targetFramework.Moniker) || segments.Contains(targetFramework.BaseMoniker);
+        return segments
+            .Contains(
+                targetFramework
+                    .Moniker)
+            || segments
+                .Contains(
+                    targetFramework
+                        .BaseMoniker);
     }
 
     /// <summary>
@@ -355,7 +362,10 @@ public static class ProjectLoader
         }
 
         var restoreTarget
-            = solutionScope.SolutionPath ?? solutionScope.ProjectPaths[0];
+            = solutionScope
+                .SolutionPath
+                ?? solutionScope
+                    .ProjectPaths[0];
 
         if (RestoreInvoker.Restore(restoreTarget))
         {
@@ -799,7 +809,8 @@ public static class ProjectLoader
                 StringComparer.Ordinal);
 
         for (
-            var componentIndex = 0;
+            var componentIndex
+                = 0;
             componentIndex < components.Count;
             componentIndex++)
         {
@@ -826,7 +837,9 @@ public static class ProjectLoader
                     0,
                     components
                         .Count)
-                .Where(componentIndex => componentIndegree[componentIndex] == 0)
+                .Where(
+                    componentIndex =>
+                        componentIndegree[componentIndex] == 0)
                 .ToList();
 
         List<List<LoadedProject>> levels
@@ -2080,7 +2093,12 @@ public static class ProjectLoader
     // competes with a resolvable one.
     private static Version NetVersionOrZero(
         ProjectCompilation projectCompilation)
-        => projectCompilation.TargetFramework.NetVersion ?? new Version(0, 0);
+        => projectCompilation
+            .TargetFramework
+            .NetVersion
+            ?? new Version(
+                0,
+                0);
 
     // 0 for a RESOLVABLE TFM (a net{N}.{M} moniker, which gets a real SDK ref pack so its
     // semantic model is fully bound), 1 for everything else (netstandard/net4xx/net2x,

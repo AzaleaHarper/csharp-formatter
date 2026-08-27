@@ -197,7 +197,8 @@ public class SemanticModelProviderAsyncLocalTests
                             .WaitAsync();
 
                         fingerprintReadByA
-                            = SemanticModelProvider.CurrentWorkspaceFingerprint ?? string.Empty;
+                            = SemanticModelProvider.CurrentWorkspaceFingerprint
+                                ?? string.Empty;
                     });
 
         var taskB
@@ -215,7 +216,8 @@ public class SemanticModelProviderAsyncLocalTests
                             .Release();
 
                         fingerprintReadByB
-                            = SemanticModelProvider.CurrentWorkspaceFingerprint ?? string.Empty;
+                            = SemanticModelProvider.CurrentWorkspaceFingerprint
+                                ?? string.Empty;
                     });
 
         await Task.WhenAll(

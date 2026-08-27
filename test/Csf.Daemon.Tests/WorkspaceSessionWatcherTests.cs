@@ -182,7 +182,8 @@ public sealed class WorkspaceSessionWatcherTests
     private void WriteSeveralCsFiles()
     {
         for (
-            var i = 0;
+            var i
+                = 0;
             i < 20;
             i++)
         {

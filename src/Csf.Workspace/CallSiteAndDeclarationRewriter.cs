@@ -69,7 +69,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             = new ArgumentBinding[arguments.Count];
 
         for (
-            int argIndex = 0;
+            int argIndex
+                = 0;
             argIndex < arguments.Count;
             argIndex++)
         {
@@ -145,7 +146,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 StringComparer.Ordinal);
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < callee.Parameters.Length;
             index++)
         {
@@ -192,7 +194,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 paramsBoundary);
 
         for (
-            int argIndex = 0;
+            int argIndex
+                = 0;
             argIndex < paramsBoundary;
             argIndex++)
         {
@@ -239,7 +242,8 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         for (
-            int argIndex = paramsBoundary;
+            int argIndex
+                = paramsBoundary;
             argIndex < arguments.Count;
             argIndex++)
         {
@@ -329,7 +333,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                     .Count);
 
         for (
-            int slot = 0;
+            int slot
+                = 0;
             slot < syntaxNodeOrTokenList.Count;
             slot++)
         {
@@ -351,7 +356,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             = new int[entries.Count];
 
         for (
-            int index = 0;
+            int index
+                = 0;
             index < entries.Count;
             index++)
         {
@@ -487,7 +493,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         accessor
-            = indexer.GetMethod ?? indexer.SetMethod;
+            = indexer
+                .GetMethod
+                ?? indexer
+                    .SetMethod;
 
         return accessor is null
             ? null
@@ -499,7 +508,9 @@ internal sealed class CallSiteAndDeclarationRewriter
         IMethodSymbol method)
     {
         declared
-            = method.ReducedFrom ?? method;
+            = method
+                .ReducedFrom
+                ?? method;
 
         ISymbol iSymbol
             = declared
@@ -535,7 +546,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             = new CrefParameterSyntax[parameters.Count];
 
         for (
-            int oldIndex = 0;
+            int oldIndex
+                = 0;
             oldIndex < parameters.Count;
             oldIndex++)
         {
@@ -627,7 +639,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             = new int[bindings.Length];
 
         for (
-            int argIndex = 0;
+            int argIndex
+                = 0;
             argIndex < bindings.Length;
             argIndex++)
         {
@@ -783,7 +796,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         var iMethodSymbol
-            = indexer.GetMethod ?? indexer.SetMethod;
+            = indexer
+                .GetMethod
+                ?? indexer
+                    .SetMethod;
 
         if (iMethodSymbol is null)
         {
@@ -1191,7 +1207,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 constructorCount);
 
         for (
-            int argIndex = 0;
+            int argIndex
+                = 0;
             argIndex < constructorCount;
             argIndex++)
         {
@@ -1238,7 +1255,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 = new int[arguments.Count];
 
             for (
-                int index = 0;
+                int index
+                    = 0;
                 index < arguments.Count;
                 index++)
             {
@@ -1280,7 +1298,8 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         for (
-            int argIndex = constructorCount;
+            int argIndex
+                = constructorCount;
             argIndex < arguments.Count;
             argIndex++)
         {

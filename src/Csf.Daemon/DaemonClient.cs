@@ -45,7 +45,8 @@ public sealed class DaemonClient
 
         daemonClient
             ._transportFactory
-            = transportFactory ?? new UnixSocketDaemonTransportFactory();
+            = transportFactory
+                ?? new UnixSocketDaemonTransportFactory();
 
         return daemonClient;
     }
@@ -120,7 +121,10 @@ public sealed class DaemonClient
                 .ReadLineAsync(
                     cancellationToken);
 
-        return DaemonSerializer.DeserializeResponse(responseLine) ?? MalformedResponseError(responseLine);
+        return DaemonSerializer.DeserializeResponse(
+            responseLine)
+            ?? MalformedResponseError(
+                responseLine);
     }
 
     private static DaemonResponse MalformedResponseError(

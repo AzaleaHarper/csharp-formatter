@@ -61,7 +61,8 @@ internal static class CommentLineEditor
             = false;
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < lines.Length;
             index++)
         {

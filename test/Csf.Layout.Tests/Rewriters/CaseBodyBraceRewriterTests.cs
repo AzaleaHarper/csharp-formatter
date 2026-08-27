@@ -85,7 +85,9 @@ public sealed class CaseBodyBraceRewriterTests
             = syntaxNode
                 .DescendantNodes()
                 .OfType<MethodDeclarationSyntax>()
-                .First(m => m.Identifier.ValueText == "F");
+                .First(
+                    m =>
+                        m.Identifier.ValueText == "F");
 
         var bodyStatements
             = methodDeclarationSyntax
@@ -293,7 +295,9 @@ public sealed class CaseBodyBraceRewriterTests
             = syntaxNode
                 .DescendantNodes()
                 .OfType<MethodDeclarationSyntax>()
-                .First(m => m.Identifier.ValueText == "F");
+                .First(
+                    m =>
+                        m.Identifier.ValueText == "F");
 
         Assert.Single(
             methodDeclarationSyntax

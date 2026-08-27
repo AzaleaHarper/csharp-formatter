@@ -183,7 +183,11 @@ internal static class TypeVisitor
         // `record class Foo` / `record struct Foo` carry the second keyword on
         // RecordDeclarationSyntax.ClassOrStructKeyword; plain `record Foo` leaves it
         // as a None-kind token.
-        => type is RecordDeclarationSyntax record && !record.ClassOrStructKeyword.IsKind(SyntaxKind.None);
+        => type is RecordDeclarationSyntax record
+            && !record
+                .ClassOrStructKeyword
+                .IsKind(
+                    SyntaxKind.None);
 
     private static Doc BuildPositionalParameters(
         TypeDeclarationSyntax type)
@@ -236,7 +240,12 @@ internal static class TypeVisitor
 
     private static bool BodyHasComments(
         TypeDeclarationSyntax type)
-        => CommentVisitor.BuildLeading(type.CloseBraceToken)is not DocEmpty || CommentVisitor.BuildLeading(type.OpenBraceToken)is not DocEmpty;
+        => CommentVisitor.BuildLeading(
+            type
+                .CloseBraceToken) is not DocEmpty
+            || CommentVisitor.BuildLeading(
+                type
+                    .OpenBraceToken) is not DocEmpty;
 
     private static DocConcat BuildEmptyTypeWithComments(
         TypeDeclarationSyntax type)

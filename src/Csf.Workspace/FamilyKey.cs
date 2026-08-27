@@ -40,7 +40,8 @@ internal static class FamilyKey
 
         return location is not null
             ? $"{location
-                .SourceTree?.FilePath}#{location
+                .SourceTree
+                ?.FilePath}#{location
                 .SourceSpan}"
             : iSymbol
                 .ToDisplayString();

@@ -420,7 +420,8 @@ internal static class WholeSetReorderPlanBuilder
         }
 
         permutation
-            = agreed ?? [];
+            = agreed
+                ?? [];
 
         return agreed is not null;
     }
@@ -531,7 +532,8 @@ internal static class WholeSetReorderPlanBuilder
 
                 var assemblyName
                     = member
-                        .ContainingAssembly?.Name;
+                        .ContainingAssembly
+                        ?.Name;
 
                 if (assemblyName is not null
                     && !ambiguousAssemblyNames.Contains(assemblyName)

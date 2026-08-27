@@ -76,7 +76,8 @@ internal static class TupleExpressionVisitor
                 argumentDocs.Count * 4 + 1);
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < argumentDocs.Count;
             index++)
         {
@@ -118,7 +119,8 @@ internal static class TupleExpressionVisitor
             = new Doc[arguments.Count];
 
         for (
-            var index = 0;
+            var index
+                = 0;
             index < arguments.Count;
             index++)
         {

@@ -61,7 +61,13 @@ internal static class ReorderEligibility
         IReadOnlyDictionary<string, string> declaringProjectPathByFamilyKey,
         string familyKey,
         ISet<string> reorderSafeProjectPaths)
-        => declaringProjectPathByFamilyKey.TryGetValue(familyKey, out var declaringProjectPath) && reorderSafeProjectPaths.Contains(declaringProjectPath);
+        => declaringProjectPathByFamilyKey
+            .TryGetValue(
+                familyKey,
+                out var declaringProjectPath)
+            && reorderSafeProjectPaths
+                .Contains(
+                    declaringProjectPath);
 
     /// <summary>
     /// The project paths whose families are safe to reorder: those NOT reachable, over the

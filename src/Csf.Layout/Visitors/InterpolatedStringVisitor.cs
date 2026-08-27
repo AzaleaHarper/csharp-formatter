@@ -46,7 +46,8 @@ internal static class InterpolatedStringVisitor
                 startTokenText);
 
         for (
-            var contentIndex = 0;
+            var contentIndex
+                = 0;
             contentIndex < contents.Count;
             contentIndex++)
         {

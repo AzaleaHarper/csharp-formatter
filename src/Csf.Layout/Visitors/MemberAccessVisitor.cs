@@ -27,7 +27,10 @@ internal static class MemberAccessVisitor
 {
     public static Doc Build(
         MemberAccessExpressionSyntax memberAccess)
-        => ChainChop.TryBuild(memberAccess) ?? BuildInline(memberAccess);
+        => ChainChop.TryBuild(
+            memberAccess)
+            ?? BuildInline(
+                memberAccess);
 
     private static DocConcat BuildInline(
         MemberAccessExpressionSyntax memberAccess)
