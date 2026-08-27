@@ -26,6 +26,11 @@ internal static class AssignmentVisitor
 {
     public static Doc Build(
         AssignmentExpressionSyntax assignment)
+        // BuildBodyLevelInline on the right-hand side so a wrapping binary chops
+        // one operand per line below the `Member = first-operand` line — a `??`
+        // chain inside `{ }` initializer braces shipped flat past the line limit
+        // while a `.`-chain in the same position chopped (#303). Non-binary
+        // right-hand sides render exactly as before.
         => new DocConcat(
             [
                 ExpressionVisitor.Build(
@@ -35,7 +40,7 @@ internal static class AssignmentVisitor
                     $" {assignment
                         .OperatorToken
                         .Text} "),
-                ExpressionVisitor.Build(
+                ExpressionVisitor.BuildBodyLevelInline(
                     assignment
                         .Right),
             ]);

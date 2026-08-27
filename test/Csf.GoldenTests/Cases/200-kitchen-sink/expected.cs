@@ -117,7 +117,8 @@ public sealed class KitchenSink<TValue, TError>
         }
 
         for (
-            var i = 0;
+            var i
+                = 0;
             i < MaxAttempts;
             i++)
         {
@@ -164,7 +165,9 @@ public sealed class KitchenSink<TValue, TError>
     public override bool Equals(
         object? obj)
     {
-        return obj is KitchenSink<TValue, TError> other && Equals(other);
+        return obj is KitchenSink<TValue, TError> other
+            && Equals(
+                other);
     }
 
     public override int GetHashCode()

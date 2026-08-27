@@ -1,4 +1,5 @@
 ﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -20,17 +21,21 @@ namespace Csf.Layout.Visitors;
 ///   inline. <c>order.Name</c> wraps (instance receiver); <c>Guid.NewGuid()</c> does not
 ///   (type receiver); <c>Guid.NewGuid().ToString()</c> wraps (the <c>.ToString()</c>
 ///   link chops).</item>
-/// <item><b>Binary expression</b> — wraps iff it has 2 or more operators. <c>a + b + c</c>
-///   wraps; a single-operator binary (<c>a + b</c>, <c>x * 2</c>) stays inline.</item>
+/// <item><b>Binary expression</b> — a <c>&amp;&amp;</c> / <c>||</c> / <c>??</c> chain
+///   ALWAYS wraps (chop-always parity with compound if/while conditions, #303); any
+///   other binary wraps iff it has 2 or more operators. <c>a + b + c</c> wraps; a
+///   single-operator arithmetic binary (<c>a + b</c>, <c>x * 2</c>) stays inline.</item>
 /// <item><b>Conditional <c>?:</c></b> — always wraps (chops to three lines).</item>
 /// <item><b>Switch expression</b> — always wraps (every arm on its own line).</item>
 /// <item><b>Lambda</b> — wraps iff its body is a block or a wrapping expression by the rules
-///   above. A lambda whose body is a single static access, a non-chopping chain, a
-///   single-operator binary, or another lambda stays fully inline.</item>
+///   above, EXCEPT the small-lambda rule (#303, 2026-08-27): a body with exactly one
+///   binary operator and both sides at most one property deep stays inline
+///   (<c>x =&gt; x.A &amp;&amp; x.B</c>); more operators or a deeper operand wraps.</item>
 /// <item>Every other kind stays inline.</item>
 /// </list>
-/// A <c>?.</c>-chain shapes as a <see cref="ConditionalAccessExpressionSyntax"/> whose
-/// inline rendering Plan 4 keeps; it does not wrap here.
+/// A <c>?.</c>-chain (<see cref="ConditionalAccessExpressionSyntax"/>) wraps under the
+/// identical per-link rule as a <c>.</c>-chain (spec § 4.4; #303 ruling 2) — see
+/// <see cref="ConditionalAccessVisitor.WouldChop"/>.
 /// </remarks>
 internal static class ExpressionWrapping
 {
@@ -46,11 +51,21 @@ internal static class ExpressionWrapping
                 @await),
             BinaryExpressionSyntax binary =>
 
-                    CountBinaryOperators(binary) >= 2
+                    IsAlwaysChoppedOperator(
+                        binary
+                            .Kind())
+                    || CountBinaryOperators(binary) >= 2
                     || AnyOperandCarriesSameLineTrailingComment(
                         binary),
+            ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor.WouldChop(
+                conditionalAccess),
             ConditionalExpressionSyntax => true,
-            InvocationExpressionSyntax invocation => ChainWraps(invocation) || HasInlineCommentLabeledArguments(invocation),
+            InvocationExpressionSyntax invocation =>
+
+                    ChainWraps(
+                        invocation)
+                    || HasInlineCommentLabeledArguments(
+                        invocation),
             LambdaExpressionSyntax lambda => LambdaBodyWraps(
                 lambda),
             MemberAccessExpressionSyntax memberAccess => ChainWraps(
@@ -81,6 +96,16 @@ internal static class ExpressionWrapping
                 argumentList),
             _ => false,
         };
+
+    /// <summary>
+    /// The chop_always operator kinds: <c>&amp;&amp;</c> / <c>||</c> / <c>??</c> chains
+    /// wrap from ONE operator, matching the compound if/while condition rule (which
+    /// chops even at 2 clauses) — chop-always parity across every statement position
+    /// (#303). Arithmetic / relational / bitwise binaries keep the 2-operator rule.
+    /// </summary>
+    private static bool IsAlwaysChoppedOperator(
+        SyntaxKind syntaxKind)
+        => syntaxKind is SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression or SyntaxKind.CoalesceExpression;
 
     /// <summary>
     /// Counts the binary operators anywhere in <paramref name="expression"/>'s tree. A
@@ -180,7 +205,42 @@ internal static class ExpressionWrapping
         {
             InvocationExpressionSyntax
             or MemberAccessExpressionSyntax => ChainChop.LinkCount(body) >= 2,
+            BinaryExpressionSyntax binary => !IsSmallLambdaBinary(
+                binary),
             _ => Wraps(
                 body),
+        };
+
+    /// <summary>
+    /// The small-lambda body (#303, ruled 2026-08-27): exactly ONE binary operator
+    /// whose two sides are each a shallow atom — an identifier, a literal, or a member
+    /// access at most one property deep off an identifier / <c>this</c> receiver.
+    /// <c>x =&gt; x.A &amp;&amp; x.B</c> stays inline — the statement-position
+    /// chop-always parity deliberately does NOT reach inside a small lambda; more
+    /// operators or a deeper operand (<c>x =&gt; x.Parent.Id == id</c>) wraps.
+    /// </summary>
+    private static bool IsSmallLambdaBinary(
+        BinaryExpressionSyntax binary)
+        => CountBinaryOperators(binary) == 1
+            && IsShallowOperand(
+                binary
+                    .Left)
+            && IsShallowOperand(
+                binary
+                    .Right);
+
+    private static bool IsShallowOperand(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            IdentifierNameSyntax
+            or LiteralExpressionSyntax
+            or DefaultExpressionSyntax => true,
+            MemberAccessExpressionSyntax
+            {
+                Expression: IdentifierNameSyntax
+                or ThisExpressionSyntax
+            } => true,
+            _ => false,
         };
 }

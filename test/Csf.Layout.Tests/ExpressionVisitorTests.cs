@@ -48,8 +48,6 @@ public class ExpressionVisitorTests
     [InlineData(
         "S.Length")] // MemberAccessExpressionSyntax (type receiver — stays inline)
     [InlineData(
-        "s?.Length")] // ConditionalAccessExpressionSyntax
-    [InlineData(
         "a + b")] // BinaryExpressionSyntax  (Task 16)
     [InlineData(
         "-x")] // PrefixUnaryExpressionSyntax (Task 16)

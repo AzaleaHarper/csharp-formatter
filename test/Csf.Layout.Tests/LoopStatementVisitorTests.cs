@@ -101,11 +101,13 @@ public class LoopStatementVisitorTests
     {
         // Plan 4 Task 24e rule 2: a for-header's three clauses each go on their own
         // line; the close paren glues to the incrementor and the body brace follows.
+        // #303 ruling 3 (2026-08-27): the initializer takes the statement layout,
+        // so its `=` opens a continuation line inside the header.
         var source
             = """public class C { public void M() { for (int i = 0; i < 10; i++) { A(); } } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n            A();\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (\n            int i\n                = 0;\n            i < 10;\n            i++)\n        {\n            A();\n        }\n    }\n}\n",
             Render(
                 source));
     }
@@ -119,7 +121,7 @@ public class LoopStatementVisitorTests
             = """public class C { public void M() { for (int i = 0; i < 10; i++) { } } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (\n            int i\n                = 0;\n            i < 10;\n            i++)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }

@@ -143,25 +143,71 @@ internal static class LoopStatementVisitor
 
     private static DocConcat BuildForClauses(
         ForStatementSyntax @for)
+        // #303 ruling 3 (2026-08-27): the header's internal statements take the
+        // SAME layout as their statement forms — the initializer splits at `=`,
+        // a compound condition chops per operand — instead of the flat
+        // normalized text this emitted before. Only the shapes with a
+        // structural owner divert; multi-declarator / multi-initializer /
+        // multi-incrementor clauses keep the flat rendering.
         => new DocConcat(
             [
                 new DocLine(
                     LineMode.Hard),
+                ForInitializerDoc(
+                    @for),
                 new DocText(
-                    $"{ForInitializerText(
-                        @for)};"),
+                    ";"),
                 new DocLine(
                     LineMode.Hard),
+                ForConditionDoc(
+                    @for),
                 new DocText(
-                    $"{ForClauseText(
-                        @for
-                            .Condition)};"),
+                    ";"),
                 new DocLine(
                     LineMode.Hard),
-                new DocText(
-                    ForIncrementorText(
-                        @for)),
+                ForIncrementorDoc(
+                    @for),
             ]);
+
+    private static Doc ForInitializerDoc(
+        ForStatementSyntax @for)
+    {
+        // `int i = 0` — a single-declarator declaration splits at `=` exactly
+        // like a local declaration statement.
+        if (@for.Declaration is { Variables: [{ Initializer: { } initializer } declarator] } declaration
+            && declarator.ArgumentList is null)
+        {
+            var headerDeclaration
+                = declaration
+                    .WithVariables(
+                        SyntaxFactory.SingletonSeparatedList(
+                            SyntaxFactory.VariableDeclarator(
+                                declarator
+                                    .Identifier)));
+
+            return EqualsClauseDoc.BuildClause(
+                initializer,
+                "=",
+                new DocText(
+                    NormalizedText
+                        .SafeNormalizedText(
+                            headerDeclaration)
+                        .Trim()));
+        }
+
+        // `i = 0` — a single expression initializer is an assignment and takes
+        // the statement layout (the `=` continuation line).
+        if (@for.Declaration is null
+            && @for.Initializers is [AssignmentExpressionSyntax assignment])
+        {
+            return AssignmentVisitor.BuildStatement(
+                assignment);
+        }
+
+        return new DocText(
+            ForInitializerText(
+                @for));
+    }
 
     private static string ForInitializerText(
         ForStatementSyntax @for)
@@ -191,6 +237,26 @@ internal static class LoopStatementVisitor
                 .SafeNormalizedText(
                     clause)
                 .Trim();
+
+    private static Doc ForConditionDoc(
+        ForStatementSyntax @for)
+        => @for
+            .Condition is { } condition
+            ? ExpressionVisitor.BuildBodyLevelInline(
+                condition)
+            : DocEmpty.Instance;
+
+    private static Doc ForIncrementorDoc(
+        ForStatementSyntax @for)
+        => @for
+            .Incrementors is [
+            { } incrementor
+        ]
+            ? ExpressionVisitor.Build(
+                incrementor)
+            : new DocText(
+                ForIncrementorText(
+                    @for));
 
     private static string ForIncrementorText(
         ForStatementSyntax @for)
