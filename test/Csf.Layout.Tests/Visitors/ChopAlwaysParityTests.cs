@@ -161,7 +161,7 @@ public sealed class ChopAlwaysParityTests
                 void M(int n)
                 {
                     int j;
-                    for (j = 1; j < n; j++)
+                    for (j = Seed(n); j < n; j++)
                     {
                         A(j);
                     }
@@ -174,7 +174,7 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         Assert.Contains(
-            "for (\n            j\n                = 1;\n            j < n;\n            j++)",
+            "for (\n            j\n                = Seed(\n                    n);\n            j < n;\n            j++)",
             formatted);
     }
 
@@ -332,6 +332,34 @@ public sealed class ChopAlwaysParityTests
 
         Assert.Contains(
             "x => x.A && x.B",
+            formatted);
+    }
+
+    [Fact]
+    public void Trivial_For_Initializer_Stays_Inline()
+    {
+        // Refined ruling 2026-08-27: a literal/identifier atom initializer
+        // (`var i = 0` or equivalent) keeps the whole clause on one line.
+        const string source
+            = """
+            class C
+            {
+                void M(int n)
+                {
+                    for (var i = 0; i < n; i++)
+                    {
+                        A(i);
+                    }
+                }
+            }
+            """;
+
+        var formatted
+            = Format(
+                source);
+
+        Assert.Contains(
+            "for (\n            var i = 0;",
             formatted);
     }
 }

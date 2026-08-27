@@ -117,8 +117,7 @@ public sealed class KitchenSink<TValue, TError>
         }
 
         for (
-            var i
-                = 0;
+            var i = 0;
             i < MaxAttempts;
             i++)
         {
