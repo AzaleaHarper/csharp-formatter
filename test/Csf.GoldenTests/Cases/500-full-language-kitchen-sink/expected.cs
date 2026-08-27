@@ -498,7 +498,8 @@ public sealed class FullSample
     public void Loops()
     {
         for (
-            int i = 0;
+            int i
+                = 0;
             i < 3;
             i++)
         {
