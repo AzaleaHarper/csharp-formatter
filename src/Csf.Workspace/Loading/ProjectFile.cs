@@ -47,7 +47,9 @@ public sealed partial record ProjectFile(
     // minimum wins). Unknown / unparseable → 0, keeping the formatter
     // conservative — it never emits syntax the compiler might reject.
     private int EffectiveCSharpMajor
-        => LangVersion is { } langVersion && !IsDefaultLangVersion(langVersion)
+        => LangVersion is { } langVersion
+            && !IsDefaultLangVersion(
+                langVersion)
             ? ExplicitLangVersionMajor(
                 langVersion)
             : TargetFrameworks.Count == 0
@@ -380,7 +382,11 @@ public sealed partial record ProjectFile(
                     "TargetFrameworks",
                     xDocument))
             .SelectMany(element => SplitList(element.Value))
-            .Where(moniker => !moniker.StartsWith('$'))
+            .Where(
+                moniker =>
+                    !moniker
+                        .StartsWith(
+                            '$'))
             .Select(moniker => new TargetFramework(moniker))
             .Distinct()
             .ToList();
@@ -692,7 +698,11 @@ public sealed partial record ProjectFile(
                         SplitList(
                             element
                                 .Value)
-                            .Where(constant => !constant.StartsWith('$'))
+                            .Where(
+                                constant =>
+                                    !constant
+                                        .StartsWith(
+                                            '$'))
                             .Distinct()
                             .ToList(),
                         new TargetFramework(
@@ -754,7 +764,11 @@ public sealed partial record ProjectFile(
             xDocument)
             .Where(element => ConditionTargetFramework(element)is null)
             .SelectMany(element => SplitList(element.Value))
-            .Where(constant => !constant.StartsWith('$'))
+            .Where(
+                constant =>
+                    !constant
+                        .StartsWith(
+                            '$'))
             .Distinct()
             .ToList();
 

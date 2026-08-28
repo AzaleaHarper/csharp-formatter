@@ -78,7 +78,15 @@ public sealed class VarVsExplicitRewriter
 
     private static IdentifierNameSyntax BuildVarType(
         TypeSyntax existingType)
-        => IdentifierName(Identifier("var").WithLeadingTrivia(existingType.GetLeadingTrivia()).WithTrailingTrivia(existingType.GetTrailingTrivia()));
+        => IdentifierName(
+            Identifier(
+                "var")
+                .WithLeadingTrivia(
+                    existingType
+                        .GetLeadingTrivia())
+                .WithTrailingTrivia(
+                    existingType
+                        .GetTrailingTrivia()));
 
     private VariableDeclarationSyntax ConvertToVarIfTypeMatches(
         VariableDeclarationSyntax originalDeclaration,

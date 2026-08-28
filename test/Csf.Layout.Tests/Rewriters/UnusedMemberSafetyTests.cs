@@ -136,7 +136,10 @@ public sealed class UnusedMemberSafetyTests
         var iMethodSymbol
             = type
                 .Constructors
-                .Single(method => !method.IsImplicitlyDeclared);
+                .Single(
+                    method =>
+                        !method
+                            .IsImplicitlyDeclared);
 
         Assert.False(
             UnusedMemberSafety.IsRemovableShape(

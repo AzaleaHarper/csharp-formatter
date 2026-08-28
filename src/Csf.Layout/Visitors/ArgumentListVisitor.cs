@@ -175,13 +175,22 @@ internal static class ArgumentListVisitor
 
     private static Doc RenderArgument(
         ArgumentSyntax argument)
-        => RenderWithPrefix(argument, argument.Expression, ArgumentPrefix(argument));
+        => RenderWithPrefix(
+            argument,
+            argument
+                .Expression,
+            ArgumentPrefix(
+                argument));
 
     private static DocConcat RenderWithPrefix(
         SyntaxNode argument,
         ExpressionSyntax expression,
         string prefix)
-        => RenderWithPrefix(argument, ExpressionVisitor.Build(expression), prefix);
+        => RenderWithPrefix(
+            argument,
+            ExpressionVisitor.Build(
+                expression),
+            prefix);
 
     private static DocConcat RenderWithPrefix(
         SyntaxNode argument,
@@ -619,5 +628,10 @@ internal static class ArgumentListVisitor
 
     private static Doc RenderAttributeArgument(
         AttributeArgumentSyntax argument)
-        => RenderWithPrefix(argument, argument.Expression, AttributeArgumentPrefix(argument));
+        => RenderWithPrefix(
+            argument,
+            argument
+                .Expression,
+            AttributeArgumentPrefix(
+                argument));
 }

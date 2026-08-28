@@ -639,7 +639,12 @@ public sealed class WholeSetReorderPlanBuilderTests
 
     private static WholeSetReorderPlan BuildPlanFor(
         string source)
-        => WholeSetReorderPlanBuilder.Build([CompilationOf(source)], []);
+        => WholeSetReorderPlanBuilder.Build(
+            [
+                CompilationOf(
+                    source)
+            ],
+            []);
 
     private static ProjectCompilation CompilationOf(
         string source)

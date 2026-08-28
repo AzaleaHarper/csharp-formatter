@@ -36,7 +36,8 @@ public sealed record FormatResult(
     IReadOnlyList<string>? Warnings = null)
 {
     public IReadOnlyList<string> Warnings { get; init; }
-        = Warnings ?? [];
+        = Warnings
+            ?? [];
 }
 
 /// <summary>
@@ -234,7 +235,10 @@ public sealed class FormatRunner
             }
 
             var cacheKey
-                = _cache is not null && !TodoAuthorRewriter.ContainsMarker(inputText) && !refuseToCache
+                = _cache is not null
+                    && !TodoAuthorRewriter.ContainsMarker(
+                        inputText)
+                    && !refuseToCache
                     ? FormatCache.ComputeKey(
                         csfOptions
                             .ConfigFingerprint(

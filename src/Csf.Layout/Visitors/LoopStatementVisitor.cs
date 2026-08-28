@@ -311,7 +311,12 @@ internal static class LoopStatementVisitor
     private static string ForIncrementorText(
         ForStatementSyntax @for)
         // Comma-joined incrementors (rare multi-incrementor `for`); empty when absent.
-        => string.Join(", ", @for.Incrementors.Select(ForClauseText));
+        => string.Join(
+            ", ",
+            @for
+                .Incrementors
+                .Select(
+                    ForClauseText));
 
     private static DocConcat BuildWhile(
         WhileStatementSyntax @while)

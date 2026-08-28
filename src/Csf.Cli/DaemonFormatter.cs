@@ -257,7 +257,15 @@ public static class DaemonFormatter
         double verifyRate,
         VerifyStats verifyStats,
         WorkspaceSession workspaceSession)
-        => WarmWithVerifyCore(freshDelegate: FormatFileStatelessAsync, invalidate: workspaceSession.Invalidate, verifyLog: verifyLog, verifyRate: verifyRate, verifyStats: verifyStats, warmDelegate: Warm(workspaceSession));
+        => WarmWithVerifyCore(
+            freshDelegate: FormatFileStatelessAsync,
+            invalidate: workspaceSession
+                .Invalidate,
+            verifyLog: verifyLog,
+            verifyRate: verifyRate,
+            verifyStats: verifyStats,
+            warmDelegate: Warm(
+                workspaceSession));
 
     /// <summary>
     /// Testable core of <see cref="WarmWithVerify"/>: takes the warm and

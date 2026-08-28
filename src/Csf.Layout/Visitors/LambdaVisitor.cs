@@ -202,7 +202,10 @@ internal static class LambdaVisitor
     /// </summary>
     public static Doc BuildWrapped(
         LambdaExpressionSyntax lambda)
-        => BuildForBodyWrapped(HeaderText(lambda), lambda);
+        => BuildForBodyWrapped(
+            HeaderText(
+                lambda),
+            lambda);
 
     private static DocConcat BuildForBodyWrapped(
         string headerText,

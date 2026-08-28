@@ -161,7 +161,11 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
 
     private static void WriteCrossFileRuleDisablingEditorConfig(
         string repo)
-        => File.WriteAllText(Path.Combine(repo, ".editorconfig"), "root = true\n[*.cs]\ncsf_rule_unused_private_member = false\n");
+        => File.WriteAllText(
+            Path.Combine(
+                repo,
+                ".editorconfig"),
+            "root = true\n[*.cs]\ncsf_rule_unused_private_member = false\n");
 
     // Publishes a two-TFM workspace whose newer + older compilations BOTH parse `file` (so the file
     // is multi-TFM and AllModelsForTree carries an extra model), with the OLDER TFM's reference
@@ -174,7 +178,13 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
     private static void PublishEnvironment(
         string file,
         bool referencesAreApproximate)
-        => SemanticModelProvider.SetActiveWorkspace(WorkspaceModelFor(file, referencesAreApproximate), referencesAreApproximate ? "fingerprint-floor-environment" : "fingerprint-accurate-environment");
+        => SemanticModelProvider.SetActiveWorkspace(
+            WorkspaceModelFor(
+                file,
+                referencesAreApproximate),
+            referencesAreApproximate
+                ? "fingerprint-floor-environment"
+                : "fingerprint-accurate-environment");
 
     private static WorkspaceModel WorkspaceModelFor(
         string file,

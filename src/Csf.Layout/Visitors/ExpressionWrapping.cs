@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -192,6 +192,38 @@ internal static class ExpressionWrapping
         => ChainChop.TryBuild(expression)is not null;
 
     /// <summary>
+    /// True when any argument's expression is structurally complex — an invocation
+    /// that itself takes arguments, an object creation, a collection expression, or
+    /// a block-bodied lambda (#305 ruling, 2026-08-28): such a list chops one
+    /// argument per line even in a flat-preferring position (an <c>=</c> clause, a
+    /// <c>return</c>), where a type-receiver call would otherwise render fully
+    /// inline at any width. A list of simple arguments (identifiers, literals,
+    /// shallow member access, argument-free calls) keeps the flat render.
+    /// </summary>
+    private static bool HasComplexArgument(
+        BaseArgumentListSyntax? argumentList)
+        => argumentList is not null
+            && argumentList
+                .Arguments
+                .Any(
+                    argument =>
+                        argument
+                            .Expression switch
+                        {
+                            InvocationExpressionSyntax
+                            {
+                                ArgumentList.Arguments.Count: > 0
+                            } => true,
+                            BaseObjectCreationExpressionSyntax => true,
+                            CollectionExpressionSyntax => true,
+                            LambdaExpressionSyntax
+                            {
+                                Body: BlockSyntax
+                            } => true,
+                            _ => false,
+                        });
+
+    /// <summary>
     /// True when <paramref name="lambda"/>'s body forces the lambda onto multiple lines —
     /// a block body, or an expression body that itself wraps. A 1-call-chain /
     /// single-access / single-operator-binary / nested-lambda body keeps the lambda inline.
@@ -243,36 +275,6 @@ internal static class ExpressionWrapping
             && IsShallowOperand(
                 binary
                     .Right);
-
-    /// <summary>
-    /// True when any argument's expression is structurally complex — an invocation
-    /// that itself takes arguments, an object creation, a collection expression, or
-    /// a block-bodied lambda (#305 ruling, 2026-08-28): such a list chops one
-    /// argument per line even in a flat-preferring position (an <c>=</c> clause, a
-    /// <c>return</c>), where a type-receiver call would otherwise render fully
-    /// inline at any width. A list of simple arguments (identifiers, literals,
-    /// shallow member access, argument-free calls) keeps the flat render.
-    /// </summary>
-    private static bool HasComplexArgument(
-        BaseArgumentListSyntax? argumentList)
-        => argumentList is not null
-            && argumentList
-                .Arguments
-                .Any(
-                    argument => argument.Expression switch
-                    {
-                        InvocationExpressionSyntax
-                        {
-                            ArgumentList.Arguments.Count: > 0
-                        } => true,
-                        BaseObjectCreationExpressionSyntax => true,
-                        CollectionExpressionSyntax => true,
-                        LambdaExpressionSyntax
-                        {
-                            Body: BlockSyntax
-                        } => true,
-                        _ => false,
-                    });
 
     private static bool IsShallowOperand(
         ExpressionSyntax expression)

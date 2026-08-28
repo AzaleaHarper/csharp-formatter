@@ -427,7 +427,11 @@ internal static class WholeSetReorderPlanBuilder
     }
 
     private static bool IsPlanVerificationRequested()
-        => string.Equals(Environment.GetEnvironmentVariable("CSF_VERIFY_PLAN"), "1", StringComparison.Ordinal);
+        => string.Equals(
+            Environment.GetEnvironmentVariable(
+                "CSF_VERIFY_PLAN"),
+            "1",
+            StringComparison.Ordinal);
 
     private static WholeSetReorderPlan PrunePlanBy(
         HashSet<string> blockedFamilyKeys,
@@ -555,5 +559,10 @@ internal static class WholeSetReorderPlanBuilder
     /// </summary>
     public static WholeSetReorderPlan BuildFromSingleCompilation(
         CSharpCompilation compilation)
-        => BuildFromPerCompilationPlans([new ReorderPlanner(compilation).BuildPlan()]);
+        => BuildFromPerCompilationPlans(
+            [
+                new ReorderPlanner(
+                    compilation)
+                    .BuildPlan()
+            ]);
 }

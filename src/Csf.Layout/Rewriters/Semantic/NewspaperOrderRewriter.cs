@@ -508,7 +508,9 @@ public sealed class NewspaperOrderRewriter
 
     private static bool IsExposed(
         MethodDeclarationSyntax method)
-        => !method.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PrivateKeyword));
+        => !method
+            .Modifiers
+            .Any(modifier => modifier.IsKind(SyntaxKind.PrivateKeyword));
 
     // A signature-family member: it overrides, is overridable (virtual/abstract),
     // or implements an interface member (implicitly or explicitly).

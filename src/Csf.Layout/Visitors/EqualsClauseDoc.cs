@@ -133,7 +133,12 @@ internal static class EqualsClauseDoc
         string operatorText,
         Doc target,
         ExpressionSyntax value)
-        => BuildWrapped(leadingComment, operatorText, target, ExpressionVisitor.BuildBodyLevelInline(value));
+        => BuildWrapped(
+            leadingComment,
+            operatorText,
+            target,
+            ExpressionVisitor.BuildBodyLevelInline(
+                value));
 
     /// <summary>Flat form: <c>target = value</c> on a single line.</summary>
     public static Doc BuildInline(

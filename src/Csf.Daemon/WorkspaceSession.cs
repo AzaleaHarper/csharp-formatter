@@ -418,7 +418,9 @@ public sealed class WorkspaceSession
         // FormatRunner refuses to cache for any future CrossFile rule rather than
         // caching with a fingerprint that omits the failed projects (#183).
         var workspaceFingerprint
-            = workspaceModel is null || !workspaceModel.IsFullySound
+            = workspaceModel is null
+                || !workspaceModel
+                    .IsFullySound
                 ? null
                 : Csf
                     .Workspace

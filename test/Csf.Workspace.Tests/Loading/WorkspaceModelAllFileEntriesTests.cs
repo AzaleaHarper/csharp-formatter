@@ -59,7 +59,17 @@ public sealed class WorkspaceModelAllFileEntriesTests
     private static ProjectCompilation CompilationFor(
         string moniker,
         bool referencesAreApproximate)
-        => ProjectCompilationFactory.Of(FileSetCompilation.Create([CSharpSyntaxTree.ParseText(Source, path: FilePath)]), "/repo/P.csproj", new TargetFramework(moniker), referencesAreApproximate);
+        => ProjectCompilationFactory.Of(
+            FileSetCompilation.Create(
+                [
+                    CSharpSyntaxTree.ParseText(
+                        Source,
+                        path: FilePath)
+                ]),
+            "/repo/P.csproj",
+            new TargetFramework(
+                moniker),
+            referencesAreApproximate);
 
     private static WorkspaceModel MultiTfmHostFallbackWorkspace()
         => MultiTfmWorkspace(netstandardReferencesAreApproximate: true);

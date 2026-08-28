@@ -124,7 +124,13 @@ public sealed class RedundantElseRewriter
     private static bool ElseBodyLiftCollides(
         BlockSyntax enclosingBlock,
         IfStatementSyntax originalIf)
-        => LiftedLocalScope.CollidesWith(LiftDestinations(enclosingBlock, originalIf), originalIf.Else!.Statement);
+        => LiftedLocalScope.CollidesWith(
+            LiftDestinations(
+                enclosingBlock,
+                originalIf),
+            originalIf
+                .Else!
+                .Statement);
 
     // The subtrees the lifted else-body comes to share scope with: every statement of the
     // enclosing block other than the `if` itself, plus the surviving then-branch (which the

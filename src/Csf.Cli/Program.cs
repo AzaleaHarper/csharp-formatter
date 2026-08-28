@@ -893,7 +893,8 @@ internal static class Program
     // a single tested seam.
     internal static bool ShouldUseDaemon(
         CommandLineOptions commandLineOptions)
-        => !commandLineOptions.NoDaemon;
+        => !commandLineOptions
+            .NoDaemon;
 
     // Projection helper for the sessionList callback (#207 M3 §2.2). Keeps the
     // pool-internal WorkspaceSessionSnapshot from leaking into the wire protocol;

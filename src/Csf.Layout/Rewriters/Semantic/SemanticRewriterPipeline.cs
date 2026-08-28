@@ -186,7 +186,12 @@ public sealed class SemanticRewriterPipeline
                 // host-fallback TFM the per-TFM models carry net9's nullable annotations (a lie csf
                 // can't prove against), so the rewriter keeps every reference-type cast; a value-type
                 // identity cast is nullable-insensitive and still folds.
-                Create: semanticModel => new RedundantCastRewriter(WithExtraTfmModels(extraTfmModels, semanticModel), projectHasApproximateTfmReferences),
+                Create: semanticModel =>
+                    new RedundantCastRewriter(
+                        WithExtraTfmModels(
+                            extraTfmModels,
+                            semanticModel),
+                        projectHasApproximateTfmReferences),
                 Id: "redundant_cast",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
@@ -202,7 +207,12 @@ public sealed class SemanticRewriterPipeline
                 // projectHasApproximateTfmReferences is the conservative FLOOR: when the project has
                 // any host-fallback TFM the per-TFM models carry net9's annotations (a lie csf can't
                 // prove against), so the rewriter skips the strip entirely and keeps every `!`.
-                Create: semanticModel => new RedundantNullForgivingRewriter(WithExtraTfmModels(extraTfmModels, semanticModel), projectHasApproximateTfmReferences),
+                Create: semanticModel =>
+                    new RedundantNullForgivingRewriter(
+                        WithExtraTfmModels(
+                            extraTfmModels,
+                            semanticModel),
+                        projectHasApproximateTfmReferences),
                 Id: "redundant_null_forgiving",
                 PrefilterKind: SyntaxKind.SuppressNullableWarningExpression,
                 Scope: RuleScope.IntraFile),
@@ -229,7 +239,13 @@ public sealed class SemanticRewriterPipeline
                 // false-negative ≈ today's shallow-parser-conservative behaviour); the FULL removal
                 // runs only for a single-TFM project. extraTfmModels empty/null (single-TFM project /
                 // no-workspace) → 1-element list → full removal, byte-identical.
-                Create: semanticModel => new UnusedPrivateMemberRewriter(WithExtraTfmModels(extraTfmModels, semanticModel), workspaceIsFullySound, fileHasDeadMemberCandidates),
+                Create: semanticModel =>
+                    new UnusedPrivateMemberRewriter(
+                        WithExtraTfmModels(
+                            extraTfmModels,
+                            semanticModel),
+                        workspaceIsFullySound,
+                        fileHasDeadMemberCandidates),
                 Id: "unused_private_member",
                 Scope: RuleScope.CrossFile),
             new RuleFactory(
@@ -241,7 +257,11 @@ public sealed class SemanticRewriterPipeline
                 // MORE names (keeping a using), so the intersection fold is host-fallback-safe.
                 // extraTfmModels empty/null (single-TFM project / no-workspace) → 1-element list →
                 // byte-identical.
-                Create: semanticModel => new UnusedUsingRewriter(WithExtraTfmModels(extraTfmModels, semanticModel)),
+                Create: semanticModel =>
+                    new UnusedUsingRewriter(
+                        WithExtraTfmModels(
+                            extraTfmModels,
+                            semanticModel)),
                 Id: "unused_using",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
@@ -314,7 +334,12 @@ public sealed class SemanticRewriterPipeline
                 fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
                 projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
                 workspaceIsFullySound: workspaceIsFullySound)
-                .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
+                .Where(
+                    ruleFactory =>
+                        !disabledRuleIds
+                            .Contains(
+                                ruleFactory
+                                    .Id))
                 .ToList();
 
         return new SemanticRewriterPipeline(
@@ -356,7 +381,12 @@ public sealed class SemanticRewriterPipeline
         IReadOnlySet<string> disabledRuleIds,
         IReadOnlyList<RuleFactory> ruleFactories)
         => ruleFactories
-            .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
+            .Where(
+                ruleFactory =>
+                    !disabledRuleIds
+                        .Contains(
+                            ruleFactory
+                                .Id))
             .Any(ruleFactory => ruleFactory.Scope == RuleScope.CrossFile);
 
     /// <summary>
@@ -377,7 +407,12 @@ public sealed class SemanticRewriterPipeline
             switchExpressionAllowed: true,
             targetTypedDefaultAllowed: true,
             targetTypedNewAllowed: true)
-            .Where(ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
+            .Where(
+                ruleFactory =>
+                    !disabledRuleIds
+                        .Contains(
+                            ruleFactory
+                                .Id))
             .Select(ruleFactory => ruleFactory.Id)
             .ToList();
 

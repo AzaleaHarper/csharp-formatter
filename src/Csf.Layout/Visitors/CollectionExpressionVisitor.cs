@@ -168,14 +168,15 @@ internal static class CollectionExpressionVisitor
             ExpressionElementSyntax expressionElement => ExpressionVisitor.Build(
                 expressionElement
                     .Expression),
-            SpreadElementSyntax spread => new DocConcat(
-                [
-                    new DocText(
-                        ".."),
-                    ExpressionVisitor.Build(
-                        spread
-                            .Expression)
-                ]),
+            SpreadElementSyntax spread =>
+                new DocConcat(
+                    [
+                        new DocText(
+                            ".."),
+                        ExpressionVisitor.Build(
+                            spread
+                                .Expression)
+                    ]),
             _ => throw new NotImplementedException($"collection element kind {element.GetType().Name} is not supported"),
         };
 

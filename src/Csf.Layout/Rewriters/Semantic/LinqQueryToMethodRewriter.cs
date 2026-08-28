@@ -79,12 +79,27 @@ public sealed class LinqQueryToMethodRewriter
         ExpressionSyntax lambda,
         string methodName,
         ExpressionSyntax receiver)
-        => InvocationExpression(MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, receiver, IdentifierName(methodName)), ArgumentList(SingletonSeparatedList(Argument(lambda))));
+        => InvocationExpression(
+            MemberAccessExpression(
+                SyntaxKind.SimpleMemberAccessExpression,
+                receiver,
+                IdentifierName(
+                    methodName)),
+            ArgumentList(
+                SingletonSeparatedList(
+                    Argument(
+                        lambda))));
 
     private static SimpleLambdaExpressionSyntax Lambda(
         ExpressionSyntax body,
         SyntaxToken rangeVariable)
-        => SimpleLambdaExpression(Parameter(Identifier(rangeVariable.ValueText)), body.WithoutTrivia());
+        => SimpleLambdaExpression(
+            Parameter(
+                Identifier(
+                    rangeVariable
+                        .ValueText)),
+            body
+                .WithoutTrivia());
 
     /// <summary>
     /// The first ordering key is <c>OrderBy</c>/<c>OrderByDescending</c>; subsequent
@@ -145,7 +160,13 @@ public sealed class LinqQueryToMethodRewriter
         SyntaxToken rangeVariable,
         ExpressionSyntax receiver,
         WhereClauseSyntax whereClause)
-        => FluentCall(Lambda(whereClause.Condition, rangeVariable), "Where", receiver);
+        => FluentCall(
+            Lambda(
+                whereClause
+                    .Condition,
+                rangeVariable),
+            "Where",
+            receiver);
 
     private static bool BindsTighterThanMemberAccess(
         ExpressionSyntax expression)

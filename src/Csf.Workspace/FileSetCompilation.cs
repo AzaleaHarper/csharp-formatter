@@ -51,7 +51,14 @@ public static class FileSetCompilation
     public static CSharpCompilation Create(
         NullableContextOptions nullableContextOptions,
         IEnumerable<SyntaxTree> syntaxTrees)
-        => CSharpCompilation.Create(assemblyName: AssemblyName, options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: nullableContextOptions), references: PlatformReferences.Value, syntaxTrees: syntaxTrees);
+        => CSharpCompilation.Create(
+            assemblyName: AssemblyName,
+            options: new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary,
+                nullableContextOptions: nullableContextOptions),
+            references: PlatformReferences
+                .Value,
+            syntaxTrees: syntaxTrees);
 
     /// <summary>
     /// Builds an empty compilation carrying the platform references but no syntax
@@ -61,7 +68,8 @@ public static class FileSetCompilation
     /// per request.
     /// </summary>
     public static CSharpCompilation CreateEmpty()
-        => Create([]);
+        => Create(
+            []);
 
     private static ImmutableArray<MetadataReference> LoadPlatformReferences()
     {

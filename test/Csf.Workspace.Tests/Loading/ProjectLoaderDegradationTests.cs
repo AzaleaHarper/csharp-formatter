@@ -405,7 +405,10 @@ public sealed class ProjectLoaderDegradationTests
         // A temp directory under /var/tmp (the main drive), NOT Directory.CreateTempSubdirectory's
         // /tmp — a small tmpfs that a real `dotnet restore` (obj/, NuGet assets) can fill.
         private static DirectoryInfo CreateVarTmpSubdirectory()
-            => Directory.CreateDirectory(Path.Combine("/var/tmp", $"csf-degradation-{Path.GetRandomFileName()}"));
+            => Directory.CreateDirectory(
+                Path.Combine(
+                    "/var/tmp",
+                    $"csf-degradation-{Path.GetRandomFileName()}"));
 
         // Restores <paramref name="projectDirectory"/> with TMPDIR forced to /var/tmp so the
         // restore's scratch space also stays off the /tmp tmpfs. A dangling ProjectReference

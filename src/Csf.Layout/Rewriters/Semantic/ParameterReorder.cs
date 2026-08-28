@@ -85,7 +85,8 @@ public static class ParameterReorder
             // Even slots are element nodes, odd slots are separators.
             rebuilt
                 .Add(
-                    slot % 2 == 0
+                    slot % 2
+                        == 0
                         ? reordered[slot / 2]
                         : syntaxNodeOrTokenList[slot]);
         }

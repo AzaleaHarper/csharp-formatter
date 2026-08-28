@@ -89,7 +89,11 @@ internal static class LiftedLocalScope
         BlockSyntax enclosingBlock,
         StatementSyntax excludedStatement,
         SyntaxNode liftedSubtree)
-        => CollidesWith(enclosingBlock.Statements.Where(statement => statement != excludedStatement), liftedSubtree);
+        => CollidesWith(
+            enclosingBlock
+                .Statements
+                .Where(statement => statement != excludedStatement),
+            liftedSubtree);
 
     private static IEnumerable<string> LocalNamesOf(
         SyntaxNode node)

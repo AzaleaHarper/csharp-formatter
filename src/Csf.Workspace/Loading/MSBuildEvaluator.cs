@@ -438,7 +438,11 @@ public static class MSBuildEvaluator
     private static string? PropertyOrNull(
         string name,
         Dictionary<string, string> properties)
-        => properties.TryGetValue(name, out var value) && value.Length > 0
+        => properties
+            .TryGetValue(
+                name,
+                out var value)
+            && value.Length > 0
             ? value
             : null;
 
@@ -591,7 +595,13 @@ public static class MSBuildEvaluator
     private static List<MSBuildItem> Items(
         string itemType,
         MSBuildResult msBuildResult)
-        => msBuildResult.Items is { } items && items.TryGetValue(itemType, out var typedItems) && typedItems is not null
+        => msBuildResult
+            .Items is { } items
+            && items
+                .TryGetValue(
+                    itemType,
+                    out var typedItems)
+            && typedItems is not null
             ? typedItems
             : [];
 

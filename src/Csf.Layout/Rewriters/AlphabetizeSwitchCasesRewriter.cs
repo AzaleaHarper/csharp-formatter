@@ -106,7 +106,8 @@ public sealed class AlphabetizeSwitchCasesRewriter
         {
             rebuilt
                 .Add(
-                    slot % 2 == 0
+                    slot % 2
+                        == 0
                         ? sorted[slot / 2]
                         : syntaxNodeOrTokenList[slot]);
         }
@@ -168,7 +169,11 @@ public sealed class AlphabetizeSwitchCasesRewriter
                 .VisitSwitchExpression(
                     node)!;
 
-        return CanReorderArms(node.Arms) && !ConditionalDirectives.Spans(node)
+        return CanReorderArms(
+            node
+                .Arms)
+            && !ConditionalDirectives.Spans(
+                node)
             ? node
                 .WithArms(
                     SortArms(
@@ -185,7 +190,11 @@ public sealed class AlphabetizeSwitchCasesRewriter
                 .VisitSwitchStatement(
                     node)!;
 
-        return CanReorderSections(node.Sections) && !ConditionalDirectives.Spans(node)
+        return CanReorderSections(
+            node
+                .Sections)
+            && !ConditionalDirectives.Spans(
+                node)
             ? node
                 .WithSections(
                     SyntaxFactory.List(

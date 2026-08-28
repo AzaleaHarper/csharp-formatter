@@ -485,7 +485,10 @@ public sealed class DocRenderer
 
     private static string PostProcess(
         string source)
-        => CollapseBlanksAroundDirectives(CollapseExcessBlankLines(StripTrailingSpacesPerLine(source)));
+        => CollapseBlanksAroundDirectives(
+            CollapseExcessBlankLines(
+                StripTrailingSpacesPerLine(
+                    source)));
 
     private static string CollapseBlanksAroundDirectives(
         string source)

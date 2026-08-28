@@ -395,7 +395,10 @@ internal static class CommentVisitor
     /// </summary>
     public static Doc BuildBetween(
         SyntaxToken precedingCloseBracket)
-        => BuildFromTriviaList(SkipSameLineTrailingComment(precedingCloseBracket.TrailingTrivia));
+        => BuildFromTriviaList(
+            SkipSameLineTrailingComment(
+                precedingCloseBracket
+                    .TrailingTrivia));
 
     /// <summary>
     /// Returns the trivia that follows the first end-of-line trivia, dropping any

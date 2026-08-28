@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -87,14 +87,8 @@ internal static class ConditionDoc
                 ]);
         }
 
-        if (condition is PrefixUnaryExpressionSyntax
-            {
-                RawKind: (int)SyntaxKind.LogicalNotExpression,
-                Operand: ParenthesizedExpressionSyntax negatedParenthesized
-            }
-            && IsCompoundLogical(
-                negatedParenthesized
-                    .Expression))
+        if (condition is PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.LogicalNotExpression, Operand: ParenthesizedExpressionSyntax negatedParenthesized }
+            && IsCompoundLogical(negatedParenthesized.Expression))
         {
             // `if (!(a && b))` — chop-always sees through the negation and its
             // parens (#305 ruling, 2026-08-28); the `!(` wrapper is preserved and
@@ -112,9 +106,7 @@ internal static class ConditionDoc
         }
 
         if (condition is ParenthesizedExpressionSyntax parenthesizedCondition
-            && IsCompoundLogical(
-                parenthesizedCondition
-                    .Expression))
+            && IsCompoundLogical(parenthesizedCondition.Expression))
         {
             // `if ((a && b))` — same see-through for a bare redundant paren.
             return new DocConcat(
