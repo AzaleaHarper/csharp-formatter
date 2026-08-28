@@ -36,8 +36,9 @@ public sealed class LinqQueryToMethodRewriter
     public LinqQueryToMethodRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -97,8 +98,7 @@ public sealed class LinqQueryToMethodRewriter
             Parameter(
                 Identifier(
                     rangeVariable.ValueText)),
-            body
-                .WithoutTrivia());
+            body.WithoutTrivia());
 
     /// <summary>
     /// The first ordering key is <c>OrderBy</c>/<c>OrderByDescending</c>; subsequent
@@ -389,10 +389,8 @@ public sealed class LinqQueryToMethodRewriter
         return BuildMethodChain(
             queryExpressionSyntax)
             .WithLeadingTrivia(
-                queryExpressionSyntax
-                    .GetLeadingTrivia())
+                queryExpressionSyntax.GetLeadingTrivia())
             .WithTrailingTrivia(
-                queryExpressionSyntax
-                    .GetTrailingTrivia());
+                queryExpressionSyntax.GetTrailingTrivia());
     }
 }

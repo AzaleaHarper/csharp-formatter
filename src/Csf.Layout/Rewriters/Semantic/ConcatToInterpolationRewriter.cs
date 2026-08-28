@@ -54,8 +54,9 @@ public sealed class ConcatToInterpolationRewriter
     public ConcatToInterpolationRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -189,8 +190,7 @@ public sealed class ConcatToInterpolationRewriter
         contents
             .Add(
                 Interpolation(
-                    operand
-                        .WithoutTrivia()));
+                    operand.WithoutTrivia()));
     }
 
     /// <summary>
@@ -307,11 +307,9 @@ public sealed class ConcatToInterpolationRewriter
             Token(
                 SyntaxKind.InterpolatedStringEndToken))
             .WithLeadingTrivia(
-                chainRoot
-                    .GetLeadingTrivia())
+                chainRoot.GetLeadingTrivia())
             .WithTrailingTrivia(
-                chainRoot
-                    .GetTrailingTrivia());
+                chainRoot.GetTrailingTrivia());
     }
 
     private bool ChainIsStringTyped(
@@ -431,13 +429,11 @@ public sealed class ConcatToInterpolationRewriter
                 visited
                     .GetLeadingTrivia()
                     .AddRange(
-                        interpolated
-                            .GetLeadingTrivia()))
+                        interpolated.GetLeadingTrivia()))
             .WithTrailingTrivia(
                 interpolated
                     .GetTrailingTrivia()
                     .AddRange(
-                        visited
-                            .GetTrailingTrivia()));
+                        visited.GetTrailingTrivia()));
     }
 }

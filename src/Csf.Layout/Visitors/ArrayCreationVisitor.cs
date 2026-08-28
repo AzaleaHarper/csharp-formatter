@@ -70,8 +70,9 @@ internal static class ArrayCreationVisitor
             [
                 new DocText(
                     headerText),
-                InitializerVisitor.Build(
-                    initializer),
+                InitializerVisitor
+                    .Build(
+                        initializer),
             ]);
     }
 

@@ -90,8 +90,9 @@ public static class ParameterReorder
                         : syntaxNodeOrTokenList[slot]);
         }
 
-        return SyntaxFactory.SeparatedList<T>(
-            rebuilt);
+        return SyntaxFactory
+            .SeparatedList<T>(
+                rebuilt);
     }
 
     /// <summary>
@@ -167,8 +168,7 @@ public static class ParameterReorder
                 = methodSymbol
                     .ContainingType;
             type is not null;
-            type = type
-                .BaseType)
+            type = type.BaseType)
         {
             var iMethodSymbol
                 = InterfaceMemberImplementedBy(
@@ -274,8 +274,7 @@ public static class ParameterReorder
                 = type
                     .BaseType;
             baseType is not null;
-            baseType = baseType
-                .BaseType)
+            baseType = baseType.BaseType)
         {
             if (baseType.TypeKind == TypeKind.Error)
             {
@@ -487,8 +486,7 @@ public static class ParameterReorder
                     .ContainingType
                     ?.BaseType;
             baseType is not null;
-            baseType = baseType
-                .BaseType)
+            baseType = baseType.BaseType)
         {
             foreach (var baseMethod in baseType
                     .GetMembers(

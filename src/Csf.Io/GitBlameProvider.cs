@@ -30,17 +30,20 @@ public static class GitBlameProvider
         try
         {
             var workingDirectory
-                = Path.GetDirectoryName(
-                    Path.GetFullPath(
-                        filePath));
+                = Path
+                    .GetDirectoryName(
+                        Path
+                            .GetFullPath(
+                                filePath));
 
             var porcelain
                 = RunGit(
                     workingDirectory,
                     "blame",
                     "--porcelain",
-                    Path.GetFileName(
-                        filePath));
+                    Path
+                        .GetFileName(
+                            filePath));
 
             if (porcelain is null)
             {
@@ -81,8 +84,9 @@ public static class GitBlameProvider
         }
 
         using var process
-            = Process.Start(
-                processStartInfo);
+            = Process
+                .Start(
+                    processStartInfo);
 
         if (process is null)
         {
@@ -200,9 +204,10 @@ public static class GitBlameProvider
             return false;
         }
 
-        if (!int.TryParse(
-            parts[2],
-            out finalLine))
+        if (!int
+            .TryParse(
+                parts[2],
+                out finalLine))
         {
             return false;
         }
@@ -245,8 +250,9 @@ public static class GitBlameProvider
                 "user.email")
                 ?.Trim();
 
-        return string.IsNullOrEmpty(
-            email)
+        return string
+            .IsNullOrEmpty(
+                email)
             ? null
             : EmailLocalPart(
                 email);

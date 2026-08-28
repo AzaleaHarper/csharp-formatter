@@ -17,23 +17,27 @@ public class TodoAuthorTaggingEndToEndTests
     public async Task Format_Outside_A_Git_Repo_Leaves_The_Marker_Untagged()
     {
         var dir
-            = Path.Combine(
-                Path.GetTempPath(),
-                "csf-nogit-e2e-" + Guid.NewGuid().ToString("N"));
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    "csf-nogit-e2e-" + Guid.NewGuid().ToString("N"));
 
-        Directory.CreateDirectory(
-            dir);
+        Directory
+            .CreateDirectory(
+                dir);
 
         try
         {
             var file
-                = Path.Combine(
-                    dir,
-                    "a.cs");
+                = Path
+                    .Combine(
+                        dir,
+                        "a.cs");
 
-            File.WriteAllText(
-                file,
-                "class C\n{\n    // TODO: fix it\n}\n");
+            File
+                .WriteAllText(
+                    file,
+                    "class C\n{\n    // TODO: fix it\n}\n");
 
             var formatResult
                 = await new FormatRunner()
@@ -42,25 +46,31 @@ public class TodoAuthorTaggingEndToEndTests
                         path: file,
                         useWorkspace: false);
 
-            Assert.NotEqual(
-                FormatStatus.Errored,
-                formatResult.Status);
+            Assert
+                .NotEqual(
+                    FormatStatus.Errored,
+                    formatResult.Status);
 
-            Assert.Contains(
-                "// TODO: fix it",
-                File.ReadAllText(
-                    file));
+            Assert
+                .Contains(
+                    "// TODO: fix it",
+                    File
+                        .ReadAllText(
+                            file));
 
-            Assert.DoesNotContain(
-                "(@",
-                File.ReadAllText(
-                    file));
+            Assert
+                .DoesNotContain(
+                    "(@",
+                    File
+                        .ReadAllText(
+                            file));
         }
         finally
         {
-            Directory.Delete(
-                dir,
-                recursive: true);
+            Directory
+                .Delete(
+                    dir,
+                    recursive: true);
         }
     }
 
@@ -83,10 +93,12 @@ public class TodoAuthorTaggingEndToEndTests
                     path: file,
                     useWorkspace: false);
 
-            Assert.Contains(
-                "// TODO(@jane.doe): fix it",
-                File.ReadAllText(
-                    file));
+            Assert
+                .Contains(
+                    "// TODO(@jane.doe): fix it",
+                    File
+                        .ReadAllText(
+                            file));
         }
         finally
         {
@@ -98,12 +110,14 @@ public class TodoAuthorTaggingEndToEndTests
     private static string NewTempRepo()
     {
         var dir
-            = Path.Combine(
-                Path.GetTempPath(),
-                "csf-e2e-" + Guid.NewGuid().ToString("N"));
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    "csf-e2e-" + Guid.NewGuid().ToString("N"));
 
-        Directory.CreateDirectory(
-            dir);
+        Directory
+            .CreateDirectory(
+                dir);
 
         Git(
             dir,
@@ -132,15 +146,17 @@ public class TodoAuthorTaggingEndToEndTests
         }
 
         using var process
-            = Process.Start(
-                processStartInfo)!;
+            = Process
+                .Start(
+                    processStartInfo)!;
 
         process
             .WaitForExit();
 
-        Assert.Equal(
-            0,
-            process.ExitCode);
+        Assert
+            .Equal(
+                0,
+                process.ExitCode);
     }
 
     private static string CommitFile(
@@ -148,13 +164,15 @@ public class TodoAuthorTaggingEndToEndTests
         string repo)
     {
         var file
-            = Path.Combine(
-                repo,
-                "a.cs");
+            = Path
+                .Combine(
+                    repo,
+                    "a.cs");
 
-        File.WriteAllText(
-            file,
-            content);
+        File
+            .WriteAllText(
+                file,
+                content);
 
         Git(
             repo,
@@ -177,16 +195,22 @@ public class TodoAuthorTaggingEndToEndTests
     private static void DeleteRepo(
         string dir)
     {
-        foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+        foreach (var file in Directory
+                .EnumerateFiles(
+                    dir,
+                    "*",
+                    SearchOption.AllDirectories))
         {
-            File.SetAttributes(
-                file,
-                FileAttributes.Normal);
+            File
+                .SetAttributes(
+                    file,
+                    FileAttributes.Normal);
         }
 
-        Directory.Delete(
-            dir,
-            recursive: true);
+        Directory
+            .Delete(
+                dir,
+                recursive: true);
     }
 
     [Fact]
@@ -209,8 +233,9 @@ public class TodoAuthorTaggingEndToEndTests
                     useWorkspace: false);
 
             var first
-                = File.ReadAllText(
-                    file);
+                = File
+                    .ReadAllText(
+                        file);
 
             await new FormatRunner()
                 .FormatAsync(
@@ -219,17 +244,21 @@ public class TodoAuthorTaggingEndToEndTests
                     useWorkspace: false);
 
             var second
-                = File.ReadAllText(
-                    file);
+                = File
+                    .ReadAllText(
+                        file);
 
-            Assert.Equal(
-                first,
-                second);
+            Assert
+                .Equal(
+                    first,
+                    second);
 
-            Assert.Single(
-                Regex.Matches(
-                    second,
-                    @"\(@jane\.doe\)"));
+            Assert
+                .Single(
+                    Regex
+                        .Matches(
+                            second,
+                            @"\(@jane\.doe\)"));
         }
         finally
         {

@@ -56,8 +56,9 @@ public sealed class StripRedundantParensRewriter
     public StripRedundantParensRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -134,13 +135,11 @@ public sealed class StripRedundantParensRewriter
 
         var innerPrecedence
             = BinaryPrecedence(
-                innerBinary
-                    .Kind());
+                innerBinary.Kind());
 
         var parentPrecedence
             = BinaryPrecedence(
-                parentBinary
-                    .Kind());
+                parentBinary.Kind());
 
         return innerPrecedence > parentPrecedence;
     }

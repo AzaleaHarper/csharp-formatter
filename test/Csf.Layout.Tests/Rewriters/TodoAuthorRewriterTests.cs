@@ -31,9 +31,10 @@ public class TodoAuthorRewriterTests
                 },
                 source);
 
-        Assert.Contains(
-            $"// {marker}(@azalea): x",
-            result);
+        Assert
+            .Contains(
+                $"// {marker}(@azalea): x",
+                result);
     }
 
     private static string Rewrite(
@@ -67,13 +68,15 @@ public class TodoAuthorRewriterTests
                 },
                 source);
 
-        Assert.Contains(
-            "// TODO(@someone): fix it",
-            result);
+        Assert
+            .Contains(
+                "// TODO(@someone): fix it",
+                result);
 
-        Assert.DoesNotContain(
-            "@azalea",
-            result);
+        Assert
+            .DoesNotContain(
+                "@azalea",
+                result);
     }
 
     [Fact]
@@ -90,9 +93,10 @@ public class TodoAuthorRewriterTests
                 },
                 source);
 
-        Assert.Contains(
-            "/* TODO(@azalea): in a block */",
-            result);
+        Assert
+            .Contains(
+                "/* TODO(@azalea): in a block */",
+                result);
     }
 
     [Fact]
@@ -109,9 +113,10 @@ public class TodoAuthorRewriterTests
                 },
                 source);
 
-        Assert.Contains(
-            "/// TODO(@azalea): document this",
-            result);
+        Assert
+            .Contains(
+                "/// TODO(@azalea): document this",
+                result);
     }
 
     [Fact]
@@ -129,13 +134,15 @@ public class TodoAuthorRewriterTests
                 },
                 source);
 
-        Assert.Contains(
-            "// TODO(Task 20): later",
-            result);
+        Assert
+            .Contains(
+                "// TODO(Task 20): later",
+                result);
 
-        Assert.DoesNotContain(
-            "(@",
-            result);
+        Assert
+            .DoesNotContain(
+                "(@",
+                result);
     }
 
     [Fact]
@@ -154,13 +161,15 @@ public class TodoAuthorRewriterTests
                 },
                 source);
 
-        Assert.Contains(
-            "// TODO author tagging is a feature",
-            result);
+        Assert
+            .Contains(
+                "// TODO author tagging is a feature",
+                result);
 
-        Assert.DoesNotContain(
-            "(@",
-            result);
+        Assert
+            .DoesNotContain(
+                "(@",
+                result);
     }
 
     [Fact]
@@ -178,13 +187,15 @@ public class TodoAuthorRewriterTests
                 },
                 source);
 
-        Assert.Contains(
-            "// todos are fun",
-            result);
+        Assert
+            .Contains(
+                "// todos are fun",
+                result);
 
-        Assert.DoesNotContain(
-            "(@",
-            result);
+        Assert
+            .DoesNotContain(
+                "(@",
+                result);
     }
 
     [Fact]
@@ -201,13 +212,15 @@ public class TodoAuthorRewriterTests
                 },
                 source);
 
-        Assert.Contains(
-            "// TODO: fix it",
-            result);
+        Assert
+            .Contains(
+                "// TODO: fix it",
+                result);
 
-        Assert.DoesNotContain(
-            "(@",
-            result);
+        Assert
+            .DoesNotContain(
+                "(@",
+                result);
     }
 
     [Fact]
@@ -225,8 +238,9 @@ public class TodoAuthorRewriterTests
                 },
                 source);
 
-        Assert.Contains(
-            "// TODO(@azalea): fix it",
-            result);
+        Assert
+            .Contains(
+                "// TODO(@azalea): fix it",
+                result);
     }
 }

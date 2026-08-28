@@ -26,22 +26,63 @@ internal static class AssignmentVisitor
 {
     public static Doc Build(
         AssignmentExpressionSyntax assignment)
-        // BuildBodyLevelInline on the right-hand side so a wrapping binary chops
-        // one operand per line below the `Member = first-operand` line — a `??`
-        // chain inside `{ }` initializer braces shipped flat past the line limit
-        // while a `.`-chain in the same position chopped (#303). Non-binary
-        // right-hand sides render exactly as before.
-        => new DocConcat(
-            [
-                ExpressionVisitor.Build(
-                    assignment.Left),
-                new DocText(
-                    $" {assignment
+    {
+        // #305 ruling 2026-08-28 (refined same day): initializer members
+        // follow the ARGUMENT rule — a value atom (a literal, an
+        // identifier, `parameter.value`, a zero-arg static call) keeps
+        // `Member = value` inline; anything deeper splits at `=` like
+        // every other assignment. A collection-expression value holds
+        // `Member = [` inline with the block below (kept exception —
+        // `Member` ⏎ `=` ⏎ `[` reads as three stranded lines).
+        var target
+            = ExpressionVisitor
+                .Build(
+                    assignment.Left);
+
+        if (ExpressionWrapping.IsValueAtom(assignment.Right))
+        {
+            return new DocConcat(
+                [
+                    target,
+                    new DocText(
+                        $" {assignment
+                            .OperatorToken
+                            .Text} "),
+                    new DocText(
+                        NormalizedText
+                            .SafeNormalizedText(
+                                assignment.Right)
+                            .Trim()),
+                ]);
+        }
+
+        if (assignment
+                .Right is CollectionExpressionSyntax
+            {
+                Elements.Count: > 0
+            } collectionExpression)
+        {
+            return EqualsClauseDoc
+                .BuildInline(
+                    assignment
                         .OperatorToken
-                        .Text} "),
-                ExpressionVisitor.BuildBodyLevelInline(
-                    assignment.Right),
-            ]);
+                        .Text,
+                    target,
+                    CollectionExpressionVisitor
+                        .BuildBlock(
+                            collectionExpression));
+        }
+
+        return EqualsClauseDoc
+            .BuildWrapped(
+                assignment
+                    .OperatorToken
+                    .Text,
+                target,
+                ExpressionVisitor
+                    .BuildBodyLevelInline(
+                        assignment.Right));
+    }
 
     /// <summary>
     /// Builds Doc IR for an assignment used as a statement. Plan 4 / Task 24h: the
@@ -53,8 +94,9 @@ internal static class AssignmentVisitor
         AssignmentExpressionSyntax assignment)
     {
         var target
-            = ExpressionVisitor.Build(
-                assignment.Left);
+            = ExpressionVisitor
+                .Build(
+                    assignment.Left);
 
         var operatorText
             = OperatorText(
@@ -69,23 +111,27 @@ internal static class AssignmentVisitor
                 Elements.Count: > 0
             } collectionExpression)
         {
-            return EqualsClauseDoc.BuildInline(
-                operatorText,
-                target,
-                CollectionExpressionVisitor.BuildBlock(
-                    collectionExpression));
+            return EqualsClauseDoc
+                .BuildInline(
+                    operatorText,
+                    target,
+                    CollectionExpressionVisitor
+                        .BuildBlock(
+                            collectionExpression));
         }
 
         // BuildBodyLevelInline so a binary right-hand side keeps its first operand on the
         // `=` line; later operators still wrap below.
         var wrappedValue
-            = ExpressionVisitor.BuildBodyLevelInline(
-                assignment.Right);
+            = ExpressionVisitor
+                .BuildBodyLevelInline(
+                    assignment.Right);
 
-        return EqualsClauseDoc.BuildWrapped(
-            operatorText,
-            target,
-            wrappedValue);
+        return EqualsClauseDoc
+            .BuildWrapped(
+                operatorText,
+                target,
+                wrappedValue);
     }
 
     private static string OperatorText(

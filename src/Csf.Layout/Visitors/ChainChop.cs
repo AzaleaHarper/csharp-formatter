@@ -185,9 +185,10 @@ internal static class ChainChop
                 chainSegment
                     .ArgumentList is null
                     ? DocEmpty.Instance
-                    : ArgumentListVisitor.Build(
-                        chainSegment.ArgumentList,
-                        ChainDotIndentText),
+                    : ArgumentListVisitor
+                        .Build(
+                            chainSegment.ArgumentList,
+                            ChainDotIndentText),
                 chainSegment
                     .TrailingComment,
             ]);
@@ -208,8 +209,9 @@ internal static class ChainChop
                 chainSegment
                     .ArgumentList is null
                     ? DocEmpty.Instance
-                    : ArgumentListVisitor.Build(
-                        chainSegment.ArgumentList),
+                    : ArgumentListVisitor
+                        .Build(
+                            chainSegment.ArgumentList),
                 chainSegment
                     .TrailingComment,
             ]);
@@ -390,25 +392,35 @@ internal static class ChainChop
         ExpressionSyntax receiver)
         => new(
             ArgumentList: argumentList,
-            Chops: ReceiverClassifier.ReceiverChops(
-                receiver),
-            LeadingComment: CommentVisitor.BuildLeading(
-                memberAccess.OperatorToken),
-            NameText: SimpleNameRendering.TextWithoutTrivia(
-                memberAccess.Name),
+            // #305 ruling 2026-08-28: an ARGUMENT-BEARING static method
+            // invocation link chops like a value link — `Factory` ⏎
+            // `.Create(1, 2)` — the glued `Type.Method(` head "looks
+            // weird". Zero-argument calls (`Console.WriteLine()`,
+            // `Guid.NewGuid()`) and type-receiver ACCESSORS
+            // (`Locale.EnGb`) are value atoms and ride inline; 1-link
+            // static calls in ARGUMENT position stay inline via
+            // ArgumentListVisitor's atom rule.
+            Chops: ReceiverClassifier.ReceiverChops(receiver) || argumentList is { Arguments.Count: > 0 },
+            LeadingComment: CommentVisitor
+                .BuildLeading(
+                    memberAccess.OperatorToken),
+            NameText: SimpleNameRendering
+                .TextWithoutTrivia(
+                    memberAccess.Name),
             OperatorText: memberAccess
                 .OperatorToken
                 .Text,
             // A same-line comment after this segment (`.Select(...) // note`) is
             // parked on its terminal token's trailing trivia — the `)` of an
             // invocation segment, or the name token of a bare `.Name` segment.
-            TrailingComment: CommentVisitor.BuildTrailing(
-                argumentList is null
-                    ? memberAccess
-                        .Name
-                        .GetLastToken()
-                    : argumentList
-                        .CloseParenToken));
+            TrailingComment: CommentVisitor
+                .BuildTrailing(
+                    argumentList is null
+                        ? memberAccess
+                            .Name
+                            .GetLastToken()
+                        : argumentList
+                            .CloseParenToken));
 
     /// <summary>
     /// When <paramref name="current"/> is <c>new Qualified.Type(args)</c>, splits the
@@ -444,10 +456,12 @@ internal static class ChainChop
                 new ChainSegment(
                     ArgumentList: creation.ArgumentList,
                     Chops: false,
-                    LeadingComment: CommentVisitor.BuildLeading(
-                        qualifiedName.DotToken),
-                    NameText: SimpleNameRendering.TextWithoutTrivia(
-                        qualifiedName.Right),
+                    LeadingComment: CommentVisitor
+                        .BuildLeading(
+                            qualifiedName.DotToken),
+                    NameText: SimpleNameRendering
+                        .TextWithoutTrivia(
+                            qualifiedName.Right),
                     OperatorText: qualifiedName
                         .DotToken
                         .Text,
@@ -464,10 +478,12 @@ internal static class ChainChop
                     new ChainSegment(
                         ArgumentList: null,
                         Chops: false,
-                        LeadingComment: CommentVisitor.BuildLeading(
-                            innerQualified.DotToken),
-                        NameText: SimpleNameRendering.TextWithoutTrivia(
-                            innerQualified.Right),
+                        LeadingComment: CommentVisitor
+                            .BuildLeading(
+                                innerQualified.DotToken),
+                        NameText: SimpleNameRendering
+                            .TextWithoutTrivia(
+                                innerQualified.Right),
                         OperatorText: innerQualified
                             .DotToken
                             .Text,

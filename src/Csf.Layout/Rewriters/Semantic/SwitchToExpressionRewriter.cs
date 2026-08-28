@@ -47,8 +47,9 @@ public sealed class SwitchToExpressionRewriter
     public SwitchToExpressionRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -94,12 +95,10 @@ public sealed class SwitchToExpressionRewriter
             PatternFor(
                 switchLabelSyntax)
                 .WithLeadingTrivia(
-                    switchLabelSyntax
-                        .GetLeadingTrivia()),
+                    switchLabelSyntax.GetLeadingTrivia()),
             WhenClauseFor(
                 switchLabelSyntax),
-            value
-                .WithoutTrivia());
+            value.WithoutTrivia());
     }
 
     private static PatternSyntax PatternFor(
@@ -211,18 +210,15 @@ public sealed class SwitchToExpressionRewriter
         var assignmentExpressionSyntax
             = AssignmentExpression(
                 SyntaxKind.SimpleAssignmentExpression,
-                expressionSyntax
-                    .WithoutTrivia(),
+                expressionSyntax.WithoutTrivia(),
                 switchExpressionSyntax);
 
         return ExpressionStatement(
             assignmentExpressionSyntax)
             .WithLeadingTrivia(
-                switchStatement
-                    .GetLeadingTrivia())
+                switchStatement.GetLeadingTrivia())
             .WithTrailingTrivia(
-                switchStatement
-                    .GetTrailingTrivia());
+                switchStatement.GetTrailingTrivia());
     }
 
     // --- shared shape checks ----------------------------------------------
@@ -321,7 +317,10 @@ public sealed class SwitchToExpressionRewriter
     private static bool SameLvalue(
         ExpressionSyntax first,
         ExpressionSyntax second)
-        => SyntaxFactory.AreEquivalent(first.WithoutTrivia(), second.WithoutTrivia());
+        => SyntaxFactory
+            .AreEquivalent(
+                first.WithoutTrivia(),
+                second.WithoutTrivia());
 
     // --- return form -------------------------------------------------------
     private ReturnStatementSyntax? ConvertToReturn(
@@ -360,11 +359,9 @@ public sealed class SwitchToExpressionRewriter
         return ReturnStatement(
             switchExpressionSyntax)
             .WithLeadingTrivia(
-                switchStatement
-                    .GetLeadingTrivia())
+                switchStatement.GetLeadingTrivia())
             .WithTrailingTrivia(
-                switchStatement
-                    .GetTrailingTrivia());
+                switchStatement.GetTrailingTrivia());
     }
 
     private static ExpressionSyntax? ReturnedExpression(

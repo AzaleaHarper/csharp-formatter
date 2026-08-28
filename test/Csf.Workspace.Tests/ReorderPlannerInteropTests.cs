@@ -13,8 +13,9 @@ public sealed class ReorderPlannerInteropTests
     public void BuildPlan_Never_Reorders_A_DllImport_Extern_Method()
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                """
+            = CSharpSyntaxTree
+                .ParseText(
+                    """
                 using System.Runtime.InteropServices;
                 static class Native
                 {
@@ -26,14 +27,16 @@ public sealed class ReorderPlannerInteropTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation.Create(
-                    [
-                        syntaxTree
-                    ]))
+                FileSetCompilation
+                    .Create(
+                        [
+                            syntaxTree
+                        ]))
                 .BuildPlan();
 
-        Assert.Empty(
-            reorderPlan.Permutations);
+        Assert
+            .Empty(
+                reorderPlan.Permutations);
     }
 
     [Fact]
@@ -43,8 +46,9 @@ public sealed class ReorderPlannerInteropTests
         // (the partial has no implementation half) — the attribute alone must
         // mark the method as a native positional contract.
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                """
+            = CSharpSyntaxTree
+                .ParseText(
+                    """
                 using System.Runtime.InteropServices;
                 static partial class Native
                 {
@@ -56,22 +60,25 @@ public sealed class ReorderPlannerInteropTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation.Create(
-                    [
-                        syntaxTree
-                    ]))
+                FileSetCompilation
+                    .Create(
+                        [
+                            syntaxTree
+                        ]))
                 .BuildPlan();
 
-        Assert.Empty(
-            reorderPlan.Permutations);
+        Assert
+            .Empty(
+                reorderPlan.Permutations);
     }
 
     [Fact]
     public void BuildPlan_Never_Reorders_A_Member_Of_A_ComImport_Interface()
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                """
+            = CSharpSyntaxTree
+                .ParseText(
+                    """
                 using System.Runtime.InteropServices;
                 [ComImport]
                 [Guid("00000000-0000-0000-0000-000000000001")]
@@ -84,22 +91,25 @@ public sealed class ReorderPlannerInteropTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation.Create(
-                    [
-                        syntaxTree
-                    ]))
+                FileSetCompilation
+                    .Create(
+                        [
+                            syntaxTree
+                        ]))
                 .BuildPlan();
 
-        Assert.Empty(
-            reorderPlan.Permutations);
+        Assert
+            .Empty(
+                reorderPlan.Permutations);
     }
 
     [Fact]
     public void BuildPlan_Never_Reorders_An_Indexer_Of_A_ComImport_Interface()
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                """
+            = CSharpSyntaxTree
+                .ParseText(
+                    """
                 using System.Runtime.InteropServices;
                 [ComImport]
                 [Guid("00000000-0000-0000-0000-000000000002")]
@@ -112,14 +122,16 @@ public sealed class ReorderPlannerInteropTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation.Create(
-                    [
-                        syntaxTree
-                    ]))
+                FileSetCompilation
+                    .Create(
+                        [
+                            syntaxTree
+                        ]))
                 .BuildPlan();
 
-        Assert.Empty(
-            reorderPlan.Permutations);
+        Assert
+            .Empty(
+                reorderPlan.Permutations);
     }
 
     [Fact]
@@ -129,8 +141,9 @@ public sealed class ReorderPlannerInteropTests
         // unmanaged side pushes arguments by SLOT, so the parameter order is an
         // ABI even though the method body is fully managed.
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                """
+            = CSharpSyntaxTree
+                .ParseText(
+                    """
                 using System.Runtime.InteropServices;
                 static class Callbacks
                 {
@@ -141,14 +154,16 @@ public sealed class ReorderPlannerInteropTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation.Create(
-                    [
-                        syntaxTree
-                    ]))
+                FileSetCompilation
+                    .Create(
+                        [
+                            syntaxTree
+                        ]))
                 .BuildPlan();
 
-        Assert.Empty(
-            reorderPlan.Permutations);
+        Assert
+            .Empty(
+                reorderPlan.Permutations);
     }
 
     [Fact]
@@ -157,8 +172,9 @@ public sealed class ReorderPlannerInteropTests
         // Control: the shapes above are blocked BY the interop gate, not by some
         // broader filter — the identical managed method still reorders.
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                """
+            = CSharpSyntaxTree
+                .ParseText(
+                    """
                 static class Managed
                 {
                     public static int f(long size, int fd) => fd;
@@ -168,13 +184,15 @@ public sealed class ReorderPlannerInteropTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation.Create(
-                    [
-                        syntaxTree
-                    ]))
+                FileSetCompilation
+                    .Create(
+                        [
+                            syntaxTree
+                        ]))
                 .BuildPlan();
 
-        Assert.Single(
-            reorderPlan.Permutations);
+        Assert
+            .Single(
+                reorderPlan.Permutations);
     }
 }

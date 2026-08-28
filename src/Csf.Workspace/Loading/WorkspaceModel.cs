@@ -202,9 +202,10 @@ public sealed record WorkspaceModel(
             })
         {
             var ownersByFile
-                = LazyInitializer.EnsureInitialized(
-                    ref _ownersByFile,
-                    () => BuildOwnersByFile(DeclaredProjects));
+                = LazyInitializer
+                    .EnsureInitialized(
+                        ref _ownersByFile,
+                        () => BuildOwnersByFile(DeclaredProjects));
 
             return ownersByFile
                 .TryGetValue(
@@ -265,7 +266,9 @@ public sealed record WorkspaceModel(
 
     private static string Normalize(
         string path)
-        => Path.GetFullPath(path);
+        => Path
+            .GetFullPath(
+                path);
 
     /// <summary>
     /// Every <see cref="ProjectCompilation"/> whose compilation has a syntax tree for
@@ -281,9 +284,10 @@ public sealed record WorkspaceModel(
         string filePath)
     {
         var byFilePath
-            = LazyInitializer.EnsureInitialized(
-                ref _byFilePath,
-                () => BuildByFilePath(Compilations));
+            = LazyInitializer
+                .EnsureInitialized(
+                    ref _byFilePath,
+                    () => BuildByFilePath(Compilations));
 
         return byFilePath
             .TryGetValue(
@@ -374,8 +378,9 @@ public sealed record WorkspaceModel(
     public WorkspaceModel WithRewrittenFiles(
         IReadOnlyDictionary<string, string> rewrittenTextByPath)
     {
-        ArgumentNullException.ThrowIfNull(
-            rewrittenTextByPath);
+        ArgumentNullException
+            .ThrowIfNull(
+                rewrittenTextByPath);
 
         if (rewrittenTextByPath.Count == 0)
         {
@@ -432,8 +437,9 @@ public sealed record WorkspaceModel(
                         syntaxTree,
                         syntaxTree
                             .WithChangedText(
-                                SourceText.From(
-                                    text)));
+                                SourceText
+                                    .From(
+                                        text)));
         }
 
         return cSharpCompilation;
@@ -517,8 +523,7 @@ public sealed record WorkspaceModel(
                 projectCompilation.Project,
                 projectCompilation.TargetFramework)
             {
-                ReferencesAreApproximate = projectCompilation
-                    .ReferencesAreApproximate,
+                ReferencesAreApproximate = projectCompilation.ReferencesAreApproximate,
             };
         }
 

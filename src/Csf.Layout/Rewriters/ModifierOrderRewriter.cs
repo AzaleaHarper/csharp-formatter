@@ -187,8 +187,7 @@ public sealed class ModifierOrderRewriter
         SyntaxToken modifier)
         => Rank
             .TryGetValue(
-                modifier
-                    .Kind(),
+                modifier.Kind(),
                 out int rank)
             ? rank
             : int.MaxValue;
@@ -237,7 +236,8 @@ public sealed class ModifierOrderRewriter
                 .WithTrailingTrivia(
                     trailing);
 
-        return SyntaxFactory.TokenList(
-            sorted);
+        return SyntaxFactory
+            .TokenList(
+                sorted);
     }
 }

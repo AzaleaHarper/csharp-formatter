@@ -111,8 +111,9 @@ public sealed class AlphabetizeSwitchCasesRewriter
                         : syntaxNodeOrTokenList[slot]);
         }
 
-        return SyntaxFactory.SeparatedList<SwitchExpressionArmSyntax>(
-            rebuilt);
+        return SyntaxFactory
+            .SeparatedList<SwitchExpressionArmSyntax>(
+                rebuilt);
     }
 
     private static List<SwitchSectionSyntax> SortSections(
@@ -170,8 +171,9 @@ public sealed class AlphabetizeSwitchCasesRewriter
 
         return CanReorderArms(
             node.Arms)
-            && !ConditionalDirectives.Spans(
-                node)
+            && !ConditionalDirectives
+                .Spans(
+                    node)
             ? node
                 .WithArms(
                     SortArms(
@@ -189,13 +191,15 @@ public sealed class AlphabetizeSwitchCasesRewriter
 
         return CanReorderSections(
             node.Sections)
-            && !ConditionalDirectives.Spans(
-                node)
+            && !ConditionalDirectives
+                .Spans(
+                    node)
             ? node
                 .WithSections(
-                    SyntaxFactory.List(
-                        SortSections(
-                            node.Sections)))
+                    SyntaxFactory
+                        .List(
+                            SortSections(
+                                node.Sections)))
             : node;
     }
 }

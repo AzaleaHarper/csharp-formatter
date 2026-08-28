@@ -251,8 +251,9 @@ public sealed class LocalFunctionPlacementRewriter
             }
         }
 
-        return SyntaxFactory.List(
-            result);
+        return SyntaxFactory
+            .List(
+                result);
     }
 
     public override SyntaxNode? VisitBlock(

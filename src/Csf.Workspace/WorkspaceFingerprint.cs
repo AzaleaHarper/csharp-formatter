@@ -29,8 +29,9 @@ public static class WorkspaceFingerprint
                         .Ordinal);
 
         using var incrementalHash
-            = IncrementalHash.CreateHash(
-                HashAlgorithmName.SHA1);
+            = IncrementalHash
+                .CreateHash(
+                    HashAlgorithmName.SHA1);
 
         foreach (var fileEntry in sortedFiles)
         {
@@ -42,8 +43,7 @@ public static class WorkspaceFingerprint
         return System
             .Convert
             .ToHexStringLower(
-                incrementalHash
-                    .GetHashAndReset());
+                incrementalHash.GetHashAndReset());
     }
 
     private static void AbsorbPathAndContent(
@@ -71,8 +71,9 @@ public static class WorkspaceFingerprint
         string text)
     {
         using var incrementalHash
-            = IncrementalHash.CreateHash(
-                HashAlgorithmName.SHA1);
+            = IncrementalHash
+                .CreateHash(
+                    HashAlgorithmName.SHA1);
 
         incrementalHash
             .AppendData(

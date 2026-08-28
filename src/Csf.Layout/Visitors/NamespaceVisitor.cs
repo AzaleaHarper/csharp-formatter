@@ -28,8 +28,9 @@ internal static class NamespaceVisitor
         List<Doc> items
             = new()
             {
-                CommentVisitor.BuildLeading(
-                    fileScoped),
+                CommentVisitor
+                    .BuildLeading(
+                        fileScoped),
                 new DocText(
                     $"namespace {fileScoped
                         .Name
@@ -52,8 +53,9 @@ internal static class NamespaceVisitor
 
             items
                 .Add(
-                    UsingsVisitor.Build(
-                        fileScoped.Usings));
+                    UsingsVisitor
+                        .Build(
+                            fileScoped.Usings));
         }
 
         if (fileScoped.Members.Count > 0)
@@ -95,12 +97,18 @@ internal static class NamespaceVisitor
         MemberDeclarationSyntax member)
         => member switch
         {
-            DelegateDeclarationSyntax @delegate => DelegateVisitor.Build(
-                @delegate),
-            EnumDeclarationSyntax @enum => EnumVisitor.Build(
-                @enum),
-            TypeDeclarationSyntax type => TypeVisitor.Build(
-                type),
+            DelegateDeclarationSyntax @delegate =>
+                DelegateVisitor
+                    .Build(
+                        @delegate),
+            EnumDeclarationSyntax @enum =>
+                EnumVisitor
+                    .Build(
+                        @enum),
+            TypeDeclarationSyntax type =>
+                TypeVisitor
+                    .Build(
+                        type),
             _ => throw new NotImplementedException($"Member kind {member.GetType().Name} is Plan 3+ scope."),
         };
 
@@ -110,8 +118,9 @@ internal static class NamespaceVisitor
         List<Doc> items
             = new()
             {
-                CommentVisitor.BuildLeading(
-                    ns),
+                CommentVisitor
+                    .BuildLeading(
+                        ns),
                 new DocText(
                     $"namespace {ns
                         .Name
@@ -132,8 +141,9 @@ internal static class NamespaceVisitor
                 // identical handling on a type's close brace in TypeVisitor; without
                 // it the directive is dropped and the render fails to round-trip
                 // (an `#endregion` with no `#region`, CS1038).
-                CommentVisitor.BuildLeading(
-                    ns.CloseBraceToken),
+                CommentVisitor
+                    .BuildLeading(
+                        ns.CloseBraceToken),
                 new DocText(
                     "}"),
                 new DocLine(
@@ -165,8 +175,9 @@ internal static class NamespaceVisitor
 
             items
                 .Add(
-                    UsingsVisitor.Build(
-                        ns.Usings));
+                    UsingsVisitor
+                        .Build(
+                            ns.Usings));
         }
 
         // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level type.
@@ -202,12 +213,18 @@ internal static class NamespaceVisitor
         MemberDeclarationSyntax member)
         => member switch
         {
-            DelegateDeclarationSyntax @delegate => DelegateVisitor.BuildAsMember(
-                @delegate),
-            EnumDeclarationSyntax @enum => EnumVisitor.BuildAsMember(
-                @enum),
-            TypeDeclarationSyntax type => TypeVisitor.BuildAsMember(
-                type),
+            DelegateDeclarationSyntax @delegate =>
+                DelegateVisitor
+                    .BuildAsMember(
+                        @delegate),
+            EnumDeclarationSyntax @enum =>
+                EnumVisitor
+                    .BuildAsMember(
+                        @enum),
+            TypeDeclarationSyntax type =>
+                TypeVisitor
+                    .BuildAsMember(
+                        type),
             _ => throw new NotImplementedException($"Member kind {member.GetType().Name} is Plan 3+ scope."),
         };
 }

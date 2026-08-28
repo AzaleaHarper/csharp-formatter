@@ -21,12 +21,14 @@ public class DaemonMultiWorkspaceE2ETests
     public DaemonMultiWorkspaceE2ETests()
     {
         _tempRoot
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-multiws-e2e-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-multiws-e2e-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempRoot);
+        Directory
+            .CreateDirectory(
+                _tempRoot);
     }
 
     [Fact]
@@ -60,8 +62,9 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             // Five phased concurrent bursts (one request per workspace per round
             // = 10 in-flight) totalling 50 requests. Phasing lets deferred
@@ -87,20 +90,23 @@ public class DaemonMultiWorkspaceE2ETests
                                         new DaemonRequest(
                                             Check: true,
                                             Op: DaemonOp.Format,
-                                            Path: Path.Combine(
-                                                workspaceRoot,
-                                                "A.cs"),
+                                            Path: Path
+                                                .Combine(
+                                                    workspaceRoot,
+                                                    "A.cs"),
                                             Workspace: workspaceRoot)));
 
                 responses
                     .AddRange(
-                        await Task.WhenAll(
-                            tasks));
+                        await Task
+                            .WhenAll(
+                                tasks));
             }
 
-            Assert.All(
-                responses,
-                response => Assert.NotEqual(DaemonStatus.Errored, response.Status));
+            Assert
+                .All(
+                    responses,
+                    response => Assert.NotEqual(DaemonStatus.Errored, response.Status));
 
             var poolSnapshot
                 = pool
@@ -109,13 +115,15 @@ public class DaemonMultiWorkspaceE2ETests
             // Cap is 3, so the pool's stable size should bounded; the spec
             // allows transient over-cap under pin pressure, so use <= 10 as
             // the loose upper-bound rather than a strict equality.
-            Assert.True(
-                poolSnapshot.SessionCount <= 10);
+            Assert
+                .True(
+                    poolSnapshot.SessionCount <= 10);
 
             // With 10 distinct workspaces fed through a 3-slot cap across five
             // rounds, eviction pressure must have fired at least once.
-            Assert.True(
-                poolSnapshot.Evictions > 0L);
+            Assert
+                .True(
+                    poolSnapshot.Evictions > 0L);
         }
         finally
         {
@@ -129,8 +137,9 @@ public class DaemonMultiWorkspaceE2ETests
 
     public async ValueTask DisposeAsync()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         await _cts
             .CancelAsync();
@@ -140,9 +149,10 @@ public class DaemonMultiWorkspaceE2ETests
 
         if (Directory.Exists(_tempRoot))
         {
-            Directory.Delete(
-                _tempRoot,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempRoot,
+                    recursive: true);
         }
     }
 
@@ -150,19 +160,23 @@ public class DaemonMultiWorkspaceE2ETests
         string relativeName)
     {
         var workspacePath
-            = Path.Combine(
-                _tempRoot,
-                relativeName);
+            = Path
+                .Combine(
+                    _tempRoot,
+                    relativeName);
 
-        Directory.CreateDirectory(
-            workspacePath);
+        Directory
+            .CreateDirectory(
+                workspacePath);
 
         // Drop a .sln so WorkspaceResolver.WalkUp finds this as the workspace root.
-        File.WriteAllText(
-            Path.Combine(
-                workspacePath,
-                "All.sln"),
-            "");
+        File
+            .WriteAllText(
+                Path
+                    .Combine(
+                        workspacePath,
+                        "All.sln"),
+                "");
 
         return workspacePath;
     }
@@ -172,17 +186,20 @@ public class DaemonMultiWorkspaceE2ETests
         string directoryPath,
         string fileName)
     {
-        Directory.CreateDirectory(
-            directoryPath);
+        Directory
+            .CreateDirectory(
+                directoryPath);
 
         var filePath
-            = Path.Combine(
-                directoryPath,
-                fileName);
+            = Path
+                .Combine(
+                    directoryPath,
+                    fileName);
 
-        File.WriteAllText(
-            filePath,
-            content);
+        File
+            .WriteAllText(
+                filePath,
+                content);
 
         return filePath;
     }
@@ -192,9 +209,10 @@ public class DaemonMultiWorkspaceE2ETests
         IReadOnlyList<string>? preWarmedWorkspaces = null)
     {
         var socketPath
-            = Path.Combine(
-                _tempRoot,
-                "multiws.sock");
+            = Path
+                .Combine(
+                    _tempRoot,
+                    "multiws.sock");
 
         WorkspaceSessionPool workspaceSessionPool
             = new(
@@ -211,8 +229,9 @@ public class DaemonMultiWorkspaceE2ETests
         }
 
         var formatDelegate
-            = DaemonFormatter.MultiWorkspaceWarm(
-                workspaceSessionPool);
+            = DaemonFormatter
+                .MultiWorkspaceWarm(
+                    workspaceSessionPool);
 
         // Use the public multi-workspace ctor so sessionInfo + sessionInvalidate
         // + sessionList are wired to the pool — mirrors the Program.cs composition
@@ -239,15 +258,18 @@ public class DaemonMultiWorkspaceE2ETests
 
         using CancellationTokenSource cancellationTokenSource
             = new(
-                TimeSpan.FromSeconds(
-                    10));
+                TimeSpan
+                    .FromSeconds(
+                        10));
 
-        while (!File.Exists(
-            socketPath))
+        while (!File
+            .Exists(
+                socketPath))
         {
-            await Task.Delay(
-                10,
-                cancellationTokenSource.Token);
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
         }
 
         return (
@@ -264,8 +286,9 @@ public class DaemonMultiWorkspaceE2ETests
         {
             await serverTask
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        5));
+                    TimeSpan
+                        .FromSeconds(
+                            5));
         }
         catch
         {
@@ -284,9 +307,10 @@ public class DaemonMultiWorkspaceE2ETests
         var fileSomewhereElse
             = WriteFixture(
                 "namespace Foo;\n\npublic class X { }\n",
-                Path.Combine(
-                    _tempRoot,
-                    "scratch"),
+                Path
+                    .Combine(
+                        _tempRoot,
+                        "scratch"),
                 "X.cs");
 
         var (
@@ -299,8 +323,9 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             await daemonClient
                 .SendAsync(
@@ -316,9 +341,10 @@ public class DaemonMultiWorkspaceE2ETests
 
             // The pool has 1 session — for workspaceA, NOT for the file's actual
             // (no-csproj) parent. The hint wins over walk-up.
-            Assert.Equal(
-                1,
-                poolSnapshot.SessionCount);
+            Assert
+                .Equal(
+                    1,
+                    poolSnapshot.SessionCount);
         }
         finally
         {
@@ -343,18 +369,21 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             var daemonResponse
                 = await SendListSessionsAsync(
                     daemonClient);
 
-            Assert.NotNull(
-                daemonResponse.Sessions);
+            Assert
+                .NotNull(
+                    daemonResponse.Sessions);
 
-            Assert.Empty(
-                daemonResponse.Sessions);
+            Assert
+                .Empty(
+                    daemonResponse.Sessions);
         }
         finally
         {
@@ -391,8 +420,9 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             await daemonClient
                 .SendAsync(
@@ -420,24 +450,28 @@ public class DaemonMultiWorkspaceE2ETests
                 = await SendListSessionsAsync(
                     daemonClient);
 
-            Assert.NotNull(
-                daemonResponse.Sessions);
+            Assert
+                .NotNull(
+                    daemonResponse.Sessions);
 
-            Assert.Equal(
-                2,
-                daemonResponse
-                    .Sessions
-                    .Length);
+            Assert
+                .Equal(
+                    2,
+                    daemonResponse
+                        .Sessions
+                        .Length);
 
             // Pool returns LRU head→tail (most-recently-acquired first), so the
             // second workspace formatted comes back first.
-            Assert.Equal(
-                secondRoot,
-                daemonResponse.Sessions[0].WorkspaceRoot);
+            Assert
+                .Equal(
+                    secondRoot,
+                    daemonResponse.Sessions[0].WorkspaceRoot);
 
-            Assert.Equal(
-                firstRoot,
-                daemonResponse.Sessions[1].WorkspaceRoot);
+            Assert
+                .Equal(
+                    firstRoot,
+                    daemonResponse.Sessions[1].WorkspaceRoot);
         }
         finally
         {
@@ -455,9 +489,10 @@ public class DaemonMultiWorkspaceE2ETests
         var orphan
             = WriteFixture(
                 "namespace Foo;\n\npublic class Y { }\n",
-                Path.Combine(
-                    _tempRoot,
-                    "no-marker"),
+                Path
+                    .Combine(
+                        _tempRoot,
+                        "no-marker"),
                 "Y.cs");
 
         var (
@@ -470,27 +505,30 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             var daemonResponse
                 = await SendFormatAsync(
                     daemonClient,
                     orphan);
 
-            Assert.NotEqual(
-                DaemonStatus.Errored,
-                daemonResponse.Status);
+            Assert
+                .NotEqual(
+                    DaemonStatus.Errored,
+                    daemonResponse.Status);
 
             // WalkUp is total (daemon-default spec §4): no .sln/.csproj up-tree →
             // the orphan resolves to its own directory, which IS pooled. The
             // synthesized root loads no Compilation, so the session degrades to
             // file-only/syntactic mode — but it is a real, counted pool session.
-            Assert.Equal(
-                1,
-                pool
-                    .Snapshot()
-                    .SessionCount);
+            Assert
+                .Equal(
+                    1,
+                    pool
+                        .Snapshot()
+                        .SessionCount);
         }
         finally
         {
@@ -532,8 +570,9 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             var daemonResponse
                 = await daemonClient
@@ -544,16 +583,18 @@ public class DaemonMultiWorkspaceE2ETests
                             Path: null,
                             Workspace: null));
 
-            Assert.Equal(
-                DaemonStatus.Ok,
-                daemonResponse.Status);
+            Assert
+                .Equal(
+                    DaemonStatus.Ok,
+                    daemonResponse.Status);
 
             // files = sum across the pool (both temp workspaces have 0 tracked
             // files since they have no .editorconfig / no .csproj — sum is 0).
             // The point is the aggregate snapshot fires; the value is whatever
             // the pool returns.
-            Assert.NotNull(
-                daemonResponse.Files);
+            Assert
+                .NotNull(
+                    daemonResponse.Files);
         }
         finally
         {
@@ -588,19 +629,21 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             // Touch the session so it has loaded state.
             await SendFormatAsync(
                 daemonClient,
                 fileA);
 
-            Assert.Equal(
-                1,
-                pool
-                    .Snapshot()
-                    .SessionCount);
+            Assert
+                .Equal(
+                    1,
+                    pool
+                        .Snapshot()
+                        .SessionCount);
 
             // Reload.
             await daemonClient
@@ -616,11 +659,12 @@ public class DaemonMultiWorkspaceE2ETests
                 daemonClient,
                 fileA);
 
-            Assert.Equal(
-                1,
-                pool
-                    .Snapshot()
-                    .SessionCount);
+            Assert
+                .Equal(
+                    1,
+                    pool
+                        .Snapshot()
+                        .SessionCount);
         }
         finally
         {
@@ -646,8 +690,9 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             var initialPing
                 = await daemonClient
@@ -658,13 +703,15 @@ public class DaemonMultiWorkspaceE2ETests
                             Path: null,
                             Workspace: null));
 
-            Assert.Equal(
-                0L,
-                initialPing.Evictions);
+            Assert
+                .Equal(
+                    0L,
+                    initialPing.Evictions);
 
-            Assert.Equal(
-                2,
-                initialPing.MaxSessions);
+            Assert
+                .Equal(
+                    2,
+                    initialPing.MaxSessions);
 
             // Format files in three distinct workspaces — with maxSessions=2 the
             // third request evicts the oldest, bumping lifetime Evictions to 1.
@@ -722,13 +769,15 @@ public class DaemonMultiWorkspaceE2ETests
                             Path: null,
                             Workspace: null));
 
-            Assert.Equal(
-                1L,
-                afterEvictionPing.Evictions);
+            Assert
+                .Equal(
+                    1L,
+                    afterEvictionPing.Evictions);
 
-            Assert.Equal(
-                2,
-                afterEvictionPing.MaxSessions);
+            Assert
+                .Equal(
+                    2,
+                    afterEvictionPing.MaxSessions);
         }
         finally
         {
@@ -784,8 +833,9 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             await daemonClient
                 .SendAsync(
@@ -815,13 +865,15 @@ public class DaemonMultiWorkspaceE2ETests
                 = pool
                     .Snapshot();
 
-            Assert.Equal(
-                2,
-                poolSnapshot.SessionCount);
+            Assert
+                .Equal(
+                    2,
+                    poolSnapshot.SessionCount);
 
-            Assert.Equal(
-                1L,
-                poolSnapshot.Evictions);
+            Assert
+                .Equal(
+                    1L,
+                    poolSnapshot.Evictions);
 
             // The first workspace (oldest, LRU) should be gone from the pool.
             var workspaceSession
@@ -829,8 +881,9 @@ public class DaemonMultiWorkspaceE2ETests
                     .GetSessionForTesting(
                         firstRoot);
 
-            Assert.Null(
-                workspaceSession);
+            Assert
+                .Null(
+                    workspaceSession);
         }
         finally
         {
@@ -867,11 +920,12 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             // Before any format request, both sessions should already exist.
-            Assert.Equal(
-                2,
-                pool
-                    .Snapshot()
-                    .SessionCount);
+            Assert
+                .Equal(
+                    2,
+                    pool
+                        .Snapshot()
+                        .SessionCount);
         }
         finally
         {
@@ -896,17 +950,19 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             var daemonResponse
                 = await SendReloadAsync(
                     daemonClient,
                     workspaceHint: "/nonexistent/workspace");
 
-            Assert.Equal(
-                DaemonStatus.Ok,
-                daemonResponse.Status);
+            Assert
+                .Equal(
+                    DaemonStatus.Ok,
+                    daemonResponse.Status);
         }
         finally
         {
@@ -956,8 +1012,9 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             // Warm both sessions so each has a non-null LoadedAt.
             await SendFormatAsync(
@@ -984,11 +1041,13 @@ public class DaemonMultiWorkspaceE2ETests
                         workspaceB)
                     ?.LastLoadedAtOrNull;
 
-            Assert.NotNull(
-                loadedAtABefore);
+            Assert
+                .NotNull(
+                    loadedAtABefore);
 
-            Assert.NotNull(
-                loadedAtBBefore);
+            Assert
+                .NotNull(
+                    loadedAtBBefore);
 
             // Targeted reload of workspaceA only.
             var daemonResponse
@@ -996,9 +1055,10 @@ public class DaemonMultiWorkspaceE2ETests
                     daemonClient,
                     workspaceHint: workspaceA);
 
-            Assert.Equal(
-                DaemonStatus.Ok,
-                daemonResponse.Status);
+            Assert
+                .Equal(
+                    DaemonStatus.Ok,
+                    daemonResponse.Status);
 
             var loadedAtAAfter
                 = pool
@@ -1013,13 +1073,15 @@ public class DaemonMultiWorkspaceE2ETests
                     ?.LastLoadedAtOrNull;
 
             // workspaceA was invalidated → LastLoadedAtOrNull drops to null until next format.
-            Assert.Null(
-                loadedAtAAfter);
+            Assert
+                .Null(
+                    loadedAtAAfter);
 
             // workspaceB was untouched → LastLoadedAtOrNull preserved exactly.
-            Assert.Equal(
-                loadedAtBBefore,
-                loadedAtBAfter);
+            Assert
+                .Equal(
+                    loadedAtBBefore,
+                    loadedAtBAfter);
         }
         finally
         {
@@ -1064,8 +1126,9 @@ public class DaemonMultiWorkspaceE2ETests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             await SendFormatAsync(
                 daemonClient,
@@ -1079,9 +1142,10 @@ public class DaemonMultiWorkspaceE2ETests
                 = pool
                     .Snapshot();
 
-            Assert.Equal(
-                2,
-                poolSnapshot.SessionCount);
+            Assert
+                .Equal(
+                    2,
+                    poolSnapshot.SessionCount);
         }
         finally
         {

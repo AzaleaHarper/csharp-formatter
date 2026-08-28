@@ -30,7 +30,15 @@ public static class RestoreInvoker
     /// <summary>The conventional assets-file location for a project.</summary>
     public static string AssetsPathFor(
         string projectPath)
-        => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(projectPath))!, "obj", "project.assets.json");
+        => Path
+            .Combine(
+                Path
+                    .GetDirectoryName(
+                        Path
+                            .GetFullPath(
+                                projectPath))!,
+                "obj",
+                "project.assets.json");
 
     /// <summary>
     /// True when <paramref name="projectPath"/>'s <c>obj/project.assets.json</c> is
@@ -40,8 +48,9 @@ public static class RestoreInvoker
         string projectPath)
     {
         var fullProjectPath
-            = Path.GetFullPath(
-                projectPath);
+            = Path
+                .GetFullPath(
+                    projectPath);
 
         var assetsTime
             = CachedLastWriteTimeUtc(
@@ -77,10 +86,12 @@ public static class RestoreInvoker
             .GetOrAdd(
                 filePath,
                 static path =>
-                    File.Exists(
-                        path)
-                        ? File.GetLastWriteTimeUtc(
+                    File
+                        .Exists(
                             path)
+                        ? File
+                            .GetLastWriteTimeUtc(
+                                path)
                         : null);
 
     private static IEnumerable<string> InputFiles(
@@ -89,15 +100,18 @@ public static class RestoreInvoker
         yield return fullProjectPath;
 
         var projectDirectory
-            = Path.GetDirectoryName(
-                fullProjectPath);
+            = Path
+                .GetDirectoryName(
+                    fullProjectPath);
 
         if (projectDirectory is null)
         {
             yield break;
         }
 
-        foreach (var directory in DirectoryWalk.Ancestors(projectDirectory))
+        foreach (var directory in DirectoryWalk
+                .Ancestors(
+                    projectDirectory))
         {
             foreach (string buildPropFileName in BuildPropFileNames)
             {
@@ -136,8 +150,9 @@ public static class RestoreInvoker
         try
         {
             using var process
-                = Process.Start(
-                    processStartInfo);
+                = Process
+                    .Start(
+                        processStartInfo);
 
             if (process is null)
             {

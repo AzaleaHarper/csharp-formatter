@@ -61,8 +61,9 @@ internal static class ConditionDoc
                         "("),
                     new DocIndent(
                         1,
-                        ExpressionVisitor.Build(
-                            condition)),
+                        ExpressionVisitor
+                            .Build(
+                                condition)),
                     new DocText(
                         ")"),
                 ]);
@@ -80,8 +81,9 @@ internal static class ConditionDoc
                         "("),
                     new DocIndent(
                         1,
-                        ExpressionVisitor.Build(
-                            condition)),
+                        ExpressionVisitor
+                            .Build(
+                                condition)),
                     new DocText(
                         ")"),
                 ]);
@@ -129,8 +131,9 @@ internal static class ConditionDoc
                 [
                     new DocText(
                         "("),
-                    ExpressionVisitor.Build(
-                        condition),
+                    ExpressionVisitor
+                        .Build(
+                            condition),
                     new DocText(
                         ")"),
                 ]);
@@ -270,10 +273,12 @@ internal static class ConditionDoc
         ExpressionSyntax operand)
         => !IsLogicalSubGroup(
             operand)
-            && ExpressionWrapping.Wraps(
-                operand)
-            ? ExpressionVisitor.BuildBodyLevelInline(
-                operand)
+            && ExpressionWrapping
+                .Wraps(
+                    operand)
+            ? ExpressionVisitor
+                .BuildBodyLevelInline(
+                    operand)
             : new DocText(
                 OperandText(
                     operand));
@@ -310,6 +315,7 @@ internal static class ConditionDoc
             RawKind: (int)SyntaxKind.IsExpression,
             Right: TypeSyntax type
         }
-            && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(
-                type);
+            && ArrayTypeListPatternVisitor
+                .IsArrayTypeListPattern(
+                    type);
 }

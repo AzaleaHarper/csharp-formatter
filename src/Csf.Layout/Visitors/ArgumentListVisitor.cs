@@ -90,8 +90,9 @@ internal static class ArgumentListVisitor
                 Expression: LambdaExpressionSyntax lambda
             }
         ]
-            && LambdaVisitor.IsInlineLambda(
-                lambda);
+            && LambdaVisitor
+                .IsInlineLambda(
+                    lambda);
 
     /// <summary>
     /// Renders the single-inline-lambda list width-aware (issue #297). The group's flat
@@ -127,10 +128,12 @@ internal static class ArgumentListVisitor
         DocGroup lambdaChoice
             = new(
                 new DocIfBreak(
-                    WhenBroken: LambdaVisitor.BuildWrapped(
-                        lambda),
-                    WhenFlat: LambdaVisitor.Build(
-                        lambda)));
+                    WhenBroken: LambdaVisitor
+                        .BuildWrapped(
+                            lambda),
+                    WhenFlat: LambdaVisitor
+                        .Build(
+                            lambda)));
 
         var choppedList
             = BuildChopped(
@@ -196,8 +199,9 @@ internal static class ArgumentListVisitor
         // sat on the same line as its argument (`/* checkOnly: */ false`) is emitted
         // inline, immediately before the argument, by BuildArgumentLeading.
         var leadingComment
-            = CommentVisitor.BuildArgumentLeading(
-                argument);
+            = CommentVisitor
+                .BuildArgumentLeading(
+                    argument);
 
         if (prefix.Length == 0)
         {
@@ -227,19 +231,30 @@ internal static class ArgumentListVisitor
     /// </summary>
     private static Doc BuildArgumentExpression(
         ExpressionSyntax expression)
-        => expression is MemberAccessExpressionSyntax
-        {
-            Expression: not (MemberAccessExpressionSyntax
-            or InvocationExpressionSyntax
-            or ConditionalAccessExpressionSyntax)
-        } singleAccessor
+        => IsArgumentAtom(
+            expression)
             ? new DocText(
                 NormalizedText
                     .SafeNormalizedText(
-                        singleAccessor)
+                        expression)
                     .Trim())
-            : ExpressionVisitor.Build(
-                expression);
+            : ExpressionVisitor
+                .Build(
+                    expression);
+
+    /// <summary>
+    /// Argument-position atoms delegate to the shared value-atom set
+    /// (#305 rulings, 2026-08-28) — bare identifiers/literals route through
+    /// <see cref="ExpressionVisitor"/> anyway, so only the accessor/static-call
+    /// shapes change hands here.
+    /// </summary>
+    private static bool IsArgumentAtom(
+        ExpressionSyntax expression)
+        => expression is MemberAccessExpressionSyntax
+        or InvocationExpressionSyntax
+            && ExpressionWrapping
+                .IsValueAtom(
+                    expression);
 
     private static string ArgumentPrefix(
         ArgumentSyntax argument)
@@ -403,8 +418,9 @@ internal static class ArgumentListVisitor
         SyntaxToken precedingToken)
     {
         var doc
-            = CommentVisitor.BuildInlineLabelFromTrailing(
-                precedingToken);
+            = CommentVisitor
+                .BuildInlineLabelFromTrailing(
+                    precedingToken);
 
         if (doc is DocEmpty)
         {
@@ -427,11 +443,13 @@ internal static class ArgumentListVisitor
     /// </summary>
     private static Doc OpenParenTrailing(
         SyntaxToken openParenToken)
-        => CommentVisitor.HasInlineTrailingBlockComment(
-            openParenToken)
+        => CommentVisitor
+            .HasInlineTrailingBlockComment(
+                openParenToken)
             ? DocEmpty.Instance
-            : CommentVisitor.BuildTrailing(
-                openParenToken);
+            : CommentVisitor
+                .BuildTrailing(
+                    openParenToken);
 
     /// <summary>
     /// Builds the per-argument trailing comment Docs: a <c>// note</c> stranded
@@ -460,12 +478,14 @@ internal static class ArgumentListVisitor
         {
             comments[index]
                 = index < nodes.SeparatorCount
-                    ? CommentVisitor.BuildTrailingExcludingInlineBlock(
-                        nodes
-                            .GetSeparator(
-                                index))
-                    : CommentVisitor.BuildTrailing(
-                        nodes[index]);
+                    ? CommentVisitor
+                        .BuildTrailingExcludingInlineBlock(
+                            nodes
+                                .GetSeparator(
+                                    index))
+                    : CommentVisitor
+                        .BuildTrailing(
+                            nodes[index]);
         }
 
         return comments;
@@ -614,14 +634,16 @@ internal static class ArgumentListVisitor
     /// </summary>
     public static bool HasInlineCommentLabeledArguments(
         ArgumentListSyntax argumentList)
-        => CommentVisitor.HasInlineTrailingBlockComment(
-            argumentList.OpenParenToken)
+        => CommentVisitor
+            .HasInlineTrailingBlockComment(
+                argumentList.OpenParenToken)
             || argumentList
                 .Arguments
                 .Any(
                     static argument =>
-                        CommentVisitor.HasInlineLeadingBlockComment(
-                            argument));
+                        CommentVisitor
+                            .HasInlineLeadingBlockComment(
+                                argument));
 
     private static string AttributeArgumentPrefix(
         AttributeArgumentSyntax argument)

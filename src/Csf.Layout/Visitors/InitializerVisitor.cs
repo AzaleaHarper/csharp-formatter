@@ -112,8 +112,9 @@ internal static class InitializerVisitor
                 hasTrailingComma);
 
         var doc
-            = CommentVisitor.BuildLeading(
-                initializer.CloseBraceToken);
+            = CommentVisitor
+                .BuildLeading(
+                    initializer.CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -156,13 +157,15 @@ internal static class InitializerVisitor
             // the member so it survives the round-trip.
             docList
                 .Add(
-                    CommentVisitor.BuildLeading(
-                        expressions[index]));
+                    CommentVisitor
+                        .BuildLeading(
+                            expressions[index]));
 
             docList
                 .Add(
-                    ExpressionVisitor.Build(
-                        expressions[index]));
+                    ExpressionVisitor
+                        .Build(
+                            expressions[index]));
 
             if (!isLast
                 || hasTrailingComma)
@@ -196,10 +199,11 @@ internal static class InitializerVisitor
         if (index < expressions.SeparatorCount)
         {
             var doc
-                = CommentVisitor.BuildTrailing(
-                    expressions
-                        .GetSeparator(
-                            index));
+                = CommentVisitor
+                    .BuildTrailing(
+                        expressions
+                            .GetSeparator(
+                                index));
 
             if (doc is not DocEmpty)
             {
@@ -207,7 +211,8 @@ internal static class InitializerVisitor
             }
         }
 
-        return CommentVisitor.BuildTrailing(
-            expressions[index]);
+        return CommentVisitor
+            .BuildTrailing(
+                expressions[index]);
     }
 }

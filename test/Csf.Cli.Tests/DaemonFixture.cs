@@ -14,10 +14,17 @@ public sealed class DaemonFixture
     private Process? _daemonProcess;
 
     public string SocketPath
-        => Path.Combine(XdgRuntimeDir, "csf", "global.sock");
+        => Path
+            .Combine(
+                XdgRuntimeDir,
+                "csf",
+                "global.sock");
 
     public string XdgRuntimeDir { get; }
-        = Path.Combine(Path.GetTempPath(), $"csf-tui-pty-{Guid.NewGuid():N}");
+        = Path
+            .Combine(
+                Path.GetTempPath(),
+                $"csf-tui-pty-{Guid.NewGuid():N}");
 
     public Task DisposeAsync()
     {
@@ -48,9 +55,10 @@ public sealed class DaemonFixture
 
         try
         {
-            Directory.Delete(
-                XdgRuntimeDir,
-                recursive: true);
+            Directory
+                .Delete(
+                    XdgRuntimeDir,
+                    recursive: true);
         }
         catch
         {
@@ -63,14 +71,16 @@ public sealed class DaemonFixture
 
     public async Task InitializeAsync()
     {
-        Directory.CreateDirectory(
-            XdgRuntimeDir);
+        Directory
+            .CreateDirectory(
+                XdgRuntimeDir);
 
         var csfPath
             = CsfBinaryPath.Resolve();
 
-        if (!File.Exists(
-            csfPath))
+        if (!File
+            .Exists(
+                csfPath))
         {
             throw new InvalidOperationException(
                 $"csf binary not found at {csfPath}. Build src/Csf.Cli before running PTY tests.");
@@ -92,8 +102,9 @@ public sealed class DaemonFixture
             = XdgRuntimeDir;
 
         _daemonProcess
-            = Process.Start(
-                processStartInfo)
+            = Process
+                .Start(
+                    processStartInfo)
                 ?? throw new InvalidOperationException("Failed to start csf daemon process");
 
         await WaitForSocketAsync();
@@ -164,9 +175,11 @@ public sealed class DaemonFixture
                         .ExitCode}). stderr: {stderr}");
             }
 
-            await Task.Delay(
-                TimeSpan.FromMilliseconds(
-                    50));
+            await Task
+                .Delay(
+                    TimeSpan
+                        .FromMilliseconds(
+                            50));
         }
 
         throw new InvalidOperationException(

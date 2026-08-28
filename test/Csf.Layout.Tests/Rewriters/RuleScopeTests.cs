@@ -14,12 +14,13 @@ public class RuleScopeTests
         // (see L1 spec). Anyone adding a SECOND CrossFile rule must consciously update this
         // list AND understand the same cache-key implication.
         var ruleFactories
-            = SemanticRewriterPipeline.AllRuleFactories(
-                notPatternAllowed: true,
-                rawStringLiteralsAllowed: true,
-                switchExpressionAllowed: true,
-                targetTypedDefaultAllowed: true,
-                targetTypedNewAllowed: true);
+            = SemanticRewriterPipeline
+                .AllRuleFactories(
+                    notPatternAllowed: true,
+                    rawStringLiteralsAllowed: true,
+                    switchExpressionAllowed: true,
+                    targetTypedDefaultAllowed: true,
+                    targetTypedNewAllowed: true);
 
         var crossFileIds
             = ruleFactories
@@ -27,10 +28,11 @@ public class RuleScopeTests
                 .Select(ruleFactory => ruleFactory.Id)
                 .ToList();
 
-        Assert.Equal(
-            [
-                "unused_private_member"
-            ],
-            crossFileIds);
+        Assert
+            .Equal(
+                [
+                    "unused_private_member"
+                ],
+                crossFileIds);
     }
 }

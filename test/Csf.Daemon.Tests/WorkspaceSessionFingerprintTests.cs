@@ -25,12 +25,14 @@ public sealed class WorkspaceSessionFingerprintTests
     public WorkspaceSessionFingerprintTests()
     {
         _tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-session-fingerprint-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-session-fingerprint-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory
+            .CreateDirectory(
+                _tempDir);
 
         _session
             = new WorkspaceSession(
@@ -39,17 +41,19 @@ public sealed class WorkspaceSessionFingerprintTests
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         _session
             .Dispose();
 
         if (Directory.Exists(_tempDir))
         {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
         }
     }
 
@@ -61,10 +65,11 @@ public sealed class WorkspaceSessionFingerprintTests
         // hash, and the daemon's warm publish path forwards this null directly
         // to SemanticModelProvider.SetActiveWorkspace. Peek via LastSnapshotOrNull
         // so the assertion does NOT force a load — that would defeat the test.
-        Assert.Null(
-            _session
-                .LastSnapshotOrNull
-                ?.WorkspaceFingerprint);
+        Assert
+            .Null(
+                _session
+                    .LastSnapshotOrNull
+                    ?.WorkspaceFingerprint);
     }
 
     [Fact]
@@ -74,10 +79,11 @@ public sealed class WorkspaceSessionFingerprintTests
         // returns LoadResult.FileOnly (Model: null) and LoadSession's null-guard
         // sets WorkspaceFingerprint to null. The daemon then publishes null, and
         // FormatRunner's refuseToCache invariant fires for CrossFile rules.
-        Assert.Null(
-            _session
-                .Snapshot()
-                .WorkspaceFingerprint);
+        Assert
+            .Null(
+                _session
+                    .Snapshot()
+                    .WorkspaceFingerprint);
     }
 
     [Fact]
@@ -95,9 +101,10 @@ public sealed class WorkspaceSessionFingerprintTests
         _session
             .Invalidate();
 
-        Assert.Null(
-            _session
-                .LastSnapshotOrNull
-                ?.WorkspaceFingerprint);
+        Assert
+            .Null(
+                _session
+                    .LastSnapshotOrNull
+                    ?.WorkspaceFingerprint);
     }
 }

@@ -69,8 +69,9 @@ internal static class BlockVisitor
         // the empty braces (e.g. `{ // No rules }`), route them through
         // CommentVisitor at +1 indent so they survive round-trip.
         var doc
-            = CommentVisitor.BuildLeading(
-                block.CloseBraceToken);
+            = CommentVisitor
+                .BuildLeading(
+                    block.CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -131,8 +132,9 @@ internal static class BlockVisitor
                 block.Statements);
 
         var doc
-            = CommentVisitor.BuildLeading(
-                block.CloseBraceToken);
+            = CommentVisitor
+                .BuildLeading(
+                    block.CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -215,12 +217,14 @@ internal static class BlockVisitor
         StatementSyntax statement)
         => new(
             [
-                CommentVisitor.BuildLeading(
-                    statement),
+                CommentVisitor
+                    .BuildLeading(
+                        statement),
                 BuildStatementBody(
                     statement),
-                CommentVisitor.BuildTrailing(
-                    statement),
+                CommentVisitor
+                    .BuildTrailing(
+                        statement),
             ]);
 
     private static Doc BuildStatementBody(
@@ -231,26 +235,54 @@ internal static class BlockVisitor
                 block),
             ExpressionStatementSyntax expressionStatement => BuildExpressionStatement(
                 expressionStatement),
-            IfStatementSyntax @if => IfStatementVisitor.Build(
-                @if),
-            LocalDeclarationStatementSyntax local => LocalDeclarationVisitor.Build(
-                local),
-            LocalFunctionStatementSyntax localFunction => LocalFunctionVisitor.Build(
-                localFunction),
-            SwitchStatementSyntax @switch => SwitchStatementVisitor.Build(
-                @switch),
-            TryStatementSyntax @try => TryStatementVisitor.Build(
-                @try),
-            UsingStatementSyntax @using => UsingStatementVisitor.Build(
-                @using),
-            _ when JumpStatementVisitor.IsJumpStatement(statement) => JumpStatementVisitor.Build(
-                statement),
-            _ when LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(statement) => LockFixedUnsafeStatementVisitor.Build(
-                statement),
-            _ when LoopStatementVisitor.IsLoop(statement) => LoopStatementVisitor.Build(
-                statement),
-            _ when UncommonStatementVisitor.IsUncommon(statement) => UncommonStatementVisitor.Build(
-                statement),
+            IfStatementSyntax @if =>
+                IfStatementVisitor
+                    .Build(
+                        @if),
+            LocalDeclarationStatementSyntax local =>
+                LocalDeclarationVisitor
+                    .Build(
+                        local),
+            LocalFunctionStatementSyntax localFunction =>
+                LocalFunctionVisitor
+                    .Build(
+                        localFunction),
+            SwitchStatementSyntax @switch =>
+                SwitchStatementVisitor
+                    .Build(
+                        @switch),
+            TryStatementSyntax @try =>
+                TryStatementVisitor
+                    .Build(
+                        @try),
+            UsingStatementSyntax @using =>
+                UsingStatementVisitor
+                    .Build(
+                        @using),
+            _ when JumpStatementVisitor
+                .IsJumpStatement(
+                    statement) =>
+                JumpStatementVisitor
+                    .Build(
+                        statement),
+            _ when LockFixedUnsafeStatementVisitor
+                .IsLockFixedUnsafe(
+                    statement) =>
+                LockFixedUnsafeStatementVisitor
+                    .Build(
+                        statement),
+            _ when LoopStatementVisitor
+                .IsLoop(
+                    statement) =>
+                LoopStatementVisitor
+                    .Build(
+                        statement),
+            _ when UncommonStatementVisitor
+                .IsUncommon(
+                    statement) =>
+                UncommonStatementVisitor
+                    .Build(
+                        statement),
             _ => throw new NotImplementedException($"statement kind {statement.GetType().Name} has no dispatch arm"),
         };
 
@@ -273,10 +305,14 @@ internal static class BlockVisitor
         ExpressionSyntax expression)
         => expression switch
         {
-            AssignmentExpressionSyntax assignment => AssignmentVisitor.BuildStatement(
-                assignment),
-            _ => ExpressionVisitor.Build(
-                expression),
+            AssignmentExpressionSyntax assignment =>
+                AssignmentVisitor
+                    .BuildStatement(
+                        assignment),
+            _ =>
+                ExpressionVisitor
+                    .Build(
+                        expression),
         };
 
     /// <summary>
@@ -388,8 +424,9 @@ internal static class BlockVisitor
         StatementSyntax statement)
         => IsBlockStatement(
             statement)
-            || JumpStatementVisitor.IsJumpStatement(
-                statement);
+            || JumpStatementVisitor
+                .IsJumpStatement(
+                    statement);
 
     /// <summary>
     /// True for "block statements" — control-flow statements that introduce their own
@@ -403,16 +440,19 @@ internal static class BlockVisitor
         or TryStatementSyntax
         or UsingStatementSyntax
         or CheckedStatementSyntax
-            || LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(
-                statement)
-            || LoopStatementVisitor.IsLoop(
-                statement);
+            || LockFixedUnsafeStatementVisitor
+                .IsLockFixedUnsafe(
+                    statement)
+            || LoopStatementVisitor
+                .IsLoop(
+                    statement);
 
     private static bool IsMultiLineLocalDeclaration(
         StatementSyntax statement,
         Doc statementDoc)
         => statement is LocalDeclarationStatementSyntax
         or LocalFunctionStatementSyntax
-            && DocShape.IsMultiLine(
-                statementDoc);
+            && DocShape
+                .IsMultiLine(
+                    statementDoc);
 }

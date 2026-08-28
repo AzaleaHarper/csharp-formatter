@@ -75,13 +75,15 @@ public static class DaemonFormatter
         // DeadCandidateFiles.For memoizes on the (warm, reused) WorkspaceModel, so the
         // unused_private_member dead-candidate analysis is paid once per session load — not
         // per request — letting clean files short-circuit the rule's whole-compilation work.
-        SemanticModelProvider.SetActiveWorkspace(
-            deadCandidateFiles: DeadCandidateFiles.For(
-                workspaceSnapshot.WorkspaceModel),
-            hasGeneratedTrees: workspaceSnapshot.WorkspaceModel?.HasGeneratedTrees ?? false,
-            isFullySound: workspaceSnapshot.WorkspaceModel?.IsFullySound ?? false,
-            workspace: workspaceSnapshot.WorkspaceModel,
-            workspaceFingerprint: workspaceSnapshot.WorkspaceFingerprint);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                deadCandidateFiles: DeadCandidateFiles
+                    .For(
+                        workspaceSnapshot.WorkspaceModel),
+                hasGeneratedTrees: workspaceSnapshot.WorkspaceModel?.HasGeneratedTrees ?? false,
+                isFullySound: workspaceSnapshot.WorkspaceModel?.IsFullySound ?? false,
+                workspace: workspaceSnapshot.WorkspaceModel,
+                workspaceFingerprint: workspaceSnapshot.WorkspaceFingerprint);
 
         try
         {
@@ -109,9 +111,10 @@ public static class DaemonFormatter
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
         }
     }
 
@@ -334,10 +337,11 @@ public static class DaemonFormatter
     private static bool ResultsAgree(
         DaemonFormatResult left,
         DaemonFormatResult right)
-        => string.Equals(
-            left.FormattedText,
-            right.FormattedText,
-            StringComparison.Ordinal)
+        => string
+            .Equals(
+                left.FormattedText,
+                right.FormattedText,
+                StringComparison.Ordinal)
             && left.Status == right.Status;
 
     private static async Task LogMismatchAsync(
@@ -410,9 +414,10 @@ public static class DaemonFormatter
         }
 
         var commonLength
-            = Math.Min(
-                left.Length,
-                right.Length);
+            = Math
+                .Min(
+                    left.Length,
+                    right.Length);
 
         for (
             var i = 0;
@@ -441,10 +446,11 @@ public static class DaemonFormatter
             = workspaceHint;
 
         var csfConfigResolver
-            = CsfConfigResolver.ForScope(
-                [
-                    absolutePath
-                ]);
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        absolutePath
+                    ]);
 
         var csfOptions
             = csfConfigResolver

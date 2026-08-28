@@ -24,12 +24,14 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
     public FormatRunnerNoWorkspaceBclFallbackTests()
     {
         _tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-no-workspace-bcl-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-no-workspace-bcl-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory
+            .CreateDirectory(
+                _tempDir);
     }
 
     [Fact]
@@ -60,21 +62,24 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
             = await FormatBothModesAsync(
                 fixturePath);
 
-        Assert.Equal(
-            workspaceText,
-            noWorkspaceText);
+        Assert
+            .Equal(
+                workspaceText,
+                noWorkspaceText);
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         if (Directory.Exists(_tempDir))
         {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
         }
     }
 
@@ -83,13 +88,15 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
         string source)
     {
         var path
-            = Path.Combine(
-                _tempDir,
-                name);
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
 
-        await File.WriteAllTextAsync(
-            path,
-            source);
+        await File
+            .WriteAllTextAsync(
+                path,
+                source);
 
         return path;
     }
@@ -108,9 +115,10 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
                     path: fixturePath,
                     useWorkspace: true);
 
-        Assert.NotEqual(
-            FormatStatus.Errored,
-            workspaceResult.Status);
+        Assert
+            .NotEqual(
+                FormatStatus.Errored,
+                workspaceResult.Status);
 
         var noWorkspaceResult
             = await formatRunner
@@ -120,15 +128,18 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
                     path: fixturePath,
                     useWorkspace: false);
 
-        Assert.NotEqual(
-            FormatStatus.Errored,
-            noWorkspaceResult.Status);
+        Assert
+            .NotEqual(
+                FormatStatus.Errored,
+                noWorkspaceResult.Status);
 
-        Assert.NotNull(
-            workspaceResult.FormattedText);
+        Assert
+            .NotNull(
+                workspaceResult.FormattedText);
 
-        Assert.NotNull(
-            noWorkspaceResult.FormattedText);
+        Assert
+            .NotNull(
+                noWorkspaceResult.FormattedText);
 
         return (
             workspaceResult
@@ -154,8 +165,9 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
             = await FormatBothModesAsync(
                 fixturePath);
 
-        Assert.Equal(
-            workspaceText,
-            noWorkspaceText);
+        Assert
+            .Equal(
+                workspaceText,
+                noWorkspaceText);
     }
 }

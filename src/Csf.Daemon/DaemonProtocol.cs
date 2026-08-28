@@ -152,11 +152,12 @@ public static class DaemonSerializer
 
         try
         {
-            return JsonSerializer.Deserialize(
-                line,
-                DaemonJsonContext
-                    .Default
-                    .DaemonRequest);
+            return JsonSerializer
+                .Deserialize(
+                    line,
+                    DaemonJsonContext
+                        .Default
+                        .DaemonRequest);
         }
         catch (JsonException)
         {
@@ -178,11 +179,12 @@ public static class DaemonSerializer
 
         try
         {
-            return JsonSerializer.Deserialize(
-                line,
-                DaemonJsonContext
-                    .Default
-                    .DaemonResponse);
+            return JsonSerializer
+                .Deserialize(
+                    line,
+                    DaemonJsonContext
+                        .Default
+                        .DaemonResponse);
         }
         catch (JsonException)
         {
@@ -195,12 +197,22 @@ public static class DaemonSerializer
     /// </summary>
     public static string SerializeRequest(
         DaemonRequest daemonRequest)
-        => JsonSerializer.Serialize(daemonRequest, DaemonJsonContext.Default.DaemonRequest);
+        => JsonSerializer
+            .Serialize(
+                daemonRequest,
+                DaemonJsonContext
+                    .Default
+                    .DaemonRequest);
 
     /// <summary>
     /// Serializes a response to a single JSON line (no trailing newline).
     /// </summary>
     public static string SerializeResponse(
         DaemonResponse daemonResponse)
-        => JsonSerializer.Serialize(daemonResponse, DaemonJsonContext.Default.DaemonResponse);
+        => JsonSerializer
+            .Serialize(
+                daemonResponse,
+                DaemonJsonContext
+                    .Default
+                    .DaemonResponse);
 }

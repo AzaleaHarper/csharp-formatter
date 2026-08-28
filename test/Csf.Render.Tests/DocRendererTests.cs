@@ -31,11 +31,12 @@ public class DocRendererTests
                             ])),
                 ]);
 
-        Assert.Equal(
-            "a\n#pragma warning disable",
-            _renderer
-                .Render(
-                    docConcat));
+        Assert
+            .Equal(
+                "a\n#pragma warning disable",
+                _renderer
+                    .Render(
+                        docConcat));
     }
 
     [Fact]
@@ -52,21 +53,23 @@ public class DocRendererTests
                         """c""")
                 ]);
 
-        Assert.Equal(
-            "abc",
-            _renderer
-                .Render(
-                    docConcat));
+        Assert
+            .Equal(
+                "abc",
+                _renderer
+                    .Render(
+                        docConcat));
     }
 
     [Fact]
     public void Empty_Renders_To_Empty_String()
     {
-        Assert.Equal(
-            "",
-            _renderer
-                .Render(
-                    DocEmpty.Instance));
+        Assert
+            .Equal(
+                "",
+                _renderer
+                    .Render(
+                        DocEmpty.Instance));
     }
 
     [Fact]
@@ -90,13 +93,14 @@ public class DocRendererTests
                     ]));
 
         // 90 chars then a soft line - doesn't fit, must break
-        Assert.Equal(
-            $"{new string(
-                'x',
-                90)}\nb",
-            _renderer
-                .Render(
-                    docGroup));
+        Assert
+            .Equal(
+                $"{new string(
+                    'x',
+                    90)}\nb",
+                _renderer
+                    .Render(
+                        docGroup));
     }
 
     [Fact]
@@ -115,11 +119,12 @@ public class DocRendererTests
                             """b""")
                     ]));
 
-        Assert.Equal(
-            "a b",
-            _renderer
-                .Render(
-                    docGroup));
+        Assert
+            .Equal(
+                "a b",
+                _renderer
+                    .Render(
+                        docGroup));
     }
 
     [Fact]
@@ -136,11 +141,12 @@ public class DocRendererTests
                         """b""")
                 ]);
 
-        Assert.Equal(
-            "a\nb",
-            _renderer
-                .Render(
-                    docConcat));
+        Assert
+            .Equal(
+                "a\nb",
+                _renderer
+                    .Render(
+                        docConcat));
     }
 
     [Fact]
@@ -167,11 +173,12 @@ public class DocRendererTests
                     ]),
                 ShouldBreak: true);
 
-        Assert.Equal(
-            "[\n1,\n]",
-            _renderer
-                .Render(
-                    docGroup));
+        Assert
+            .Equal(
+                "[\n1,\n]",
+                _renderer
+                    .Render(
+                        docGroup));
     }
 
     [Fact]
@@ -193,11 +200,12 @@ public class DocRendererTests
                             "]"),
                     ]));
 
-        Assert.Equal(
-            "[1]",
-            _renderer
-                .Render(
-                    docGroup));
+        Assert
+            .Equal(
+                "[1]",
+                _renderer
+                    .Render(
+                        docGroup));
     }
 
     [Fact]
@@ -219,11 +227,12 @@ public class DocRendererTests
                             ])),
                 ]);
 
-        Assert.Equal(
-            "a\n    b",
-            _renderer
-                .Render(
-                    docConcat));
+        Assert
+            .Equal(
+                "a\n    b",
+                _renderer
+                    .Render(
+                        docConcat));
     }
 
     [Fact]
@@ -255,11 +264,12 @@ public class DocRendererTests
 
         // The whole thing fits in 80 cols, so outer goes flat. Inner must also be flat.
         // If the bug is present, inner could independently decide to break and we'd get a newline.
-        Assert.Equal(
-            "a ( )",
-            _renderer
-                .Render(
-                    outer));
+        Assert
+            .Equal(
+                "a ( )",
+                _renderer
+                    .Render(
+                        outer));
     }
 
     [Fact]
@@ -291,11 +301,12 @@ public class DocRendererTests
                 ]);
 
         // a, then indent 2, then b at col 8, then outdent 1 (so net indent 1) then c at col 4
-        Assert.Equal(
-            "a\n        b\n    c",
-            _renderer
-                .Render(
-                    docConcat));
+        Assert
+            .Equal(
+                "a\n        b\n    c",
+                _renderer
+                    .Render(
+                        docConcat));
     }
 
     [Fact]
@@ -314,21 +325,23 @@ public class DocRendererTests
                     ]),
                 ShouldBreak: true);
 
-        Assert.Equal(
-            "a\nb",
-            _renderer
-                .Render(
-                    docGroup));
+        Assert
+            .Equal(
+                "a\nb",
+                _renderer
+                    .Render(
+                        docGroup));
     }
 
     [Fact]
     public void Text_Renders_Verbatim()
     {
-        Assert.Equal(
-            "hello",
-            _renderer
-                .Render(
-                    new DocText(
-                        "hello")));
+        Assert
+            .Equal(
+                "hello",
+                _renderer
+                    .Render(
+                        new DocText(
+                            "hello")));
     }
 }

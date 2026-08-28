@@ -24,18 +24,20 @@ public class FieldVisitorTests
         var source
             = "public class C { private int _x; }";
 
-        Assert.Equal(
-            "public class C\n{\n    private int _x;\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    private int _x;\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Const_Field_Initializer_Breaks_Equals()
@@ -44,10 +46,11 @@ public class FieldVisitorTests
         var source
             = "public class C { public const int Max = 50; }";
 
-        Assert.Equal(
-            "public class C\n{\n    public const int Max\n        = 50;\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public const int Max\n        = 50;\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -56,10 +59,11 @@ public class FieldVisitorTests
         var source
             = """public class C { [Obsolete] public event System.EventHandler? Click; }""";
 
-        Assert.Equal(
-            "public class C\n{\n    [Obsolete]\n    public event System.EventHandler? Click;\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    [Obsolete]\n    public event System.EventHandler? Click;\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -68,10 +72,11 @@ public class FieldVisitorTests
         var source
             = """public class C { public event System.EventHandler? Click; }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public event System.EventHandler? Click;\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public event System.EventHandler? Click;\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -80,10 +85,11 @@ public class FieldVisitorTests
         var source
             = "public class C { [Obsolete] private int _x; }";
 
-        Assert.Equal(
-            "public class C\n{\n    [Obsolete]\n    private int _x;\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    [Obsolete]\n    private int _x;\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -100,18 +106,21 @@ public class FieldVisitorTests
             = "@$\"\"\"{nameof(C)}\"\":x,\"";
 
         var baseFieldDeclarationSyntax
-            = (BaseFieldDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
-                $"private string a = {corruptingInitializer}, b = \"z\";")!;
+            = (BaseFieldDeclarationSyntax)SyntaxFactory
+                .ParseMemberDeclaration(
+                    $"private string a = {corruptingInitializer}, b = \"z\";")!;
 
         var rendered
             = _renderer
                 .Render(
-                    FieldVisitor.Build(
-                        baseFieldDeclarationSyntax));
+                    FieldVisitor
+                        .Build(
+                            baseFieldDeclarationSyntax));
 
-        Assert.Contains(
-            corruptingInitializer,
-            rendered);
+        Assert
+            .Contains(
+                corruptingInitializer,
+                rendered);
     }
 
     [Fact]
@@ -122,10 +131,11 @@ public class FieldVisitorTests
         var source
             = "public class C { private int _x, _y, _z; }";
 
-        Assert.Equal(
-            "public class C\n{\n    private int _x;\n\n    private int _y;\n\n    private int _z;\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    private int _x;\n\n    private int _y;\n\n    private int _z;\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -135,9 +145,10 @@ public class FieldVisitorTests
         var source
             = "public class C { public static readonly int X = 42; }";
 
-        Assert.Equal(
-            "public class C\n{\n    public static readonly int X\n        = 42;\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public static readonly int X\n        = 42;\n}\n",
+                Render(
+                    source));
     }
 }

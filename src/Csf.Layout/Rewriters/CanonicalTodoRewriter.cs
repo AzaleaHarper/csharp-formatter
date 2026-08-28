@@ -35,8 +35,9 @@ public sealed class CanonicalTodoRewriter
     /// </summary>
     private static string NormalisePrefix(
         string prefix)
-        => string.IsNullOrWhiteSpace(
-            prefix)
+        => string
+            .IsNullOrWhiteSpace(
+                prefix)
             ? prefix
             : prefix.TrimEnd() + " ";
 
@@ -76,5 +77,8 @@ public sealed class CanonicalTodoRewriter
 
     public override SyntaxTrivia VisitTrivia(
         SyntaxTrivia trivia)
-        => CommentLineEditor.Edit(trivia, (_, line) => TryCanonicaliseLine(line));
+        => CommentLineEditor
+            .Edit(
+                trivia,
+                (_, line) => TryCanonicaliseLine(line));
 }

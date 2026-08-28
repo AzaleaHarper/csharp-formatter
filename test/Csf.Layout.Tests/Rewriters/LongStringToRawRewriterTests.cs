@@ -23,9 +23,10 @@ public sealed class LongStringToRawRewriterTests
                 source);
 
         // The raw literal stays exactly one fence — no double rewrite.
-        Assert.Equal(
-            source,
-            output);
+        Assert
+            .Equal(
+                source,
+                output);
     }
 
     private static string Rewrite(
@@ -50,9 +51,10 @@ public sealed class LongStringToRawRewriterTests
             = Rewrite(
                 $"class C {{ string F(int n) {{ return $\"{longText}{{n}}\"; }} }}");
 
-        Assert.DoesNotContain(
-            "\"\"\"",
-            output);
+        Assert
+            .DoesNotContain(
+                "\"\"\"",
+                output);
     }
 
     [Fact]
@@ -72,23 +74,26 @@ public sealed class LongStringToRawRewriterTests
             = Rewrite(
                 source);
 
-        Assert.DoesNotContain(
-            "\"\"\"",
-            output);
+        Assert
+            .DoesNotContain(
+                "\"\"\"",
+                output);
     }
 
     [Fact]
     public void Leaves_Short_String_Alone()
     {
-        Assert.Contains(
-            "\"hi\"",
-            Rewrite(
-                "class C { string S = \"hi\"; }"));
+        Assert
+            .Contains(
+                "\"hi\"",
+                Rewrite(
+                    "class C { string S = \"hi\"; }"));
 
-        Assert.DoesNotContain(
-            "\"\"\"",
-            Rewrite(
-                "class C { string S = \"hi\"; }"));
+        Assert
+            .DoesNotContain(
+                "\"\"\"",
+                Rewrite(
+                    "class C { string S = \"hi\"; }"));
     }
 
     [Fact]
@@ -108,10 +113,11 @@ public sealed class LongStringToRawRewriterTests
         var source
             = $"class C {{ void M() {{ var {padding} = string.Empty; var s = \"a\"; }} }}";
 
-        Assert.DoesNotContain(
-            "\"\"\"",
-            Rewrite(
-                source));
+        Assert
+            .DoesNotContain(
+                "\"\"\"",
+                Rewrite(
+                    source));
     }
 
     [Fact]
@@ -126,13 +132,15 @@ public sealed class LongStringToRawRewriterTests
             = Rewrite(
                 $"class C {{ string S = @\"{longText}\"; }}");
 
-        Assert.DoesNotContain(
-            "\"\"\"",
-            output);
+        Assert
+            .DoesNotContain(
+                "\"\"\"",
+                output);
 
-        Assert.Contains(
-            "@\"",
-            output);
+        Assert
+            .Contains(
+                "@\"",
+                output);
     }
 
     [Fact]
@@ -149,27 +157,31 @@ public sealed class LongStringToRawRewriterTests
             = Rewrite(
                 source);
 
-        Assert.Contains(
-            "\"\"\"\"",
-            output); // fence is at least 4 quotes
+        Assert
+            .Contains(
+                "\"\"\"\"",
+                output); // fence is at least 4 quotes
 
         var rewrittenTree
-            = CSharpSyntaxTree.ParseText(
-                output);
+            = CSharpSyntaxTree
+                .ParseText(
+                    output);
 
         var originalTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
-        Assert.Empty(
-            rewrittenTree
-                .GetDiagnostics());
+        Assert
+            .Empty(
+                rewrittenTree.GetDiagnostics());
 
-        Assert.Equal(
-            LiteralValue(
-                originalTree),
-            LiteralValue(
-                rewrittenTree));
+        Assert
+            .Equal(
+                LiteralValue(
+                    originalTree),
+                LiteralValue(
+                    rewrittenTree));
     }
 
     private static string LiteralValue(
@@ -211,18 +223,21 @@ public sealed class LongStringToRawRewriterTests
 
         // Round-trip: re-parse the rewritten code and compare the literal value.
         var rewrittenTree
-            = CSharpSyntaxTree.ParseText(
-                output);
+            = CSharpSyntaxTree
+                .ParseText(
+                    output);
 
         var originalTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
-        Assert.Equal(
-            LiteralValue(
-                originalTree),
-            LiteralValue(
-                rewrittenTree));
+        Assert
+            .Equal(
+                LiteralValue(
+                    originalTree),
+                LiteralValue(
+                    rewrittenTree));
     }
 
     [Fact]
@@ -237,12 +252,14 @@ public sealed class LongStringToRawRewriterTests
             = Rewrite(
                 $"class C {{ string S = \"{longText}\"; }}");
 
-        Assert.Contains(
-            "\"\"\"",
-            output);
+        Assert
+            .Contains(
+                "\"\"\"",
+                output);
 
-        Assert.Contains(
-            longText,
-            output);
+        Assert
+            .Contains(
+                longText,
+                output);
     }
 }

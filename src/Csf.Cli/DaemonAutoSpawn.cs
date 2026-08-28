@@ -17,12 +17,14 @@ namespace Csf.Cli;
 public static class DaemonAutoSpawn
 {
     private static readonly TimeSpan DefaultEndpointWaitTimeout
-        = TimeSpan.FromSeconds(
-            10);
+        = TimeSpan
+            .FromSeconds(
+                10);
 
     private static readonly TimeSpan EndpointPollInterval
-        = TimeSpan.FromMilliseconds(
-            50);
+        = TimeSpan
+            .FromMilliseconds(
+                50);
 
     /// <summary>
     /// Resolves the absolute path of the currently running csf executable
@@ -69,9 +71,10 @@ public static class DaemonAutoSpawn
                 ?? GlobalEndpoint.Current;
 
         var daemonClient
-            = DaemonClient.FromExplicitPath(
-                effectiveEndpoint,
-                DaemonTransport.Default);
+            = DaemonClient
+                .FromExplicitPath(
+                    effectiveEndpoint,
+                    DaemonTransport.Default);
 
         var timeSpan
             = socketWaitTimeout
@@ -156,7 +159,13 @@ public static class DaemonAutoSpawn
 
     private static bool IdentityMatchesCurrent(
         string? daemonIdentity)
-        => string.Equals(daemonIdentity, FormatBuildIdentity.Current.ToString(), StringComparison.Ordinal);
+        => string
+            .Equals(
+                daemonIdentity,
+                FormatBuildIdentity
+                    .Current
+                    .ToString(),
+                StringComparison.Ordinal);
 
     // A daemon that responded but on a different identity is "stale": it is alive on
     // the endpoint (so we must shut it down before spawning) but running the wrong build.
@@ -217,9 +226,10 @@ public static class DaemonAutoSpawn
                     endpointWaitTimeout);
             }
 
-            await Task.Delay(
-                EndpointPollInterval,
-                cancellationToken);
+            await Task
+                .Delay(
+                    EndpointPollInterval,
+                    cancellationToken);
         }
     }
 
@@ -270,8 +280,9 @@ public static class DaemonAutoSpawn
             // .NET handle is released. Holding the Process would leak a kernel handle
             // for the lifetime of the parent in long-lived hosts.
             using var process
-                = Process.Start(
-                    processStartInfo);
+                = Process
+                    .Start(
+                        processStartInfo);
 
             if (process is null)
             {
@@ -346,9 +357,10 @@ public static class DaemonAutoSpawn
                     endpointWaitTimeout);
             }
 
-            await Task.Delay(
-                EndpointPollInterval,
-                cancellationToken);
+            await Task
+                .Delay(
+                    EndpointPollInterval,
+                    cancellationToken);
         }
     }
 

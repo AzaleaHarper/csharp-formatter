@@ -53,8 +53,9 @@ public sealed class SplitVariableDeclarationRewriter
         VariableDeclaratorSyntax variable)
         => declaration
             .WithVariables(
-                SyntaxFactory.SingletonSeparatedList(
-                    variable));
+                SyntaxFactory
+                    .SingletonSeparatedList(
+                        variable));
 
     private static IEnumerable<MemberDeclarationSyntax> SplitMember(
         MemberDeclarationSyntax member)
@@ -109,8 +110,9 @@ public sealed class SplitVariableDeclarationRewriter
                         member));
         }
 
-        return SyntaxFactory.List(
-            result);
+        return SyntaxFactory
+            .List(
+                result);
     }
 
     private static IEnumerable<StatementSyntax> SplitStatement(
@@ -158,8 +160,9 @@ public sealed class SplitVariableDeclarationRewriter
                         statement));
         }
 
-        return SyntaxFactory.List(
-            result);
+        return SyntaxFactory
+            .List(
+                result);
     }
 
     public override SyntaxNode? VisitBlock(

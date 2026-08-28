@@ -24,13 +24,15 @@ public sealed class FormatRunnerInactiveFileTests
                 .FullName;
 
         var file
-            = Path.Combine(
-                directory,
-                "Partial.cs");
+            = Path
+                .Combine(
+                    directory,
+                    "Partial.cs");
 
-        await File.WriteAllTextAsync(
-            file,
-            """
+        await File
+            .WriteAllTextAsync(
+                file,
+                """
             namespace Foo;
 
             public class Bar
@@ -45,18 +47,20 @@ public sealed class FormatRunnerInactiveFileTests
         var result
             = await new FormatRunner(
                 cache: null,
-                resolver: CsfConfigResolver.ForScope(
-                    [
-                        file
-                    ]))
+                resolver: CsfConfigResolver
+                    .ForScope(
+                        [
+                            file
+                        ]))
                 .FormatAsync(
                     checkOnly: true,
                     path: file,
                     useWorkspace: false);
 
-        Assert.DoesNotContain(
-            result.Warnings,
-            warning => warning.Contains("entire body is inactive"));
+        Assert
+            .DoesNotContain(
+                result.Warnings,
+                warning => warning.Contains("entire body is inactive"));
     }
 
     [Fact]
@@ -69,13 +73,15 @@ public sealed class FormatRunnerInactiveFileTests
                 .FullName;
 
         var file
-            = Path.Combine(
-                directory,
-                "Wrapped.cs");
+            = Path
+                .Combine(
+                    directory,
+                    "Wrapped.cs");
 
-        await File.WriteAllTextAsync(
-            file,
-            """
+        await File
+            .WriteAllTextAsync(
+                file,
+                """
             #if QA_TOOLS
             namespace Foo;
 
@@ -89,21 +95,24 @@ public sealed class FormatRunnerInactiveFileTests
         var result
             = await new FormatRunner(
                 cache: null,
-                resolver: CsfConfigResolver.ForScope(
-                    [
-                        file
-                    ]))
+                resolver: CsfConfigResolver
+                    .ForScope(
+                        [
+                            file
+                        ]))
                 .FormatAsync(
                     checkOnly: true,
                     path: file,
                     useWorkspace: false);
 
-        Assert.Equal(
-            FormatStatus.NoChange,
-            result.Status);
+        Assert
+            .Equal(
+                FormatStatus.NoChange,
+                result.Status);
 
-        Assert.Contains(
-            result.Warnings,
-            warning => warning.Contains("entire body is inactive"));
+        Assert
+            .Contains(
+                result.Warnings,
+                warning => warning.Contains("entire body is inactive"));
     }
 }

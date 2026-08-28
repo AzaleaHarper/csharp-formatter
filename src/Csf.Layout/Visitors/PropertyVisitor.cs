@@ -31,17 +31,20 @@ internal static class PropertyVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    property),
-                AttributeVisitor.Build(
-                    property.AttributeLists),
+                CommentVisitor
+                    .BuildLeading(
+                        property),
+                AttributeVisitor
+                    .Build(
+                        property.AttributeLists),
                 new DocText(
                     HeaderText(
                         property)),
                 BuildBody(
                     property),
-                CommentVisitor.BuildTrailing(
-                    property),
+                CommentVisitor
+                    .BuildTrailing(
+                        property),
             ]);
     }
 
@@ -55,15 +58,17 @@ internal static class PropertyVisitor
                 : string.Join(" ", property.Modifiers.Select(m => m.ValueText)) + """ """;
 
         var type
-            = TypeReferenceVisitor.Render(
-                property.Type);
+            = TypeReferenceVisitor
+                .Render(
+                    property.Type);
 
         // An explicitly-implemented interface member qualifies the name with the
         // interface: `string IPolicy.Name`. Dropping it silently changes the member
         // from an interface implementation to an ordinary property.
         var explicitInterface
-            = ExplicitInterfaceVisitor.Render(
-                property.ExplicitInterfaceSpecifier);
+            = ExplicitInterfaceVisitor
+                .Render(
+                    property.ExplicitInterfaceSpecifier);
 
         var identifier
             = property
@@ -95,9 +100,10 @@ internal static class PropertyVisitor
     {
         return new DocConcat(
             [
-                ExpressionBodyDoc.IndentedArrowLine(
-                    property
-                        .ExpressionBody!),
+                ExpressionBodyDoc
+                    .IndentedArrowLine(
+                        property
+                            .ExpressionBody!),
                 BuildInitializerSuffix(
                     property),
             ]);
@@ -127,10 +133,11 @@ internal static class PropertyVisitor
                             LineMode.Hard),
                         new DocText(
                             "= "),
-                        ExpressionVisitor.BuildBodyLevelInline(
-                            property
-                                .Initializer
-                                .Value),
+                        ExpressionVisitor
+                            .BuildBodyLevelInline(
+                                property
+                                    .Initializer
+                                    .Value),
                         new DocText(
                             ";"),
                     ]));
@@ -167,8 +174,9 @@ internal static class PropertyVisitor
                 .AccessorList!;
 
         var doc
-            = AccessorListVisitor.Build(
-                accessorListSyntax);
+            = AccessorListVisitor
+                .Build(
+                    accessorListSyntax);
 
         return new DocConcat(
             [

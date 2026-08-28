@@ -138,8 +138,9 @@ public sealed class RedundantNullForgivingRewriter
         IReadOnlyList<SemanticModel> models,
         bool referencesAreApproximate = false)
     {
-        ArgumentNullException.ThrowIfNull(
-            models);
+        ArgumentNullException
+            .ThrowIfNull(
+                models);
 
         if (models.Count == 0)
         {

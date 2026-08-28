@@ -63,9 +63,10 @@ public sealed record ProjectCompilation(
         string filePath)
     {
         var treesByPath
-            = LazyInitializer.EnsureInitialized(
-                ref _treesByPath,
-                () => BuildTreesByPath(Compilation));
+            = LazyInitializer
+                .EnsureInitialized(
+                    ref _treesByPath,
+                    () => BuildTreesByPath(Compilation));
 
         return treesByPath
             .TryGetValue(

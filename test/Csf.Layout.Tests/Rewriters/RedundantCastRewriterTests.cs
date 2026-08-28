@@ -27,9 +27,10 @@ public sealed class RedundantCastRewriterTests
         // on exactly the multi-TFM projects the feature targets). After the fix the model is
         // rebound onto the node's current tree per query, so the cast folds correctly.
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                """class C { int M(int a) { var s = "x" + a + "y"; return (int)a; } }""",
-                path: "C.cs");
+            = CSharpSyntaxTree
+                .ParseText(
+                    """class C { int M(int a) { var s = "x" + a + "y"; return (int)a; } }""",
+                    path: "C.cs");
 
         var compilationUnitSyntax
             = (CompilationUnitSyntax)syntaxTree
@@ -70,28 +71,32 @@ public sealed class RedundantCastRewriterTests
                 .ToFullString();
 
         // concat_to_interpolation rewrote the concat …
-        Assert.Contains(
-            "$\"x{a}y\"",
-            output);
+        Assert
+            .Contains(
+                "$\"x{a}y\"",
+                output);
 
         // … and redundant_cast folded the identity cast (no crash, file not Errored).
-        Assert.Contains(
-            "return a;",
-            output);
+        Assert
+            .Contains(
+                "return a;",
+                output);
 
-        Assert.DoesNotContain(
-            "(int)a",
-            output);
+        Assert
+            .DoesNotContain(
+                "(int)a",
+                output);
     }
 
     [Fact]
     public void Keeps_A_Boxing_Cast()
     {
         // int → object boxes; removing it would change the expression's type.
-        Assert.Contains(
-            "(object)x",
-            Rewrite(
-                "class C { object M(int x) { return (object)x; } }"));
+        Assert
+            .Contains(
+                "(object)x",
+                Rewrite(
+                    "class C { object M(int x) { return (object)x; } }"));
     }
 
     // NOTE: the nullable-suppression case — (string)s where s is string?, which the
@@ -105,18 +110,19 @@ public sealed class RedundantCastRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         return new RedundantCastRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -137,9 +143,10 @@ public sealed class RedundantCastRewriterTests
                 newestTfmTargetSource: "class Target { public static int Get() => 0; }",
                 olderTfmTargetSource: "class Target { public static long Get() => 0L; }");
 
-        Assert.Contains(
-            "(int)Target.Get()",
-            output);
+        Assert
+            .Contains(
+                "(int)Target.Get()",
+                output);
     }
 
     // Builds two compilations that SHARE the bound tree (the file under format) but reference
@@ -154,9 +161,10 @@ public sealed class RedundantCastRewriterTests
         bool referencesAreApproximate = false)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                boundSource,
-                path: "C.cs");
+            = CSharpSyntaxTree
+                .ParseText(
+                    boundSource,
+                    path: "C.cs");
 
         var newestModel
             = ModelForBoundTree(
@@ -176,8 +184,7 @@ public sealed class RedundantCastRewriterTests
             },
             referencesAreApproximate)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -188,16 +195,18 @@ public sealed class RedundantCastRewriterTests
         string targetSource)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                targetSource,
-                path: "Target.cs");
+            = CSharpSyntaxTree
+                .ParseText(
+                    targetSource,
+                    path: "Target.cs");
 
         var cSharpCompilation
-            = FileSetCompilation.Create(
-                [
-                    boundTree,
-                    syntaxTree
-                ]);
+            = FileSetCompilation
+                .Create(
+                    [
+                        boundTree,
+                        syntaxTree
+                    ]);
 
         return cSharpCompilation
             .GetSemanticModel(
@@ -210,10 +219,11 @@ public sealed class RedundantCastRewriterTests
         // (string)default — the cast is the ONLY thing giving the `default` literal a
         // target type; removing it strands the literal with no type (CS8716). The cast
         // is load-bearing, not redundant, even though the operand's reported type is string.
-        Assert.Contains(
-            "(string)default",
-            Rewrite(
-                "class C { string M() { return (string)default; } }"));
+        Assert
+            .Contains(
+                "(string)default",
+                Rewrite(
+                    "class C { string M() { return (string)default; } }"));
     }
 
     [Fact]
@@ -234,19 +244,21 @@ public sealed class RedundantCastRewriterTests
                 olderTfmTargetSource: "class Target { public static string Get() => string.Empty; }",
                 referencesAreApproximate: true);
 
-        Assert.Contains(
-            "(string)Target.Get()",
-            output);
+        Assert
+            .Contains(
+                "(string)Target.Get()",
+                output);
     }
 
     [Fact]
     public void Keeps_A_Widening_Cast()
     {
         // int → long is a real numeric conversion, not identity.
-        Assert.Contains(
-            "(long)x",
-            Rewrite(
-                "class C { long M(int x) { return (long)x; } }"));
+        Assert
+            .Contains(
+                "(long)x",
+                Rewrite(
+                    "class C { long M(int x) { return (long)x; } }"));
     }
 
     [Fact]
@@ -263,13 +275,15 @@ public sealed class RedundantCastRewriterTests
                 olderTfmTargetSource: "class Target { public static int Get() => 0; }",
                 referencesAreApproximate: true);
 
-        Assert.Contains(
-            "return Target.Get();",
-            output);
+        Assert
+            .Contains(
+                "return Target.Get();",
+                output);
 
-        Assert.DoesNotContain(
-            "(int)Target.Get()",
-            output);
+        Assert
+            .DoesNotContain(
+                "(int)Target.Get()",
+                output);
     }
 
     [Fact]
@@ -280,13 +294,15 @@ public sealed class RedundantCastRewriterTests
             = Rewrite(
                 "class C { int M(int x) { return (int)x; } }");
 
-        Assert.Contains(
-            "return x;",
-            output);
+        Assert
+            .Contains(
+                "return x;",
+                output);
 
-        Assert.DoesNotContain(
-            "(int)x",
-            output);
+        Assert
+            .DoesNotContain(
+                "(int)x",
+                output);
     }
 
     [Fact]
@@ -302,13 +318,15 @@ public sealed class RedundantCastRewriterTests
                 newestTfmTargetSource: "class Target { public static int Get() => 0; }",
                 olderTfmTargetSource: "class Target { public static int Get() => 0; }");
 
-        Assert.Contains(
-            "return Target.Get();",
-            output);
+        Assert
+            .Contains(
+                "return Target.Get();",
+                output);
 
-        Assert.DoesNotContain(
-            "(int)Target.Get()",
-            output);
+        Assert
+            .DoesNotContain(
+                "(int)Target.Get()",
+                output);
     }
 
     [Fact]
@@ -318,12 +336,14 @@ public sealed class RedundantCastRewriterTests
         // the single-model path: a genuinely-identity cast is still stripped. Built through the
         // explicit IReadOnlyList<SemanticModel> ctor with one element to exercise the list overload.
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                "class C { int M(int x) { return (int)x; } }");
+            = CSharpSyntaxTree
+                .ParseText(
+                    "class C { int M(int x) { return (int)x; } }");
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         var output
             = new RedundantCastRewriter(
@@ -332,16 +352,17 @@ public sealed class RedundantCastRewriterTests
                     semanticModel
                 })
                 .Visit(
-                    syntaxTree
-                        .GetRoot())
+                    syntaxTree.GetRoot())
                 .ToFullString();
 
-        Assert.Contains(
-            "return x;",
-            output);
+        Assert
+            .Contains(
+                "return x;",
+                output);
 
-        Assert.DoesNotContain(
-            "(int)x",
-            output);
+        Assert
+            .DoesNotContain(
+                "(int)x",
+                output);
     }
 }

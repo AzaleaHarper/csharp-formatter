@@ -10,12 +10,12 @@ public class Bar
     {
         return new
         {
-            DisplayName = f
-                .GetName()
-                ?? f
-                    .Fallback,
-            Simple = f
-                .Fallback,
+            DisplayName
+                = f
+                    .GetName()
+                    ?? f
+                        .Fallback,
+            Simple = f.Fallback,
         };
     }
 }

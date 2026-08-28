@@ -488,16 +488,17 @@ public static class StyleKeyAliases
     // Normalize a comma-separated modifier order string: trim each token + lowercase, join by ", ".
     private static string NormalizedModifierOrder(
         string value)
-        => string.Join(
-            ", ",
-            value
-                .Split(
-                    ',')
-                .Select(
-                    token =>
-                        token
-                            .Trim()
-                            .ToLowerInvariant()));
+        => string
+            .Join(
+                ", ",
+                value
+                    .Split(
+                        ',')
+                    .Select(
+                        token =>
+                            token
+                                .Trim()
+                                .ToLowerInvariant()));
 
     // dotnet_diagnostic.<id>.severity carries a bare severity (no `value:` prefix); the rule is
     // disabled when that severity is none/silent.
@@ -514,8 +515,7 @@ public static class StyleKeyAliases
         }
 
         return SeverityDisables(
-            severity
-                .Trim());
+            severity.Trim());
     }
 
     // One csf rule and the standard keys that feed it. TransformValue is the boolean value at

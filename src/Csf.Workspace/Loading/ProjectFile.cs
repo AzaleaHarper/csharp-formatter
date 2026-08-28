@@ -299,8 +299,9 @@ public sealed partial record ProjectFile(
         string projectPath)
     {
         var fullProjectPath
-            = Path.GetFullPath(
-                projectPath);
+            = Path
+                .GetFullPath(
+                    projectPath);
 
         return ParseCache
             .GetOrAdd(
@@ -312,12 +313,14 @@ public sealed partial record ProjectFile(
         string fullProjectPath)
     {
         var projectDirectory
-            = Path.GetDirectoryName(
-                fullProjectPath)!;
+            = Path
+                .GetDirectoryName(
+                    fullProjectPath)!;
 
         var xDocument
-            = XDocument.Load(
-                fullProjectPath);
+            = XDocument
+                .Load(
+                    fullProjectPath);
 
         var targetFrameworks
             = TargetFrameworkValues(
@@ -408,22 +411,27 @@ public sealed partial record ProjectFile(
     private static List<TargetFramework> InheritedTargetFrameworks(
         string projectDirectory)
     {
-        foreach (var directory in DirectoryWalk.Ancestors(projectDirectory))
+        foreach (var directory in DirectoryWalk
+                .Ancestors(
+                    projectDirectory))
         {
             var propsPath
-                = Path.Combine(
-                    directory,
-                    "Directory.Build.props");
+                = Path
+                    .Combine(
+                        directory,
+                        "Directory.Build.props");
 
-            if (!File.Exists(
-                propsPath))
+            if (!File
+                .Exists(
+                    propsPath))
             {
                 continue;
             }
 
             var xDocument
-                = XDocument.Load(
-                    propsPath);
+                = XDocument
+                    .Load(
+                        propsPath);
 
             var targetFrameworks
                 = TargetFrameworkValues(
@@ -502,9 +510,10 @@ public sealed partial record ProjectFile(
             = Path.DirectorySeparatorChar;
 
         var relativePath
-            = Path.GetRelativePath(
-                projectDirectory,
-                path);
+            = Path
+                .GetRelativePath(
+                    projectDirectory,
+                    path);
 
         return relativePath
             .StartsWith(
@@ -527,8 +536,9 @@ public sealed partial record ProjectFile(
                     "Include")
                 ?.Value;
 
-        if (!string.IsNullOrEmpty(
-            include))
+        if (!string
+            .IsNullOrEmpty(
+                include))
         {
             compileFiles
                 .Add(
@@ -543,8 +553,9 @@ public sealed partial record ProjectFile(
                     "Remove")
                 ?.Value;
 
-        if (!string.IsNullOrEmpty(
-            remove))
+        if (!string
+            .IsNullOrEmpty(
+                remove))
         {
             RemoveCompileItems(
                 compileFiles,
@@ -557,13 +568,15 @@ public sealed partial record ProjectFile(
         string projectDirectory,
         string relativePath)
     {
-        return Path.GetFullPath(
-            Path.Combine(
-                projectDirectory,
-                relativePath
-                    .Replace(
-                        '\\',
-                        Path.DirectorySeparatorChar)));
+        return Path
+            .GetFullPath(
+                Path
+                    .Combine(
+                        projectDirectory,
+                        relativePath
+                            .Replace(
+                                '\\',
+                                Path.DirectorySeparatorChar)));
     }
 
     // `<Compile Remove="..." />` may name one file OR a glob (`Cases\**\*.cs` — the
@@ -656,9 +669,9 @@ public sealed partial record ProjectFile(
             {
                 stringBuilder
                     .Append(
-                        Regex.Escape(
-                            character
-                                .ToString()));
+                        Regex
+                            .Escape(
+                                character.ToString()));
             }
         }
 
@@ -667,8 +680,7 @@ public sealed partial record ProjectFile(
                 '$');
 
         return new Regex(
-            stringBuilder
-                .ToString());
+            stringBuilder.ToString());
     }
 
     // One ConditionalDefineConstants per DefineConstants element whose enclosing
@@ -819,7 +831,11 @@ public sealed partial record ProjectFile(
                         .Attribute(
                             "Include")
                         ?.Value)
-            .Where(include => !string.IsNullOrEmpty(include))
+            .Where(
+                include =>
+                    !string
+                        .IsNullOrEmpty(
+                            include))
             .Select(include => include!.Trim())
             .Distinct()
             .OrderBy(
@@ -927,11 +943,12 @@ public sealed partial record ProjectFile(
             = fromChild
                 ?? fromAttribute;
 
-        return string.Equals(
-            value
-                ?.Trim(),
-            "all",
-            StringComparison.OrdinalIgnoreCase);
+        return string
+            .Equals(
+                value
+                    ?.Trim(),
+                "all",
+                StringComparison.OrdinalIgnoreCase);
     }
 
     // ElementsNamed overload that descends from a single XElement (for nested element
@@ -967,11 +984,12 @@ public sealed partial record ProjectFile(
                     "ReferenceOutputAssembly")
                 ?.Value;
 
-        return string.Equals(
-            (fromChild ?? fromAttribute)
-                ?.Trim(),
-            "false",
-            StringComparison.OrdinalIgnoreCase);
+        return string
+            .Equals(
+                (fromChild ?? fromAttribute)
+                    ?.Trim(),
+                "false",
+                StringComparison.OrdinalIgnoreCase);
     }
 
     // Maps the explicit <LangVersion> string to "supports file-scoped
@@ -999,17 +1017,18 @@ public sealed partial record ProjectFile(
             return UnboundedCSharpMajor;
         }
 
-        return decimal.TryParse(
-            normalized,
-            System
-                .Globalization
-                .NumberStyles
-                .Number,
-            System
-                .Globalization
-                .CultureInfo
-                .InvariantCulture,
-            out var version)
+        return decimal
+            .TryParse(
+                normalized,
+                System
+                    .Globalization
+                    .NumberStyles
+                    .Number,
+                System
+                    .Globalization
+                    .CultureInfo
+                    .InvariantCulture,
+                out var version)
             ? (int)version
             : 0;
     }

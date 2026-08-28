@@ -57,8 +57,9 @@ public sealed class WorkspaceSessionPool
         string workspaceRoot)
     {
         var absoluteRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path
+                .GetFullPath(
+                    workspaceRoot);
 
         List<EvictionEvent> pendingEvents;
 
@@ -66,9 +67,10 @@ public sealed class WorkspaceSessionPool
 
         lock (_lock)
         {
-            ObjectDisposedException.ThrowIf(
-                _isDisposed,
-                this);
+            ObjectDisposedException
+                .ThrowIf(
+                    _isDisposed,
+                    this);
 
             if (_sessions.TryGetValue(absoluteRoot, out var existingEntry))
             {
@@ -126,8 +128,9 @@ public sealed class WorkspaceSessionPool
                 = new()
                 {
                     LruNode = lruNode,
-                    Session = new WorkspaceSession(
-                        absoluteRoot),
+                    Session
+                        = new WorkspaceSession(
+                            absoluteRoot),
                 };
 
             entry
@@ -390,8 +393,9 @@ public sealed class WorkspaceSessionPool
         string workspaceRoot)
     {
         var absoluteRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path
+                .GetFullPath(
+                    workspaceRoot);
 
         lock (_lock)
         {
@@ -418,8 +422,9 @@ public sealed class WorkspaceSessionPool
         string workspaceRoot)
     {
         var absoluteRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path
+                .GetFullPath(
+                    workspaceRoot);
 
         lock (_lock)
         {
@@ -531,8 +536,9 @@ public sealed class WorkspaceSessionPool
         string workspaceRoot)
     {
         var absoluteRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path
+                .GetFullPath(
+                    workspaceRoot);
 
         EvictionEvent? evictionEvent
             = null;

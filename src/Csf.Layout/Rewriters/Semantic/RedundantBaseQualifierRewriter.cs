@@ -41,8 +41,9 @@ public sealed class RedundantBaseQualifierRewriter
     public RedundantBaseQualifierRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -60,10 +61,11 @@ public sealed class RedundantBaseQualifierRewriter
             return genericName;
         }
 
-        return SyntaxFactory.IdentifierName(
-            node
-                .Name
-                .Identifier);
+        return SyntaxFactory
+            .IdentifierName(
+                node
+                    .Name
+                    .Identifier);
     }
 
     // What the unqualified form would bind to at this position. A method call speculates
@@ -153,10 +155,8 @@ public sealed class RedundantBaseQualifierRewriter
         return BareNameOf(
             memberAccessExpressionSyntax)
             .WithLeadingTrivia(
-                memberAccessExpressionSyntax
-                    .GetLeadingTrivia())
+                memberAccessExpressionSyntax.GetLeadingTrivia())
             .WithTrailingTrivia(
-                memberAccessExpressionSyntax
-                    .GetTrailingTrivia());
+                memberAccessExpressionSyntax.GetTrailingTrivia());
     }
 }

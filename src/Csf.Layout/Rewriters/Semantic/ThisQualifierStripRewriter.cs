@@ -38,8 +38,9 @@ public sealed class ThisQualifierStripRewriter
     public ThisQualifierStripRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -118,11 +119,9 @@ public sealed class ThisQualifierStripRewriter
         => memberAccessExpression
             .Name
             .WithLeadingTrivia(
-                memberAccessExpression
-                    .GetLeadingTrivia())
+                memberAccessExpression.GetLeadingTrivia())
             .WithTrailingTrivia(
-                memberAccessExpression
-                    .GetTrailingTrivia());
+                memberAccessExpression.GetTrailingTrivia());
 
     public override SyntaxNode? VisitMemberAccessExpression(
         MemberAccessExpressionSyntax node)

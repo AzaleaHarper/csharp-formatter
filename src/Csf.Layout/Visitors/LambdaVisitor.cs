@@ -113,8 +113,9 @@ internal static class LambdaVisitor
                     $"{headerText} =>"),
                 new DocIndent(
                     1,
-                    BlockVisitor.Build(
-                        block)),
+                    BlockVisitor
+                        .Build(
+                            block)),
             ]);
 
     private static DocConcat BuildExpressionBodied(
@@ -134,15 +135,18 @@ internal static class LambdaVisitor
         // splice gap). Such a chain keeps the flat body path below: Roslyn's
         // NormalizeWhitespace preserves interior comments.
         if (expression is BinaryExpressionSyntax binary
-            && ExpressionWrapping.Wraps(binary)
+            && ExpressionWrapping
+                .Wraps(
+                    binary)
             && !AnyTokenCarriesLeadingComment(binary))
         {
             return new DocConcat(
                 [
                     new DocText(
                         $"{headerText} =>"),
-                    BinaryExpressionVisitor.Build(
-                        binary),
+                    BinaryExpressionVisitor
+                        .Build(
+                            binary),
                 ]);
         }
 
@@ -158,8 +162,9 @@ internal static class LambdaVisitor
                         [
                             new DocLine(
                                 LineMode.Hard),
-                            ExpressionVisitor.Build(
-                                expression),
+                            ExpressionVisitor
+                                .Build(
+                                    expression),
                         ])),
             ]);
     }
@@ -230,5 +235,7 @@ internal static class LambdaVisitor
     /// </summary>
     public static bool IsInlineLambda(
         LambdaExpressionSyntax lambda)
-        => !ExpressionWrapping.Wraps(lambda);
+        => !ExpressionWrapping
+            .Wraps(
+                lambda);
 }

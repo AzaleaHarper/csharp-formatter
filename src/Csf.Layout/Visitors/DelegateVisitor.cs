@@ -34,21 +34,26 @@ internal static class DelegateVisitor
         DelegateDeclarationSyntax @delegate)
         => new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    @delegate),
-                AttributeVisitor.Build(
-                    @delegate.AttributeLists),
+                CommentVisitor
+                    .BuildLeading(
+                        @delegate),
+                AttributeVisitor
+                    .Build(
+                        @delegate.AttributeLists),
                 new DocText(
                     HeaderText(
                         @delegate)),
-                ParameterListVisitor.Build(
-                    @delegate.ParameterList),
-                ConstraintClauseVisitor.Build(
-                    @delegate.ConstraintClauses),
+                ParameterListVisitor
+                    .Build(
+                        @delegate.ParameterList),
+                ConstraintClauseVisitor
+                    .Build(
+                        @delegate.ConstraintClauses),
                 new DocText(
                     ";"),
-                CommentVisitor.BuildTrailing(
-                    @delegate),
+                CommentVisitor
+                    .BuildTrailing(
+                        @delegate),
             ]);
 
     private static string HeaderText(
@@ -61,8 +66,9 @@ internal static class DelegateVisitor
                 : string.Join(" ", @delegate.Modifiers.Select(m => m.ValueText)) + """ """;
 
         var returnType
-            = TypeReferenceVisitor.Render(
-                @delegate.ReturnType);
+            = TypeReferenceVisitor
+                .Render(
+                    @delegate.ReturnType);
 
         var identifier
             = @delegate
@@ -70,8 +76,9 @@ internal static class DelegateVisitor
                 .ValueText;
 
         var typeParameters
-            = TypeParameterVisitor.Render(
-                @delegate.TypeParameterList);
+            = TypeParameterVisitor
+                .Render(
+                    @delegate.TypeParameterList);
 
         return $"{modifiers}delegate {returnType} {identifier}{typeParameters}";
     }

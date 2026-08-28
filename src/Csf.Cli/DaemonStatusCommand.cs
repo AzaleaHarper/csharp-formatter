@@ -22,9 +22,10 @@ public static class DaemonStatusCommand
         try
         {
             daemonClient
-                = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
-                    cancellationToken: cancellationToken,
-                    csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
+                = await DaemonAutoSpawn
+                    .TryConnectOrSpawnAsync(
+                        cancellationToken: cancellationToken,
+                        csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
         }
         catch (InvalidOperationException ex)
         {
@@ -67,9 +68,10 @@ public static class DaemonStatusCommand
         }
         else
         {
-            DaemonSessionTablePrinter.PrintTable(
-                daemonResponse.Sessions ?? Array.Empty<WorkspaceSessionInfo>(),
-                Console.Out);
+            DaemonSessionTablePrinter
+                .PrintTable(
+                    daemonResponse.Sessions ?? Array.Empty<WorkspaceSessionInfo>(),
+                    Console.Out);
         }
 
         return 0;
@@ -87,6 +89,7 @@ public static class DaemonStatusCommand
         => Console
             .Out
             .WriteLine(
-                DaemonSerializer.SerializeResponse(
-                    daemonResponse));
+                DaemonSerializer
+                    .SerializeResponse(
+                        daemonResponse));
 }

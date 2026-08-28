@@ -164,9 +164,10 @@ public sealed class WorkspaceSession
     /// </summary>
     public void Invalidate()
     {
-        ObjectDisposedException.ThrowIf(
-            _isDisposed,
-            this);
+        ObjectDisposedException
+            .ThrowIf(
+                _isDisposed,
+                this);
 
         _stateLock
             .EnterWriteLock();
@@ -246,9 +247,10 @@ public sealed class WorkspaceSession
     /// </summary>
     public WorkspaceSnapshot Snapshot()
     {
-        ObjectDisposedException.ThrowIf(
-            _isDisposed,
-            this);
+        ObjectDisposedException
+            .ThrowIf(
+                _isDisposed,
+                this);
 
         _stateLock
             .EnterReadLock();
@@ -344,15 +346,17 @@ public sealed class WorkspaceSession
         // load instant), which has different semantics — never use one for the other.
         foreach (var(path, snapshotMtime) in state.TrackedFileMtimes)
         {
-            if (!File.Exists(
-                path))
+            if (!File
+                .Exists(
+                    path))
             {
                 continue;
             }
 
             var currentMtime
-                = File.GetLastWriteTimeUtc(
-                    path);
+                = File
+                    .GetLastWriteTimeUtc(
+                        path);
 
             if (currentMtime > snapshotMtime)
             {
@@ -390,16 +394,18 @@ public sealed class WorkspaceSession
             };
 
         var loadResult
-            = ProjectLoader.Load(
-                formattingScope);
+            = ProjectLoader
+                .Load(
+                    formattingScope);
 
         var workspaceModel
             = loadResult
                 .Model;
 
         var csfConfigResolver
-            = CsfConfigResolver.ForScope(
-                formattingScope);
+            = CsfConfigResolver
+                .ForScope(
+                    formattingScope);
 
         var trackedFiles
             = CollectTrackedFiles(
@@ -422,8 +428,7 @@ public sealed class WorkspaceSession
                     .Workspace
                     .WorkspaceFingerprint
                     .Compute(
-                        workspaceModel
-                            .AllFileEntries());
+                        workspaceModel.AllFileEntries());
 
         LoadCountForTesting++;
 
@@ -464,15 +469,21 @@ public sealed class WorkspaceSession
     {
         try
         {
-            foreach (var editorConfigPath in Directory.EnumerateFiles(workspaceRoot, ".editorconfig", SearchOption.AllDirectories))
+            foreach (var editorConfigPath in Directory
+                    .EnumerateFiles(
+                        workspaceRoot,
+                        ".editorconfig",
+                        SearchOption.AllDirectories))
             {
                 var absolutePath
-                    = Path.GetFullPath(
-                        editorConfigPath);
+                    = Path
+                        .GetFullPath(
+                            editorConfigPath);
 
                 trackedFiles[absolutePath]
-                    = File.GetLastWriteTimeUtc(
-                        absolutePath);
+                    = File
+                        .GetLastWriteTimeUtc(
+                            absolutePath);
             }
         }
         catch (Exception exception)
@@ -502,15 +513,17 @@ public sealed class WorkspaceSession
                     .Project
                     .ProjectFilePath;
 
-            if (!File.Exists(
-                projectFilePath))
+            if (!File
+                .Exists(
+                    projectFilePath))
             {
                 continue;
             }
 
             trackedFiles[projectFilePath]
-                = File.GetLastWriteTimeUtc(
-                    projectFilePath);
+                = File
+                    .GetLastWriteTimeUtc(
+                        projectFilePath);
         }
     }
 
@@ -528,9 +541,10 @@ public sealed class WorkspaceSession
                     _workspaceRoot)
                 {
                     IncludeSubdirectories = true,
-                    NotifyFilter = NotifyFilters.FileName
-                        | NotifyFilters.LastWrite
-                        | NotifyFilters.Size,
+                    NotifyFilter
+                        = NotifyFilters.FileName
+                            | NotifyFilters.LastWrite
+                            | NotifyFilters.Size,
                 };
 
             _watcher
@@ -599,8 +613,9 @@ public sealed class WorkspaceSession
         }
 
         var fileName
-            = Path.GetFileName(
-                relativePath);
+            = Path
+                .GetFileName(
+                    relativePath);
 
         if (string.Equals(fileName, ".editorconfig", StringComparison.Ordinal))
         {

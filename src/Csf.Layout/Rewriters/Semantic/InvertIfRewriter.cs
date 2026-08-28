@@ -46,8 +46,9 @@ public sealed class InvertIfRewriter
     public InvertIfRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -74,8 +75,7 @@ public sealed class InvertIfRewriter
             .WithCondition(
                 expressionSyntax)
             .WithLeadingTrivia(
-                trailingIf
-                    .GetLeadingTrivia());
+                trailingIf.GetLeadingTrivia());
     }
 
     /// <summary>

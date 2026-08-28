@@ -68,10 +68,11 @@ internal static class PlanVerifier
         ConcurrentBag<string> blockedFamilyKeys
             = new();
 
-        Parallel.For(
-            0,
-            compilations.Count,
-            index => CollectIntroducedFailures(blockedFamilyKeys, plan, compilations[index], shadowCompilations[index]));
+        Parallel
+            .For(
+                0,
+                compilations.Count,
+                index => CollectIntroducedFailures(blockedFamilyKeys, plan, compilations[index], shadowCompilations[index]));
 
         return blockedFamilyKeys
             .ToHashSet(
@@ -97,10 +98,11 @@ internal static class PlanVerifier
         var treeShadows
             = new CSharpCompilation[compilations.Count];
 
-        Parallel.For(
-            0,
-            compilations.Count,
-            index => treeShadows[index] = WithReorderedTrees(plan, compilations[index]));
+        Parallel
+            .For(
+                0,
+                compilations.Count,
+                index => treeShadows[index] = WithReorderedTrees(plan, compilations[index]));
 
         // Phase 2 — memoised bottom-up re-pointing over the acyclic in-set
         // reference graph, mirroring WorkspaceModel's ReverseConeFold: in-set
@@ -221,8 +223,7 @@ internal static class PlanVerifier
             var syntaxNode
                 = callSiteAndDeclarationRewriter
                     .Visit(
-                        originalTree
-                            .GetRoot());
+                        originalTree.GetRoot());
 
             if (syntaxNode is null
                 || ReferenceEquals(syntaxNode, originalTree.GetRoot()))
@@ -406,8 +407,7 @@ internal static class PlanVerifier
         for (
             SyntaxNode? cursor = node;
             cursor is not null;
-            cursor = cursor
-                .Parent)
+            cursor = cursor.Parent)
         {
             if (IsBindable(cursor))
             {
@@ -532,9 +532,10 @@ internal static class PlanVerifier
             .Sort(
                 StringComparer.Ordinal);
 
-        return $"{familyKey[..open]}({string.Join(
-            ",",
-            segments)})";
+        return $"{familyKey[..open]}({string
+            .Join(
+                ",",
+                segments)})";
     }
 
     // Splits a doc-comment-ID parameter list on its TOP-LEVEL commas only —
@@ -629,8 +630,7 @@ internal static class PlanVerifier
                 = type
                     .BaseType;
             baseType is not null;
-            baseType = baseType
-                .BaseType)
+            baseType = baseType.BaseType)
         {
             foreach (var member in baseType
                     .GetMembers())

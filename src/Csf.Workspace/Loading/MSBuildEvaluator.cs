@@ -67,8 +67,9 @@ public static class MSBuildEvaluator
     // A single MSBuild evaluation is fast (~0.6s cold per project×TFM), but a pathological
     // import graph or a hung restore must not wedge the caller. Bound every subprocess.
     private static readonly TimeSpan EvaluationTimeout
-        = TimeSpan.FromSeconds(
-            60);
+        = TimeSpan
+            .FromSeconds(
+                60);
 
     /// <summary>
     /// Fully evaluates <paramref name="projectPath"/> via <c>dotnet msbuild</c>. Returns
@@ -85,8 +86,9 @@ public static class MSBuildEvaluator
         try
         {
             var fullProjectPath
-                = Path.GetFullPath(
-                    projectPath);
+                = Path
+                    .GetFullPath(
+                        projectPath);
 
             var targetFrameworksResult
                 = ResolveTargetFrameworks(
@@ -95,8 +97,9 @@ public static class MSBuildEvaluator
             if (targetFrameworksResult
                     .Reason is { } reason)
             {
-                return EvaluationResult.Failure(
-                    reason);
+                return EvaluationResult
+                    .Failure(
+                        reason);
             }
 
             return EvaluateEachTargetFramework(
@@ -105,9 +108,10 @@ public static class MSBuildEvaluator
         }
         finally
         {
-            WorkspacePhaseTimers.Add(
-                WorkspacePhase.MsBuildEval,
-                timestamp);
+            WorkspacePhaseTimers
+                .Add(
+                    WorkspacePhase.MsBuildEval,
+                    timestamp);
         }
     }
 
@@ -216,8 +220,10 @@ public static class MSBuildEvaluator
                 // global.json, exactly as a `dotnet build` in that directory would. Without
                 // this, a project pinned to an absent SDK would still evaluate (against the
                 // ambient SDK), diverging from the real build (§3 of the design).
-                WorkingDirectory = Path.GetDirectoryName(
-                    fullProjectPath),
+                WorkingDirectory
+                    = Path
+                        .GetDirectoryName(
+                            fullProjectPath),
             };
 
         processStartInfo
@@ -261,8 +267,9 @@ public static class MSBuildEvaluator
         ProcessStartInfo processStartInfo)
     {
         using var process
-            = Process.Start(
-                processStartInfo);
+            = Process
+                .Start(
+                    processStartInfo);
 
         if (process is null)
         {
@@ -370,11 +377,12 @@ public static class MSBuildEvaluator
             return trimmedStandardError;
         }
 
-        return string.Concat(
-            "…",
-            trimmedStandardError
-                .AsSpan(
-                    trimmedStandardError.Length - StandardErrorTailLength));
+        return string
+            .Concat(
+                "…",
+                trimmedStandardError
+                    .AsSpan(
+                        trimmedStandardError.Length - StandardErrorTailLength));
     }
 
     private static MSBuildResult? ParseMSBuildResult(
@@ -382,11 +390,12 @@ public static class MSBuildEvaluator
     {
         try
         {
-            return JsonSerializer.Deserialize(
-                standardOutput,
-                MSBuildEvaluationJsonContext
-                    .Default
-                    .MSBuildResult);
+            return JsonSerializer
+                .Deserialize(
+                    standardOutput,
+                    MSBuildEvaluationJsonContext
+                        .Default
+                        .MSBuildResult);
         }
         catch (JsonException)
         {
@@ -473,8 +482,9 @@ public static class MSBuildEvaluator
             if (tfmEvaluationResult
                     .Reason is { } reason)
             {
-                return EvaluationResult.Failure(
-                    reason);
+                return EvaluationResult
+                    .Failure(
+                        reason);
             }
 
             tfmEvaluations
@@ -484,11 +494,12 @@ public static class MSBuildEvaluator
                         .Evaluation!);
         }
 
-        return EvaluationResult.Success(
-            new ProjectEvaluation(
-                ProjectFilePath: fullProjectPath,
-                TargetFrameworks: targetFrameworks,
-                TfmEvaluations: tfmEvaluations));
+        return EvaluationResult
+            .Success(
+                new ProjectEvaluation(
+                    ProjectFilePath: fullProjectPath,
+                    TargetFrameworks: targetFrameworks,
+                    TfmEvaluations: tfmEvaluations));
     }
 
     private static (string? Reason, TfmEvaluation? Evaluation) EvaluateTargetFramework(
@@ -586,7 +597,11 @@ public static class MSBuildEvaluator
             itemType,
             msBuildResult)
             .Select(item => item.FullPath)
-            .Where(fullPath => !string.IsNullOrEmpty(fullPath))
+            .Where(
+                fullPath =>
+                    !string
+                        .IsNullOrEmpty(
+                            fullPath))
             .Select(fullPath => fullPath!)
             .ToList();
 
@@ -636,7 +651,9 @@ public static class MSBuildEvaluator
         MSBuildItem item,
         HashSet<string> seenPaths)
     {
-        if (string.IsNullOrEmpty(item.FullPath)
+        if (string
+                .IsNullOrEmpty(
+                    item.FullPath)
             || !seenPaths
                 .Add(
                     item.FullPath))
@@ -658,14 +675,24 @@ public static class MSBuildEvaluator
     // edge. MSBuild emits the metadata only when set, so an absent value is "not All".
     private static bool IsPrivateAssetsAll(
         string? privateAssets)
-        => string.Equals(privateAssets?.Trim(), "all", StringComparison.OrdinalIgnoreCase);
+        => string
+            .Equals(
+                privateAssets
+                    ?.Trim(),
+                "all",
+                StringComparison.OrdinalIgnoreCase);
 
     // ReferenceOutputAssembly="false" (case-insensitive) marks an analyzer / build-only reference
     // whose output assembly is NOT a compile reference. MSBuild emits the metadata only when set, so
     // an absent value means the default (true — reference it normally).
     private static bool IsReferenceOutputAssemblyFalse(
         string? referenceOutputAssembly)
-        => string.Equals(referenceOutputAssembly?.Trim(), "false", StringComparison.OrdinalIgnoreCase);
+        => string
+            .Equals(
+                referenceOutputAssembly
+                    ?.Trim(),
+                "false",
+                StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>

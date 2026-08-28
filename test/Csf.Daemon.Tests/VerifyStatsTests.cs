@@ -10,14 +10,16 @@ public class VerifyStatsTests
         VerifyStats verifyStats
             = new();
 
-        Parallel.For(
-            0,
-            1000,
-            _ => verifyStats.RecordSample());
+        Parallel
+            .For(
+                0,
+                1000,
+                _ => verifyStats.RecordSample());
 
-        Assert.Equal(
-            1000,
-            verifyStats.Sampled);
+        Assert
+            .Equal(
+                1000,
+                verifyStats.Sampled);
     }
 
     [Fact]
@@ -29,13 +31,15 @@ public class VerifyStatsTests
         verifyStats
             .RecordMismatch();
 
-        Assert.Equal(
-            0,
-            verifyStats.Sampled);
+        Assert
+            .Equal(
+                0,
+                verifyStats.Sampled);
 
-        Assert.Equal(
-            1,
-            verifyStats.Mismatches);
+        Assert
+            .Equal(
+                1,
+                verifyStats.Mismatches);
     }
 
     [Fact]
@@ -50,13 +54,15 @@ public class VerifyStatsTests
         verifyStats
             .RecordSample();
 
-        Assert.Equal(
-            2,
-            verifyStats.Sampled);
+        Assert
+            .Equal(
+                2,
+                verifyStats.Sampled);
 
-        Assert.Equal(
-            0,
-            verifyStats.Mismatches);
+        Assert
+            .Equal(
+                0,
+                verifyStats.Mismatches);
     }
 
     [Fact]
@@ -65,12 +71,14 @@ public class VerifyStatsTests
         VerifyStats verifyStats
             = new();
 
-        Assert.Equal(
-            0,
-            verifyStats.Sampled);
+        Assert
+            .Equal(
+                0,
+                verifyStats.Sampled);
 
-        Assert.Equal(
-            0,
-            verifyStats.Mismatches);
+        Assert
+            .Equal(
+                0,
+                verifyStats.Mismatches);
     }
 }

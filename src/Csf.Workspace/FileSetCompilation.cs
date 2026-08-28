@@ -51,13 +51,14 @@ public static class FileSetCompilation
     public static CSharpCompilation Create(
         NullableContextOptions nullableContextOptions,
         IEnumerable<SyntaxTree> syntaxTrees)
-        => CSharpCompilation.Create(
-            assemblyName: AssemblyName,
-            options: new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: nullableContextOptions),
-            references: PlatformReferences.Value,
-            syntaxTrees: syntaxTrees);
+        => CSharpCompilation
+            .Create(
+                assemblyName: AssemblyName,
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary,
+                    nullableContextOptions: nullableContextOptions),
+                references: PlatformReferences.Value,
+                syntaxTrees: syntaxTrees);
 
     /// <summary>
     /// Builds an empty compilation carrying the platform references but no syntax
@@ -72,8 +73,9 @@ public static class FileSetCompilation
 
     private static ImmutableArray<MetadataReference> LoadPlatformReferences()
     {
-        if (AppContext.GetData(
-                "TRUSTED_PLATFORM_ASSEMBLIES") is not string trustedPlatformAssemblies)
+        if (AppContext
+                .GetData(
+                    "TRUSTED_PLATFORM_ASSEMBLIES") is not string trustedPlatformAssemblies)
         {
             return [];
         }
@@ -99,8 +101,9 @@ public static class FileSetCompilation
         string path,
         ImmutableArray<MetadataReference>.Builder references)
     {
-        if (!File.Exists(
-            path))
+        if (!File
+            .Exists(
+                path))
         {
             return;
         }

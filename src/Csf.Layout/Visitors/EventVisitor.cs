@@ -26,18 +26,22 @@ internal static class EventVisitor
         // would otherwise classify the declaration as an EventFieldDeclaration.
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    eventDecl),
-                AttributeVisitor.Build(
-                    eventDecl.AttributeLists),
+                CommentVisitor
+                    .BuildLeading(
+                        eventDecl),
+                AttributeVisitor
+                    .Build(
+                        eventDecl.AttributeLists),
                 new DocText(
                     HeaderText(
                         eventDecl)),
-                AccessorListVisitor.Build(
-                    eventDecl
-                        .AccessorList!),
-                CommentVisitor.BuildTrailing(
-                    eventDecl),
+                AccessorListVisitor
+                    .Build(
+                        eventDecl
+                            .AccessorList!),
+                CommentVisitor
+                    .BuildTrailing(
+                        eventDecl),
             ]);
     }
 
@@ -51,15 +55,17 @@ internal static class EventVisitor
                 : string.Join(" ", eventDecl.Modifiers.Select(m => m.ValueText)) + """ """;
 
         var type
-            = TypeReferenceVisitor.Render(
-                eventDecl.Type);
+            = TypeReferenceVisitor
+                .Render(
+                    eventDecl.Type);
 
         // An explicitly-implemented interface event qualifies the name with the
         // interface: `event Action ISink.Done`. Dropping it silently changes the
         // member from an interface implementation to an ordinary event.
         var explicitInterface
-            = ExplicitInterfaceVisitor.Render(
-                eventDecl.ExplicitInterfaceSpecifier);
+            = ExplicitInterfaceVisitor
+                .Render(
+                    eventDecl.ExplicitInterfaceSpecifier);
 
         var identifier
             = eventDecl

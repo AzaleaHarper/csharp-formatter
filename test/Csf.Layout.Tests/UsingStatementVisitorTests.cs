@@ -27,18 +27,20 @@ public class UsingStatementVisitorTests
         var source
             = """public class C { public async System.Threading.Tasks.Task M() { await using (var s = GetStream()) { Use(s); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public async System.Threading.Tasks.Task M()\n    {\n        await using (var s = GetStream())\n        {\n            Use(\n                s);\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public async System.Threading.Tasks.Task M()\n    {\n        await using (var s = GetStream())\n        {\n            Use(\n                s);\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Bare_Body_Using_Is_Wrapped_In_Allman_Braces()
@@ -49,10 +51,11 @@ public class UsingStatementVisitorTests
         var source
             = """public class C { public void M() { using (var s = GetStream()) Use(s); } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        using (var s = GetStream())\n        {\n            Use(\n                s);\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        using (var s = GetStream())\n        {\n            Use(\n                s);\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -64,10 +67,11 @@ public class UsingStatementVisitorTests
         var source
             = """public class C { public void M(System.IDisposable a, System.IDisposable b) { using (a) using (b) { Use(a); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M(\n        System.IDisposable a,\n        System.IDisposable b)\n    {\n        using (a)\n        using (b)\n        {\n            Use(\n                a);\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M(\n        System.IDisposable a,\n        System.IDisposable b)\n    {\n        using (a)\n        using (b)\n        {\n            Use(\n                a);\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -77,10 +81,11 @@ public class UsingStatementVisitorTests
         var source
             = """public class C { public void M() { using (var s = GetStream()) { Use(s); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        using (var s = GetStream())\n        {\n            Use(\n                s);\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        using (var s = GetStream())\n        {\n            Use(\n                s);\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -93,10 +98,11 @@ public class UsingStatementVisitorTests
         var source
             = """public class C { public void M() { System.IDisposable d = GetDisposable(); using (d) { Use(d); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        System.IDisposable d\n            = GetDisposable();\n\n        using (d)\n        {\n            Use(\n                d);\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        System.IDisposable d\n            = GetDisposable();\n\n        using (d)\n        {\n            Use(\n                d);\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -110,9 +116,10 @@ public class UsingStatementVisitorTests
         var source
             = """public class C { public void M() { using var s = GetStream(); Use(s); } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        using var s\n            = GetStream();\n\n        Use(\n            s);\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        using var s\n            = GetStream();\n\n        Use(\n            s);\n    }\n}\n",
+                Render(
+                    source));
     }
 }

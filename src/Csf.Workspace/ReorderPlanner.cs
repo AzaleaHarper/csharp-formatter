@@ -40,8 +40,9 @@ internal sealed class ReorderPlanner
     // Diffing two runs' lines pinpoints WHERE a run-to-run verdict flip is decided.
     // Null (off) in normal runs — every check is one null test.
     internal static readonly string[]? DiagFilter
-        = Environment.GetEnvironmentVariable(
-            "CSF_REORDER_DIAG") is
+        = Environment
+            .GetEnvironmentVariable(
+                "CSF_REORDER_DIAG") is
         {
             Length: > 0
         } filter
@@ -352,8 +353,9 @@ internal sealed class ReorderPlanner
         }
 
         var linkedFamilyRoots
-            = ParameterReorder.LinkedFamilyRootsOf(
-                methodSymbol);
+            = ParameterReorder
+                .LinkedFamilyRootsOf(
+                    methodSymbol);
 
         if (linkedFamilyRoots.Count > 1)
         {
@@ -382,8 +384,9 @@ internal sealed class ReorderPlanner
         var iMethodSymbol
             = linkedFamilyRoots[0];
 
-        if (!ParameterReorder.IsInSource(
-            iMethodSymbol))
+        if (!ParameterReorder
+            .IsInSource(
+                iMethodSymbol))
         {
             // The family root lives in metadata — we cannot reorder a signature we
             // do not own, nor can we see all of its call sites.
@@ -399,8 +402,9 @@ internal sealed class ReorderPlanner
         }
 
         var permutation
-            = ParameterReorder.PermutationOf(
-                iMethodSymbol);
+            = ParameterReorder
+                .PermutationOf(
+                    iMethodSymbol);
 
         if (ParameterReorder.IsIdentity(permutation))
         {
@@ -427,9 +431,10 @@ internal sealed class ReorderPlanner
             Diag(
                 $"collect ADD {methodSymbol
                     .Name} root={iMethodSymbol
-                    .Name} perm=[{string.Join(
-                    ',',
-                    permutation)}]");
+                    .Name} perm=[{string
+                    .Join(
+                        ',',
+                        permutation)}]");
         }
 
         _candidates[methodSymbol.OriginalDefinition]
@@ -608,8 +613,9 @@ internal sealed class ReorderPlanner
         => method
             .MethodKind is MethodKind.Ordinary
         or MethodKind.ExplicitInterfaceImplementation
-            && !ParameterReorder.InheritanceIsResolved(
-                method.ContainingType);
+            && !ParameterReorder
+                .InheritanceIsResolved(
+                    method.ContainingType);
 
     // True when #300 diagnosis is on and this symbol's own or containing type's name
     // matches any filter substring. Ordinal, case-sensitive.
@@ -653,8 +659,9 @@ internal sealed class ReorderPlanner
 
             _unrewritableReferenceFamilyKeys
                 .Add(
-                    FamilyKey.Of(
-                        familyRoot));
+                    FamilyKey
+                        .Of(
+                            familyRoot));
         }
     }
 
@@ -759,8 +766,7 @@ internal sealed class ReorderPlanner
         for (
             INamedTypeSymbol? current = type;
             current is not null;
-            current = current
-                .BaseType)
+            current = current.BaseType)
         {
             yield return current;
         }
@@ -1031,8 +1037,7 @@ internal sealed class ReorderPlanner
                 = child
                     .BaseType;
             baseType is not null;
-            baseType = baseType
-                .BaseType)
+            baseType = baseType.BaseType)
         {
             if (SymbolEqualityComparer.Default.Equals(baseType, parent))
             {
@@ -1168,11 +1173,12 @@ internal sealed class ReorderPlanner
         }
 
         var lowestAmbiguousArgCount
-            = Math.Max(
-                RequiredCount(
-                    first),
-                RequiredCount(
-                    second));
+            = Math
+                .Max(
+                    RequiredCount(
+                        first),
+                    RequiredCount(
+                        second));
 
         var highestAmbiguousArgCount
             = Math.Min(first.Count, second.Count) - 1;
@@ -1267,8 +1273,9 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        if (!ParameterReorder.InheritanceIsResolved(
-            indexerSymbol.ContainingType))
+        if (!ParameterReorder
+            .InheritanceIsResolved(
+                indexerSymbol.ContainingType))
         {
             // The declaring type has an unresolved base or interface — this indexer
             // might override or implement an external one csf cannot see.
@@ -1304,8 +1311,9 @@ internal sealed class ReorderPlanner
         }
 
         var linkedAccessorRoots
-            = ParameterReorder.LinkedFamilyRootsOf(
-                accessor);
+            = ParameterReorder
+                .LinkedFamilyRootsOf(
+                    accessor);
 
         if (linkedAccessorRoots.Count > 1)
         {
@@ -1324,15 +1332,17 @@ internal sealed class ReorderPlanner
         var accessorRoot
             = linkedAccessorRoots[0];
 
-        if (!ParameterReorder.IsInSource(
-            accessorRoot))
+        if (!ParameterReorder
+            .IsInSource(
+                accessorRoot))
         {
             return;
         }
 
         var permutation
-            = ParameterReorder.PermutationOf(
-                accessorRoot);
+            = ParameterReorder
+                .PermutationOf(
+                    accessorRoot);
 
         if (ParameterReorder.IsIdentity(permutation))
         {
@@ -1464,8 +1474,9 @@ internal sealed class ReorderPlanner
         {
             keys
                 .Add(
-                    FamilyKey.Of(
-                        familyRoot));
+                    FamilyKey
+                        .Of(
+                            familyRoot));
         }
 
         return keys;
@@ -1581,13 +1592,16 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        if (!ParameterReorder.IsInSource(
-            method))
+        if (!ParameterReorder
+            .IsInSource(
+                method))
         {
             return;
         }
 
-        foreach (var familyRoot in ParameterReorder.LinkedFamilyRootsOf(method))
+        foreach (var familyRoot in ParameterReorder
+                .LinkedFamilyRootsOf(
+                    method))
         {
             // Accessor roots live in method space; indexer families are keyed on
             // the OWNING INDEXER property — same mapping as the fusion path.
@@ -1615,8 +1629,9 @@ internal sealed class ReorderPlanner
 
             _unrewritableReferenceFamilyKeys
                 .Add(
-                    FamilyKey.Of(
-                        rootDefinition));
+                    FamilyKey
+                        .Of(
+                            rootDefinition));
         }
     }
 
@@ -1961,8 +1976,9 @@ internal sealed class ReorderPlanner
         // candidates this compilation does not own.
         _unrewritableReferenceFamilyKeys
             .Add(
-                FamilyKey.Of(
-                    reorderTarget));
+                FamilyKey
+                    .Of(
+                        reorderTarget));
 
         if (_candidates.ContainsKey(reorderTarget))
         {
@@ -2339,8 +2355,9 @@ internal sealed class ReorderPlanner
                 .Keys)
         {
             var familyKey
-                = FamilyKey.Of(
-                    _familyRootOf[member]);
+                = FamilyKey
+                    .Of(
+                        _familyRootOf[member]);
 
             familyKeyOf[member]
                 = familyKey;

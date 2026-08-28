@@ -126,11 +126,12 @@ internal static class DeadCandidateFiles
                 diskCacheAnchorPath,
                 AuxEntryName,
                 key,
-                string.Join(
-                    '\n',
-                    deadCandidateFiles
-                        .Order(
-                            StringComparer.Ordinal)));
+                string
+                    .Join(
+                        '\n',
+                        deadCandidateFiles
+                            .Order(
+                                StringComparer.Ordinal)));
 
         return deadCandidateFiles;
     }
@@ -184,8 +185,9 @@ internal static class DeadCandidateFiles
         WorkspaceModel workspaceModel)
     {
         using var incrementalHash
-            = IncrementalHash.CreateHash(
-                HashAlgorithmName.SHA1);
+            = IncrementalHash
+                .CreateHash(
+                    HashAlgorithmName.SHA1);
 
         AppendText(
             incrementalHash,
@@ -215,9 +217,9 @@ internal static class DeadCandidateFiles
                 incrementalHash);
         }
 
-        return Convert.ToHexStringLower(
-            incrementalHash
-                .GetHashAndReset());
+        return Convert
+            .ToHexStringLower(
+                incrementalHash.GetHashAndReset());
     }
 
     private static void AppendText(

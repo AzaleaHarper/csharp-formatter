@@ -14,13 +14,15 @@ public class HasCrossFileRulesTests
         // the disabled set) drops the only CrossFile rule, returning HasCrossFileRules to
         // false — so a file that disables the rule is keyed exactly as it was before the rule
         // existed (no workspace-fingerprint fold).
-        Assert.False(
-            SemanticRewriterPipeline.HasCrossFileRules(
-                disabledRuleIds: new HashSet<string>(
-                    StringComparer.Ordinal)
-                {
-                    "unused_private_member"
-                }));
+        Assert
+            .False(
+                SemanticRewriterPipeline
+                    .HasCrossFileRules(
+                        disabledRuleIds: new HashSet<string>(
+                            StringComparer.Ordinal)
+                        {
+                            "unused_private_member"
+                        }));
     }
 
     [Fact]
@@ -41,13 +43,15 @@ public class HasCrossFileRulesTests
                     Scope: RuleScope.CrossFile),
             };
 
-        Assert.False(
-            SemanticRewriterPipeline.HasCrossFileRules(
-                disabledRuleIds: new HashSet<string>
-                {
-                    "cross_b"
-                },
-                ruleFactories: customFactories));
+        Assert
+            .False(
+                SemanticRewriterPipeline
+                    .HasCrossFileRules(
+                        disabledRuleIds: new HashSet<string>
+                        {
+                            "cross_b"
+                        },
+                        ruleFactories: customFactories));
     }
 
     [Fact]
@@ -60,11 +64,13 @@ public class HasCrossFileRulesTests
         // fingerprint into the per-file cache key by default (in workspace mode only — EDGE B
         // gates the fold on useWorkspace, so single-file runs are still keyed identically to
         // before any CrossFile rule existed).
-        Assert.True(
-            SemanticRewriterPipeline.HasCrossFileRules(
-                disabledRuleIds: new HashSet<string>(
-                    DefaultDisabledRules.Ids,
-                    StringComparer.Ordinal)));
+        Assert
+            .True(
+                SemanticRewriterPipeline
+                    .HasCrossFileRules(
+                        disabledRuleIds: new HashSet<string>(
+                            DefaultDisabledRules.Ids,
+                            StringComparer.Ordinal)));
     }
 
     [Fact]
@@ -85,10 +91,12 @@ public class HasCrossFileRulesTests
                     Scope: RuleScope.CrossFile),
             };
 
-        Assert.True(
-            SemanticRewriterPipeline.HasCrossFileRules(
-                disabledRuleIds: new HashSet<string>(),
-                ruleFactories: customFactories));
+        Assert
+            .True(
+                SemanticRewriterPipeline
+                    .HasCrossFileRules(
+                        disabledRuleIds: new HashSet<string>(),
+                        ruleFactories: customFactories));
     }
 
     private sealed class NoopRewriter

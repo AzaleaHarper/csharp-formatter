@@ -92,9 +92,10 @@ public sealed record CsfOptions(
                 .Utf8Bom}"
         ];
 
-        return string.Join(
-            "|",
-            dimensions);
+        return string
+            .Join(
+                "|",
+                dimensions);
     }
 
     /// <summary>Whether <paramref name="ruleId"/> (a snake_case rewriter id) is enabled.</summary>

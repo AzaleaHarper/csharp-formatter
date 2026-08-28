@@ -23,21 +23,26 @@ internal static class ConstructorVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    constructor),
-                AttributeVisitor.Build(
-                    constructor.AttributeLists),
+                CommentVisitor
+                    .BuildLeading(
+                        constructor),
+                AttributeVisitor
+                    .Build(
+                        constructor.AttributeLists),
                 new DocText(
                     HeaderText(
                         constructor)),
-                ParameterListVisitor.Build(
-                    constructor.ParameterList),
+                ParameterListVisitor
+                    .Build(
+                        constructor.ParameterList),
                 BuildInitializer(
                     constructor.Initializer),
-                MethodBodyDoc.Build(
-                    constructor),
-                CommentVisitor.BuildTrailing(
-                    constructor),
+                MethodBodyDoc
+                    .Build(
+                        constructor),
+                CommentVisitor
+                    .BuildTrailing(
+                        constructor),
             ]);
     }
 
@@ -83,8 +88,9 @@ internal static class ConstructorVisitor
                         LineMode.Hard),
                     new DocText(
                         $": {keyword}"),
-                    ArgumentListVisitor.Build(
-                        initializer.ArgumentList),
+                    ArgumentListVisitor
+                        .Build(
+                            initializer.ArgumentList),
                 ]));
     }
 }

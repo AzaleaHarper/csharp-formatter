@@ -18,14 +18,17 @@ public class BaseExpressionVisitorTests
     public void Base_Renders_As_Keyword()
     {
         var baseExpressionSyntax
-            = (BaseExpressionSyntax)SyntaxFactory.ParseExpression(
-                """base""");
+            = (BaseExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """base""");
 
-        Assert.Equal(
-            "base",
-            _renderer
-                .Render(
-                    BaseExpressionVisitor.Build(
-                        baseExpressionSyntax)));
+        Assert
+            .Equal(
+                "base",
+                _renderer
+                    .Render(
+                        BaseExpressionVisitor
+                            .Build(
+                                baseExpressionSyntax)));
     }
 }

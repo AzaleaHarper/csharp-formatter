@@ -72,8 +72,7 @@ public sealed class FileScopedNamespaceRewriter
             .WithUsings(
                 source.Usings)
             .WithLeadingTrivia(
-                source
-                    .GetLeadingTrivia());
+                source.GetLeadingTrivia());
 
     private static bool IsMeaningful(
         SyntaxTrivia trivia)
@@ -87,9 +86,10 @@ public sealed class FileScopedNamespaceRewriter
     public override SyntaxNode? VisitCompilationUnit(
         CompilationUnitSyntax node)
     {
-        if (!NamespaceShape.IsSoleTopLevelNamespace(
-            node,
-            out NamespaceDeclarationSyntax? namespaceDecl))
+        if (!NamespaceShape
+            .IsSoleTopLevelNamespace(
+                node,
+                out NamespaceDeclarationSyntax? namespaceDecl))
         {
             return base
                 .VisitCompilationUnit(
@@ -105,8 +105,9 @@ public sealed class FileScopedNamespaceRewriter
 
         return node
             .WithMembers(
-                SyntaxFactory.SingletonList<MemberDeclarationSyntax>(
-                    BuildFileScoped(
-                        namespaceDecl!)));
+                SyntaxFactory
+                    .SingletonList<MemberDeclarationSyntax>(
+                        BuildFileScoped(
+                            namespaceDecl!)));
     }
 }

@@ -24,14 +24,14 @@ public sealed class MemberReorderPreprocessorTests
             """;
 
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var rewritten
             = new MemberReorderRewriter()
                 .Visit(
-                    syntaxTree
-                        .GetRoot())
+                    syntaxTree.GetRoot())
                 .ToFullString();
 
         // Source order is preserved: Z still appears before A.
@@ -47,17 +47,20 @@ public sealed class MemberReorderPreprocessorTests
                     "void A(",
                     StringComparison.Ordinal);
 
-        Assert.True(
-            indexOfZ > 0,
-            "Z declaration missing from output");
+        Assert
+            .True(
+                indexOfZ > 0,
+                "Z declaration missing from output");
 
-        Assert.True(
-            indexOfA > 0,
-            "A declaration missing from output");
+        Assert
+            .True(
+                indexOfA > 0,
+                "A declaration missing from output");
 
-        Assert.True(
-            indexOfZ < indexOfA,
-            "members were reordered despite #region");
+        Assert
+            .True(
+                indexOfZ < indexOfA,
+                "members were reordered despite #region");
 
         // Re-parse: no syntax errors after the rewrite.
         var rewrittenDiagnostics
@@ -66,7 +69,8 @@ public sealed class MemberReorderPreprocessorTests
                     rewritten)
                 .GetDiagnostics();
 
-        Assert.Empty(
-            rewrittenDiagnostics);
+        Assert
+            .Empty(
+                rewrittenDiagnostics);
     }
 }

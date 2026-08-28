@@ -19,26 +19,30 @@ public sealed class SelfLoadIntegrationTests
         }
 
         var aFormattedFile
-            = Path.Combine(
-                repoRoot,
-                "src",
-                "Csf.Workspace",
-                "FileSetCompilation.cs");
+            = Path
+                .Combine(
+                    repoRoot,
+                    "src",
+                    "Csf.Workspace",
+                    "FileSetCompilation.cs");
 
         var loadResult
-            = ProjectLoader.Load(
-                [
-                    aFormattedFile
-                ]);
+            = ProjectLoader
+                .Load(
+                    [
+                        aFormattedFile
+                    ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert
+            .NotNull(
+                loadResult.Model);
 
-        Assert.All(
-            loadResult
-                .Model
-                .Outcomes,
-            outcome => Assert.Equal(ProjectSoundness.Sound, outcome.Soundness));
+        Assert
+            .All(
+                loadResult
+                    .Model
+                    .Outcomes,
+                outcome => Assert.Equal(ProjectSoundness.Sound, outcome.Soundness));
 
         // csf is a multi-project solution: every src/ and test/ project compiles
         // independently after the per-(project, TFM) refactor. The file we asked
@@ -65,22 +69,25 @@ public sealed class SelfLoadIntegrationTests
                 .GetTypeByMetadataName(
                     "Microsoft.CodeAnalysis.CSharp.CSharpCompilation");
 
-        Assert.NotNull(
-            iNamedTypeSymbol);
+        Assert
+            .NotNull(
+                iNamedTypeSymbol);
 
-        Assert.NotEqual(
-            TypeKind.Error,
-            iNamedTypeSymbol.TypeKind);
+        Assert
+            .NotEqual(
+                TypeKind.Error,
+                iNamedTypeSymbol.TypeKind);
     }
 
     // Walks up from the test assembly looking for the repo's Csf.sln.
     private static string? RepoRoot()
     {
         var startDirectory
-            = Path.GetDirectoryName(
-                typeof(SelfLoadIntegrationTests)
-                    .Assembly
-                    .Location);
+            = Path
+                .GetDirectoryName(
+                    typeof(SelfLoadIntegrationTests)
+                        .Assembly
+                        .Location);
 
         if (startDirectory is null)
         {
@@ -92,9 +99,11 @@ public sealed class SelfLoadIntegrationTests
                 startDirectory)
             .FirstOrDefault(
                 directory =>
-                    File.Exists(
-                        Path.Combine(
-                            directory,
-                            "Csf.sln")));
+                    File
+                        .Exists(
+                            Path
+                                .Combine(
+                                    directory,
+                                    "Csf.sln")));
     }
 }

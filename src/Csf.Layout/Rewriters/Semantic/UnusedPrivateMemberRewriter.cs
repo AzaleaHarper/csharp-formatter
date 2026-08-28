@@ -207,8 +207,9 @@ internal sealed class UnusedPrivateMemberRewriter
         bool workspaceFullySound,
         bool fileHasDeadMemberCandidates = true)
     {
-        ArgumentNullException.ThrowIfNull(
-            models);
+        ArgumentNullException
+            .ThrowIfNull(
+                models);
 
         if (models.Count == 0)
         {
@@ -246,9 +247,10 @@ internal sealed class UnusedPrivateMemberRewriter
         {
             Parent: BlockSyntax
         }
-            && UnusedMemberSafety.IsSideEffectFree(
-                assignment.Right,
-                _model);
+            && UnusedMemberSafety
+                .IsSideEffectFree(
+                    assignment.Right,
+                    _model);
 
     private bool AssignmentTargetsField(
         AssignmentExpressionSyntax assignment,
@@ -273,8 +275,9 @@ internal sealed class UnusedPrivateMemberRewriter
         CompilationUnitSyntax compilationUnit)
     {
         var compilationUsageIndex
-            = CompilationUsageIndex.ForCompilation(
-                _model.Compilation);
+            = CompilationUsageIndex
+                .ForCompilation(
+                    _model.Compilation);
 
         foreach (var method in compilationUnit
                 .DescendantNodes()
@@ -327,9 +330,10 @@ internal sealed class UnusedPrivateMemberRewriter
         string identifierText,
         ISymbol member)
     {
-        if (!UnusedMemberSafety.IsRemovableShape(
-            member,
-            _model))
+        if (!UnusedMemberSafety
+            .IsRemovableShape(
+                member,
+                _model))
         {
             return false;
         }
@@ -394,9 +398,10 @@ internal sealed class UnusedPrivateMemberRewriter
             return;
         }
 
-        if (!UnusedMemberSafety.AllAssignmentsInDeclaringFile(
-            fieldSymbol,
-            _model))
+        if (!UnusedMemberSafety
+            .AllAssignmentsInDeclaringFile(
+                fieldSymbol,
+                _model))
         {
             return;
         }
@@ -462,9 +467,10 @@ internal sealed class UnusedPrivateMemberRewriter
         IFieldSymbol fieldSymbol)
         => FieldInitializer(
             fieldSymbol) is not { } initializer
-            || UnusedMemberSafety.IsSideEffectFree(
-                initializer.Value,
-                _model);
+            || UnusedMemberSafety
+                .IsSideEffectFree(
+                    initializer.Value,
+                    _model);
 
     // The field's initializer value clause in this tree, or null when the field is uninitialised.
     private static EqualsValueClauseSyntax? FieldInitializer(
@@ -596,8 +602,9 @@ internal sealed class UnusedPrivateMemberRewriter
     // gate is enforced earlier, in Visit, so a multi-TFM file never reaches this per-pass floor.)
     private bool IsRemovalUnsafeForFile()
         => !_isWorkspaceFullySound
-            || UnusedMemberSafety.HasErrors(
-                _model);
+            || UnusedMemberSafety
+                .HasErrors(
+                    _model);
 
     private static bool MethodMightBePrivate(
         MethodDeclarationSyntax method)
@@ -675,8 +682,9 @@ internal sealed class UnusedPrivateMemberRewriter
         }
 
         _disabledTextGuard
-            = DisabledTextGuard.ForNode(
-                compilationUnit);
+            = DisabledTextGuard
+                .ForNode(
+                    compilationUnit);
 
         CollectRemovableCs0414Fields(
             compilationUnit,
@@ -1048,8 +1056,7 @@ internal sealed class UnusedPrivateMemberRewriter
                 .WithLeadingTrivia(
                     _pendingRelocatedDirectives
                         .Concat(
-                            node
-                                .GetLeadingTrivia()));
+                            node.GetLeadingTrivia()));
 
         _pendingRelocatedDirectives
             .Clear();

@@ -48,12 +48,14 @@ public sealed class NamedPipeTransportE2ETests
     public NamedPipeTransportE2ETests()
     {
         _tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-pipe-e2e-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-pipe-e2e-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory
+            .CreateDirectory(
+                _tempDir);
 
         _server
             = new DaemonServer(
@@ -89,30 +91,35 @@ public sealed class NamedPipeTransportE2ETests
             = await FormatOverPipeAsync(
                 filePath);
 
-        Assert.Equal(
-            DaemonStatus.Changed,
-            daemonResponse.Status);
+        Assert
+            .Equal(
+                DaemonStatus.Changed,
+                daemonResponse.Status);
 
-        Assert.NotNull(
-            daemonResponse.Text);
+        Assert
+            .NotNull(
+                daemonResponse.Text);
 
         var concurrentResponses
-            = await Task.WhenAll(
-                Enumerable
-                    .Range(
-                        0,
-                        100)
-                    .Select(_ => FormatOverPipeAsync(filePath)));
+            = await Task
+                .WhenAll(
+                    Enumerable
+                        .Range(
+                            0,
+                            100)
+                        .Select(_ => FormatOverPipeAsync(filePath)));
 
         foreach (var concurrentResponse in concurrentResponses)
         {
-            Assert.Equal(
-                daemonResponse.Status,
-                concurrentResponse.Status);
+            Assert
+                .Equal(
+                    daemonResponse.Status,
+                    concurrentResponse.Status);
 
-            Assert.Equal(
-                daemonResponse.Text,
-                concurrentResponse.Text);
+            Assert
+                .Equal(
+                    daemonResponse.Text,
+                    concurrentResponse.Text);
         }
     }
 
@@ -135,8 +142,9 @@ public sealed class NamedPipeTransportE2ETests
                 return;
             }
 
-            await Task.Delay(
-                25);
+            await Task
+                .Delay(
+                    25);
         }
 
         throw new TimeoutException(
@@ -145,8 +153,9 @@ public sealed class NamedPipeTransportE2ETests
 
     public async ValueTask DisposeAsync()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         await _cts
             .CancelAsync();
@@ -155,8 +164,9 @@ public sealed class NamedPipeTransportE2ETests
         {
             await _serverTask
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        5));
+                    TimeSpan
+                        .FromSeconds(
+                            5));
         }
         catch (OperationCanceledException)
         {
@@ -174,9 +184,10 @@ public sealed class NamedPipeTransportE2ETests
 
         if (Directory.Exists(_tempDir))
         {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
         }
     }
 
@@ -184,9 +195,10 @@ public sealed class NamedPipeTransportE2ETests
         DaemonRequest daemonRequest)
     {
         var daemonClient
-            = DaemonClient.FromExplicitPath(
-                _pipeName,
-                PipeFactory);
+            = DaemonClient
+                .FromExplicitPath(
+                    _pipeName,
+                    PipeFactory);
 
         return await daemonClient
             .SendAsync(
@@ -205,13 +217,15 @@ public sealed class NamedPipeTransportE2ETests
         string name)
     {
         var path
-            = Path.Combine(
-                _tempDir,
-                name);
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
 
-        File.WriteAllText(
-            path,
-            content);
+        File
+            .WriteAllText(
+                path,
+                content);
 
         return path;
     }
@@ -229,25 +243,29 @@ public sealed class NamedPipeTransportE2ETests
     public async Task Connect_To_Missing_Pipe_Returns_Errored_Response()
     {
         var daemonClient
-            = DaemonClient.FromExplicitPath(
-                $"csf-test-absent-{Guid.NewGuid():N}",
-                PipeFactory);
+            = DaemonClient
+                .FromExplicitPath(
+                    $"csf-test-absent-{Guid.NewGuid():N}",
+                    PipeFactory);
 
         var daemonResponse
             = await daemonClient
                 .SendAsync(
                     PingRequest());
 
-        Assert.Equal(
-            DaemonStatus.Errored,
-            daemonResponse.Status);
+        Assert
+            .Equal(
+                DaemonStatus.Errored,
+                daemonResponse.Status);
 
-        Assert.NotNull(
-            daemonResponse.Error);
+        Assert
+            .NotNull(
+                daemonResponse.Error);
 
-        Assert.Contains(
-            "daemon connect failed",
-            daemonResponse.Error);
+        Assert
+            .Contains(
+                "daemon connect failed",
+                daemonResponse.Error);
     }
 
     /// <summary>
@@ -294,21 +312,24 @@ public sealed class NamedPipeTransportE2ETests
                         path: filePath,
                         useWorkspace: false);
 
-            Assert.NotEqual(
-                FormatStatus.Errored,
-                formatResult.Status);
+            Assert
+                .NotEqual(
+                    FormatStatus.Errored,
+                    formatResult.Status);
 
             var daemonResponse
                 = await FormatOverPipeAsync(
                     filePath);
 
-            Assert.NotEqual(
-                DaemonStatus.Errored,
-                daemonResponse.Status);
+            Assert
+                .NotEqual(
+                    DaemonStatus.Errored,
+                    daemonResponse.Status);
 
-            Assert.Equal(
-                formatResult.FormattedText,
-                daemonResponse.Text);
+            Assert
+                .Equal(
+                    formatResult.FormattedText,
+                    daemonResponse.Text);
         }
     }
 
@@ -325,16 +346,19 @@ public sealed class NamedPipeTransportE2ETests
             = await SendOverPipeAsync(
                 PingRequest());
 
-        Assert.Equal(
-            DaemonStatus.Ok,
-            daemonResponse.Status);
+        Assert
+            .Equal(
+                DaemonStatus.Ok,
+                daemonResponse.Status);
 
-        Assert.Equal(
-            "pipe-identity-abc",
-            daemonResponse.Identity);
+        Assert
+            .Equal(
+                "pipe-identity-abc",
+                daemonResponse.Identity);
 
-        Assert.NotNull(
-            daemonResponse.LoadedAt);
+        Assert
+            .NotNull(
+                daemonResponse.LoadedAt);
     }
 
     /// <summary>
@@ -354,18 +378,20 @@ public sealed class NamedPipeTransportE2ETests
                     Path: null,
                     Workspace: null));
 
-        Assert.Equal(
-            DaemonStatus.Ok,
-            reloadResponse.Status);
+        Assert
+            .Equal(
+                DaemonStatus.Ok,
+                reloadResponse.Status);
 
         // Server stays alive after reload — a follow-up ping still answers.
         var pingResponse
             = await SendOverPipeAsync(
                 PingRequest());
 
-        Assert.Equal(
-            DaemonStatus.Ok,
-            pingResponse.Status);
+        Assert
+            .Equal(
+                DaemonStatus.Ok,
+                pingResponse.Status);
     }
 
     /// <summary>
@@ -384,14 +410,16 @@ public sealed class NamedPipeTransportE2ETests
                     Path: null,
                     Workspace: null));
 
-        Assert.Equal(
-            DaemonStatus.Ok,
-            daemonResponse.Status);
+        Assert
+            .Equal(
+                DaemonStatus.Ok,
+                daemonResponse.Status);
 
         await _serverTask
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    5));
+                TimeSpan
+                    .FromSeconds(
+                        5));
     }
 
     private static DaemonFormatResult FormatSuccess(
@@ -424,10 +452,11 @@ public sealed class NamedPipeTransportE2ETests
             = workspaceHint;
 
         var csfConfigResolver
-            = CsfConfigResolver.ForScope(
-                [
-                    absolutePath
-                ]);
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        absolutePath
+                    ]);
 
         var csfOptions
             = csfConfigResolver

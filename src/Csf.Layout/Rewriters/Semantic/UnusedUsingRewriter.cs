@@ -140,8 +140,9 @@ public sealed class UnusedUsingRewriter
     public UnusedUsingRewriter(
         IReadOnlyList<SemanticModel> models)
     {
-        ArgumentNullException.ThrowIfNull(
-            models);
+        ArgumentNullException
+            .ThrowIfNull(
+                models);
 
         if (models.Count == 0)
         {

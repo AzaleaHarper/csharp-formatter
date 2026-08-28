@@ -76,8 +76,9 @@ internal static class ObjectCreationVisitor
 
         docList
             .Add(
-                ArgumentListVisitor.Build(
-                    argumentList));
+                ArgumentListVisitor
+                    .Build(
+                        argumentList));
     }
 
     private static void AppendInitializer(
@@ -91,7 +92,8 @@ internal static class ObjectCreationVisitor
 
         docList
             .Add(
-                InitializerVisitor.Build(
-                    initializer));
+                InitializerVisitor
+                    .Build(
+                        initializer));
     }
 }

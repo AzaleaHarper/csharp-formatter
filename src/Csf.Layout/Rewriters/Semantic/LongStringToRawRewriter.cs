@@ -109,7 +109,10 @@ public sealed class LongStringToRawRewriter
     /// </summary>
     private static int FenceLengthFor(
         string value)
-        => Math.Max(MinimumFenceLength, LongestQuoteRun(value) + 1);
+        => Math
+            .Max(
+                MinimumFenceLength,
+                LongestQuoteRun(value) + 1);
 
     private static int LongestQuoteRun(
         string value)
@@ -128,9 +131,10 @@ public sealed class LongStringToRawRewriter
                     : 0;
 
             longest
-                = Math.Max(
-                    longest,
-                    current);
+                = Math
+                    .Max(
+                        longest,
+                        current);
         }
 
         return longest;

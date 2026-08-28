@@ -48,8 +48,9 @@ public sealed class NewspaperOrderRewriter
     public NewspaperOrderRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -240,8 +241,9 @@ public sealed class NewspaperOrderRewriter
                         : member);
         }
 
-        return SyntaxFactory.List(
-            result);
+        return SyntaxFactory
+            .List(
+                result);
     }
 
     /// <summary>
@@ -566,11 +568,13 @@ public sealed class NewspaperOrderRewriter
         }
 
         var iMethodSymbol
-            = ParameterReorder.FamilyRootOf(
-                symbol);
+            = ParameterReorder
+                .FamilyRootOf(
+                    symbol);
 
-        return !ParameterReorder.IsInSource(
-            iMethodSymbol);
+        return !ParameterReorder
+            .IsInSource(
+                iMethodSymbol);
     }
 
     private static IEnumerable<string> MemberNames(
@@ -643,7 +647,9 @@ public sealed class NewspaperOrderRewriter
         // referencing initializer makes any reorder unsafe (the § 4.7 guard).
         if (methods.Count < 2
             || HasCrossReferencingInitializer(originalMembers)
-            || PreprocessorTrivia.AnyMemberCarriesDirective(originalMembers))
+            || PreprocessorTrivia
+                .AnyMemberCarriesDirective(
+                    originalMembers))
         {
             return Enumerable
                 .Range(

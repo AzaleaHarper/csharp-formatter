@@ -19,15 +19,18 @@ public class AssignmentVisitorTests
     public void Compound_Plus_Equals_Renders_Inline()
     {
         var assignmentExpressionSyntax
-            = (AssignmentExpressionSyntax)SyntaxFactory.ParseExpression(
-                """count += 1""");
+            = (AssignmentExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """count += 1""");
 
-        Assert.Equal(
-            "count += 1",
-            _renderer
-                .Render(
-                    AssignmentVisitor.Build(
-                        assignmentExpressionSyntax)));
+        Assert
+            .Equal(
+                "count += 1",
+                _renderer
+                    .Render(
+                        AssignmentVisitor
+                            .Build(
+                                assignmentExpressionSyntax)));
     }
 
     [Fact]
@@ -37,44 +40,53 @@ public class AssignmentVisitorTests
         // heuristic, so `State.x` stays inline and the test isolates the dispatcher
         // wiring for the assignment LHS.
         var assignmentExpressionSyntax
-            = (AssignmentExpressionSyntax)SyntaxFactory.ParseExpression(
-                """State.x = 1""");
+            = (AssignmentExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """State.x = 1""");
 
-        Assert.Equal(
-            "State.x = 1",
-            _renderer
-                .Render(
-                    AssignmentVisitor.Build(
-                        assignmentExpressionSyntax)));
+        Assert
+            .Equal(
+                "State.x = 1",
+                _renderer
+                    .Render(
+                        AssignmentVisitor
+                            .Build(
+                                assignmentExpressionSyntax)));
     }
 
     [Fact]
     public void Null_Coalesce_Assignment_Renders_Inline()
     {
         var assignmentExpressionSyntax
-            = (AssignmentExpressionSyntax)SyntaxFactory.ParseExpression(
-                """value ??= fallback""");
+            = (AssignmentExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """value ??= fallback""");
 
-        Assert.Equal(
-            "value ??= fallback",
-            _renderer
-                .Render(
-                    AssignmentVisitor.Build(
-                        assignmentExpressionSyntax)));
+        Assert
+            .Equal(
+                "value ??= fallback",
+                _renderer
+                    .Render(
+                        AssignmentVisitor
+                            .Build(
+                                assignmentExpressionSyntax)));
     }
 
     [Fact]
     public void Simple_Assignment_Has_Spaces_Around_Equals()
     {
         var assignmentExpressionSyntax
-            = (AssignmentExpressionSyntax)SyntaxFactory.ParseExpression(
-                """x = 1""");
+            = (AssignmentExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """x = 1""");
 
-        Assert.Equal(
-            "x = 1",
-            _renderer
-                .Render(
-                    AssignmentVisitor.Build(
-                        assignmentExpressionSyntax)));
+        Assert
+            .Equal(
+                "x = 1",
+                _renderer
+                    .Render(
+                        AssignmentVisitor
+                            .Build(
+                                assignmentExpressionSyntax)));
     }
 }

@@ -42,10 +42,12 @@ internal static class InvocationVisitor
         InvocationExpressionSyntax invocation)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    invocation.Expression),
-                ArgumentListVisitor.Build(
-                    invocation.ArgumentList),
+                ExpressionVisitor
+                    .Build(
+                        invocation.Expression),
+                ArgumentListVisitor
+                    .Build(
+                        invocation.ArgumentList),
             ]);
 
     /// <summary>

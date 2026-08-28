@@ -19,24 +19,28 @@ public class DaemonVerifyEndToEndTests
     public DaemonVerifyEndToEndTests()
     {
         _tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-verify-e2e-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-verify-e2e-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory
+            .CreateDirectory(
+                _tempDir);
 
         _verifyLogPath
-            = Path.Combine(
-                _tempDir,
-                "csf",
-                "verify-mismatches.log");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "csf",
+                    "verify-mismatches.log");
     }
 
     public async ValueTask DisposeAsync()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         _workspaceSession
             ?.Dispose();
@@ -49,9 +53,10 @@ public class DaemonVerifyEndToEndTests
 
         if (Directory.Exists(_tempDir))
         {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
         }
     }
 
@@ -78,9 +83,10 @@ public class DaemonVerifyEndToEndTests
                 fixturePath);
 
         // Now edit the file so a fresh format will differ.
-        await File.WriteAllTextAsync(
-            fixturePath,
-            "namespace Foo;\n\npublic class Baz  \n{\n}\n");
+        await File
+            .WriteAllTextAsync(
+                fixturePath,
+                "namespace Foo;\n\npublic class Baz  \n{\n}\n");
 
         VerifyStats verifyStats
             = new();
@@ -93,13 +99,14 @@ public class DaemonVerifyEndToEndTests
             = 0;
 
         var wrappedDelegate
-            = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: FreshFormatAsync,
-                invalidate: () => invalidateInvocationCount++,
-                verifyLog: verifyLog,
-                verifyRate: 1.0,
-                verifyStats: verifyStats,
-                warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(staleResult));
+            = DaemonFormatter
+                .WarmWithVerifyCore(
+                    freshDelegate: FreshFormatAsync,
+                    invalidate: () => invalidateInvocationCount++,
+                    verifyLog: verifyLog,
+                    verifyRate: 1.0,
+                    verifyStats: verifyStats,
+                    warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(staleResult));
 
         var result
             = await wrappedDelegate(
@@ -108,21 +115,26 @@ public class DaemonVerifyEndToEndTests
                 null,
                 CancellationToken.None);
 
-        Assert.Equal(
-            1L,
-            verifyStats.Mismatches);
+        Assert
+            .Equal(
+                1L,
+                verifyStats.Mismatches);
 
-        Assert.Equal(
-            1,
-            invalidateInvocationCount);
+        Assert
+            .Equal(
+                1,
+                invalidateInvocationCount);
 
-        Assert.NotEqual(
-            staleResult.FormattedText,
-            result.FormattedText);
+        Assert
+            .NotEqual(
+                staleResult.FormattedText,
+                result.FormattedText);
 
-        Assert.True(
-            File.Exists(
-                _verifyLogPath));
+        Assert
+            .True(
+                File
+                    .Exists(
+                        _verifyLogPath));
     }
 
     private string WriteFixture(
@@ -130,13 +142,15 @@ public class DaemonVerifyEndToEndTests
         string name)
     {
         var path
-            = Path.Combine(
-                _tempDir,
-                name);
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
 
-        File.WriteAllText(
-            path,
-            contents);
+        File
+            .WriteAllText(
+                path,
+                contents);
 
         return path;
     }
@@ -152,10 +166,11 @@ public class DaemonVerifyEndToEndTests
             = workspaceHint;
 
         var csfConfigResolver
-            = CsfConfigResolver.ForScope(
-                [
-                    absolutePath
-                ]);
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        absolutePath
+                    ]);
 
         var csfOptions
             = csfConfigResolver
@@ -217,8 +232,9 @@ public class DaemonVerifyEndToEndTests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             var fixturePath
                 = WriteFixture(
@@ -242,13 +258,15 @@ public class DaemonVerifyEndToEndTests
                             Path: null,
                             Workspace: null));
 
-            Assert.Equal(
-                1L,
-                daemonResponse.VerifySampled);
+            Assert
+                .Equal(
+                    1L,
+                    daemonResponse.VerifySampled);
 
-            Assert.Equal(
-                0L,
-                daemonResponse.VerifyMismatches);
+            Assert
+                .Equal(
+                    0L,
+                    daemonResponse.VerifyMismatches);
         }
         finally
         {
@@ -259,8 +277,9 @@ public class DaemonVerifyEndToEndTests
             {
                 await serverTask
                     .WaitAsync(
-                        TimeSpan.FromSeconds(
-                            5));
+                        TimeSpan
+                            .FromSeconds(
+                                5));
             }
             catch
             {
@@ -274,9 +293,10 @@ public class DaemonVerifyEndToEndTests
         double verifyRate)
     {
         var socketPath
-            = Path.Combine(
-                _tempDir,
-                "e2e.sock");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "e2e.sock");
 
         VerifyStats verifyStats
             = new();
@@ -290,11 +310,12 @@ public class DaemonVerifyEndToEndTests
                 _tempDir);
 
         var formatDelegate
-            = DaemonFormatter.WarmWithVerify(
-                verifyLog: verifyLog,
-                verifyRate: verifyRate,
-                verifyStats: verifyStats,
-                workspaceSession: _workspaceSession);
+            = DaemonFormatter
+                .WarmWithVerify(
+                    verifyLog: verifyLog,
+                    verifyRate: verifyRate,
+                    verifyStats: verifyStats,
+                    workspaceSession: _workspaceSession);
 
         DaemonServer daemonServer
             = new(
@@ -310,15 +331,18 @@ public class DaemonVerifyEndToEndTests
 
         using CancellationTokenSource cancellationTokenSource
             = new(
-                TimeSpan.FromSeconds(
-                    10));
+                TimeSpan
+                    .FromSeconds(
+                        10));
 
-        while (!File.Exists(
-            socketPath))
+        while (!File
+            .Exists(
+                socketPath))
         {
-            await Task.Delay(
-                10,
-                cancellationTokenSource.Token);
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
         }
 
         return (
@@ -342,8 +366,9 @@ public class DaemonVerifyEndToEndTests
         try
         {
             var daemonClient
-                = DaemonClient.FromExplicitPath(
-                    socketPath);
+                = DaemonClient
+                    .FromExplicitPath(
+                        socketPath);
 
             string[] fixtures =
             [
@@ -373,19 +398,22 @@ public class DaemonVerifyEndToEndTests
                                 Path: fixturePath,
                                 Workspace: null));
 
-                Assert.NotEqual(
-                    DaemonStatus.Errored,
-                    daemonResponse.Status);
+                Assert
+                    .NotEqual(
+                        DaemonStatus.Errored,
+                        daemonResponse.Status);
             }
 
-            Assert.Equal(
-                fixtures.Length,
-                (int)verifyStats
-                    .Sampled);
+            Assert
+                .Equal(
+                    fixtures.Length,
+                    (int)verifyStats
+                        .Sampled);
 
-            Assert.Equal(
-                0L,
-                verifyStats.Mismatches);
+            Assert
+                .Equal(
+                    0L,
+                    verifyStats.Mismatches);
         }
         finally
         {
@@ -396,8 +424,9 @@ public class DaemonVerifyEndToEndTests
             {
                 await serverTask
                     .WaitAsync(
-                        TimeSpan.FromSeconds(
-                            5));
+                        TimeSpan
+                            .FromSeconds(
+                                5));
             }
             catch
             {

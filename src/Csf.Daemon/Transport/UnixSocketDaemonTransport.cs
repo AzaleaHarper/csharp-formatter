@@ -77,8 +77,9 @@ public sealed class UnixSocketDaemonListener
     {
         if (File.Exists(_socketPath))
         {
-            File.Delete(
-                _socketPath);
+            File
+                .Delete(
+                    _socketPath);
         }
     }
 }
@@ -162,7 +163,9 @@ public sealed class UnixSocketDaemonTransportFactory
     public Task<bool> IsListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)
-        => Task.FromResult(
-            File.Exists(
-                endpoint));
+        => Task
+            .FromResult(
+                File
+                    .Exists(
+                        endpoint));
 }

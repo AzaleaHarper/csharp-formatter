@@ -337,9 +337,10 @@ public sealed class FullSample
     public async Task<int> FetchAsync(
         CancellationToken cancellationToken)
     {
-        await Task.Delay(
-            1,
-            cancellationToken);
+        await Task
+            .Delay(
+                1,
+                cancellationToken);
 
         return _count;
     }

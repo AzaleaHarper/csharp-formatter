@@ -44,7 +44,9 @@ internal static class ConditionalAccessVisitor
                 out var tailAssignment);
 
         if (links is null
-            || !ReceiverClassifier.ReceiverChops(conditionalAccess.Expression))
+            || !ReceiverClassifier
+                .ReceiverChops(
+                    conditionalAccess.Expression))
         {
             return BuildInline(
                 conditionalAccess);
@@ -54,8 +56,9 @@ internal static class ConditionalAccessVisitor
             = new(
                 links.Count * 2 + 2)
             {
-                ExpressionVisitor.Build(
-                    conditionalAccess.Expression),
+                ExpressionVisitor
+                    .Build(
+                        conditionalAccess.Expression),
             };
 
         foreach (var link in links)
@@ -90,8 +93,9 @@ internal static class ConditionalAccessVisitor
                                     $"{tailAssignment
                                         .OperatorToken
                                         .Text} "),
-                                ExpressionVisitor.BuildBodyLevelInline(
-                                    tailAssignment.Right),
+                                ExpressionVisitor
+                                    .BuildBodyLevelInline(
+                                        tailAssignment.Right),
                             ])));
         }
 
@@ -167,8 +171,9 @@ internal static class ConditionalAccessVisitor
             {
                 links
                     .Add(
-                        $"{operatorText}{SimpleNameRendering.TextWithoutTrivia(
-                            memberBinding.Name)}");
+                        $"{operatorText}{SimpleNameRendering
+                            .TextWithoutTrivia(
+                                memberBinding.Name)}");
 
                 return true;
             }
@@ -198,8 +203,9 @@ internal static class ConditionalAccessVisitor
                     && AppendPostfixOrLink(
                         links: links,
                         newLink: true,
-                        text: $".{SimpleNameRendering.TextWithoutTrivia(
-                            memberAccess.Name)}");
+                        text: $".{SimpleNameRendering
+                            .TextWithoutTrivia(
+                                memberAccess.Name)}");
             }
             // `inner(args)` — an invocation postfix on the current link.
             case InvocationExpressionSyntax invocation:
@@ -300,8 +306,9 @@ internal static class ConditionalAccessVisitor
         ConditionalAccessExpressionSyntax conditionalAccess)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    conditionalAccess.Expression),
+                ExpressionVisitor
+                    .Build(
+                        conditionalAccess.Expression),
                 new DocText(
                     conditionalAccess
                         .OperatorToken
@@ -323,8 +330,9 @@ internal static class ConditionalAccessVisitor
         => TryFlattenLinks(
             conditionalAccess,
             out _) is not null
-            && ReceiverClassifier.ReceiverChops(
-                conditionalAccess.Expression);
+            && ReceiverClassifier
+                .ReceiverChops(
+                    conditionalAccess.Expression);
 
     /// <summary>
     /// Carries the one piece of the chain that isn't a link: the trailing

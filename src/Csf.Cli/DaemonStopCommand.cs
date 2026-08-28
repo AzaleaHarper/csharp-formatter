@@ -30,12 +30,14 @@ namespace Csf.Cli;
 public static class DaemonStopCommand
 {
     private static readonly TimeSpan DefaultEndpointGoneTimeout
-        = TimeSpan.FromSeconds(
-            10);
+        = TimeSpan
+            .FromSeconds(
+                10);
 
     private static readonly TimeSpan EndpointPollInterval
-        = TimeSpan.FromMilliseconds(
-            50);
+        = TimeSpan
+            .FromMilliseconds(
+                50);
 
     public static async Task<int> RunAsync(
         CancellationToken cancellationToken,
@@ -100,9 +102,10 @@ public static class DaemonStopCommand
         CancellationToken cancellationToken)
     {
         var daemonClient
-            = DaemonClient.FromExplicitPath(
-                endpoint,
-                DaemonTransport.Default);
+            = DaemonClient
+                .FromExplicitPath(
+                    endpoint,
+                    DaemonTransport.Default);
 
         DaemonRequest daemonRequest
             = new(
@@ -139,9 +142,10 @@ public static class DaemonStopCommand
                 return false;
             }
 
-            await Task.Delay(
-                EndpointPollInterval,
-                cancellationToken);
+            await Task
+                .Delay(
+                    EndpointPollInterval,
+                    cancellationToken);
         }
 
         return true;

@@ -15,10 +15,12 @@ public class TypeParameterVisitorTests
     [Fact]
     public void Null_List_Renders_As_Empty_String()
     {
-        Assert.Equal(
-            "",
-            TypeParameterVisitor.Render(
-                null));
+        Assert
+            .Equal(
+                "",
+                TypeParameterVisitor
+                    .Render(
+                        null));
     }
 
     [Theory]
@@ -35,18 +37,21 @@ public class TypeParameterVisitorTests
             = ParseListFromClass(
                 source);
 
-        Assert.Equal(
-            source,
-            TypeParameterVisitor.Render(
-                typeParameterListSyntax));
+        Assert
+            .Equal(
+                source,
+                TypeParameterVisitor
+                    .Render(
+                        typeParameterListSyntax));
     }
 
     private static TypeParameterListSyntax ParseListFromClass(
         string typeParameters)
     {
         var classDeclarationSyntax
-            = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
-                $"class C{typeParameters} {{ }}")!;
+            = (ClassDeclarationSyntax)SyntaxFactory
+                .ParseMemberDeclaration(
+                    $"class C{typeParameters} {{ }}")!;
 
         return classDeclarationSyntax
             .TypeParameterList!;

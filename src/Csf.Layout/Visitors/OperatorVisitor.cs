@@ -25,19 +25,24 @@ internal static class OperatorVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    @operator),
-                AttributeVisitor.Build(
-                    @operator.AttributeLists),
+                CommentVisitor
+                    .BuildLeading(
+                        @operator),
+                AttributeVisitor
+                    .Build(
+                        @operator.AttributeLists),
                 new DocText(
                     HeaderText(
                         @operator)),
-                ParameterListVisitor.Build(
-                    @operator.ParameterList),
-                MethodBodyDoc.Build(
-                    @operator),
-                CommentVisitor.BuildTrailing(
-                    @operator),
+                ParameterListVisitor
+                    .Build(
+                        @operator.ParameterList),
+                MethodBodyDoc
+                    .Build(
+                        @operator),
+                CommentVisitor
+                    .BuildTrailing(
+                        @operator),
             ]);
     }
 
@@ -66,8 +71,9 @@ internal static class OperatorVisitor
                 .ValueText;
 
         var targetType
-            = TypeReferenceVisitor.Render(
-                @operator.Type);
+            = TypeReferenceVisitor
+                .Render(
+                    @operator.Type);
 
         return $"{modifiers}{implicitOrExplicit} operator {targetType}";
     }
@@ -87,8 +93,9 @@ internal static class OperatorVisitor
                 @operator.Modifiers);
 
         var returnType
-            = TypeReferenceVisitor.Render(
-                @operator.ReturnType);
+            = TypeReferenceVisitor
+                .Render(
+                    @operator.ReturnType);
 
         var operatorToken
             = @operator
