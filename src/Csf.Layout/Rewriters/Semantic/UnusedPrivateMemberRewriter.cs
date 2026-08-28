@@ -282,7 +282,9 @@ internal sealed class UnusedPrivateMemberRewriter
                 _model
                     .Compilation);
 
-        foreach (var method in compilationUnit.DescendantNodes().OfType<MethodDeclarationSyntax>())
+        foreach (var method in compilationUnit
+                .DescendantNodes()
+                .OfType<MethodDeclarationSyntax>())
         {
             TryCollectDeadMethod(
                 compilationUsageIndex,
@@ -784,7 +786,8 @@ internal sealed class UnusedPrivateMemberRewriter
         var openConditionals
             = 0;
 
-        foreach (var trivia in node.DescendantTrivia())
+        foreach (var trivia in node
+                .DescendantTrivia())
         {
             if (!trivia
                 .IsDirective)
@@ -916,7 +919,10 @@ internal sealed class UnusedPrivateMemberRewriter
         // against the ORIGINAL tree in Visit, so the original node's span is the key. Returning
         // null removes the statement and the renderer collapses any resulting spacing. Directive
         // trivia is rescued or vetoes the drop, like every removal (#263).
-        if (_deadAssignmentStatementSpans.Contains(node.Span)
+        if (_deadAssignmentStatementSpans
+                .Contains(
+                    node
+                        .Span)
             && TryStashRelocatableDirectives(node))
         {
             return null;
@@ -988,7 +994,11 @@ internal sealed class UnusedPrivateMemberRewriter
         // collapses any resulting spacing, leaving no stranded comment or double blank line. A whole
         // dead cluster (every member of it in _deadMethodNameSpans) is dropped in this one pass, so
         // re-running is a no-op. Directive trivia is rescued or vetoes the drop (#263).
-        if (_deadMethodNameSpans.Contains(node.Identifier.Span)
+        if (_deadMethodNameSpans
+                .Contains(
+                    node
+                        .Identifier
+                        .Span)
             && TryStashRelocatableDirectives(node))
         {
             return null;
@@ -1013,7 +1023,9 @@ internal sealed class UnusedPrivateMemberRewriter
                     token);
 
         if (_pendingRelocatedDirectives.Count == 0
-            || visited.IsKind(SyntaxKind.None))
+            || visited
+                .IsKind(
+                    SyntaxKind.None))
         {
             return visited;
         }

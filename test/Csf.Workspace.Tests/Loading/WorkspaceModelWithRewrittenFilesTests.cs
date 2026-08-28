@@ -259,7 +259,8 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                         [CalleePath] = CalleeRewrittenSource,
                     });
 
-        foreach (var projectCompilation in workspaceModel.Compilations)
+        foreach (var projectCompilation in workspaceModel
+                .Compilations)
         {
             Assert.Equal(
                 CalleeRewrittenSource,

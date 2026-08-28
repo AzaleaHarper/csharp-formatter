@@ -129,7 +129,9 @@ public sealed class RewriterPipeline
         }
 
         if (disabledRuleIds is null
-            || !disabledRuleIds.Contains("explicit_access"))
+            || !disabledRuleIds
+                .Contains(
+                    "explicit_access"))
         {
             rewriters
                 .Add(
@@ -137,7 +139,9 @@ public sealed class RewriterPipeline
         }
 
         if (disabledRuleIds is null
-            || !disabledRuleIds.Contains("modifier_order"))
+            || !disabledRuleIds
+                .Contains(
+                    "modifier_order"))
         {
             rewriters
                 .Add(

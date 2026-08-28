@@ -270,7 +270,9 @@ public sealed partial record ProjectFile(
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var tfmEvaluation in projectEvaluation.TfmEvaluations.Values)
+        foreach (var tfmEvaluation in projectEvaluation
+                .TfmEvaluations
+                .Values)
         {
             AddEvaluatedProjectReferences(
                 entries,
@@ -286,7 +288,8 @@ public sealed partial record ProjectFile(
         HashSet<string> seenPaths,
         TfmEvaluation tfmEvaluation)
     {
-        foreach (var projectReferenceEntry in tfmEvaluation.ProjectReferences)
+        foreach (var projectReferenceEntry in tfmEvaluation
+                .ProjectReferences)
         {
             if (seenPaths.Add(projectReferenceEntry.Path))
             {
@@ -631,7 +634,9 @@ public sealed partial record ProjectFile(
 
             if (character == '*')
             {
-                if (index + 1 < rootedPattern.Length
+                if (index + 1
+                        < rootedPattern
+                            .Length
                     && rootedPattern[index + 1] == '*')
                 {
                     stringBuilder

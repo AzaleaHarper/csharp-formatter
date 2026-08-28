@@ -84,7 +84,8 @@ public sealed record ProjectCompilation(
 
         // First-match-wins matches the previous semantics — within a single
         // compilation each file is added once during loader parsing.
-        foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
+        foreach (SyntaxTree syntaxTree in compilation
+                .SyntaxTrees)
         {
             treesByPath
                 .TryAdd(

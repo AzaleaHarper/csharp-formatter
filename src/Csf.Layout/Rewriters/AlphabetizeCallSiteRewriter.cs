@@ -218,8 +218,12 @@ public sealed class AlphabetizeCallSiteRewriter
                 .VisitInitializerExpression(
                     node)!;
 
-        if (!node.IsKind(SyntaxKind.ObjectInitializerExpression)
-            && !node.IsKind(SyntaxKind.WithInitializerExpression))
+        if (!node
+                .IsKind(
+                    SyntaxKind.ObjectInitializerExpression)
+            && !node
+                .IsKind(
+                    SyntaxKind.WithInitializerExpression))
         {
             return node;
         }

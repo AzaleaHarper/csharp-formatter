@@ -34,7 +34,8 @@ public sealed class AttributeListSplitterRewriter
             return;
         }
 
-        foreach (var attribute in attributeList.Attributes)
+        foreach (var attribute in attributeList
+                .Attributes)
         {
             attributeListSyntaxList
                 .Add(

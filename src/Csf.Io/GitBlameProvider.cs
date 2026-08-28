@@ -126,7 +126,9 @@ public static class GitBlameProvider
         var currentFinalLine
             = 0;
 
-        foreach (var rawLine in porcelain.Split('\n'))
+        foreach (var rawLine in porcelain
+                .Split(
+                    '\n'))
         {
             if (IsHeaderLine(out var finalLine, rawLine, out var sha))
             {

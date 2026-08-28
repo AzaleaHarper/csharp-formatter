@@ -90,7 +90,9 @@ internal static class BinaryExpressionVisitor
                 .Left;
 
         while (expressionSyntax is BinaryExpressionSyntax inner
-            && inner.IsKind(syntaxKind))
+            && inner
+                .IsKind(
+                    syntaxKind))
         {
             operands
                 .Add(
@@ -151,7 +153,9 @@ internal static class BinaryExpressionVisitor
             = binary;
 
         while (current.Right is BinaryExpressionSyntax inner
-            && inner.IsKind(syntaxKind))
+            && inner
+                .IsKind(
+                    syntaxKind))
         {
             operands
                 .Add(

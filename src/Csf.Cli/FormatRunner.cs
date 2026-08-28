@@ -1047,7 +1047,9 @@ public sealed class FormatRunner
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var trivia in syntaxTree.GetRoot().DescendantTrivia())
+        foreach (var trivia in syntaxTree
+                .GetRoot()
+                .DescendantTrivia())
         {
             CollectConditionDirectiveSymbols(
                 symbols,
@@ -1067,7 +1069,10 @@ public sealed class FormatRunner
             return;
         }
 
-        foreach (var identifierName in conditionalDirective.Condition.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+        foreach (var identifierName in conditionalDirective
+                .Condition
+                .DescendantNodesAndSelf()
+                .OfType<IdentifierNameSyntax>())
         {
             symbols
                 .Add(

@@ -73,7 +73,35 @@ internal static class LoopStatementVisitor
 
     private static DocConcat BuildForEach(
         ForEachStatementSyntax @foreach)
-        => new DocConcat(
+    {
+        // A wrapping collection expression (a chopping chain, a
+        // complex-argument call) chops through the expression visitors —
+        // flat-island parity, ruled 2026-08-28: the same chain that chops
+        // as a statement stayed flat inside a foreach header (129-col
+        // Select/Union headers on ClientBootstrapper). The closing `)`
+        // hugs the last chopped line. Simple collections keep the flat
+        // header.
+        if (ExpressionWrapping.Wraps(@foreach.Expression))
+        {
+            return new DocConcat(
+                [
+                    new DocText(
+                        $"{ForEachHeaderPrefix(
+                            @foreach)}"),
+                    new DocIndent(
+                        1,
+                        ExpressionVisitor.BuildBodyLevelInline(
+                            @foreach
+                                .Expression)),
+                    new DocText(
+                        ")"),
+                    BuildBracedBody(
+                        @foreach
+                            .Statement)
+                ]);
+        }
+
+        return new DocConcat(
             [
                 new DocText(
                     ForEachHeaderText(
@@ -82,6 +110,30 @@ internal static class LoopStatementVisitor
                     @foreach
                         .Statement)
             ]);
+    }
+
+    private static string ForEachHeaderPrefix(
+        ForEachStatementSyntax @foreach)
+    {
+        var await
+            = @foreach
+                .AwaitKeyword
+                .IsKind(
+                    SyntaxKind.AwaitKeyword)
+                ? """await """
+                : "";
+
+        var type
+            = @foreach
+                .Type
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString();
+
+        return $"{await}foreach ({type} {@foreach
+            .Identifier
+            .Text} in ";
+    }
 
     private static string ForEachHeaderText(
         ForEachStatementSyntax @foreach)

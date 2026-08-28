@@ -466,14 +466,26 @@ public class CorpusTests
     private static bool IsSourceFile(
         string path)
     {
-        if (path.Contains("/bin/", StringComparison.Ordinal)
-            || path.Contains("""/obj/""", StringComparison.Ordinal))
+        if (path
+                .Contains(
+                    "/bin/",
+                    StringComparison.Ordinal)
+            || path
+                .Contains(
+                    """/obj/""",
+                    StringComparison.Ordinal))
         {
             return false;
         }
 
-        if (path.EndsWith(".g.cs", StringComparison.Ordinal)
-            || path.EndsWith(""".designer.cs""", StringComparison.Ordinal))
+        if (path
+                .EndsWith(
+                    ".g.cs",
+                    StringComparison.Ordinal)
+            || path
+                .EndsWith(
+                    """.designer.cs""",
+                    StringComparison.Ordinal))
         {
             return false;
         }

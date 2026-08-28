@@ -110,7 +110,12 @@ internal static class NormalizedText
         // insertion order would substitute `{base}1` while `{base}10` is still present, matching
         // inside it and corrupting the 11th-plus string. Descending key length replaces the
         // longer placeholder first, eliminating the prefix collision (#241 review).
-        foreach (var substitution in substitutions.OrderByDescending(s => s.Key.Length))
+        foreach (var substitution in substitutions
+                .OrderByDescending(
+                    s =>
+                        s
+                            .Key
+                            .Length))
         {
             text
                 = text

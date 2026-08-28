@@ -58,7 +58,8 @@ internal static class TypeReferenceVisitor
                     array
                         .ElementType));
 
-        foreach (var rankSpecifier in array.RankSpecifiers)
+        foreach (var rankSpecifier in array
+                .RankSpecifiers)
         {
             stringBuilder
                 .Append(

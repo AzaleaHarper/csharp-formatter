@@ -327,7 +327,8 @@ public sealed class WorkspaceSessionPool
             _isDisposed
                 = true;
 
-            foreach (var entry in _sessions.Values)
+            foreach (var entry in _sessions
+                    .Values)
             {
                 entry
                     .Session
@@ -446,7 +447,8 @@ public sealed class WorkspaceSessionPool
     {
         lock (_lock)
         {
-            foreach (var entry in _sessions.Values)
+            foreach (var entry in _sessions
+                    .Values)
             {
                 entry
                     .Session
@@ -472,7 +474,8 @@ public sealed class WorkspaceSessionPool
                 .LeaseCount--;
 
             if (entry.LeaseCount > 0
-                || !entry.MarkedForEviction)
+                || !entry
+                    .MarkedForEviction)
             {
                 return;
             }
@@ -696,7 +699,8 @@ public sealed class WorkspaceSessionPool
             DateTimeOffset? oldestLoadedAt
                 = null;
 
-            foreach (var entry in _sessions.Values)
+            foreach (var entry in _sessions
+                    .Values)
             {
                 sessionCount++;
 

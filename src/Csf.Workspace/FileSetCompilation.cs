@@ -82,7 +82,10 @@ public static class FileSetCompilation
         var references
             = ImmutableArray.CreateBuilder<MetadataReference>();
 
-        foreach (var path in trustedPlatformAssemblies.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        foreach (var path in trustedPlatformAssemblies
+                .Split(
+                    Path.PathSeparator,
+                    StringSplitOptions.RemoveEmptyEntries))
         {
             AddReferenceIfReadable(
                 path,

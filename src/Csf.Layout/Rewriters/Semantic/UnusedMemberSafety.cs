@@ -303,7 +303,8 @@ internal static class UnusedMemberSafety
             return false;
         }
 
-        if (methodSymbol.IsExtern
+        if (methodSymbol
+                .IsExtern
             || IsAnyPartialMethodPart(methodSymbol)
             || IsExplicitInterfaceImplementation(methodSymbol))
         {

@@ -335,7 +335,9 @@ public static class FrameworkReferences
                 "DOTNET_ROOT");
 
         if (!string.IsNullOrEmpty(envRoot)
-            && seen.Add(envRoot)
+            && seen
+                .Add(
+                    envRoot)
             && Directory.Exists(envRoot))
         {
             yield return envRoot;
@@ -345,7 +347,9 @@ public static class FrameworkReferences
             = RuntimeBasedDotnetRoot();
 
         if (runtimeRoot is not null
-            && seen.Add(runtimeRoot)
+            && seen
+                .Add(
+                    runtimeRoot)
             && Directory.Exists(runtimeRoot))
         {
             yield return runtimeRoot;
@@ -367,7 +371,9 @@ public static class FrameworkReferences
                 userHome,
                 ".dotnet");
 
-        if (seen.Add(userRoot)
+        if (seen
+                .Add(
+                    userRoot)
             && Directory.Exists(userRoot))
         {
             yield return userRoot;

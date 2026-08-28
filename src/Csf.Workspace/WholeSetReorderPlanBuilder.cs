@@ -154,7 +154,8 @@ internal static class WholeSetReorderPlanBuilder
         // regardless of which Sound project declares it, so the duplicate-assembly ambiguity
         // handling below is unnecessary here — it only matters when some project is non-Sound.)
         if (reorderSafeProjectPaths.Count == loadOutcomes.Count
-            && loadOutcomes.All(outcome => outcome.Soundness == ProjectSoundness.Sound))
+            && loadOutcomes
+                .All(outcome => outcome.Soundness == ProjectSoundness.Sound))
         {
             return wholeSetReorderPlan;
         }
@@ -281,7 +282,8 @@ internal static class WholeSetReorderPlanBuilder
 
         foreach (var plan in perCompilationPlans)
         {
-            foreach (var familyKey in plan.UnrewritableReferenceFamilyKeys)
+            foreach (var familyKey in plan
+                    .UnrewritableReferenceFamilyKeys)
             {
                 if (!universalConsidered
                     .Contains(
@@ -441,7 +443,8 @@ internal static class WholeSetReorderPlanBuilder
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var familyKey in plan.FamilyKeys)
+        foreach (var familyKey in plan
+                .FamilyKeys)
         {
             if (blockedFamilyKeys.Contains(familyKey))
             {
@@ -540,8 +543,13 @@ internal static class WholeSetReorderPlanBuilder
                         ?.Name;
 
                 if (assemblyName is not null
-                    && !ambiguousAssemblyNames.Contains(assemblyName)
-                    && projectPathByAssemblyName.TryGetValue(assemblyName, out var projectPath))
+                    && !ambiguousAssemblyNames
+                        .Contains(
+                            assemblyName)
+                    && projectPathByAssemblyName
+                        .TryGetValue(
+                            assemblyName,
+                            out var projectPath))
                 {
                     declaringProjectPathByFamilyKey[familyKey]
                         = projectPath;

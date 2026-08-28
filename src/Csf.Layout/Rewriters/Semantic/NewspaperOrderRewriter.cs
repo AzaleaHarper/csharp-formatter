@@ -85,7 +85,9 @@ public sealed class NewspaperOrderRewriter
         foreach (MethodDeclarationSyntax orphan in orphanRoots)
         {
             if (SymbolOf(orphan)is not { } orphanSymbol
-                || !emitted.Add(orphanSymbol))
+                || !emitted
+                    .Add(
+                        orphanSymbol))
             {
                 continue;
             }
@@ -264,7 +266,8 @@ public sealed class NewspaperOrderRewriter
             = new(
                 StringComparer.Ordinal);
 
-        foreach (IMethodSymbol privateSymbol in privateBySymbol.Keys)
+        foreach (IMethodSymbol privateSymbol in privateBySymbol
+                .Keys)
         {
             privateNames
                 .Add(
@@ -306,7 +309,9 @@ public sealed class NewspaperOrderRewriter
             = new(
                 SymbolEqualityComparer.Default);
 
-        foreach (InvocationExpressionSyntax invocation in method.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        foreach (InvocationExpressionSyntax invocation in method
+                .DescendantNodes()
+                .OfType<InvocationExpressionSyntax>())
         {
             if (!InvokedNameCouldBePrivate(
                 invocation,
@@ -327,8 +332,12 @@ public sealed class NewspaperOrderRewriter
                 = invoked
                     .OriginalDefinition;
 
-            if (privateBySymbol.ContainsKey(iMethodSymbol)
-                && seen.Add(iMethodSymbol))
+            if (privateBySymbol
+                    .ContainsKey(
+                        iMethodSymbol)
+                && seen
+                    .Add(
+                        iMethodSymbol))
             {
                 callees
                     .Add(
@@ -446,16 +455,26 @@ public sealed class NewspaperOrderRewriter
             = method
                 .ContainingType;
 
-        foreach (INamedTypeSymbol interfaceType in iNamedTypeSymbol.AllInterfaces)
+        foreach (INamedTypeSymbol interfaceType in iNamedTypeSymbol
+                .AllInterfaces)
         {
             // Only an interface member of the SAME NAME can be implicitly
             // implemented by this method — pre-filtering on the cheap name check
             // avoids the costly FindImplementationForInterfaceMember call for the
             // overwhelming majority of interface members.
-            foreach (ISymbol interfaceMember in interfaceType.GetMembers(method.Name))
+            foreach (ISymbol interfaceMember in interfaceType
+                    .GetMembers(
+                        method
+                            .Name))
             {
                 if (interfaceMember is IMethodSymbol interfaceMethod
-                    && SymbolEqualityComparer.Default.Equals(iNamedTypeSymbol.FindImplementationForInterfaceMember(interfaceMethod), method))
+                    && SymbolEqualityComparer
+                        .Default
+                        .Equals(
+                            iNamedTypeSymbol
+                                .FindImplementationForInterfaceMember(
+                                    interfaceMethod),
+                            method))
                 {
                     return true;
                 }

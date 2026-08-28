@@ -204,7 +204,8 @@ internal static class CommentVisitor
                         '\r');
 
             if (line.Length == 0
-                && lineIndex == lines.Length - 1)
+                && lineIndex
+                    == lines.Length - 1)
             {
                 continue;
             }
@@ -315,7 +316,8 @@ internal static class CommentVisitor
                         '\r');
 
             if (line.Length == 0
-                && lineIndex == lines.Length - 1)
+                && lineIndex
+                    == lines.Length - 1)
             {
                 continue;
             }
@@ -618,7 +620,8 @@ internal static class CommentVisitor
     public static Doc BuildSameLineTrailing(
         SyntaxToken token)
     {
-        foreach (var trivia in token.TrailingTrivia)
+        foreach (var trivia in token
+                .TrailingTrivia)
         {
             if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
             {
@@ -702,7 +705,8 @@ internal static class CommentVisitor
         var seenEndOfLine
             = false;
 
-        foreach (var trivia in token.TrailingTrivia)
+        foreach (var trivia in token
+                .TrailingTrivia)
         {
             if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
             {
@@ -714,7 +718,9 @@ internal static class CommentVisitor
 
             // The same-line inline block comment is a relocated label — skip it. A block
             // comment AFTER a newline is a genuine own-line comment and still renders.
-            if (trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
+            if (trivia
+                    .IsKind(
+                        SyntaxKind.MultiLineCommentTrivia)
                 && !seenEndOfLine)
             {
                 continue;

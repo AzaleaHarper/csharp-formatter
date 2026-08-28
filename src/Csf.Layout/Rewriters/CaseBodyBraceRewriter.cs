@@ -55,7 +55,8 @@ public sealed class CaseBodyBraceRewriter
             }
             case ParenthesizedVariableDesignationSyntax parenthesized:
             {
-                foreach (var nested in parenthesized.Variables)
+                foreach (var nested in parenthesized
+                        .Variables)
                 {
                     AddDesignationNames(
                         nested,
@@ -71,7 +72,8 @@ public sealed class CaseBodyBraceRewriter
         VariableDeclarationSyntax declaration,
         HashSet<string> names)
     {
-        foreach (var variable in declaration.Variables)
+        foreach (var variable in declaration
+                .Variables)
         {
             names
                 .Add(
@@ -257,9 +259,16 @@ public sealed class CaseBodyBraceRewriter
         LocalDeclarationStatementSyntax? localDeclarationStatementSyntax
             = null;
 
-        foreach (SwitchSectionSyntax section in @switch.Sections)
+        foreach (SwitchSectionSyntax section in @switch
+                .Sections)
         {
-            foreach (SyntaxNode node in section.Statements.SelectMany(statement => statement.DescendantNodesAndSelf(NotNestedSwitch)))
+            foreach (SyntaxNode node in section
+                    .Statements
+                    .SelectMany(
+                        statement =>
+                            statement
+                                .DescendantNodesAndSelf(
+                                    NotNestedSwitch)))
             {
                 if (DeclaresNameNonHoistably(name, node))
                 {
@@ -549,7 +558,13 @@ public sealed class CaseBodyBraceRewriter
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var node in section.Statements.SelectMany(statement => statement.DescendantNodesAndSelf(NotNestedSwitch)))
+        foreach (var node in section
+                .Statements
+                .SelectMany(
+                    statement =>
+                        statement
+                            .DescendantNodesAndSelf(
+                                NotNestedSwitch)))
         {
             CollectDeclaredNames(
                 names,

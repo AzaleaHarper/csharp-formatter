@@ -1221,7 +1221,10 @@ internal static class PtyTuiTestHelpers
                 .WaitForExit(
                     1000);
 
-            foreach (var pidLine in pgrepOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            foreach (var pidLine in pgrepOutput
+                    .Split(
+                        '\n',
+                        StringSplitOptions.RemoveEmptyEntries))
             {
                 if (!int.TryParse(
                     pidLine
@@ -1423,7 +1426,8 @@ internal static class PtyTuiTestHelpers
 
         while (DateTime.UtcNow < deadline)
         {
-            if (tuiProcess.HasExited
+            if (tuiProcess
+                    .HasExited
                 && tuiProcess.StandardOutput.Peek() == -1)
             {
                 throw new InvalidOperationException(

@@ -64,7 +64,13 @@ public sealed class FormatCache
             = IncrementalHash.CreateHash(
                 HashAlgorithmName.SHA1);
 
-        foreach (var moduleVersionId in formattingAssemblies.Select(assembly => assembly.ManifestModule.ModuleVersionId).OrderBy(guid => guid))
+        foreach (var moduleVersionId in formattingAssemblies
+                .Select(
+                    assembly =>
+                        assembly
+                            .ManifestModule
+                            .ModuleVersionId)
+                .OrderBy(guid => guid))
         {
             incrementalHash
                 .AppendData(
@@ -543,8 +549,14 @@ public sealed class FormatCache
             directory = Path.GetDirectoryName(
                 directory))
         {
-            if (Directory.Exists(Path.Combine(directory, ".git"))
-                || File.Exists(Path.Combine(directory, ".git")))
+            if (Directory.Exists(
+                    Path.Combine(
+                        directory,
+                        ".git"))
+                || File.Exists(
+                    Path.Combine(
+                        directory,
+                        ".git")))
             {
                 return directory;
             }

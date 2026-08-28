@@ -138,10 +138,16 @@ internal static class PlanVerifier
             // Enumerate the ORIGINAL reference objects: tree replacement never
             // changes them, and the in-set map is keyed by the pre-shadow peer
             // compilation objects they snapshot.
-            foreach (var metadataReference in compilations[index].Compilation.References)
+            foreach (var metadataReference in compilations[index]
+                    .Compilation
+                    .References)
             {
                 if (metadataReference is not CompilationReference compilationReference
-                    || !indexByOriginal.TryGetValue(compilationReference.Compilation, out var peerIndex))
+                    || !indexByOriginal
+                        .TryGetValue(
+                            compilationReference
+                                .Compilation,
+                            out var peerIndex))
                 {
                     continue;
                 }
@@ -198,7 +204,9 @@ internal static class PlanVerifier
             = projectCompilation
                 .Compilation;
 
-        foreach (var originalTree in projectCompilation.Compilation.SyntaxTrees)
+        foreach (var originalTree in projectCompilation
+                .Compilation
+                .SyntaxTrees)
         {
             if (SyntaxTreeErrors.HasError(originalTree))
             {
@@ -515,7 +523,9 @@ internal static class PlanVerifier
                     '(');
 
         if (open < 0
-            || !familyKey.EndsWith(')'))
+            || !familyKey
+                .EndsWith(
+                    ')'))
         {
             return familyKey;
         }
@@ -604,14 +614,17 @@ internal static class PlanVerifier
     private static IEnumerable<ISymbol> DeclaredAndInheritedMembersOf(
         INamedTypeSymbol type)
     {
-        foreach (var member in type.GetMembers())
+        foreach (var member in type
+                .GetMembers())
         {
             yield return member;
         }
 
-        foreach (var interfaceType in type.AllInterfaces)
+        foreach (var interfaceType in type
+                .AllInterfaces)
         {
-            foreach (var member in interfaceType.GetMembers())
+            foreach (var member in interfaceType
+                    .GetMembers())
             {
                 yield return member;
             }
@@ -625,7 +638,8 @@ internal static class PlanVerifier
             baseType = baseType
                 .BaseType)
         {
-            foreach (var member in baseType.GetMembers())
+            foreach (var member in baseType
+                    .GetMembers())
             {
                 yield return member;
             }
@@ -649,7 +663,8 @@ internal static class PlanVerifier
             }
         }
 
-        foreach (var candidate in symbolInfo.CandidateSymbols)
+        foreach (var candidate in symbolInfo
+                .CandidateSymbols)
         {
             foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, candidate))
             {

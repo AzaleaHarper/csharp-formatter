@@ -128,7 +128,8 @@ internal static class SwitchStatementVisitor
             = new(
                 section.Labels.Count + 1);
 
-        foreach (var label in section.Labels)
+        foreach (var label in section
+                .Labels)
         {
             docList
                 .Add(
