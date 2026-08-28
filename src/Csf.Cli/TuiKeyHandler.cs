@@ -193,13 +193,11 @@ internal sealed class TuiKeyHandler
             }
 
             if (!char.IsControl(
-                consoleKeyInfo
-                    .KeyChar))
+                consoleKeyInfo.KeyChar))
             {
                 stringBuilder
                     .Append(
-                        consoleKeyInfo
-                            .KeyChar);
+                        consoleKeyInfo.KeyChar);
 
                 _tuiState
                     .SetAddModalInput(
@@ -243,8 +241,7 @@ internal sealed class TuiKeyHandler
             .AddEvent(
                 new TuiEventEntry(
                     Op: $"add-workspace {workspaceRoot}",
-                    Status: daemonResponse
-                        .Status,
+                    Status: daemonResponse.Status,
                     Summary: BuildAddSummary(
                         daemonResponse),
                     Timestamp: DateTimeOffset.UtcNow));
@@ -308,8 +305,7 @@ internal sealed class TuiKeyHandler
             .AddEvent(
                 new TuiEventEntry(
                     Op: $"remove-workspace {workspaceRoot}",
-                    Status: daemonResponse
-                        .Status,
+                    Status: daemonResponse.Status,
                     Summary: BuildRemoveSummary(
                         daemonResponse),
                     Timestamp: DateTimeOffset.UtcNow));
@@ -362,8 +358,7 @@ internal sealed class TuiKeyHandler
             .AddEvent(
                 new TuiEventEntry(
                     Op: $"reload {workspaceRoot}",
-                    Status: daemonResponse
-                        .Status,
+                    Status: daemonResponse.Status,
                     Summary: daemonResponse.Error ?? "",
                     Timestamp: DateTimeOffset.UtcNow));
     }

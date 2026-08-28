@@ -118,10 +118,8 @@ public class WorkspaceSessionPoolTests
                     secondRoot);
 
         Assert.NotSame(
-            firstLease
-                .Session,
-            secondLease
-                .Session);
+            firstLease.Session,
+            secondLease.Session);
     }
 
     [Fact]
@@ -145,10 +143,8 @@ public class WorkspaceSessionPoolTests
                     workspaceRoot);
 
         Assert.Same(
-            firstLease
-                .Session,
-            secondLease
-                .Session);
+            firstLease.Session,
+            secondLease.Session);
     }
 
     [Fact]
@@ -231,8 +227,7 @@ public class WorkspaceSessionPoolTests
         // A is still alive (pinned)
         Assert.False(
             IsSessionDisposed(
-                workspaceSessionLease
-                    .Session));
+                workspaceSessionLease.Session));
 
         Assert.Equal(
             0L,
@@ -250,13 +245,11 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             1,
-            poolSnapshot
-                .SessionCount);
+            poolSnapshot.SessionCount);
 
         Assert.Equal(
             1L,
-            poolSnapshot
-                .Evictions);
+            poolSnapshot.Evictions);
     }
 
     private static bool IsSessionDisposed(
@@ -341,13 +334,11 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             3,
-            poolSnapshot
-                .SessionCount);
+            poolSnapshot.SessionCount);
 
         Assert.Equal(
             0L,
-            poolSnapshot
-                .Evictions);
+            poolSnapshot.Evictions);
 
         firstLease
             .Dispose();
@@ -404,13 +395,11 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             2,
-            poolSnapshot
-                .SessionCount);
+            poolSnapshot.SessionCount);
 
         Assert.Equal(
             1L,
-            poolSnapshot
-                .Evictions);
+            poolSnapshot.Evictions);
 
         // The evicted session should now throw on use — Snapshot is the post-Phase-4
         // public mutator that throws ObjectDisposedException after Dispose.
@@ -467,19 +456,16 @@ public class WorkspaceSessionPoolTests
         // SessionCount: A (still pinned, marked), C (newly added). B was disposed.
         Assert.Equal(
             2,
-            poolSnapshot
-                .SessionCount);
+            poolSnapshot.SessionCount);
 
         Assert.Equal(
             1L,
-            poolSnapshot
-                .Evictions);
+            poolSnapshot.Evictions);
 
         // firstSession (A) is alive — its lease is still held
         Assert.False(
             IsSessionDisposed(
-                workspaceSessionLease
-                    .Session));
+                workspaceSessionLease.Session));
 
         Assert.True(
             IsSessionDisposed(
@@ -530,12 +516,10 @@ public class WorkspaceSessionPoolTests
             .Snapshot();
 
         Assert.NotNull(
-            firstSession
-                .LastLoadedAtOrNull);
+            firstSession.LastLoadedAtOrNull);
 
         Assert.NotNull(
-            secondSession
-                .LastLoadedAtOrNull);
+            secondSession.LastLoadedAtOrNull);
 
         workspaceSessionPool
             .InvalidateAll();
@@ -543,12 +527,10 @@ public class WorkspaceSessionPoolTests
         // Peek post-invalidate via LastLoadedAtOrNull so the assertion observes the
         // cleared state instead of forcing an immediate re-load.
         Assert.Null(
-            firstSession
-                .LastLoadedAtOrNull);
+            firstSession.LastLoadedAtOrNull);
 
         Assert.Null(
-            secondSession
-                .LastLoadedAtOrNull);
+            secondSession.LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -573,10 +555,8 @@ public class WorkspaceSessionPoolTests
 
         // Same underlying session
         Assert.Same(
-            firstLease
-                .Session,
-            secondLease
-                .Session);
+            firstLease.Session,
+            secondLease.Session);
 
         // First dispose: refcount 2 → 1; session stays alive
         firstLease
@@ -630,18 +610,15 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             100,
-            poolSnapshot
-                .SessionCount);
+            poolSnapshot.SessionCount);
 
         Assert.Equal(
             0L,
-            poolSnapshot
-                .Evictions);
+            poolSnapshot.Evictions);
 
         Assert.Equal(
             0,
-            poolSnapshot
-                .MaxSessions);
+            poolSnapshot.MaxSessions);
     }
 
     [Fact]
@@ -720,19 +697,16 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             firstRoot,
-            evictionEvent
-                .WorkspaceRoot);
+            evictionEvent.WorkspaceRoot);
 
         Assert.Equal(
             "lru",
-            evictionEvent
-                .Reason);
+            evictionEvent.Reason);
 
         // evictionEvent.LoadedAt is the EvictionEvent wire record's field (not the
         // deleted WorkspaceSession.LoadedAt getter) — that's why this still reads .LoadedAt.
         Assert.NotNull(
-            evictionEvent
-                .LoadedAt);
+            evictionEvent.LoadedAt);
     }
 
     [Fact]
@@ -767,8 +741,7 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             "idle",
-            capturedEvents[0]
-                .Reason);
+            capturedEvents[0].Reason);
     }
 
     [Fact]
@@ -813,8 +786,7 @@ public class WorkspaceSessionPoolTests
         // A should NOT be disposed — re-use cleared the mark
         Assert.False(
             IsSessionDisposed(
-                firstLeaseSecond
-                    .Session));
+                firstLeaseSecond.Session));
 
         Assert.Equal(
             0L,
@@ -858,13 +830,11 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             2,
-            poolSnapshot
-                .SessionCount);
+            poolSnapshot.SessionCount);
 
         Assert.Equal(
             0L,
-            poolSnapshot
-                .Evictions);
+            poolSnapshot.Evictions);
     }
 
     [Fact]
@@ -902,13 +872,11 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             1,
-            poolSnapshot
-                .SessionCount);
+            poolSnapshot.SessionCount);
 
         Assert.Equal(
             1L,
-            poolSnapshot
-                .Evictions);
+            poolSnapshot.Evictions);
     }
 
     [Fact]
@@ -955,8 +923,7 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             2,
-            poolSnapshot
-                .SessionCount);
+            poolSnapshot.SessionCount);
     }
 
     [Fact]
@@ -993,13 +960,11 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             2,
-            poolSnapshot
-                .SessionCount);
+            poolSnapshot.SessionCount);
 
         Assert.Equal(
             0L,
-            poolSnapshot
-                .Evictions);
+            poolSnapshot.Evictions);
     }
 
     [Fact]
@@ -1049,8 +1014,7 @@ public class WorkspaceSessionPoolTests
 
             Assert.Equal(
                 1,
-                snapshot
-                    .LeaseCount);
+                snapshot.LeaseCount);
         }
 
         var afterReleaseSnapshot
@@ -1059,8 +1023,7 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             0,
-            afterReleaseSnapshot
-                .LeaseCount);
+            afterReleaseSnapshot.LeaseCount);
     }
 
     [Fact]
@@ -1089,13 +1052,11 @@ public class WorkspaceSessionPoolTests
                 .SnapshotSessions()[0];
 
         Assert.NotNull(
-            workspaceSessionSnapshot
-                .LoadedAt);
+            workspaceSessionSnapshot.LoadedAt);
 
         Assert.Equal(
             0,
-            workspaceSessionSnapshot
-                .TrackedFileCount);
+            workspaceSessionSnapshot.TrackedFileCount);
     }
 
     [Fact]
@@ -1132,8 +1093,7 @@ public class WorkspaceSessionPoolTests
                 .Single(s => s.WorkspaceRoot == firstRoot);
 
         Assert.True(
-            workspaceSessionSnapshot
-                .MarkedForEviction);
+            workspaceSessionSnapshot.MarkedForEviction);
     }
 
     [Fact]
@@ -1245,23 +1205,19 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             0,
-            emptySnapshot
-                .SessionCount);
+            emptySnapshot.SessionCount);
 
         Assert.Equal(
             0,
-            emptySnapshot
-                .TotalTrackedFiles);
+            emptySnapshot.TotalTrackedFiles);
 
         Assert.Equal(
             0L,
-            emptySnapshot
-                .Evictions);
+            emptySnapshot.Evictions);
 
         Assert.Equal(
             16,
-            emptySnapshot
-                .MaxSessions);
+            emptySnapshot.MaxSessions);
 
         var firstRoot
             = MakeDir(
@@ -1307,17 +1263,14 @@ public class WorkspaceSessionPoolTests
 
         Assert.Equal(
             2,
-            populatedSnapshot
-                .SessionCount);
+            populatedSnapshot.SessionCount);
 
         Assert.Equal(
             firstSnapshot.TrackedFileCount + secondSnapshot.TrackedFileCount,
-            populatedSnapshot
-                .TotalTrackedFiles);
+            populatedSnapshot.TotalTrackedFiles);
 
         Assert.NotNull(
-            populatedSnapshot
-                .OldestLoadedAt);
+            populatedSnapshot.OldestLoadedAt);
     }
 
     [Fact]
@@ -1359,8 +1312,7 @@ public class WorkspaceSessionPoolTests
         }
 
         Assert.NotNull(
-            workspaceSession
-                .LastLoadedAtOrNull);
+            workspaceSession.LastLoadedAtOrNull);
 
         workspaceSessionPool
             .Invalidate(
@@ -1369,7 +1321,6 @@ public class WorkspaceSessionPoolTests
         // Peek post-invalidate via LastLoadedAtOrNull so the assertion observes the
         // cleared state instead of forcing an immediate re-load.
         Assert.Null(
-            workspaceSession
-                .LastLoadedAtOrNull);
+            workspaceSession.LastLoadedAtOrNull);
     }
 }

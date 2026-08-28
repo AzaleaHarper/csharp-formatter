@@ -59,8 +59,7 @@ public class FormatPipelineBenchmarks
     {
         var semanticModel
             = SemanticModelProvider.ForSingleTree(
-                _rewrittenRoot
-                    .SyntaxTree);
+                _rewrittenRoot.SyntaxTree);
 
         return CSharpDocBuilder.Build(
             _rewrittenRoot,
@@ -73,8 +72,7 @@ public class FormatPipelineBenchmarks
     /// per file. Mirrors <c>Csf.Cli.FormatRunner.FormatAsync</c> minus disk IO and the
     /// round-trip safety check, so it measures pure formatting work.
     /// </summary>
-    [Benchmark(
-        Baseline = true)]
+    [Benchmark(Baseline = true)]
     public string FormatEndToEnd()
     {
         var syntaxTree
@@ -96,8 +94,7 @@ public class FormatPipelineBenchmarks
 
         var renderModel
             = SemanticModelProvider.ForSingleTree(
-                rewrittenRoot
-                    .SyntaxTree);
+                rewrittenRoot.SyntaxTree);
 
         var doc
             = CSharpDocBuilder.Build(
@@ -133,8 +130,7 @@ public class FormatPipelineBenchmarks
     {
         var semanticModel
             = SemanticModelProvider.ForSingleTree(
-                _parsedRoot
-                    .SyntaxTree);
+                _parsedRoot.SyntaxTree);
 
         return SemanticRewriterPipeline
             .Build(
@@ -175,8 +171,7 @@ public class FormatPipelineBenchmarks
 
         var renderModel
             = SemanticModelProvider.ForSingleTree(
-                _rewrittenRoot
-                    .SyntaxTree);
+                _rewrittenRoot.SyntaxTree);
 
         _builtDoc
             = CSharpDocBuilder.Build(

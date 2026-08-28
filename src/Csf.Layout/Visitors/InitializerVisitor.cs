@@ -108,14 +108,12 @@ internal static class InitializerVisitor
     {
         var docConcat
             = BuildElementList(
-                initializer
-                    .Expressions,
+                initializer.Expressions,
                 hasTrailingComma);
 
         var doc
             = CommentVisitor.BuildLeading(
-                initializer
-                    .CloseBraceToken);
+                initializer.CloseBraceToken);
 
         if (doc is DocEmpty)
         {

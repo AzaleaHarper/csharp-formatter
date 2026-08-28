@@ -66,8 +66,7 @@ public sealed class NamedPipeTransportE2ETests
         _serverTask
             = _server
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
     }
 
     /// <summary>
@@ -92,12 +91,10 @@ public sealed class NamedPipeTransportE2ETests
 
         Assert.Equal(
             DaemonStatus.Changed,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.NotNull(
-            daemonResponse
-                .Text);
+            daemonResponse.Text);
 
         var concurrentResponses
             = await Task.WhenAll(
@@ -110,16 +107,12 @@ public sealed class NamedPipeTransportE2ETests
         foreach (var concurrentResponse in concurrentResponses)
         {
             Assert.Equal(
-                daemonResponse
-                    .Status,
-                concurrentResponse
-                    .Status);
+                daemonResponse.Status,
+                concurrentResponse.Status);
 
             Assert.Equal(
-                daemonResponse
-                    .Text,
-                concurrentResponse
-                    .Text);
+                daemonResponse.Text,
+                concurrentResponse.Text);
         }
     }
 
@@ -247,17 +240,14 @@ public sealed class NamedPipeTransportE2ETests
 
         Assert.Equal(
             DaemonStatus.Errored,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.NotNull(
-            daemonResponse
-                .Error);
+            daemonResponse.Error);
 
         Assert.Contains(
             "daemon connect failed",
-            daemonResponse
-                .Error);
+            daemonResponse.Error);
     }
 
     /// <summary>
@@ -306,8 +296,7 @@ public sealed class NamedPipeTransportE2ETests
 
             Assert.NotEqual(
                 FormatStatus.Errored,
-                formatResult
-                    .Status);
+                formatResult.Status);
 
             var daemonResponse
                 = await FormatOverPipeAsync(
@@ -315,14 +304,11 @@ public sealed class NamedPipeTransportE2ETests
 
             Assert.NotEqual(
                 DaemonStatus.Errored,
-                daemonResponse
-                    .Status);
+                daemonResponse.Status);
 
             Assert.Equal(
-                formatResult
-                    .FormattedText,
-                daemonResponse
-                    .Text);
+                formatResult.FormattedText,
+                daemonResponse.Text);
         }
     }
 
@@ -341,17 +327,14 @@ public sealed class NamedPipeTransportE2ETests
 
         Assert.Equal(
             DaemonStatus.Ok,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.Equal(
             "pipe-identity-abc",
-            daemonResponse
-                .Identity);
+            daemonResponse.Identity);
 
         Assert.NotNull(
-            daemonResponse
-                .LoadedAt);
+            daemonResponse.LoadedAt);
     }
 
     /// <summary>
@@ -373,8 +356,7 @@ public sealed class NamedPipeTransportE2ETests
 
         Assert.Equal(
             DaemonStatus.Ok,
-            reloadResponse
-                .Status);
+            reloadResponse.Status);
 
         // Server stays alive after reload — a follow-up ping still answers.
         var pingResponse
@@ -383,8 +365,7 @@ public sealed class NamedPipeTransportE2ETests
 
         Assert.Equal(
             DaemonStatus.Ok,
-            pingResponse
-                .Status);
+            pingResponse.Status);
     }
 
     /// <summary>
@@ -405,8 +386,7 @@ public sealed class NamedPipeTransportE2ETests
 
         Assert.Equal(
             DaemonStatus.Ok,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         await _serverTask
             .WaitAsync(
@@ -456,8 +436,7 @@ public sealed class NamedPipeTransportE2ETests
 
         FormatRunner formatRunner
             = new(
-                memberReorderEnabled: csfOptions
-                    .ReorderMembers,
+                memberReorderEnabled: csfOptions.ReorderMembers,
                 resolver: csfConfigResolver);
 
         var formatResult
@@ -474,20 +453,15 @@ public sealed class NamedPipeTransportE2ETests
         {
             FormatStatus.Changed => FormatSuccess(
                 DaemonFormatStatus.Changed,
-                formatResult
-                    .FormattedText,
-                csfOptions
-                    .Whitespace),
+                formatResult.FormattedText,
+                csfOptions.Whitespace),
             FormatStatus.NoChange => FormatSuccess(
                 DaemonFormatStatus.NoChange,
-                formatResult
-                    .FormattedText,
-                csfOptions
-                    .Whitespace),
+                formatResult.FormattedText,
+                csfOptions.Whitespace),
             _ => new DaemonFormatResult(
                 EndOfLine: null,
-                ErrorMessage: formatResult
-                    .ErrorMessage,
+                ErrorMessage: formatResult.ErrorMessage,
                 FormattedText: null,
                 InsertFinalNewline: null,
                 Status: DaemonFormatStatus.Errored,

@@ -63,8 +63,7 @@ internal static class ArgumentListVisitor
         if (SemanticContext.InFlatInterpolationHole)
         {
             return BuildInlineArguments(
-                argumentList
-                    .Arguments);
+                argumentList.Arguments);
         }
 
         return BuildChopped(
@@ -72,11 +71,9 @@ internal static class ArgumentListVisitor
                 argumentList),
             linePrefix: linePrefix,
             openParenTrailing: OpenParenTrailing(
-                argumentList
-                    .OpenParenToken),
+                argumentList.OpenParenToken),
             separatorComments: SeparatorComments(
-                argumentList
-                    .Arguments));
+                argumentList.Arguments));
     }
 
     /// <summary>
@@ -144,16 +141,13 @@ internal static class ArgumentListVisitor
                             lambdaChoice,
                             ArgumentPrefix(
                                 argument)),
-                        argumentList
-                            .OpenParenToken),
+                        argumentList.OpenParenToken),
                 ],
                 linePrefix: linePrefix,
                 openParenTrailing: OpenParenTrailing(
-                    argumentList
-                        .OpenParenToken),
+                    argumentList.OpenParenToken),
                 separatorComments: SeparatorComments(
-                    argumentList
-                        .Arguments));
+                    argumentList.Arguments));
 
         return new DocGroup(
             new DocIfBreak(
@@ -177,8 +171,7 @@ internal static class ArgumentListVisitor
         ArgumentSyntax argument)
         => RenderWithPrefix(
             argument,
-            argument
-                .Expression,
+            argument.Expression,
             ArgumentPrefix(
                 argument));
 
@@ -188,7 +181,7 @@ internal static class ArgumentListVisitor
         string prefix)
         => RenderWithPrefix(
             argument,
-            ExpressionVisitor.Build(
+            BuildArgumentExpression(
                 expression),
             prefix);
 
@@ -223,6 +216,30 @@ internal static class ArgumentListVisitor
                 expressionDoc
             ]);
     }
+
+    /// <summary>
+    /// An argument's expression Doc. A SINGLE accessor (`parameter.value` — one
+    /// member-access link off a non-chain receiver) renders inline in argument
+    /// position (#305 ruling, 2026-08-28: "parameter.value shouldn't wrap but
+    /// parameter.value1.value2 should"); deeper chains keep the standard
+    /// per-link chop. Everything else routes through <see cref="ExpressionVisitor"/>
+    /// unchanged.
+    /// </summary>
+    private static Doc BuildArgumentExpression(
+        ExpressionSyntax expression)
+        => expression is MemberAccessExpressionSyntax
+        {
+            Expression: not (MemberAccessExpressionSyntax
+            or InvocationExpressionSyntax
+            or ConditionalAccessExpressionSyntax)
+        } singleAccessor
+            ? new DocText(
+                NormalizedText
+                    .SafeNormalizedText(
+                        singleAccessor)
+                    .Trim())
+            : ExpressionVisitor.Build(
+                expression);
 
     private static string ArgumentPrefix(
         ArgumentSyntax argument)
@@ -514,8 +531,7 @@ internal static class ArgumentListVisitor
     {
         List<Doc> argumentDocs
             = new(
-                arguments
-                    .Count);
+                arguments.Count);
 
         for (
             var index = 0;
@@ -558,20 +574,30 @@ internal static class ArgumentListVisitor
                 "()");
         }
 
+        if (argumentList.Arguments.Count == 1)
+        {
+            // A single-argument attribute stays inline (#305 ruling,
+            // 2026-08-28): `[Collection("ActiveWorkspace")]` chopped to two
+            // lines carried no information — the chop_always >= 1 rule keeps
+            // to attribute lists with 2+ arguments.
+            return new DocText(
+                $"({NormalizedText
+                    .SafeNormalizedText(
+                        argumentList
+                            .Arguments[0])
+                    .Trim()})");
+        }
+
         return BuildChopped(
             argumentDocs: RenderArguments(
-                argumentList
-                    .Arguments,
-                argumentList
-                    .OpenParenToken,
+                argumentList.Arguments,
+                argumentList.OpenParenToken,
                 RenderAttributeArgument),
             linePrefix: "",
             openParenTrailing: OpenParenTrailing(
-                argumentList
-                    .OpenParenToken),
+                argumentList.OpenParenToken),
             separatorComments: SeparatorComments(
-                argumentList
-                    .Arguments));
+                argumentList.Arguments));
     }
 
     /// <summary>
@@ -589,8 +615,7 @@ internal static class ArgumentListVisitor
     public static bool HasInlineCommentLabeledArguments(
         ArgumentListSyntax argumentList)
         => CommentVisitor.HasInlineTrailingBlockComment(
-            argumentList
-                .OpenParenToken)
+            argumentList.OpenParenToken)
             || argumentList
                 .Arguments
                 .Any(
@@ -630,8 +655,7 @@ internal static class ArgumentListVisitor
         AttributeArgumentSyntax argument)
         => RenderWithPrefix(
             argument,
-            argument
-                .Expression,
+            argument.Expression,
             AttributeArgumentPrefix(
                 argument));
 }

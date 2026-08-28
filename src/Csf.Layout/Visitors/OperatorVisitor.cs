@@ -28,14 +28,12 @@ internal static class OperatorVisitor
                 CommentVisitor.BuildLeading(
                     @operator),
                 AttributeVisitor.Build(
-                    @operator
-                        .AttributeLists),
+                    @operator.AttributeLists),
                 new DocText(
                     HeaderText(
                         @operator)),
                 ParameterListVisitor.Build(
-                    @operator
-                        .ParameterList),
+                    @operator.ParameterList),
                 MethodBodyDoc.Build(
                     @operator),
                 CommentVisitor.BuildTrailing(
@@ -60,8 +58,7 @@ internal static class OperatorVisitor
         // Header: `[modifiers] [implicit|explicit] operator [target-type]`.
         var modifiers
             = ModifierPrefix(
-                @operator
-                    .Modifiers);
+                @operator.Modifiers);
 
         var implicitOrExplicit
             = @operator
@@ -70,8 +67,7 @@ internal static class OperatorVisitor
 
         var targetType
             = TypeReferenceVisitor.Render(
-                @operator
-                    .Type);
+                @operator.Type);
 
         return $"{modifiers}{implicitOrExplicit} operator {targetType}";
     }
@@ -88,13 +84,11 @@ internal static class OperatorVisitor
         // Header: `[modifiers] [return-type] operator [op-token]`.
         var modifiers
             = ModifierPrefix(
-                @operator
-                    .Modifiers);
+                @operator.Modifiers);
 
         var returnType
             = TypeReferenceVisitor.Render(
-                @operator
-                    .ReturnType);
+                @operator.ReturnType);
 
         var operatorToken
             = @operator

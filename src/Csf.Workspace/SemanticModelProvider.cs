@@ -162,8 +162,7 @@ public static class SemanticModelProvider
 
         List<SemanticModel> models
             = new(
-                projectCompilations
-                    .Count);
+                projectCompilations.Count);
 
         foreach (ProjectCompilation projectCompilation in projectCompilations)
         {
@@ -255,8 +254,7 @@ public static class SemanticModelProvider
         var syntaxTree
             = projectCompilation
                 .SyntaxTreeFor(
-                    tree
-                        .FilePath);
+                    tree.FilePath);
 
         if (syntaxTree is null)
         {

@@ -26,12 +26,10 @@ public sealed class ProjectLoaderDegradationTests
                 ]);
 
         Assert.NotNull(
-            loadResult
-                .Model);
+            loadResult.Model);
 
         Assert.Contains(
-            degradationFixture
-                .AppProjectPath,
+            degradationFixture.AppProjectPath,
             loadResult
                 .Model
                 .Outcomes
@@ -56,8 +54,7 @@ public sealed class ProjectLoaderDegradationTests
                 ]);
 
         Assert.NotNull(
-            loadResult
-                .Model);
+            loadResult.Model);
 
         var projectLoadOutcome
             = loadResult
@@ -69,8 +66,7 @@ public sealed class ProjectLoaderDegradationTests
 
         Assert.Equal(
             ProjectSoundness.Degraded,
-            projectLoadOutcome
-                .Soundness);
+            projectLoadOutcome.Soundness);
     }
 
     // A genuine project-reference cycle (A <-> B) must no longer collapse the whole run
@@ -93,8 +89,7 @@ public sealed class ProjectLoaderDegradationTests
                 ]);
 
         Assert.NotNull(
-            loadResult
-                .Model);
+            loadResult.Model);
 
         Assert.Equal(
             ProjectSoundness.Sound,
@@ -122,13 +117,11 @@ public sealed class ProjectLoaderDegradationTests
                 {
                     Assert.Equal(
                         ProjectSoundness.Degraded,
-                        outcome
-                            .Soundness);
+                        outcome.Soundness);
 
                     Assert.Equal(
                         "participates in a project reference cycle",
-                        outcome
-                            .Detail);
+                        outcome.Detail);
                 });
     }
 
@@ -149,8 +142,7 @@ public sealed class ProjectLoaderDegradationTests
                 ]);
 
         Assert.NotNull(
-            loadResult
-                .Model);
+            loadResult.Model);
 
         var projectLoadOutcome
             = loadResult
@@ -162,13 +154,11 @@ public sealed class ProjectLoaderDegradationTests
 
         Assert.Equal(
             ProjectSoundness.Degraded,
-            projectLoadOutcome
-                .Soundness);
+            projectLoadOutcome.Soundness);
 
         Assert.Equal(
             "participates in a project reference cycle",
-            projectLoadOutcome
-                .Detail);
+            projectLoadOutcome.Detail);
     }
 
     // A cycle (A <-> B) whose members BOTH depend on an acyclic project (Core). The
@@ -188,8 +178,7 @@ public sealed class ProjectLoaderDegradationTests
                 ]);
 
         Assert.NotNull(
-            loadResult
-                .Model);
+            loadResult.Model);
 
         Assert.Equal(
             ProjectSoundness.Sound,
@@ -229,8 +218,7 @@ public sealed class ProjectLoaderDegradationTests
                 ]);
 
         Assert.NotNull(
-            loadResult
-                .Model);
+            loadResult.Model);
 
         var projectLoadOutcome
             = loadResult
@@ -242,8 +230,7 @@ public sealed class ProjectLoaderDegradationTests
 
         Assert.Equal(
             ProjectSoundness.Sound,
-            projectLoadOutcome
-                .Soundness);
+            projectLoadOutcome.Soundness);
     }
 
     // Lays out and restores a one-project workspace whose only flaw is a ProjectReference
@@ -357,14 +344,12 @@ public sealed class ProjectLoaderDegradationTests
             var appDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        rootDirectory
-                            .FullName,
+                        rootDirectory.FullName,
                         "App"));
 
             var appProjectPath
                 = Path.Combine(
-                    appDirectory
-                        .FullName,
+                    appDirectory.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -378,8 +363,7 @@ public sealed class ProjectLoaderDegradationTests
 
             var appFilePath
                 = Path.Combine(
-                    appDirectory
-                        .FullName,
+                    appDirectory.FullName,
                     "Program.cs");
 
             File.WriteAllText(
@@ -387,8 +371,7 @@ public sealed class ProjectLoaderDegradationTests
                 "class Program { static void Main() { } }");
 
             Restore(
-                appDirectory
-                    .FullName);
+                appDirectory.FullName);
 
             return new DegradationFixture(
                 appFilePath: appFilePath,
@@ -505,8 +488,7 @@ public sealed class ProjectLoaderDegradationTests
             var projectDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        rootDirectory
-                            .FullName,
+                        rootDirectory.FullName,
                         projectName));
 
             var projectReferenceItems
@@ -518,8 +500,7 @@ public sealed class ProjectLoaderDegradationTests
 
             var projectPath
                 = Path.Combine(
-                    projectDirectory
-                        .FullName,
+                    projectDirectory.FullName,
                     $"{projectName}.csproj");
 
             File.WriteAllText(
@@ -533,22 +514,19 @@ public sealed class ProjectLoaderDegradationTests
 
             File.WriteAllText(
                 Path.Combine(
-                    projectDirectory
-                        .FullName,
+                    projectDirectory.FullName,
                     $"{projectName}.cs"),
                 $"namespace {projectName}; public class {projectName}Type {{ }}");
 
             var objDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        projectDirectory
-                            .FullName,
+                        projectDirectory.FullName,
                         "obj"));
 
             var assetsPath
                 = Path.Combine(
-                    objDirectory
-                        .FullName,
+                    objDirectory.FullName,
                     "project.assets.json");
 
             File.WriteAllText(
@@ -588,8 +566,7 @@ public sealed class ProjectLoaderDegradationTests
 
             File.WriteAllText(
                 Path.Combine(
-                    rootDirectory
-                        .FullName,
+                    rootDirectory.FullName,
                     "Cycle.sln"),
                 $"""
                 Microsoft Visual Studio Solution File, Format Version 12.00
@@ -603,8 +580,7 @@ public sealed class ProjectLoaderDegradationTests
         {
             var relativePath
                 = Path.GetRelativePath(
-                    rootDirectory
-                        .FullName,
+                    rootDirectory.FullName,
                     projectPath);
 
             var projectName
@@ -648,21 +624,18 @@ public sealed class ProjectLoaderDegradationTests
             var appDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        rootDirectory
-                            .FullName,
+                        rootDirectory.FullName,
                         "App"));
 
             var brokenDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        rootDirectory
-                            .FullName,
+                        rootDirectory.FullName,
                         "Broken"));
 
             var appProjectPath
                 = Path.Combine(
-                    appDirectory
-                        .FullName,
+                    appDirectory.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -676,8 +649,7 @@ public sealed class ProjectLoaderDegradationTests
 
             var appFilePath
                 = Path.Combine(
-                    appDirectory
-                        .FullName,
+                    appDirectory.FullName,
                     "Program.cs");
 
             File.WriteAllText(
@@ -688,16 +660,14 @@ public sealed class ProjectLoaderDegradationTests
             // ProjectReference and writes project.assets.json for App. --no-dependencies
             // ensures dotnet restore does not try to parse the (not-yet-present) Broken project.
             RestoreNoDependencies(
-                appDirectory
-                    .FullName);
+                appDirectory.FullName);
 
             // Create the malformed Broken.csproj AFTER App's restore so File.Exists passes on
             // the graph walk but the restore succeeded. Invalid XML triggers XmlException in
             // ProjectFile.Parse — the exception the guard must catch.
             File.WriteAllText(
                 Path.Combine(
-                    brokenDirectory
-                        .FullName,
+                    brokenDirectory.FullName,
                     "Broken.csproj"),
                 "<Project Sdk=\"Microsoft.NET.Sdk\"><TRUNCATED");
 
@@ -723,14 +693,12 @@ public sealed class ProjectLoaderDegradationTests
             var appDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        rootDirectory
-                            .FullName,
+                        rootDirectory.FullName,
                         "App"));
 
             var appProjectPath
                 = Path.Combine(
-                    appDirectory
-                        .FullName,
+                    appDirectory.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -744,8 +712,7 @@ public sealed class ProjectLoaderDegradationTests
 
             var appFilePath
                 = Path.Combine(
-                    appDirectory
-                        .FullName,
+                    appDirectory.FullName,
                     "Program.cs");
 
             File.WriteAllText(
@@ -755,8 +722,7 @@ public sealed class ProjectLoaderDegradationTests
             // A real restore so App.csproj gets a project.assets.json and the loader builds
             // a compilation for it; the missing ProjectReference is the only unresolved edge.
             Restore(
-                appDirectory
-                    .FullName);
+                appDirectory.FullName);
 
             return new DegradationFixture(
                 appFilePath: appFilePath,
@@ -828,14 +794,12 @@ public sealed class ProjectLoaderDegradationTests
             var projectDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        rootDirectory
-                            .FullName,
+                        rootDirectory.FullName,
                         projectName));
 
             var projectPath
                 = Path.Combine(
-                    projectDirectory
-                        .FullName,
+                    projectDirectory.FullName,
                     $"{projectName}.csproj");
 
             File.WriteAllText(
@@ -848,22 +812,19 @@ public sealed class ProjectLoaderDegradationTests
 
             File.WriteAllText(
                 Path.Combine(
-                    projectDirectory
-                        .FullName,
+                    projectDirectory.FullName,
                     $"{projectName}.cs"),
                 $"namespace {projectName}; public class {projectName}Type {{ }}");
 
             var objDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        projectDirectory
-                            .FullName,
+                        projectDirectory.FullName,
                         "obj"));
 
             var assetsPath
                 = Path.Combine(
-                    objDirectory
-                        .FullName,
+                    objDirectory.FullName,
                     "project.assets.json");
 
             File.WriteAllText(
@@ -900,14 +861,12 @@ public sealed class ProjectLoaderDegradationTests
             var soloDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        directoryInfo
-                            .FullName,
+                        directoryInfo.FullName,
                         "Solo"));
 
             var soloProjectPath
                 = Path.Combine(
-                    soloDirectory
-                        .FullName,
+                    soloDirectory.FullName,
                     "Solo.csproj");
 
             // The ProjectReference points to THIS project's own .csproj — the self-loop.
@@ -922,8 +881,7 @@ public sealed class ProjectLoaderDegradationTests
 
             var soloFilePath
                 = Path.Combine(
-                    soloDirectory
-                        .FullName,
+                    soloDirectory.FullName,
                     "Solo.cs");
 
             File.WriteAllText(
@@ -933,14 +891,12 @@ public sealed class ProjectLoaderDegradationTests
             var objDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        soloDirectory
-                            .FullName,
+                        soloDirectory.FullName,
                         "obj"));
 
             var assetsPath
                 = Path.Combine(
-                    objDirectory
-                        .FullName,
+                    objDirectory.FullName,
                     "project.assets.json");
 
             File.WriteAllText(
@@ -1024,8 +980,7 @@ public sealed class ProjectLoaderDegradationTests
 // state). The [Collection] attribute serialises this class against every other class
 // sharing the "ActiveWorkspace" collection so the global state is never read concurrently
 // by a sibling test.
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public sealed class ProjectLoaderSoundWithFailedPeerTests
 {
     // END-TO-END proof that a Sound project's file keeps a RICH per-project semantic model
@@ -1053,8 +1008,7 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
                 ]);
 
         Assert.NotNull(
-            loadResult
-                .Model);
+            loadResult.Model);
 
         AssertBrokenProjectFailed(
             degradationFixture,
@@ -1065,8 +1019,7 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
             loadResult);
 
         SemanticModelProvider.SetActiveWorkspace(
-            workspace: loadResult
-                .Model,
+            workspace: loadResult.Model,
             workspaceFingerprint: null);
 
         try
@@ -1105,18 +1058,15 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
                 File.ReadAllText(
-                    degradationFixture
-                        .SoundFilePath),
-                path: degradationFixture
-                    .SoundFilePath);
+                    degradationFixture.SoundFilePath),
+                path: degradationFixture.SoundFilePath);
 
         var semanticModel
             = SemanticModelProvider.ForSingleTree(
                 syntaxTree);
 
         Assert.Equal(
-            degradationFixture
-                .SoundAssemblyName,
+            degradationFixture.SoundAssemblyName,
             semanticModel
                 .Compilation
                 .AssemblyName);

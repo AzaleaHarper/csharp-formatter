@@ -14,19 +14,15 @@ public class CommandLineTests
                 ]);
 
         Assert.False(
-            commandLineOptions
-                .NoCache);
+            commandLineOptions.NoCache);
 
         Assert.False(
-            commandLineOptions
-                .ClearCache);
+            commandLineOptions.ClearCache);
     }
 
     [Theory]
-    [InlineData(
-        "--check")]
-    [InlineData(
-        "-c")]
+    [InlineData("--check")]
+    [InlineData("-c")]
     public void Check_Flag_Recognized(
         string flag)
     {
@@ -37,8 +33,7 @@ public class CommandLineTests
                 ]);
 
         Assert.True(
-            commandLineOptions
-                .CheckOnly);
+            commandLineOptions.CheckOnly);
     }
 
     [Fact]
@@ -76,29 +71,22 @@ public class CommandLineTests
                 []);
 
         Assert.False(
-            commandLineOptions
-                .CheckOnly);
+            commandLineOptions.CheckOnly);
 
         Assert.False(
-            commandLineOptions
-                .ShowHelp);
+            commandLineOptions.ShowHelp);
 
         Assert.False(
-            commandLineOptions
-                .ShowVersion);
+            commandLineOptions.ShowVersion);
 
         Assert.Empty(
-            commandLineOptions
-                .Paths);
+            commandLineOptions.Paths);
     }
 
     [Theory]
-    [InlineData(
-        "--help")]
-    [InlineData(
-        "-h")]
-    [InlineData(
-        "-?")]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    [InlineData("-?")]
     public void Help_Flag_Recognized(
         string flag)
     {
@@ -109,8 +97,7 @@ public class CommandLineTests
                 ]);
 
         Assert.True(
-            commandLineOptions
-                .ShowHelp);
+            commandLineOptions.ShowHelp);
     }
 
     [Fact]
@@ -125,16 +112,14 @@ public class CommandLineTests
                 ]);
 
         Assert.True(
-            commandLineOptions
-                .CheckOnly);
+            commandLineOptions.CheckOnly);
 
         Assert.Equal(
             [
                 "a.cs",
                 "b.cs"
             ],
-            commandLineOptions
-                .Paths);
+            commandLineOptions.Paths);
     }
 
     [Fact]
@@ -180,8 +165,7 @@ public class CommandLineTests
                 "b.cs",
                 "src/"
             ],
-            commandLineOptions
-                .Paths);
+            commandLineOptions.Paths);
     }
 
     [Fact]
@@ -196,10 +180,8 @@ public class CommandLineTests
     }
 
     [Theory]
-    [InlineData(
-        "--version")]
-    [InlineData(
-        "-V")]
+    [InlineData("--version")]
+    [InlineData("-V")]
     public void Version_Flag_Recognized(
         string flag)
     {
@@ -210,7 +192,6 @@ public class CommandLineTests
                 ]);
 
         Assert.True(
-            commandLineOptions
-                .ShowVersion);
+            commandLineOptions.ShowVersion);
     }
 }

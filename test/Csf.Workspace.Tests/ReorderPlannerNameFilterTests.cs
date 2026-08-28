@@ -26,12 +26,10 @@ public sealed class ReorderPlannerNameFilterTests
                 "class C { public C(int b, int a) { } void Use() { var c = new C(1, 2, 3); } }");
 
         Assert.Single(
-            reorderPlan
-                .ConsideredFamilyKeys);
+            reorderPlan.ConsideredFamilyKeys);
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
     }
 
     private static ReorderPlan PlanFor(
@@ -55,12 +53,10 @@ public sealed class ReorderPlannerNameFilterTests
                 """class C { public C(int b, int a) { } C Use() { C c = new(1, 2, 3); return c; } }""");
 
         Assert.Single(
-            reorderPlan
-                .ConsideredFamilyKeys);
+            reorderPlan.ConsideredFamilyKeys);
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -87,11 +83,9 @@ public sealed class ReorderPlannerNameFilterTests
                 """);
 
         Assert.Single(
-            reorderPlan
-                .ConsideredFamilyKeys);
+            reorderPlan.ConsideredFamilyKeys);
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
     }
 }

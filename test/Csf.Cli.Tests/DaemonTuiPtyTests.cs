@@ -16,8 +16,7 @@ namespace Csf.Cli.Tests;
 /// pressing <c>a</c>.
 /// Linux-only: <c>script(1)</c> is util-linux. Other platforms early-return.
 /// </summary>
-[Collection(
-    "Pty")]
+[Collection("Pty")]
 public sealed class DaemonTuiPtyTests
     : IClassFixture<DaemonFixture>
 {
@@ -43,8 +42,7 @@ public sealed class DaemonTuiPtyTests
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture
-                    .XdgRuntimeDir);
+                _daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -118,8 +116,7 @@ public sealed class DaemonTuiPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
 
             var capturedOutput
                 = stringBuilder
@@ -149,8 +146,7 @@ public sealed class DaemonTuiPtyTests
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture
-                    .XdgRuntimeDir);
+                _daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -201,8 +197,7 @@ public sealed class DaemonTuiPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
 
             Assert.DoesNotContain(
                 "add-workspace",
@@ -226,8 +221,7 @@ public sealed class DaemonTuiPtyTests
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture
-                    .XdgRuntimeDir);
+                _daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -275,8 +269,7 @@ public sealed class DaemonTuiPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
 
             Assert.DoesNotContain(
                 "add-workspace",
@@ -300,8 +293,7 @@ public sealed class DaemonTuiPtyTests
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture
-                    .XdgRuntimeDir);
+                _daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -351,8 +343,7 @@ public sealed class DaemonTuiPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
 
             var capturedOutput
                 = stringBuilder
@@ -386,8 +377,7 @@ public sealed class DaemonTuiPtyTests
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture
-                    .XdgRuntimeDir);
+                _daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -444,8 +434,7 @@ public sealed class DaemonTuiPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
 
             Assert.Contains(
                 "add-workspace",
@@ -472,8 +461,7 @@ public sealed class DaemonTuiPtyTests
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture
-                    .XdgRuntimeDir);
+                _daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -504,8 +492,7 @@ public sealed class DaemonTuiPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
         }
         finally
         {
@@ -524,8 +511,7 @@ public sealed class DaemonTuiPtyTests
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture
-                    .XdgRuntimeDir);
+                _daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -556,8 +542,7 @@ public sealed class DaemonTuiPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
         }
         finally
         {
@@ -576,8 +561,7 @@ public sealed class DaemonTuiPtyTests
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture
-                    .XdgRuntimeDir);
+                _daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -629,8 +613,7 @@ public sealed class DaemonTuiPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
         }
         finally
         {
@@ -646,8 +629,7 @@ public sealed class DaemonTuiPtyTests
 /// class so xUnit hands it a *fresh* <see cref="DaemonFixture"/> instance
 /// uncontaminated by the add-workspace tests in <see cref="DaemonTuiPtyTests"/>.
 /// </summary>
-[Collection(
-    "Pty")]
+[Collection("Pty")]
 public sealed class DaemonTuiNoSessionsPtyTests
     : IClassFixture<DaemonFixture>
 {
@@ -670,8 +652,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture
-                    .XdgRuntimeDir);
+                _daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -718,8 +699,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
         }
         finally
         {
@@ -738,8 +718,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture
-                    .XdgRuntimeDir);
+                _daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -780,8 +759,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
 
             var capturedOutput
                 = stringBuilder
@@ -812,8 +790,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture
-                    .XdgRuntimeDir);
+                _daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -858,8 +835,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
         }
         finally
         {
@@ -876,8 +852,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
 /// instance — sharing one with the main test class would leave the stale
 /// socket file behind for subsequent tests and break auto-spawn detection.
 /// </summary>
-[Collection(
-    "Pty")]
+[Collection("Pty")]
 public sealed class DaemonTuiDisconnectionPtyTests
     : IClassFixture<DaemonFixture>
 {
@@ -900,8 +875,7 @@ public sealed class DaemonTuiDisconnectionPtyTests
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture
-                    .XdgRuntimeDir);
+                _daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -944,8 +918,7 @@ public sealed class DaemonTuiDisconnectionPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
         }
         finally
         {
@@ -962,8 +935,7 @@ public sealed class DaemonTuiDisconnectionPtyTests
 /// must spawn its own daemon. Same <c>[Collection("Pty")]</c> as the fixture-
 /// based tests so all PTY tests run serially.
 /// </summary>
-[Collection(
-    "Pty")]
+[Collection("Pty")]
 public sealed class DaemonTuiAutoSpawnPtyTests
 {
     [Fact]
@@ -1018,8 +990,7 @@ public sealed class DaemonTuiAutoSpawnPtyTests
 
             Assert.Equal(
                 0,
-                process
-                    .ExitCode);
+                process.ExitCode);
         }
         finally
         {
@@ -1123,8 +1094,7 @@ internal static class PtyTuiTestHelpers
                     .ReadAsync(
                         buffer,
                         0,
-                        buffer
-                            .Length);
+                        buffer.Length);
 
             if (n <= 0)
             {
@@ -1442,8 +1412,7 @@ internal static class PtyTuiTestHelpers
                         .ReadAsync(
                             buffer,
                             0,
-                            buffer
-                                .Length);
+                            buffer.Length);
 
                 if (n > 0)
                 {

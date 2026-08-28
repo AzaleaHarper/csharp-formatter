@@ -120,8 +120,7 @@ public static class ProjectDeadCandidateAnalysis
             {
                 filesWithDeadCandidates
                     .Add(
-                        syntaxTree
-                            .FilePath);
+                        syntaxTree.FilePath);
             }
         }
     }

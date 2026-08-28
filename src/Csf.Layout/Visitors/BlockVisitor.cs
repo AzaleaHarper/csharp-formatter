@@ -70,8 +70,7 @@ internal static class BlockVisitor
         // CommentVisitor at +1 indent so they survive round-trip.
         var doc
             = CommentVisitor.BuildLeading(
-                block
-                    .CloseBraceToken);
+                block.CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -129,13 +128,11 @@ internal static class BlockVisitor
     {
         var docConcat
             = BuildStatementList(
-                block
-                    .Statements);
+                block.Statements);
 
         var doc
             = CommentVisitor.BuildLeading(
-                block
-                    .CloseBraceToken);
+                block.CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -267,8 +264,7 @@ internal static class BlockVisitor
         => new DocConcat(
             [
                 BuildExpression(
-                    expressionStatement
-                        .Expression),
+                    expressionStatement.Expression),
                 new DocText(
                     ";"),
             ]);

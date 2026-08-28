@@ -171,8 +171,7 @@ public sealed class TargetTypedDefaultRewriter
                 .Select(
                     (visitedDeclarator, index) =>
                         FoldDeclarator(
-                            node
-                                .Type,
+                            node.Type,
                             node
                                 .Variables[index],
                             visitedDeclarator));

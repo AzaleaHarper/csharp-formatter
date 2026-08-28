@@ -98,8 +98,7 @@ internal static class ConditionDoc
                     new DocText(
                         "(!("),
                     BuildChoppedCondition(
-                        negatedParenthesized
-                            .Expression),
+                        negatedParenthesized.Expression),
                     new DocText(
                         "))"),
                 ]);
@@ -114,8 +113,7 @@ internal static class ConditionDoc
                     new DocText(
                         "(("),
                     BuildChoppedCondition(
-                        parenthesizedCondition
-                            .Expression),
+                        parenthesizedCondition.Expression),
                     new DocText(
                         "))"),
                 ]);
@@ -174,8 +172,7 @@ internal static class ConditionDoc
                 operands.Count * 3)
             {
                 BuildOperand(
-                    operands[0]
-                        .Operand)
+                    operands[0].Operand)
             };
 
         for (
@@ -197,8 +194,7 @@ internal static class ConditionDoc
             docList
                 .Add(
                     BuildOperand(
-                        operands[index]
-                            .Operand));
+                        operands[index].Operand));
         }
 
         return new DocIndent(
@@ -294,8 +290,7 @@ internal static class ConditionDoc
         => operand switch
         {
             ParenthesizedExpressionSyntax parenthesized => IsLogicalSubGroup(
-                parenthesized
-                    .Expression),
+                parenthesized.Expression),
             BinaryExpressionSyntax binary => IsLogicalOperator(
                 binary),
             _ => false,

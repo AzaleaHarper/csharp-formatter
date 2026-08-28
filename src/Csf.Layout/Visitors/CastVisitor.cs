@@ -21,10 +21,8 @@ internal static class CastVisitor
             [
                 new DocText(
                     $"({TypeReferenceVisitor.Render(
-                        cast
-                            .Type)})"),
+                        cast.Type)})"),
                 ExpressionVisitor.Build(
-                    cast
-                        .Expression),
+                    cast.Expression),
             ]);
 }

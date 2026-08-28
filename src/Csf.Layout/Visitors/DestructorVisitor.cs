@@ -23,14 +23,12 @@ internal static class DestructorVisitor
                 CommentVisitor.BuildLeading(
                     destructor),
                 AttributeVisitor.Build(
-                    destructor
-                        .AttributeLists),
+                    destructor.AttributeLists),
                 new DocText(
                     HeaderText(
                         destructor)),
                 ParameterListVisitor.Build(
-                    destructor
-                        .ParameterList),
+                    destructor.ParameterList),
                 MethodBodyDoc.Build(
                     destructor),
                 CommentVisitor.BuildTrailing(

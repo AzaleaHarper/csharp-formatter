@@ -136,8 +136,7 @@ public class WorkspaceFingerprintTests
 
         Assert.Equal(
             40,
-            fingerprint
-                .Length);
+            fingerprint.Length);
 
         Assert.Matches(
             "^[0-9a-f]{40}$",

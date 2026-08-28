@@ -93,11 +93,9 @@ internal static class BaseListVisitor
                 [
                     new DocText(
                         TypeReferenceVisitor.Render(
-                            primaryConstructorBaseType
-                                .Type)),
+                            primaryConstructorBaseType.Type)),
                     ArgumentListVisitor.Build(
-                        primaryConstructorBaseType
-                            .ArgumentList),
+                        primaryConstructorBaseType.ArgumentList),
                 ])
             : new DocText(
                 TypeText(
@@ -109,8 +107,7 @@ internal static class BaseListVisitor
         // renderer canonicalizes the inner type uniformly.
         => baseType is SimpleBaseTypeSyntax simple
             ? TypeReferenceVisitor.Render(
-                simple
-                    .Type)
+                simple.Type)
             : baseType
                 .WithoutTrivia()
                 .NormalizeWhitespace()

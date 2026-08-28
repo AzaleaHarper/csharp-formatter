@@ -27,8 +27,7 @@ internal static class ArrayTypeListPatternVisitor
         // inline; the final rank specifier carries the list-pattern elements and chops.
         var headerText
             = TypeReferenceVisitor.Render(
-                array
-                    .ElementType);
+                array.ElementType);
 
         var inlineRankCount
             = array.RankSpecifiers.Count - 1;

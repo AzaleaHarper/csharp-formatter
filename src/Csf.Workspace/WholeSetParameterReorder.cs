@@ -67,8 +67,7 @@ public static class WholeSetParameterReorder
         {
             trees[index]
                 = CSharpSyntaxTree.ParseText(
-                    files[index]
-                        .Source);
+                    files[index].Source);
         }
 
         // A file with parse errors cannot be reordered soundly — exclude its tree from
@@ -177,10 +176,8 @@ public static class WholeSetParameterReorder
 
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder.Build(
-                workspaceModel
-                    .Compilations,
-                workspaceModel
-                    .Outcomes);
+                workspaceModel.Compilations,
+                workspaceModel.Outcomes);
 
         if (wholeSetReorderPlan.IsEmpty)
         {

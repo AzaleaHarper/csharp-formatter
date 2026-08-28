@@ -28,19 +28,16 @@ internal static class MethodVisitor
                 CommentVisitor.BuildLeading(
                     method),
                 AttributeVisitor.Build(
-                    method
-                        .AttributeLists),
+                    method.AttributeLists),
                 BuildBetweenAttributesAndKeyword(
                     method),
                 new DocText(
                     HeaderText(
                         method)),
                 ParameterListVisitor.Build(
-                    method
-                        .ParameterList),
+                    method.ParameterList),
                 ConstraintClauseVisitor.Build(
-                    method
-                        .ConstraintClauses),
+                    method.ConstraintClauses),
                 MethodBodyDoc.Build(
                     method),
                 CommentVisitor.BuildTrailing(
@@ -87,21 +84,18 @@ internal static class MethodVisitor
         // so canonicalization (e.g. `int[,]` not `int[, ]`) stays consistent across visitors.
         var returnType
             = TypeReferenceVisitor.Render(
-                method
-                    .ReturnType);
+                method.ReturnType);
 
         var typeParameters
             = TypeParameterVisitor.Render(
-                method
-                    .TypeParameterList);
+                method.TypeParameterList);
 
         // An explicitly-implemented interface member qualifies the name with the
         // interface: `void IDisposable.Dispose()`. Dropping it silently changes the
         // member from an interface implementation to an ordinary method.
         var explicitInterface
             = ExplicitInterfaceVisitor.Render(
-                method
-                    .ExplicitInterfaceSpecifier);
+                method.ExplicitInterfaceSpecifier);
 
         var identifier
             = method

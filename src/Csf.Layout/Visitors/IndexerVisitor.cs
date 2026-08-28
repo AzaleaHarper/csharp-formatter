@@ -26,14 +26,12 @@ internal static class IndexerVisitor
                 CommentVisitor.BuildLeading(
                     indexer),
                 AttributeVisitor.Build(
-                    indexer
-                        .AttributeLists),
+                    indexer.AttributeLists),
                 new DocText(
                     HeaderText(
                         indexer)),
                 ParameterListVisitor.Build(
-                    indexer
-                        .ParameterList),
+                    indexer.ParameterList),
                 BuildBody(
                     indexer),
                 CommentVisitor.BuildTrailing(
@@ -52,16 +50,14 @@ internal static class IndexerVisitor
 
         var type
             = TypeReferenceVisitor.Render(
-                indexer
-                    .Type);
+                indexer.Type);
 
         // An explicitly-implemented interface indexer qualifies the `this` keyword
         // with the interface: `int IBag.this[int i]`. Dropping it silently changes
         // the member from an interface implementation to an ordinary indexer.
         var explicitInterface
             = ExplicitInterfaceVisitor.Render(
-                indexer
-                    .ExplicitInterfaceSpecifier);
+                indexer.ExplicitInterfaceSpecifier);
 
         return $"{modifiers}{type} {explicitInterface}this";
     }
@@ -85,8 +81,7 @@ internal static class IndexerVisitor
         }
 
         return AccessorListVisitor.Build(
-            indexer
-                .AccessorList);
+            indexer.AccessorList);
     }
 
     private static bool HasExpressionBody(

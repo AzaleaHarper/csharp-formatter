@@ -264,8 +264,7 @@ internal static class ParameterReorderPrePass
             var paramRewrites
                 = parameterReorderEnabled
                     ? WholeSetParameterReorder.Run(
-                        loadResult
-                            .Model)
+                        loadResult.Model)
                     : EmptyRewrites;
 
             if (paramStopwatch is not null)
@@ -304,8 +303,7 @@ internal static class ParameterReorderPrePass
             return (
                 parameterReorderEnabled
                     ? DegradationSummary(
-                        loadResult
-                            .Model)
+                        loadResult.Model)
                     : null,
                 paramRewrites,
                 postReorderModel,
@@ -410,8 +408,7 @@ internal static class ParameterReorderPrePass
         foreach (WholeSetMemberReorder.FileText fileText in afterMembers)
         {
             if (!string.Equals(
-                fileText
-                    .Source,
+                fileText.Source,
                 originalText[fileText.Path],
                 StringComparison.Ordinal))
             {

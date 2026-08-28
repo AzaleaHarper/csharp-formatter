@@ -52,9 +52,7 @@ public class GoldenTestRunner
     }
 
     [Theory]
-    [MemberData(
-        nameof(
-            EnumerateCases))]
+    [MemberData(nameof(EnumerateCases))]
     public async Task FormatsToExpected(
         string caseName)
     {
@@ -210,8 +208,7 @@ public class GoldenTestRunner
             {
                 new WholeSetMemberReorder.FileText(
                     path,
-                    afterParams
-                        .Source),
+                    afterParams.Source),
             };
 
         var afterMembers

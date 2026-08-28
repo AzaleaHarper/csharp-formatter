@@ -64,8 +64,7 @@ public sealed class InvertIfRewriter
         // canonical trivia; the layout engine re-renders block layout anyway.
         ExpressionSyntax expressionSyntax
             = Negate(
-                trailingIf
-                    .Condition);
+                trailingIf.Condition);
 
         var ifStatementSyntax
             = (IfStatementSyntax)ParseStatement(
@@ -168,8 +167,7 @@ public sealed class InvertIfRewriter
             && HasNonEmptyBlockBody(
                 ifStatement)
             && !ConditionHasSideEffects(
-                ifStatement
-                    .Condition);
+                ifStatement.Condition);
 
     private bool IsInvertibleMethodBody(
         BlockSyntax originalBlock)
@@ -198,8 +196,7 @@ public sealed class InvertIfRewriter
         }
 
         return ReturnsVoid(
-            originalBlock
-                .Parent);
+            originalBlock.Parent);
     }
 
     private static bool IsMethodOrLocalFunctionBody(

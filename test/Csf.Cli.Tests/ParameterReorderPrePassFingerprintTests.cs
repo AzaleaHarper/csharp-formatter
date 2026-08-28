@@ -6,8 +6,7 @@ namespace Csf.Cli.Tests;
 // Serialized via the assembly-local ActiveWorkspaceCollection: this test mutates the
 // process-global SemanticModelProvider static and must not overlap with future
 // Csf.Cli.Tests classes that touch the same state (see #186).
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public class ParameterReorderPrePassFingerprintTests
 {
     [Fact]
@@ -26,14 +25,12 @@ public class ParameterReorderPrePassFingerprintTests
         {
             var aPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "A.cs");
 
             File.WriteAllText(
                 Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Tiny.csproj"),
                 """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -61,10 +58,8 @@ public class ParameterReorderPrePassFingerprintTests
                     .WorkspaceModel is not null)
             {
                 SemanticModelProvider.SetActiveWorkspace(
-                    prePassResult
-                        .WorkspaceModel,
-                    prePassResult
-                        .WorkspaceFingerprint);
+                    prePassResult.WorkspaceModel,
+                    prePassResult.WorkspaceFingerprint);
             }
 
             Assert.NotNull(

@@ -338,8 +338,7 @@ public sealed class SemanticRewriterPipeline
                     ruleFactory =>
                         !disabledRuleIds
                             .Contains(
-                                ruleFactory
-                                    .Id))
+                                ruleFactory.Id))
                 .ToList();
 
         return new SemanticRewriterPipeline(
@@ -385,8 +384,7 @@ public sealed class SemanticRewriterPipeline
                 ruleFactory =>
                     !disabledRuleIds
                         .Contains(
-                            ruleFactory
-                                .Id))
+                            ruleFactory.Id))
             .Any(ruleFactory => ruleFactory.Scope == RuleScope.CrossFile);
 
     /// <summary>
@@ -411,8 +409,7 @@ public sealed class SemanticRewriterPipeline
                 ruleFactory =>
                     !disabledRuleIds
                         .Contains(
-                            ruleFactory
-                                .Id))
+                            ruleFactory.Id))
             .Select(ruleFactory => ruleFactory.Id)
             .ToList();
 
@@ -463,8 +460,7 @@ public sealed class SemanticRewriterPipeline
                         syntaxNode);
 
             PerfTimers.AddRule(
-                ruleFactory
-                    .Id,
+                ruleFactory.Id,
                 tsRule);
 
             CollectWarnings(
@@ -549,8 +545,7 @@ public sealed class SemanticRewriterPipeline
 
         _warnings
             .AddRange(
-                warningSource
-                    .Warnings);
+                warningSource.Warnings);
     }
 
     /// <summary>

@@ -105,17 +105,14 @@ public static class SourceFileWriter
             0,
             result,
             0,
-            prefix
-                .Length);
+            prefix.Length);
 
         Buffer.BlockCopy(
             body,
             0,
             result,
-            prefix
-                .Length,
-            body
-                .Length);
+            prefix.Length,
+            body.Length);
 
         return result;
     }

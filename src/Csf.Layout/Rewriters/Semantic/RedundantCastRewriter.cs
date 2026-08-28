@@ -115,8 +115,7 @@ public sealed class RedundantCastRewriter
         {
             throw new ArgumentException(
                 """At least one semantic model is required (element 0 is the primary bound model).""",
-                nameof(
-                    models));
+                nameof(models));
         }
 
         _models
@@ -163,8 +162,7 @@ public sealed class RedundantCastRewriter
         var operandType
             = semanticModel
                 .GetTypeInfo(
-                    node
-                        .Expression)
+                    node.Expression)
                 .Type;
 
         if (castType is null

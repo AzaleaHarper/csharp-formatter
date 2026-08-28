@@ -41,8 +41,7 @@ internal static class TupleExpressionVisitor
                     BuildArgument)
                 .ToList(),
             SeparatorComments(
-                tuple
-                    .Arguments));
+                tuple.Arguments));
     }
 
     private static DocText BuildInline(
@@ -152,8 +151,7 @@ internal static class TupleExpressionVisitor
 
         var doc
             = ExpressionVisitor.Build(
-                argument
-                    .Expression);
+                argument.Expression);
 
         if (prefix.Length == 0)
         {

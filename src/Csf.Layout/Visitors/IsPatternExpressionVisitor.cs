@@ -32,21 +32,18 @@ internal static class IsPatternExpressionVisitor
         // `is` from the pattern text on the same line.
         var separator
             = HasChoppingPattern(
-                isPattern
-                    .Pattern)
+                isPattern.Pattern)
                 ? " is"
                 : " is ";
 
         return new DocConcat(
             [
                 ExpressionVisitor.Build(
-                    isPattern
-                        .Expression),
+                    isPattern.Expression),
                 new DocText(
                     separator),
                 PatternVisitor.Build(
-                    isPattern
-                        .Pattern),
+                    isPattern.Pattern),
             ]);
     }
 

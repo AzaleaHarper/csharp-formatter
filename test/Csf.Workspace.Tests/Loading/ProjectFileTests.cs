@@ -56,8 +56,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -122,8 +121,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -161,22 +159,19 @@ public sealed class ProjectFileTests
         {
             File.WriteAllText(
                 Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Kept.cs"),
                 "class Kept { }");
 
             File.WriteAllText(
                 Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Dropped.cs"),
                 "class Dropped { }");
 
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -196,15 +191,13 @@ public sealed class ProjectFileTests
 
             Assert.Contains(
                 Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Kept.cs"),
                 compileFiles);
 
             Assert.DoesNotContain(
                 Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Dropped.cs"),
                 compileFiles);
         }
@@ -230,23 +223,20 @@ public sealed class ProjectFileTests
         {
             File.WriteAllText(
                 Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Kept.cs"),
                 "class Kept { }");
 
             var fixtureDir
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        directoryInfo
-                            .FullName,
+                        directoryInfo.FullName,
                         "Fixtures",
                         "Case1"));
 
             var fixtureFile
                 = Path.Combine(
-                    fixtureDir
-                        .FullName,
+                    fixtureDir.FullName,
                     "input.cs");
 
             File.WriteAllText(
@@ -255,8 +245,7 @@ public sealed class ProjectFileTests
 
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -276,8 +265,7 @@ public sealed class ProjectFileTests
 
             Assert.Contains(
                 Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Kept.cs"),
                 compileFiles);
 
@@ -303,15 +291,13 @@ public sealed class ProjectFileTests
         {
             File.WriteAllText(
                 Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Ignored.cs"),
                 "class Ignored { }");
 
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -349,8 +335,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -429,8 +414,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -493,8 +477,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -531,8 +514,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Consumer.csproj");
 
             File.WriteAllText(
@@ -555,8 +537,7 @@ public sealed class ProjectFileTests
                     projectPath);
 
             Assert.All(
-                projectFile
-                    .ProjectReferences,
+                projectFile.ProjectReferences,
                 entry => Assert.True(entry.PrivateAssetsAll));
         }
         finally
@@ -577,8 +558,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Lib.csproj");
 
             File.WriteAllText(
@@ -605,14 +585,12 @@ public sealed class ProjectFileTests
                     new TargetFramework(
                         "net9.0")
                 ],
-                projectFile
-                    .TargetFrameworks);
+                projectFile.TargetFrameworks);
 
             var expectedReference
                 = Path.GetFullPath(
                     Path.Combine(
-                        directoryInfo
-                            .FullName,
+                        directoryInfo.FullName,
                         "..",
                         "Other",
                         "Other.csproj"));
@@ -621,8 +599,7 @@ public sealed class ProjectFileTests
                 [
                     expectedReference
                 ],
-                projectFile
-                    .ProjectReferencePaths);
+                projectFile.ProjectReferencePaths);
         }
         finally
         {
@@ -645,8 +622,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Consumer.csproj");
 
             File.WriteAllText(
@@ -684,8 +660,7 @@ public sealed class ProjectFileTests
                                     "Private"));
 
             Assert.True(
-                privateEntry
-                    .PrivateAssetsAll);
+                privateEntry.PrivateAssetsAll);
 
             var publicEntry
                 = projectFile
@@ -698,8 +673,7 @@ public sealed class ProjectFileTests
                                     "Public"));
 
             Assert.False(
-                publicEntry
-                    .PrivateAssetsAll);
+                publicEntry.PrivateAssetsAll);
         }
         finally
         {
@@ -721,8 +695,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Consumer.csproj");
 
             File.WriteAllText(
@@ -746,12 +719,10 @@ public sealed class ProjectFileTests
 
             var projectReferenceEntry
                 = Assert.Single(
-                    projectFile
-                        .ProjectReferences);
+                    projectFile.ProjectReferences);
 
             Assert.True(
-                projectReferenceEntry
-                    .PrivateAssetsAll);
+                projectReferenceEntry.PrivateAssetsAll);
         }
         finally
         {
@@ -776,8 +747,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Consumer.csproj");
 
             File.WriteAllText(
@@ -799,12 +769,10 @@ public sealed class ProjectFileTests
 
             var projectReferenceEntry
                 = Assert.Single(
-                    projectFile
-                        .ProjectReferences);
+                    projectFile.ProjectReferences);
 
             Assert.False(
-                projectReferenceEntry
-                    .PrivateAssetsAll);
+                projectReferenceEntry.PrivateAssetsAll);
         }
         finally
         {
@@ -828,8 +796,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Consumer.csproj");
 
             File.WriteAllText(
@@ -861,8 +828,7 @@ public sealed class ProjectFileTests
                                     "Analyzers"));
 
             Assert.False(
-                analyzerEntry
-                    .ReferenceOutputAssembly);
+                analyzerEntry.ReferenceOutputAssembly);
 
             var libEntry
                 = projectFile
@@ -875,8 +841,7 @@ public sealed class ProjectFileTests
                                     "Lib"));
 
             Assert.True(
-                libEntry
-                    .ReferenceOutputAssembly);
+                libEntry.ReferenceOutputAssembly);
         }
         finally
         {
@@ -896,8 +861,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -913,21 +877,18 @@ public sealed class ProjectFileTests
 
             File.WriteAllText(
                 Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Program.cs"),
                 "class Program { }");
 
             Directory.CreateDirectory(
                 Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "obj"));
 
             File.WriteAllText(
                 Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "obj",
                     "Generated.cs"),
                 "class Generated { }");
@@ -941,28 +902,23 @@ public sealed class ProjectFileTests
                     new TargetFramework(
                         "net9.0")
                 ],
-                projectFile
-                    .TargetFrameworks);
+                projectFile.TargetFrameworks);
 
             Assert.Equal(
                 [
                     "DEBUG",
                     "CUSTOM"
                 ],
-                projectFile
-                    .DefineConstants);
+                projectFile.DefineConstants);
 
             Assert.Contains(
                 Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "Program.cs"),
-                projectFile
-                    .CompileFiles);
+                projectFile.CompileFiles);
 
             Assert.DoesNotContain(
-                projectFile
-                    .CompileFiles,
+                projectFile.CompileFiles,
                 file => file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
         }
         finally
@@ -994,8 +950,7 @@ public sealed class ProjectFileTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(

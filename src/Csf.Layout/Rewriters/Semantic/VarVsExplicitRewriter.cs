@@ -109,8 +109,7 @@ public sealed class VarVsExplicitRewriter
         return visitedDeclaration
             .WithType(
                 BuildVarType(
-                    visitedDeclaration
-                        .Type));
+                    visitedDeclaration.Type));
     }
 
     private bool InitializerTypeEqualsDeclaredType(
@@ -119,8 +118,7 @@ public sealed class VarVsExplicitRewriter
         var declaredType
             = _model
                 .GetTypeInfo(
-                    variableDeclaration
-                        .Type)
+                    variableDeclaration.Type)
                 .Type;
 
         if (!IsInferableType(

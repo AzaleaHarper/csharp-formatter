@@ -60,9 +60,7 @@ public sealed class CanonicalTodoRewriter
 
         var canonical
             = NormalisePrefix(
-                match
-                    .Groups["prefix"]
-                    .Value)
+                match.Groups["prefix"].Value)
                 + match
                     .Groups["marker"]
                     .Value

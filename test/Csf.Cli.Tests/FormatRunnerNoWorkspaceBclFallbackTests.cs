@@ -110,8 +110,7 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
 
         Assert.NotEqual(
             FormatStatus.Errored,
-            workspaceResult
-                .Status);
+            workspaceResult.Status);
 
         var noWorkspaceResult
             = await formatRunner
@@ -123,16 +122,13 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
 
         Assert.NotEqual(
             FormatStatus.Errored,
-            noWorkspaceResult
-                .Status);
+            noWorkspaceResult.Status);
 
         Assert.NotNull(
-            workspaceResult
-                .FormattedText);
+            workspaceResult.FormattedText);
 
         Assert.NotNull(
-            noWorkspaceResult
-                .FormattedText);
+            noWorkspaceResult.FormattedText);
 
         return (
             workspaceResult

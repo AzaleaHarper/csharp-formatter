@@ -44,17 +44,14 @@ public class DaemonProtocolTests
 
         Assert.Equal(
             DaemonStatus.Changed,
-            deserialized
-                .Status);
+            deserialized.Status);
 
         Assert.Equal(
             "namespace Foo;\n",
-            deserialized
-                .Text);
+            deserialized.Text);
 
         Assert.Null(
-            deserialized
-                .Error);
+            deserialized.Error);
     }
 
     [Fact]
@@ -79,8 +76,7 @@ public class DaemonProtocolTests
             deserialized);
 
         Assert.True(
-            deserialized
-                .Check);
+            deserialized.Check);
     }
 
     [Fact]
@@ -132,8 +128,7 @@ public class DaemonProtocolTests
             roundTripped);
 
         Assert.NotNull(
-            roundTripped
-                .Sessions);
+            roundTripped.Sessions);
 
         Assert.Equal(
             2,
@@ -143,28 +138,19 @@ public class DaemonProtocolTests
 
         Assert.Equal(
             "/abs/foo",
-            roundTripped
-                .Sessions[0]
-                .WorkspaceRoot);
+            roundTripped.Sessions[0].WorkspaceRoot);
 
         Assert.True(
-            roundTripped
-                .Sessions[1]
-                .MarkedForEviction);
+            roundTripped.Sessions[1].MarkedForEviction);
     }
 
     // --- Malformed input ---
     [Theory]
-    [InlineData(
-        null)]
-    [InlineData(
-        "")]
-    [InlineData(
-        "   ")]
-    [InlineData(
-        "{not valid json")]
-    [InlineData(
-        "42")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("{not valid json")]
+    [InlineData("42")]
     public void DeserializeRequest_Returns_Null_For_Malformed_Input(
         string? line)
     {
@@ -177,14 +163,10 @@ public class DaemonProtocolTests
     }
 
     [Theory]
-    [InlineData(
-        null)]
-    [InlineData(
-        "")]
-    [InlineData(
-        "   ")]
-    [InlineData(
-        "{not valid json")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("{not valid json")]
     public void DeserializeResponse_Returns_Null_For_Malformed_Input(
         string? line)
     {
@@ -231,13 +213,11 @@ public class DaemonProtocolTests
 
         Assert.Equal(
             DaemonStatus.Errored,
-            deserialized
-                .Status);
+            deserialized.Status);
 
         Assert.Equal(
             "parse error: unexpected token",
-            deserialized
-                .Error);
+            deserialized.Error);
     }
 
     // --- Request serialization ---
@@ -264,17 +244,14 @@ public class DaemonProtocolTests
 
         Assert.Equal(
             DaemonOp.Format,
-            deserialized
-                .Op);
+            deserialized.Op);
 
         Assert.Equal(
             "/abs/File.cs",
-            deserialized
-                .Path);
+            deserialized.Path);
 
         Assert.False(
-            deserialized
-                .Check);
+            deserialized.Check);
     }
 
     [Fact]
@@ -312,8 +289,7 @@ public class DaemonProtocolTests
 
         Assert.Equal(
             DaemonStatus.NoChange,
-            deserialized
-                .Status);
+            deserialized.Status);
     }
 
     // --- Null-field omission in serialized output ---
@@ -407,12 +383,10 @@ public class DaemonProtocolTests
 
         Assert.Equal(
             DaemonOp.Ping,
-            deserialized
-                .Op);
+            deserialized.Op);
 
         Assert.Null(
-            deserialized
-                .Path);
+            deserialized.Path);
     }
 
     [Fact]
@@ -450,23 +424,19 @@ public class DaemonProtocolTests
 
         Assert.Equal(
             DaemonStatus.Ok,
-            deserialized
-                .Status);
+            deserialized.Status);
 
         Assert.Equal(
             "/abs/root",
-            deserialized
-                .Workspace);
+            deserialized.Workspace);
 
         Assert.Equal(
             "2026-05-28T00:00:00Z",
-            deserialized
-                .LoadedAt);
+            deserialized.LoadedAt);
 
         Assert.Equal(
             42,
-            deserialized
-                .Files);
+            deserialized.Files);
     }
 
     [Fact]
@@ -509,8 +479,7 @@ public class DaemonProtocolTests
 
         Assert.Equal(
             "abc123def456",
-            deserialized
-                .Identity);
+            deserialized.Identity);
     }
 
     [Fact]
@@ -536,7 +505,6 @@ public class DaemonProtocolTests
 
         Assert.Equal(
             DaemonOp.Shutdown,
-            deserialized
-                .Op);
+            deserialized.Op);
     }
 }

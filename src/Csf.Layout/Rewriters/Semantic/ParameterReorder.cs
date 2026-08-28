@@ -74,8 +74,7 @@ public static class ParameterReorder
 
         List<SyntaxNodeOrToken> rebuilt
             = new(
-                syntaxNodeOrTokenList
-                    .Count);
+                syntaxNodeOrTokenList.Count);
 
         for (
             int slot = 0;
@@ -417,8 +416,7 @@ public static class ParameterReorder
             if (containingType.FindImplementationForInterfaceMember(interfaceMethod)is IMethodSymbol implementation
                 && overrideChain
                     .Contains(
-                        implementation
-                            .OriginalDefinition))
+                        implementation.OriginalDefinition))
             {
                 yield return interfaceMethod;
             }
@@ -444,16 +442,14 @@ public static class ParameterReorder
         {
             overrideChain
                 .Add(
-                    chainMember
-                        .OriginalDefinition);
+                    chainMember.OriginalDefinition);
 
             if (chainMember
                     .PartialImplementationPart is { } implementationPart)
             {
                 overrideChain
                     .Add(
-                        implementationPart
-                            .OriginalDefinition);
+                        implementationPart.OriginalDefinition);
             }
 
             if (chainMember
@@ -496,8 +492,7 @@ public static class ParameterReorder
         {
             foreach (var baseMethod in baseType
                     .GetMembers(
-                        method
-                            .Name)
+                        method.Name)
                     .OfType<IMethodSymbol>())
             {
                 if (HidesBaseMethod(baseMethod, method))
@@ -526,12 +521,8 @@ public static class ParameterReorder
             if (!SymbolEqualityComparer
                 .Default
                 .Equals(
-                    method
-                        .Parameters[index]
-                        .Type,
-                    baseMethod
-                        .Parameters[index]
-                        .Type))
+                    method.Parameters[index].Type,
+                    baseMethod.Parameters[index].Type))
             {
                 return false;
             }

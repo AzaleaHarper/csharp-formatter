@@ -26,17 +26,14 @@ internal static class ConstructorVisitor
                 CommentVisitor.BuildLeading(
                     constructor),
                 AttributeVisitor.Build(
-                    constructor
-                        .AttributeLists),
+                    constructor.AttributeLists),
                 new DocText(
                     HeaderText(
                         constructor)),
                 ParameterListVisitor.Build(
-                    constructor
-                        .ParameterList),
+                    constructor.ParameterList),
                 BuildInitializer(
-                    constructor
-                        .Initializer),
+                    constructor.Initializer),
                 MethodBodyDoc.Build(
                     constructor),
                 CommentVisitor.BuildTrailing(
@@ -87,8 +84,7 @@ internal static class ConstructorVisitor
                     new DocText(
                         $": {keyword}"),
                     ArgumentListVisitor.Build(
-                        initializer
-                            .ArgumentList),
+                        initializer.ArgumentList),
                 ]));
     }
 }

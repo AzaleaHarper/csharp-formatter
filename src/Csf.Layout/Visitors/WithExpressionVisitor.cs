@@ -24,12 +24,10 @@ internal static class WithExpressionVisitor
         => new DocConcat(
             [
                 ExpressionVisitor.Build(
-                    with
-                        .Expression),
+                    with.Expression),
                 new DocText(
                     " with"),
                 InitializerVisitor.Build(
-                    with
-                        .Initializer),
+                    with.Initializer),
             ]);
 }

@@ -35,8 +35,7 @@ internal static class UsingStatementVisitor
                     BuildHeader(
                         @using)),
                 BuildBracedBody(
-                    @using
-                        .Statement)
+                    @using.Statement)
             ]);
 
     private static string BuildHeader(

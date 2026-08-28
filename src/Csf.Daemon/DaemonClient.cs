@@ -78,8 +78,7 @@ public sealed class DaemonClient
             // relies on this: it re-checks the token itself before spawning so a
             // cancelled ping does not leave an orphaned daemon.
             return ConnectFailedResponse(
-                ex
-                    .Message);
+                ex.Message);
         }
     }
 

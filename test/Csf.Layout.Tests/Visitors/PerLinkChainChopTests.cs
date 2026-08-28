@@ -83,8 +83,7 @@ public sealed class PerLinkChainChopTests
 
         var semanticModel
             = SemanticModelProvider.ForSingleTree(
-                rewritten
-                    .SyntaxTree);
+                rewritten.SyntaxTree);
 
         return new DocRenderer()
             .Render(

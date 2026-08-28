@@ -13,22 +13,17 @@ namespace Csf.Cli.Tests;
 /// racing other tests that call <see cref="CommandLineOptions.Parse"/> and read the
 /// same variable. Each test saves and restores the prior value.
 /// </remarks>
-[Collection(
-    "CommandLineEnv")]
+[Collection("CommandLineEnv")]
 public sealed class CommandLineNoDaemonEnvTests
 {
     private const string EnvName
         = "CSF_NO_DAEMON";
 
     [Theory]
-    [InlineData(
-        "")]
-    [InlineData(
-        "0")]
-    [InlineData(
-        "false")]
-    [InlineData(
-        "False")]
+    [InlineData("")]
+    [InlineData("0")]
+    [InlineData("false")]
+    [InlineData("False")]
     public void Csf_No_Daemon_Env_Falsey_Or_Empty_Leaves_No_Daemon_Off(
         string value)
         => WithEnv(() => Assert.False(CommandLineOptions.Parse(["x.cs"]).NoDaemon), value);

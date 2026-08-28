@@ -140,8 +140,7 @@ public static class DaemonAutoSpawn
                     cancellationToken);
 
         return new PingResult(
-            Identity: daemonResponse
-                .Identity,
+            Identity: daemonResponse.Identity,
             Responded: daemonResponse.Status != DaemonStatus.Errored);
     }
 
@@ -153,8 +152,7 @@ public static class DaemonAutoSpawn
         => pingResult
             .Responded
             && IdentityMatchesCurrent(
-                pingResult
-                    .Identity);
+                pingResult.Identity);
 
     private static bool IdentityMatchesCurrent(
         string? daemonIdentity)
@@ -167,8 +165,7 @@ public static class DaemonAutoSpawn
         => pingResult
             .Responded
             && !IdentityMatchesCurrent(
-                pingResult
-                    .Identity);
+                pingResult.Identity);
 
     // Shuts down a stale daemon and blocks until its endpoint stops listening, so the
     // subsequent spawn binds a clean endpoint rather than racing the dying process. A
@@ -288,8 +285,7 @@ public static class DaemonAutoSpawn
         {
             throw SpawnFailed(
                 csfExecutablePath,
-                reason: ex
-                    .Message);
+                reason: ex.Message);
         }
     }
 

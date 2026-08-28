@@ -23,8 +23,7 @@ namespace Csf.Cli.Tests;
 /// = true</c>) consumed through a <see cref="CsfConfigResolver"/>, so
 /// <c>SemanticRewriterPipeline.HasCrossFileRules</c> is genuinely true for the run.
 /// </remarks>
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public sealed class FormatRunnerSingleFileCrossFileCacheTests
     : IDisposable
 {

@@ -147,8 +147,7 @@ public sealed class UnusedUsingRewriter
         {
             throw new ArgumentException(
                 """At least one semantic model is required (element 0 is the primary bound model).""",
-                nameof(
-                    models));
+                nameof(models));
         }
 
         _models
@@ -238,8 +237,7 @@ public sealed class UnusedUsingRewriter
         // The compiler did not flag this directive: it contributes a bound symbol, keep it.
         if (!unusedSpans
             .Contains(
-                usingDirective
-                    .Span))
+                usingDirective.Span))
         {
             return false;
         }

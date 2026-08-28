@@ -65,8 +65,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 []);
 
         Assert.True(
-            wholeSetReorderPlan
-                .IsEmpty);
+            wholeSetReorderPlan.IsEmpty);
     }
 
     private static ProjectCompilation ProjectCompilationOf(
@@ -167,8 +166,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 []);
 
         Assert.True(
-            wholeSetReorderPlan
-                .IsEmpty,
+            wholeSetReorderPlan.IsEmpty,
             "the fused family must be blocked across projects");
     }
 
@@ -250,8 +248,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 []);
 
         Assert.True(
-            wholeSetReorderPlan
-                .IsEmpty,
+            wholeSetReorderPlan.IsEmpty,
             "the per-member exclusion must block the family across projects");
     }
 
@@ -323,13 +320,11 @@ public sealed class WholeSetReorderPlanBuilderTests
                 ]);
 
         Assert.False(
-            planWhenSound
-                .IsEmpty,
+            planWhenSound.IsEmpty,
             "Sound project: family should be kept");
 
         Assert.True(
-            planWhenDegraded
-                .IsEmpty,
+            planWhenDegraded.IsEmpty,
             "Degraded project: family should be dropped");
     }
 
@@ -454,8 +449,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 ]);
 
         Assert.True(
-            wholeSetReorderPlan
-                .IsEmpty,
+            wholeSetReorderPlan.IsEmpty,
             "Ambiguous assembly name on partial workspace: family should be dropped");
     }
 
@@ -537,8 +531,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 []);
 
         Assert.False(
-            wholeSetReorderPlan
-                .IsEmpty,
+            wholeSetReorderPlan.IsEmpty,
             "a plain unexcluded cross-project override must not block its family");
 
         // Both declarations resolve to the root's permutation: Check(zebra, apple)
@@ -596,13 +589,11 @@ public sealed class WholeSetReorderPlanBuilderTests
                 []);
 
         Assert.False(
-            wholeSetReorderPlan
-                .IsEmpty);
+            wholeSetReorderPlan.IsEmpty);
 
         Assert.Equal(
             1,
-            wholeSetReorderPlan
-                .Count);
+            wholeSetReorderPlan.Count);
     }
 
     [Fact]
@@ -632,8 +623,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 source);
 
         Assert.Contains(
-            wholeSetReorderPlan
-                .FamilyKeys,
+            wholeSetReorderPlan.FamilyKeys,
             familyKey => familyKey.Contains("Mixer.Mix", StringComparison.Ordinal));
     }
 
@@ -728,8 +718,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 ]);
 
         Assert.False(
-            wholeSetReorderPlan
-                .IsEmpty,
+            wholeSetReorderPlan.IsEmpty,
             "All-Sound workspace: fast-path fires and keeps the ambiguous family");
     }
 
@@ -895,8 +884,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 []);
 
         Assert.DoesNotContain(
-            wholeSetReorderPlan
-                .FamilyKeys,
+            wholeSetReorderPlan.FamilyKeys,
             familyKey => familyKey.Contains("Buffer.Fill", StringComparison.Ordinal));
     }
 
@@ -928,8 +916,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 source);
 
         Assert.DoesNotContain(
-            wholeSetReorderPlan
-                .FamilyKeys,
+            wholeSetReorderPlan.FamilyKeys,
             familyKey => familyKey.Contains("Buffer.Fill", StringComparison.Ordinal));
     }
 
@@ -962,8 +949,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 source);
 
         Assert.DoesNotContain(
-            wholeSetReorderPlan
-                .FamilyKeys,
+            wholeSetReorderPlan.FamilyKeys,
             familyKey => familyKey.Contains("Sender.Send", StringComparison.Ordinal));
     }
 
@@ -980,13 +966,11 @@ public sealed class WholeSetReorderPlanBuilderTests
                 OverloadedCtorAmbiguityFixture);
 
         Assert.DoesNotContain(
-            wholeSetReorderPlan
-                .FamilyKeys,
+            wholeSetReorderPlan.FamilyKeys,
             familyKey => familyKey.Contains("Server.#ctor", StringComparison.Ordinal));
 
         Assert.Contains(
-            wholeSetReorderPlan
-                .FamilyKeys,
+            wholeSetReorderPlan.FamilyKeys,
             familyKey => familyKey.Contains("Caller.Solo", StringComparison.Ordinal));
     }
 

@@ -68,12 +68,10 @@ public class DaemonFormatterVerifyTests
             "/foo.cs",
             false,
             null,
-            cancellationTokenSource
-                .Token);
+            cancellationTokenSource.Token);
 
         Assert.Equal(
-            cancellationTokenSource
-                .Token,
+            cancellationTokenSource.Token,
             observedFreshToken);
     }
 
@@ -143,12 +141,10 @@ public class DaemonFormatterVerifyTests
             "/foo.cs",
             false,
             null,
-            cancellationTokenSource
-                .Token);
+            cancellationTokenSource.Token);
 
         Assert.Equal(
-            cancellationTokenSource
-                .Token,
+            cancellationTokenSource.Token,
             observedToken);
     }
 
@@ -182,18 +178,15 @@ public class DaemonFormatterVerifyTests
 
         Assert.Equal(
             "warm-text",
-            daemonFormatResult
-                .FormattedText);
+            daemonFormatResult.FormattedText);
 
         Assert.Equal(
             1,
-            verifyStats
-                .Sampled);
+            verifyStats.Sampled);
 
         Assert.Equal(
             0,
-            verifyStats
-                .Mismatches);
+            verifyStats.Mismatches);
 
         Assert.Equal(
             0,
@@ -233,18 +226,15 @@ public class DaemonFormatterVerifyTests
 
         Assert.Equal(
             "fresh-text",
-            daemonFormatResult
-                .FormattedText);
+            daemonFormatResult.FormattedText);
 
         Assert.Equal(
             1,
-            verifyStats
-                .Sampled);
+            verifyStats.Sampled);
 
         Assert.Equal(
             1,
-            verifyStats
-                .Mismatches);
+            verifyStats.Mismatches);
 
         Assert.Equal(
             1,
@@ -295,8 +285,7 @@ public class DaemonFormatterVerifyTests
                     "/foo.cs",
                     false,
                     null,
-                    cancellationTokenSource
-                        .Token));
+                    cancellationTokenSource.Token));
 
         Assert.Equal(
             0,
@@ -340,13 +329,11 @@ public class DaemonFormatterVerifyTests
 
         Assert.Equal(
             10,
-            verifyStats
-                .Sampled);
+            verifyStats.Sampled);
 
         Assert.Equal(
             0,
-            verifyStats
-                .Mismatches);
+            verifyStats.Mismatches);
 
         Assert.False(
             File.Exists(
@@ -398,19 +385,16 @@ public class DaemonFormatterVerifyTests
 
             Assert.Equal(
                 "warm-text",
-                daemonFormatResult
-                    .FormattedText);
+                daemonFormatResult.FormattedText);
         }
 
         Assert.Equal(
             0,
-            verifyStats
-                .Sampled);
+            verifyStats.Sampled);
 
         Assert.Equal(
             0,
-            verifyStats
-                .Mismatches);
+            verifyStats.Mismatches);
 
         Assert.Equal(
             0,
@@ -456,13 +440,11 @@ public class DaemonFormatterVerifyTests
 
         Assert.Equal(
             DaemonFormatStatus.Changed,
-            daemonFormatResult
-                .Status);
+            daemonFormatResult.Status);
 
         Assert.Equal(
             1,
-            verifyStats
-                .Mismatches);
+            verifyStats.Mismatches);
 
         Assert.Equal(
             1,
@@ -510,12 +492,10 @@ public class DaemonFormatterVerifyTests
 
         Assert.Equal(
             0,
-            verifyStats
-                .Sampled);
+            verifyStats.Sampled);
 
         Assert.Equal(
             0,
-            verifyStats
-                .Mismatches);
+            verifyStats.Mismatches);
     }
 }

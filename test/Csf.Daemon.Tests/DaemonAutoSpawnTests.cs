@@ -98,8 +98,7 @@ public sealed class DaemonAutoSpawnTests
         var task
             = daemonServer
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
 
         try
         {
@@ -112,8 +111,7 @@ public sealed class DaemonAutoSpawnTests
             // is taken and Start is never invoked.
             var daemonClient
                 = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
-                    cancellationToken: _cts
-                        .Token,
+                    cancellationToken: _cts.Token,
                     csfExecutablePath: "/no/such/csf-binary-for-test",
                     socketPath: socketPath);
 
@@ -131,14 +129,12 @@ public sealed class DaemonAutoSpawnTests
 
             Assert.NotEqual(
                 DaemonStatus.Errored,
-                daemonResponse
-                    .Status);
+                daemonResponse.Status);
 
             // The matching daemon was reused, not shut down — its server task is still
             // running (the version guard only stops a mismatched daemon).
             Assert.False(
-                task
-                    .IsCompleted);
+                task.IsCompleted);
         }
         finally
         {
@@ -173,8 +169,7 @@ public sealed class DaemonAutoSpawnTests
         {
             await Task.Delay(
                 10,
-                cancellationTokenSource
-                    .Token);
+                cancellationTokenSource.Token);
         }
     }
 
@@ -207,8 +202,7 @@ public sealed class DaemonAutoSpawnTests
         var task
             = daemonServer
                 .RunAsync(
-                    cancellationTokenSource
-                        .Token);
+                    cancellationTokenSource.Token);
 
         try
         {
@@ -218,8 +212,7 @@ public sealed class DaemonAutoSpawnTests
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () =>
                     DaemonAutoSpawn.TryConnectOrSpawnAsync(
-                        cancellationToken: _cts
-                            .Token,
+                        cancellationToken: _cts.Token,
                         csfExecutablePath: "/bin/true",
                         socketPath: socketPath,
                         socketWaitTimeout: TimeSpan.FromMilliseconds(
@@ -234,8 +227,7 @@ public sealed class DaemonAutoSpawnTests
                         5));
 
             Assert.True(
-                task
-                    .IsCompleted);
+                task.IsCompleted);
 
             Assert.False(
                 File.Exists(
@@ -278,8 +270,7 @@ public sealed class DaemonAutoSpawnTests
             = await Assert.ThrowsAsync<InvalidOperationException>(
                 () =>
                     DaemonAutoSpawn.TryConnectOrSpawnAsync(
-                        cancellationToken: _cts
-                            .Token,
+                        cancellationToken: _cts.Token,
                         csfExecutablePath: "/bin/true",
                         socketPath: socketPath,
                         socketWaitTimeout: TimeSpan.FromMilliseconds(
@@ -287,8 +278,7 @@ public sealed class DaemonAutoSpawnTests
 
         Assert.Contains(
             "/bin/true",
-            invalidOperationException
-                .Message);
+            invalidOperationException.Message);
     }
 
     private static Task<DaemonFormatResult> NoopDelegateAsync(

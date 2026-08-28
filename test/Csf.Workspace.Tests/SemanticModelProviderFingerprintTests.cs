@@ -4,8 +4,7 @@ namespace Csf.Workspace.Tests;
 
 // Serialized against other tests that mutate SemanticModelProvider's process-global state
 // (see ActiveWorkspaceCollection); the fingerprint field shares that lifetime.
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public class SemanticModelProviderFingerprintTests
 {
     [Fact]

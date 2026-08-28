@@ -214,9 +214,9 @@ public class CSharpDocBuilderTests
     [Fact]
     public void Wrapped_Chain_Argument_Indents_Its_Continuation_Past_The_Receiver()
     {
-        // A chain argument that wraps (`holder.Id`) inside another chain segment's
-        // argument list indents its `.Id` continuation one level past the receiver,
-        // rather than flush with it.
+        // #305 ruling 2026-08-28: a SINGLE accessor in argument position
+        // (`holder.Id`) stays inline — parameter.value doesn't wrap;
+        // parameter.value1.value2 still chops per link.
         var source
             = """public class C { int M(System.Collections.Generic.Dictionary<int, int> map, Holder holder) { return map.TryGetValue(holder.Id, out var v) ? v : 0; } }""";
 
@@ -234,7 +234,7 @@ public class CSharpDocBuilderTests
                             compilationUnitSyntax)));
 
         Assert.Contains(
-            "                holder\n                    .Id,",
+            "holder.Id,",
             output);
     }
 }

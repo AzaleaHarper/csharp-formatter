@@ -105,8 +105,7 @@ public sealed record AssetsFile(
         {
             folders
                 .Add(
-                    folder
-                        .Name);
+                    folder.Name);
         }
 
         return folders;
@@ -169,15 +168,13 @@ public sealed record AssetsFile(
         {
             TargetFramework targetFramework
                 = new(
-                    targetProperty
-                        .Name);
+                    targetProperty.Name);
 
             CollectTargetReferences(
                 libraryPaths,
                 packageFolders,
                 references,
-                targetProperty
-                    .Value,
+                targetProperty.Value,
                 targetFramework);
         }
 
@@ -195,16 +192,14 @@ public sealed record AssetsFile(
                 .EnumerateObject())
         {
             if (!IsPackageLibrary(
-                libraryProperty
-                    .Value))
+                libraryProperty.Value))
             {
                 continue;
             }
 
             if (!libraryPaths
                 .TryGetValue(
-                    libraryProperty
-                        .Name,
+                    libraryProperty.Name,
                     out var libraryPath))
             {
                 continue;
@@ -268,8 +263,7 @@ public sealed record AssetsFile(
 
             var dllPath
                 = ResolveDllPath(
-                    compileProperty
-                        .Name,
+                    compileProperty.Name,
                     libraryRoot);
 
             references
@@ -379,8 +373,7 @@ public sealed record AssetsFile(
         {
             TargetFramework targetFramework
                 = new(
-                    frameworkProperty
-                        .Name);
+                    frameworkProperty.Name);
 
             if (!frameworkProperty
                 .Value
@@ -397,8 +390,7 @@ public sealed record AssetsFile(
                 frameworkReferences
                     .Add(
                         new FrameworkReferenceUse(
-                            refProperty
-                                .Name,
+                            refProperty.Name,
                             targetFramework));
             }
         }

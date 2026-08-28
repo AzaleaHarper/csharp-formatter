@@ -81,8 +81,7 @@ public sealed class RedundantBaseQualifierRewriter
         {
             return _model
                 .GetSpeculativeSymbolInfo(
-                    invocation
-                        .SpanStart,
+                    invocation.SpanStart,
                     invocation
                         .WithExpression(
                             simpleNameSyntax),
@@ -92,8 +91,7 @@ public sealed class RedundantBaseQualifierRewriter
 
         return _model
             .GetSpeculativeSymbolInfo(
-                node
-                    .SpanStart,
+                node.SpanStart,
                 simpleNameSyntax,
                 SpeculativeBindingOption.BindAsExpression)
             .Symbol;

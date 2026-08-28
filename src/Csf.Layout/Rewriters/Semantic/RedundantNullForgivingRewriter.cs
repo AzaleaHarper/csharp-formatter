@@ -145,8 +145,7 @@ public sealed class RedundantNullForgivingRewriter
         {
             throw new ArgumentException(
                 """At least one semantic model is required (element 0 is the primary bound model).""",
-                nameof(
-                    models));
+                nameof(models));
         }
 
         _models
@@ -205,8 +204,7 @@ public sealed class RedundantNullForgivingRewriter
         => ((CSharpCompilation)model
             .Compilation)
             .ReplaceSyntaxTree(
-                model
-                    .SyntaxTree,
+                model.SyntaxTree,
                 tree)
             .GetSemanticModel(
                 tree);
@@ -246,52 +244,43 @@ public sealed class RedundantNullForgivingRewriter
                 case AccessorDeclarationSyntax accessorDeclarationSyntax:
                 {
                     return IsWithin(
-                        accessorDeclarationSyntax
-                            .Body,
+                        accessorDeclarationSyntax.Body,
                         node)
                         || IsWithin(
-                            accessorDeclarationSyntax
-                                .ExpressionBody,
+                            accessorDeclarationSyntax.ExpressionBody,
                             node);
                 }
                 case ConstructorDeclarationSyntax constructorDeclarationSyntax:
                 {
                     return IsWithin(
-                        constructorDeclarationSyntax
-                            .Body,
+                        constructorDeclarationSyntax.Body,
                         node)
                         || IsWithin(
-                            constructorDeclarationSyntax
-                                .ExpressionBody,
+                            constructorDeclarationSyntax.ExpressionBody,
                             node)
                         || IsWithin(
-                            constructorDeclarationSyntax
-                                .Initializer,
+                            constructorDeclarationSyntax.Initializer,
                             node);
                 }
                 case BaseMethodDeclarationSyntax baseMethodDeclarationSyntax:
                 {
                     return IsWithin(
-                        baseMethodDeclarationSyntax
-                            .Body,
+                        baseMethodDeclarationSyntax.Body,
                         node)
                         || IsWithin(
-                            baseMethodDeclarationSyntax
-                                .ExpressionBody,
+                            baseMethodDeclarationSyntax.ExpressionBody,
                             node);
                 }
                 case IndexerDeclarationSyntax indexerDeclarationSyntax:
                 {
                     return IsWithin(
-                        indexerDeclarationSyntax
-                            .ExpressionBody,
+                        indexerDeclarationSyntax.ExpressionBody,
                         node);
                 }
                 case PropertyDeclarationSyntax propertyDeclarationSyntax:
                 {
                     return IsWithin(
-                        propertyDeclarationSyntax
-                            .ExpressionBody,
+                        propertyDeclarationSyntax.ExpressionBody,
                         node);
                 }
                 case MemberDeclarationSyntax:
@@ -313,8 +302,7 @@ public sealed class RedundantNullForgivingRewriter
             && container
                 .Span
                 .Contains(
-                    node
-                        .Span);
+                    node.Span);
 
     private static bool IsNullableValueType(
         ITypeSymbol type)
@@ -430,8 +418,7 @@ public sealed class RedundantNullForgivingRewriter
         var typeInfo
             = _model
                 .GetTypeInfo(
-                    node
-                        .Operand);
+                    node.Operand);
 
         var iTypeSymbol
             = typeInfo

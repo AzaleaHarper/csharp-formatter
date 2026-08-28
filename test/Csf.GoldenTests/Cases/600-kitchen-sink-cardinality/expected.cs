@@ -759,8 +759,7 @@ public sealed class FullSample
     // nameof
     public string Named()
     {
-        return nameof(
-            FullSample);
+        return nameof(FullSample);
     }
 
     // =====================================================================

@@ -33,12 +33,10 @@ internal static class LockFixedUnsafeStatementVisitor
         => statement switch
         {
             FixedStatementSyntax @fixed => BuildHeaderedBody(
-                @fixed
-                    .Statement,
+                @fixed.Statement,
                 @fixed),
             LockStatementSyntax @lock => BuildHeaderedBody(
-                @lock
-                    .Statement,
+                @lock.Statement,
                 @lock),
             UnsafeStatementSyntax @unsafe => BuildUnsafe(
                 @unsafe),
@@ -117,8 +115,7 @@ internal static class LockFixedUnsafeStatementVisitor
                 new DocText(
                     "unsafe"),
                 BlockVisitor.Build(
-                    @unsafe
-                        .Block)
+                    @unsafe.Block)
             ]);
 
     /// <summary>

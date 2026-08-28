@@ -38,8 +38,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                 source);
 
         Assert.IsNotType<BlockSyntax>(
-            ifStatementSyntax
-                .Statement);
+            ifStatementSyntax.Statement);
     }
 
     private static T RewriteAndGet<T>(
@@ -69,13 +68,10 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                     """if (b) { G(); }"""));
 
         Assert.IsType<BlockSyntax>(
-            ifStatementSyntax
-                .Statement);
+            ifStatementSyntax.Statement);
 
         Assert.Single(
-            ((BlockSyntax)ifStatementSyntax
-                .Statement)
-                .Statements);
+            ((BlockSyntax)ifStatementSyntax.Statement).Statements);
     }
 
     private static string Method(
@@ -121,8 +117,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                 .First();
 
         Assert.IsType<UsingStatementSyntax>(
-            usingStatementSyntax
-                .Statement);
+            usingStatementSyntax.Statement);
     }
 
     [Fact]
@@ -142,8 +137,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                 .Single();
 
         Assert.IsType<IfStatementSyntax>(
-            elseClauseSyntax
-                .Statement);
+            elseClauseSyntax.Statement);
     }
 
     [Fact]
@@ -176,8 +170,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                 .Last();
 
         Assert.IsType<BlockSyntax>(
-            usingStatementSyntax
-                .Statement);
+            usingStatementSyntax.Statement);
     }
 
     [Fact]
@@ -189,8 +182,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                     """do G(); while (b);"""));
 
         Assert.IsType<BlockSyntax>(
-            doStatementSyntax
-                .Statement);
+            doStatementSyntax.Statement);
     }
 
     [Fact]
@@ -202,8 +194,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                     """if (b) { } else G();"""));
 
         Assert.NotNull(
-            ifStatementSyntax
-                .Else);
+            ifStatementSyntax.Else);
 
         Assert.IsType<BlockSyntax>(
             ifStatementSyntax
@@ -231,8 +222,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                 source);
 
         Assert.IsType<BlockSyntax>(
-            fixedStatementSyntax
-                .Statement);
+            fixedStatementSyntax.Statement);
     }
 
     [Fact]
@@ -244,8 +234,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                     """foreach (var x in xs) G();"""));
 
         Assert.IsType<BlockSyntax>(
-            forEachStatementSyntax
-                .Statement);
+            forEachStatementSyntax.Statement);
     }
 
     [Fact]
@@ -257,8 +246,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                     """for (var i = 0; i < 1; i++) G();"""));
 
         Assert.IsType<BlockSyntax>(
-            forStatementSyntax
-                .Statement);
+            forStatementSyntax.Statement);
     }
 
     [Fact]
@@ -270,8 +258,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                     """if (b) G();"""));
 
         Assert.IsType<BlockSyntax>(
-            ifStatementSyntax
-                .Statement);
+            ifStatementSyntax.Statement);
     }
 
     [Fact]
@@ -283,8 +270,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                     """lock (l) G();"""));
 
         Assert.IsType<BlockSyntax>(
-            lockStatementSyntax
-                .Statement);
+            lockStatementSyntax.Statement);
     }
 
     [Fact]
@@ -307,8 +293,7 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                 source);
 
         Assert.IsType<BlockSyntax>(
-            usingStatementSyntax
-                .Statement);
+            usingStatementSyntax.Statement);
     }
 
     [Fact]
@@ -320,7 +305,6 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                     """while (b) G();"""));
 
         Assert.IsType<BlockSyntax>(
-            whileStatementSyntax
-                .Statement);
+            whileStatementSyntax.Statement);
     }
 }

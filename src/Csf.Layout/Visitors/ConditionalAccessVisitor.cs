@@ -55,8 +55,7 @@ internal static class ConditionalAccessVisitor
                 links.Count * 2 + 2)
             {
                 ExpressionVisitor.Build(
-                    conditionalAccess
-                        .Expression),
+                    conditionalAccess.Expression),
             };
 
         foreach (var link in links)
@@ -92,8 +91,7 @@ internal static class ConditionalAccessVisitor
                                         .OperatorToken
                                         .Text} "),
                                 ExpressionVisitor.BuildBodyLevelInline(
-                                    tailAssignment
-                                        .Right),
+                                    tailAssignment.Right),
                             ])));
         }
 
@@ -119,8 +117,7 @@ internal static class ConditionalAccessVisitor
 
         var flattened
             = AppendLinks(
-                conditionalAccess
-                    .WhenNotNull,
+                conditionalAccess.WhenNotNull,
                 links,
                 "?.",
                 state);
@@ -160,8 +157,7 @@ internal static class ConditionalAccessVisitor
                     = assignment;
 
                 return AppendLinks(
-                    assignment
-                        .Left,
+                    assignment.Left,
                     links,
                     operatorText,
                     state);
@@ -172,8 +168,7 @@ internal static class ConditionalAccessVisitor
                 links
                     .Add(
                         $"{operatorText}{SimpleNameRendering.TextWithoutTrivia(
-                            memberBinding
-                                .Name)}");
+                            memberBinding.Name)}");
 
                 return true;
             }
@@ -187,8 +182,7 @@ internal static class ConditionalAccessVisitor
                             .TrimEnd(
                                 '.')}{NormalizedText
                             .SafeNormalizedText(
-                                elementBinding
-                                    .ArgumentList)
+                                elementBinding.ArgumentList)
                             .Trim()}");
 
                 return true;
@@ -197,8 +191,7 @@ internal static class ConditionalAccessVisitor
             case MemberAccessExpressionSyntax memberAccess:
             {
                 return AppendLinks(
-                    memberAccess
-                        .Expression,
+                    memberAccess.Expression,
                     links,
                     operatorText,
                     state)
@@ -206,15 +199,13 @@ internal static class ConditionalAccessVisitor
                         links: links,
                         newLink: true,
                         text: $".{SimpleNameRendering.TextWithoutTrivia(
-                            memberAccess
-                                .Name)}");
+                            memberAccess.Name)}");
             }
             // `inner(args)` — an invocation postfix on the current link.
             case InvocationExpressionSyntax invocation:
             {
                 return AppendLinks(
-                    invocation
-                        .Expression,
+                    invocation.Expression,
                     links,
                     operatorText,
                     state)
@@ -223,16 +214,14 @@ internal static class ConditionalAccessVisitor
                         newLink: false,
                         text: NormalizedText
                             .SafeNormalizedText(
-                                invocation
-                                    .ArgumentList)
+                                invocation.ArgumentList)
                             .Trim());
             }
             // `inner[args]` — an element-access postfix on the current link.
             case ElementAccessExpressionSyntax elementAccess:
             {
                 return AppendLinks(
-                    elementAccess
-                        .Expression,
+                    elementAccess.Expression,
                     links,
                     operatorText,
                     state)
@@ -241,16 +230,14 @@ internal static class ConditionalAccessVisitor
                         newLink: false,
                         text: NormalizedText
                             .SafeNormalizedText(
-                                elementAccess
-                                    .ArgumentList)
+                                elementAccess.ArgumentList)
                             .Trim());
             }
             // `inner!` — a null-suppression postfix on the current link.
             case PostfixUnaryExpressionSyntax postfixUnary when postfixUnary.IsKind(SyntaxKind.SuppressNullableWarningExpression):
             {
                 return AppendLinks(
-                    postfixUnary
-                        .Operand,
+                    postfixUnary.Operand,
                     links,
                     operatorText,
                     state)
@@ -263,14 +250,12 @@ internal static class ConditionalAccessVisitor
             case ConditionalAccessExpressionSyntax nested:
             {
                 return AppendLinks(
-                    nested
-                        .Expression,
+                    nested.Expression,
                     links,
                     operatorText,
                     state)
                     && AppendLinks(
-                        nested
-                            .WhenNotNull,
+                        nested.WhenNotNull,
                         links,
                         "?.",
                         state);
@@ -316,8 +301,7 @@ internal static class ConditionalAccessVisitor
         => new DocConcat(
             [
                 ExpressionVisitor.Build(
-                    conditionalAccess
-                        .Expression),
+                    conditionalAccess.Expression),
                 new DocText(
                     conditionalAccess
                         .OperatorToken
@@ -325,8 +309,7 @@ internal static class ConditionalAccessVisitor
                 new DocText(
                     NormalizedText
                         .SafeNormalizedText(
-                            conditionalAccess
-                                .WhenNotNull)
+                            conditionalAccess.WhenNotNull)
                         .Trim()),
             ]);
 
@@ -341,8 +324,7 @@ internal static class ConditionalAccessVisitor
             conditionalAccess,
             out _) is not null
             && ReceiverClassifier.ReceiverChops(
-                conditionalAccess
-                    .Expression);
+                conditionalAccess.Expression);
 
     /// <summary>
     /// Carries the one piece of the chain that isn't a link: the trailing

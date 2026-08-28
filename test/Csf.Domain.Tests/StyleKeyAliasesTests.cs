@@ -318,14 +318,10 @@ public sealed class StyleKeyAliasesTests
                     """static, public, private, protected, internal, virtual, extern, override, abstract, new, async, sealed, unsafe, volatile, readonly, file, required:warning""")));
 
     [Theory]
-    [InlineData(
-        "dotnet_style_parentheses_in_arithmetic_binary_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_other_binary_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_other_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_relational_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_arithmetic_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_other_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_other_operators")]
+    [InlineData("dotnet_style_parentheses_in_relational_binary_operators")]
     public void Parens_Always_For_Clarity_Severity_None_Is_Neutral(
         string key)
         => Assert.DoesNotContain(
@@ -336,14 +332,10 @@ public sealed class StyleKeyAliasesTests
                     "always_for_clarity:none")));
 
     [Theory]
-    [InlineData(
-        "dotnet_style_parentheses_in_arithmetic_binary_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_other_binary_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_other_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_relational_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_arithmetic_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_other_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_other_operators")]
+    [InlineData("dotnet_style_parentheses_in_relational_binary_operators")]
     public void Parens_Always_For_Clarity_Severity_Silent_Is_Neutral(
         string key)
         => Assert.DoesNotContain(
@@ -355,14 +347,10 @@ public sealed class StyleKeyAliasesTests
 
     // D1 — dotnet_style_parentheses_in_* (enum-valued) → strip_redundant_parens
     [Theory]
-    [InlineData(
-        "dotnet_style_parentheses_in_arithmetic_binary_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_other_binary_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_other_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_relational_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_arithmetic_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_other_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_other_operators")]
+    [InlineData("dotnet_style_parentheses_in_relational_binary_operators")]
     public void Parens_Always_For_Clarity_With_Warning_Disables_Strip_Redundant_Parens(
         string key)
         => Assert.Contains(
@@ -373,14 +361,10 @@ public sealed class StyleKeyAliasesTests
                     "always_for_clarity:warning")));
 
     [Theory]
-    [InlineData(
-        "dotnet_style_parentheses_in_arithmetic_binary_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_other_binary_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_other_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_relational_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_arithmetic_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_other_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_other_operators")]
+    [InlineData("dotnet_style_parentheses_in_relational_binary_operators")]
     public void Parens_Always_For_Clarity_Without_Severity_Disables_Strip_Redundant_Parens(
         string key)
         => Assert.Contains(
@@ -391,14 +375,10 @@ public sealed class StyleKeyAliasesTests
                     "always_for_clarity")));
 
     [Theory]
-    [InlineData(
-        "dotnet_style_parentheses_in_arithmetic_binary_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_other_binary_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_other_operators")]
-    [InlineData(
-        "dotnet_style_parentheses_in_relational_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_arithmetic_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_other_binary_operators")]
+    [InlineData("dotnet_style_parentheses_in_other_operators")]
+    [InlineData("dotnet_style_parentheses_in_relational_binary_operators")]
     public void Parens_Never_If_Unnecessary_Does_Not_Disable_Strip_Redundant_Parens(
         string key)
         => Assert.DoesNotContain(

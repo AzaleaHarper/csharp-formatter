@@ -62,8 +62,7 @@ public static class DaemonTuiCommand
             daemonClient,
             consoleKeyReader,
             tuiState,
-            cancellationTokenSource
-                .Token);
+            cancellationTokenSource.Token);
     }
 
     private static async Task<int> RunLiveAsync(
@@ -184,8 +183,7 @@ public static class DaemonTuiCommand
 
                     tuiState
                         .UpdateFromList(
-                            listResponse
-                                .Sessions);
+                            listResponse.Sessions);
 
                     tuiState
                         .UpdateFromPing(

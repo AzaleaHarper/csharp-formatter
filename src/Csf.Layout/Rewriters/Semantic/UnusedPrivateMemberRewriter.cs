@@ -214,8 +214,7 @@ internal sealed class UnusedPrivateMemberRewriter
         {
             throw new ArgumentException(
                 """At least one semantic model is required (element 0 is the primary bound model).""",
-                nameof(
-                    models));
+                nameof(models));
         }
 
         _model
@@ -248,8 +247,7 @@ internal sealed class UnusedPrivateMemberRewriter
             Parent: BlockSyntax
         }
             && UnusedMemberSafety.IsSideEffectFree(
-                assignment
-                    .Right,
+                assignment.Right,
                 _model);
 
     private bool AssignmentTargetsField(
@@ -257,16 +255,13 @@ internal sealed class UnusedPrivateMemberRewriter
         IFieldSymbol fieldSymbol)
         => _model
             .GetSymbolInfo(
-                assignment
-                    .Left)
+                assignment.Left)
             .Symbol is IFieldSymbol boundField
             && SymbolEqualityComparer
                 .Default
                 .Equals(
-                    boundField
-                        .OriginalDefinition,
-                    fieldSymbol
-                        .OriginalDefinition);
+                    boundField.OriginalDefinition,
+                    fieldSymbol.OriginalDefinition);
 
     // Records the identifier-token span of every dead private method declared in this tree: one
     // the whole-compilation reachability proved unreachable from a live anchor AND that clears the
@@ -279,8 +274,7 @@ internal sealed class UnusedPrivateMemberRewriter
     {
         var compilationUsageIndex
             = CompilationUsageIndex.ForCompilation(
-                _model
-                    .Compilation);
+                _model.Compilation);
 
         foreach (var method in compilationUnit
                 .DescendantNodes()
@@ -456,9 +450,7 @@ internal sealed class UnusedPrivateMemberRewriter
 
             statementSpans
                 .Add(
-                    assignment
-                        .Parent!
-                        .Span);
+                    assignment.Parent!.Span);
         }
 
         return statementSpans;
@@ -471,8 +463,7 @@ internal sealed class UnusedPrivateMemberRewriter
         => FieldInitializer(
             fieldSymbol) is not { } initializer
             || UnusedMemberSafety.IsSideEffectFree(
-                initializer
-                    .Value,
+                initializer.Value,
                 _model);
 
     // The field's initializer value clause in this tree, or null when the field is uninitialised.
@@ -640,8 +631,7 @@ internal sealed class UnusedPrivateMemberRewriter
         return model
             .Compilation
             .ReplaceSyntaxTree(
-                model
-                    .SyntaxTree,
+                model.SyntaxTree,
                 syntaxTree)
             .GetSemanticModel(
                 syntaxTree);
@@ -801,8 +791,7 @@ internal sealed class UnusedPrivateMemberRewriter
                 {
                     openRegionIndexes
                         .Add(
-                            relocatable
-                                .Count);
+                            relocatable.Count);
 
                     relocatable
                         .Add(
@@ -921,8 +910,7 @@ internal sealed class UnusedPrivateMemberRewriter
         // trivia is rescued or vetoes the drop, like every removal (#263).
         if (_deadAssignmentStatementSpans
                 .Contains(
-                    node
-                        .Span)
+                    node.Span)
             && TryStashRelocatableDirectives(node))
         {
             return null;
@@ -1035,8 +1023,7 @@ internal sealed class UnusedPrivateMemberRewriter
                 .WithLeadingTrivia(
                     _pendingRelocatedDirectives
                         .Concat(
-                            visited
-                                .LeadingTrivia));
+                            visited.LeadingTrivia));
 
         _pendingRelocatedDirectives
             .Clear();

@@ -15,20 +15,16 @@ public sealed class CsfOptionsTests
         // ON. So Default's disabled set is empty and an unconfigured run enables every rule.
         Assert.Equal(
             DefaultDisabledRules.Ids,
-            csfOptions
-                .DisabledRuleIds);
+            csfOptions.DisabledRuleIds);
 
         Assert.Empty(
-            csfOptions
-                .DisabledRuleIds);
+            csfOptions.DisabledRuleIds);
 
         Assert.True(
-            csfOptions
-                .ReorderMembers);
+            csfOptions.ReorderMembers);
 
         Assert.True(
-            csfOptions
-                .ReorderParameters);
+            csfOptions.ReorderParameters);
 
         Assert.True(
             csfOptions
@@ -49,12 +45,10 @@ public sealed class CsfOptionsTests
             = CsfOptions.Default;
 
         Assert.True(
-            csfOptions
-                .SortSystemDirectivesFirst);
+            csfOptions.SortSystemDirectivesFirst);
 
         Assert.False(
-            csfOptions
-                .SeparateImportDirectiveGroups);
+            csfOptions.SeparateImportDirectiveGroups);
     }
 
     [Fact]
@@ -65,30 +59,24 @@ public sealed class CsfOptionsTests
 
         Assert.Equal(
             4,
-            whitespaceOptions
-                .IndentSize);
+            whitespaceOptions.IndentSize);
 
         Assert.Equal(
             IndentStyle.Space,
-            whitespaceOptions
-                .IndentStyle);
+            whitespaceOptions.IndentStyle);
 
         Assert.Equal(
             LineEnding.Lf,
-            whitespaceOptions
-                .LineEnding);
+            whitespaceOptions.LineEnding);
 
         Assert.True(
-            whitespaceOptions
-                .InsertFinalNewline);
+            whitespaceOptions.InsertFinalNewline);
 
         Assert.True(
-            whitespaceOptions
-                .TrimTrailingWhitespace);
+            whitespaceOptions.TrimTrailingWhitespace);
 
         Assert.False(
-            whitespaceOptions
-                .Utf8Bom);
+            whitespaceOptions.Utf8Bom);
     }
 
     [Fact]

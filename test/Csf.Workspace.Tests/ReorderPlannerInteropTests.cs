@@ -33,8 +33,7 @@ public sealed class ReorderPlannerInteropTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -64,8 +63,7 @@ public sealed class ReorderPlannerInteropTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -93,8 +91,7 @@ public sealed class ReorderPlannerInteropTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -122,8 +119,7 @@ public sealed class ReorderPlannerInteropTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -152,8 +148,7 @@ public sealed class ReorderPlannerInteropTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -180,7 +175,6 @@ public sealed class ReorderPlannerInteropTests
                 .BuildPlan();
 
         Assert.Single(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
     }
 }

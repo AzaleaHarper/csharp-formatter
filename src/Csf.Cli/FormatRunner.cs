@@ -171,8 +171,7 @@ public sealed class FormatRunner
             // fingerprint, so a .editorconfig change invalidates stale entries.
             var hasCrossFileRules
                 = SemanticRewriterPipeline.HasCrossFileRules(
-                    csfOptions
-                        .DisabledRuleIds);
+                    csfOptions.DisabledRuleIds);
 
             // Whether THIS run's output can depend on the workspace at all. Three workspace
             // dependencies make a file's output environment-sensitive:
@@ -258,13 +257,11 @@ public sealed class FormatRunner
                     captureText,
                     checkOnly,
                     cachedOutput,
-                    sourceFile
-                        .InputEncoding,
+                    sourceFile.InputEncoding,
                     originalText,
                     path,
                     [],
-                    csfOptions
-                        .Whitespace,
+                    csfOptions.Whitespace,
                     cancellationToken);
             }
 
@@ -588,8 +585,7 @@ public sealed class FormatRunner
                 var passRewrittenRoot
                     = CSharpDocBuilder.Rewrite(
                         compilationUnit: passRoot,
-                        disabledRuleIds: csfOptions
-                            .DisabledRuleIds,
+                        disabledRuleIds: csfOptions.DisabledRuleIds,
                         extraTfmModels: extraTfmModels,
                         fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
                         fileScopedNamespacesAllowed: fileScopedNamespacesAllowed,
@@ -599,8 +595,7 @@ public sealed class FormatRunner
                         notPatternAllowed: notPatternAllowed,
                         projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
                         rawStringLiteralsAllowed: rawStringLiteralsAllowed,
-                        sortSystemDirectivesFirst: csfOptions
-                            .SortSystemDirectivesFirst,
+                        sortSystemDirectivesFirst: csfOptions.SortSystemDirectivesFirst,
                         switchExpressionAllowed: switchExpressionAllowed,
                         targetTypedDefaultAllowed: targetTypedDefaultAllowed,
                         targetTypedNewAllowed: targetTypedNewAllowed,
@@ -648,8 +643,7 @@ public sealed class FormatRunner
                         passRewrittenRoot,
                         passRenderModel,
                         newlinesInInterpolationsAllowed,
-                        separateImportDirectiveGroups: csfOptions
-                            .SeparateImportDirectiveGroups);
+                        separateImportDirectiveGroups: csfOptions.SeparateImportDirectiveGroups);
 
                 PerfTimers.Add(
                     PerfPhase.Build,
@@ -716,8 +710,7 @@ public sealed class FormatRunner
                     = RoundTripCheck.IsSafe(
                         out reason,
                         passFormatted,
-                        passRewrittenRoot
-                            .SyntaxTree);
+                        passRewrittenRoot.SyntaxTree);
 
                 PerfTimers.Add(
                     PerfPhase.RoundTrip,
@@ -801,18 +794,15 @@ public sealed class FormatRunner
                         checkOnly,
                         FinalizeWhitespace(
                             presuppliedSource,
-                            csfOptions
-                                .Whitespace),
-                        sourceFile
-                            .InputEncoding,
+                            csfOptions.Whitespace),
+                        sourceFile.InputEncoding,
                         originalText,
                         path,
                         [
                             ..warnings,
                             $"round-trip check failed; wrote parameter-reorder output only, skipped reformat ({reason})"
                         ],
-                        csfOptions
-                            .Whitespace,
+                        csfOptions.Whitespace,
                         cancellationToken);
                 }
 
@@ -843,8 +833,7 @@ public sealed class FormatRunner
             var finalized
                 = FinalizeWhitespace(
                     formatted,
-                    csfOptions
-                        .Whitespace);
+                    csfOptions.Whitespace);
 
             // Store only zero-warning files: a cache hit returns no warnings,
             // so an entry must come from a run that itself produced none. The cache
@@ -865,13 +854,11 @@ public sealed class FormatRunner
                 captureText,
                 checkOnly,
                 finalized,
-                sourceFile
-                    .InputEncoding,
+                sourceFile.InputEncoding,
                 originalText,
                 path,
                 warnings,
-                csfOptions
-                    .Whitespace,
+                csfOptions.Whitespace,
                 cancellationToken);
         }
         catch (NotImplementedException ex)
@@ -887,8 +874,7 @@ public sealed class FormatRunner
             return new FormatResult(
                 path,
                 FormatStatus.Errored,
-                ex
-                    .Message);
+                ex.Message);
         }
     }
 
@@ -982,8 +968,7 @@ public sealed class FormatRunner
         await SourceFileWriter.WriteFinalizedAsync(
             finalized,
             path,
-            whitespace
-                .Utf8Bom,
+            whitespace.Utf8Bom,
             cancellationToken);
     }
 
@@ -1218,8 +1203,7 @@ public sealed class FormatRunner
         }
 
         return SemanticModelProvider.ForSingleTree(
-            rewrittenRoot
-                .SyntaxTree);
+            rewrittenRoot.SyntaxTree);
     }
 
     // Collapse \r\n and bare \r to \n, matching SourceFileWriter's write-time

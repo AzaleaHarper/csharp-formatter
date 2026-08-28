@@ -17,24 +17,18 @@ internal static class LocalFunctionVisitor
         => new DocConcat(
             [
                 AttributeVisitor.Build(
-                    localFunction
-                        .AttributeLists),
+                    localFunction.AttributeLists),
                 new DocText(
                     HeaderText(
                         localFunction)),
                 ParameterListVisitor.Build(
-                    localFunction
-                        .ParameterList),
+                    localFunction.ParameterList),
                 ConstraintClauseVisitor.Build(
-                    localFunction
-                        .ConstraintClauses),
+                    localFunction.ConstraintClauses),
                 MethodBodyDoc.BuildBody(
-                    localFunction
-                        .Body,
-                    localFunction
-                        .ExpressionBody,
-                    localFunction
-                        .SemicolonToken),
+                    localFunction.Body,
+                    localFunction.ExpressionBody,
+                    localFunction.SemicolonToken),
             ]);
 
     private static string HeaderText(
@@ -49,13 +43,11 @@ internal static class LocalFunctionVisitor
 
         var returnType
             = TypeReferenceVisitor.Render(
-                localFunction
-                    .ReturnType);
+                localFunction.ReturnType);
 
         var typeParameters
             = TypeParameterVisitor.Render(
-                localFunction
-                    .TypeParameterList);
+                localFunction.TypeParameterList);
 
         return $"{modifiers}{returnType} {localFunction
             .Identifier

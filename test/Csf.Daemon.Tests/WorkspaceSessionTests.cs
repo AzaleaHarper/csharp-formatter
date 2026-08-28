@@ -145,8 +145,7 @@ public class WorkspaceSessionTests
 
         Assert.NotEqual(
             DaemonStatus.Errored,
-            firstResponse
-                .Status);
+            firstResponse.Status);
 
         var firstText
             = firstResponse
@@ -173,24 +172,20 @@ public class WorkspaceSessionTests
 
         Assert.NotEqual(
             DaemonStatus.Errored,
-            secondResponse
-                .Status);
+            secondResponse.Status);
 
         Assert.NotNull(
-            secondResponse
-                .Text);
+            secondResponse.Text);
 
         // The second formatted text must differ from the first (different indent).
         Assert.NotEqual(
             firstText,
-            secondResponse
-                .Text);
+            secondResponse.Text);
 
         // The 2-space output must contain 2-space indented body.
         Assert.Contains(
             "  public void Baz()",
-            secondResponse
-                .Text);
+            secondResponse.Text);
     }
 
     private string WriteFile(
@@ -225,8 +220,7 @@ public class WorkspaceSessionTests
         _serverTask
             = _server
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
     }
 
     private async Task WaitForSocketAsync()
@@ -241,8 +235,7 @@ public class WorkspaceSessionTests
         {
             await Task.Delay(
                 10,
-                cancellationTokenSource
-                    .Token);
+                cancellationTokenSource.Token);
         }
     }
 
@@ -278,8 +271,7 @@ public class WorkspaceSessionTests
             loadedAt);
 
         Assert.InRange(
-            loadedAt
-                .Value,
+            loadedAt.Value,
             before,
             after);
     }
@@ -292,8 +284,7 @@ public class WorkspaceSessionTests
                 _tempDir);
 
         Assert.Null(
-            workspaceSession
-                .LastLoadedAtOrNull);
+            workspaceSession.LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -308,16 +299,14 @@ public class WorkspaceSessionTests
                 .Snapshot();
 
         Assert.NotNull(
-            workspaceSnapshot
-                .CsfConfigResolver);
+            workspaceSnapshot.CsfConfigResolver);
 
         Assert.True(
             workspaceSnapshot.LoadedAt > DateTimeOffset.MinValue);
 
         Assert.Equal(
             1,
-            workspaceSession
-                .LoadCountForTesting);
+            workspaceSession.LoadCountForTesting);
     }
 
     [Fact]
@@ -335,8 +324,7 @@ public class WorkspaceSessionTests
 
         Assert.Equal(
             1,
-            workspaceSession
-                .LoadCountForTesting);
+            workspaceSession.LoadCountForTesting);
     }
 
     /// <summary>
@@ -369,8 +357,7 @@ public class WorkspaceSessionTests
 
         Assert.Equal(
             DaemonStatus.NoChange,
-            firstResponse
-                .Status);
+            firstResponse.Status);
 
         // Modify the file on disk to a version that needs reformatting (trailing space).
         await Task.Delay(
@@ -392,12 +379,10 @@ public class WorkspaceSessionTests
         // the daemon saw the updated on-disk content rather than a cached parse.
         Assert.Equal(
             DaemonStatus.Changed,
-            secondResponse
-                .Status);
+            secondResponse.Status);
 
         Assert.NotNull(
-            secondResponse
-                .Text);
+            secondResponse.Text);
     }
 
     /// <summary>
@@ -440,8 +425,7 @@ public class WorkspaceSessionTests
 
         Assert.NotEqual(
             DaemonStatus.Errored,
-            firstResponse
-                .Status);
+            firstResponse.Status);
 
         // Warm requests (2nd–6th) — workspace already loaded.
         const int WarmRuns
@@ -472,8 +456,7 @@ public class WorkspaceSessionTests
 
             Assert.NotEqual(
                 DaemonStatus.Errored,
-                response
-                    .Status);
+                response.Status);
 
             warmTotalMs
                 += sw

@@ -70,8 +70,7 @@ internal static class AttributeVisitor
         docList
             .Add(
                 CommentVisitor.BuildBetween(
-                    attributeLists[^1]
-                        .CloseBracketToken));
+                    attributeLists[^1].CloseBracketToken));
 
         return new DocConcat(
             docList);
@@ -83,8 +82,7 @@ internal static class AttributeVisitor
     {
         var target
             = TargetPrefix(
-                attributeList
-                    .Target);
+                attributeList.Target);
 
         var attributes
             = attributeList
@@ -110,8 +108,7 @@ internal static class AttributeVisitor
                 docList
                     .Add(
                         CommentVisitor.BuildSameLineTrailing(
-                            attributeList
-                                .CloseBracketToken));
+                            attributeList.CloseBracketToken));
             }
 
             docList
@@ -152,8 +149,7 @@ internal static class AttributeVisitor
             };
 
         AppendAttributeArguments(
-            attribute
-                .ArgumentList,
+            attribute.ArgumentList,
             docList);
 
         docList

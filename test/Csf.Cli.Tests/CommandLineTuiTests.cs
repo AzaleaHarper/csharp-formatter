@@ -45,8 +45,7 @@ public class CommandLineTuiTests
                 ]);
 
         Assert.False(
-            commandLineOptions
-                .DaemonServer);
+            commandLineOptions.DaemonServer);
     }
 
     [Fact]
@@ -59,7 +58,6 @@ public class CommandLineTuiTests
                 ]);
 
         Assert.True(
-            commandLineOptions
-                .ShowTui);
+            commandLineOptions.ShowTui);
     }
 }

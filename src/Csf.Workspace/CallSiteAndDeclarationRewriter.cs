@@ -221,24 +221,19 @@ internal sealed class CallSiteAndDeclarationRewriter
                     left
                         .NewParameterIndex
                         .CompareTo(
-                            right
-                                .NewParameterIndex));
+                            right.NewParameterIndex));
 
         List<ArgumentSyntax> rebuilt
             = new(
-                arguments
-                    .Count);
+                arguments.Count);
 
         foreach ((ArgumentBinding binding, int _) in reorderable)
         {
             rebuilt
                 .Add(
                     WithNameColon(
-                        binding
-                            .Argument,
-                        callee
-                            .Parameters[binding.ParameterIndex]
-                            .Name));
+                        binding.Argument,
+                        callee.Parameters[binding.ParameterIndex].Name));
         }
 
         for (
@@ -328,8 +323,7 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         List<SyntaxNodeOrToken> rebuilt
             = new(
-                syntaxNodeOrTokenList
-                    .Count);
+                syntaxNodeOrTokenList.Count);
 
         for (
             int slot = 0;
@@ -404,8 +398,7 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return _plan
             .PermutationFor(
-                constructor
-                    .OriginalDefinition);
+                constructor.OriginalDefinition);
     }
 
     // The plan permutation for the member a cref names — a method, constructor,
@@ -438,8 +431,7 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return _plan
             .PermutationFor(
-                iSymbol
-                    .OriginalDefinition);
+                iSymbol.OriginalDefinition);
     }
 
     private int[]? PermutationForDeclaration(
@@ -457,8 +449,7 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return _plan
             .PermutationFor(
-                iSymbol
-                    .OriginalDefinition);
+                iSymbol.OriginalDefinition);
     }
 
     // The plan permutation for a node that binds to an indexer, with the get/set
@@ -482,8 +473,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         var permutation
             = _plan
                 .PermutationFor(
-                    indexer
-                        .OriginalDefinition);
+                    indexer.OriginalDefinition);
 
         if (permutation is null)
         {
@@ -783,8 +773,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         var permutation
             = _plan
                 .PermutationFor(
-                    indexer
-                        .OriginalDefinition);
+                    indexer.OriginalDefinition);
 
         if (permutation is null)
         {
@@ -1272,13 +1261,11 @@ internal sealed class CallSiteAndDeclarationRewriter
                     left
                         .NewIndex
                         .CompareTo(
-                            right
-                                .NewIndex));
+                            right.NewIndex));
 
         List<AttributeArgumentSyntax> rebuilt
             = new(
-                arguments
-                    .Count);
+                arguments.Count);
 
         foreach ((AttributeArgumentSyntax argument, int parameterIndex, int _) in reorderable)
         {
@@ -1286,9 +1273,7 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .Add(
                     WithAttributeNameColon(
                         argument,
-                        constructor
-                            .Parameters[parameterIndex]
-                            .Name));
+                        constructor.Parameters[parameterIndex].Name));
         }
 
         for (

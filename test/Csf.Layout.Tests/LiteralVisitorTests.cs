@@ -16,22 +16,14 @@ public class LiteralVisitorTests
         = new();
 
     [Theory]
-    [InlineData(
-        "42")]
-    [InlineData(
-        "3.14")]
-    [InlineData(
-        "0xFF")]
-    [InlineData(
-        "\"hello\"")]
-    [InlineData(
-        "true")]
-    [InlineData(
-        "false")]
-    [InlineData(
-        "null")]
-    [InlineData(
-        "'a'")]
+    [InlineData("42")]
+    [InlineData("3.14")]
+    [InlineData("0xFF")]
+    [InlineData("\"hello\"")]
+    [InlineData("true")]
+    [InlineData("false")]
+    [InlineData("null")]
+    [InlineData("'a'")]
     public void Literal_Renders_Token_Text_Verbatim(
         string source)
     {

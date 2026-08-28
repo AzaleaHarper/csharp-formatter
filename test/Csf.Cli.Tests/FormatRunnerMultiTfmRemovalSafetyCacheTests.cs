@@ -34,8 +34,7 @@ namespace Csf.Cli.Tests;
 /// exactly the per-project nullable-aware model the rule runs under in real workspace mode.
 /// </para>
 /// </remarks>
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
     : IDisposable
 {

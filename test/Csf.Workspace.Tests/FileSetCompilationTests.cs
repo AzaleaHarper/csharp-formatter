@@ -53,8 +53,7 @@ public sealed class FileSetCompilationTests
 
         Assert.Contains(
             metadataReference,
-            cSharpCompilation
-                .References);
+            cSharpCompilation.References);
     }
 
     [Fact]
@@ -107,10 +106,7 @@ public sealed class FileSetCompilationTests
 
         Assert.Equal(
             "Alpha",
-            firstModel
-                .GetDeclaredSymbol(
-                    classDeclarationSyntax)!
-                .Name);
+            firstModel.GetDeclaredSymbol(classDeclarationSyntax)!.Name);
     }
 
     [Fact]
@@ -179,8 +175,7 @@ public sealed class FileSetCompilationTests
 
         Assert.Equal(
             "Widget",
-            iNamedTypeSymbol
-                .Name);
+            iNamedTypeSymbol.Name);
     }
 
     [Fact]

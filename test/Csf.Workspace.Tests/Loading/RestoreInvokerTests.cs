@@ -15,8 +15,7 @@ public sealed class RestoreInvokerTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -26,14 +25,12 @@ public sealed class RestoreInvokerTests
             var objDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        directoryInfo
-                            .FullName,
+                        directoryInfo.FullName,
                         "obj"));
 
             var assetsPath
                 = Path.Combine(
-                    objDirectory
-                        .FullName,
+                    objDirectory.FullName,
                     "project.assets.json");
 
             File.WriteAllText(
@@ -70,8 +67,7 @@ public sealed class RestoreInvokerTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -100,8 +96,7 @@ public sealed class RestoreInvokerTests
         {
             var projectPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -111,14 +106,12 @@ public sealed class RestoreInvokerTests
             var objDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        directoryInfo
-                            .FullName,
+                        directoryInfo.FullName,
                         "obj"));
 
             var assetsPath
                 = Path.Combine(
-                    objDirectory
-                        .FullName,
+                    objDirectory.FullName,
                     "project.assets.json");
 
             File.WriteAllText(

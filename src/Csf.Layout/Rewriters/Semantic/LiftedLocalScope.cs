@@ -62,8 +62,7 @@ internal static class LiftedLocalScope
             .SelectMany(
                 DeclaredLocalNames)
             .Any(
-                liftedLocalNames
-                    .Contains);
+                liftedLocalNames.Contains);
     }
 
     /// <summary>

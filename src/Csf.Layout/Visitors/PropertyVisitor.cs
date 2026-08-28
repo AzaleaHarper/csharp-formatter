@@ -34,8 +34,7 @@ internal static class PropertyVisitor
                 CommentVisitor.BuildLeading(
                     property),
                 AttributeVisitor.Build(
-                    property
-                        .AttributeLists),
+                    property.AttributeLists),
                 new DocText(
                     HeaderText(
                         property)),
@@ -57,16 +56,14 @@ internal static class PropertyVisitor
 
         var type
             = TypeReferenceVisitor.Render(
-                property
-                    .Type);
+                property.Type);
 
         // An explicitly-implemented interface member qualifies the name with the
         // interface: `string IPolicy.Name`. Dropping it silently changes the member
         // from an interface implementation to an ordinary property.
         var explicitInterface
             = ExplicitInterfaceVisitor.Render(
-                property
-                    .ExplicitInterfaceSpecifier);
+                property.ExplicitInterfaceSpecifier);
 
         var identifier
             = property
@@ -142,8 +139,7 @@ internal static class PropertyVisitor
         var initializerText
             = NormalizedText
                 .SafeNormalizedText(
-                    property
-                        .Initializer)
+                    property.Initializer)
                 .Trim();
 
         // A property initializer's `=` breaks onto its own continuation line, like a

@@ -21,8 +21,7 @@ public class CommandLineVerifyRateTests
 
         Assert.Equal(
             0.02,
-            commandLineOptions
-                .VerifyRate);
+            commandLineOptions.VerifyRate);
     }
 
     [Fact]
@@ -66,8 +65,7 @@ public class CommandLineVerifyRateTests
 
         Assert.Equal(
             0.5,
-            commandLineOptions
-                .VerifyRate);
+            commandLineOptions.VerifyRate);
     }
 
     [Fact]
@@ -103,8 +101,7 @@ public class CommandLineVerifyRateTests
         // failure.
         Assert.Contains(
             "requires a rate value",
-            argumentException
-                .Message);
+            argumentException.Message);
     }
 
     [Fact]
@@ -133,8 +130,7 @@ public class CommandLineVerifyRateTests
 
         Assert.Equal(
             1.0,
-            commandLineOptions
-                .VerifyRate);
+            commandLineOptions.VerifyRate);
     }
 
     [Fact]
@@ -163,7 +159,6 @@ public class CommandLineVerifyRateTests
 
         Assert.Equal(
             0.0,
-            commandLineOptions
-                .VerifyRate);
+            commandLineOptions.VerifyRate);
     }
 }

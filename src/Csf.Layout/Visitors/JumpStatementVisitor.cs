@@ -77,8 +77,7 @@ internal static class JumpStatementVisitor
                 $"JumpStatementVisitor does not handle {statement
                     .GetType()
                     .Name}",
-                nameof(
-                    statement));
+                nameof(statement));
         }
     }
 

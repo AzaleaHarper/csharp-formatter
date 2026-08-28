@@ -34,15 +34,13 @@ public sealed class ReorderPlannerTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
 
         Assert.Contains(
             reorderPlan
                 .ConsideredFamilyKeys
                 .Single(),
-            reorderPlan
-                .UnrewritableReferenceFamilyKeys);
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -72,15 +70,13 @@ public sealed class ReorderPlannerTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
 
         Assert.Contains(
             reorderPlan
                 .ConsideredFamilyKeys
                 .Single(),
-            reorderPlan
-                .UnrewritableReferenceFamilyKeys);
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -114,15 +110,13 @@ public sealed class ReorderPlannerTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
 
         Assert.Contains(
             reorderPlan
                 .ConsideredFamilyKeys
                 .Single(),
-            reorderPlan
-                .UnrewritableReferenceFamilyKeys);
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -153,15 +147,13 @@ public sealed class ReorderPlannerTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
 
         Assert.Contains(
             reorderPlan
                 .ConsideredFamilyKeys
                 .Single(),
-            reorderPlan
-                .UnrewritableReferenceFamilyKeys);
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -193,15 +185,13 @@ public sealed class ReorderPlannerTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
 
         Assert.Contains(
             reorderPlan
                 .ConsideredFamilyKeys
                 .Single(),
-            reorderPlan
-                .UnrewritableReferenceFamilyKeys);
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -234,15 +224,13 @@ public sealed class ReorderPlannerTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
 
         Assert.Contains(
             reorderPlan
                 .ConsideredFamilyKeys
                 .Single(),
-            reorderPlan
-                .UnrewritableReferenceFamilyKeys);
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -275,15 +263,13 @@ public sealed class ReorderPlannerTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
 
         Assert.Contains(
             reorderPlan
                 .ConsideredFamilyKeys
                 .Single(),
-            reorderPlan
-                .UnrewritableReferenceFamilyKeys);
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -315,15 +301,13 @@ public sealed class ReorderPlannerTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
 
         Assert.Contains(
             reorderPlan
                 .ConsideredFamilyKeys
                 .Single(),
-            reorderPlan
-                .UnrewritableReferenceFamilyKeys);
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -344,12 +328,10 @@ public sealed class ReorderPlannerTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
 
         Assert.Single(
-            reorderPlan
-                .ConsideredFamilyKeys);
+            reorderPlan.ConsideredFamilyKeys);
     }
 
     [Fact]
@@ -370,19 +352,16 @@ public sealed class ReorderPlannerTests
                 .BuildPlan();
 
         Assert.Single(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
 
         Assert.Single(
-            reorderPlan
-                .FamilyKeyOf);
+            reorderPlan.FamilyKeyOf);
 
         Assert.Contains(
             reorderPlan
                 .FamilyKeyOf
                 .Values
                 .Single(),
-            reorderPlan
-                .ConsideredFamilyKeys);
+            reorderPlan.ConsideredFamilyKeys);
     }
 }

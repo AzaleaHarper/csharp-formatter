@@ -31,19 +31,16 @@ public sealed class SplitVariableDeclarationRewriter
         StatementSyntax statement)
         => statement is LocalDeclarationStatementSyntax local
             && IsMultiVariable(
-                local
-                    .Declaration);
+                local.Declaration);
 
     private static bool IsMultiVariableMember(
         MemberDeclarationSyntax member)
         => member switch
         {
             FieldDeclarationSyntax field => IsMultiVariable(
-                field
-                    .Declaration),
+                field.Declaration),
             EventFieldDeclarationSyntax eventField => IsMultiVariable(
-                eventField
-                    .Declaration),
+                eventField.Declaration),
             _ => false,
         };
 
@@ -72,8 +69,7 @@ public sealed class SplitVariableDeclarationRewriter
                             (MemberDeclarationSyntax)field
                                 .WithDeclaration(
                                     SingleVariable(
-                                        field
-                                            .Declaration,
+                                        field.Declaration,
                                         variable))),
             EventFieldDeclarationSyntax eventField when IsMultiVariable(eventField.Declaration) =>
                 eventField
@@ -84,8 +80,7 @@ public sealed class SplitVariableDeclarationRewriter
                             (MemberDeclarationSyntax)eventField
                                 .WithDeclaration(
                                     SingleVariable(
-                                        eventField
-                                            .Declaration,
+                                        eventField.Declaration,
                                         variable))),
             _ => [
                 member
@@ -104,8 +99,7 @@ public sealed class SplitVariableDeclarationRewriter
 
         List<MemberDeclarationSyntax> result
             = new(
-                members
-                    .Count);
+                members.Count);
 
         foreach (MemberDeclarationSyntax member in members)
         {
@@ -138,8 +132,7 @@ public sealed class SplitVariableDeclarationRewriter
                     (StatementSyntax)local
                         .WithDeclaration(
                             SingleVariable(
-                                local
-                                    .Declaration,
+                                local.Declaration,
                                 variable)));
     }
 
@@ -155,8 +148,7 @@ public sealed class SplitVariableDeclarationRewriter
 
         List<StatementSyntax> result
             = new(
-                statements
-                    .Count);
+                statements.Count);
 
         foreach (StatementSyntax statement in statements)
         {
@@ -181,8 +173,7 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithStatements(
                 SplitStatements(
-                    node
-                        .Statements));
+                    node.Statements));
     }
 
     public override SyntaxNode? VisitClassDeclaration(
@@ -196,8 +187,7 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithMembers(
                 SplitMembers(
-                    node
-                        .Members));
+                    node.Members));
     }
 
     public override SyntaxNode? VisitInterfaceDeclaration(
@@ -211,8 +201,7 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithMembers(
                 SplitMembers(
-                    node
-                        .Members));
+                    node.Members));
     }
 
     public override SyntaxNode? VisitRecordDeclaration(
@@ -226,8 +215,7 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithMembers(
                 SplitMembers(
-                    node
-                        .Members));
+                    node.Members));
     }
 
     public override SyntaxNode? VisitStructDeclaration(
@@ -241,8 +229,7 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithMembers(
                 SplitMembers(
-                    node
-                        .Members));
+                    node.Members));
     }
 
     public override SyntaxNode? VisitSwitchSection(
@@ -256,7 +243,6 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithStatements(
                 SplitStatements(
-                    node
-                        .Statements));
+                    node.Statements));
     }
 }

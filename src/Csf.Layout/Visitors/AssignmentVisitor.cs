@@ -34,15 +34,13 @@ internal static class AssignmentVisitor
         => new DocConcat(
             [
                 ExpressionVisitor.Build(
-                    assignment
-                        .Left),
+                    assignment.Left),
                 new DocText(
                     $" {assignment
                         .OperatorToken
                         .Text} "),
                 ExpressionVisitor.BuildBodyLevelInline(
-                    assignment
-                        .Right),
+                    assignment.Right),
             ]);
 
     /// <summary>
@@ -56,8 +54,7 @@ internal static class AssignmentVisitor
     {
         var target
             = ExpressionVisitor.Build(
-                assignment
-                    .Left);
+                assignment.Left);
 
         var operatorText
             = OperatorText(
@@ -83,8 +80,7 @@ internal static class AssignmentVisitor
         // `=` line; later operators still wrap below.
         var wrappedValue
             = ExpressionVisitor.BuildBodyLevelInline(
-                assignment
-                    .Right);
+                assignment.Right);
 
         return EqualsClauseDoc.BuildWrapped(
             operatorText,

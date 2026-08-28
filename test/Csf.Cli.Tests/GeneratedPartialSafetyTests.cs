@@ -43,8 +43,7 @@ namespace Csf.Cli.Tests;
 /// </remarks>
 // Serialized via ActiveWorkspaceCollection: these tests publish the process-global
 // SemanticModelProvider workspace and must not overlap other readers (see #186).
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public sealed class GeneratedPartialSafetyTests
 {
     // The genuine #150 deliverable, asserted directly on the loaded compilation: the generated
@@ -64,18 +63,15 @@ public sealed class GeneratedPartialSafetyTests
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace N; public partial class C { public int Read() => _seed; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     source: """namespace N; public partial class C { private int _seed = 1; public int Pub() => 0; }""");
 
             var loadResult
@@ -85,8 +81,7 @@ public sealed class GeneratedPartialSafetyTests
                     ]);
 
             Assert.NotNull(
-                loadResult
-                    .Model);
+                loadResult.Model);
 
             var cSharpCompilation
                 = loadResult
@@ -147,8 +142,7 @@ public sealed class GeneratedPartialSafetyTests
 
             Assert.Equal(
                 Accessibility.Private,
-                iSymbol
-                    .DeclaredAccessibility);
+                iSymbol.DeclaredAccessibility);
         }
         finally
         {
@@ -194,8 +188,7 @@ public sealed class GeneratedPartialSafetyTests
 
         var assetsPath
             = Path.Combine(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 "project.assets.json");
 
         File.WriteAllText(
@@ -270,15 +263,13 @@ public sealed class GeneratedPartialSafetyTests
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             const string generatedSource
                 = "namespace N; public partial class C { public int R() => _x; }";
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: generatedSource);
 
             const string handWrittenSource
@@ -286,8 +277,7 @@ public sealed class GeneratedPartialSafetyTests
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     source: handWrittenSource);
 
             var formattedText
@@ -335,10 +325,8 @@ public sealed class GeneratedPartialSafetyTests
 
         SemanticModelProvider.SetActiveWorkspace(
             hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
-            workspace: prePassResult
-                .WorkspaceModel,
-            workspaceFingerprint: prePassResult
-                .WorkspaceFingerprint);
+            workspace: prePassResult.WorkspaceModel,
+            workspaceFingerprint: prePassResult.WorkspaceFingerprint);
 
         var formatResult
             = await new FormatRunner()
@@ -349,8 +337,7 @@ public sealed class GeneratedPartialSafetyTests
                     useWorkspace: true);
 
         Assert.NotNull(
-            formatResult
-                .FormattedText);
+            formatResult.FormattedText);
 
         return formatResult
             .FormattedText;
@@ -426,19 +413,16 @@ public sealed class GeneratedPartialSafetyTests
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             // The generated partial references the hand-written part's PRIVATE field.
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace N; public partial class C { public int Read() => _seed; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     source: """namespace N; public partial class C { private int _seed = 1; public int Pub() => 0; }""");
 
             var formattedText

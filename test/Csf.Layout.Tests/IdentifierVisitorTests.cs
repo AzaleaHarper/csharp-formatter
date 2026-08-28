@@ -16,14 +16,10 @@ public class IdentifierVisitorTests
         = new();
 
     [Theory]
-    [InlineData(
-        "foo")]
-    [InlineData(
-        "UserName")]
-    [InlineData(
-        "_private")]
-    [InlineData(
-        "@class")]
+    [InlineData("foo")]
+    [InlineData("UserName")]
+    [InlineData("_private")]
+    [InlineData("@class")]
     public void Identifier_Renders_Verbatim(
         string source)
     {

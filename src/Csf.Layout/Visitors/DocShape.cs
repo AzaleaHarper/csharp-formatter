@@ -49,27 +49,22 @@ internal static class DocShape
                     .ShouldBreak
                     ? IsMultiLine(
                         assumeFlat: false,
-                        doc: group
-                            .Inner)
+                        doc: group.Inner)
                     : IsMultiLine(
                         assumeFlat: true,
-                        doc: group
-                            .Inner),
+                        doc: group.Inner),
             DocIfBreak ifBreak =>
                 assumeFlat
                     ? IsMultiLine(
                         assumeFlat: true,
-                        doc: ifBreak
-                            .WhenFlat)
+                        doc: ifBreak.WhenFlat)
                     : IsMultiLine(assumeFlat: false, doc: ifBreak.WhenBroken) || IsMultiLine(assumeFlat: false, doc: ifBreak.WhenFlat),
             DocIndent indent => IsMultiLine(
                 assumeFlat,
-                indent
-                    .Inner),
+                indent.Inner),
             DocOutdent outdent => IsMultiLine(
                 assumeFlat,
-                outdent
-                    .Inner),
+                outdent.Inner),
             _ => false,
         };
 }

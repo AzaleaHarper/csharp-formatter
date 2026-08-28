@@ -73,8 +73,7 @@ public static class WholeSetMemberReorder
         // newspaper loop below were the pre-pass's largest single-threaded stretch.
         Parallel.For(
             0,
-            files
-                .Count,
+            files.Count,
             new ParallelOptions
             {
                 MaxDegreeOfParallelism = Environment.ProcessorCount
@@ -83,8 +82,7 @@ public static class WholeSetMemberReorder
                 {
                     var syntaxTree
                         = CSharpSyntaxTree.ParseText(
-                            files[index]
-                                .Source);
+                            files[index].Source);
 
                     originalTrees[index]
                         = syntaxTree;
@@ -117,8 +115,7 @@ public static class WholeSetMemberReorder
         // deterministic and byte-identical to the sequential one.
         Parallel.For(
             0,
-            files
-                .Count,
+            files.Count,
             new ParallelOptions
             {
                 MaxDegreeOfParallelism = Environment.ProcessorCount

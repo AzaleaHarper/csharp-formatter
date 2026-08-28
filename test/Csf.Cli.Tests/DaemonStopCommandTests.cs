@@ -83,8 +83,7 @@ public sealed class DaemonStopCommandTests
         var task
             = daemonServer
                 .RunAsync(
-                    cancellationTokenSource
-                        .Token);
+                    cancellationTokenSource.Token);
 
         await WaitForSocketAsync();
 
@@ -105,8 +104,7 @@ public sealed class DaemonStopCommandTests
                     5));
 
         Assert.False(
-            cancellationTokenSource
-                .IsCancellationRequested);
+            cancellationTokenSource.IsCancellationRequested);
     }
 
     private async Task WaitForSocketAsync()
@@ -121,8 +119,7 @@ public sealed class DaemonStopCommandTests
         {
             await Task.Delay(
                 10,
-                cancellationTokenSource
-                    .Token);
+                cancellationTokenSource.Token);
         }
     }
 

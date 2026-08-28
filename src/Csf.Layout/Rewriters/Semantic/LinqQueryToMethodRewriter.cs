@@ -60,8 +60,7 @@ public sealed class LinqQueryToMethodRewriter
             expressionSyntax
                 = FluentCall(
                     Lambda(
-                        ordering
-                            .Expression,
+                        ordering.Expression,
                         rangeVariable),
                     OrderingMethodName(
                         isFirstKey,
@@ -97,8 +96,7 @@ public sealed class LinqQueryToMethodRewriter
         => SimpleLambdaExpression(
             Parameter(
                 Identifier(
-                    rangeVariable
-                        .ValueText)),
+                    rangeVariable.ValueText)),
             body
                 .WithoutTrivia());
 
@@ -144,8 +142,7 @@ public sealed class LinqQueryToMethodRewriter
 
         return FluentCall(
             Lambda(
-                selectClause
-                    .Expression,
+                selectClause.Expression,
                 rangeVariable),
             """Select""",
             receiver);
@@ -163,8 +160,7 @@ public sealed class LinqQueryToMethodRewriter
         WhereClauseSyntax whereClause)
         => FluentCall(
             Lambda(
-                whereClause
-                    .Condition,
+                whereClause.Condition,
                 rangeVariable),
             "Where",
             receiver);

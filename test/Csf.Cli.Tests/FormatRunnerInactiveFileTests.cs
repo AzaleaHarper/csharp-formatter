@@ -55,8 +55,7 @@ public sealed class FormatRunnerInactiveFileTests
                     useWorkspace: false);
 
         Assert.DoesNotContain(
-            result
-                .Warnings,
+            result.Warnings,
             warning => warning.Contains("entire body is inactive"));
     }
 
@@ -101,12 +100,10 @@ public sealed class FormatRunnerInactiveFileTests
 
         Assert.Equal(
             FormatStatus.NoChange,
-            result
-                .Status);
+            result.Status);
 
         Assert.Contains(
-            result
-                .Warnings,
+            result.Warnings,
             warning => warning.Contains("entire body is inactive"));
     }
 }

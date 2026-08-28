@@ -84,8 +84,7 @@ public class DaemonInvariantTests
         _serverTask
             = _server
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
     }
 
     /// <summary>
@@ -105,18 +104,15 @@ public class DaemonInvariantTests
 
         Assert.Equal(
             "crlf",
-            daemonResponse
-                .EndOfLine);
+            daemonResponse.EndOfLine);
 
         Assert.Equal(
             true,
-            daemonResponse
-                .Utf8Bom);
+            daemonResponse.Utf8Bom);
 
         Assert.Equal(
             false,
-            daemonResponse
-                .InsertFinalNewline);
+            daemonResponse.InsertFinalNewline);
     }
 
     private async Task WaitForSocketAsync()
@@ -131,8 +127,7 @@ public class DaemonInvariantTests
         {
             await Task.Delay(
                 10,
-                cancellationTokenSource
-                    .Token);
+                cancellationTokenSource.Token);
         }
     }
 
@@ -181,8 +176,7 @@ public class DaemonInvariantTests
 
         FormatRunner formatRunner
             = new(
-                memberReorderEnabled: csfOptions
-                    .ReorderMembers,
+                memberReorderEnabled: csfOptions.ReorderMembers,
                 resolver: csfConfigResolver);
 
         var formatResult
@@ -196,8 +190,7 @@ public class DaemonInvariantTests
 
         Assert.NotEqual(
             FormatStatus.Errored,
-            formatResult
-                .Status);
+            formatResult.Status);
 
         var directText
             = formatResult
@@ -225,8 +218,7 @@ public class DaemonInvariantTests
 
         Assert.NotEqual(
             DaemonStatus.Errored,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         var daemonText
             = daemonResponse
@@ -275,8 +267,7 @@ public class DaemonInvariantTests
 
         Assert.Equal(
             false,
-            daemonResponse
-                .InsertFinalNewline);
+            daemonResponse.InsertFinalNewline);
 
         Assert.DoesNotContain(
             "\n",
@@ -304,8 +295,7 @@ public class DaemonInvariantTests
 
         Assert.Equal(
             true,
-            daemonResponse
-                .Utf8Bom);
+            daemonResponse.Utf8Bom);
     }
 
     public async ValueTask DisposeAsync()
@@ -383,8 +373,7 @@ public class DaemonInvariantTests
 
             Assert.NotEqual(
                 FormatStatus.Errored,
-                formatResult
-                    .Status);
+                formatResult.Status);
 
             var directText
                 = formatResult
@@ -408,8 +397,7 @@ public class DaemonInvariantTests
 
             Assert.NotEqual(
                 DaemonStatus.Errored,
-                daemonResponse
-                    .Status);
+                daemonResponse.Status);
 
             var daemonText
                 = daemonResponse
@@ -490,8 +478,7 @@ public class DaemonInvariantTests
 
         FormatRunner formatRunner
             = new(
-                memberReorderEnabled: csfOptions
-                    .ReorderMembers,
+                memberReorderEnabled: csfOptions.ReorderMembers,
                 resolver: csfConfigResolver);
 
         var formatResult
@@ -508,20 +495,15 @@ public class DaemonInvariantTests
         {
             FormatStatus.Changed => FormatSuccess(
                 DaemonFormatStatus.Changed,
-                formatResult
-                    .FormattedText,
-                csfOptions
-                    .Whitespace),
+                formatResult.FormattedText,
+                csfOptions.Whitespace),
             FormatStatus.NoChange => FormatSuccess(
                 DaemonFormatStatus.NoChange,
-                formatResult
-                    .FormattedText,
-                csfOptions
-                    .Whitespace),
+                formatResult.FormattedText,
+                csfOptions.Whitespace),
             _ => new DaemonFormatResult(
                 EndOfLine: null,
-                ErrorMessage: formatResult
-                    .ErrorMessage,
+                ErrorMessage: formatResult.ErrorMessage,
                 FormattedText: null,
                 InsertFinalNewline: null,
                 Status: DaemonFormatStatus.Errored,

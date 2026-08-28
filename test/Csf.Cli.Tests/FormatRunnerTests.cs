@@ -37,8 +37,7 @@ public class FormatRunnerTests
 
         Assert.Equal(
             FormatStatus.NoChange,
-            formatResult
-                .Status);
+            formatResult.Status);
     }
 
     private string Write(
@@ -77,8 +76,7 @@ public class FormatRunnerTests
 
         Assert.NotEqual(
             FormatStatus.Errored,
-            formatResult
-                .Status);
+            formatResult.Status);
 
         var afterFormat
             = (await File.ReadAllTextAsync(
@@ -114,12 +112,10 @@ public class FormatRunnerTests
 
         Assert.Equal(
             FormatStatus.NoChange,
-            formatResult
-                .Status);
+            formatResult.Status);
 
         Assert.NotEmpty(
-            formatResult
-                .Warnings);
+            formatResult.Warnings);
 
         Assert.Equal(
             original,
@@ -159,8 +155,7 @@ public class FormatRunnerTests
 
         Assert.Equal(
             FormatStatus.Changed,
-            formatResult
-                .Status);
+            formatResult.Status);
 
         Assert.Equal(
             original,
@@ -198,8 +193,7 @@ public class FormatRunnerTests
 
         Assert.NotEqual(
             FormatStatus.Errored,
-            firstResult
-                .Status);
+            firstResult.Status);
 
         var afterFirstFormat
             = await File.ReadAllTextAsync(
@@ -223,8 +217,7 @@ public class FormatRunnerTests
 
         Assert.Equal(
             FormatStatus.NoChange,
-            secondResult
-                .Status);
+            secondResult.Status);
 
         // And the fixed point is the FLATTENED form: the redundant `else` is gone.
         Assert.DoesNotContain(
@@ -258,12 +251,10 @@ public class FormatRunnerTests
 
         Assert.NotEqual(
             FormatStatus.Errored,
-            formatResult
-                .Status);
+            formatResult.Status);
 
         Assert.Null(
-            formatResult
-                .ErrorMessage);
+            formatResult.ErrorMessage);
 
         var afterFormat
             = (await File.ReadAllTextAsync(
@@ -299,8 +290,7 @@ public class FormatRunnerTests
 
         Assert.Equal(
             FormatStatus.Changed,
-            formatResult
-                .Status);
+            formatResult.Status);
 
         var afterFormat
             = await File.ReadAllTextAsync(
@@ -333,12 +323,10 @@ public class FormatRunnerTests
 
         Assert.Equal(
             FormatStatus.Errored,
-            formatResult
-                .Status);
+            formatResult.Status);
 
         Assert.Contains(
             "parse error",
-            formatResult
-                .ErrorMessage);
+            formatResult.ErrorMessage);
     }
 }

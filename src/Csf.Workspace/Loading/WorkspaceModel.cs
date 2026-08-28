@@ -122,8 +122,7 @@ public sealed record WorkspaceModel(
                     entries
                         .Add(
                             new WorkspaceFingerprint.FileEntry(
-                                Path: syntaxTree
-                                    .FilePath,
+                                Path: syntaxTree.FilePath,
                                 Source: syntaxTree
                                     .GetText()
                                     .ToString()));
@@ -311,8 +310,7 @@ public sealed record WorkspaceModel(
             {
                 if (!lists
                     .TryGetValue(
-                        syntaxTree
-                            .FilePath,
+                        syntaxTree.FilePath,
                         out var list))
                 {
                     list
@@ -394,8 +392,7 @@ public sealed record WorkspaceModel(
         return new WorkspaceModel(
             Compilations: Compilations
                 .Select(
-                    reverseConeFold
-                        .Final)
+                    reverseConeFold.Final)
                 .ToList(),
             DeclaredProjects: DeclaredProjects,
             FormattingScope: FormattingScope,
@@ -517,10 +514,8 @@ public sealed record WorkspaceModel(
             // index is rebuilt from the folded compilation.
             return new ProjectCompilation(
                 cSharpCompilation,
-                projectCompilation
-                    .Project,
-                projectCompilation
-                    .TargetFramework)
+                projectCompilation.Project,
+                projectCompilation.TargetFramework)
             {
                 ReferencesAreApproximate = projectCompilation
                     .ReferencesAreApproximate,
@@ -557,8 +552,7 @@ public sealed record WorkspaceModel(
 
             if (!_inSetByCompilation
                 .TryGetValue(
-                    compilationReference
-                        .Compilation,
+                    compilationReference.Compilation,
                     out var peer))
             {
                 return cSharpCompilation;

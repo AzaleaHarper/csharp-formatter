@@ -207,13 +207,11 @@ internal static class DeadCandidateFiles
                     .Moniker);
 
             AppendPreprocessorSymbols(
-                projectCompilation
-                    .Compilation,
+                projectCompilation.Compilation,
                 incrementalHash);
 
             AppendMetadataReferences(
-                projectCompilation
-                    .Compilation,
+                projectCompilation.Compilation,
                 incrementalHash);
         }
 

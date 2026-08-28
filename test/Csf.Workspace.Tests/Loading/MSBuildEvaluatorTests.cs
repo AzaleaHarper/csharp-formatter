@@ -42,20 +42,16 @@ public sealed class MSBuildEvaluatorTests
 
         var evaluationResult
             = MSBuildEvaluator.Evaluate(
-                projectFixture
-                    .ProjectPath);
+                projectFixture.ProjectPath);
 
         Assert.False(
-            evaluationResult
-                .IsSuccess);
+            evaluationResult.IsSuccess);
 
         Assert.Null(
-            evaluationResult
-                .Evaluation);
+            evaluationResult.Evaluation);
 
         Assert.NotNull(
-            evaluationResult
-                .FailureReason);
+            evaluationResult.FailureReason);
     }
 
     [Fact]
@@ -87,14 +83,11 @@ public sealed class MSBuildEvaluatorTests
 
         var evaluationResult
             = MSBuildEvaluator.Evaluate(
-                projectFixture
-                    .ProjectPath);
+                projectFixture.ProjectPath);
 
         Assert.True(
-            evaluationResult
-                .IsSuccess,
-            evaluationResult
-                .FailureReason);
+            evaluationResult.IsSuccess,
+            evaluationResult.FailureReason);
 
         var projectEvaluation
             = evaluationResult
@@ -164,14 +157,11 @@ public sealed class MSBuildEvaluatorTests
 
         var evaluationResult
             = MSBuildEvaluator.Evaluate(
-                projectFixture
-                    .ProjectPath);
+                projectFixture.ProjectPath);
 
         Assert.True(
-            evaluationResult
-                .IsSuccess,
-            evaluationResult
-                .FailureReason);
+            evaluationResult.IsSuccess,
+            evaluationResult.FailureReason);
 
         var projectEvaluation
             = evaluationResult
@@ -191,8 +181,7 @@ public sealed class MSBuildEvaluatorTests
                         .Ordinal));
 
         Assert.DoesNotContain(
-            projectEvaluation
-                .TargetFrameworks,
+            projectEvaluation.TargetFrameworks,
             targetFramework => targetFramework.Contains('$'));
     }
 
@@ -223,14 +212,11 @@ public sealed class MSBuildEvaluatorTests
 
         var evaluationResult
             = MSBuildEvaluator.Evaluate(
-                projectFixture
-                    .ProjectPath);
+                projectFixture.ProjectPath);
 
         Assert.True(
-            evaluationResult
-                .IsSuccess,
-            evaluationResult
-                .FailureReason);
+            evaluationResult.IsSuccess,
+            evaluationResult.FailureReason);
 
         var projectEvaluation
             = evaluationResult
@@ -240,8 +226,7 @@ public sealed class MSBuildEvaluatorTests
             [
                 "net9.0"
             ],
-            projectEvaluation
-                .TargetFrameworks);
+            projectEvaluation.TargetFrameworks);
 
         var tfmEvaluation
             = projectEvaluation
@@ -249,28 +234,23 @@ public sealed class MSBuildEvaluatorTests
 
         Assert.Equal(
             "FixtureAssembly",
-            tfmEvaluation
-                .AssemblyName);
+            tfmEvaluation.AssemblyName);
 
         Assert.True(
-            tfmEvaluation
-                .ImplicitUsings);
+            tfmEvaluation.ImplicitUsings);
 
         Assert.Equal(
             "enable",
-            tfmEvaluation
-                .Nullable);
+            tfmEvaluation.Nullable);
 
         Assert.NotEqual(
             string.Empty,
-            tfmEvaluation
-                .DefineConstants);
+            tfmEvaluation.DefineConstants);
 
         // The Compile set holds absolute paths; the fixture source must be one of them.
         Assert.Contains(
             sourcePath,
-            tfmEvaluation
-                .Compile);
+            tfmEvaluation.Compile);
     }
 
     // A self-contained temp project directory: outside the repo tree, so no ambient
@@ -296,8 +276,7 @@ public sealed class MSBuildEvaluatorTests
         {
             var path
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     fileName);
 
             File.WriteAllText(

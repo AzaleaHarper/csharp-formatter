@@ -54,8 +54,7 @@ public sealed class ProjectLoaderEvaluationTests
                 ]);
 
         Assert.NotNull(
-            loadResult
-                .Model);
+            loadResult.Model);
 
         var workspaceModel
             = loadResult
@@ -136,8 +135,7 @@ public sealed class ProjectLoaderEvaluationTests
 
         // The model is still built (from the shallow parse) — no crash, no null model.
         Assert.NotNull(
-            loadResult
-                .Model);
+            loadResult.Model);
 
         var workspaceModel
             = loadResult
@@ -156,8 +154,7 @@ public sealed class ProjectLoaderEvaluationTests
 
         Assert.Contains(
             sourcePath,
-            workspaceModel
-                .Universe);
+            workspaceModel.Universe);
     }
 
     [Fact]
@@ -210,8 +207,7 @@ public sealed class ProjectLoaderEvaluationTests
                 ]);
 
         Assert.NotNull(
-            loadResult
-                .Model);
+            loadResult.Model);
 
         // IMPORTED_FLAG is defined (the import + expansion resolved), so the #if region
         // compiles and the type exists. The shallow parser leaves it undefined → null type.
@@ -244,8 +240,7 @@ public sealed class ProjectLoaderEvaluationTests
         {
             var path
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     fileName);
 
             File.WriteAllText(
@@ -265,8 +260,7 @@ public sealed class ProjectLoaderEvaluationTests
                 = Directory
                     .CreateDirectory(
                         Path.Combine(
-                            directoryInfo
-                                .FullName,
+                            directoryInfo.FullName,
                             "obj"))
                     .FullName;
 

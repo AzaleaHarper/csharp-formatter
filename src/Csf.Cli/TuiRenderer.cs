@@ -137,8 +137,7 @@ internal static class TuiRenderer
             = $"{TuiTheme.Themed(
                 TuiTheme.Highlight,
                 Markup.Escape(
-                    snapshot
-                        .AddModalInput))}{TuiTheme.Themed(
+                    snapshot.AddModalInput))}{TuiTheme.Themed(
                 TuiTheme.Accent,
                 "█")}";
 
@@ -249,11 +248,9 @@ internal static class TuiRenderer
                     ? TuiTheme.Themed(
                         TuiTheme.Highlight,
                         Markup.Escape(
-                            workspaceSessionInfo
-                                .WorkspaceRoot))
+                            workspaceSessionInfo.WorkspaceRoot))
                     : Markup.Escape(
-                        workspaceSessionInfo
-                            .WorkspaceRoot);
+                        workspaceSessionInfo.WorkspaceRoot);
 
             var markedCell
                 = workspaceSessionInfo
@@ -276,8 +273,7 @@ internal static class TuiRenderer
                         .LeaseCount
                         .ToString(),
                     FormatIdle(
-                        workspaceSessionInfo
-                            .LastAcquiredAt),
+                        workspaceSessionInfo.LastAcquiredAt),
                     markedCell);
         }
 
@@ -375,8 +371,7 @@ internal static class TuiRenderer
 
         var color
             = StatusColor(
-                entry
-                    .Status);
+                entry.Status);
 
         var status
             = TuiTheme.Themed(
@@ -389,8 +384,7 @@ internal static class TuiRenderer
 
         var summary
             = Markup.Escape(
-                entry
-                    .Summary);
+                entry.Summary);
 
         return $"{timestamp}  {op} {status} {summary}";
     }

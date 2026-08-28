@@ -156,17 +156,14 @@ public sealed class CompoundAssignmentRewriter
         }
 
         if (!IsSideEffectFreeTarget(
-            binary
-                .Left))
+            binary.Left))
         {
             return false;
         }
 
         return TargetsSameSymbol(
-            assignment
-                .Left,
-            binary
-                .Left);
+            assignment.Left,
+            binary.Left);
     }
 
     // An object / collection / `with` initializer member — `new T { Prop = Prop | x }` or
@@ -209,8 +206,7 @@ public sealed class CompoundAssignmentRewriter
         }
 
         return IsSideEffectFreeTarget(
-            memberAccess
-                .Expression);
+            memberAccess.Expression);
     }
 
     private bool TargetsSameSymbol(

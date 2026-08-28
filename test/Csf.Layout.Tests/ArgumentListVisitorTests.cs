@@ -26,7 +26,7 @@ public class ArgumentListVisitorTests
                 """(name: "x")""");
 
         Assert.Equal(
-            "(\n    name: \"x\")",
+            "(name: \"x\")",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
@@ -64,7 +64,7 @@ public class ArgumentListVisitorTests
                 """(Skip = "x")""");
 
         Assert.Equal(
-            "(\n    Skip = \"x\")",
+            "(Skip = \"x\")",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(

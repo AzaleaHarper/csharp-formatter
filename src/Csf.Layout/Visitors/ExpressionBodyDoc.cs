@@ -28,13 +28,11 @@ internal static class ExpressionBodyDoc
                     new DocLine(
                         LineMode.Hard),
                     CommentVisitor.BuildGapBefore(
-                        expressionBody
-                            .ArrowToken),
+                        expressionBody.ArrowToken),
                     new DocText(
                         ArrowText),
                     BuildExpression(
-                        expressionBody
-                            .Expression),
+                        expressionBody.Expression),
                     new DocText(
                         ";"),
                 ]));

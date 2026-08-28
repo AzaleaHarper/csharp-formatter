@@ -25,16 +25,14 @@ internal static class ForEachVariableStatementVisitor
 
         var collection
             = NormalizedText.SafeNormalizedText(
-                statement
-                    .Expression);
+                statement.Expression);
 
         return new DocConcat(
             [
                 new DocText(
                     $"foreach ({variable} in {collection})"),
                 LoopStatementVisitor.BuildBracedBody(
-                    statement
-                        .Statement),
+                    statement.Statement),
             ]);
     }
 }

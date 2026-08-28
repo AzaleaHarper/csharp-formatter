@@ -112,8 +112,7 @@ internal static class AnonymousObjectVisitor
         // flat (ruled 2026-08-28).
         var doc
             = ExpressionVisitor.BuildBodyLevelInline(
-                member
-                    .Expression);
+                member.Expression);
 
         if (member
                 .NameEquals is null)

@@ -38,14 +38,12 @@ internal static class ObjectCreationVisitor
             };
 
         AppendArgumentList(
-            creation
-                .ArgumentList,
+            creation.ArgumentList,
             docList);
 
         AppendInitializer(
             docList,
-            creation
-                .Initializer);
+            creation.Initializer);
 
         return new DocConcat(
             docList);

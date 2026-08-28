@@ -126,8 +126,7 @@ public sealed class ConfigurabilityIntegrationTests
         // BareEmbeddedStatementBraceRewriter must have added them, changing the file.
         Assert.Equal(
             FormatStatus.Changed,
-            formatResult
-                .Status);
+            formatResult.Status);
 
         // Braces now wrap DoWork().
         Assert.Contains(
@@ -172,8 +171,7 @@ public sealed class ConfigurabilityIntegrationTests
 
         FormatRunner formatRunner
             = new(
-                memberReorderEnabled: csfOptions
-                    .ReorderMembers,
+                memberReorderEnabled: csfOptions.ReorderMembers,
                 resolver: csfConfigResolver);
 
         var formatResult
@@ -185,8 +183,7 @@ public sealed class ConfigurabilityIntegrationTests
 
         Assert.NotEqual(
             FormatStatus.Errored,
-            formatResult
-                .Status);
+            formatResult.Status);
 
         return formatResult;
     }
@@ -218,8 +215,7 @@ public sealed class ConfigurabilityIntegrationTests
 
         Assert.Equal(
             FormatStatus.Changed,
-            formatResult
-                .Status);
+            formatResult.Status);
 
         Assert.Equal(
             new byte[]
@@ -271,8 +267,7 @@ public sealed class ConfigurabilityIntegrationTests
 
         Assert.NotEqual(
             FormatStatus.Errored,
-            formatResult
-                .Status);
+            formatResult.Status);
 
         return formatResult;
     }
@@ -374,8 +369,7 @@ public sealed class ConfigurabilityIntegrationTests
 
         Assert.NotEqual(
             FormatStatus.Errored,
-            formatResult
-                .Status);
+            formatResult.Status);
     }
 
     [Fact]
@@ -443,8 +437,7 @@ public sealed class ConfigurabilityIntegrationTests
 
         Assert.NotEqual(
             FormatStatus.Errored,
-            formatResult
-                .Status);
+            formatResult.Status);
     }
 
     // Source order is Method-before-Field; the reorder hoists Field ahead of Method.
@@ -536,8 +529,7 @@ public sealed class ConfigurabilityIntegrationTests
         // re-write, no round-trip break from the \r\n trivia).
         Assert.Equal(
             FormatStatus.NoChange,
-            formatResult
-                .Status);
+            formatResult.Status);
 
         Assert.Equal(
             afterFirstFormat,
@@ -632,8 +624,7 @@ public sealed class ConfigurabilityIntegrationTests
 
         Assert.NotEqual(
             FormatStatus.Errored,
-            formatResult
-                .Status);
+            formatResult.Status);
     }
 
     // The leading-space count of the shallowest indented line — one indent level. The

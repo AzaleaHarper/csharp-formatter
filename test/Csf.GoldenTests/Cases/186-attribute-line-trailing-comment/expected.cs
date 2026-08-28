@@ -4,10 +4,8 @@ public class C
     public void M() { }
 
     [Theory]
-    [InlineData(
-        "42")] // LiteralExpressionSyntax
-    [InlineData(
-        "foo")] // IdentifierNameSyntax
+    [InlineData("42")] // LiteralExpressionSyntax
+    [InlineData("foo")] // IdentifierNameSyntax
     public void N(
         string s) { }
 }

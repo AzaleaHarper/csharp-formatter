@@ -53,8 +53,7 @@ public sealed class NullCheckToPatternRewriter
     {
         var expressionSyntax
             = IsNullLiteral(
-                binaryExpression
-                    .Left)
+                binaryExpression.Left)
                 ? binaryExpression
                     .Right
                 : binaryExpression
@@ -117,11 +116,9 @@ public sealed class NullCheckToPatternRewriter
     private static bool HasNullOperand(
         BinaryExpressionSyntax binaryExpression)
         => IsNullLiteral(
-            binaryExpression
-                .Left)
+            binaryExpression.Left)
             || IsNullLiteral(
-                binaryExpression
-                    .Right);
+                binaryExpression.Right);
 
     private bool IsConvertedToExpressionTree(
         LambdaExpressionSyntax lambda)
@@ -175,8 +172,7 @@ public sealed class NullCheckToPatternRewriter
 
         return _model
             .GetMemberGroup(
-                invocation
-                    .Expression)
+                invocation.Expression)
             .OfType<IMethodSymbol>()
             .Any(
                 overload =>

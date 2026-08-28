@@ -17,15 +17,13 @@ internal static class RangeExpressionVisitor
         => new DocConcat(
             [
                 Operand(
-                    rangeExpression
-                        .LeftOperand),
+                    rangeExpression.LeftOperand),
                 new DocText(
                     rangeExpression
                         .OperatorToken
                         .Text),
                 Operand(
-                    rangeExpression
-                        .RightOperand),
+                    rangeExpression.RightOperand),
             ]);
 
     private static Doc Operand(

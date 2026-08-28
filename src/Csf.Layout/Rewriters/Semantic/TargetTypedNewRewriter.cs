@@ -81,8 +81,7 @@ public sealed class TargetTypedNewRewriter
             Token(
                 SyntaxKind.NewKeyword),
             argumentListSyntax,
-            objectCreation
-                .Initializer)
+            objectCreation.Initializer)
             .WithTriviaFrom(
                 objectCreation);
     }
@@ -186,8 +185,7 @@ public sealed class TargetTypedNewRewriter
                 objectCreation
                     .Type
                     .WithTriviaFrom(
-                        node
-                            .Type))
+                        node.Type))
             .WithVariables(
                 SingletonSeparatedList(
                     variableDeclaratorSyntax
@@ -227,8 +225,7 @@ public sealed class TargetTypedNewRewriter
                 .Select(
                     (visitedDeclarator, index) =>
                         FoldDeclarator(
-                            node
-                                .Type,
+                            node.Type,
                             node
                                 .Variables[index],
                             visitedDeclarator));

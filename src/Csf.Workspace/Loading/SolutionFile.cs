@@ -123,9 +123,7 @@ public static partial class SolutionFile
         {
             AddIfCsproj(
                 projectPaths,
-                match
-                    .Groups[1]
-                    .Value,
+                match.Groups[1].Value,
                 directory);
         }
 

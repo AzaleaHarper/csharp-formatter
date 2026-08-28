@@ -56,8 +56,7 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Equal(
             DaemonStatus.Errored,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.Contains(
             "missing workspace",
@@ -99,19 +98,16 @@ public class DaemonAddRemoveOpsTests
                                 .ToString(
                                     "o"),
                             MarkedForEviction: false,
-                            TrackedFileCount: workspaceSnapshot
-                                .TrackedFileCount,
+                            TrackedFileCount: workspaceSnapshot.TrackedFileCount,
                             WorkspaceRoot: Path.GetFullPath(
                                 workspaceRoot));
                     },
-                sessionRemove: workspaceSessionPool
-                    .Remove);
+                sessionRemove: workspaceSessionPool.Remove);
 
         _serverTask
             = _daemonServer
                 .RunAsync(
-                    _cancellationTokenSource
-                        .Token);
+                    _cancellationTokenSource.Token);
 
         await WaitForSocketAsync();
 
@@ -207,16 +203,13 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Equal(
             DaemonStatus.Ok,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.NotNull(
-            daemonResponse
-                .Sessions);
+            daemonResponse.Sessions);
 
         Assert.Single(
-            daemonResponse
-                .Sessions);
+            daemonResponse.Sessions);
 
         var workspaceSessionInfo
             = daemonResponse
@@ -225,12 +218,10 @@ public class DaemonAddRemoveOpsTests
         Assert.Equal(
             Path.GetFullPath(
                 workspaceRoot),
-            workspaceSessionInfo
-                .WorkspaceRoot);
+            workspaceSessionInfo.WorkspaceRoot);
 
         Assert.NotNull(
-            workspaceSessionInfo
-                .LoadedAt);
+            workspaceSessionInfo.LoadedAt);
     }
 
     private string MakeWorkspace(
@@ -275,8 +266,7 @@ public class DaemonAddRemoveOpsTests
         _serverTask
             = _daemonServer
                 .RunAsync(
-                    _cancellationTokenSource
-                        .Token);
+                    _cancellationTokenSource.Token);
 
         await WaitForSocketAsync();
 
@@ -295,8 +285,7 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Equal(
             DaemonStatus.Errored,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.Contains(
             "not supported",
@@ -320,8 +309,7 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Equal(
             DaemonStatus.Errored,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.Contains(
             "missing workspace",
@@ -345,20 +333,16 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Equal(
             DaemonStatus.Ok,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.False(
-            daemonResponse
-                .Deferred);
+            daemonResponse.Deferred);
 
         Assert.NotNull(
-            daemonResponse
-                .Sessions);
+            daemonResponse.Sessions);
 
         Assert.Empty(
-            daemonResponse
-                .Sessions);
+            daemonResponse.Sessions);
     }
 
     [Fact]
@@ -390,26 +374,20 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Equal(
             DaemonStatus.Ok,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.False(
-            daemonResponse
-                .Deferred);
+            daemonResponse.Deferred);
 
         Assert.NotNull(
-            daemonResponse
-                .Sessions);
+            daemonResponse.Sessions);
 
         Assert.Single(
-            daemonResponse
-                .Sessions);
+            daemonResponse.Sessions);
 
         Assert.Equal(
             Path.GetFullPath(
                 workspaceRoot),
-            daemonResponse
-                .Sessions[0]
-                .WorkspaceRoot);
+            daemonResponse.Sessions[0].WorkspaceRoot);
     }
 }

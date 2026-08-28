@@ -80,11 +80,9 @@ public sealed class ConcatToInterpolationRewriter
         }
 
         return AllOperatorsAndOperandsAreSafe(
-            addExpression
-                .Left)
+            addExpression.Left)
             && AllOperatorsAndOperandsAreSafe(
-                addExpression
-                    .Right);
+                addExpression.Right);
     }
 
     /// <summary>
@@ -111,8 +109,7 @@ public sealed class ConcatToInterpolationRewriter
             IdentifierNameSyntax => true,
             LiteralExpressionSyntax => true,
             MemberAccessExpressionSyntax memberAccess => IsSimpleReference(
-                memberAccess
-                    .Expression),
+                memberAccess.Expression),
             ThisExpressionSyntax => true,
             BaseExpressionSyntax => true,
             _ => false,
@@ -162,13 +159,11 @@ public sealed class ConcatToInterpolationRewriter
         {
             AppendChain(
                 contents,
-                addExpression
-                    .Left);
+                addExpression.Left);
 
             AppendChain(
                 contents,
-                addExpression
-                    .Right);
+                addExpression.Right);
 
             return;
         }
@@ -258,8 +253,7 @@ public sealed class ConcatToInterpolationRewriter
     {
         StringBuilder stringBuilder
             = new(
-                value
-                    .Length);
+                value.Length);
 
         foreach (char character in value)
         {
@@ -333,11 +327,9 @@ public sealed class ConcatToInterpolationRewriter
             } addExpression)
         {
             return HasNonLiteralOperand(
-                addExpression
-                    .Left)
+                addExpression.Left)
                 || HasNonLiteralOperand(
-                    addExpression
-                        .Right);
+                    addExpression.Right);
         }
 
         return !IsStringLiteral(

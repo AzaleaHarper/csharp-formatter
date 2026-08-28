@@ -18,9 +18,7 @@ public sealed class GoldenIdempotencyTests
         => GoldenTestRunner.EnumerateCases();
 
     [Theory]
-    [MemberData(
-        nameof(
-            EnumerateCases))]
+    [MemberData(nameof(EnumerateCases))]
     public async Task FormattingExpectedIsANoOp(
         string caseName)
     {
@@ -125,8 +123,7 @@ public sealed class GoldenIdempotencyTests
                 [
                     new WholeSetMemberReorder.FileText(
                         path,
-                        afterParams
-                            .Source)
+                        afterParams.Source)
                 ])[0];
 
         return afterMembers.Source != source

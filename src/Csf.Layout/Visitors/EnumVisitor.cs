@@ -51,8 +51,7 @@ internal static class EnumVisitor
                 CommentVisitor.BuildLeading(
                     @enum),
                 AttributeVisitor.Build(
-                    @enum
-                        .AttributeLists),
+                    @enum.AttributeLists),
                 new DocText(
                     $"{HeaderText(
                         @enum)} {{ }}"),
@@ -88,8 +87,7 @@ internal static class EnumVisitor
                 CommentVisitor.BuildLeading(
                     @enum),
                 AttributeVisitor.Build(
-                    @enum
-                        .AttributeLists),
+                    @enum.AttributeLists),
                 new DocText(
                     HeaderText(
                         @enum)),
@@ -100,8 +98,7 @@ internal static class EnumVisitor
                 new DocIndent(
                     1,
                     BuildMemberList(
-                        @enum
-                            .Members)),
+                        @enum.Members)),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
@@ -151,8 +148,7 @@ internal static class EnumVisitor
                 CommentVisitor.BuildLeading(
                     member),
                 AttributeVisitor.Build(
-                    member
-                        .AttributeLists),
+                    member.AttributeLists),
                 new DocText(
                     $"{MemberBodyText(
                         member)},"),
