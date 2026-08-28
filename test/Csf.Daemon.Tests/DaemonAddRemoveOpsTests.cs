@@ -74,7 +74,15 @@ public class DaemonAddRemoveOpsTests
 
         _daemonServer
             = new DaemonServer(
-                formatDelegate: (path, check, hint, ct) => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: null, InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null)),
+                formatDelegate: (path, check, hint, ct) =>
+                    Task.FromResult(
+                        new DaemonFormatResult(
+                            EndOfLine: null,
+                            ErrorMessage: null,
+                            FormattedText: null,
+                            InsertFinalNewline: null,
+                            Status: DaemonFormatStatus.NoChange,
+                            Utf8Bom: null)),
                 globalSocketPath: _socketPath,
                 sessionAddEager: workspaceRoot =>
                     {
@@ -252,7 +260,15 @@ public class DaemonAddRemoveOpsTests
         // — InternalsVisibleTo is set on Csf.Daemon → Csf.Daemon.Tests.
         _daemonServer
             = new DaemonServer(
-                formatDelegate: (path, check, hint, ct) => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: null, InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null)),
+                formatDelegate: (path, check, hint, ct) =>
+                    Task.FromResult(
+                        new DaemonFormatResult(
+                            EndOfLine: null,
+                            ErrorMessage: null,
+                            FormattedText: null,
+                            InsertFinalNewline: null,
+                            Status: DaemonFormatStatus.NoChange,
+                            Utf8Bom: null)),
                 socketPath: _socketPath,
                 workspaceRoot: _tempRoot);
 

@@ -311,7 +311,15 @@ public class DaemonServerTests
 
             using DaemonServer daemonServer
                 = new(
-                    formatDelegate: (path, check, workspaceHint, token) => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: "", InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null)),
+                    formatDelegate: (path, check, workspaceHint, token) =>
+                        Task.FromResult(
+                            new DaemonFormatResult(
+                                EndOfLine: null,
+                                ErrorMessage: null,
+                                FormattedText: "",
+                                InsertFinalNewline: null,
+                                Status: DaemonFormatStatus.NoChange,
+                                Utf8Bom: null)),
                     socketPath: socketPath,
                     verifyInfo: () => (Sampled: 127L, Mismatches: 1L),
                     workspaceRoot: tempDirectory);
@@ -423,7 +431,15 @@ public class DaemonServerTests
 
             using DaemonServer daemonServer
                 = new(
-                    formatDelegate: (path, check, workspaceHint, token) => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: "", InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null)),
+                    formatDelegate: (path, check, workspaceHint, token) =>
+                        Task.FromResult(
+                            new DaemonFormatResult(
+                                EndOfLine: null,
+                                ErrorMessage: null,
+                                FormattedText: "",
+                                InsertFinalNewline: null,
+                                Status: DaemonFormatStatus.NoChange,
+                                Utf8Bom: null)),
                     identity: "build-identity-xyz",
                     socketPath: socketPath,
                     workspaceRoot: tempDirectory);
