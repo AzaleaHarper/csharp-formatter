@@ -55,7 +55,13 @@ public class CommandLineStopTests
     {
         var argumentException
             = Assert.Throws<ArgumentException>(
-                () => CommandLineOptions.Parse(["daemon", "--stop", "--status"]));
+                () =>
+                    CommandLineOptions.Parse(
+                        [
+                            "daemon",
+                            "--stop",
+                            "--status"
+                        ]));
 
         Assert.Contains(
             "mutually exclusive",

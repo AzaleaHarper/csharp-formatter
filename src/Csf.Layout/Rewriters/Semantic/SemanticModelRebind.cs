@@ -120,7 +120,13 @@ internal static class SemanticModelRebind
                 .GetValue(
                     model
                         .Compilation,
-                    static compilation => ((CSharpCompilation)compilation).WithOptions(((CSharpCompilationOptions)compilation.Options).WithNullableContextOptions(NullableContextOptions.Disable)));
+                    static compilation =>
+                        ((CSharpCompilation)compilation)
+                            .WithOptions(
+                                ((CSharpCompilationOptions)compilation
+                                    .Options)
+                                    .WithNullableContextOptions(
+                                        NullableContextOptions.Disable)));
 
         if (!ReferenceEquals(
             model

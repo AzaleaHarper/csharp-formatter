@@ -65,27 +65,50 @@ public class CommandLineMaxSessionsTests
         // (only RunDaemonServerAsync's pool ctor consumes it). Surface the misuse at
         // parse time so the user sees an error instead of a silent no-op.
         Assert.Throws<ArgumentException>(
-            () => CommandLineOptions.Parse(["--max-sessions", "8", "file.cs"]));
+            () =>
+                CommandLineOptions.Parse(
+                    [
+                        "--max-sessions",
+                        "8",
+                        "file.cs"
+                    ]));
     }
 
     [Fact]
     public void Parse_Rejects_Missing_Value()
     {
         Assert.Throws<ArgumentException>(
-            () => CommandLineOptions.Parse(["daemon", "--max-sessions"]));
+            () =>
+                CommandLineOptions.Parse(
+                    [
+                        "daemon",
+                        "--max-sessions"
+                    ]));
     }
 
     [Fact]
     public void Parse_Rejects_Negative()
     {
         Assert.Throws<ArgumentException>(
-            () => CommandLineOptions.Parse(["daemon", "--max-sessions", "-1"]));
+            () =>
+                CommandLineOptions.Parse(
+                    [
+                        "daemon",
+                        "--max-sessions",
+                        "-1"
+                    ]));
     }
 
     [Fact]
     public void Parse_Rejects_NonInteger()
     {
         Assert.Throws<ArgumentException>(
-            () => CommandLineOptions.Parse(["daemon", "--max-sessions", "abc"]));
+            () =>
+                CommandLineOptions.Parse(
+                    [
+                        "daemon",
+                        "--max-sessions",
+                        "abc"
+                    ]));
     }
 }

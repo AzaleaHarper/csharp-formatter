@@ -38,7 +38,11 @@ public static class SolutionLocator
     private static string? NearestSolution(
         IReadOnlyList<string> formattedFiles)
         => formattedFiles
-            .Select(file => Path.GetDirectoryName(Path.GetFullPath(file)))
+            .Select(
+                file =>
+                    Path.GetDirectoryName(
+                        Path.GetFullPath(
+                            file)))
             .OfType<string>()
             .Select(
                 SolutionInAncestor)

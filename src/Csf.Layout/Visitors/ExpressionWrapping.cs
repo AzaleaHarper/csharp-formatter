@@ -69,9 +69,16 @@ internal static class ExpressionWrapping
                     || HasComplexArgument(
                         invocation
                             .ArgumentList),
-            BaseObjectCreationExpressionSyntax creation => HasComplexArgument(
-                creation
-                    .ArgumentList),
+            BaseObjectCreationExpressionSyntax creation =>
+
+                    HasComplexArgument(
+                        creation
+                            .ArgumentList)
+                    || creation
+                        .Initializer is
+                    {
+                        Expressions.Count: > 0
+                    },
             ParenthesizedExpressionSyntax parenthesized => Wraps(
                 parenthesized
                     .Expression),
@@ -250,8 +257,13 @@ internal static class ExpressionWrapping
         ExpressionSyntax body)
         => body switch
         {
-            InvocationExpressionSyntax
-            or MemberAccessExpressionSyntax => ChainChop.LinkCount(body) >= 2,
+            InvocationExpressionSyntax invocation =>
+
+                    ChainChop.LinkCount(invocation) >= 2
+                    || HasComplexArgument(
+                        invocation
+                            .ArgumentList),
+            MemberAccessExpressionSyntax => ChainChop.LinkCount(body) >= 2,
             BinaryExpressionSyntax binary => !IsSmallLambdaBinary(
                 binary),
             _ => Wraps(
