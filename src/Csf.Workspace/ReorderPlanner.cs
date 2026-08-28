@@ -201,7 +201,8 @@ internal sealed class ReorderPlanner
     /// </summary>
     public void CollectCandidates()
     {
-        foreach (SyntaxTree tree in _compilation.SyntaxTrees)
+        foreach (SyntaxTree tree in _compilation
+                .SyntaxTrees)
         {
             CollectCandidatesIn(
                 tree);
@@ -216,7 +217,9 @@ internal sealed class ReorderPlanner
                 .GetSemanticModel(
                     tree);
 
-        foreach (SyntaxNode node in tree.GetRoot().DescendantNodes())
+        foreach (SyntaxNode node in tree
+                .GetRoot()
+                .DescendantNodes())
         {
             ConsiderDeclaration(
                 semanticModel,
@@ -559,7 +562,10 @@ internal sealed class ReorderPlanner
             = "Attribute";
 
         if (name.Length > AttributeSuffix.Length
-            && name.EndsWith(AttributeSuffix, StringComparison.Ordinal))
+            && name
+                .EndsWith(
+                    AttributeSuffix,
+                    StringComparison.Ordinal))
         {
             return name[..^AttributeSuffix.Length];
         }
@@ -683,10 +689,19 @@ internal sealed class ReorderPlanner
 
         foreach (var scope in SelfAndInheritedScopes(iNamedTypeSymbol))
         {
-            foreach (ISymbol member in scope.GetMembers(method.Name))
+            foreach (ISymbol member in scope
+                    .GetMembers(
+                        method
+                            .Name))
             {
                 if (member is not IMethodSymbol sibling
-                    || SymbolEqualityComparer.Default.Equals(sibling.OriginalDefinition, method.OriginalDefinition))
+                    || SymbolEqualityComparer
+                        .Default
+                        .Equals(
+                            sibling
+                                .OriginalDefinition,
+                            method
+                                .OriginalDefinition))
                 {
                     continue;
                 }
@@ -760,7 +775,8 @@ internal sealed class ReorderPlanner
             yield break;
         }
 
-        foreach (var inheritedInterface in type.AllInterfaces)
+        foreach (var inheritedInterface in type
+                .AllInterfaces)
         {
             yield return inheritedInterface;
         }
@@ -949,7 +965,8 @@ internal sealed class ReorderPlanner
         IMethodSymbol sibling,
         bool siblingIsParams)
     {
-        if (index < sibling.Parameters.Length - 1
+        if (index
+                < sibling.Parameters.Length - 1
             || !siblingIsParams && index < sibling.Parameters.Length)
         {
             return sibling
@@ -1037,7 +1054,8 @@ internal sealed class ReorderPlanner
             }
         }
 
-        foreach (var iInterface in child.AllInterfaces)
+        foreach (var iInterface in child
+                .AllInterfaces)
         {
             if (SymbolEqualityComparer.Default.Equals(iInterface, parent))
             {
@@ -1206,8 +1224,10 @@ internal sealed class ReorderPlanner
 
         foreach (var parameter in parameters)
         {
-            if (parameter.IsOptional
-                || parameter.HasExplicitDefaultValue)
+            if (parameter
+                    .IsOptional
+                || parameter
+                    .HasExplicitDefaultValue)
             {
                 break;
             }
@@ -1386,7 +1406,8 @@ internal sealed class ReorderPlanner
             {
                 BlockHalfIncludedFamilies();
 
-                foreach (SyntaxTree tree in _compilation.SyntaxTrees)
+                foreach (SyntaxTree tree in _compilation
+                        .SyntaxTrees)
                 {
                     if (TreeSkippedByTextPrefilter(tree))
                     {
@@ -1410,7 +1431,8 @@ internal sealed class ReorderPlanner
 
         BlockHalfIncludedFamilies();
 
-        foreach (SyntaxTree tree in _compilation.SyntaxTrees)
+        foreach (SyntaxTree tree in _compilation
+                .SyntaxTrees)
         {
             if (TreeSkippedByTextPrefilter(tree))
             {
@@ -1457,7 +1479,8 @@ internal sealed class ReorderPlanner
             = new(
                 StringComparer.Ordinal);
 
-        foreach (ISymbol familyRoot in _familyRootOf.Values)
+        foreach (ISymbol familyRoot in _familyRootOf
+                .Values)
         {
             keys
                 .Add(
@@ -1495,7 +1518,9 @@ internal sealed class ReorderPlanner
 
         foreach (var namedTypeSymbol in InSourceNamedTypes())
         {
-            foreach (var iMethodSymbol in namedTypeSymbol.GetMembers().OfType<IMethodSymbol>())
+            foreach (var iMethodSymbol in namedTypeSymbol
+                    .GetMembers()
+                    .OfType<IMethodSymbol>())
             {
                 if (_candidates.ContainsKey(iMethodSymbol.OriginalDefinition))
                 {
@@ -1523,7 +1548,8 @@ internal sealed class ReorderPlanner
     private static IEnumerable<INamedTypeSymbol> InSourceNamedTypesUnder(
         INamespaceOrTypeSymbol container)
     {
-        foreach (var namedTypeSymbol in container.GetTypeMembers())
+        foreach (var namedTypeSymbol in container
+                .GetTypeMembers())
         {
             if (ParameterReorder.IsInSource(namedTypeSymbol))
             {
@@ -1538,7 +1564,8 @@ internal sealed class ReorderPlanner
 
         if (container is INamespaceSymbol namespaceSymbol)
         {
-            foreach (var nestedNamespace in namespaceSymbol.GetNamespaceMembers())
+            foreach (var nestedNamespace in namespaceSymbol
+                    .GetNamespaceMembers())
             {
                 foreach (var nestedType in InSourceNamedTypesUnder(nestedNamespace))
                 {
@@ -1691,7 +1718,9 @@ internal sealed class ReorderPlanner
                 .GetSemanticModel(
                     tree);
 
-        foreach (SyntaxNode node in tree.GetRoot().DescendantNodes())
+        foreach (SyntaxNode node in tree
+                .GetRoot()
+                .DescendantNodes())
         {
             InspectReference(
                 semanticModel,
@@ -2051,7 +2080,8 @@ internal sealed class ReorderPlanner
             symbolInfo
                 .Symbol);
 
-        foreach (ISymbol candidate in symbolInfo.CandidateSymbols)
+        foreach (ISymbol candidate in symbolInfo
+                .CandidateSymbols)
         {
             BlockIfCandidate(
                 candidate);
@@ -2149,7 +2179,8 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        foreach (var expressionSyntax in initializer.Expressions)
+        foreach (var expressionSyntax in initializer
+                .Expressions)
         {
             var symbolInfo
                 = model
@@ -2335,7 +2366,8 @@ internal sealed class ReorderPlanner
             = new(
                 StringComparer.Ordinal);
 
-        foreach (ISymbol member in _candidates.Keys)
+        foreach (ISymbol member in _candidates
+                .Keys)
         {
             var familyKey
                 = FamilyKey.Of(
@@ -2364,7 +2396,8 @@ internal sealed class ReorderPlanner
     public void ContributeCandidateNamesTo(
         ReorderCandidateNames candidateNames)
     {
-        foreach (ISymbol candidate in _candidates.Keys)
+        foreach (ISymbol candidate in _candidates
+                .Keys)
         {
             candidateNames
                 .Add(
@@ -2408,7 +2441,8 @@ internal sealed class ReorderPlanner
     /// </remarks>
     public void PrewarmCandidateSignatures()
     {
-        foreach (ISymbol candidate in _candidates.Keys)
+        foreach (ISymbol candidate in _candidates
+                .Keys)
         {
             PrewarmSignature(
                 candidate);
@@ -2433,7 +2467,8 @@ internal sealed class ReorderPlanner
                     method
                         .Parameters);
 
-                foreach (var typeParameter in method.TypeParameters)
+                foreach (var typeParameter in method
+                        .TypeParameters)
                 {
                     _
                         = typeParameter

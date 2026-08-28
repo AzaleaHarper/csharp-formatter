@@ -224,7 +224,9 @@ public class BinaryExpressionVisitorTests
                     BinaryExpressionVisitor.Build(
                         binaryExpressionSyntax));
 
-        foreach (var line in rendered.Split('\n'))
+        foreach (var line in rendered
+                .Split(
+                    '\n'))
         {
             Assert.Equal(
                 0,

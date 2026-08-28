@@ -70,7 +70,8 @@ public sealed class CaseBodyBraceRewriterTests
                 .Single();
 
         // Every section is now brace-wrapped.
-        foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
+        foreach (SwitchSectionSyntax section in switchStatementSyntax
+                .Sections)
         {
             Assert.True(
                 section
@@ -280,7 +281,8 @@ public sealed class CaseBodyBraceRewriterTests
                 .Single();
 
         // No section was wrapped — every section keeps its bare statement list.
-        foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
+        foreach (SwitchSectionSyntax section in switchStatementSyntax
+                .Sections)
         {
             Assert.False(
                 section
@@ -339,7 +341,8 @@ public sealed class CaseBodyBraceRewriterTests
             = RewriteAndGetSwitch(
                 input);
 
-        foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
+        foreach (SwitchSectionSyntax section in switchStatementSyntax
+                .Sections)
         {
             Assert.Single(
                 section
@@ -381,7 +384,8 @@ public sealed class CaseBodyBraceRewriterTests
             = RewriteAndGetSwitch(
                 input);
 
-        foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
+        foreach (SwitchSectionSyntax section in switchStatementSyntax
+                .Sections)
         {
             Assert.Single(
                 section

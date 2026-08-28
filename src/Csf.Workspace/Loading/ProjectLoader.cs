@@ -1375,7 +1375,9 @@ public static class ProjectLoader
             = FrameworkReferences.SharedFrameworkAssembliesByName(
                 targetFramework);
 
-        foreach (var assetsReference in loadedProject.Assets.References)
+        foreach (var assetsReference in loadedProject
+                .Assets
+                .References)
         {
             var packageReferencePath
                 = PackageReferencePathOrNull(
@@ -1409,7 +1411,9 @@ public static class ProjectLoader
         var allResolved
             = existingCandidates.Count == resolvableCandidates.Count;
 
-        foreach (var missing in resolvableCandidates.Except(existingCandidates))
+        foreach (var missing in resolvableCandidates
+                .Except(
+                    existingCandidates))
         {
             ReportUnresolvedReference(
                 loadedProject,
@@ -1469,7 +1473,9 @@ public static class ProjectLoader
         LoadedProject loadedProject,
         TargetFramework targetFramework)
     {
-        foreach (var frameworkReferenceUse in loadedProject.Assets.FrameworkReferences)
+        foreach (var frameworkReferenceUse in loadedProject
+                .Assets
+                .FrameworkReferences)
         {
             if (frameworkReferenceUse.TargetFramework != targetFramework)
             {
@@ -1618,10 +1624,14 @@ public static class ProjectLoader
             // the private edges; non-private transitives keep flowing. The direct reference
             // itself (`path`) was already added to `ordered` above — only its onward closure
             // is gated. Closes #153.
-            foreach (var entry in referencedProject.Project.ProjectReferences)
+            foreach (var entry in referencedProject
+                    .Project
+                    .ProjectReferences)
             {
-                if (entry.PrivateAssetsAll
-                    || !entry.ReferenceOutputAssembly)
+                if (entry
+                        .PrivateAssetsAll
+                    || !entry
+                        .ReferenceOutputAssembly)
                 {
                     continue;
                 }
@@ -1672,7 +1682,13 @@ public static class ProjectLoader
                     targetFramework);
 
             if (matched is { } matchedTargetFramework
-                && alreadyBuilt.TryGetValue((referencedProjectPath, matchedTargetFramework.Moniker), out var referencedCompilation))
+                && alreadyBuilt
+                    .TryGetValue(
+                        (
+                            referencedProjectPath,
+                            matchedTargetFramework
+                                .Moniker),
+                        out var referencedCompilation))
             {
                 references
                     .Add(
@@ -1711,7 +1727,9 @@ public static class ProjectLoader
         LoadedProject referencedProject,
         TargetFramework targetFramework)
     {
-        foreach (var candidate in referencedProject.Project.TargetFrameworks)
+        foreach (var candidate in referencedProject
+                .Project
+                .TargetFrameworks)
         {
             if (candidate.Moniker == targetFramework.Moniker)
             {
@@ -1719,7 +1737,9 @@ public static class ProjectLoader
             }
         }
 
-        foreach (var candidate in referencedProject.Project.TargetFrameworks)
+        foreach (var candidate in referencedProject
+                .Project
+                .TargetFrameworks)
         {
             if (candidate.Moniker == targetFramework.BaseMoniker)
             {

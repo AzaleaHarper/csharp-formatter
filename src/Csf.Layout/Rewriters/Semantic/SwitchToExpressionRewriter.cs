@@ -168,7 +168,8 @@ public sealed class SwitchToExpressionRewriter
         ExpressionSyntax? expressionSyntax
             = null;
 
-        foreach (SwitchSectionSyntax section in switchStatement.Sections)
+        foreach (SwitchSectionSyntax section in switchStatement
+                .Sections)
         {
             if (AssignedValue(
                     section) is not AssignmentExpressionSyntax assignment)
@@ -338,7 +339,8 @@ public sealed class SwitchToExpressionRewriter
         List<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms
             = [];
 
-        foreach (SwitchSectionSyntax section in switchStatement.Sections)
+        foreach (SwitchSectionSyntax section in switchStatement
+                .Sections)
         {
             if (ReturnedExpression(
                     section) is not ExpressionSyntax expression)

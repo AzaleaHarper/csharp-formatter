@@ -191,7 +191,8 @@ public sealed class DocRenderer
             }
             case DocConcat docConcat:
             {
-                foreach (var item in docConcat.Items)
+                foreach (var item in docConcat
+                        .Items)
                 {
                     Walk(
                         item,
@@ -431,7 +432,8 @@ public sealed class DocRenderer
             }
             case DocConcat docConcat:
             {
-                foreach (var item in docConcat.Items)
+                foreach (var item in docConcat
+                        .Items)
                 {
                     if (!MeasureFlat(
                         ref budget,
@@ -616,7 +618,8 @@ public sealed class DocRenderer
         }
 
         if (lineIndex == 0
-            || lineIndex == lines.Count - 1)
+            || lineIndex
+                == lines.Count - 1)
         {
             return false;
         }

@@ -100,7 +100,8 @@ public sealed record AssetsFile(
             return folders;
         }
 
-        foreach (var folder in packageFolders.EnumerateObject())
+        foreach (var folder in packageFolders
+                .EnumerateObject())
         {
             folders
                 .Add(
@@ -126,7 +127,8 @@ public sealed record AssetsFile(
             return paths;
         }
 
-        foreach (var libraryProperty in libraries.EnumerateObject())
+        foreach (var libraryProperty in libraries
+                .EnumerateObject())
         {
             if (!libraryProperty
                 .Value
@@ -162,7 +164,8 @@ public sealed record AssetsFile(
             return references;
         }
 
-        foreach (var targetProperty in targets.EnumerateObject())
+        foreach (var targetProperty in targets
+                .EnumerateObject())
         {
             TargetFramework targetFramework
                 = new(
@@ -188,7 +191,8 @@ public sealed record AssetsFile(
         JsonElement targetElement,
         TargetFramework targetFramework)
     {
-        foreach (var libraryProperty in targetElement.EnumerateObject())
+        foreach (var libraryProperty in targetElement
+                .EnumerateObject())
         {
             if (!IsPackageLibrary(
                 libraryProperty
@@ -254,7 +258,8 @@ public sealed record AssetsFile(
                 libraryPath,
                 packageFolders);
 
-        foreach (var compileProperty in compile.EnumerateObject())
+        foreach (var compileProperty in compile
+                .EnumerateObject())
         {
             if (IsPlaceholder(compileProperty.Name))
             {
@@ -357,13 +362,20 @@ public sealed record AssetsFile(
         List<FrameworkReferenceUse> frameworkReferences
             = new();
 
-        if (!root.TryGetProperty("project", out var project)
-            || !project.TryGetProperty("frameworks", out var frameworks))
+        if (!root
+                .TryGetProperty(
+                    "project",
+                    out var project)
+            || !project
+                .TryGetProperty(
+                    "frameworks",
+                    out var frameworks))
         {
             return frameworkReferences;
         }
 
-        foreach (var frameworkProperty in frameworks.EnumerateObject())
+        foreach (var frameworkProperty in frameworks
+                .EnumerateObject())
         {
             TargetFramework targetFramework
                 = new(
@@ -379,7 +391,8 @@ public sealed record AssetsFile(
                 continue;
             }
 
-            foreach (var refProperty in refs.EnumerateObject())
+            foreach (var refProperty in refs
+                    .EnumerateObject())
             {
                 frameworkReferences
                     .Add(
@@ -402,9 +415,18 @@ public sealed record AssetsFile(
     private static string? AssemblyNameOrNull(
         JsonElement root)
     {
-        if (!root.TryGetProperty("project", out var project)
-            || !project.TryGetProperty("restore", out var restore)
-            || !restore.TryGetProperty("projectName", out var projectName))
+        if (!root
+                .TryGetProperty(
+                    "project",
+                    out var project)
+            || !project
+                .TryGetProperty(
+                    "restore",
+                    out var restore)
+            || !restore
+                .TryGetProperty(
+                    "projectName",
+                    out var projectName))
         {
             return null;
         }

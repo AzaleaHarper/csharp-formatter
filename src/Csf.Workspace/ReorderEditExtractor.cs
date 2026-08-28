@@ -85,7 +85,9 @@ internal static class ReorderEditExtractor
         SourceText? sourceText
             = null;
 
-        foreach (ProjectCompilation projectCompilation in workspaceModel.ProjectCompilationsContaining(filePath))
+        foreach (ProjectCompilation projectCompilation in workspaceModel
+                .ProjectCompilationsContaining(
+                    filePath))
         {
             CollectChanges(
                 changes,

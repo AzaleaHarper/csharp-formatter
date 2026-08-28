@@ -76,7 +76,8 @@ internal sealed class DisabledTextGuard
         StringBuilder? stringBuilder
             = null;
 
-        foreach (SyntaxTrivia trivia in root.DescendantTrivia())
+        foreach (SyntaxTrivia trivia in root
+                .DescendantTrivia())
         {
             if (!trivia
                 .IsKind(

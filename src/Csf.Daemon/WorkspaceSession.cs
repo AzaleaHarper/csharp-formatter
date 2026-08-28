@@ -498,7 +498,8 @@ public sealed class WorkspaceSession
             return;
         }
 
-        foreach (var outcome in workspaceModel.Outcomes)
+        foreach (var outcome in workspaceModel
+                .Outcomes)
         {
             var projectFilePath
                 = outcome

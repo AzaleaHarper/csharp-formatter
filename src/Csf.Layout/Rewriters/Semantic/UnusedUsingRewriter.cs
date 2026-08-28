@@ -370,8 +370,12 @@ public sealed class UnusedUsingRewriter
         // veto is purely syntactic, so it runs BEFORE the bind — an `#if`-carrying file
         // skips the bind entirely. The O(1) ContainsDirectives check keeps the common
         // directive-free file from paying the guard's full-trivia walk.
-        if (node.ContainsDirectives
-            && DisabledTextGuard.ForNode(node).ContainsAnyIdentifier())
+        if (node
+                .ContainsDirectives
+            && DisabledTextGuard
+                .ForNode(
+                    node)
+                .ContainsAnyIdentifier())
         {
             return compilationUnitSyntax;
         }

@@ -320,7 +320,9 @@ public sealed class NullCheckToPatternRewriter
         // `x != null` → `x is not null` uses the negated constant pattern (C# 9). Below
         // C# 9 it fails with CS8370, so leave the `!=` comparison as-is; `x == null` →
         // `x is null` (the constant pattern, C# 7) is always emitted.
-        if (node.IsKind(SyntaxKind.NotEqualsExpression)
+        if (node
+                .IsKind(
+                    SyntaxKind.NotEqualsExpression)
             && !_isNotPatternAllowed)
         {
             return binaryExpressionSyntax;

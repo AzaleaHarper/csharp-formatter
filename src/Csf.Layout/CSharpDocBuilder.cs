@@ -106,7 +106,8 @@ public static class CSharpDocBuilder
         MemberDeclarationSyntax? memberDeclarationSyntax
             = null;
 
-        foreach (var member in compilationUnit.Members)
+        foreach (var member in compilationUnit
+                .Members)
         {
             if (TopLevelStatementBoundaryRequiresBlankLine(member, memberDeclarationSyntax))
             {

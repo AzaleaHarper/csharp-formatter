@@ -180,9 +180,24 @@ internal static class SwitchExpressionVisitor
             return DocEmpty.Instance;
         }
 
-        // ` when <condition>` — single space before `when`, condition rendered
-        // canonically via NormalizeWhitespace. The `when` filter is on the same
-        // line as the pattern; only the result expression wraps after `=>`.
+        // ` when <condition>` — single space before `when`. A wrapping
+        // condition (a compound &&/|| chain, a complex-argument call) chops
+        // through the expression visitors — flat-island parity, ruled
+        // 2026-08-28: the when filter was the ONE position a compound
+        // logical never chopped (147-col arms on UserController). A simple
+        // condition keeps the flat NormalizeWhitespace render.
+        if (ExpressionWrapping.Wraps(whenClause.Condition))
+        {
+            return new DocConcat(
+                [
+                    new DocText(
+                        " when "),
+                    ExpressionVisitor.BuildBodyLevelInline(
+                        whenClause
+                            .Condition),
+                ]);
+        }
+
         var conditionText
             = NormalizedText
                 .SafeNormalizedText(

@@ -137,7 +137,8 @@ public static class PerfTimers
                     PerfPhase.Settle)} newspaper={Seconds(
                     PerfPhase.Newspaper)}");
 
-        foreach (var entry in RuleTicks.OrderByDescending(entry => entry.Value))
+        foreach (var entry in RuleTicks
+                .OrderByDescending(entry => entry.Value))
         {
             writer
                 .WriteLine(

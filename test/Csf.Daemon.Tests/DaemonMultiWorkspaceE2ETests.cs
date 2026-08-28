@@ -201,7 +201,8 @@ public class DaemonMultiWorkspaceE2ETests
                 maxSessions: maxSessions,
                 onEvict: null);
 
-        foreach (var root in preWarmedWorkspaces ?? Array.Empty<string>())
+        foreach (var root in preWarmedWorkspaces
+                ?? Array.Empty<string>())
         {
             workspaceSessionPool
                 .Acquire(

@@ -238,7 +238,8 @@ public sealed class RedundantNullForgivingRewriter
     private static bool IsInIsolatedMemberBody(
         PostfixUnaryExpressionSyntax node)
     {
-        foreach (var ancestor in node.Ancestors())
+        foreach (var ancestor in node
+                .Ancestors())
         {
             switch (ancestor)
             {

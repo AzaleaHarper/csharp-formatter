@@ -61,8 +61,10 @@ internal static class Program
         // RunDaemonServerAsync, which would otherwise bind the socket itself.
         // DaemonStatusCommand is the CLIENT that talks to a running daemon, not
         // the server.
-        if (commandLineOptions.DaemonServer
-            && commandLineOptions.DaemonStatus)
+        if (commandLineOptions
+                .DaemonServer
+            && commandLineOptions
+                .DaemonStatus)
         {
             return await DaemonStatusCommand.RunAsync(
                 cancellationToken: CancellationToken.None,
@@ -74,8 +76,10 @@ internal static class Program
         // must short-circuit BEFORE RunDaemonServerAsync — DaemonStopCommand is the
         // CLIENT that takes down a RUNNING daemon, not the server. It never
         // auto-spawns: stopping an absent daemon is a no-op (exit 0).
-        if (commandLineOptions.DaemonServer
-            && commandLineOptions.DaemonStop)
+        if (commandLineOptions
+                .DaemonServer
+            && commandLineOptions
+                .DaemonStop)
         {
             return await DaemonStopCommand.RunAsync(
                 CancellationToken.None);
@@ -115,7 +119,8 @@ internal static class Program
 
         if (commandLineOptions.ClearCache)
         {
-            foreach (var path in commandLineOptions.Paths)
+            foreach (var path in commandLineOptions
+                    .Paths)
             {
                 Csf
                     .Io
@@ -205,7 +210,8 @@ internal static class Program
                     commandLineOptions
                         .SessionIdle));
 
-        foreach (var root in commandLineOptions.WorkspaceRoots)
+        foreach (var root in commandLineOptions
+                .WorkspaceRoots)
         {
             var absoluteRoot
                 = Path.GetFullPath(
@@ -832,7 +838,8 @@ internal static class Program
     private static async Task ReportWarningsAsync(
         FormatResult result)
     {
-        foreach (string warning in result.Warnings)
+        foreach (string warning in result
+                .Warnings)
         {
             await Console
                 .Error

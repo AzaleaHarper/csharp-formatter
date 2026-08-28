@@ -386,7 +386,8 @@ public static class ParameterReorder
     {
         // Explicit targets are named on the declaration itself and cover the
         // interface-container case too (a DIM explicit reimplementation).
-        foreach (var explicitTarget in method.ExplicitInterfaceImplementations)
+        foreach (var explicitTarget in method
+                .ExplicitInterfaceImplementations)
         {
             yield return explicitTarget;
         }
@@ -405,10 +406,19 @@ public static class ParameterReorder
             = OverrideChainOf(
                 method);
 
-        foreach (var interfaceMethod in containingType.AllInterfaces.SelectMany(interfaceType => interfaceType.GetMembers().OfType<IMethodSymbol>()))
+        foreach (var interfaceMethod in containingType
+                .AllInterfaces
+                .SelectMany(
+                    interfaceType =>
+                        interfaceType
+                            .GetMembers()
+                            .OfType<IMethodSymbol>()))
         {
             if (containingType.FindImplementationForInterfaceMember(interfaceMethod)is IMethodSymbol implementation
-                && overrideChain.Contains(implementation.OriginalDefinition))
+                && overrideChain
+                    .Contains(
+                        implementation
+                            .OriginalDefinition))
             {
                 yield return interfaceMethod;
             }
@@ -468,7 +478,8 @@ public static class ParameterReorder
     private static IEnumerable<IMethodSymbol> HiddenBaseMethodsOf(
         IMethodSymbol method)
     {
-        if (method.IsOverride
+        if (method
+                .IsOverride
             || method.MethodKind != MethodKind.Ordinary)
         {
             yield break;
@@ -483,7 +494,11 @@ public static class ParameterReorder
             baseType = baseType
                 .BaseType)
         {
-            foreach (var baseMethod in baseType.GetMembers(method.Name).OfType<IMethodSymbol>())
+            foreach (var baseMethod in baseType
+                    .GetMembers(
+                        method
+                            .Name)
+                    .OfType<IMethodSymbol>())
             {
                 if (HidesBaseMethod(baseMethod, method))
                 {
@@ -611,7 +626,9 @@ public static class ParameterReorder
                 .Length;
 
         if (end > start
-            && method.Parameters[end - 1].IsParams)
+            && method
+                .Parameters[end - 1]
+                .IsParams)
         {
             end--;
         }

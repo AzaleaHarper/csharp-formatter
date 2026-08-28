@@ -54,7 +54,8 @@ public sealed class LinqQueryToMethodRewriter
         var isFirstKey
             = true;
 
-        foreach (OrderingSyntax ordering in orderByClause.Orderings)
+        foreach (OrderingSyntax ordering in orderByClause
+                .Orderings)
         {
             expressionSyntax
                 = FluentCall(
@@ -220,7 +221,9 @@ public sealed class LinqQueryToMethodRewriter
                     .FromClause
                     .Expression);
 
-        foreach (QueryClauseSyntax clause in queryExpression.Body.Clauses)
+        foreach (QueryClauseSyntax clause in queryExpression
+                .Body
+                .Clauses)
         {
             expressionSyntax
                 = clause switch
@@ -346,7 +349,9 @@ public sealed class LinqQueryToMethodRewriter
         SyntaxNode node)
     {
         if (node is not DefaultExpressionSyntax
-            && !node.IsKind(SyntaxKind.DefaultLiteralExpression))
+            && !node
+                .IsKind(
+                    SyntaxKind.DefaultLiteralExpression))
         {
             return false;
         }

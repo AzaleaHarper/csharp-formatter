@@ -447,8 +447,12 @@ public sealed record CommandLineOptions(
                     // next arg as a workspace root value and append it. Repeatable flag:
                     // each `--workspace` adds another root for pre-warm (#207 M1).
                     if (daemonServer
-                        && i + 1 < argList.Count
-                        && !argList[i + 1].StartsWith('-'))
+                        && i + 1
+                            < argList
+                                .Count
+                        && !argList[i + 1]
+                            .StartsWith(
+                                '-'))
                     {
                         i++;
 

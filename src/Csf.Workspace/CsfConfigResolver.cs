@@ -159,7 +159,9 @@ public sealed class CsfConfigResolver
     private static bool DeclaresRoot(
         string editorConfigText)
     {
-        foreach (var rawLine in editorConfigText.Split('\n'))
+        foreach (var rawLine in editorConfigText
+                .Split(
+                    '\n'))
         {
             var line
                 = rawLine

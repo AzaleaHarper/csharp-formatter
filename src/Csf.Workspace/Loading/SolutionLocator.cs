@@ -139,7 +139,9 @@ public static class SolutionLocator
                     .Dequeue();
 
             if (!File.Exists(projectPath)
-                || !visited.Add(projectPath))
+                || !visited
+                    .Add(
+                        projectPath))
             {
                 continue;
             }
@@ -165,7 +167,8 @@ public static class SolutionLocator
                 .Add(
                     projectPath);
 
-            foreach (string reference in projectFile.ProjectReferencePaths)
+            foreach (string reference in projectFile
+                    .ProjectReferencePaths)
             {
                 pending
                     .Enqueue(

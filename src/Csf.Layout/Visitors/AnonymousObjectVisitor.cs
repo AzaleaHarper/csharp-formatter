@@ -105,8 +105,13 @@ internal static class AnonymousObjectVisitor
     private static Doc BuildMember(
         AnonymousObjectMemberDeclaratorSyntax member)
     {
+        // BuildBodyLevelInline, not Build: a wrapping member value (a ??
+        // chain, a complex-argument call) chops below `Name = first`, the
+        // same parity object-initializer members got in #303 — anonymous
+        // objects were the one initializer kind still rendering binaries
+        // flat (ruled 2026-08-28).
         var doc
-            = ExpressionVisitor.Build(
+            = ExpressionVisitor.BuildBodyLevelInline(
                 member
                     .Expression);
 

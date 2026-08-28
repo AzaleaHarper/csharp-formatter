@@ -138,7 +138,8 @@ internal static class ChainChop
                     .Receiver,
             };
 
-        foreach (var segment in chainLayout.Segments)
+        foreach (var segment in chainLayout
+                .Segments)
         {
             docList
                 .Add(

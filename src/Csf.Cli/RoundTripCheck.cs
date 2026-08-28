@@ -151,7 +151,10 @@ public static partial class RoundTripCheck
             var formattedToken
                 = formattedTokens[index];
 
-            if (!formattedToken.IsKind(originalToken.Kind())
+            if (!formattedToken
+                    .IsKind(
+                        originalToken
+                            .Kind())
                 || originalToken.Text != formattedToken.Text)
             {
                 failureReason

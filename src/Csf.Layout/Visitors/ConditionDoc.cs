@@ -173,10 +173,9 @@ internal static class ConditionDoc
             = new(
                 operands.Count * 3)
             {
-                new DocText(
-                    OperandText(
-                        operands[0]
-                            .Operand))
+                BuildOperand(
+                    operands[0]
+                        .Operand)
             };
 
         for (
@@ -193,9 +192,13 @@ internal static class ConditionDoc
                 .Add(
                     new DocText(
                         $"{operands[index]
-                            .Operator} {OperandText(
-                            operands[index]
-                                .Operand)}"));
+                            .Operator} "));
+
+            docList
+                .Add(
+                    BuildOperand(
+                        operands[index]
+                            .Operand));
         }
 
         return new DocIndent(
@@ -225,7 +228,9 @@ internal static class ConditionDoc
             = condition;
 
         while (expressionSyntax is BinaryExpressionSyntax binary
-            && binary.IsKind(syntaxKind))
+            && binary
+                .IsKind(
+                    syntaxKind))
         {
             stack
                 .Push(
@@ -256,6 +261,45 @@ internal static class ConditionDoc
 
         return operands;
     }
+
+    /// <summary>
+    /// One operand of a chopped condition. A wrapping operand (a
+    /// complex-argument call, a chopping chain) routes through the
+    /// expression visitors — flat-island parity, ruled 2026-08-28: the
+    /// operand slots of an already-chopped condition were flat text, so
+    /// `&& Foo(a, b, c, d)` never chopped its arguments. A simple operand
+    /// keeps the flat text render.
+    /// </summary>
+    private static Doc BuildOperand(
+        ExpressionSyntax operand)
+        => !IsLogicalSubGroup(
+            operand)
+            && ExpressionWrapping.Wraps(
+                operand)
+            ? ExpressionVisitor.BuildBodyLevelInline(
+                operand)
+            : new DocText(
+                OperandText(
+                    operand));
+
+    /// <summary>
+    /// True when the operand is itself a logical group (possibly
+    /// parenthesized) — the flatten walk deliberately chops at the TOP
+    /// operator only, so a lower-precedence sub-group (`a && b` inside
+    /// `(a && b) || c`) stays inline to preserve the precedence grouping
+    /// visually. The parity routing must not re-chop it.
+    /// </summary>
+    private static bool IsLogicalSubGroup(
+        ExpressionSyntax operand)
+        => operand switch
+        {
+            ParenthesizedExpressionSyntax parenthesized => IsLogicalSubGroup(
+                parenthesized
+                    .Expression),
+            BinaryExpressionSyntax binary => IsLogicalOperator(
+                binary),
+            _ => false,
+        };
 
     private static string OperandText(
         ExpressionSyntax operand)

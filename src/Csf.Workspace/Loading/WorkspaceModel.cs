@@ -113,7 +113,9 @@ public sealed record WorkspaceModel(
                 entries,
                 projectCompilation);
 
-            foreach (var syntaxTree in projectCompilation.Compilation.SyntaxTrees)
+            foreach (var syntaxTree in projectCompilation
+                    .Compilation
+                    .SyntaxTrees)
             {
                 if (seenPaths.Add(syntaxTree.FilePath))
                 {
@@ -230,7 +232,8 @@ public sealed record WorkspaceModel(
 
         foreach (var projectFile in declaredProjects)
         {
-            foreach (var compileFile in projectFile.CompileFiles)
+            foreach (var compileFile in projectFile
+                    .CompileFiles)
             {
                 var key
                     = Normalize(
@@ -302,7 +305,9 @@ public sealed record WorkspaceModel(
         // iteration order.
         foreach (ProjectCompilation projectCompilation in compilations)
         {
-            foreach (var syntaxTree in projectCompilation.Compilation.SyntaxTrees)
+            foreach (var syntaxTree in projectCompilation
+                    .Compilation
+                    .SyntaxTrees)
             {
                 if (!lists
                     .TryGetValue(
@@ -528,7 +533,9 @@ public sealed record WorkspaceModel(
         {
             // Enumerate the ORIGINAL reference objects: tree folding never changes them, and
             // the in-set map is keyed by the pre-fold peer compilation objects they snapshot.
-            foreach (var metadataReference in projectCompilation.Compilation.References)
+            foreach (var metadataReference in projectCompilation
+                    .Compilation
+                    .References)
             {
                 cSharpCompilation
                     = WithRepointedInSetReference(

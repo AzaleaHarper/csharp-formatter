@@ -329,7 +329,8 @@ internal sealed class CompilationUsageIndex
         ReachabilityGraph reachabilityGraph
             = new();
 
-        foreach (var syntaxTree in compilation.SyntaxTrees)
+        foreach (var syntaxTree in compilation
+                .SyntaxTrees)
         {
             CollectReferencesInTree(
                 compilation,

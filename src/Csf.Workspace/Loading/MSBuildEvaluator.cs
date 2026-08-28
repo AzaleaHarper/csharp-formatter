@@ -639,7 +639,10 @@ public static class MSBuildEvaluator
         HashSet<string> seenPaths)
     {
         if (string.IsNullOrEmpty(item.FullPath)
-            || !seenPaths.Add(item.FullPath))
+            || !seenPaths
+                .Add(
+                    item
+                        .FullPath))
         {
             return;
         }

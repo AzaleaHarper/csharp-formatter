@@ -171,7 +171,9 @@ internal static class ExpressionWrapping
             = binary;
 
         while (expression is BinaryExpressionSyntax inner
-            && inner.IsKind(syntaxKind))
+            && inner
+                .IsKind(
+                    syntaxKind))
         {
             if (CommentVisitor.HasSameLineTrailingComment(inner.Right.GetLastToken()))
             {

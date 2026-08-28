@@ -425,7 +425,10 @@ public sealed class ConcatToInterpolationRewriter
                 .VisitParenthesizedExpression(
                     node)!;
 
-        if (!node.Expression.IsKind(SyntaxKind.AddExpression)
+        if (!node
+                .Expression
+                .IsKind(
+                    SyntaxKind.AddExpression)
             || visited.Expression is not InterpolatedStringExpressionSyntax interpolated)
         {
             return visited;

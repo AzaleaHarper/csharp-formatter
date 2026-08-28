@@ -175,13 +175,16 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .Length;
 
         if (callee.Parameters.Length > 0
-            && callee.Parameters[^1].IsParams)
+            && callee
+                .Parameters[^1]
+                .IsParams)
         {
             var paramsParameterIndex
                 = callee.Parameters.Length - 1;
 
             while (paramsBoundary > 0
-                && bindings[paramsBoundary - 1].ParameterIndex - indexShift >= paramsParameterIndex)
+                && bindings[paramsBoundary - 1].ParameterIndex - indexShift
+                    >= paramsParameterIndex)
             {
                 paramsBoundary--;
             }

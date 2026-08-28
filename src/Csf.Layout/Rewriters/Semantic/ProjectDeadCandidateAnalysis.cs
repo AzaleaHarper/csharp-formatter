@@ -66,7 +66,8 @@ public static class ProjectDeadCandidateAnalysis
         Compilation compilation,
         HashSet<string> filesWithDeadCandidates)
     {
-        foreach (var diagnostic in compilation.GetDiagnostics())
+        foreach (var diagnostic in compilation
+                .GetDiagnostics())
         {
             if (!IsUnusedFieldDiagnostic(
                 diagnostic))
@@ -107,7 +108,8 @@ public static class ProjectDeadCandidateAnalysis
             = CompilationUsageIndex.ForCompilation(
                 compilation);
 
-        foreach (var syntaxTree in compilation.SyntaxTrees)
+        foreach (var syntaxTree in compilation
+                .SyntaxTrees)
         {
             if (filesWithDeadCandidates.Contains(syntaxTree.FilePath))
             {
