@@ -1,4 +1,4 @@
-﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -65,7 +65,22 @@ internal static class ExpressionWrapping
                     ChainWraps(
                         invocation)
                     || HasInlineCommentLabeledArguments(
-                        invocation),
+                        invocation)
+                    || HasComplexArgument(
+                        invocation
+                            .ArgumentList),
+            BaseObjectCreationExpressionSyntax creation => HasComplexArgument(
+                creation
+                    .ArgumentList),
+            ParenthesizedExpressionSyntax parenthesized => Wraps(
+                parenthesized
+                    .Expression),
+            PrefixUnaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.LogicalNotExpression
+            } logicalNot => Wraps(
+                logicalNot
+                    .Operand),
             LambdaExpressionSyntax lambda => LambdaBodyWraps(
                 lambda),
             MemberAccessExpressionSyntax memberAccess => ChainWraps(
@@ -228,6 +243,36 @@ internal static class ExpressionWrapping
             && IsShallowOperand(
                 binary
                     .Right);
+
+    /// <summary>
+    /// True when any argument's expression is structurally complex — an invocation
+    /// that itself takes arguments, an object creation, a collection expression, or
+    /// a block-bodied lambda (#305 ruling, 2026-08-28): such a list chops one
+    /// argument per line even in a flat-preferring position (an <c>=</c> clause, a
+    /// <c>return</c>), where a type-receiver call would otherwise render fully
+    /// inline at any width. A list of simple arguments (identifiers, literals,
+    /// shallow member access, argument-free calls) keeps the flat render.
+    /// </summary>
+    private static bool HasComplexArgument(
+        BaseArgumentListSyntax? argumentList)
+        => argumentList is not null
+            && argumentList
+                .Arguments
+                .Any(
+                    argument => argument.Expression switch
+                    {
+                        InvocationExpressionSyntax
+                        {
+                            ArgumentList.Arguments.Count: > 0
+                        } => true,
+                        BaseObjectCreationExpressionSyntax => true,
+                        CollectionExpressionSyntax => true,
+                        LambdaExpressionSyntax
+                        {
+                            Body: BlockSyntax
+                        } => true,
+                        _ => false,
+                    });
 
     private static bool IsShallowOperand(
         ExpressionSyntax expression)

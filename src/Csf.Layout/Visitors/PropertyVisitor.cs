@@ -1,4 +1,4 @@
-﻿using Csf.Domain;
+using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -113,6 +113,33 @@ internal static class PropertyVisitor
             property))
         {
             return DocEmpty.Instance;
+        }
+
+        // A wrapping initializer value (#305 ruling, 2026-08-28: an argument
+        // list with a structurally complex argument, a chopping chain, a
+        // compound binary) routes through the expression visitors so it chops
+        // — the flat text path rendered `{ get; } = Factory.Make(new X(...))`
+        // to any width. A non-wrapping value keeps the flat text render.
+        if (ExpressionWrapping.Wraps(
+            property
+                .Initializer!
+                .Value))
+        {
+            return new DocIndent(
+                1,
+                new DocConcat(
+                    [
+                        new DocLine(
+                            LineMode.Hard),
+                        new DocText(
+                            "= "),
+                        ExpressionVisitor.BuildBodyLevelInline(
+                            property
+                                .Initializer!
+                                .Value),
+                        new DocText(
+                            ";"),
+                    ]));
         }
 
         var initializerText

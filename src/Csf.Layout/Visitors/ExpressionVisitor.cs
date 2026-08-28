@@ -1,5 +1,6 @@
-﻿using Csf.Domain;
+using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -141,6 +142,36 @@ internal static class ExpressionVisitor
         {
             BinaryExpressionSyntax binary when ExpressionWrapping.Wraps(binary) => BinaryExpressionVisitor.BuildBodyLevelInline(
                 binary),
+
+            // chop-always sees through parens and `!` (#305 ruling, 2026-08-28):
+            // `return (!a || b);` / `x = !(a && b);` chop the inner compound with
+            // the wrapper preserved — layout only, the parens are never rewritten
+            // away.
+            ParenthesizedExpressionSyntax parenthesized when ExpressionWrapping.Wraps(
+                parenthesized
+                    .Expression) => new DocConcat(
+                [
+                    new DocText(
+                        "("),
+                    BuildBodyLevelInline(
+                        parenthesized
+                            .Expression),
+                    new DocText(
+                        ")"),
+                ]),
+            PrefixUnaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.LogicalNotExpression
+            } logicalNot when ExpressionWrapping.Wraps(
+                logicalNot
+                    .Operand) => new DocConcat(
+                [
+                    new DocText(
+                        "!"),
+                    BuildBodyLevelInline(
+                        logicalNot
+                            .Operand),
+                ]),
             _ => Build(
                 expression),
         };

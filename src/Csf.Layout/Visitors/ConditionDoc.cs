@@ -1,4 +1,4 @@
-﻿using Csf.Domain;
+using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -84,6 +84,48 @@ internal static class ConditionDoc
                             condition)),
                     new DocText(
                         ")"),
+                ]);
+        }
+
+        if (condition is PrefixUnaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.LogicalNotExpression,
+                Operand: ParenthesizedExpressionSyntax negatedParenthesized
+            }
+            && IsCompoundLogical(
+                negatedParenthesized
+                    .Expression))
+        {
+            // `if (!(a && b))` — chop-always sees through the negation and its
+            // parens (#305 ruling, 2026-08-28); the `!(` wrapper is preserved and
+            // the compound chops exactly like a bare condition.
+            return new DocConcat(
+                [
+                    new DocText(
+                        "(!("),
+                    BuildChoppedCondition(
+                        negatedParenthesized
+                            .Expression),
+                    new DocText(
+                        "))"),
+                ]);
+        }
+
+        if (condition is ParenthesizedExpressionSyntax parenthesizedCondition
+            && IsCompoundLogical(
+                parenthesizedCondition
+                    .Expression))
+        {
+            // `if ((a && b))` — same see-through for a bare redundant paren.
+            return new DocConcat(
+                [
+                    new DocText(
+                        "(("),
+                    BuildChoppedCondition(
+                        parenthesizedCondition
+                            .Expression),
+                    new DocText(
+                        "))"),
                 ]);
         }
 

@@ -1,4 +1,4 @@
-﻿using Csf.Domain;
+using Csf.Domain;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -18,7 +18,12 @@ internal static class TernaryVisitor
         ConditionalExpressionSyntax ternary)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(
+                // A multi-clause condition chops like any other body-level
+                // binary (#305 ruling, 2026-08-28): the arms already sat on
+                // their own lines while a 120-col `a && b` condition stayed
+                // inline — chop-always parity now reaches it. First operand
+                // stays on the current line; continuations at +1.
+                ExpressionVisitor.BuildBodyLevelInline(
                     ternary
                         .Condition),
                 new DocIndent(
