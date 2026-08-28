@@ -17,27 +17,29 @@ public sealed class UnusedUsingRewriterTests
             = Rewrite(
                 "global using System.Text; class C { void M() { } }");
 
-        Assert.Contains(
-            "global using System.Text;",
-            output);
+        Assert
+            .Contains(
+                "global using System.Text;",
+                output);
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         return new UnusedUsingRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -49,9 +51,10 @@ public sealed class UnusedUsingRewriterTests
             = Rewrite(
                 "using System.Text; class C { StringBuilder M() => new StringBuilder(); }");
 
-        Assert.Contains(
-            "using System.Text;",
-            output);
+        Assert
+            .Contains(
+                "using System.Text;",
+                output);
     }
 
     [Fact]
@@ -63,9 +66,10 @@ public sealed class UnusedUsingRewriterTests
             = Rewrite(
                 "using Sb = System.Text.StringBuilder; class C { void M() { } }");
 
-        Assert.Contains(
-            "using Sb = System.Text.StringBuilder;",
-            output);
+        Assert
+            .Contains(
+                "using Sb = System.Text.StringBuilder;",
+                output);
     }
 
     [Fact]
@@ -81,9 +85,10 @@ public sealed class UnusedUsingRewriterTests
             = RewriteNullableEnabled(
                 "using System.Collections.Generic; class C { List<string?>? M() => null; }");
 
-        Assert.Contains(
-            "using System.Collections.Generic;",
-            output);
+        Assert
+            .Contains(
+                "using System.Collections.Generic;",
+                output);
     }
 
     // Like Rewrite, but the model's compilation is built nullable-ENABLED — the shape a
@@ -94,19 +99,20 @@ public sealed class UnusedUsingRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                NullableContextOptions.Enable,
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    NullableContextOptions.Enable,
+                    syntaxTree);
 
         return new UnusedUsingRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -127,9 +133,10 @@ public sealed class UnusedUsingRewriterTests
                 newestTfmTargetSource: """public class Target { public void Do() { } } namespace N { public static class Ext { public static void Do(this Target t) { } } }""",
                 olderTfmTargetSource: """public class Target { } namespace N { public static class Ext { public static void Do(this Target t) { } } }""");
 
-        Assert.Contains(
-            "using N;",
-            output);
+        Assert
+            .Contains(
+                "using N;",
+                output);
     }
 
     // Builds two compilations that SHARE the bound tree (the file under format) but reference
@@ -145,9 +152,10 @@ public sealed class UnusedUsingRewriterTests
         string olderTfmTargetSource)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                boundSource,
-                path: "C.cs");
+            = CSharpSyntaxTree
+                .ParseText(
+                    boundSource,
+                    path: "C.cs");
 
         var newestModel
             = ModelForBoundTree(
@@ -166,8 +174,7 @@ public sealed class UnusedUsingRewriterTests
                 olderModel,
             })
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -179,16 +186,18 @@ public sealed class UnusedUsingRewriterTests
         string supportSource)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                supportSource,
-                path: "Support.cs");
+            = CSharpSyntaxTree
+                .ParseText(
+                    supportSource,
+                    path: "Support.cs");
 
         var cSharpCompilation
-            = FileSetCompilation.Create(
-                [
-                    boundTree,
-                    syntaxTree
-                ]);
+            = FileSetCompilation
+                .Create(
+                    [
+                        boundTree,
+                        syntaxTree
+                    ]);
 
         return cSharpCompilation
             .GetSemanticModel(
@@ -203,9 +212,10 @@ public sealed class UnusedUsingRewriterTests
             = Rewrite(
                 "using static System.Math; class C { void M() { } }");
 
-        Assert.Contains(
-            "using static System.Math;",
-            output);
+        Assert
+            .Contains(
+                "using static System.Math;",
+                output);
     }
 
     [Fact]
@@ -220,9 +230,10 @@ public sealed class UnusedUsingRewriterTests
             = RewriteNullableEnabled(
                 "using System.Text; class C { string? _s; Undefined _f; }");
 
-        Assert.Contains(
-            "using System.Text;",
-            output);
+        Assert
+            .Contains(
+                "using System.Text;",
+                output);
     }
 
     [Fact]
@@ -235,9 +246,10 @@ public sealed class UnusedUsingRewriterTests
             = Rewrite(
                 "using System.Text; class C { Undefined _f; }");
 
-        Assert.Contains(
-            "using System.Text;",
-            output);
+        Assert
+            .Contains(
+                "using System.Text;",
+                output);
     }
 
     [Fact]
@@ -251,13 +263,15 @@ public sealed class UnusedUsingRewriterTests
             = Rewrite(
                 """using System.Collections.Generic; using System.Linq; class C { int M(List<int> xs) => xs.Where(x => x > 0).Count(); }""");
 
-        Assert.Contains(
-            "using System.Linq;",
-            output);
+        Assert
+            .Contains(
+                "using System.Linq;",
+                output);
 
-        Assert.Contains(
-            "using System.Collections.Generic;",
-            output);
+        Assert
+            .Contains(
+                "using System.Collections.Generic;",
+                output);
     }
 
     [Fact]
@@ -269,13 +283,15 @@ public sealed class UnusedUsingRewriterTests
             = Rewrite(
                 "// Copyright 2026 Example.\nusing System.Text;\nclass C { int M() => 0; }");
 
-        Assert.Contains(
-            "// Copyright 2026 Example.",
-            output);
+        Assert
+            .Contains(
+                "// Copyright 2026 Example.",
+                output);
 
-        Assert.Contains(
-            "using System.Text;",
-            output);
+        Assert
+            .Contains(
+                "using System.Text;",
+                output);
     }
 
     [Fact]
@@ -304,13 +320,15 @@ public sealed class UnusedUsingRewriterTests
                 }
                 """);
 
-        Assert.Contains(
-            "using System;",
-            output);
+        Assert
+            .Contains(
+                "using System;",
+                output);
 
-        Assert.Contains(
-            "using System.Runtime.Serialization;",
-            output);
+        Assert
+            .Contains(
+                "using System.Runtime.Serialization;",
+                output);
     }
 
     [Fact]
@@ -322,9 +340,10 @@ public sealed class UnusedUsingRewriterTests
             = Rewrite(
                 "using System.Text; class C { int M() => 0; }");
 
-        Assert.DoesNotContain(
-            "using System.Text;",
-            output);
+        Assert
+            .DoesNotContain(
+                "using System.Text;",
+                output);
     }
 
     [Fact]
@@ -340,9 +359,10 @@ public sealed class UnusedUsingRewriterTests
                 newestTfmTargetSource: """public class Target { public void Do() { } } namespace N { public static class Ext { public static void Do(this Target t) { } } }""",
                 olderTfmTargetSource: """public class Target { public void Do() { } } namespace N { public static class Ext { public static void Do(this Target t) { } } }""");
 
-        Assert.DoesNotContain(
-            "using N;",
-            output);
+        Assert
+            .DoesNotContain(
+                "using N;",
+                output);
     }
 
     [Fact]
@@ -361,9 +381,10 @@ public sealed class UnusedUsingRewriterTests
                 class C { string? M(string? s) => s; }
                 """);
 
-        Assert.DoesNotContain(
-            "using System.Text;",
-            output);
+        Assert
+            .DoesNotContain(
+                "using System.Text;",
+                output);
     }
 
     [Fact]
@@ -378,9 +399,10 @@ public sealed class UnusedUsingRewriterTests
             = RewriteNullableEnabled(
                 "using System.Text; class C { string? M(string? s) => s; }");
 
-        Assert.DoesNotContain(
-            "using System.Text;",
-            output);
+        Assert
+            .DoesNotContain(
+                "using System.Text;",
+                output);
     }
 
     [Fact]
@@ -405,9 +427,10 @@ public sealed class UnusedUsingRewriterTests
                 }
                 """);
 
-        Assert.DoesNotContain(
-            "using System.Text;",
-            output);
+        Assert
+            .DoesNotContain(
+                "using System.Text;",
+                output);
     }
 
     [Fact]
@@ -417,12 +440,14 @@ public sealed class UnusedUsingRewriterTests
         // the single-model path: a plainly-unused using is still removed. Built through the explicit
         // IReadOnlyList<SemanticModel> ctor with one element to exercise the list overload.
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                "using System.Text; class C { int M() => 0; }");
+            = CSharpSyntaxTree
+                .ParseText(
+                    "using System.Text; class C { int M() => 0; }");
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         var output
             = new UnusedUsingRewriter(
@@ -431,12 +456,12 @@ public sealed class UnusedUsingRewriterTests
                     semanticModel
                 })
                 .Visit(
-                    syntaxTree
-                        .GetRoot())
+                    syntaxTree.GetRoot())
                 .ToFullString();
 
-        Assert.DoesNotContain(
-            "using System.Text;",
-            output);
+        Assert
+            .DoesNotContain(
+                "using System.Text;",
+                output);
     }
 }

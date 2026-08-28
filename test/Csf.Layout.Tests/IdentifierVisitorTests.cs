@@ -16,26 +16,25 @@ public class IdentifierVisitorTests
         = new();
 
     [Theory]
-    [InlineData(
-        "foo")]
-    [InlineData(
-        "UserName")]
-    [InlineData(
-        "_private")]
-    [InlineData(
-        "@class")]
+    [InlineData("foo")]
+    [InlineData("UserName")]
+    [InlineData("_private")]
+    [InlineData("@class")]
     public void Identifier_Renders_Verbatim(
         string source)
     {
         var identifierNameSyntax
-            = (IdentifierNameSyntax)SyntaxFactory.ParseExpression(
-                source);
+            = (IdentifierNameSyntax)SyntaxFactory
+                .ParseExpression(
+                    source);
 
-        Assert.Equal(
-            source,
-            _renderer
-                .Render(
-                    IdentifierVisitor.Build(
-                        identifierNameSyntax)));
+        Assert
+            .Equal(
+                source,
+                _renderer
+                    .Render(
+                        IdentifierVisitor
+                            .Build(
+                                identifierNameSyntax)));
     }
 }

@@ -34,8 +34,7 @@ internal static class IfStatementVisitor
                 BuildHeader(
                     @if),
                 BuildBody(
-                    @if
-                        .Statement),
+                    @if.Statement),
             };
 
         AppendElseClause(
@@ -54,9 +53,9 @@ internal static class IfStatementVisitor
             [
                 new DocText(
                     "if "),
-                ConditionDoc.Build(
-                    @if
-                        .Condition)
+                ConditionDoc
+                    .Build(
+                        @if.Condition)
             ]);
 
     private static Doc BuildBody(
@@ -64,7 +63,9 @@ internal static class IfStatementVisitor
         // Allman: hard line, then `{ ... }` with body at +1 indent. BlockVisitor.Build
         // already emits the leading hard line. A bare body survives only when it
         // straddles a conditional directive (EmbeddedStatementDoc renders it bare).
-        => EmbeddedStatementDoc.Build(body);
+        => EmbeddedStatementDoc
+            .Build(
+                body);
 
     private static void AppendElseClause(
         List<Doc> docList,
@@ -82,23 +83,24 @@ internal static class IfStatementVisitor
         // line(s) above the `else` keyword so they survive the round-trip.
         docList
             .Add(
-                CommentVisitor.BuildPreceding(
-                    @if
-                        .Statement
-                        .GetLastToken()));
+                CommentVisitor
+                    .BuildPreceding(
+                        @if
+                            .Statement
+                            .GetLastToken()));
 
         docList
             .Add(
-                CommentVisitor.BuildLeadingAsPreceding(
-                    @if
-                        .Else
-                        .ElseKeyword));
+                CommentVisitor
+                    .BuildLeadingAsPreceding(
+                        @if
+                            .Else
+                            .ElseKeyword));
 
         docList
             .Add(
                 BuildElseClause(
-                    @if
-                        .Else));
+                    @if.Else));
     }
 
     private static DocConcat BuildElseClause(
@@ -128,8 +130,7 @@ internal static class IfStatementVisitor
                 new DocText(
                     "else"),
                 BuildBody(
-                    @else
-                        .Statement),
+                    @else.Statement),
             ]);
     }
 }

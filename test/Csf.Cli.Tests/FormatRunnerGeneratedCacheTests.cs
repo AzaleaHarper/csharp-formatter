@@ -21,8 +21,7 @@ namespace Csf.Cli.Tests;
 /// </summary>
 // Serialized via ActiveWorkspaceCollection: these tests publish the process-global
 // SemanticModelProvider workspace and must not overlap other readers (see #186).
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public sealed class FormatRunnerGeneratedCacheTests
 {
     // The hand-written file's on-disk text — the formatter's pipeline INPUT, which is
@@ -35,29 +34,28 @@ public sealed class FormatRunnerGeneratedCacheTests
     [Fact]
     public async Task A_Change_To_A_Generated_File_Busts_The_Cached_Entry_For_A_Hand_Written_File()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-gen-cache-miss-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-gen-cache-miss-");
 
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace Generated; public static class Marker { public const int V = 1; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName);
+                    directoryInfo.FullName);
 
             FormatCache formatCache
                 = new();
@@ -77,23 +75,26 @@ public sealed class FormatRunnerGeneratedCacheTests
                 formatCache,
                 handWrittenPath);
 
-            Assert.Equal(
-                "SENTINEL\n",
-                File.ReadAllText(
-                    handWrittenPath));
+            Assert
+                .Equal(
+                    "SENTINEL\n",
+                    File
+                        .ReadAllText(
+                            handWrittenPath));
 
             // Now CHANGE the generated file (V=1 -> V=2) and reload the workspace. The new
             // fingerprint differs, so the OLD poison key no longer matches: the entry is a
             // MISS and the file is RE-FORMATTED to its real (non-sentinel) output.
-            File.WriteAllText(
-                handWrittenPath,
-                HandWrittenSource);
+            File
+                .WriteAllText(
+                    handWrittenPath,
+                    HandWrittenSource);
 
-            File.WriteAllText(
-                GeneratedFilePath(
-                    directoryInfo
-                        .FullName),
-                "namespace Generated; public static class Marker { public const int V = 2; }");
+            File
+                .WriteAllText(
+                    GeneratedFilePath(
+                        directoryInfo.FullName),
+                    "namespace Generated; public static class Marker { public const int V = 2; }");
 
             Publish(
                 await LoadWorkspaceAsync(
@@ -108,16 +109,19 @@ public sealed class FormatRunnerGeneratedCacheTests
             // (Asserting the absence of the sentinel, not the exact formatted output, keeps
             // the headline correctness check decoupled from the formatter's cosmetic
             // choices — mirrors A_File_With_A_Todo_Marker_Bypasses_The_Cache.)
-            Assert.DoesNotContain(
-                "SENTINEL",
-                File.ReadAllText(
-                    handWrittenPath));
+            Assert
+                .DoesNotContain(
+                    "SENTINEL",
+                    File
+                        .ReadAllText(
+                            handWrittenPath));
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
 
             directoryInfo
                 .Delete(
@@ -137,18 +141,20 @@ public sealed class FormatRunnerGeneratedCacheTests
         bool danglingProjectReference = false)
     {
         var projectPath
-            = Path.Combine(
-                projectDirectory,
-                "App.csproj");
+            = Path
+                .Combine(
+                    projectDirectory,
+                    "App.csproj");
 
         var projectReferenceItem
             = danglingProjectReference
                 ? """<ItemGroup><ProjectReference Include="..\Missing\Missing.csproj" /></ItemGroup>"""
                 : "";
 
-        File.WriteAllText(
-            projectPath,
-            $"""
+        File
+            .WriteAllText(
+                projectPath,
+                $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>net9.0</TargetFramework>
@@ -162,34 +168,40 @@ public sealed class FormatRunnerGeneratedCacheTests
         // file outside any repo (EntryPath returns null) — so a cache test needs a .git
         // marker or every Store/TryGet silently no-ops and the hit/miss probe is vacuous.
         // Mirrors FormatRunnerCacheTests.NewRepoDir.
-        Directory.CreateDirectory(
-            Path.Combine(
-                projectDirectory,
-                ".git"));
+        Directory
+            .CreateDirectory(
+                Path
+                    .Combine(
+                        projectDirectory,
+                        ".git"));
 
         var directoryInfo
-            = Directory.CreateDirectory(
-                Path.Combine(
-                    projectDirectory,
-                    "obj"));
+            = Directory
+                .CreateDirectory(
+                    Path
+                        .Combine(
+                            projectDirectory,
+                            "obj"));
 
         var assetsPath
-            = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "project.assets.json");
+            = Path
+                .Combine(
+                    directoryInfo.FullName,
+                    "project.assets.json");
 
-        File.WriteAllText(
-            assetsPath,
-            """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+        File
+            .WriteAllText(
+                assetsPath,
+                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
 
-        File.SetLastWriteTimeUtc(
-            assetsPath,
-            File
-                .GetLastWriteTimeUtc(
-                    projectPath)
-                .AddMinutes(
-                    1));
+        File
+            .SetLastWriteTimeUtc(
+                assetsPath,
+                File
+                    .GetLastWriteTimeUtc(
+                        projectPath)
+                    .AddMinutes(
+                        1));
     }
 
     // Writes the generated file at the SDK's EmitCompilerGeneratedFiles layout
@@ -199,34 +211,48 @@ public sealed class FormatRunnerGeneratedCacheTests
         string projectDirectory,
         string source)
     {
-        Directory.CreateDirectory(
-            Path.GetDirectoryName(
-                GeneratedFilePath(
-                    projectDirectory))!);
+        Directory
+            .CreateDirectory(
+                Path
+                    .GetDirectoryName(
+                        GeneratedFilePath(
+                            projectDirectory))!);
 
-        File.WriteAllText(
-            GeneratedFilePath(
-                projectDirectory),
-            source);
+        File
+            .WriteAllText(
+                GeneratedFilePath(
+                    projectDirectory),
+                source);
     }
 
     // The real obj path the generated file lives at — used both to write it and to
     // mutate it for the bust test.
     private static string GeneratedFilePath(
         string projectDirectory)
-        => Path.Combine(projectDirectory, "obj", "Debug", "net9.0", "generated", "App.Generators", "App.Generators", "Marker.g.cs");
+        => Path
+            .Combine(
+                projectDirectory,
+                "obj",
+                "Debug",
+                "net9.0",
+                "generated",
+                "App.Generators",
+                "App.Generators",
+                "Marker.g.cs");
 
     private static string WriteHandWritten(
         string projectDirectory)
     {
         var handWrittenPath
-            = Path.Combine(
-                projectDirectory,
-                "C.cs");
+            = Path
+                .Combine(
+                    projectDirectory,
+                    "C.cs");
 
-        File.WriteAllText(
-            handWrittenPath,
-            HandWrittenSource);
+        File
+            .WriteAllText(
+                handWrittenPath,
+                HandWrittenSource);
 
         return handWrittenPath;
     }
@@ -236,7 +262,11 @@ public sealed class FormatRunnerGeneratedCacheTests
     // AsyncLocal context and the subsequent FormatRunner reads it.
     private static void Publish(
         ParameterReorderPrePass.PrePassResult prePassResult)
-        => SemanticModelProvider.SetActiveWorkspace(hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false, workspace: prePassResult.WorkspaceModel, workspaceFingerprint: prePassResult.WorkspaceFingerprint);
+        => SemanticModelProvider
+            .SetActiveWorkspace(
+                hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
+                workspace: prePassResult.WorkspaceModel,
+                workspaceFingerprint: prePassResult.WorkspaceFingerprint);
 
     // Loads the real workspace for the file, the way the in-process pre-pass does.
     // The CALLER publishes the result via Publish in its OWN async context — the
@@ -257,14 +287,15 @@ public sealed class FormatRunnerGeneratedCacheTests
             .Store(
                 handWrittenPath,
                 "SENTINEL\n",
-                FormatCache.ComputeKey(
-                    configFingerprint: CsfOptions
-                        .Default
-                        .ConfigFingerprint(
-                            memberReorderEnabled: true),
-                    inputText: HandWrittenSource,
-                    useWorkspace: true,
-                    workspaceFingerprint: SemanticModelProvider.CurrentWorkspaceFingerprint));
+                FormatCache
+                    .ComputeKey(
+                        configFingerprint: CsfOptions
+                            .Default
+                            .ConfigFingerprint(
+                                memberReorderEnabled: true),
+                        inputText: HandWrittenSource,
+                        useWorkspace: true,
+                        workspaceFingerprint: SemanticModelProvider.CurrentWorkspaceFingerprint));
 
     private static async Task FormatAsync(
         FormatCache formatCache,
@@ -282,13 +313,15 @@ public sealed class FormatRunnerGeneratedCacheTests
     [Fact]
     public async Task A_Degraded_Workspace_With_Generated_Trees_Refuses_To_Cache_Under_A_Null_Fingerprint()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-gen-cache-degraded-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-gen-cache-degraded-");
 
         try
         {
@@ -296,41 +329,41 @@ public sealed class FormatRunnerGeneratedCacheTests
             // nothing) — so the workspace is not IsFullySound and the pre-pass publishes a
             // NULL fingerprint — while the generated file still sets HasGeneratedTrees.
             WriteRestoredProject(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 danglingProjectReference: true);
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace Generated; public static class Marker { public const int V = 1; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName);
+                    directoryInfo.FullName);
 
             // Precondition guard (no vacuous pass): the workspace must be Degraded (null
             // fingerprint) AND carry generated trees — the exact divergence Fix B closes.
             var loadResult
-                = ProjectLoader.Load(
-                    [
-                        handWrittenPath
-                    ]);
+                = ProjectLoader
+                    .Load(
+                        [
+                            handWrittenPath
+                        ]);
 
-            Assert.NotNull(
-                loadResult
-                    .Model);
+            Assert
+                .NotNull(
+                    loadResult.Model);
 
-            Assert.False(
-                loadResult
-                    .Model
-                    .IsFullySound);
+            Assert
+                .False(
+                    loadResult
+                        .Model
+                        .IsFullySound);
 
-            Assert.True(
-                loadResult
-                    .Model
-                    .HasGeneratedTrees);
+            Assert
+                .True(
+                    loadResult
+                        .Model
+                        .HasGeneratedTrees);
 
             FormatCache formatCache
                 = new();
@@ -342,11 +375,13 @@ public sealed class FormatRunnerGeneratedCacheTests
             // The published fingerprint is null (Degraded), so the poison key folds in a
             // null fingerprint — the SAME key FormatRunner would compute if it (wrongly)
             // cached. Pre-Fix-B it does, and the sentinel is served; post-Fix-B it refuses.
-            Assert.Null(
-                SemanticModelProvider.CurrentWorkspaceFingerprint);
+            Assert
+                .Null(
+                    SemanticModelProvider.CurrentWorkspaceFingerprint);
 
-            Assert.True(
-                SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees);
+            Assert
+                .True(
+                    SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees);
 
             PoisonCurrentKey(
                 formatCache,
@@ -360,16 +395,19 @@ public sealed class FormatRunnerGeneratedCacheTests
             // fingerprint), so no cache entry was consulted and the file was re-formatted by
             // the real pipeline. FAILS before Fix B (the sentinel WAS served from the null-
             // keyed entry), PASSES after.
-            Assert.DoesNotContain(
-                "SENTINEL",
-                File.ReadAllText(
-                    handWrittenPath));
+            Assert
+                .DoesNotContain(
+                    "SENTINEL",
+                    File
+                        .ReadAllText(
+                            handWrittenPath));
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
 
             directoryInfo
                 .Delete(
@@ -380,50 +418,52 @@ public sealed class FormatRunnerGeneratedCacheTests
     [Fact]
     public void A_Project_With_A_Generated_Tree_Sets_HasGeneratedTrees_And_Publishes_A_Fingerprint()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-gen-cache-flag-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-gen-cache-flag-");
 
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace Generated; public static class Marker { public const int V = 1; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName);
+                    directoryInfo.FullName);
 
             var loadResult
-                = ProjectLoader.Load(
-                    [
-                        handWrittenPath
-                    ]);
+                = ProjectLoader
+                    .Load(
+                        [
+                            handWrittenPath
+                        ]);
 
-            Assert.NotNull(
-                loadResult
-                    .Model);
+            Assert
+                .NotNull(
+                    loadResult.Model);
 
-            Assert.True(
-                loadResult
-                    .Model
-                    .HasGeneratedTrees);
+            Assert
+                .True(
+                    loadResult
+                        .Model
+                        .HasGeneratedTrees);
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
 
             directoryInfo
                 .Delete(
@@ -435,8 +475,9 @@ public sealed class FormatRunnerGeneratedCacheTests
     public void A_Project_With_No_Generated_Trees_Does_Not_Set_HasGeneratedTrees()
     {
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-gen-cache-none-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-gen-cache-none-");
 
         try
         {
@@ -445,28 +486,28 @@ public sealed class FormatRunnerGeneratedCacheTests
             // WorkspaceModel must report HasGeneratedTrees == false, so FormatRunner keeps
             // the cross-file-only gate and the cache key is byte-identical to today.
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName);
+                    directoryInfo.FullName);
 
             var loadResult
-                = ProjectLoader.Load(
-                    [
-                        handWrittenPath
-                    ]);
+                = ProjectLoader
+                    .Load(
+                        [
+                            handWrittenPath
+                        ]);
 
-            Assert.NotNull(
-                loadResult
-                    .Model);
+            Assert
+                .NotNull(
+                    loadResult.Model);
 
-            Assert.False(
-                loadResult
-                    .Model
-                    .HasGeneratedTrees);
+            Assert
+                .False(
+                    loadResult
+                        .Model
+                        .HasGeneratedTrees);
         }
         finally
         {
@@ -479,29 +520,28 @@ public sealed class FormatRunnerGeneratedCacheTests
     [Fact]
     public async Task An_Unchanged_Generated_Tree_Keeps_The_Cache_Hit()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-gen-cache-hit-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-gen-cache-hit-");
 
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace Generated; public static class Marker { public const int V = 1; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName);
+                    directoryInfo.FullName);
 
             FormatCache formatCache
                 = new();
@@ -524,16 +564,19 @@ public sealed class FormatRunnerGeneratedCacheTests
                 formatCache,
                 handWrittenPath);
 
-            Assert.Equal(
-                "SENTINEL\n",
-                File.ReadAllText(
-                    handWrittenPath));
+            Assert
+                .Equal(
+                    "SENTINEL\n",
+                    File
+                        .ReadAllText(
+                            handWrittenPath));
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
 
             directoryInfo
                 .Delete(
@@ -549,67 +592,70 @@ public sealed class FormatRunnerGeneratedCacheTests
     [Fact]
     public void Publishing_A_No_Generated_Trees_Workspace_Clears_The_Has_Generated_Trees_Flag()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-gen-cache-noleak-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-gen-cache-noleak-");
 
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace Generated; public static class Marker { public const int V = 1; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName);
+                    directoryInfo.FullName);
 
             var loadResult
-                = ProjectLoader.Load(
-                    [
-                        handWrittenPath
-                    ]);
+                = ProjectLoader
+                    .Load(
+                        [
+                            handWrittenPath
+                        ]);
 
-            Assert.True(
-                loadResult
-                    .Model!
-                    .HasGeneratedTrees);
+            Assert
+                .True(
+                    loadResult.Model!.HasGeneratedTrees);
 
             // Publish the generated-trees workspace: the flag goes true.
-            SemanticModelProvider.SetActiveWorkspace(
-                hasGeneratedTrees: loadResult
-                    .Model
-                    .HasGeneratedTrees,
-                workspace: loadResult
-                    .Model,
-                workspaceFingerprint: "fp");
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    hasGeneratedTrees: loadResult
+                        .Model
+                        .HasGeneratedTrees,
+                    workspace: loadResult.Model,
+                    workspaceFingerprint: "fp");
 
-            Assert.True(
-                SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees);
+            Assert
+                .True(
+                    SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees);
 
             // Now publish a workspace with NO generated trees (clear). The flag must flip
             // back to false — proving it does not leak true into the later context.
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
 
-            Assert.False(
-                SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees);
+            Assert
+                .False(
+                    SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees);
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
 
             directoryInfo
                 .Delete(

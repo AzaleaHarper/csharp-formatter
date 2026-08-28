@@ -25,41 +25,53 @@ public class CommandLineSessionIdleTests
         // Unspecified --session-idle now yields 1h: the auto-spawned `csf daemon`
         // (which passes no --session-idle) therefore evicts idle workspaces after 1h.
         var commandLineOptions
-            = CommandLineOptions.Parse(
-                [
-                    "daemon"
-                ]);
+            = CommandLineOptions
+                .Parse(
+                    [
+                        "daemon"
+                    ]);
 
-        Assert.Equal(
-            TimeSpan.FromHours(
-                1),
-            commandLineOptions
-                .SessionIdle);
+        Assert
+            .Equal(
+                TimeSpan
+                    .FromHours(
+                        1),
+                commandLineOptions.SessionIdle);
     }
 
     [Fact]
     public void Parse_Accepts_Duration()
     {
         var commandLineOptions
-            = CommandLineOptions.Parse(
-                [
-                    "daemon",
-                    "--session-idle",
-                    "30m"
-                ]);
+            = CommandLineOptions
+                .Parse(
+                    [
+                        "daemon",
+                        "--session-idle",
+                        "30m"
+                    ]);
 
-        Assert.Equal(
-            TimeSpan.FromMinutes(
-                30),
-            commandLineOptions
-                .SessionIdle);
+        Assert
+            .Equal(
+                TimeSpan
+                    .FromMinutes(
+                        30),
+                commandLineOptions.SessionIdle);
     }
 
     [Fact]
     public void Parse_Rejects_Invalid_Format()
     {
-        Assert.Throws<ArgumentException>(
-            () => CommandLineOptions.Parse(["daemon", "--session-idle", "abc"]));
+        Assert
+            .Throws<ArgumentException>(
+                () =>
+                    CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--session-idle",
+                                "abc"
+                            ]));
     }
 
     [Fact]
@@ -68,8 +80,16 @@ public class CommandLineSessionIdleTests
         // Without the 'daemon' subcommand on the front, --session-idle has no effect
         // (only RunDaemonServerAsync's pool ctor consumes it). Surface the misuse at
         // parse time so the user sees an error instead of a silent no-op.
-        Assert.Throws<ArgumentException>(
-            () => CommandLineOptions.Parse(["foo.cs", "--session-idle", "30m"]));
+        Assert
+            .Throws<ArgumentException>(
+                () =>
+                    CommandLineOptions
+                        .Parse(
+                            [
+                                "foo.cs",
+                                "--session-idle",
+                                "30m"
+                            ]));
     }
 
     [Fact]
@@ -79,17 +99,18 @@ public class CommandLineSessionIdleTests
         // composition root reads as "eviction off" (null pool idle). This keeps a
         // warm workspace immortal alongside the daemon.
         var commandLineOptions
-            = CommandLineOptions.Parse(
-                [
-                    "daemon",
-                    "--session-idle",
-                    "0"
-                ]);
+            = CommandLineOptions
+                .Parse(
+                    [
+                        "daemon",
+                        "--session-idle",
+                        "0"
+                    ]);
 
-        Assert.Equal(
-            TimeSpan.Zero,
-            commandLineOptions
-                .SessionIdle);
+        Assert
+            .Equal(
+                TimeSpan.Zero,
+                commandLineOptions.SessionIdle);
     }
 
     [Fact]
@@ -98,16 +119,17 @@ public class CommandLineSessionIdleTests
         // "0s" is the same escape hatch as a bare "0" — ParseDuration would reject a
         // unit-less zero, so the disable token is special-cased.
         var commandLineOptions
-            = CommandLineOptions.Parse(
-                [
-                    "daemon",
-                    "--session-idle",
-                    "0s"
-                ]);
+            = CommandLineOptions
+                .Parse(
+                    [
+                        "daemon",
+                        "--session-idle",
+                        "0s"
+                    ]);
 
-        Assert.Equal(
-            TimeSpan.Zero,
-            commandLineOptions
-                .SessionIdle);
+        Assert
+            .Equal(
+                TimeSpan.Zero,
+                commandLineOptions.SessionIdle);
     }
 }

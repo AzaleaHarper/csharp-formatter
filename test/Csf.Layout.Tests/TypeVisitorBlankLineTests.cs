@@ -21,18 +21,20 @@ public class TypeVisitorBlankLineTests
         var source
             = """public class C { public static readonly int X = 42; private int _y; }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public static readonly int X\n        = 42;\n\n    private int _y;\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public static readonly int X\n        = 42;\n\n    private int _y;\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Bare_Field_And_Bare_Property_Are_Separated_By_A_Blank()
@@ -43,10 +45,11 @@ public class TypeVisitorBlankLineTests
         var source
             = """public class C { public int P { get; set; } private int _x; }""";
 
-        Assert.Equal(
-            "public class C\n{\n    private int _x;\n\n    public int P { get; set; }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    private int _x;\n\n    public int P { get; set; }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -57,10 +60,11 @@ public class TypeVisitorBlankLineTests
         var source
             = "public class C { private int _x; public void M() { } }";
 
-        Assert.Equal(
-            "public class C\n{\n    private int _x;\n\n    public void M() { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    private int _x;\n\n    public void M() { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -72,10 +76,11 @@ public class TypeVisitorBlankLineTests
         var source
             = "public interface IShape { void Draw(); void Erase(); }";
 
-        Assert.Equal(
-            "public interface IShape\n{\n    void Draw();\n\n    void Erase();\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public interface IShape\n{\n    void Draw();\n\n    void Erase();\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -85,10 +90,11 @@ public class TypeVisitorBlankLineTests
         var source
             = """public class C { public const int Max = 50; private int _x; }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public const int Max\n        = 50;\n\n    private int _x;\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public const int Max\n        = 50;\n\n    private int _x;\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -100,10 +106,11 @@ public class TypeVisitorBlankLineTests
         var source
             = "public class C { public int X => 0; void M() { } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public int X\n        => 0;\n\n    private void M() { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public int X\n        => 0;\n\n    private void M() { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -118,26 +125,31 @@ public class TypeVisitorBlankLineTests
             = Render(
                 source);
 
-        Assert.StartsWith(
-            "public class C\n{\n    private int _x;\n",
-            rendered);
+        Assert
+            .StartsWith(
+                "public class C\n{\n    private int _x;\n",
+                rendered);
 
-        Assert.EndsWith(
-            "    private int _y;\n}\n",
-            rendered);
+        Assert
+            .EndsWith(
+                "    private int _y;\n}\n",
+                rendered);
 
-        Assert.DoesNotContain(
-            "{\n\n",
-            rendered);
+        Assert
+            .DoesNotContain(
+                "{\n\n",
+                rendered);
 
-        Assert.DoesNotContain(
-            "\n\n}",
-            rendered);
+        Assert
+            .DoesNotContain(
+                "\n\n}",
+                rendered);
 
         // Never two consecutive blank lines.
-        Assert.DoesNotContain(
-            "\n\n\n",
-            rendered);
+        Assert
+            .DoesNotContain(
+                "\n\n\n",
+                rendered);
     }
 
     [Fact]
@@ -149,10 +161,11 @@ public class TypeVisitorBlankLineTests
         var source
             = """public class C { public int X { get; set; } = 42; void M() { } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public int X { get; set; }\n        = 42;\n\n    private void M() { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public int X { get; set; }\n        = 42;\n\n    private void M() { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -162,10 +175,11 @@ public class TypeVisitorBlankLineTests
         var source
             = "namespace N; public class A { } public class B { }";
 
-        Assert.Equal(
-            "namespace N;\n\npublic class A { }\n\npublic class B { }\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "namespace N;\n\npublic class A { }\n\npublic class B { }\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -174,10 +188,11 @@ public class TypeVisitorBlankLineTests
         var source
             = """public class C { private int _x; private int _y; private int _z; }""";
 
-        Assert.Equal(
-            "public class C\n{\n    private int _x;\n\n    private int _y;\n\n    private int _z;\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    private int _x;\n\n    private int _y;\n\n    private int _z;\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -188,10 +203,11 @@ public class TypeVisitorBlankLineTests
         var source
             = """public class C { public int A { get; set; } public int B { get; set; } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public int A { get; set; }\n\n    public int B { get; set; }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public int A { get; set; }\n\n    public int B { get; set; }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -202,9 +218,10 @@ public class TypeVisitorBlankLineTests
         var source
             = "public class C { private int _x; private int _y; }";
 
-        Assert.Equal(
-            "public class C\n{\n    private int _x;\n\n    private int _y;\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    private int _x;\n\n    private int _y;\n}\n",
+                Render(
+                    source));
     }
 }

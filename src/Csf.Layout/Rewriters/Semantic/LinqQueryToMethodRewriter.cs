@@ -36,8 +36,9 @@ public sealed class LinqQueryToMethodRewriter
     public LinqQueryToMethodRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -54,13 +55,13 @@ public sealed class LinqQueryToMethodRewriter
         var isFirstKey
             = true;
 
-        foreach (OrderingSyntax ordering in orderByClause.Orderings)
+        foreach (OrderingSyntax ordering in orderByClause
+                .Orderings)
         {
             expressionSyntax
                 = FluentCall(
                     Lambda(
-                        ordering
-                            .Expression,
+                        ordering.Expression,
                         rangeVariable),
                     OrderingMethodName(
                         isFirstKey,
@@ -79,12 +80,25 @@ public sealed class LinqQueryToMethodRewriter
         ExpressionSyntax lambda,
         string methodName,
         ExpressionSyntax receiver)
-        => InvocationExpression(MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, receiver, IdentifierName(methodName)), ArgumentList(SingletonSeparatedList(Argument(lambda))));
+        => InvocationExpression(
+            MemberAccessExpression(
+                SyntaxKind.SimpleMemberAccessExpression,
+                receiver,
+                IdentifierName(
+                    methodName)),
+            ArgumentList(
+                SingletonSeparatedList(
+                    Argument(
+                        lambda))));
 
     private static SimpleLambdaExpressionSyntax Lambda(
         ExpressionSyntax body,
         SyntaxToken rangeVariable)
-        => SimpleLambdaExpression(Parameter(Identifier(rangeVariable.ValueText)), body.WithoutTrivia());
+        => SimpleLambdaExpression(
+            Parameter(
+                Identifier(
+                    rangeVariable.ValueText)),
+            body.WithoutTrivia());
 
     /// <summary>
     /// The first ordering key is <c>OrderBy</c>/<c>OrderByDescending</c>; subsequent
@@ -128,8 +142,7 @@ public sealed class LinqQueryToMethodRewriter
 
         return FluentCall(
             Lambda(
-                selectClause
-                    .Expression,
+                selectClause.Expression,
                 rangeVariable),
             """Select""",
             receiver);
@@ -145,7 +158,12 @@ public sealed class LinqQueryToMethodRewriter
         SyntaxToken rangeVariable,
         ExpressionSyntax receiver,
         WhereClauseSyntax whereClause)
-        => FluentCall(Lambda(whereClause.Condition, rangeVariable), "Where", receiver);
+        => FluentCall(
+            Lambda(
+                whereClause.Condition,
+                rangeVariable),
+            "Where",
+            receiver);
 
     private static bool BindsTighterThanMemberAccess(
         ExpressionSyntax expression)
@@ -199,7 +217,9 @@ public sealed class LinqQueryToMethodRewriter
                     .FromClause
                     .Expression);
 
-        foreach (QueryClauseSyntax clause in queryExpression.Body.Clauses)
+        foreach (QueryClauseSyntax clause in queryExpression
+                .Body
+                .Clauses)
         {
             expressionSyntax
                 = clause switch
@@ -325,7 +345,9 @@ public sealed class LinqQueryToMethodRewriter
         SyntaxNode node)
     {
         if (node is not DefaultExpressionSyntax
-            && !node.IsKind(SyntaxKind.DefaultLiteralExpression))
+            && !node
+                .IsKind(
+                    SyntaxKind.DefaultLiteralExpression))
         {
             return false;
         }
@@ -367,10 +389,8 @@ public sealed class LinqQueryToMethodRewriter
         return BuildMethodChain(
             queryExpressionSyntax)
             .WithLeadingTrivia(
-                queryExpressionSyntax
-                    .GetLeadingTrivia())
+                queryExpressionSyntax.GetLeadingTrivia())
             .WithTrailingTrivia(
-                queryExpressionSyntax
-                    .GetTrailingTrivia());
+                queryExpressionSyntax.GetTrailingTrivia());
     }
 }

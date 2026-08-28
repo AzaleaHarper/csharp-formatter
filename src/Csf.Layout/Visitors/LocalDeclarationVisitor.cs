@@ -68,14 +68,14 @@ internal static class LocalDeclarationVisitor
         // (Plan 4 Task 24f gap 5), which keeps `name = params =>` on one line and
         // lets the lambda's own layout wrap any chain body below.
         var doc
-            = EqualsClauseDoc.BuildClause(
-                variableDeclaratorSyntax
-                    .Initializer,
-                "=",
-                new DocText(
-                    HeaderText(
-                        variableDeclaratorSyntax,
-                        local)));
+            = EqualsClauseDoc
+                .BuildClause(
+                    variableDeclaratorSyntax.Initializer,
+                    "=",
+                    new DocText(
+                        HeaderText(
+                            variableDeclaratorSyntax,
+                            local)));
 
         return new DocConcat(
             [
@@ -97,16 +97,17 @@ internal static class LocalDeclarationVisitor
         // We then drop the trailing semicolon NormalizeWhitespace appends; the
         // caller glues the `=` clause on via EqualsClauseDoc.
         var variableDeclaratorSyntax
-            = SyntaxFactory.VariableDeclarator(
-                declarator
-                    .Identifier);
+            = SyntaxFactory
+                .VariableDeclarator(
+                    declarator.Identifier);
 
         var variableDeclarationSyntax
             = local
                 .Declaration
                 .WithVariables(
-                    SyntaxFactory.SingletonSeparatedList(
-                        variableDeclaratorSyntax));
+                    SyntaxFactory
+                        .SingletonSeparatedList(
+                            variableDeclaratorSyntax));
 
         var localDeclarationStatementSyntax
             = local

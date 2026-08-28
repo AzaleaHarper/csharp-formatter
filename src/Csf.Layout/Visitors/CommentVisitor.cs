@@ -81,7 +81,8 @@ internal static class CommentVisitor
                 leadingTrivia);
 
         for (
-            var index = lastEndOfLineIndex + 1;
+            var index
+                = lastEndOfLineIndex + 1;
             index < leadingTrivia.Count;
             index++)
         {
@@ -176,7 +177,12 @@ internal static class CommentVisitor
         //     ///  comments:  DocLine + DocText(trimmed) — reflow at current indent
         //   trailing:         DocLine(Hard) — transition back to caller's indent for next content
         var isBlockComment
-            = trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
+            = trivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia)
+                || trivia
+                    .IsKind(
+                        SyntaxKind.MultiLineDocumentationCommentTrivia);
 
         var commentText
             = trivia
@@ -198,7 +204,8 @@ internal static class CommentVisitor
                         '\r');
 
             if (line.Length == 0
-                && lineIndex == lines.Length - 1)
+                && lineIndex
+                    == lines.Length - 1)
             {
                 continue;
             }
@@ -208,8 +215,7 @@ internal static class CommentVisitor
                 items
                     .Add(
                         new DocText(
-                            line
-                                .TrimStart()));
+                            line.TrimStart()));
 
                 continue;
             }
@@ -236,8 +242,7 @@ internal static class CommentVisitor
             items
                 .Add(
                     new DocText(
-                        line
-                            .TrimStart()));
+                        line.TrimStart()));
         }
 
         items
@@ -309,7 +314,8 @@ internal static class CommentVisitor
                         '\r');
 
             if (line.Length == 0
-                && lineIndex == lines.Length - 1)
+                && lineIndex
+                    == lines.Length - 1)
             {
                 continue;
             }
@@ -389,7 +395,9 @@ internal static class CommentVisitor
     /// </summary>
     public static Doc BuildBetween(
         SyntaxToken precedingCloseBracket)
-        => BuildFromTriviaList(SkipSameLineTrailingComment(precedingCloseBracket.TrailingTrivia));
+        => BuildFromTriviaList(
+            SkipSameLineTrailingComment(
+                precedingCloseBracket.TrailingTrivia));
 
     /// <summary>
     /// Returns the trivia that follows the first end-of-line trivia, dropping any
@@ -443,8 +451,7 @@ internal static class CommentVisitor
 
         triviaList
             .AddRange(
-                token
-                    .LeadingTrivia);
+                token.LeadingTrivia);
 
         return BuildFromTriviaList(
             triviaList);
@@ -522,8 +529,7 @@ internal static class CommentVisitor
     {
         var doc
             = BuildFromTriviaList(
-                token
-                    .LeadingTrivia);
+                token.LeadingTrivia);
 
         if (doc is DocEmpty)
         {
@@ -578,8 +584,7 @@ internal static class CommentVisitor
     {
         var doc
             = BuildFromTriviaList(
-                precedingToken
-                    .TrailingTrivia);
+                precedingToken.TrailingTrivia);
 
         if (doc is DocEmpty)
         {
@@ -609,7 +614,8 @@ internal static class CommentVisitor
     public static Doc BuildSameLineTrailing(
         SyntaxToken token)
     {
-        foreach (var trivia in token.TrailingTrivia)
+        foreach (var trivia in token
+                .TrailingTrivia)
         {
             if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
             {
@@ -693,7 +699,8 @@ internal static class CommentVisitor
         var seenEndOfLine
             = false;
 
-        foreach (var trivia in token.TrailingTrivia)
+        foreach (var trivia in token
+                .TrailingTrivia)
         {
             if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
             {
@@ -705,7 +712,9 @@ internal static class CommentVisitor
 
             // The same-line inline block comment is a relocated label — skip it. A block
             // comment AFTER a newline is a genuine own-line comment and still renders.
-            if (trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
+            if (trivia
+                    .IsKind(
+                        SyntaxKind.MultiLineCommentTrivia)
                 && !seenEndOfLine)
             {
                 continue;
@@ -749,8 +758,7 @@ internal static class CommentVisitor
     public static bool HasInlineTrailingBlockComment(
         SyntaxToken token)
         => SameLineLeadingTrivia(
-            token
-                .TrailingTrivia)
+            token.TrailingTrivia)
             .Any(
                 static trivia =>
                     trivia
@@ -765,8 +773,7 @@ internal static class CommentVisitor
     public static bool HasSameLineTrailingComment(
         SyntaxToken token)
         => SameLineLeadingTrivia(
-            token
-                .TrailingTrivia)
+            token.TrailingTrivia)
             .Any(
                 IsComment);
 
@@ -779,8 +786,7 @@ internal static class CommentVisitor
     public static bool HasSameLineTrailingLineComment(
         SyntaxToken token)
         => SameLineLeadingTrivia(
-            token
-                .TrailingTrivia)
+            token.TrailingTrivia)
             .Any(
                 static trivia =>
                     trivia

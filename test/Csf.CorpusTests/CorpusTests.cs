@@ -56,8 +56,9 @@ public class CorpusTests
         var corpusRoot
             = ResolveCorpusRoot();
 
-        if (!Directory.Exists(
-            corpusRoot))
+        if (!Directory
+            .Exists(
+                corpusRoot))
         {
             _output
                 .WriteLine(
@@ -126,22 +127,24 @@ public class CorpusTests
                         .Reason}");
         }
 
-        Assert.True(
-            passRate >= MinimumPassRate,
-            $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; " + $"first failure: {(corpusResult.Failed.Count > 0 ? corpusResult.Failed[0].Reason : """none""")}");
+        Assert
+            .True(
+                passRate >= MinimumPassRate,
+                $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; " + $"first failure: {(corpusResult.Failed.Count > 0 ? corpusResult.Failed[0].Reason : """none""")}");
 
         // Plan 4 exit gate — zero tolerance. Phase A closed every fixable corpus
         // failure and the Roslyn 4.14 bump (#92) fixed the last invalid-input
         // file, so the corpus formats 4289/4289. Any Errored file is therefore a
         // regression: fix the formatter, or consciously amend this test — never
         // let it drift silently.
-        Assert.Empty(
-            corpusResult
-                .Failed);
+        Assert
+            .Empty(
+                corpusResult.Failed);
 
-        Assert.True(
-            stopwatch.Elapsed.TotalSeconds < PerformanceBudgetSeconds,
-            $"corpus took {stopwatch.Elapsed.TotalSeconds:F1} s; budget is " + $"{PerformanceBudgetSeconds} s");
+        Assert
+            .True(
+                stopwatch.Elapsed.TotalSeconds < PerformanceBudgetSeconds,
+                $"corpus took {stopwatch.Elapsed.TotalSeconds:F1} s; budget is " + $"{PerformanceBudgetSeconds} s");
     }
 
     private static bool IsOptedIn()
@@ -150,40 +153,47 @@ public class CorpusTests
     private static string ResolveCorpusRoot()
     {
         var overrideRoot
-            = Environment.GetEnvironmentVariable(
-                "CSF_CORPUS_ROOT");
+            = Environment
+                .GetEnvironmentVariable(
+                    "CSF_CORPUS_ROOT");
 
-        if (!string.IsNullOrEmpty(
-            overrideRoot))
+        if (!string
+            .IsNullOrEmpty(
+                overrideRoot))
         {
             return overrideRoot;
         }
 
         var home
-            = Environment.GetEnvironmentVariable(
-                "HOME")
-                ?? Environment.GetEnvironmentVariable(
-                    "USERPROFILE")
+            = Environment
+                .GetEnvironmentVariable(
+                    "HOME")
+                ?? Environment
+                    .GetEnvironmentVariable(
+                        "USERPROFILE")
                 ?? "";
 
         // The corpus sits beside this repo under ~/nas/projects; fall back to the
         // plain ~/projects layout for hosts without the nas mount.
         var nasRoot
-            = Path.Combine(
-                home,
-                "nas",
-                "projects",
-                "id",
-                "src");
+            = Path
+                .Combine(
+                    home,
+                    "nas",
+                    "projects",
+                    "id",
+                    "src");
 
-        return Directory.Exists(
-            nasRoot)
+        return Directory
+            .Exists(
+                nasRoot)
             ? nasRoot
-            : Path.Combine(
-                home,
-                "projects",
-                "id",
-                "src");
+            : Path
+                .Combine(
+                    home,
+                    "projects",
+                    "id",
+                    "src");
     }
 
     private static IReadOnlyList<string> DiscoverFiles(
@@ -207,67 +217,72 @@ public class CorpusTests
         ConcurrentBag<CorpusFailure> failed
             = new();
 
-        await Parallel.ForEachAsync(
-            files,
-            new ParallelOptions
-            {
-                MaxDegreeOfParallelism = Environment.ProcessorCount
-            },
-            async (path, ct) =>
+        await Parallel
+            .ForEachAsync(
+                files,
+                new ParallelOptions
                 {
-                    var tempPath
-                        = Path.Combine(
-                            Path.GetTempPath(),
-                            $"csf-corpus-{Guid.NewGuid():N}.cs");
-
-                    try
+                    MaxDegreeOfParallelism = Environment.ProcessorCount
+                },
+                async (path, ct) =>
                     {
-                        File.Copy(
-                            path,
-                            tempPath,
-                            overwrite: true);
+                        var tempPath
+                            = Path
+                                .Combine(
+                                    Path.GetTempPath(),
+                                    $"csf-corpus-{Guid.NewGuid():N}.cs");
 
-                        var formatResult
-                            = await formatRunner
-                                .FormatAsync(
-                                    cancellationToken: ct,
-                                    checkOnly: false,
-                                    path: tempPath);
+                        try
+                        {
+                            File
+                                .Copy(
+                                    path,
+                                    tempPath,
+                                    overwrite: true);
 
-                        if (formatResult.Status == FormatStatus.Errored)
+                            var formatResult
+                                = await formatRunner
+                                    .FormatAsync(
+                                        cancellationToken: ct,
+                                        checkOnly: false,
+                                        path: tempPath);
+
+                            if (formatResult.Status == FormatStatus.Errored)
+                            {
+                                failed
+                                    .Add(
+                                        new CorpusFailure(
+                                            path,
+                                            formatResult.ErrorMessage ?? """unknown"""));
+
+                                return;
+                            }
+
+                            Interlocked
+                                .Increment(
+                                    ref passed);
+                        }
+                        catch (Exception ex)
                         {
                             failed
                                 .Add(
                                     new CorpusFailure(
                                         path,
-                                        formatResult.ErrorMessage ?? """unknown"""));
-
-                            return;
+                                        $"exception: {ex
+                                            .GetType()
+                                            .Name}: {ex
+                                            .Message}"));
                         }
-
-                        Interlocked.Increment(
-                            ref passed);
-                    }
-                    catch (Exception ex)
-                    {
-                        failed
-                            .Add(
-                                new CorpusFailure(
-                                    path,
-                                    $"exception: {ex
-                                        .GetType()
-                                        .Name}: {ex
-                                        .Message}"));
-                    }
-                    finally
-                    {
-                        if (File.Exists(tempPath))
+                        finally
                         {
-                            File.Delete(
-                                tempPath);
+                            if (File.Exists(tempPath))
+                            {
+                                File
+                                    .Delete(
+                                        tempPath);
+                            }
                         }
-                    }
-                });
+                    });
 
         return new CorpusResult(
             passed,
@@ -298,8 +313,9 @@ public class CorpusTests
         var corpusRoot
             = ResolveCorpusRoot();
 
-        if (!Directory.Exists(
-            corpusRoot))
+        if (!Directory
+            .Exists(
+                corpusRoot))
         {
             _output
                 .WriteLine(
@@ -312,7 +328,8 @@ public class CorpusTests
             = RunGit(
                 corpusRoot,
                 "rev-parse",
-                "--show-toplevel")?.Trim();
+                "--show-toplevel")
+                ?.Trim();
 
         if (repoRoot is null)
         {
@@ -325,14 +342,16 @@ public class CorpusTests
 
         // The corpus subtree relative to the repo root (e.g. "src").
         var corpusSubpath
-            = Path.GetRelativePath(
-                repoRoot,
-                corpusRoot);
+            = Path
+                .GetRelativePath(
+                    repoRoot,
+                    corpusRoot);
 
         var worktree
-            = Path.Combine(
-                Path.GetTempPath(),
-                "csf-idempotency-" + Guid.NewGuid().ToString("N"));
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    "csf-idempotency-" + Guid.NewGuid().ToString("N"));
 
         try
         {
@@ -354,9 +373,10 @@ public class CorpusTests
             }
 
             var worktreeCorpus
-                = Path.Combine(
-                    worktree,
-                    corpusSubpath);
+                = Path
+                    .Combine(
+                        worktree,
+                        corpusSubpath);
 
             // Pass 1: format, then commit the result as the idempotency
             // baseline. --no-cache is REQUIRED — with the cache on, pass 2 would
@@ -364,12 +384,13 @@ public class CorpusTests
             // exercising idempotency at all. --no-daemon keeps this an in-process
             // one-shot: the daemon is the default execution path now, but this
             // test must not auto-spawn one onto the (possibly CI) host.
-            await Program.Main(
-                [
-                    "--no-cache",
-                    "--no-daemon",
-                    worktreeCorpus
-                ]);
+            await Program
+                .Main(
+                    [
+                        "--no-cache",
+                        "--no-daemon",
+                        worktreeCorpus
+                    ]);
 
             RunGit(
                 worktree,
@@ -384,19 +405,25 @@ public class CorpusTests
                 "csf format — pass 1");
 
             // Pass 2: format again. An idempotent formatter changes nothing.
-            await Program.Main(
-                [
-                    "--no-cache",
-                    "--no-daemon",
-                    worktreeCorpus
-                ]);
+            await Program
+                .Main(
+                    [
+                        "--no-cache",
+                        "--no-daemon",
+                        worktreeCorpus
+                    ]);
 
             var residualDiff
-                = RunGit(worktree, "status", "--porcelain") ?? "";
+                = RunGit(
+                    worktree,
+                    "status",
+                    "--porcelain")
+                    ?? "";
 
-            Assert.True(
-                residualDiff.Length == 0,
-                "the second format pass changed files — the formatter is not " + $"idempotent over the corpus:\n{residualDiff}");
+            Assert
+                .True(
+                    residualDiff.Length == 0,
+                    "the second format pass changed files — the formatter is not " + $"idempotent over the corpus:\n{residualDiff}");
         }
         finally
         {
@@ -437,8 +464,9 @@ public class CorpusTests
         }
 
         using var process
-            = Process.Start(
-                processStartInfo);
+            = Process
+                .Start(
+                    processStartInfo);
 
         if (process is null)
         {
@@ -461,14 +489,26 @@ public class CorpusTests
     private static bool IsSourceFile(
         string path)
     {
-        if (path.Contains("/bin/", StringComparison.Ordinal)
-            || path.Contains("""/obj/""", StringComparison.Ordinal))
+        if (path
+                .Contains(
+                    "/bin/",
+                    StringComparison.Ordinal)
+            || path
+                .Contains(
+                    """/obj/""",
+                    StringComparison.Ordinal))
         {
             return false;
         }
 
-        if (path.EndsWith(".g.cs", StringComparison.Ordinal)
-            || path.EndsWith(""".designer.cs""", StringComparison.Ordinal))
+        if (path
+                .EndsWith(
+                    ".g.cs",
+                    StringComparison.Ordinal)
+            || path
+                .EndsWith(
+                    """.designer.cs""",
+                    StringComparison.Ordinal))
         {
             return false;
         }

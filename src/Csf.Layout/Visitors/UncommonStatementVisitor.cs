@@ -46,9 +46,9 @@ internal static class UncommonStatementVisitor
                     @checked
                         .Keyword
                         .ValueText),
-                BlockVisitor.Build(
-                    @checked
-                        .Block),
+                BlockVisitor
+                    .Build(
+                        @checked.Block),
             ]);
 
     private static DocText BuildGoto(
@@ -78,9 +78,9 @@ internal static class UncommonStatementVisitor
                 LayoutConstants.BlankLine(),
                 new DocLine(
                     LineMode.Hard),
-                BlockVisitor.BuildTopLevelStatement(
-                    labeled
-                        .Statement),
+                BlockVisitor
+                    .BuildTopLevelStatement(
+                        labeled.Statement),
             ]);
 
     /// <summary>

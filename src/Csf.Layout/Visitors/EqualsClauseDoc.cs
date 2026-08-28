@@ -52,9 +52,9 @@ internal static class EqualsClauseDoc
         // (`name`⏎`// note`⏎`= value`) is dropped unless it is emitted here — the
         // round-trip guard rejects the lost comment and keeps the file original (#238).
         var doc
-            = CommentVisitor.BuildLeading(
-                equalsValueClause
-                    .EqualsToken);
+            = CommentVisitor
+                .BuildLeading(
+                    equalsValueClause.EqualsToken);
 
         // A collection-expression value renders block form: the `=` stays inline
         // on the target line and `[ … ]` opens below it as an Allman block. The
@@ -66,8 +66,9 @@ internal static class EqualsClauseDoc
             } collectionExpression)
         {
             var collectionBlock
-                = CollectionExpressionVisitor.BuildBlock(
-                    collectionExpression);
+                = CollectionExpressionVisitor
+                    .BuildBlock(
+                        collectionExpression);
 
             // A leading comment on `=` cannot sit on the inline `target = [` line; wrap so
             // the comment keeps its own line. No comment (the common case) → the inline
@@ -133,7 +134,13 @@ internal static class EqualsClauseDoc
         string operatorText,
         Doc target,
         ExpressionSyntax value)
-        => BuildWrapped(leadingComment, operatorText, target, ExpressionVisitor.BuildBodyLevelInline(value));
+        => BuildWrapped(
+            leadingComment,
+            operatorText,
+            target,
+            ExpressionVisitor
+                .BuildBodyLevelInline(
+                    value));
 
     /// <summary>Flat form: <c>target = value</c> on a single line.</summary>
     public static Doc BuildInline(

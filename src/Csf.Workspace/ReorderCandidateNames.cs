@@ -41,13 +41,36 @@ internal sealed class ReorderCandidateNames
     private const int TreeTextPrefilterMaxNames
         = 16;
 
+    private static readonly string[] EmptyKeys
+        = [];
+
     private readonly HashSet<string> _constructedTypeNames
+        = new(
+            StringComparer.Ordinal);
+
+    private readonly Dictionary<string, HashSet<string>> _familyKeysByConstructedTypeName
+        = new(
+            StringComparer.Ordinal);
+
+    private readonly Dictionary<string, HashSet<string>> _familyKeysByMethodName
         = new(
             StringComparer.Ordinal);
 
     private readonly HashSet<string> _methodNames
         = new(
             StringComparer.Ordinal);
+
+    /// <summary>
+    /// Every constructor family key — the block set for a NAMELESS creation
+    /// (target-typed <c>new(...)</c>) that binds to an empty answer.
+    /// </summary>
+    public IReadOnlyCollection<string> AllConstructorFamilyKeys
+        => _familyKeysByConstructedTypeName.Count == 0
+            ? EmptyKeys
+            : _familyKeysByConstructedTypeName
+                .Values
+                .SelectMany(keys => keys)
+                .ToArray();
 
     /// <summary>
     /// True when any candidate is an <c>Add</c> method — a collection initializer then calls
@@ -74,7 +97,11 @@ internal sealed class ReorderCandidateNames
     /// gate skips the tree without walking or binding it.
     /// </summary>
     public IReadOnlyCollection<string>? TreeTextPrefilterNames
-        => !HasAddCandidate && !HasIndexerCandidate && _constructedTypeNames.Count == 0 && _methodNames.Count >= 1 && _methodNames.Count <= TreeTextPrefilterMaxNames
+        => !HasAddCandidate
+            && !HasIndexerCandidate
+            && _constructedTypeNames.Count == 0
+            && _methodNames.Count >= 1
+            && _methodNames.Count <= TreeTextPrefilterMaxNames
             ? _methodNames
             : null;
 
@@ -108,8 +135,12 @@ internal sealed class ReorderCandidateNames
 
         _methodNames
             .Add(
-                method
-                    .Name);
+                method.Name);
+
+        RecordFamilyKey(
+            method,
+            _familyKeysByMethodName,
+            method.Name);
 
         if (!(method.Name == "Add"))
         {
@@ -131,9 +162,65 @@ internal sealed class ReorderCandidateNames
 
         _constructedTypeNames
             .Add(
-                containingType
-                    .Name);
+                containingType.Name);
+
+        RecordFamilyKey(
+            constructor,
+            _familyKeysByConstructedTypeName,
+            containingType.Name);
     }
+
+    private static void RecordFamilyKey(
+        ISymbol candidate,
+        Dictionary<string, HashSet<string>> familyKeysByName,
+        string name)
+    {
+        if (!familyKeysByName
+            .TryGetValue(
+                name,
+                out var keys))
+        {
+            keys
+                = new(
+                    StringComparer.Ordinal);
+
+            familyKeysByName[name]
+                = keys;
+        }
+
+        keys
+            .Add(
+                FamilyKey
+                    .Of(
+                        candidate));
+    }
+
+    /// <summary>The constructor analogue of <see cref="FamilyKeysForMethodName"/>.</summary>
+    public IReadOnlyCollection<string> FamilyKeysForConstructedTypeName(
+        string name)
+        => _familyKeysByConstructedTypeName
+            .TryGetValue(
+                name,
+                out var keys)
+            ? keys
+            : EmptyKeys;
+
+    /// <summary>
+    /// Every candidate family key reachable by this method simple name — the
+    /// NAME-LEVEL block set (#307): a reference that names a candidate but binds
+    /// to a TOTALLY empty answer (missing metadata references — the id preview
+    /// ran before its NuGet restore and reordered a declaration whose callers
+    /// could not resolve) cannot block by symbol, so it blocks every family it
+    /// could have named. Correctness over coverage.
+    /// </summary>
+    public IReadOnlyCollection<string> FamilyKeysForMethodName(
+        string name)
+        => _familyKeysByMethodName
+            .TryGetValue(
+                name,
+                out var keys)
+            ? keys
+            : EmptyKeys;
 
     /// <summary>True when a constructor candidate constructs a type with this simple name.</summary>
     public bool MatchesConstructedTypeName(

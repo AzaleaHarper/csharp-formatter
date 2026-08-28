@@ -55,7 +55,13 @@ internal static class UnusedMemberSafety
 
         bool TreeIsForeign(
             SyntaxTree syntaxTree)
-            => !string.Equals(syntaxTree.FilePath, declaringFilePath, System.StringComparison.Ordinal);
+            => !string
+                .Equals(
+                    syntaxTree.FilePath,
+                    declaringFilePath,
+                    System
+                        .StringComparison
+                        .Ordinal);
 
         return !model
             .Compilation
@@ -65,8 +71,7 @@ internal static class UnusedMemberSafety
             .Any(
                 syntaxTree =>
                     TreeAssignsField(
-                        model
-                            .Compilation,
+                        model.Compilation,
                         field,
                         syntaxTree));
     }
@@ -76,7 +81,15 @@ internal static class UnusedMemberSafety
     // declaration, which makes every real tree "foreign" and so KEEPS the field.
     private static string DeclaringFilePath(
         IFieldSymbol field)
-        => field.DeclaringSyntaxReferences.Select(syntaxReference => syntaxReference.SyntaxTree.FilePath).FirstOrDefault() ?? string.Empty;
+        => field
+            .DeclaringSyntaxReferences
+            .Select(
+                syntaxReference =>
+                    syntaxReference
+                        .SyntaxTree
+                        .FilePath)
+            .FirstOrDefault()
+            ?? string.Empty;
 
     // True when any node in the tree WRITES the field: a simple/compound assignment whose target
     // is the field, or a ref/out argument naming the field. Resolves each candidate via the
@@ -102,16 +115,38 @@ internal static class UnusedMemberSafety
 
         bool RefOrOutArgumentTargetsField(
             ArgumentSyntax argument)
-            => !argument.RefKindKeyword.IsKind(SyntaxKind.None) && ExpressionBindsToField(argument.Expression, field, semanticModel);
+            => !argument
+                .RefKindKeyword
+                .IsKind(
+                    SyntaxKind.None)
+                && ExpressionBindsToField(
+                    argument.Expression,
+                    field,
+                    semanticModel);
 
-        return descendants.OfType<AssignmentExpressionSyntax>().Any(AssignmentTargetsField) || descendants.OfType<ArgumentSyntax>().Any(RefOrOutArgumentTargetsField);
+        return descendants
+            .OfType<AssignmentExpressionSyntax>()
+            .Any(
+                AssignmentTargetsField)
+            || descendants
+                .OfType<ArgumentSyntax>()
+                .Any(
+                    RefOrOutArgumentTargetsField);
     }
 
     private static bool ExpressionBindsToField(
         ExpressionSyntax expression,
         IFieldSymbol field,
         SemanticModel model)
-        => model.GetSymbolInfo(expression).Symbol is IFieldSymbol boundField && SymbolEqualityComparer.Default.Equals(boundField.OriginalDefinition, field.OriginalDefinition);
+        => model
+            .GetSymbolInfo(
+                expression)
+            .Symbol is IFieldSymbol boundField
+            && SymbolEqualityComparer
+                .Default
+                .Equals(
+                    boundField.OriginalDefinition,
+                    field.OriginalDefinition);
 
     // GUARD (positive-proof floor): trust the compiler's unused-field verdict ONLY when the
     // file otherwise binds with NO error of any kind — any error means csf's best-effort
@@ -140,7 +175,15 @@ internal static class UnusedMemberSafety
     private static bool SemanticEntryPointMatch(
         IMethodSymbol methodSymbol,
         SemanticModel? model)
-        => model is { } semanticModel && SymbolEqualityComparer.Default.Equals(methodSymbol, semanticModel.Compilation.GetEntryPoint(default));
+        => model is { } semanticModel
+            && SymbolEqualityComparer
+                .Default
+                .Equals(
+                    methodSymbol,
+                    semanticModel
+                        .Compilation
+                        .GetEntryPoint(
+                            default));
 
     /// <summary>
     /// Conservative attribute guard. The spec's allowlist (<c>[JsonInclude]</c>,
@@ -165,7 +208,15 @@ internal static class UnusedMemberSafety
     // the type may populate any member, so the member is kept.
     private static bool ContainingTypeHasSerializationMarker(
         ISymbol member)
-        => member.ContainingType is { } containingType && containingType.GetAttributes().Any(attributeData => AttributeNameIn(attributeData, TypeLevelSerializationMarkers));
+        => member
+            .ContainingType is { } containingType
+            && containingType
+                .GetAttributes()
+                .Any(
+                    attributeData =>
+                        AttributeNameIn(
+                            attributeData,
+                            TypeLevelSerializationMarkers));
 
     // Whether the attribute's class simple name (with or without the "Attribute" suffix) is
     // in <paramref name="names"/>. A custom attribute that derives from a known one is NOT
@@ -177,14 +228,21 @@ internal static class UnusedMemberSafety
     {
         var attributeName
             = attributeData
-                .AttributeClass?.Name;
+                .AttributeClass
+                ?.Name;
 
         if (attributeName is null)
         {
             return false;
         }
 
-        return names.Contains(attributeName) || names.Contains(StripAttributeSuffix(attributeName));
+        return names
+            .Contains(
+                attributeName)
+            || names
+                .Contains(
+                    StripAttributeSuffix(
+                        attributeName));
     }
 
     private static string StripAttributeSuffix(
@@ -247,7 +305,8 @@ internal static class UnusedMemberSafety
             return false;
         }
 
-        if (methodSymbol.IsExtern
+        if (methodSymbol
+                .IsExtern
             || IsAnyPartialMethodPart(methodSymbol)
             || IsExplicitInterfaceImplementation(methodSymbol))
         {
@@ -328,33 +387,40 @@ internal static class UnusedMemberSafety
                 memberAccess,
                 model),
             // Compositions: pure iff EVERY operand is pure (recurse).
-            BinaryExpressionSyntax binary => IsSideEffectFree(binary.Left, model) && IsSideEffectFree(binary.Right, model),
-            PrefixUnaryExpressionSyntax prefixUnary => IsPureUnaryOperator(prefixUnary) && IsSideEffectFree(prefixUnary.Operand, model),
+            BinaryExpressionSyntax binary =>
+
+                    IsSideEffectFree(
+                        binary.Left,
+                        model)
+                    && IsSideEffectFree(
+                        binary.Right,
+                        model),
+            PrefixUnaryExpressionSyntax prefixUnary =>
+
+                    IsPureUnaryOperator(
+                        prefixUnary)
+                    && IsSideEffectFree(
+                        prefixUnary.Operand,
+                        model),
             ParenthesizedExpressionSyntax parenthesized => IsSideEffectFree(
-                parenthesized
-                    .Expression,
+                parenthesized.Expression,
                 model),
             CastExpressionSyntax cast => IsSideEffectFree(
-                cast
-                    .Expression,
+                cast.Expression,
                 model),
             ConditionalExpressionSyntax conditional =>
 
                     IsSideEffectFree(
-                        conditional
-                            .Condition,
+                        conditional.Condition,
                         model)
                     && IsSideEffectFree(
-                        conditional
-                            .WhenTrue,
+                        conditional.WhenTrue,
                         model)
                     && IsSideEffectFree(
-                        conditional
-                            .WhenFalse,
+                        conditional.WhenFalse,
                         model),
             IsPatternExpressionSyntax isPattern => IsSideEffectFree(
-                isPattern
-                    .Expression,
+                isPattern.Expression,
                 model),
             // Anything not on the whitelist — invocation, object creation, await, indexer,
             // ++/--, assignment, lambda, collection/array creation, … — is conservatively impure.
@@ -376,7 +442,12 @@ internal static class UnusedMemberSafety
     private static bool IsPureSymbolReference(
         SemanticModel model,
         SimpleNameSyntax simpleName)
-        => model.GetSymbolInfo(simpleName).Symbol is { } symbol && SymbolReferenceIsSideEffectFree(symbol);
+        => model
+            .GetSymbolInfo(
+                simpleName)
+            .Symbol is { } symbol
+            && SymbolReferenceIsSideEffectFree(
+                symbol);
 
     private static bool SymbolReferenceIsSideEffectFree(
         ISymbol symbol)
@@ -389,7 +460,12 @@ internal static class UnusedMemberSafety
     private static bool MemberAccessIsSideEffectFree(
         MemberAccessExpressionSyntax memberAccess,
         SemanticModel model)
-        => IsSideEffectFree(memberAccess.Expression, model) && IsPureSymbolReference(model, memberAccess.Name);
+        => IsSideEffectFree(
+            memberAccess.Expression,
+            model)
+            && IsPureSymbolReference(
+                model,
+                memberAccess.Name);
 
     // The prefix unary operators that merely transform a value without an observable effect:
     // `!`, unary `-`/`+`, and bitwise `~`. (`++`/`--` are SyntaxKind.PreIncrement/Decrement —

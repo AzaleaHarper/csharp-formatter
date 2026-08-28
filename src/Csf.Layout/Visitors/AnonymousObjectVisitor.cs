@@ -105,10 +105,14 @@ internal static class AnonymousObjectVisitor
     private static Doc BuildMember(
         AnonymousObjectMemberDeclaratorSyntax member)
     {
+        // #305 ruling 2026-08-28 (refined same day): anonymous-object
+        // members follow the ARGUMENT rule — a value atom keeps
+        // `Name = value` inline, anything deeper splits at `=`;
+        // collection values keep `Name = [` inline with the block below.
         var doc
-            = ExpressionVisitor.Build(
-                member
-                    .Expression);
+            = ExpressionVisitor
+                .BuildBodyLevelInline(
+                    member.Expression);
 
         if (member
                 .NameEquals is null)
@@ -116,15 +120,48 @@ internal static class AnonymousObjectVisitor
             return doc;
         }
 
-        return new DocConcat(
-            [
-                new DocText(
-                    $"{member
-                        .NameEquals
-                        .Name
-                        .Identifier
-                        .Text} = "),
-                doc,
-            ]);
+        DocText name
+            = new(
+                member
+                    .NameEquals
+                    .Name
+                    .Identifier
+                    .Text);
+
+        if (ExpressionWrapping.IsValueAtom(member.Expression))
+        {
+            return new DocConcat(
+                [
+                    name,
+                    new DocText(
+                        " = "),
+                    new DocText(
+                        NormalizedText
+                            .SafeNormalizedText(
+                                member.Expression)
+                            .Trim()),
+                ]);
+        }
+
+        if (member
+                .Expression is CollectionExpressionSyntax
+            {
+                Elements.Count: > 0
+            } collectionExpression)
+        {
+            return EqualsClauseDoc
+                .BuildInline(
+                    "=",
+                    name,
+                    CollectionExpressionVisitor
+                        .BuildBlock(
+                            collectionExpression));
+        }
+
+        return EqualsClauseDoc
+            .BuildWrapped(
+                "=",
+                name,
+                doc);
     }
 }

@@ -19,7 +19,14 @@ public sealed class AlphabetizeCallSiteRewriter
     // a named constructor argument (`name: value`), or null for a positional argument.
     private static string? AttributeArgumentKey(
         AttributeArgumentSyntax argument)
-        => argument.NameEquals?.Name.ToString() ?? argument.NameColon?.Name.ToString();
+        => argument
+            .NameEquals
+            ?.Name
+            .ToString()
+            ?? argument
+                .NameColon
+                ?.Name
+                .ToString();
 
     // An object / `with` initializer is always a name = value assignment; its key is
     // the assignment target. No positional form exists, so every element sorts.
@@ -137,8 +144,7 @@ public sealed class AlphabetizeCallSiteRewriter
 
         List<SyntaxNodeOrToken> rebuilt
             = new(
-                syntaxNodeOrTokenList
-                    .Count);
+                syntaxNodeOrTokenList.Count);
 
         for (
             int slot = 0;
@@ -147,13 +153,15 @@ public sealed class AlphabetizeCallSiteRewriter
         {
             rebuilt
                 .Add(
-                    slot % 2 == 0
+                    slot % 2
+                        == 0
                         ? reordered[slot / 2]
                         : syntaxNodeOrTokenList[slot]);
         }
 
-        return SyntaxFactory.SeparatedList<T>(
-            rebuilt);
+        return SyntaxFactory
+            .SeparatedList<T>(
+                rebuilt);
     }
 
     public override SyntaxNode? VisitArgumentList(
@@ -172,9 +180,12 @@ public sealed class AlphabetizeCallSiteRewriter
         return node
             .WithArguments(
                 SortNamedAroundPositionals(
-                    node
-                        .Arguments,
-                    argument => argument.NameColon?.Name.ToString()));
+                    node.Arguments,
+                    argument =>
+                        argument
+                            .NameColon
+                            ?.Name
+                            .ToString()));
     }
 
     public override SyntaxNode? VisitAttributeArgumentList(
@@ -193,8 +204,7 @@ public sealed class AlphabetizeCallSiteRewriter
         return node
             .WithArguments(
                 SortNamedAroundPositionals(
-                    node
-                        .Arguments,
+                    node.Arguments,
                     AttributeArgumentKey));
     }
 
@@ -206,8 +216,12 @@ public sealed class AlphabetizeCallSiteRewriter
                 .VisitInitializerExpression(
                     node)!;
 
-        if (!node.IsKind(SyntaxKind.ObjectInitializerExpression)
-            && !node.IsKind(SyntaxKind.WithInitializerExpression))
+        if (!node
+                .IsKind(
+                    SyntaxKind.ObjectInitializerExpression)
+            && !node
+                .IsKind(
+                    SyntaxKind.WithInitializerExpression))
         {
             return node;
         }
@@ -235,8 +249,7 @@ public sealed class AlphabetizeCallSiteRewriter
         return node
             .WithExpressions(
                 SortNamedAroundPositionals(
-                    node
-                        .Expressions,
+                    node.Expressions,
                     InitializerKey));
     }
 }

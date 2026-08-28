@@ -42,8 +42,9 @@ public static class ProjectDeadCandidateAnalysis
     public static IReadOnlySet<string> FilesWithDeadCandidates(
         Compilation compilation)
     {
-        ArgumentNullException.ThrowIfNull(
-            compilation);
+        ArgumentNullException
+            .ThrowIfNull(
+                compilation);
 
         HashSet<string> filesWithDeadCandidates
             = new(
@@ -66,7 +67,8 @@ public static class ProjectDeadCandidateAnalysis
         Compilation compilation,
         HashSet<string> filesWithDeadCandidates)
     {
-        foreach (var diagnostic in compilation.GetDiagnostics())
+        foreach (var diagnostic in compilation
+                .GetDiagnostics())
         {
             if (!IsUnusedFieldDiagnostic(
                 diagnostic))
@@ -104,10 +106,12 @@ public static class ProjectDeadCandidateAnalysis
         HashSet<string> filesWithDeadCandidates)
     {
         var compilationUsageIndex
-            = CompilationUsageIndex.ForCompilation(
-                compilation);
+            = CompilationUsageIndex
+                .ForCompilation(
+                    compilation);
 
-        foreach (var syntaxTree in compilation.SyntaxTrees)
+        foreach (var syntaxTree in compilation
+                .SyntaxTrees)
         {
             if (filesWithDeadCandidates.Contains(syntaxTree.FilePath))
             {
@@ -118,8 +122,7 @@ public static class ProjectDeadCandidateAnalysis
             {
                 filesWithDeadCandidates
                     .Add(
-                        syntaxTree
-                            .FilePath);
+                        syntaxTree.FilePath);
             }
         }
     }
@@ -163,14 +166,16 @@ public static class ProjectDeadCandidateAnalysis
             return false;
         }
 
-        if (!UnusedMemberSafety.IsRemovableShape(
-            methodSymbol,
-            semanticModel))
+        if (!UnusedMemberSafety
+            .IsRemovableShape(
+                methodSymbol,
+                semanticModel))
         {
             return false;
         }
 
-        return !UnusedMemberSafety.IsProtectedByAttribute(
-            methodSymbol);
+        return !UnusedMemberSafety
+            .IsProtectedByAttribute(
+                methodSymbol);
     }
 }

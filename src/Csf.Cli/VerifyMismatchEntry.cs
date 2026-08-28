@@ -26,8 +26,7 @@ public sealed record VerifyMismatchEntry(
 /// Source-generated JSON context for <see cref="VerifyMismatchEntry"/>.
 /// Keeps serialization AOT-safe — no reflection, no IL3050 warnings.
 /// </summary>
-[JsonSerializable(
-    typeof(VerifyMismatchEntry))]
+[JsonSerializable(typeof(VerifyMismatchEntry))]
 [JsonSourceGenerationOptions(
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     PropertyNameCaseInsensitive = true,

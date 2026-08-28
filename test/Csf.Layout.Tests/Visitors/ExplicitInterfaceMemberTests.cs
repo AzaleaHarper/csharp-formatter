@@ -34,11 +34,13 @@ public sealed class ExplicitInterfaceMemberTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder
+                        .BuildFromSource(
+                            source));
 
-        Assert.Contains(
-            expectedQualifier,
-            formatted);
+        Assert
+            .Contains(
+                expectedQualifier,
+                formatted);
     }
 }

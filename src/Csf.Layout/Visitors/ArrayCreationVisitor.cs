@@ -53,8 +53,7 @@ internal static class ArrayCreationVisitor
 
         return BuildWithHeader(
             headerText,
-            explicitCreation
-                .Initializer);
+            explicitCreation.Initializer);
     }
 
     private static Doc BuildWithHeader(
@@ -71,8 +70,9 @@ internal static class ArrayCreationVisitor
             [
                 new DocText(
                     headerText),
-                InitializerVisitor.Build(
-                    initializer),
+                InitializerVisitor
+                    .Build(
+                        initializer),
             ]);
     }
 
@@ -90,7 +90,6 @@ internal static class ArrayCreationVisitor
 
         return BuildWithHeader(
             headerText,
-            implicitCreation
-                .Initializer);
+            implicitCreation.Initializer);
     }
 }

@@ -69,8 +69,7 @@ internal static class PatternVisitor
         => new DocConcat(
             [
                 Build(
-                    binary
-                        .Left),
+                    binary.Left),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
@@ -78,8 +77,7 @@ internal static class PatternVisitor
                         .OperatorToken
                         .Text} "),
                 Build(
-                    binary
-                        .Right),
+                    binary.Right),
             ]);
 
     private static DocText BuildInline(
@@ -189,8 +187,7 @@ internal static class PatternVisitor
                     new DocText(
                         ".."),
                     Build(
-                        slice
-                            .Pattern)
+                        slice.Pattern)
                 ]);
 
     private static DocConcat BuildParenthesized(
@@ -202,8 +199,7 @@ internal static class PatternVisitor
                 new DocText(
                     "("),
                 Build(
-                    parenthesized
-                        .Pattern),
+                    parenthesized.Pattern),
                 new DocText(
                     ")"),
             ]);
@@ -232,8 +228,7 @@ internal static class PatternVisitor
         }
 
         return BuildRecursiveWithProperties(
-            recursive
-                .Designation,
+            recursive.Designation,
             headerText,
             propertyPatternClauseSyntax);
     }
@@ -245,7 +240,13 @@ internal static class PatternVisitor
         // forms even when the recursive pattern has properties that chop. A
         // standalone `{ … }` (no Type, no positional) yields an empty header.
         var typeText
-            = recursive.Type?.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim() ?? "";
+            = recursive
+                .Type
+                ?.WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString()
+                .Trim()
+                ?? "";
 
         var positionalText
             = recursive
@@ -378,8 +379,7 @@ internal static class PatternVisitor
                         .OperatorToken
                         .Text} "),
                 Build(
-                    unary
-                        .Pattern),
+                    unary.Pattern),
             ]);
 
     private static Doc BuildSubpattern(
@@ -395,8 +395,7 @@ internal static class PatternVisitor
 
         var doc
             = Build(
-                subpattern
-                    .Pattern);
+                subpattern.Pattern);
 
         if (labelText.Length == 0)
         {

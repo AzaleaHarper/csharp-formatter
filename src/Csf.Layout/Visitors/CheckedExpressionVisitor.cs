@@ -22,9 +22,9 @@ internal static class CheckedExpressionVisitor
                         .Text),
                 new DocText(
                     "("),
-                ExpressionVisitor.Build(
-                    checkedExpression
-                        .Expression),
+                ExpressionVisitor
+                    .Build(
+                        checkedExpression.Expression),
                 new DocText(
                     ")"),
             ]);

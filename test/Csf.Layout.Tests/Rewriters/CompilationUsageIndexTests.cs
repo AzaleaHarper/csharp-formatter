@@ -33,12 +33,13 @@ public sealed class CompilationUsageIndexTests
                 "class C { private void M(){} public void Use(){ M(); } }",
                 "C");
 
-        Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "M",
-                        type)));
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "M",
+                            type)));
     }
 
     private static (CompilationUsageIndex Index, INamedTypeSymbol Type) IndexForType(
@@ -46,17 +47,19 @@ public sealed class CompilationUsageIndexTests
         string typeName)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source,
-                options: DocCommentParseOptions());
+            = CSharpSyntaxTree
+                .ParseText(
+                    source,
+                    options: DocCommentParseOptions());
 
         var cSharpCompilation
             = CompilationOf(
                 syntaxTree);
 
         return (
-            CompilationUsageIndex.ForCompilation(
-                cSharpCompilation),
+            CompilationUsageIndex
+                .ForCompilation(
+                    cSharpCompilation),
             TypeNamedIn(
                 cSharpCompilation,
                 syntaxTree,
@@ -72,7 +75,19 @@ public sealed class CompilationUsageIndexTests
 
     private static CSharpCompilation CompilationOf(
         params SyntaxTree[] syntaxTrees)
-        => CSharpCompilation.Create(assemblyName: "UsageIndexProbe", options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary), references: [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)], syntaxTrees: syntaxTrees);
+        => CSharpCompilation
+            .Create(
+                assemblyName: "UsageIndexProbe",
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary),
+                references: [
+                    MetadataReference
+                        .CreateFromFile(
+                            typeof(object)
+                                .Assembly
+                                .Location)
+                ],
+                syntaxTrees: syntaxTrees);
 
     private static INamedTypeSymbol TypeNamedIn(
         CSharpCompilation compilation,
@@ -118,12 +133,13 @@ public sealed class CompilationUsageIndexTests
                 """partial class C { partial void M(); public void P(){ M(); } partial void M(){ Helper(); } private void Helper(){} }""",
                 "C");
 
-        Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "Helper",
-                        type)));
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "Helper",
+                            type)));
     }
 
     [Fact]
@@ -141,12 +157,13 @@ public sealed class CompilationUsageIndexTests
                 """class FactAttribute : System.Attribute { } class C { [Fact] private void Caller(){ Helper(); } private void Helper(){} }""",
                 "C");
 
-        Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "Helper",
-                        type)));
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "Helper",
+                            type)));
     }
 
     [Fact]
@@ -160,19 +177,21 @@ public sealed class CompilationUsageIndexTests
                 """class C { private void A(){ B(); } private void B(){} public void Use(){ A(); } }""",
                 "C");
 
-        Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "A",
-                        type)));
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "A",
+                            type)));
 
-        Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "B",
-                        type)));
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "B",
+                            type)));
     }
 
     [Fact]
@@ -185,12 +204,13 @@ public sealed class CompilationUsageIndexTests
                 "class C { private void M(){} public void Use(){ System.Action a = M; } }",
                 "C");
 
-        Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "M",
-                        type)));
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "M",
+                            type)));
     }
 
     [Fact]
@@ -205,12 +225,13 @@ public sealed class CompilationUsageIndexTests
                 "class C {\n    /// <see cref=\"M\"/>\n    public void Doc(){}\n    private void M(){}\n}",
                 "C");
 
-        Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "M",
-                        type)));
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "M",
+                            type)));
     }
 
     [Fact]
@@ -223,12 +244,13 @@ public sealed class CompilationUsageIndexTests
                 """class C { private void M(){} public string Use() => nameof(M); }""",
                 "C");
 
-        Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "M",
-                        type)));
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "M",
+                            type)));
     }
 
     [Fact]
@@ -241,12 +263,13 @@ public sealed class CompilationUsageIndexTests
                 "class C { private void M(){} public void Use(){} }",
                 "C");
 
-        Assert.False(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "M",
-                        type)));
+        Assert
+            .False(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "M",
+                            type)));
     }
 
     [Fact]
@@ -262,19 +285,21 @@ public sealed class CompilationUsageIndexTests
                 "class C { private void A(){ B(); } private void B(){} public void Use(){} }",
                 "C");
 
-        Assert.False(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "A",
-                        type)));
+        Assert
+            .False(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "A",
+                            type)));
 
-        Assert.False(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "B",
-                        type)));
+        Assert
+            .False(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "B",
+                            type)));
     }
 
     [Fact]
@@ -290,12 +315,13 @@ public sealed class CompilationUsageIndexTests
                 handWritten: "partial class C { private void M(){} }",
                 typeName: "C");
 
-        Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "M",
-                        type)));
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "M",
+                            type)));
     }
 
     private static (CompilationUsageIndex Index, INamedTypeSymbol Type) IndexForTwoTreeType(
@@ -311,8 +337,9 @@ public sealed class CompilationUsageIndexTests
                 otherSource: generated);
 
         return (
-            CompilationUsageIndex.ForCompilation(
-                compilation),
+            CompilationUsageIndex
+                .ForCompilation(
+                    compilation),
             TypeNamedIn(
                 compilation,
                 declaringTree,
@@ -324,16 +351,18 @@ public sealed class CompilationUsageIndexTests
         string otherSource)
     {
         var declaringTree
-            = CSharpSyntaxTree.ParseText(
-                declaringSource,
-                options: DocCommentParseOptions(),
-                path: "/proj/C.cs");
+            = CSharpSyntaxTree
+                .ParseText(
+                    declaringSource,
+                    options: DocCommentParseOptions(),
+                    path: "/proj/C.cs");
 
         var otherTree
-            = CSharpSyntaxTree.ParseText(
-                otherSource,
-                options: DocCommentParseOptions(),
-                path: "/proj/obj/generated/C.g.cs");
+            = CSharpSyntaxTree
+                .ParseText(
+                    otherSource,
+                    options: DocCommentParseOptions(),
+                    path: "/proj/obj/generated/C.g.cs");
 
         return (
             CompilationOf(
@@ -354,21 +383,23 @@ public sealed class CompilationUsageIndexTests
                 """class C { private void M(int x){} private void M(string s){} public void Use(){ M(1); } }""",
                 "C");
 
-        Assert.True(
-            index
-                .IsLive(
-                    OverloadWithParameterType(
-                        "M",
-                        "Int32",
-                        type)));
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        OverloadWithParameterType(
+                            "M",
+                            "Int32",
+                            type)));
 
-        Assert.False(
-            index
-                .IsLive(
-                    OverloadWithParameterType(
-                        "M",
-                        "String",
-                        type)));
+        Assert
+            .False(
+                index
+                    .IsLive(
+                        OverloadWithParameterType(
+                            "M",
+                            "String",
+                            type)));
     }
 
     private static IMethodSymbol OverloadWithParameterType(
@@ -395,10 +426,13 @@ public sealed class CompilationUsageIndexTests
                 "class C { private void M(){} public void Use(){ M(); } }",
                 "class D {}");
 
-        Assert.Same(
-            CompilationUsageIndex.ForCompilation(
-                compilation),
-            CompilationUsageIndex.ForCompilation(
-                compilation));
+        Assert
+            .Same(
+                CompilationUsageIndex
+                    .ForCompilation(
+                        compilation),
+                CompilationUsageIndex
+                    .ForCompilation(
+                        compilation));
     }
 }

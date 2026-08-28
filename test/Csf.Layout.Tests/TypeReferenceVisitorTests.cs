@@ -36,52 +36,46 @@ public class TypeReferenceVisitorTests
         string expected)
     {
         var typeSyntax
-            = SyntaxFactory.ParseTypeName(
-                source);
+            = SyntaxFactory
+                .ParseTypeName(
+                    source);
 
-        Assert.Equal(
-            expected,
-            _renderer
-                .Render(
-                    TypeReferenceVisitor.Build(
-                        typeSyntax)));
+        Assert
+            .Equal(
+                expected,
+                _renderer
+                    .Render(
+                        TypeReferenceVisitor
+                            .Build(
+                                typeSyntax)));
     }
 
     [Theory]
-    [InlineData(
-        "int")]
-    [InlineData(
-        "string")]
-    [InlineData(
-        "System.Int32")]
-    [InlineData(
-        "List<int>")]
-    [InlineData(
-        "Dictionary<string, int>")]
-    [InlineData(
-        "int?")]
-    [InlineData(
-        "int[]")]
-    [InlineData(
-        "int[,]")]
-    [InlineData(
-        "int[][]")]
-    [InlineData(
-        "int*")]
-    [InlineData(
-        "(int, string)")]
-    [InlineData(
-        "(int X, string Y)")]
+    [InlineData("int")]
+    [InlineData("string")]
+    [InlineData("System.Int32")]
+    [InlineData("List<int>")]
+    [InlineData("Dictionary<string, int>")]
+    [InlineData("int?")]
+    [InlineData("int[]")]
+    [InlineData("int[,]")]
+    [InlineData("int[][]")]
+    [InlineData("int*")]
+    [InlineData("(int, string)")]
+    [InlineData("(int X, string Y)")]
     public void Render_Produces_Canonical_Inline_Text(
         string source)
     {
         var typeSyntax
-            = SyntaxFactory.ParseTypeName(
-                source);
+            = SyntaxFactory
+                .ParseTypeName(
+                    source);
 
-        Assert.Equal(
-            source,
-            TypeReferenceVisitor.Render(
-                typeSyntax));
+        Assert
+            .Equal(
+                source,
+                TypeReferenceVisitor
+                    .Render(
+                        typeSyntax));
     }
 }

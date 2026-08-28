@@ -101,7 +101,10 @@ public sealed class TodoAuthorRewriter
             return null;
         }
 
-        if (!_lineToHandle.TryGetValue(fileLine, out var handle)
+        if (!_lineToHandle
+                .TryGetValue(
+                    fileLine,
+                    out var handle)
             || handle is null)
         {
             return null;
@@ -118,5 +121,8 @@ public sealed class TodoAuthorRewriter
 
     public override SyntaxTrivia VisitTrivia(
         SyntaxTrivia trivia)
-        => CommentLineEditor.Edit(trivia, TryTagLine);
+        => CommentLineEditor
+            .Edit(
+                trivia,
+                TryTagLine);
 }

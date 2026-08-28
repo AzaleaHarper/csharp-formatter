@@ -43,36 +43,46 @@ public sealed class CompoundAssignmentRewriter
     private static readonly Dictionary<SyntaxKind, (SyntaxKind Expression, SyntaxKind OperatorToken)> CompoundByBinary
         = new()
         {
-            [SyntaxKind.AddExpression] = (
-                SyntaxKind.AddAssignmentExpression,
-                SyntaxKind.PlusEqualsToken),
-            [SyntaxKind.BitwiseAndExpression] = (
-                SyntaxKind.AndAssignmentExpression,
-                SyntaxKind.AmpersandEqualsToken),
-            [SyntaxKind.BitwiseOrExpression] = (
-                SyntaxKind.OrAssignmentExpression,
-                SyntaxKind.BarEqualsToken),
-            [SyntaxKind.DivideExpression] = (
-                SyntaxKind.DivideAssignmentExpression,
-                SyntaxKind.SlashEqualsToken),
-            [SyntaxKind.ExclusiveOrExpression] = (
-                SyntaxKind.ExclusiveOrAssignmentExpression,
-                SyntaxKind.CaretEqualsToken),
-            [SyntaxKind.LeftShiftExpression] = (
-                SyntaxKind.LeftShiftAssignmentExpression,
-                SyntaxKind.LessThanLessThanEqualsToken),
-            [SyntaxKind.ModuloExpression] = (
-                SyntaxKind.ModuloAssignmentExpression,
-                SyntaxKind.PercentEqualsToken),
-            [SyntaxKind.MultiplyExpression] = (
-                SyntaxKind.MultiplyAssignmentExpression,
-                SyntaxKind.AsteriskEqualsToken),
-            [SyntaxKind.RightShiftExpression] = (
-                SyntaxKind.RightShiftAssignmentExpression,
-                SyntaxKind.GreaterThanGreaterThanEqualsToken),
-            [SyntaxKind.SubtractExpression] = (
-                SyntaxKind.SubtractAssignmentExpression,
-                SyntaxKind.MinusEqualsToken),
+            [SyntaxKind.AddExpression]
+                = (
+                    SyntaxKind.AddAssignmentExpression,
+                    SyntaxKind.PlusEqualsToken),
+            [SyntaxKind.BitwiseAndExpression]
+                = (
+                    SyntaxKind.AndAssignmentExpression,
+                    SyntaxKind.AmpersandEqualsToken),
+            [SyntaxKind.BitwiseOrExpression]
+                = (
+                    SyntaxKind.OrAssignmentExpression,
+                    SyntaxKind.BarEqualsToken),
+            [SyntaxKind.DivideExpression]
+                = (
+                    SyntaxKind.DivideAssignmentExpression,
+                    SyntaxKind.SlashEqualsToken),
+            [SyntaxKind.ExclusiveOrExpression]
+                = (
+                    SyntaxKind.ExclusiveOrAssignmentExpression,
+                    SyntaxKind.CaretEqualsToken),
+            [SyntaxKind.LeftShiftExpression]
+                = (
+                    SyntaxKind.LeftShiftAssignmentExpression,
+                    SyntaxKind.LessThanLessThanEqualsToken),
+            [SyntaxKind.ModuloExpression]
+                = (
+                    SyntaxKind.ModuloAssignmentExpression,
+                    SyntaxKind.PercentEqualsToken),
+            [SyntaxKind.MultiplyExpression]
+                = (
+                    SyntaxKind.MultiplyAssignmentExpression,
+                    SyntaxKind.AsteriskEqualsToken),
+            [SyntaxKind.RightShiftExpression]
+                = (
+                    SyntaxKind.RightShiftAssignmentExpression,
+                    SyntaxKind.GreaterThanGreaterThanEqualsToken),
+            [SyntaxKind.SubtractExpression]
+                = (
+                    SyntaxKind.SubtractAssignmentExpression,
+                    SyntaxKind.MinusEqualsToken),
         };
 
     private readonly SemanticModel _model;
@@ -80,8 +90,9 @@ public sealed class CompoundAssignmentRewriter
     public CompoundAssignmentRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -114,16 +125,14 @@ public sealed class CompoundAssignmentRewriter
             assignment
                 .Left
                 .WithLeadingTrivia(
-                    assignment
-                        .GetLeadingTrivia())
+                    assignment.GetLeadingTrivia())
                 .WithTrailingTrivia(),
             syntaxToken,
             binary
                 .Right
                 .WithoutLeadingTrivia()
                 .WithTrailingTrivia(
-                    assignment
-                        .GetTrailingTrivia()));
+                    assignment.GetTrailingTrivia()));
     }
 
     private bool IsFoldable(
@@ -149,24 +158,20 @@ public sealed class CompoundAssignmentRewriter
 
         if (!CompoundByBinary
             .ContainsKey(
-                binary
-                    .Kind()))
+                binary.Kind()))
         {
             return false;
         }
 
         if (!IsSideEffectFreeTarget(
-            binary
-                .Left))
+            binary.Left))
         {
             return false;
         }
 
         return TargetsSameSymbol(
-            assignment
-                .Left,
-            binary
-                .Left);
+            assignment.Left,
+            binary.Left);
     }
 
     // An object / collection / `with` initializer member — `new T { Prop = Prop | x }` or
@@ -209,8 +214,7 @@ public sealed class CompoundAssignmentRewriter
         }
 
         return IsSideEffectFreeTarget(
-            memberAccess
-                .Expression);
+            memberAccess.Expression);
     }
 
     private bool TargetsSameSymbol(

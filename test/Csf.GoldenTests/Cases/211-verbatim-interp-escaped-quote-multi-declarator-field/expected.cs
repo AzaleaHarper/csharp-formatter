@@ -1,8 +1,7 @@
 public class C
 {
     private string a
-        = @$"""{nameof(
-            C)}"":x,";
+        = @$"""{nameof(C)}"":x,";
 
     private string b
         = "z";

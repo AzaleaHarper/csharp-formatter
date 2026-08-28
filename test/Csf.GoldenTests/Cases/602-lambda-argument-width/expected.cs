@@ -2,33 +2,37 @@
 {
     public async Task LongChopsListAndWrapsLambda()
     {
-        await Assert.ThrowsAsync<ValidationException>(
-            () =>
-                sut
-                    .CreateExplicitInclusionEventAsync(
-                        newApplicationId,
-                        id,
-                        cancellationToken));
+        await Assert
+            .ThrowsAsync<ValidationException>(
+                () =>
+                    sut
+                        .CreateExplicitInclusionEventAsync(
+                            newApplicationId,
+                            id,
+                            cancellationToken));
     }
 
     public void MidLengthChopsListLambdaFitsOnChoppedLine()
     {
-        Assert.ThrowsAsync<ValidationException>(
-            () => sut.CreateExplicitInclusionEventAsync(newApplicationId));
+        Assert
+            .ThrowsAsync<ValidationException>(
+                () => sut.CreateExplicitInclusionEventAsync(newApplicationId));
     }
 
     public bool ReturnPositionAlsoRespectsWidth()
     {
-        return Verify.That(
-            () =>
-                repository
-                    .EnsureConfigurationEntriesMatchExpectedState(
-                        expectedConfigurationSnapshot));
+        return Verify
+            .That(
+                () =>
+                    repository
+                        .EnsureConfigurationEntriesMatchExpectedState(
+                            expectedConfigurationSnapshot));
     }
 
     public void ShortStaysInline()
     {
-        Assert.Throws<ValidationException>(() => sut.Act(id));
+        Assert
+            .Throws<ValidationException>(() => sut.Act(id));
     }
 }
 public class LambdaBinaryBody
@@ -39,11 +43,12 @@ public class LambdaBinaryBody
             .Received(
                 1)
             .Audit(
-                Arg.Is<AuditEvent>(
-                    x =>
-                        x.Acr == null
-                        && x.AcrValues == notification.AcrValues
-                        && x.Amrs == null
-                        && x.ClaimsRequested == null));
+                Arg
+                    .Is<AuditEvent>(
+                        x =>
+                            x.Acr == null
+                            && x.AcrValues == notification.AcrValues
+                            && x.Amrs == null
+                            && x.ClaimsRequested == null));
     }
 }

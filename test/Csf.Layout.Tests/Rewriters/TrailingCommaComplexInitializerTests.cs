@@ -33,24 +33,27 @@ public sealed class TrailingCommaComplexInitializerTests
                 .ToFullString();
 
         // The OUTER dictionary initializer still gets its trailing comma...
-        Assert.Contains(
-            "{3,4},",
-            output
-                .Replace(
-                    "\n",
-                    "")
-                .Replace(
-                    " ",
-                    ""));
+        Assert
+            .Contains(
+                "{3,4},",
+                output
+                    .Replace(
+                        "\n",
+                        "")
+                    .Replace(
+                        " ",
+                        ""));
 
         // ...but the complex element pairs do NOT.
-        Assert.DoesNotContain(
-            "{ 1, 2, }",
-            output);
+        Assert
+            .DoesNotContain(
+                "{ 1, 2, }",
+                output);
 
-        Assert.DoesNotContain(
-            "{ 3, 4, }",
-            output);
+        Assert
+            .DoesNotContain(
+                "{ 3, 4, }",
+                output);
 
         // The rewritten tree must still parse with no errors.
         var parseErrorCount
@@ -62,9 +65,10 @@ public sealed class TrailingCommaComplexInitializerTests
                     d =>
                         d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
 
-        Assert.Equal(
-            0,
-            parseErrorCount);
+        Assert
+            .Equal(
+                0,
+                parseErrorCount);
     }
 
     private static CompilationUnitSyntax Rewrite(
@@ -81,9 +85,9 @@ public sealed class TrailingCommaComplexInitializerTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "3,",
-            compilationUnitSyntax
-                .ToFullString());
+        Assert
+            .Contains(
+                "3,",
+                compilationUnitSyntax.ToFullString());
     }
 }

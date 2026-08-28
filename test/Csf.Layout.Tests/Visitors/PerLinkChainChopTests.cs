@@ -49,17 +49,20 @@ public sealed class PerLinkChainChopTests
             = FormatWithModel(
                 source);
 
-        Assert.Contains(
-            "return a\n",
-            formatted);
+        Assert
+            .Contains(
+                "return a\n",
+                formatted);
 
-        Assert.Contains(
-            "            .B\n",
-            formatted);
+        Assert
+            .Contains(
+                "            .B\n",
+                formatted);
 
-        Assert.Contains(
-            "            .C;",
-            formatted);
+        Assert
+            .Contains(
+                "            .C;",
+                formatted);
     }
 
     /// <summary>
@@ -70,31 +73,34 @@ public sealed class PerLinkChainChopTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var root
             = (CompilationUnitSyntax)syntaxTree
                 .GetRoot();
 
         var rewritten
-            = CSharpDocBuilder.Rewrite(
-                root);
+            = CSharpDocBuilder
+                .Rewrite(
+                    root);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                rewritten
-                    .SyntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    rewritten.SyntaxTree);
 
         return new DocRenderer()
             .Render(
-                CSharpDocBuilder.Build(
-                    rewritten,
-                    semanticModel));
+                CSharpDocBuilder
+                    .Build(
+                        rewritten,
+                        semanticModel));
     }
 
     [Fact]
-    public void Console_WriteLine_Static_Call_Stays_Inline()
+    public void Console_WriteLine_With_Args_Splits_After_The_Type()
     {
         // `Console.WriteLine(x)` — `Console` is a type, the link stays inline; the
         // argument list still chops per spec § 4.3.
@@ -115,13 +121,15 @@ public sealed class PerLinkChainChopTests
             = FormatWithModel(
                 source);
 
-        Assert.Contains(
-            "Console.WriteLine(\n",
-            formatted);
+        Assert
+            .Contains(
+                "Console\n            .WriteLine(\n",
+                formatted);
 
-        Assert.Contains(
-            "        x);",
-            formatted);
+        Assert
+            .Contains(
+                "        x);",
+                formatted);
     }
 
     [Fact]
@@ -130,19 +138,21 @@ public sealed class PerLinkChainChopTests
         // No semantic model: the casing heuristic treats lower-case identifier
         // `order` as a value, so `.Name` chops.
         var memberAccessExpressionSyntax
-            = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-                """order.Name""");
+            = (MemberAccessExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """order.Name""");
 
-        Assert.Equal(
-            "order\n    .Name",
-            new DocRenderer()
-                .Render(
-                    Csf
-                        .Layout
-                        .Visitors
-                        .MemberAccessVisitor
-                        .Build(
-                            memberAccessExpressionSyntax)));
+        Assert
+            .Equal(
+                "order\n    .Name",
+                new DocRenderer()
+                    .Render(
+                        Csf
+                            .Layout
+                            .Visitors
+                            .MemberAccessVisitor
+                            .Build(
+                                memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -151,19 +161,21 @@ public sealed class PerLinkChainChopTests
         // `Console.Out.WriteLine()` with no model: 2 links beyond the `Console`
         // receiver — both chop, so all three names land on their own lines.
         var invocationExpressionSyntax
-            = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
-                """Console.Out.WriteLine()""");
+            = (InvocationExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """Console.Out.WriteLine()""");
 
-        Assert.Equal(
-            "Console\n    .Out\n    .WriteLine()",
-            new DocRenderer()
-                .Render(
-                    Csf
-                        .Layout
-                        .Visitors
-                        .InvocationVisitor
-                        .Build(
-                            invocationExpressionSyntax)));
+        Assert
+            .Equal(
+                "Console\n    .Out\n    .WriteLine()",
+                new DocRenderer()
+                    .Render(
+                        Csf
+                            .Layout
+                            .Visitors
+                            .InvocationVisitor
+                            .Build(
+                                invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -173,19 +185,21 @@ public sealed class PerLinkChainChopTests
         // gate chops every link — even the leading static `.NewGuid` link — without
         // consulting the per-link static/instance test.
         var invocationExpressionSyntax
-            = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
-                """Guid.NewGuid().ToString()""");
+            = (InvocationExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """Guid.NewGuid().ToString()""");
 
-        Assert.Equal(
-            "Guid\n    .NewGuid()\n    .ToString()",
-            new DocRenderer()
-                .Render(
-                    Csf
-                        .Layout
-                        .Visitors
-                        .InvocationVisitor
-                        .Build(
-                            invocationExpressionSyntax)));
+        Assert
+            .Equal(
+                "Guid\n    .NewGuid()\n    .ToString()",
+                new DocRenderer()
+                    .Render(
+                        Csf
+                            .Layout
+                            .Visitors
+                            .InvocationVisitor
+                            .Build(
+                                invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -194,19 +208,21 @@ public sealed class PerLinkChainChopTests
         // No semantic model: the casing heuristic treats upper-case identifier
         // `Guid` as a type, so `.NewGuid()` stays inline.
         var invocationExpressionSyntax
-            = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
-                """Guid.NewGuid()""");
+            = (InvocationExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """Guid.NewGuid()""");
 
-        Assert.Equal(
-            "Guid.NewGuid()",
-            new DocRenderer()
-                .Render(
-                    Csf
-                        .Layout
-                        .Visitors
-                        .InvocationVisitor
-                        .Build(
-                            invocationExpressionSyntax)));
+        Assert
+            .Equal(
+                "Guid.NewGuid()",
+                new DocRenderer()
+                    .Render(
+                        Csf
+                            .Layout
+                            .Visitors
+                            .InvocationVisitor
+                            .Build(
+                                invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -240,17 +256,20 @@ public sealed class PerLinkChainChopTests
 
         // The instance receiver makes the `.Process` link chop; the wrapping RHS in
         // turn moves below the `=`. The chain dot sits a flat +4 past the receiver.
-        Assert.Contains(
-            "orderService\n",
-            formatted);
+        Assert
+            .Contains(
+                "orderService\n",
+                formatted);
 
-        Assert.Contains(
-            ".Process(",
-            formatted);
+        Assert
+            .Contains(
+                ".Process(",
+                formatted);
 
-        Assert.DoesNotContain(
-            "orderService.Process",
-            formatted);
+        Assert
+            .DoesNotContain(
+                "orderService.Process",
+                formatted);
     }
 
     [Fact]
@@ -280,17 +299,20 @@ public sealed class PerLinkChainChopTests
                 source);
 
         // The instance receiver makes the `.Name` link chop.
-        Assert.Contains(
-            "order\n",
-            formatted);
+        Assert
+            .Contains(
+                "order\n",
+                formatted);
 
-        Assert.Contains(
-            ".Name;",
-            formatted);
+        Assert
+            .Contains(
+                ".Name;",
+                formatted);
 
-        Assert.DoesNotContain(
-            "order.Name",
-            formatted);
+        Assert
+            .DoesNotContain(
+                "order.Name",
+                formatted);
     }
 
     [Fact]
@@ -322,17 +344,20 @@ public sealed class PerLinkChainChopTests
             = FormatWithModel(
                 source);
 
-        Assert.Contains(
-            "return new Outer\n",
-            formatted);
+        Assert
+            .Contains(
+                "return new Outer\n",
+                formatted);
 
-        Assert.Contains(
-            "            .Builder()\n",
-            formatted);
+        Assert
+            .Contains(
+                "            .Builder()\n",
+                formatted);
 
-        Assert.Contains(
-            "            .ToString();",
-            formatted);
+        Assert
+            .Contains(
+                "            .ToString();",
+                formatted);
     }
 
     [Fact]
@@ -355,17 +380,20 @@ public sealed class PerLinkChainChopTests
             = FormatWithModel(
                 source);
 
-        Assert.Contains(
-            "System.Collections.Generic.List<int> M(",
-            formatted);
+        Assert
+            .Contains(
+                "System.Collections.Generic.List<int> M(",
+                formatted);
 
-        Assert.DoesNotContain(
-            ".Collections\n",
-            formatted);
+        Assert
+            .DoesNotContain(
+                ".Collections\n",
+                formatted);
 
-        Assert.DoesNotContain(
-            ".Generic\n",
-            formatted);
+        Assert
+            .DoesNotContain(
+                ".Generic\n",
+                formatted);
     }
 
     [Fact]
@@ -390,9 +418,10 @@ public sealed class PerLinkChainChopTests
             = FormatWithModel(
                 source);
 
-        Assert.Contains(
-            "var id\n            = Guid.NewGuid();",
-            formatted);
+        Assert
+            .Contains(
+                "var id\n            = Guid.NewGuid();",
+                formatted);
     }
 
     [Fact]
@@ -417,9 +446,10 @@ public sealed class PerLinkChainChopTests
             = FormatWithModel(
                 source);
 
-        Assert.Contains(
-            "return Task.CompletedTask;",
-            formatted);
+        Assert
+            .Contains(
+                "return Task.CompletedTask;",
+                formatted);
     }
 
     [Fact]
@@ -447,20 +477,24 @@ public sealed class PerLinkChainChopTests
 
         // `Guid` is alone on the receiver line; both `.NewGuid()` and `.ToString()`
         // chop onto their own continuation lines.
-        Assert.Contains(
-            "Guid\n",
-            formatted);
+        Assert
+            .Contains(
+                "Guid\n",
+                formatted);
 
-        Assert.Contains(
-            ".NewGuid()\n",
-            formatted);
+        Assert
+            .Contains(
+                ".NewGuid()\n",
+                formatted);
 
-        Assert.Contains(
-            ".ToString();",
-            formatted);
+        Assert
+            .Contains(
+                ".ToString();",
+                formatted);
 
-        Assert.DoesNotContain(
-            "Guid.NewGuid()",
-            formatted);
+        Assert
+            .DoesNotContain(
+                "Guid.NewGuid()",
+                formatted);
     }
 }

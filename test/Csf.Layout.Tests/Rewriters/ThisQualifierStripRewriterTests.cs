@@ -20,28 +20,30 @@ public sealed class ThisQualifierStripRewriterTests
             }
             """;
 
-        Assert.Contains(
-            "this.value",
-            Rewrite(
-                source));
+        Assert
+            .Contains(
+                "this.value",
+                Rewrite(
+                    source));
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         return new ThisQualifierStripRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -58,10 +60,11 @@ public sealed class ThisQualifierStripRewriterTests
             }
             """;
 
-        Assert.Contains(
-            "this._x",
-            Rewrite(
-                source));
+        Assert
+            .Contains(
+                "this._x",
+                Rewrite(
+                    source));
     }
 
     [Fact]
@@ -77,10 +80,11 @@ public sealed class ThisQualifierStripRewriterTests
             }
             """;
 
-        Assert.Contains(
-            "this[0]",
-            Rewrite(
-                source));
+        Assert
+            .Contains(
+                "this[0]",
+                Rewrite(
+                    source));
     }
 
     [Fact]
@@ -96,10 +100,11 @@ public sealed class ThisQualifierStripRewriterTests
             }
             """;
 
-        Assert.Contains(
-            "Use(this)",
-            Rewrite(
-                source));
+        Assert
+            .Contains(
+                "Use(this)",
+                Rewrite(
+                    source));
     }
 
     [Fact]
@@ -118,13 +123,15 @@ public sealed class ThisQualifierStripRewriterTests
             = Rewrite(
                 source);
 
-        Assert.Contains(
-            "return _x;",
-            output);
+        Assert
+            .Contains(
+                "return _x;",
+                output);
 
-        Assert.DoesNotContain(
-            "this._x",
-            output);
+        Assert
+            .DoesNotContain(
+                "this._x",
+                output);
     }
 
     [Fact]
@@ -143,13 +150,15 @@ public sealed class ThisQualifierStripRewriterTests
             = Rewrite(
                 source);
 
-        Assert.Contains(
-            "Helper();",
-            output);
+        Assert
+            .Contains(
+                "Helper();",
+                output);
 
-        Assert.DoesNotContain(
-            "this.Helper",
-            output);
+        Assert
+            .DoesNotContain(
+                "this.Helper",
+                output);
     }
 
     [Fact]
@@ -168,12 +177,14 @@ public sealed class ThisQualifierStripRewriterTests
             = Rewrite(
                 source);
 
-        Assert.Contains(
-            "return Value;",
-            output);
+        Assert
+            .Contains(
+                "return Value;",
+                output);
 
-        Assert.DoesNotContain(
-            "this.Value",
-            output);
+        Assert
+            .DoesNotContain(
+                "this.Value",
+                output);
     }
 }

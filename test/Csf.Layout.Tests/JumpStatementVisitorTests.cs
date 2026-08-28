@@ -20,18 +20,20 @@ public class JumpStatementVisitorTests
         var source
             = "public class C { public int M() { return 42; } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public int M()\n    {\n        return 42;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public int M()\n    {\n        return 42;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Return_Without_Expression_Is_Preserved()
@@ -39,10 +41,11 @@ public class JumpStatementVisitorTests
         var source
             = "public class C { public void M() { return; } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        return;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        return;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -53,10 +56,11 @@ public class JumpStatementVisitorTests
         var source
             = """public class C { public void M() { throw new System.ArgumentException("a", "b"); } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        throw new System.ArgumentException(\n            \"a\",\n            \"b\");\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        throw new System.ArgumentException(\n            \"a\",\n            \"b\");\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -65,10 +69,11 @@ public class JumpStatementVisitorTests
         var source
             = """public class C { public void M() { throw new System.Exception(); } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        throw new System.Exception();\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        throw new System.Exception();\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -79,10 +84,11 @@ public class JumpStatementVisitorTests
         var source
             = "public class C { public void M() { throw; } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        throw;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        throw;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -91,10 +97,11 @@ public class JumpStatementVisitorTests
         var source
             = """public class C { public System.Collections.Generic.IEnumerable<int> M() { yield break; } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public System.Collections.Generic.IEnumerable<int> M()\n    {\n        yield break;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public System.Collections.Generic.IEnumerable<int> M()\n    {\n        yield break;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -103,9 +110,10 @@ public class JumpStatementVisitorTests
         var source
             = """public class C { public System.Collections.Generic.IEnumerable<int> M() { yield return 1; } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public System.Collections.Generic.IEnumerable<int> M()\n    {\n        yield return 1;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public System.Collections.Generic.IEnumerable<int> M()\n    {\n        yield return 1;\n    }\n}\n",
+                Render(
+                    source));
     }
 }

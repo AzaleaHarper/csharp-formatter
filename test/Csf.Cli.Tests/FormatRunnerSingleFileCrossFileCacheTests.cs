@@ -23,8 +23,7 @@ namespace Csf.Cli.Tests;
 /// = true</c>) consumed through a <see cref="CsfConfigResolver"/>, so
 /// <c>SemanticRewriterPipeline.HasCrossFileRules</c> is genuinely true for the run.
 /// </remarks>
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public sealed class FormatRunnerSingleFileCrossFileCacheTests
     : IDisposable
 {
@@ -37,9 +36,10 @@ public sealed class FormatRunnerSingleFileCrossFileCacheTests
 
         FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
 
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
     }
 
     [Fact]
@@ -65,25 +65,28 @@ public sealed class FormatRunnerSingleFileCrossFileCacheTests
                 repo);
 
             var file
-                = Path.Combine(
-                    repo,
-                    "a.cs");
+                = Path
+                    .Combine(
+                        repo,
+                        "a.cs");
 
             const string source
                 = "class C { }\n";
 
-            File.WriteAllText(
-                file,
-                source);
+            File
+                .WriteAllText(
+                    file,
+                    source);
 
             FormatCache formatCache
                 = new();
 
             var csfConfigResolver
-                = CsfConfigResolver.ForScope(
-                    [
-                        file
-                    ]);
+                = CsfConfigResolver
+                    .ForScope(
+                        [
+                            file
+                        ]);
 
             // Poison the EXACT key the single-file run computes: the resolved (rule-enabled)
             // config fingerprint folded with useWorkspace:false and a null workspace fingerprint
@@ -92,15 +95,16 @@ public sealed class FormatRunnerSingleFileCrossFileCacheTests
                 .Store(
                     file,
                     "SENTINEL\n",
-                    FormatCache.ComputeKey(
-                        configFingerprint: csfConfigResolver
-                            .For(
-                                file)
-                            .ConfigFingerprint(
-                                memberReorderEnabled: true),
-                        inputText: source,
-                        useWorkspace: false,
-                        workspaceFingerprint: null));
+                    FormatCache
+                        .ComputeKey(
+                            configFingerprint: csfConfigResolver
+                                .For(
+                                    file)
+                                .ConfigFingerprint(
+                                    memberReorderEnabled: true),
+                            inputText: source,
+                            useWorkspace: false,
+                            workspaceFingerprint: null));
 
             await new FormatRunner(
                 cache: formatCache,
@@ -111,20 +115,24 @@ public sealed class FormatRunnerSingleFileCrossFileCacheTests
                     useWorkspace: false);
 
             // Cached: the sentinel was served (refuseToCache did NOT fire in single-file mode).
-            Assert.Equal(
-                "SENTINEL\n",
-                File.ReadAllText(
-                    file));
+            Assert
+                .Equal(
+                    "SENTINEL\n",
+                    File
+                        .ReadAllText(
+                            file));
 
             // Silent: no spurious refuse-to-cache advisory in single-file mode.
-            Assert.Empty(
-                capturedMessages);
+            Assert
+                .Empty(
+                    capturedMessages);
         }
         finally
         {
-            Directory.Delete(
-                repo,
-                recursive: true);
+            Directory
+                .Delete(
+                    repo,
+                    recursive: true);
         }
     }
 
@@ -133,38 +141,49 @@ public sealed class FormatRunnerSingleFileCrossFileCacheTests
     private static string NewRepoDir()
     {
         var dir
-            = Path.Combine(
-                Path.GetTempPath(),
-                "csf-single-xfile-cache-" + Guid.NewGuid().ToString("N"));
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    "csf-single-xfile-cache-" + Guid.NewGuid().ToString("N"));
 
-        Directory.CreateDirectory(
-            Path.Combine(
-                dir,
-                ".git"));
+        Directory
+            .CreateDirectory(
+                Path
+                    .Combine(
+                        dir,
+                        ".git"));
 
         return dir;
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         FormatRunner.RefuseToCacheAdvisorySink
             = _originalSink;
 
         FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
 
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
     }
 
     // Turns the default-off CrossFile rule ON for the scope, so HasCrossFileRules is true and the
     // pre-FIX-2 refuse-to-cache / advisory branch would fire even in single-file mode.
     private static void WriteRuleEnablingEditorConfig(
         string repo)
-        => File.WriteAllText(Path.Combine(repo, ".editorconfig"), "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
+        => File
+            .WriteAllText(
+                Path
+                    .Combine(
+                        repo,
+                        ".editorconfig"),
+                "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
 
     [Fact]
     public async Task A_Workspace_Mode_Run_With_A_Null_Fingerprint_Still_Advises()
@@ -189,36 +208,41 @@ public sealed class FormatRunnerSingleFileCrossFileCacheTests
                 repo);
 
             var file
-                = Path.Combine(
-                    repo,
-                    "a.cs");
+                = Path
+                    .Combine(
+                        repo,
+                        "a.cs");
 
-            File.WriteAllText(
-                file,
-                "class C { }\n");
+            File
+                .WriteAllText(
+                    file,
+                    "class C { }\n");
 
             // No workspace published: CurrentWorkspaceFingerprint is null while a CrossFile rule
             // is enabled -> the workspace-mode run has a real dependency it cannot key, so it must
             // refuse + advise.
             await new FormatRunner(
                 cache: new FormatCache(),
-                resolver: CsfConfigResolver.ForScope(
-                    [
-                        file
-                    ]))
+                resolver: CsfConfigResolver
+                    .ForScope(
+                        [
+                            file
+                        ]))
                 .FormatAsync(
                     checkOnly: false,
                     path: file,
                     useWorkspace: true);
 
-            Assert.Single(
-                capturedMessages);
+            Assert
+                .Single(
+                    capturedMessages);
         }
         finally
         {
-            Directory.Delete(
-                repo,
-                recursive: true);
+            Directory
+                .Delete(
+                    repo,
+                    recursive: true);
         }
     }
 }

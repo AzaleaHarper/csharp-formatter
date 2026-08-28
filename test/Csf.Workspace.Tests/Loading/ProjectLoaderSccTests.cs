@@ -21,36 +21,42 @@ public sealed class ProjectLoaderSccTests
                     .StringComparer
                     .Ordinal)
             {
-                ["A"] = [
+                ["A"] =
+                [
                     "B"
                 ],
-                ["B"] = [
+                ["B"] =
+                [
                     "C"
                 ],
-                ["C"] = [],
-                ["D"] = [
+                ["C"]
+                    = [],
+                ["D"] =
+                [
                     "C"
                 ],
             };
 
         var components
-            = ProjectLoader.StronglyConnectedComponents(
-                [
-                    "A",
-                    "B",
-                    "C",
-                    "D"
-                ],
-                outEdges);
+            = ProjectLoader
+                .StronglyConnectedComponents(
+                    [
+                        "A",
+                        "B",
+                        "C",
+                        "D"
+                    ],
+                    outEdges);
 
-        Assert.Equal(
-            4,
-            components
-                .Count);
+        Assert
+            .Equal(
+                4,
+                components.Count);
 
-        Assert.All(
-            components,
-            component => Assert.Single(component));
+        Assert
+            .All(
+                components,
+                component => Assert.Single(component));
     }
 
     [Fact]
@@ -64,49 +70,56 @@ public sealed class ProjectLoaderSccTests
                     .StringComparer
                     .Ordinal)
             {
-                ["A"] = [
+                ["A"] =
+                [
                     "B"
                 ],
-                ["B"] = [
+                ["B"] =
+                [
                     "C"
                 ],
-                ["C"] = [
+                ["C"] =
+                [
                     "A"
                 ],
-                ["D"] = [
+                ["D"] =
+                [
                     "A"
                 ],
             };
 
         var components
-            = ProjectLoader.StronglyConnectedComponents(
+            = ProjectLoader
+                .StronglyConnectedComponents(
+                    [
+                        "A",
+                        "B",
+                        "C",
+                        "D"
+                    ],
+                    outEdges);
+
+        Assert
+            .Equal(
                 [
                     "A",
                     "B",
-                    "C",
-                    "D"
+                    "C"
                 ],
-                outEdges);
+                ComponentContaining(
+                    components,
+                    "A")
+                    .OrderBy(
+                        node => node,
+                        System
+                            .StringComparer
+                            .Ordinal));
 
-        Assert.Equal(
-            [
-                "A",
-                "B",
-                "C"
-            ],
-            ComponentContaining(
-                components,
-                "A")
-                .OrderBy(
-                    node => node,
-                    System
-                        .StringComparer
-                        .Ordinal));
-
-        Assert.Single(
-            ComponentContaining(
-                components,
-                "D"));
+        Assert
+            .Single(
+                ComponentContaining(
+                    components,
+                    "D"));
     }
 
     // The component that contains <paramref name="node"/> (exactly one does — components
@@ -128,42 +141,48 @@ public sealed class ProjectLoaderSccTests
                     .StringComparer
                     .Ordinal)
             {
-                ["A"] = [
+                ["A"] =
+                [
                     "B"
                 ],
-                ["B"] = [
+                ["B"] =
+                [
                     "A"
                 ],
-                ["C"] = [],
+                ["C"]
+                    = [],
             };
 
         var components
-            = ProjectLoader.StronglyConnectedComponents(
+            = ProjectLoader
+                .StronglyConnectedComponents(
+                    [
+                        "A",
+                        "B",
+                        "C"
+                    ],
+                    outEdges);
+
+        Assert
+            .Equal(
                 [
                     "A",
-                    "B",
-                    "C"
+                    "B"
                 ],
-                outEdges);
+                ComponentContaining(
+                    components,
+                    "A")
+                    .OrderBy(
+                        node => node,
+                        System
+                            .StringComparer
+                            .Ordinal));
 
-        Assert.Equal(
-            [
-                "A",
-                "B"
-            ],
-            ComponentContaining(
-                components,
-                "A")
-                .OrderBy(
-                    node => node,
-                    System
-                        .StringComparer
-                        .Ordinal));
-
-        Assert.Single(
-            ComponentContaining(
-                components,
-                "C"));
+        Assert
+            .Single(
+                ComponentContaining(
+                    components,
+                    "C"));
     }
 
     [Fact]
@@ -178,31 +197,36 @@ public sealed class ProjectLoaderSccTests
                     .StringComparer
                     .Ordinal)
             {
-                ["A"] = [
+                ["A"] =
+                [
                     "B"
                 ],
-                ["B"] = [
+                ["B"] =
+                [
                     "C"
                 ],
-                ["C"] = [],
+                ["C"]
+                    = [],
             };
 
         var components
-            = ProjectLoader.StronglyConnectedComponents(
-                [
-                    "A",
-                    "B",
-                    "C"
-                ],
-                outEdges);
+            = ProjectLoader
+                .StronglyConnectedComponents(
+                    [
+                        "A",
+                        "B",
+                        "C"
+                    ],
+                    outEdges);
 
-        Assert.Equal(
-            [
-                "C",
-                "B",
-                "A"
-            ],
-            components
-                .Select(component => component.Single()));
+        Assert
+            .Equal(
+                [
+                    "C",
+                    "B",
+                    "A"
+                ],
+                components
+                    .Select(component => component.Single()));
     }
 }

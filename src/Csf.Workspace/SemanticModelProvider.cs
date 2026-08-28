@@ -162,8 +162,7 @@ public static class SemanticModelProvider
 
         List<SemanticModel> models
             = new(
-                projectCompilations
-                    .Count);
+                projectCompilations.Count);
 
         foreach (ProjectCompilation projectCompilation in projectCompilations)
         {
@@ -255,8 +254,7 @@ public static class SemanticModelProvider
         var syntaxTree
             = projectCompilation
                 .SyntaxTreeFor(
-                    tree
-                        .FilePath);
+                    tree.FilePath);
 
         if (syntaxTree is null)
         {
@@ -295,7 +293,11 @@ public static class SemanticModelProvider
             = ActiveWorkspace
                 .Value;
 
-        return workspaceModel is null || workspaceModel.Allows(feature, filePath);
+        return workspaceModel is null
+            || workspaceModel
+                .Allows(
+                    feature,
+                    filePath);
     }
 
     /// <summary>
@@ -417,11 +419,12 @@ public static class SemanticModelProvider
         SyntaxTree tree)
     {
         var cSharpCompilation
-            = FileSetCompilation.Create(
-                nullableContextOptions,
-                [
-                    tree
-                ]);
+            = FileSetCompilation
+                .Create(
+                    nullableContextOptions,
+                    [
+                        tree
+                    ]);
 
         return cSharpCompilation
             .GetSemanticModel(
@@ -455,7 +458,12 @@ public static class SemanticModelProvider
             = WorkspaceCompilationsContaining(
                 boundTree);
 
-        return projectCompilations is not null && projectCompilations.Any(projectCompilation => projectCompilation.ReferencesAreApproximate);
+        return projectCompilations is not null
+            && projectCompilations
+                .Any(
+                    projectCompilation =>
+                        projectCompilation
+                            .ReferencesAreApproximate);
     }
 
     /// <summary>

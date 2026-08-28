@@ -21,18 +21,20 @@ public class OperatorVisitorTests
         var source
             = """public class V { public static V operator +(V a, V b) { } }""";
 
-        Assert.Equal(
-            "public class V\n{\n    public static V operator +(\n        V a,\n        V b) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class V\n{\n    public static V operator +(\n        V a,\n        V b) { }\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Conversion_Operator_With_Attribute_Renders_Attribute_On_Line_Above()
@@ -40,10 +42,11 @@ public class OperatorVisitorTests
         var source
             = """public class V { [Test] public static implicit operator int(V v) { } }""";
 
-        Assert.Equal(
-            "public class V\n{\n    [Test]\n    public static implicit operator int(\n        V v) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class V\n{\n    [Test]\n    public static implicit operator int(\n        V v) { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -52,10 +55,11 @@ public class OperatorVisitorTests
         var source
             = """public class V { public static explicit operator int(V v) { } }""";
 
-        Assert.Equal(
-            "public class V\n{\n    public static explicit operator int(\n        V v) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class V\n{\n    public static explicit operator int(\n        V v) { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -66,10 +70,11 @@ public class OperatorVisitorTests
         var source
             = """public class V { public static V operator +(V a, V b) => a; }""";
 
-        Assert.Equal(
-            "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n        => a;\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n        => a;\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -78,10 +83,11 @@ public class OperatorVisitorTests
         var source
             = """public class V { public static implicit operator int(V v) { } }""";
 
-        Assert.Equal(
-            "public class V\n{\n    public static implicit operator int(\n        V v) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class V\n{\n    public static implicit operator int(\n        V v) { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -92,10 +98,11 @@ public class OperatorVisitorTests
         var source
             = """public class V { public static V operator +(V a, V b) { return a; } }""";
 
-        Assert.Equal(
-            "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n    {\n        return a;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n    {\n        return a;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -104,9 +111,10 @@ public class OperatorVisitorTests
         var source
             = "public class V { public static V operator -(V a) { } }";
 
-        Assert.Equal(
-            "public class V\n{\n    public static V operator -(\n        V a) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class V\n{\n    public static V operator -(\n        V a) { }\n}\n",
+                Render(
+                    source));
     }
 }

@@ -24,17 +24,17 @@ internal static class ForEachVariableStatementVisitor
                 .ToFullString();
 
         var collection
-            = NormalizedText.SafeNormalizedText(
-                statement
-                    .Expression);
+            = NormalizedText
+                .SafeNormalizedText(
+                    statement.Expression);
 
         return new DocConcat(
             [
                 new DocText(
                     $"foreach ({variable} in {collection})"),
-                LoopStatementVisitor.BuildBracedBody(
-                    statement
-                        .Statement),
+                LoopStatementVisitor
+                    .BuildBracedBody(
+                        statement.Statement),
             ]);
     }
 }

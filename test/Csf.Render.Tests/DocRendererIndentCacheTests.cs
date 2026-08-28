@@ -36,9 +36,10 @@ public class DocRendererIndentCacheTests
                 .IndentStringFor(
                     3);
 
-        Assert.Equal(
-            firstIndent,
-            secondIndent);
+        Assert
+            .Equal(
+                firstIndent,
+                secondIndent);
         // Reference equality NOT guaranteed across instances — that's the design.
 
     }
@@ -69,15 +70,17 @@ public class DocRendererIndentCacheTests
                 .IndentStringFor(
                     5);
 
-        Assert.Same(
-            earlyEntry,
-            earlyEntryAfterGrowth);
+        Assert
+            .Same(
+                earlyEntry,
+                earlyEntryAfterGrowth);
 
-        Assert.Equal(
-            new string(
-                ' ',
-                120),
-            deepEntry);
+        Assert
+            .Equal(
+                new string(
+                    ' ',
+                    120),
+                deepEntry);
     }
 
     [Fact]
@@ -93,9 +96,10 @@ public class DocRendererIndentCacheTests
                 .IndentStringFor(
                     -3);
 
-        Assert.Equal(
-            string.Empty,
-            indent);
+        Assert
+            .Equal(
+                string.Empty,
+                indent);
     }
 
     [Fact]
@@ -116,15 +120,17 @@ public class DocRendererIndentCacheTests
                 .IndentStringFor(
                     30);
 
-        Assert.Same(
-            first,
-            second);
+        Assert
+            .Same(
+                first,
+                second);
 
-        Assert.Equal(
-            new string(
-                ' ',
-                120),
-            first);
+        Assert
+            .Equal(
+                new string(
+                    ' ',
+                    120),
+                first);
     }
 
     [Fact]
@@ -138,11 +144,12 @@ public class DocRendererIndentCacheTests
                 .IndentStringFor(
                     30);
 
-        Assert.Equal(
-            new string(
-                ' ',
-                120),
-            indent);
+        Assert
+            .Equal(
+                new string(
+                    ' ',
+                    120),
+                indent);
     }
 
     [Fact]
@@ -158,11 +165,12 @@ public class DocRendererIndentCacheTests
                 .IndentStringFor(
                     4);
 
-        Assert.Equal(
-            new string(
-                ' ',
-                8),
-            indent);
+        Assert
+            .Equal(
+                new string(
+                    ' ',
+                    8),
+                indent);
     }
 
     [Fact]
@@ -177,11 +185,12 @@ public class DocRendererIndentCacheTests
                 .IndentStringFor(
                     5);
 
-        Assert.Equal(
-            new string(
-                '\t',
-                5),
-            indent);
+        Assert
+            .Equal(
+                new string(
+                    '\t',
+                    5),
+                indent);
     }
 
     [Fact]
@@ -202,13 +211,15 @@ public class DocRendererIndentCacheTests
                 .IndentStringFor(
                     0);
 
-        Assert.Same(
-            first,
-            second);
+        Assert
+            .Same(
+                first,
+                second);
 
-        Assert.Equal(
-            string.Empty,
-            first);
+        Assert
+            .Equal(
+                string.Empty,
+                first);
     }
 
     [Fact]
@@ -229,15 +240,17 @@ public class DocRendererIndentCacheTests
                 .IndentStringFor(
                     3);
 
-        Assert.Same(
-            first,
-            second);
+        Assert
+            .Same(
+                first,
+                second);
 
-        Assert.Equal(
-            new string(
-                ' ',
-                12),
-            first);
+        Assert
+            .Equal(
+                new string(
+                    ' ',
+                    12),
+                first);
     }
 
     [Fact]
@@ -260,15 +273,17 @@ public class DocRendererIndentCacheTests
                 .IndentStringFor(
                     3);
 
-        Assert.Same(
-            first,
-            second);
+        Assert
+            .Same(
+                first,
+                second);
 
-        Assert.Equal(
-            new string(
-                ' ',
-                6),
-            first);
+        Assert
+            .Equal(
+                new string(
+                    ' ',
+                    6),
+                first);
     }
 
     [Fact]
@@ -290,14 +305,16 @@ public class DocRendererIndentCacheTests
                 .IndentStringFor(
                     5);
 
-        Assert.Same(
-            first,
-            second);
+        Assert
+            .Same(
+                first,
+                second);
 
-        Assert.Equal(
-            new string(
-                '\t',
-                5),
-            first);
+        Assert
+            .Equal(
+                new string(
+                    '\t',
+                    5),
+                first);
     }
 }

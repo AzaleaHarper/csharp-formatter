@@ -13,53 +13,72 @@ public class CommandLineStopTests
 {
     [Fact]
     public void Stop_Flag_Outside_Daemon_Mode_Throws()
-        => Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["foo.cs", "--stop"]));
+        => Assert
+            .Throws<ArgumentException>(
+                () =>
+                    CommandLineOptions
+                        .Parse(
+                            [
+                                "foo.cs",
+                                "--stop"
+                            ]));
 
     [Fact]
     public void Stop_Flag_Sets_DaemonStop_In_Daemon_Mode()
     {
         var commandLineOptions
-            = CommandLineOptions.Parse(
-                [
-                    "daemon",
-                    "--stop"
-                ]);
+            = CommandLineOptions
+                .Parse(
+                    [
+                        "daemon",
+                        "--stop"
+                    ]);
 
-        Assert.True(
-            commandLineOptions
-                .DaemonStop);
+        Assert
+            .True(
+                commandLineOptions.DaemonStop);
     }
 
     [Fact]
     public void Stop_Is_Mutually_Exclusive_With_Add_Workspace()
     {
         var argumentException
-            = Assert.Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions.Parse(
-                        [
-                            "daemon",
-                            "--stop",
-                            "--add-workspace",
-                            "/some/path"
-                        ]));
+            = Assert
+                .Throws<ArgumentException>(
+                    () =>
+                        CommandLineOptions
+                            .Parse(
+                                [
+                                    "daemon",
+                                    "--stop",
+                                    "--add-workspace",
+                                    "/some/path"
+                                ]));
 
-        Assert.Contains(
-            "mutually exclusive",
-            argumentException
-                .Message);
+        Assert
+            .Contains(
+                "mutually exclusive",
+                argumentException.Message);
     }
 
     [Fact]
     public void Stop_Is_Mutually_Exclusive_With_Status()
     {
         var argumentException
-            = Assert.Throws<ArgumentException>(
-                () => CommandLineOptions.Parse(["daemon", "--stop", "--status"]));
+            = Assert
+                .Throws<ArgumentException>(
+                    () =>
+                        CommandLineOptions
+                            .Parse(
+                                [
+                                    "daemon",
+                                    "--stop",
+                                    "--status"
+                                ]));
 
-        Assert.Contains(
-            "mutually exclusive",
-            argumentException
-                .Message);
+        Assert
+            .Contains(
+                "mutually exclusive",
+                argumentException.Message);
     }
 }

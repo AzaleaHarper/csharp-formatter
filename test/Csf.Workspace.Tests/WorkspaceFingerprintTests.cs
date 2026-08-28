@@ -25,11 +25,14 @@ public class WorkspaceFingerprintTests
                     Source: "class A {}"),
             };
 
-        Assert.NotEqual(
-            WorkspaceFingerprint.Compute(
-                atPath1),
-            WorkspaceFingerprint.Compute(
-                atPath2));
+        Assert
+            .NotEqual(
+                WorkspaceFingerprint
+                    .Compute(
+                        atPath1),
+                WorkspaceFingerprint
+                    .Compute(
+                        atPath2));
     }
 
     [Fact]
@@ -59,11 +62,14 @@ public class WorkspaceFingerprintTests
                     Source: "class B { }"), // one extra space
             };
 
-        Assert.NotEqual(
-            WorkspaceFingerprint.Compute(
-                before),
-            WorkspaceFingerprint.Compute(
-                after));
+        Assert
+            .NotEqual(
+                WorkspaceFingerprint
+                    .Compute(
+                        before),
+                WorkspaceFingerprint
+                    .Compute(
+                        after));
     }
 
     [Fact]
@@ -94,11 +100,14 @@ public class WorkspaceFingerprintTests
                     Source: "class A {}"),
             };
 
-        Assert.Equal(
-            WorkspaceFingerprint.Compute(
-                ascending),
-            WorkspaceFingerprint.Compute(
-                descending));
+        Assert
+            .Equal(
+                WorkspaceFingerprint
+                    .Compute(
+                        ascending),
+                WorkspaceFingerprint
+                    .Compute(
+                        descending));
     }
 
     [Fact]
@@ -107,14 +116,16 @@ public class WorkspaceFingerprintTests
         // An empty workspace still has a well-defined fingerprint — the SHA1 of an
         // empty byte sequence ("da39a3ee..."). Stable means callers can short-circuit.
         var fingerprint
-            = WorkspaceFingerprint.Compute(
-                System
-                    .Array
-                    .Empty<WorkspaceFingerprint.FileEntry>());
+            = WorkspaceFingerprint
+                .Compute(
+                    System
+                        .Array
+                        .Empty<WorkspaceFingerprint.FileEntry>());
 
-        Assert.Equal(
-            "da39a3ee5e6b4b0d3255bfef95601890afd80709",
-            fingerprint);
+        Assert
+            .Equal(
+                "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+                fingerprint);
     }
 
     [Fact]
@@ -131,16 +142,18 @@ public class WorkspaceFingerprintTests
             };
 
         var fingerprint
-            = WorkspaceFingerprint.Compute(
-                entries);
+            = WorkspaceFingerprint
+                .Compute(
+                    entries);
 
-        Assert.Equal(
-            40,
-            fingerprint
-                .Length);
+        Assert
+            .Equal(
+                40,
+                fingerprint.Length);
 
-        Assert.Matches(
-            "^[0-9a-f]{40}$",
-            fingerprint);
+        Assert
+            .Matches(
+                "^[0-9a-f]{40}$",
+                fingerprint);
     }
 }

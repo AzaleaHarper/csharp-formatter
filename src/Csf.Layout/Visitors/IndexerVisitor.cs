@@ -23,21 +23,23 @@ internal static class IndexerVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    indexer),
-                AttributeVisitor.Build(
-                    indexer
-                        .AttributeLists),
+                CommentVisitor
+                    .BuildLeading(
+                        indexer),
+                AttributeVisitor
+                    .Build(
+                        indexer.AttributeLists),
                 new DocText(
                     HeaderText(
                         indexer)),
-                ParameterListVisitor.Build(
-                    indexer
-                        .ParameterList),
+                ParameterListVisitor
+                    .Build(
+                        indexer.ParameterList),
                 BuildBody(
                     indexer),
-                CommentVisitor.BuildTrailing(
-                    indexer),
+                CommentVisitor
+                    .BuildTrailing(
+                        indexer),
             ]);
     }
 
@@ -51,17 +53,17 @@ internal static class IndexerVisitor
                 : string.Join(" ", indexer.Modifiers.Select(m => m.ValueText)) + """ """;
 
         var type
-            = TypeReferenceVisitor.Render(
-                indexer
-                    .Type);
+            = TypeReferenceVisitor
+                .Render(
+                    indexer.Type);
 
         // An explicitly-implemented interface indexer qualifies the `this` keyword
         // with the interface: `int IBag.this[int i]`. Dropping it silently changes
         // the member from an interface implementation to an ordinary indexer.
         var explicitInterface
-            = ExplicitInterfaceVisitor.Render(
-                indexer
-                    .ExplicitInterfaceSpecifier);
+            = ExplicitInterfaceVisitor
+                .Render(
+                    indexer.ExplicitInterfaceSpecifier);
 
         return $"{modifiers}{type} {explicitInterface}this";
     }
@@ -71,9 +73,10 @@ internal static class IndexerVisitor
     {
         if (HasExpressionBody(indexer))
         {
-            return ExpressionBodyDoc.IndentedArrowLine(
-                indexer
-                    .ExpressionBody!);
+            return ExpressionBodyDoc
+                .IndentedArrowLine(
+                    indexer
+                        .ExpressionBody!);
         }
 
         // No expression body and no accessor list = abstract declaration with `;`.
@@ -84,9 +87,9 @@ internal static class IndexerVisitor
                 ";");
         }
 
-        return AccessorListVisitor.Build(
-            indexer
-                .AccessorList);
+        return AccessorListVisitor
+            .Build(
+                indexer.AccessorList);
     }
 
     private static bool HasExpressionBody(

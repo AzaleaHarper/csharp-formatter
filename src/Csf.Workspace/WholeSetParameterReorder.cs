@@ -49,8 +49,9 @@ public static class WholeSetParameterReorder
     public static IReadOnlyList<FileText> Run(
         IReadOnlyList<FileText> files)
     {
-        ArgumentNullException.ThrowIfNull(
-            files);
+        ArgumentNullException
+            .ThrowIfNull(
+                files);
 
         if (files.Count == 0)
         {
@@ -66,16 +67,20 @@ public static class WholeSetParameterReorder
             index++)
         {
             trees[index]
-                = CSharpSyntaxTree.ParseText(
-                    files[index]
-                        .Source);
+                = CSharpSyntaxTree
+                    .ParseText(
+                        files[index].Source);
         }
 
         // A file with parse errors cannot be reordered soundly — exclude its tree from
         // the compilation and return it untouched.
         var usableTrees
             = trees
-                .Where(tree => !SyntaxTreeErrors.HasError(tree))
+                .Where(
+                    tree =>
+                        !SyntaxTreeErrors
+                            .HasError(
+                                tree))
                 .ToImmutableArray();
 
         if (usableTrees.Length == 0)
@@ -84,12 +89,14 @@ public static class WholeSetParameterReorder
         }
 
         var cSharpCompilation
-            = FileSetCompilation.Create(
-                usableTrees);
+            = FileSetCompilation
+                .Create(
+                    usableTrees);
 
         var wholeSetReorderPlan
-            = WholeSetReorderPlanBuilder.BuildFromSingleCompilation(
-                cSharpCompilation);
+            = WholeSetReorderPlanBuilder
+                .BuildFromSingleCompilation(
+                    cSharpCompilation);
 
         if (wholeSetReorderPlan.IsEmpty)
         {
@@ -139,8 +146,7 @@ public static class WholeSetParameterReorder
         var syntaxNode
             = callSiteAndDeclarationRewriter
                 .Visit(
-                    tree
-                        .GetRoot());
+                    tree.GetRoot());
 
         var rewrittenText
             = syntaxNode
@@ -172,15 +178,15 @@ public static class WholeSetParameterReorder
     public static IReadOnlyDictionary<string, string> Run(
         WorkspaceModel workspaceModel)
     {
-        ArgumentNullException.ThrowIfNull(
-            workspaceModel);
+        ArgumentNullException
+            .ThrowIfNull(
+                workspaceModel);
 
         var wholeSetReorderPlan
-            = WholeSetReorderPlanBuilder.Build(
-                workspaceModel
-                    .Compilations,
-                workspaceModel
-                    .Outcomes);
+            = WholeSetReorderPlanBuilder
+                .Build(
+                    workspaceModel.Compilations,
+                    workspaceModel.Outcomes);
 
         if (wholeSetReorderPlan.IsEmpty)
         {
@@ -192,15 +198,17 @@ public static class WholeSetParameterReorder
 
         try
         {
-            return ReorderEditExtractor.Extract(
-                wholeSetReorderPlan,
-                workspaceModel);
+            return ReorderEditExtractor
+                .Extract(
+                    wholeSetReorderPlan,
+                    workspaceModel);
         }
         finally
         {
-            WorkspacePhaseTimers.Add(
-                WorkspacePhase.ReorderExtract,
-                extractTimestamp);
+            WorkspacePhaseTimers
+                .Add(
+                    WorkspacePhase.ReorderExtract,
+                    extractTimestamp);
         }
     }
 

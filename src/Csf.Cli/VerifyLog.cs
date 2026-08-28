@@ -29,37 +29,46 @@ public sealed class VerifyLog
     /// <c>XDG_STATE_HOME</c> still wins on any OS).
     /// </summary>
     public static string DefaultPath()
-        => Path.Combine(StateHome(), "csf", "verify-mismatches.log");
+        => Path
+            .Combine(
+                StateHome(),
+                "csf",
+                "verify-mismatches.log");
 
     // The base state directory: an explicit XDG_STATE_HOME on any OS, else the
     // OS-default — %LOCALAPPDATA% on Windows, ~/.local/state on Unix.
     private static string StateHome()
     {
         var stateHome
-            = Environment.GetEnvironmentVariable(
-                "XDG_STATE_HOME");
+            = Environment
+                .GetEnvironmentVariable(
+                    "XDG_STATE_HOME");
 
-        if (!string.IsNullOrEmpty(
-            stateHome))
+        if (!string
+            .IsNullOrEmpty(
+                stateHome))
         {
             return stateHome;
         }
 
         if (OperatingSystem.IsWindows())
         {
-            return Environment.GetFolderPath(
-                Environment
-                    .SpecialFolder
-                    .LocalApplicationData);
+            return Environment
+                .GetFolderPath(
+                    Environment
+                        .SpecialFolder
+                        .LocalApplicationData);
         }
 
-        return Path.Combine(
-            Environment.GetFolderPath(
+        return Path
+            .Combine(
                 Environment
-                    .SpecialFolder
-                    .UserProfile),
-            ".local",
-            "state");
+                    .GetFolderPath(
+                        Environment
+                            .SpecialFolder
+                            .UserProfile),
+                ".local",
+                "state");
     }
 
     /// <summary>
@@ -70,34 +79,40 @@ public sealed class VerifyLog
         VerifyMismatchEntry verifyMismatchEntry,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(
-            verifyMismatchEntry);
+        ArgumentNullException
+            .ThrowIfNull(
+                verifyMismatchEntry);
 
         try
         {
             var parentDirectory
-                = Path.GetDirectoryName(
-                    _logFilePath);
+                = Path
+                    .GetDirectoryName(
+                        _logFilePath);
 
-            if (!string.IsNullOrEmpty(
-                parentDirectory))
+            if (!string
+                .IsNullOrEmpty(
+                    parentDirectory))
             {
-                Directory.CreateDirectory(
-                    parentDirectory);
+                Directory
+                    .CreateDirectory(
+                        parentDirectory);
             }
 
             var serialized
-                = JsonSerializer.Serialize(
-                    verifyMismatchEntry,
-                    VerifyMismatchJsonContext
-                        .Default
-                        .VerifyMismatchEntry);
+                = JsonSerializer
+                    .Serialize(
+                        verifyMismatchEntry,
+                        VerifyMismatchJsonContext
+                            .Default
+                            .VerifyMismatchEntry);
 
-            await File.AppendAllTextAsync(
-                _logFilePath,
-                serialized + "\n",
-                Encoding.UTF8,
-                cancellationToken);
+            await File
+                .AppendAllTextAsync(
+                    _logFilePath,
+                    serialized + "\n",
+                    Encoding.UTF8,
+                    cancellationToken);
         }
         catch (OperationCanceledException)
         {

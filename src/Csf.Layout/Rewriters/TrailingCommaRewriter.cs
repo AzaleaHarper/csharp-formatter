@@ -38,21 +38,20 @@ public sealed class TrailingCommaRewriter
                 .Token(
                     SyntaxKind.CommaToken)
                 .WithTrailingTrivia(
-                    lastElement
-                        .GetTrailingTrivia());
+                    lastElement.GetTrailingTrivia());
 
         var syntaxNodeOrTokenList
             = list
                 .Replace(
                     lastElement,
-                    lastElement
-                        .WithTrailingTrivia())
+                    lastElement.WithTrailingTrivia())
                 .GetWithSeparators()
                 .Add(
                     syntaxToken);
 
-        return SyntaxFactory.SeparatedList<T>(
-            syntaxNodeOrTokenList);
+        return SyntaxFactory
+            .SeparatedList<T>(
+                syntaxNodeOrTokenList);
     }
 
     public override SyntaxNode? VisitAnonymousObjectCreationExpression(
@@ -66,8 +65,7 @@ public sealed class TrailingCommaRewriter
         return node
             .WithInitializers(
                 EnsureTrailingComma(
-                    node
-                        .Initializers));
+                    node.Initializers));
     }
 
     public override SyntaxNode? VisitEnumDeclaration(
@@ -81,8 +79,7 @@ public sealed class TrailingCommaRewriter
         return node
             .WithMembers(
                 EnsureTrailingComma(
-                    node
-                        .Members));
+                    node.Members));
     }
 
     public override SyntaxNode? VisitInitializerExpression(
@@ -105,8 +102,7 @@ public sealed class TrailingCommaRewriter
         return node
             .WithExpressions(
                 EnsureTrailingComma(
-                    node
-                        .Expressions));
+                    node.Expressions));
     }
 
     public override SyntaxNode? VisitSwitchExpression(
@@ -120,7 +116,6 @@ public sealed class TrailingCommaRewriter
         return node
             .WithArms(
                 EnsureTrailingComma(
-                    node
-                        .Arms));
+                    node.Arms));
     }
 }

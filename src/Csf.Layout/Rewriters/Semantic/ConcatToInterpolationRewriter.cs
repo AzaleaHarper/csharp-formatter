@@ -54,8 +54,9 @@ public sealed class ConcatToInterpolationRewriter
     public ConcatToInterpolationRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -79,7 +80,10 @@ public sealed class ConcatToInterpolationRewriter
             return false;
         }
 
-        return AllOperatorsAndOperandsAreSafe(addExpression.Left) && AllOperatorsAndOperandsAreSafe(addExpression.Right);
+        return AllOperatorsAndOperandsAreSafe(
+            addExpression.Left)
+            && AllOperatorsAndOperandsAreSafe(
+                addExpression.Right);
     }
 
     /// <summary>
@@ -90,7 +94,10 @@ public sealed class ConcatToInterpolationRewriter
     /// </summary>
     private static bool OperandIsSafe(
         ExpressionSyntax operand)
-        => IsStringLiteral(operand) || IsSimpleReference(operand);
+        => IsStringLiteral(
+            operand)
+            || IsSimpleReference(
+                operand);
 
     private static bool IsStringLiteral(
         ExpressionSyntax operand)
@@ -103,8 +110,7 @@ public sealed class ConcatToInterpolationRewriter
             IdentifierNameSyntax => true,
             LiteralExpressionSyntax => true,
             MemberAccessExpressionSyntax memberAccess => IsSimpleReference(
-                memberAccess
-                    .Expression),
+                memberAccess.Expression),
             ThisExpressionSyntax => true,
             BaseExpressionSyntax => true,
             _ => false,
@@ -126,7 +132,17 @@ public sealed class ConcatToInterpolationRewriter
             return true;
         }
 
-        return iSymbol is IMethodSymbol { MethodKind: MethodKind.BuiltinOperator } && _model.GetTypeInfo(addExpression).Type is { SpecialType: SpecialType.System_String };
+        return iSymbol is IMethodSymbol
+        {
+            MethodKind: MethodKind.BuiltinOperator
+        }
+            && _model
+                .GetTypeInfo(
+                    addExpression)
+                .Type is
+            {
+                SpecialType: SpecialType.System_String
+            };
     }
 
     /// <summary>
@@ -144,13 +160,11 @@ public sealed class ConcatToInterpolationRewriter
         {
             AppendChain(
                 contents,
-                addExpression
-                    .Left);
+                addExpression.Left);
 
             AppendChain(
                 contents,
-                addExpression
-                    .Right);
+                addExpression.Right);
 
             return;
         }
@@ -176,8 +190,7 @@ public sealed class ConcatToInterpolationRewriter
         contents
             .Add(
                 Interpolation(
-                    operand
-                        .WithoutTrivia()));
+                    operand.WithoutTrivia()));
     }
 
     /// <summary>
@@ -240,8 +253,7 @@ public sealed class ConcatToInterpolationRewriter
     {
         StringBuilder stringBuilder
             = new(
-                value
-                    .Length);
+                value.Length);
 
         foreach (char character in value)
         {
@@ -295,11 +307,9 @@ public sealed class ConcatToInterpolationRewriter
             Token(
                 SyntaxKind.InterpolatedStringEndToken))
             .WithLeadingTrivia(
-                chainRoot
-                    .GetLeadingTrivia())
+                chainRoot.GetLeadingTrivia())
             .WithTrailingTrivia(
-                chainRoot
-                    .GetTrailingTrivia());
+                chainRoot.GetTrailingTrivia());
     }
 
     private bool ChainIsStringTyped(
@@ -314,7 +324,10 @@ public sealed class ConcatToInterpolationRewriter
                 RawKind: (int)SyntaxKind.AddExpression
             } addExpression)
         {
-            return HasNonLiteralOperand(addExpression.Left) || HasNonLiteralOperand(addExpression.Right);
+            return HasNonLiteralOperand(
+                addExpression.Left)
+                || HasNonLiteralOperand(
+                    addExpression.Right);
         }
 
         return !IsStringLiteral(
@@ -323,7 +336,14 @@ public sealed class ConcatToInterpolationRewriter
 
     private static bool IsInsideAnotherConcatChain(
         BinaryExpressionSyntax binaryExpression)
-        => binaryExpression.IsKind(SyntaxKind.AddExpression) && binaryExpression.Parent is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression };
+        => binaryExpression
+            .IsKind(
+                SyntaxKind.AddExpression)
+            && binaryExpression
+                .Parent is BinaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.AddExpression
+            };
 
     private bool IsRewritableConcatChain(
         BinaryExpressionSyntax chainRoot)
@@ -395,7 +415,10 @@ public sealed class ConcatToInterpolationRewriter
                 .VisitParenthesizedExpression(
                     node)!;
 
-        if (!node.Expression.IsKind(SyntaxKind.AddExpression)
+        if (!node
+                .Expression
+                .IsKind(
+                    SyntaxKind.AddExpression)
             || visited.Expression is not InterpolatedStringExpressionSyntax interpolated)
         {
             return visited;
@@ -406,13 +429,11 @@ public sealed class ConcatToInterpolationRewriter
                 visited
                     .GetLeadingTrivia()
                     .AddRange(
-                        interpolated
-                            .GetLeadingTrivia()))
+                        interpolated.GetLeadingTrivia()))
             .WithTrailingTrivia(
                 interpolated
                     .GetTrailingTrivia()
                     .AddRange(
-                        visited
-                            .GetTrailingTrivia()));
+                        visited.GetTrailingTrivia()));
     }
 }

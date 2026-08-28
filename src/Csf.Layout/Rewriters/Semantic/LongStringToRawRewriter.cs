@@ -96,13 +96,11 @@ public sealed class LongStringToRawRewriter
             = $"{fence}{value}{fence}";
 
         return Token(
-            token
-                .LeadingTrivia,
+            token.LeadingTrivia,
             SyntaxKind.SingleLineRawStringLiteralToken,
             rawText,
             value,
-            token
-                .TrailingTrivia);
+            token.TrailingTrivia);
     }
 
     /// <summary>
@@ -111,7 +109,10 @@ public sealed class LongStringToRawRewriter
     /// </summary>
     private static int FenceLengthFor(
         string value)
-        => Math.Max(MinimumFenceLength, LongestQuoteRun(value) + 1);
+        => Math
+            .Max(
+                MinimumFenceLength,
+                LongestQuoteRun(value) + 1);
 
     private static int LongestQuoteRun(
         string value)
@@ -130,9 +131,10 @@ public sealed class LongStringToRawRewriter
                     : 0;
 
             longest
-                = Math.Max(
-                    longest,
-                    current);
+                = Math
+                    .Max(
+                        longest,
+                        current);
         }
 
         return longest;
@@ -183,8 +185,7 @@ public sealed class LongStringToRawRewriter
         }
 
         return ValueIsRawRepresentable(
-            syntaxToken
-                .ValueText);
+            syntaxToken.ValueText);
     }
 
     private static bool IsVerbatim(
@@ -233,7 +234,6 @@ public sealed class LongStringToRawRewriter
         return node
             .WithToken(
                 BuildRawStringToken(
-                    node
-                        .Token));
+                    node.Token));
     }
 }

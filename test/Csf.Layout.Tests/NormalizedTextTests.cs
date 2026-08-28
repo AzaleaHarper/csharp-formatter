@@ -28,8 +28,9 @@ public class NormalizedTextTests
         string source)
     {
         var statementSyntax
-            = SyntaxFactory.ParseStatement(
-                source);
+            = SyntaxFactory
+                .ParseStatement(
+                    source);
 
         var plain
             = statementSyntax
@@ -37,10 +38,12 @@ public class NormalizedTextTests
                 .NormalizeWhitespace()
                 .ToFullString();
 
-        Assert.Equal(
-            plain,
-            NormalizedText.SafeNormalizedText(
-                statementSyntax));
+        Assert
+            .Equal(
+                plain,
+                NormalizedText
+                    .SafeNormalizedText(
+                        statementSyntax));
     }
 
     [Fact]
@@ -81,23 +84,27 @@ public class NormalizedTextTests
                 .ToList();
 
         var source
-            = $"new[] {{ {string.Join(
-                ", ",
-                corruptingStrings)} }}";
+            = $"new[] {{ {string
+                .Join(
+                    ", ",
+                    corruptingStrings)} }}";
 
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                source);
+            = SyntaxFactory
+                .ParseExpression(
+                    source);
 
         var safeNormalizedText
-            = NormalizedText.SafeNormalizedText(
-                expressionSyntax);
+            = NormalizedText
+                .SafeNormalizedText(
+                    expressionSyntax);
 
         foreach (var corruptingString in corruptingStrings)
         {
-            Assert.Contains(
-                corruptingString,
-                safeNormalizedText);
+            Assert
+                .Contains(
+                    corruptingString,
+                    safeNormalizedText);
         }
     }
 
@@ -110,15 +117,17 @@ public class NormalizedTextTests
             = "(@$\"\"\"{a}\"\"\", @$\"\"\"{b}\"\"\")";
 
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                source);
+            = SyntaxFactory
+                .ParseExpression(
+                    source);
 
-        Assert.Equal(
-            source,
-            NormalizedText
-                .SafeNormalizedText(
-                    expressionSyntax)
-                .Trim());
+        Assert
+            .Equal(
+                source,
+                NormalizedText
+                    .SafeNormalizedText(
+                        expressionSyntax)
+                    .Trim());
     }
 
     [Fact]
@@ -131,14 +140,16 @@ public class NormalizedTextTests
             = "return @$\"\"\"{key}\"\":{val},\";";
 
         var statementSyntax
-            = SyntaxFactory.ParseStatement(
-                source);
+            = SyntaxFactory
+                .ParseStatement(
+                    source);
 
-        Assert.Equal(
-            source,
-            NormalizedText
-                .SafeNormalizedText(
-                    statementSyntax)
-                .Trim());
+        Assert
+            .Equal(
+                source,
+                NormalizedText
+                    .SafeNormalizedText(
+                        statementSyntax)
+                    .Trim());
     }
 }

@@ -25,12 +25,14 @@ public class DeclarationExpressionVisitorTests
             = ParseDeclarationExpression(
                 """F(out var _)""");
 
-        Assert.Equal(
-            "var _",
-            _renderer
-                .Render(
-                    DeclarationExpressionVisitor.Build(
-                        declarationExpressionSyntax)));
+        Assert
+            .Equal(
+                "var _",
+                _renderer
+                    .Render(
+                        DeclarationExpressionVisitor
+                            .Build(
+                                declarationExpressionSyntax)));
     }
 
     private static DeclarationExpressionSyntax ParseDeclarationExpression(
@@ -41,8 +43,9 @@ public class DeclarationExpressionVisitorTests
         // tested here (`F(out var x)` and `var (a, b) = T()`) have the
         // declaration as a descendant.
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                source);
+            = SyntaxFactory
+                .ParseExpression(
+                    source);
 
         return expressionSyntax
             .DescendantNodesAndSelf()
@@ -58,12 +61,14 @@ public class DeclarationExpressionVisitorTests
             = ParseDeclarationExpression(
                 """F(out var x)""");
 
-        Assert.Equal(
-            "var x",
-            _renderer
-                .Render(
-                    DeclarationExpressionVisitor.Build(
-                        declarationExpressionSyntax)));
+        Assert
+            .Equal(
+                "var x",
+                _renderer
+                    .Render(
+                        DeclarationExpressionVisitor
+                            .Build(
+                                declarationExpressionSyntax)));
     }
 
     [Fact]
@@ -73,12 +78,14 @@ public class DeclarationExpressionVisitorTests
             = ParseDeclarationExpression(
                 """var (a, b, c) = T()""");
 
-        Assert.Equal(
-            "var (\n    a,\n    b,\n    c)",
-            _renderer
-                .Render(
-                    DeclarationExpressionVisitor.Build(
-                        declarationExpressionSyntax)));
+        Assert
+            .Equal(
+                "var (\n    a,\n    b,\n    c)",
+                _renderer
+                    .Render(
+                        DeclarationExpressionVisitor
+                            .Build(
+                                declarationExpressionSyntax)));
     }
 
     [Fact]
@@ -88,11 +95,13 @@ public class DeclarationExpressionVisitorTests
             = ParseDeclarationExpression(
                 """var (a, b) = T()""");
 
-        Assert.Equal(
-            "var (\n    a,\n    b)",
-            _renderer
-                .Render(
-                    DeclarationExpressionVisitor.Build(
-                        declarationExpressionSyntax)));
+        Assert
+            .Equal(
+                "var (\n    a,\n    b)",
+                _renderer
+                    .Render(
+                        DeclarationExpressionVisitor
+                            .Build(
+                                declarationExpressionSyntax)));
     }
 }

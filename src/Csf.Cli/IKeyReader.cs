@@ -24,13 +24,16 @@ internal sealed class ConsoleKeyReader
     {
         while (!Console.KeyAvailable)
         {
-            await Task.Delay(
-                TimeSpan.FromMilliseconds(
-                    50),
-                cancellationToken);
+            await Task
+                .Delay(
+                    TimeSpan
+                        .FromMilliseconds(
+                            50),
+                    cancellationToken);
         }
 
-        return Console.ReadKey(
-            intercept: true);
+        return Console
+            .ReadKey(
+                intercept: true);
     }
 }

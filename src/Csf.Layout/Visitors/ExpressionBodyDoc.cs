@@ -27,14 +27,13 @@ internal static class ExpressionBodyDoc
                 [
                     new DocLine(
                         LineMode.Hard),
-                    CommentVisitor.BuildGapBefore(
-                        expressionBody
-                            .ArrowToken),
+                    CommentVisitor
+                        .BuildGapBefore(
+                            expressionBody.ArrowToken),
                     new DocText(
                         ArrowText),
                     BuildExpression(
-                        expressionBody
-                            .Expression),
+                        expressionBody.Expression),
                     new DocText(
                         ";"),
                 ]));
@@ -52,15 +51,19 @@ internal static class ExpressionBodyDoc
         // NormalizeWhitespace rendering.
         if (expression is SwitchExpressionSyntax)
         {
-            return ExpressionVisitor.BuildBodyLevel(
-                expression);
+            return ExpressionVisitor
+                .BuildBodyLevel(
+                    expression);
         }
 
-        if (ExpressionWrapping.Wraps(expression)
+        if (ExpressionWrapping
+                .Wraps(
+                    expression)
             || expression is BaseObjectCreationExpressionSyntax)
         {
-            return ExpressionVisitor.BuildBodyLevelInline(
-                expression);
+            return ExpressionVisitor
+                .BuildBodyLevelInline(
+                    expression);
         }
 
         return new DocText(

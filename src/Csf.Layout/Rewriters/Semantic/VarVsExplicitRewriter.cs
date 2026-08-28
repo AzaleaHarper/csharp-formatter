@@ -69,8 +69,9 @@ public sealed class VarVsExplicitRewriter
     public VarVsExplicitRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -78,7 +79,13 @@ public sealed class VarVsExplicitRewriter
 
     private static IdentifierNameSyntax BuildVarType(
         TypeSyntax existingType)
-        => IdentifierName(Identifier("var").WithLeadingTrivia(existingType.GetLeadingTrivia()).WithTrailingTrivia(existingType.GetTrailingTrivia()));
+        => IdentifierName(
+            Identifier(
+                "var")
+                .WithLeadingTrivia(
+                    existingType.GetLeadingTrivia())
+                .WithTrailingTrivia(
+                    existingType.GetTrailingTrivia()));
 
     private VariableDeclarationSyntax ConvertToVarIfTypeMatches(
         VariableDeclarationSyntax originalDeclaration,
@@ -101,8 +108,7 @@ public sealed class VarVsExplicitRewriter
         return visitedDeclaration
             .WithType(
                 BuildVarType(
-                    visitedDeclaration
-                        .Type));
+                    visitedDeclaration.Type));
     }
 
     private bool InitializerTypeEqualsDeclaredType(
@@ -111,8 +117,7 @@ public sealed class VarVsExplicitRewriter
         var declaredType
             = _model
                 .GetTypeInfo(
-                    variableDeclaration
-                        .Type)
+                    variableDeclaration.Type)
                 .Type;
 
         if (!IsInferableType(

@@ -15,10 +15,10 @@ public class RuleFactoryScopeTests
                 Create: _ => new TestRewriter(),
                 Id: "x");
 
-        Assert.Equal(
-            RuleScope.IntraFile,
-            ruleFactory
-                .Scope);
+        Assert
+            .Equal(
+                RuleScope.IntraFile,
+                ruleFactory.Scope);
     }
 
     [Fact]
@@ -32,10 +32,10 @@ public class RuleFactoryScopeTests
                 Id: "y",
                 Scope: RuleScope.CrossFile);
 
-        Assert.Equal(
-            RuleScope.CrossFile,
-            ruleFactory
-                .Scope);
+        Assert
+            .Equal(
+                RuleScope.CrossFile,
+                ruleFactory.Scope);
     }
 
     private sealed class TestRewriter

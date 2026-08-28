@@ -14,42 +14,46 @@ public sealed class SolutionLocatorTests
         try
         {
             var projectPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Lib.csproj");
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "Lib.csproj");
 
-            File.WriteAllText(
-                projectPath,
-                "<Project />");
+            File
+                .WriteAllText(
+                    projectPath,
+                    "<Project />");
 
             var sourcePath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Thing.cs");
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "Thing.cs");
 
-            File.WriteAllText(
-                sourcePath,
-                "class Thing { }");
+            File
+                .WriteAllText(
+                    sourcePath,
+                    "class Thing { }");
 
             var solutionScope
-                = SolutionLocator.Locate(
+                = SolutionLocator
+                    .Locate(
+                        [
+                            sourcePath
+                        ]);
+
+            Assert
+                .Null(
+                    solutionScope.SolutionPath);
+
+            Assert
+                .Equal(
                     [
-                        sourcePath
-                    ]);
-
-            Assert.Null(
-                solutionScope
-                    .SolutionPath);
-
-            Assert.Equal(
-                [
-                    Path.GetFullPath(
-                        projectPath)
-                ],
-                solutionScope
-                    .ProjectPaths);
+                        Path
+                            .GetFullPath(
+                                projectPath)
+                    ],
+                    solutionScope.ProjectPaths);
         }
         finally
         {
@@ -67,22 +71,24 @@ public sealed class SolutionLocatorTests
 
         try
         {
-            File.WriteAllText(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "App.csproj"),
-                "<Project />");
+            File
+                .WriteAllText(
+                    Path
+                        .Combine(
+                            directoryInfo.FullName,
+                            "App.csproj"),
+                    "<Project />");
 
             var slnxPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Demo.slnx");
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "Demo.slnx");
 
-            File.WriteAllText(
-                slnxPath,
-                """
+            File
+                .WriteAllText(
+                    slnxPath,
+                    """
                 <Solution>
                   <Project Path="App.csproj" />
                 </Solution>
@@ -90,44 +96,48 @@ public sealed class SolutionLocatorTests
 
             // A stale classic `.sln` co-located with the `.slnx`: a repo mid-migration. The `.slnx`
             // is the source of truth, so Locate must pick it.
-            File.WriteAllText(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Demo.sln"),
-                "Microsoft Visual Studio Solution File, Format Version 12.00");
+            File
+                .WriteAllText(
+                    Path
+                        .Combine(
+                            directoryInfo.FullName,
+                            "Demo.sln"),
+                    "Microsoft Visual Studio Solution File, Format Version 12.00");
 
             var sourcePath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Thing.cs");
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "Thing.cs");
 
-            File.WriteAllText(
-                sourcePath,
-                "class Thing { }");
+            File
+                .WriteAllText(
+                    sourcePath,
+                    "class Thing { }");
 
             var solutionScope
-                = SolutionLocator.Locate(
+                = SolutionLocator
+                    .Locate(
+                        [
+                            sourcePath
+                        ]);
+
+            Assert
+                .Equal(
+                    Path
+                        .GetFullPath(
+                            slnxPath),
+                    solutionScope.SolutionPath);
+
+            Assert
+                .Equal(
                     [
-                        sourcePath
-                    ]);
-
-            Assert.Equal(
-                Path.GetFullPath(
-                    slnxPath),
-                solutionScope
-                    .SolutionPath);
-
-            Assert.Equal(
-                [
-                    Path.Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj")
-                ],
-                solutionScope
-                    .ProjectPaths);
+                        Path
+                            .Combine(
+                                directoryInfo.FullName,
+                                "App.csproj")
+                    ],
+                    solutionScope.ProjectPaths);
         }
         finally
         {
@@ -146,60 +156,66 @@ public sealed class SolutionLocatorTests
         try
         {
             var projectDirectory
-                = Directory.CreateDirectory(
-                    Path.Combine(
-                        directoryInfo
-                            .FullName,
-                        "App"));
+                = Directory
+                    .CreateDirectory(
+                        Path
+                            .Combine(
+                                directoryInfo.FullName,
+                                "App"));
 
             var projectPath
-                = Path.Combine(
-                    projectDirectory
-                        .FullName,
-                    "App.csproj");
+                = Path
+                    .Combine(
+                        projectDirectory.FullName,
+                        "App.csproj");
 
-            File.WriteAllText(
-                projectPath,
-                "<Project />");
+            File
+                .WriteAllText(
+                    projectPath,
+                    "<Project />");
 
             var sourcePath
-                = Path.Combine(
-                    projectDirectory
-                        .FullName,
-                    "Program.cs");
+                = Path
+                    .Combine(
+                        projectDirectory.FullName,
+                        "Program.cs");
 
-            File.WriteAllText(
-                sourcePath,
-                "class Program { }");
+            File
+                .WriteAllText(
+                    sourcePath,
+                    "class Program { }");
 
-            File.WriteAllText(
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Demo.sln"),
-                """
+            File
+                .WriteAllText(
+                    Path
+                        .Combine(
+                            directoryInfo.FullName,
+                            "Demo.sln"),
+                    """
                 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "App", "App\App.csproj", "{11111111-1111-1111-1111-111111111111}"
                 EndProject
                 """);
 
             var solutionScope
-                = SolutionLocator.Locate(
+                = SolutionLocator
+                    .Locate(
+                        [
+                            sourcePath
+                        ]);
+
+            Assert
+                .EndsWith(
+                    "Demo.sln",
+                    solutionScope.SolutionPath);
+
+            Assert
+                .Equal(
                     [
-                        sourcePath
-                    ]);
-
-            Assert.EndsWith(
-                "Demo.sln",
-                solutionScope
-                    .SolutionPath);
-
-            Assert.Equal(
-                [
-                    Path.GetFullPath(
-                        projectPath)
-                ],
-                solutionScope
-                    .ProjectPaths);
+                        Path
+                            .GetFullPath(
+                                projectPath)
+                    ],
+                    solutionScope.ProjectPaths);
         }
         finally
         {
@@ -223,78 +239,86 @@ public sealed class SolutionLocatorTests
         try
         {
             var appDirectory
-                = Directory.CreateDirectory(
-                    Path.Combine(
-                        root
-                            .FullName,
-                        "App"));
+                = Directory
+                    .CreateDirectory(
+                        Path
+                            .Combine(
+                                root.FullName,
+                                "App"));
 
             var appProject
-                = Path.Combine(
-                    appDirectory
-                        .FullName,
-                    "App.csproj");
+                = Path
+                    .Combine(
+                        appDirectory.FullName,
+                        "App.csproj");
 
-            File.WriteAllText(
-                appProject,
-                "<Project />");
+            File
+                .WriteAllText(
+                    appProject,
+                    "<Project />");
 
             var appSource
-                = Path.Combine(
-                    appDirectory
-                        .FullName,
-                    "Program.cs");
+                = Path
+                    .Combine(
+                        appDirectory.FullName,
+                        "Program.cs");
 
-            File.WriteAllText(
-                appSource,
-                "class Program { }");
+            File
+                .WriteAllText(
+                    appSource,
+                    "class Program { }");
 
             var testDirectory
-                = Directory.CreateDirectory(
-                    Path.Combine(
-                        root
-                            .FullName,
-                        "test",
-                        "Tests"));
+                = Directory
+                    .CreateDirectory(
+                        Path
+                            .Combine(
+                                root.FullName,
+                                "test",
+                                "Tests"));
 
             var testProject
-                = Path.Combine(
-                    testDirectory
-                        .FullName,
-                    "Tests.csproj");
+                = Path
+                    .Combine(
+                        testDirectory.FullName,
+                        "Tests.csproj");
 
-            File.WriteAllText(
-                testProject,
-                "<Project />");
+            File
+                .WriteAllText(
+                    testProject,
+                    "<Project />");
 
             var testSource
-                = Path.Combine(
-                    testDirectory
-                        .FullName,
-                    "Test.cs");
+                = Path
+                    .Combine(
+                        testDirectory.FullName,
+                        "Test.cs");
 
-            File.WriteAllText(
-                testSource,
-                "class Test { }");
+            File
+                .WriteAllText(
+                    testSource,
+                    "class Test { }");
 
-            File.WriteAllText(
-                Path.Combine(
-                    root
-                        .FullName,
-                    "Root.sln"),
-                """
+            File
+                .WriteAllText(
+                    Path
+                        .Combine(
+                            root.FullName,
+                            "Root.sln"),
+                    """
                 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "App", "App\App.csproj", "{11111111-1111-1111-1111-111111111111}"
                 EndProject
                 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tests", "test\Tests\Tests.csproj", "{22222222-2222-2222-2222-222222222222}"
                 EndProject
                 """);
 
-            File.WriteAllText(
-                Path.Combine(
-                    testDirectory
-                        .FullName,
-                    "Tests.sln"),
-                """
+            File
+                .WriteAllText(
+                    Path
+                        .Combine(
+                            testDirectory.FullName,
+                            "Tests.sln"),
+                    """
                 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tests", "Tests.csproj", "{22222222-2222-2222-2222-222222222222}"
                 EndProject
                 """);
@@ -302,22 +326,24 @@ public sealed class SolutionLocatorTests
             // The nested-solution file is listed FIRST, exposing the old
             // first-file-wins behaviour that picked the narrow nested solution.
             var solutionScope
-                = SolutionLocator.Locate(
-                    [
-                        testSource,
-                        appSource
-                    ]);
+                = SolutionLocator
+                    .Locate(
+                        [
+                            testSource,
+                            appSource
+                        ]);
 
-            Assert.EndsWith(
-                "Root.sln",
-                solutionScope
-                    .SolutionPath);
+            Assert
+                .EndsWith(
+                    "Root.sln",
+                    solutionScope.SolutionPath);
 
-            Assert.Contains(
-                Path.GetFullPath(
-                    appProject),
-                solutionScope
-                    .ProjectPaths);
+            Assert
+                .Contains(
+                    Path
+                        .GetFullPath(
+                            appProject),
+                    solutionScope.ProjectPaths);
         }
         finally
         {

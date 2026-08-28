@@ -65,7 +65,8 @@ public sealed record WorkspaceModel(
 
     /// <summary>Every attempted project's load outcome; empty when not supplied (test fixtures).</summary>
     public IReadOnlyList<ProjectLoadOutcome> Outcomes
-        => LoadOutcomes ?? Array.Empty<ProjectLoadOutcome>();
+        => LoadOutcomes
+            ?? Array.Empty<ProjectLoadOutcome>();
 
     /// <summary>
     /// Every loaded file as a (path, source) pair, deduplicated across multi-TFM
@@ -112,15 +113,16 @@ public sealed record WorkspaceModel(
                 entries,
                 projectCompilation);
 
-            foreach (var syntaxTree in projectCompilation.Compilation.SyntaxTrees)
+            foreach (var syntaxTree in projectCompilation
+                    .Compilation
+                    .SyntaxTrees)
             {
                 if (seenPaths.Add(syntaxTree.FilePath))
                 {
                     entries
                         .Add(
                             new WorkspaceFingerprint.FileEntry(
-                                Path: syntaxTree
-                                    .FilePath,
+                                Path: syntaxTree.FilePath,
                                 Source: syntaxTree
                                     .GetText()
                                     .ToString()));
@@ -200,9 +202,10 @@ public sealed record WorkspaceModel(
             })
         {
             var ownersByFile
-                = LazyInitializer.EnsureInitialized(
-                    ref _ownersByFile,
-                    () => BuildOwnersByFile(DeclaredProjects));
+                = LazyInitializer
+                    .EnsureInitialized(
+                        ref _ownersByFile,
+                        () => BuildOwnersByFile(DeclaredProjects));
 
             return ownersByFile
                 .TryGetValue(
@@ -229,7 +232,8 @@ public sealed record WorkspaceModel(
 
         foreach (var projectFile in declaredProjects)
         {
-            foreach (var compileFile in projectFile.CompileFiles)
+            foreach (var compileFile in projectFile
+                    .CompileFiles)
             {
                 var key
                     = Normalize(
@@ -262,7 +266,9 @@ public sealed record WorkspaceModel(
 
     private static string Normalize(
         string path)
-        => Path.GetFullPath(path);
+        => Path
+            .GetFullPath(
+                path);
 
     /// <summary>
     /// Every <see cref="ProjectCompilation"/> whose compilation has a syntax tree for
@@ -278,9 +284,10 @@ public sealed record WorkspaceModel(
         string filePath)
     {
         var byFilePath
-            = LazyInitializer.EnsureInitialized(
-                ref _byFilePath,
-                () => BuildByFilePath(Compilations));
+            = LazyInitializer
+                .EnsureInitialized(
+                    ref _byFilePath,
+                    () => BuildByFilePath(Compilations));
 
         return byFilePath
             .TryGetValue(
@@ -301,12 +308,13 @@ public sealed record WorkspaceModel(
         // iteration order.
         foreach (ProjectCompilation projectCompilation in compilations)
         {
-            foreach (var syntaxTree in projectCompilation.Compilation.SyntaxTrees)
+            foreach (var syntaxTree in projectCompilation
+                    .Compilation
+                    .SyntaxTrees)
             {
                 if (!lists
                     .TryGetValue(
-                        syntaxTree
-                            .FilePath,
+                        syntaxTree.FilePath,
                         out var list))
                 {
                     list
@@ -370,8 +378,9 @@ public sealed record WorkspaceModel(
     public WorkspaceModel WithRewrittenFiles(
         IReadOnlyDictionary<string, string> rewrittenTextByPath)
     {
-        ArgumentNullException.ThrowIfNull(
-            rewrittenTextByPath);
+        ArgumentNullException
+            .ThrowIfNull(
+                rewrittenTextByPath);
 
         if (rewrittenTextByPath.Count == 0)
         {
@@ -388,8 +397,7 @@ public sealed record WorkspaceModel(
         return new WorkspaceModel(
             Compilations: Compilations
                 .Select(
-                    reverseConeFold
-                        .Final)
+                    reverseConeFold.Final)
                 .ToList(),
             DeclaredProjects: DeclaredProjects,
             FormattingScope: FormattingScope,
@@ -429,8 +437,9 @@ public sealed record WorkspaceModel(
                         syntaxTree,
                         syntaxTree
                             .WithChangedText(
-                                SourceText.From(
-                                    text)));
+                                SourceText
+                                    .From(
+                                        text)));
         }
 
         return cSharpCompilation;
@@ -511,13 +520,10 @@ public sealed record WorkspaceModel(
             // index is rebuilt from the folded compilation.
             return new ProjectCompilation(
                 cSharpCompilation,
-                projectCompilation
-                    .Project,
-                projectCompilation
-                    .TargetFramework)
+                projectCompilation.Project,
+                projectCompilation.TargetFramework)
             {
-                ReferencesAreApproximate = projectCompilation
-                    .ReferencesAreApproximate,
+                ReferencesAreApproximate = projectCompilation.ReferencesAreApproximate,
             };
         }
 
@@ -527,7 +533,9 @@ public sealed record WorkspaceModel(
         {
             // Enumerate the ORIGINAL reference objects: tree folding never changes them, and
             // the in-set map is keyed by the pre-fold peer compilation objects they snapshot.
-            foreach (var metadataReference in projectCompilation.Compilation.References)
+            foreach (var metadataReference in projectCompilation
+                    .Compilation
+                    .References)
             {
                 cSharpCompilation
                     = WithRepointedInSetReference(
@@ -549,8 +557,7 @@ public sealed record WorkspaceModel(
 
             if (!_inSetByCompilation
                 .TryGetValue(
-                    compilationReference
-                        .Compilation,
+                    compilationReference.Compilation,
                     out var peer))
             {
                 return cSharpCompilation;

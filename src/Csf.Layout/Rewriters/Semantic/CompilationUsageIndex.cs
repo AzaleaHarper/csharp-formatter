@@ -72,8 +72,9 @@ internal sealed class CompilationUsageIndex
     public static CompilationUsageIndex ForCompilation(
         Compilation compilation)
     {
-        ArgumentNullException.ThrowIfNull(
-            compilation);
+        ArgumentNullException
+            .ThrowIfNull(
+                compilation);
 
         return Cache
             .GetValue(
@@ -91,8 +92,9 @@ internal sealed class CompilationUsageIndex
     public bool IsLive(
         IMethodSymbol method)
     {
-        ArgumentNullException.ThrowIfNull(
-            method);
+        ArgumentNullException
+            .ThrowIfNull(
+                method);
 
         return _liveMethods
             .Contains(
@@ -115,10 +117,14 @@ internal sealed class CompilationUsageIndex
         IMethodSymbol method)
     {
         var iMethodSymbol
-            = method.ReducedFrom ?? method;
+            = method
+                .ReducedFrom
+                ?? method;
 
         iMethodSymbol
-            = iMethodSymbol.PartialDefinitionPart ?? iMethodSymbol;
+            = iMethodSymbol
+                .PartialDefinitionPart
+                ?? iMethodSymbol;
 
         return iMethodSymbol
             .OriginalDefinition;
@@ -302,7 +308,11 @@ internal sealed class CompilationUsageIndex
     // reference node, so no disabled-text check is needed for the encloser.)
     private static bool EncloserIsRemovalCandidate(
         IMethodSymbol enclosingMethod)
-        => IsRemovalCandidateMethod(enclosingMethod) && !UnusedMemberSafety.IsProtectedByAttribute(enclosingMethod);
+        => IsRemovalCandidateMethod(
+            enclosingMethod)
+            && !UnusedMemberSafety
+                .IsProtectedByAttribute(
+                    enclosingMethod);
 
     // True when the symbol is a private method of a removable SHAPE — the same structural gate the
     // rewriter applies (private; not a ctor / partial-def / extern / operator / entry point). The
@@ -314,7 +324,10 @@ internal sealed class CompilationUsageIndex
     // decides whether it is a closure node at all.
     private static bool IsRemovalCandidateMethod(
         IMethodSymbol method)
-        => UnusedMemberSafety.IsRemovableShape(method, model: null);
+        => UnusedMemberSafety
+            .IsRemovableShape(
+                method,
+                model: null);
 
     private static CompilationUsageIndex Compute(
         Compilation compilation)
@@ -322,7 +335,8 @@ internal sealed class CompilationUsageIndex
         ReachabilityGraph reachabilityGraph
             = new();
 
-        foreach (var syntaxTree in compilation.SyntaxTrees)
+        foreach (var syntaxTree in compilation
+                .SyntaxTrees)
         {
             CollectReferencesInTree(
                 compilation,
@@ -331,7 +345,6 @@ internal sealed class CompilationUsageIndex
         }
 
         return new CompilationUsageIndex(
-            reachabilityGraph
-                .LiveClosure());
+            reachabilityGraph.LiveClosure());
     }
 }

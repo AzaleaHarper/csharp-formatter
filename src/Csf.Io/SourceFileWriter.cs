@@ -11,7 +11,14 @@ public static class SourceFileWriter
     internal static byte[] EncodeForExtension(
         string path,
         string text)
-        => Encode(SourceEncodingPolicy.CanonicalForExtension(Path.GetExtension(path)), NormalizeNewlines(text));
+        => Encode(
+            SourceEncodingPolicy
+                .CanonicalForExtension(
+                    Path
+                        .GetExtension(
+                            path)),
+            NormalizeNewlines(
+                text));
 
     // Encodes text AS-IS under one SourceEncoding — no newline normalization, no final-
     // newline guarantee. The single place that maps a SourceEncoding to bytes (+ its BOM
@@ -22,33 +29,36 @@ public static class SourceFileWriter
         string text)
         => sourceEncoding switch
         {
-            SourceEncoding.Utf16Be => PrependBytes(
-                Encoding
-                    .BigEndianUnicode
-                    .GetBytes(
-                        text),
-                Encoding
-                    .BigEndianUnicode
-                    .GetPreamble()),
-            SourceEncoding.Utf16Le => PrependBytes(
-                Encoding
-                    .Unicode
-                    .GetBytes(
-                        text),
-                Encoding
-                    .Unicode
-                    .GetPreamble()),
-            SourceEncoding.Utf8Bom => PrependBytes(
-                Encoding
-                    .UTF8
-                    .GetBytes(
-                        text),
-                new byte[]
-                {
-                    0xEF,
-                    0xBB,
-                    0xBF,
-                }),
+            SourceEncoding.Utf16Be =>
+                PrependBytes(
+                    Encoding
+                        .BigEndianUnicode
+                        .GetBytes(
+                            text),
+                    Encoding
+                        .BigEndianUnicode
+                        .GetPreamble()),
+            SourceEncoding.Utf16Le =>
+                PrependBytes(
+                    Encoding
+                        .Unicode
+                        .GetBytes(
+                            text),
+                    Encoding
+                        .Unicode
+                        .GetPreamble()),
+            SourceEncoding.Utf8Bom =>
+                PrependBytes(
+                    Encoding
+                        .UTF8
+                        .GetBytes(
+                            text),
+                    new byte[]
+                    {
+                        0xEF,
+                        0xBB,
+                        0xBF,
+                    }),
             SourceEncoding.Utf8NoBom =>
                 Encoding
                     .UTF8
@@ -92,22 +102,21 @@ public static class SourceFileWriter
         var result
             = new byte[prefix.Length + body.Length];
 
-        Buffer.BlockCopy(
-            prefix,
-            0,
-            result,
-            0,
-            prefix
-                .Length);
+        Buffer
+            .BlockCopy(
+                prefix,
+                0,
+                result,
+                0,
+                prefix.Length);
 
-        Buffer.BlockCopy(
-            body,
-            0,
-            result,
-            prefix
-                .Length,
-            body
-                .Length);
+        Buffer
+            .BlockCopy(
+                body,
+                0,
+                result,
+                prefix.Length,
+                body.Length);
 
         return result;
     }
@@ -121,9 +130,10 @@ public static class SourceFileWriter
                 path,
                 text);
 
-        File.WriteAllBytes(
-            path,
-            bytes);
+        File
+            .WriteAllBytes(
+                path,
+                bytes);
     }
 
     public static async Task WriteAsync(
@@ -136,10 +146,11 @@ public static class SourceFileWriter
                 path,
                 text);
 
-        await File.WriteAllBytesAsync(
-            path,
-            bytes,
-            cancellationToken);
+        await File
+            .WriteAllBytesAsync(
+                path,
+                bytes,
+                cancellationToken);
     }
 
     /// <summary>
@@ -162,15 +173,18 @@ public static class SourceFileWriter
         var sourceEncoding
             = utf8Bom
                 ? SourceEncoding.Utf8Bom
-                : SourceEncodingPolicy.CanonicalForExtension(
-                    Path.GetExtension(
-                        path));
+                : SourceEncodingPolicy
+                    .CanonicalForExtension(
+                        Path
+                            .GetExtension(
+                                path));
 
-        await File.WriteAllBytesAsync(
-            path,
-            Encode(
-                sourceEncoding,
-                finalizedText),
-            cancellationToken);
+        await File
+            .WriteAllBytesAsync(
+                path,
+                Encode(
+                    sourceEncoding,
+                    finalizedText),
+                cancellationToken);
     }
 }

@@ -23,18 +23,20 @@ public class TryStatementVisitorTests
         var source
             = """public class C { public void M() { try { A(); } catch (System.Exception ex) when (ex.InnerException != null) { B(); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        catch (System.Exception ex)\n        when (ex.InnerException != null)\n        {\n            B();\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        catch (System.Exception ex)\n        when (ex.InnerException != null)\n        {\n            B();\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Multi_Catch_With_Finally_Renders()
@@ -43,10 +45,11 @@ public class TryStatementVisitorTests
         var source
             = """public class C { public void M() { try { DoIt(); } catch (System.ArgumentException ex) { HandleArg(ex); } catch (System.Exception ex) { HandleAny(ex); } finally { Cleanup(); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        try\n        {\n            DoIt();\n        }\n        catch (System.ArgumentException ex)\n        {\n            HandleArg(\n                ex);\n        }\n        catch (System.Exception ex)\n        {\n            HandleAny(\n                ex);\n        }\n        finally\n        {\n            Cleanup();\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        try\n        {\n            DoIt();\n        }\n        catch (System.ArgumentException ex)\n        {\n            HandleArg(\n                ex);\n        }\n        catch (System.Exception ex)\n        {\n            HandleAny(\n                ex);\n        }\n        finally\n        {\n            Cleanup();\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -56,10 +59,11 @@ public class TryStatementVisitorTests
         var source
             = """public class C { public void M() { try { try { A(); } catch { B(); } } catch { C(); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        try\n        {\n            try\n            {\n                A();\n            }\n            catch\n            {\n                B();\n            }\n        }\n        catch\n        {\n            C();\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        try\n        {\n            try\n            {\n                A();\n            }\n            catch\n            {\n                B();\n            }\n        }\n        catch\n        {\n            C();\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -69,10 +73,11 @@ public class TryStatementVisitorTests
         var source
             = """public class C { public void M() { try { A(); } catch { B(); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        catch\n        {\n            B();\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        catch\n        {\n            B();\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -82,10 +87,11 @@ public class TryStatementVisitorTests
         var source
             = """public class C { public void M() { try { A(); } finally { B(); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        finally\n        {\n            B();\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        finally\n        {\n            B();\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -96,9 +102,10 @@ public class TryStatementVisitorTests
         var source
             = """public class C { public void M() { try { A(); } catch (System.Exception ex) { B(); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        catch (System.Exception ex)\n        {\n            B();\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        catch (System.Exception ex)\n        {\n            B();\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 }

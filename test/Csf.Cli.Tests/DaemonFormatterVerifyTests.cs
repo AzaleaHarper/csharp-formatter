@@ -15,15 +15,17 @@ public class DaemonFormatterVerifyTests
     public DaemonFormatterVerifyTests()
     {
         _tempStateDirectory
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-verifyformatter-test-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-verifyformatter-test-{Guid.NewGuid():N}");
 
         _verifyLogPath
-            = Path.Combine(
-                _tempStateDirectory,
-                "csf",
-                "verify-mismatches.log");
+            = Path
+                .Combine(
+                    _tempStateDirectory,
+                    "csf",
+                    "verify-mismatches.log");
 
         _verifyLog
             = new VerifyLog(
@@ -40,23 +42,29 @@ public class DaemonFormatterVerifyTests
             = null;
 
         var wrappedDelegate
-            = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, workspaceHint, token) =>
-                    {
-                        observedFreshToken
-                            = token;
+            = DaemonFormatter
+                .WarmWithVerifyCore(
+                    freshDelegate: (path, check, workspaceHint, token) =>
+                        {
+                            observedFreshToken
+                                = token;
 
-                        return Task.FromResult(
-                            WarmResult(
-                                "same-text"));
-                    },
-                invalidate: () =>
-                    {
-                    },
-                verifyLog: _verifyLog,
-                verifyRate: 1.0,
-                verifyStats: verifyStats,
-                warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("same-text")));
+                            return Task
+                                .FromResult(
+                                    WarmResult(
+                                        "same-text"));
+                        },
+                    invalidate: () =>
+                        {
+                        },
+                    verifyLog: _verifyLog,
+                    verifyRate: 1.0,
+                    verifyStats: verifyStats,
+                    warmDelegate: (path, check, workspaceHint, token) =>
+                        Task
+                            .FromResult(
+                                WarmResult(
+                                    "same-text")));
 
         using CancellationTokenSource cancellationTokenSource
             = new();
@@ -65,13 +73,12 @@ public class DaemonFormatterVerifyTests
             "/foo.cs",
             false,
             null,
-            cancellationTokenSource
-                .Token);
+            cancellationTokenSource.Token);
 
-        Assert.Equal(
-            cancellationTokenSource
-                .Token,
-            observedFreshToken);
+        Assert
+            .Equal(
+                cancellationTokenSource.Token,
+                observedFreshToken);
     }
 
     private static DaemonFormatResult WarmResult(
@@ -80,14 +87,16 @@ public class DaemonFormatterVerifyTests
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         if (Directory.Exists(_tempStateDirectory))
         {
-            Directory.Delete(
-                _tempStateDirectory,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempStateDirectory,
+                    recursive: true);
         }
     }
 
@@ -112,23 +121,29 @@ public class DaemonFormatterVerifyTests
             = null;
 
         var wrappedDelegate
-            = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("fresh-text")),
-                invalidate: () =>
-                    {
-                    },
-                verifyLog: _verifyLog,
-                verifyRate: 0.0,
-                verifyStats: verifyStats,
-                warmDelegate: (path, check, workspaceHint, token) =>
-                    {
-                        observedToken
-                            = token;
+            = DaemonFormatter
+                .WarmWithVerifyCore(
+                    freshDelegate: (path, check, workspaceHint, token) =>
+                        Task
+                            .FromResult(
+                                WarmResult(
+                                    "fresh-text")),
+                    invalidate: () =>
+                        {
+                        },
+                    verifyLog: _verifyLog,
+                    verifyRate: 0.0,
+                    verifyStats: verifyStats,
+                    warmDelegate: (path, check, workspaceHint, token) =>
+                        {
+                            observedToken
+                                = token;
 
-                        return Task.FromResult(
-                            WarmResult(
-                                "warm-text"));
-                    });
+                            return Task
+                                .FromResult(
+                                    WarmResult(
+                                        "warm-text"));
+                        });
 
         using CancellationTokenSource cancellationTokenSource
             = new();
@@ -137,13 +152,12 @@ public class DaemonFormatterVerifyTests
             "/foo.cs",
             false,
             null,
-            cancellationTokenSource
-                .Token);
+            cancellationTokenSource.Token);
 
-        Assert.Equal(
-            cancellationTokenSource
-                .Token,
-            observedToken);
+        Assert
+            .Equal(
+                cancellationTokenSource.Token,
+                observedToken);
     }
 
     [Fact]
@@ -156,13 +170,18 @@ public class DaemonFormatterVerifyTests
             = 0;
 
         var wrappedDelegate
-            = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, workspaceHint, token) => throw new InvalidOperationException("fresh boom"),
-                invalidate: () => invalidateInvocationCount++,
-                verifyLog: _verifyLog,
-                verifyRate: 1.0,
-                verifyStats: verifyStats,
-                warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("warm-text")));
+            = DaemonFormatter
+                .WarmWithVerifyCore(
+                    freshDelegate: (path, check, workspaceHint, token) => throw new InvalidOperationException("fresh boom"),
+                    invalidate: () => invalidateInvocationCount++,
+                    verifyLog: _verifyLog,
+                    verifyRate: 1.0,
+                    verifyStats: verifyStats,
+                    warmDelegate: (path, check, workspaceHint, token) =>
+                        Task
+                            .FromResult(
+                                WarmResult(
+                                    "warm-text")));
 
         var daemonFormatResult
             = await wrappedDelegate(
@@ -171,24 +190,25 @@ public class DaemonFormatterVerifyTests
                 null,
                 CancellationToken.None);
 
-        Assert.Equal(
-            "warm-text",
-            daemonFormatResult
-                .FormattedText);
+        Assert
+            .Equal(
+                "warm-text",
+                daemonFormatResult.FormattedText);
 
-        Assert.Equal(
-            1,
-            verifyStats
-                .Sampled);
+        Assert
+            .Equal(
+                1,
+                verifyStats.Sampled);
 
-        Assert.Equal(
-            0,
-            verifyStats
-                .Mismatches);
+        Assert
+            .Equal(
+                0,
+                verifyStats.Mismatches);
 
-        Assert.Equal(
-            0,
-            invalidateInvocationCount);
+        Assert
+            .Equal(
+                0,
+                invalidateInvocationCount);
     }
 
     [Fact]
@@ -201,13 +221,22 @@ public class DaemonFormatterVerifyTests
             = 0;
 
         var wrappedDelegate
-            = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("fresh-text")),
-                invalidate: () => invalidateInvocationCount++,
-                verifyLog: _verifyLog,
-                verifyRate: 1.0,
-                verifyStats: verifyStats,
-                warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("warm-text")));
+            = DaemonFormatter
+                .WarmWithVerifyCore(
+                    freshDelegate: (path, check, workspaceHint, token) =>
+                        Task
+                            .FromResult(
+                                WarmResult(
+                                    "fresh-text")),
+                    invalidate: () => invalidateInvocationCount++,
+                    verifyLog: _verifyLog,
+                    verifyRate: 1.0,
+                    verifyStats: verifyStats,
+                    warmDelegate: (path, check, workspaceHint, token) =>
+                        Task
+                            .FromResult(
+                                WarmResult(
+                                    "warm-text")));
 
         var daemonFormatResult
             = await wrappedDelegate(
@@ -216,35 +245,40 @@ public class DaemonFormatterVerifyTests
                 null,
                 CancellationToken.None);
 
-        Assert.Equal(
-            "fresh-text",
-            daemonFormatResult
-                .FormattedText);
+        Assert
+            .Equal(
+                "fresh-text",
+                daemonFormatResult.FormattedText);
 
-        Assert.Equal(
-            1,
-            verifyStats
-                .Sampled);
+        Assert
+            .Equal(
+                1,
+                verifyStats.Sampled);
 
-        Assert.Equal(
-            1,
-            verifyStats
-                .Mismatches);
+        Assert
+            .Equal(
+                1,
+                verifyStats.Mismatches);
 
-        Assert.Equal(
-            1,
-            invalidateInvocationCount);
+        Assert
+            .Equal(
+                1,
+                invalidateInvocationCount);
 
-        Assert.True(
-            File.Exists(
-                _verifyLogPath));
+        Assert
+            .True(
+                File
+                    .Exists(
+                        _verifyLogPath));
 
         var lines
-            = await File.ReadAllLinesAsync(
-                _verifyLogPath);
+            = await File
+                .ReadAllLinesAsync(
+                    _verifyLogPath);
 
-        Assert.Single(
-            lines);
+        Assert
+            .Single(
+                lines);
     }
 
     [Fact]
@@ -257,13 +291,18 @@ public class DaemonFormatterVerifyTests
             = 0;
 
         var wrappedDelegate
-            = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, workspaceHint, token) => throw new OperationCanceledException(token),
-                invalidate: () => invalidateInvocationCount++,
-                verifyLog: _verifyLog,
-                verifyRate: 1.0,
-                verifyStats: verifyStats,
-                warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("warm-text")));
+            = DaemonFormatter
+                .WarmWithVerifyCore(
+                    freshDelegate: (path, check, workspaceHint, token) => throw new OperationCanceledException(token),
+                    invalidate: () => invalidateInvocationCount++,
+                    verifyLog: _verifyLog,
+                    verifyRate: 1.0,
+                    verifyStats: verifyStats,
+                    warmDelegate: (path, check, workspaceHint, token) =>
+                        Task
+                            .FromResult(
+                                WarmResult(
+                                    "warm-text")));
 
         using CancellationTokenSource cancellationTokenSource
             = new();
@@ -271,18 +310,19 @@ public class DaemonFormatterVerifyTests
         await cancellationTokenSource
             .CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () =>
-                wrappedDelegate(
-                    "/foo.cs",
-                    false,
-                    null,
-                    cancellationTokenSource
-                        .Token));
+        await Assert
+            .ThrowsAnyAsync<OperationCanceledException>(
+                () =>
+                    wrappedDelegate(
+                        "/foo.cs",
+                        false,
+                        null,
+                        cancellationTokenSource.Token));
 
-        Assert.Equal(
-            0,
-            invalidateInvocationCount);
+        Assert
+            .Equal(
+                0,
+                invalidateInvocationCount);
     }
 
     [Fact]
@@ -292,15 +332,24 @@ public class DaemonFormatterVerifyTests
             = new();
 
         var wrappedDelegate
-            = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("same-text")),
-                invalidate: () =>
-                    {
-                    },
-                verifyLog: _verifyLog,
-                verifyRate: 1.0,
-                verifyStats: verifyStats,
-                warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("same-text")));
+            = DaemonFormatter
+                .WarmWithVerifyCore(
+                    freshDelegate: (path, check, workspaceHint, token) =>
+                        Task
+                            .FromResult(
+                                WarmResult(
+                                    "same-text")),
+                    invalidate: () =>
+                        {
+                        },
+                    verifyLog: _verifyLog,
+                    verifyRate: 1.0,
+                    verifyStats: verifyStats,
+                    warmDelegate: (path, check, workspaceHint, token) =>
+                        Task
+                            .FromResult(
+                                WarmResult(
+                                    "same-text")));
 
         for (
             var i = 0;
@@ -314,19 +363,21 @@ public class DaemonFormatterVerifyTests
                 CancellationToken.None);
         }
 
-        Assert.Equal(
-            10,
-            verifyStats
-                .Sampled);
+        Assert
+            .Equal(
+                10,
+                verifyStats.Sampled);
 
-        Assert.Equal(
-            0,
-            verifyStats
-                .Mismatches);
+        Assert
+            .Equal(
+                0,
+                verifyStats.Mismatches);
 
-        Assert.False(
-            File.Exists(
-                _verifyLogPath));
+        Assert
+            .False(
+                File
+                    .Exists(
+                        _verifyLogPath));
     }
 
     [Fact]
@@ -342,20 +393,26 @@ public class DaemonFormatterVerifyTests
             = 0;
 
         var wrappedDelegate
-            = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, workspaceHint, token) =>
-                    {
-                        freshInvocationCount++;
+            = DaemonFormatter
+                .WarmWithVerifyCore(
+                    freshDelegate: (path, check, workspaceHint, token) =>
+                        {
+                            freshInvocationCount++;
 
-                        return Task.FromResult(
-                            WarmResult(
-                                "fresh-text"));
-                    },
-                invalidate: () => invalidateInvocationCount++,
-                verifyLog: _verifyLog,
-                verifyRate: 0.0,
-                verifyStats: verifyStats,
-                warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(WarmResult("warm-text")));
+                            return Task
+                                .FromResult(
+                                    WarmResult(
+                                        "fresh-text"));
+                        },
+                    invalidate: () => invalidateInvocationCount++,
+                    verifyLog: _verifyLog,
+                    verifyRate: 0.0,
+                    verifyStats: verifyStats,
+                    warmDelegate: (path, check, workspaceHint, token) =>
+                        Task
+                            .FromResult(
+                                WarmResult(
+                                    "warm-text")));
 
         for (
             var i = 0;
@@ -369,29 +426,31 @@ public class DaemonFormatterVerifyTests
                     null,
                     CancellationToken.None);
 
-            Assert.Equal(
-                "warm-text",
-                daemonFormatResult
-                    .FormattedText);
+            Assert
+                .Equal(
+                    "warm-text",
+                    daemonFormatResult.FormattedText);
         }
 
-        Assert.Equal(
-            0,
-            verifyStats
-                .Sampled);
+        Assert
+            .Equal(
+                0,
+                verifyStats.Sampled);
 
-        Assert.Equal(
-            0,
-            verifyStats
-                .Mismatches);
+        Assert
+            .Equal(
+                0,
+                verifyStats.Mismatches);
 
-        Assert.Equal(
-            0,
-            freshInvocationCount);
+        Assert
+            .Equal(
+                0,
+                freshInvocationCount);
 
-        Assert.Equal(
-            0,
-            invalidateInvocationCount);
+        Assert
+            .Equal(
+                0,
+                invalidateInvocationCount);
     }
 
     [Fact]
@@ -404,13 +463,24 @@ public class DaemonFormatterVerifyTests
             = 0;
 
         var wrappedDelegate
-            = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, workspaceHint, token) => Task.FromResult(ResultWith(DaemonFormatStatus.Changed, "same-text")),
-                invalidate: () => invalidateInvocationCount++,
-                verifyLog: _verifyLog,
-                verifyRate: 1.0,
-                verifyStats: verifyStats,
-                warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(ResultWith(DaemonFormatStatus.NoChange, "same-text")));
+            = DaemonFormatter
+                .WarmWithVerifyCore(
+                    freshDelegate: (path, check, workspaceHint, token) =>
+                        Task
+                            .FromResult(
+                                ResultWith(
+                                    DaemonFormatStatus.Changed,
+                                    "same-text")),
+                    invalidate: () => invalidateInvocationCount++,
+                    verifyLog: _verifyLog,
+                    verifyRate: 1.0,
+                    verifyStats: verifyStats,
+                    warmDelegate: (path, check, workspaceHint, token) =>
+                        Task
+                            .FromResult(
+                                ResultWith(
+                                    DaemonFormatStatus.NoChange,
+                                    "same-text")));
 
         var daemonFormatResult
             = await wrappedDelegate(
@@ -419,19 +489,20 @@ public class DaemonFormatterVerifyTests
                 null,
                 CancellationToken.None);
 
-        Assert.Equal(
-            DaemonFormatStatus.Changed,
-            daemonFormatResult
-                .Status);
+        Assert
+            .Equal(
+                DaemonFormatStatus.Changed,
+                daemonFormatResult.Status);
 
-        Assert.Equal(
-            1,
-            verifyStats
-                .Mismatches);
+        Assert
+            .Equal(
+                1,
+                verifyStats.Mismatches);
 
-        Assert.Equal(
-            1,
-            invalidateInvocationCount);
+        Assert
+            .Equal(
+                1,
+                invalidateInvocationCount);
     }
 
     [Fact]
@@ -444,43 +515,47 @@ public class DaemonFormatterVerifyTests
             = 0;
 
         var wrappedDelegate
-            = DaemonFormatter.WarmWithVerifyCore(
-                freshDelegate: (path, check, workspaceHint, token) =>
-                    {
-                        freshInvocationCount++;
+            = DaemonFormatter
+                .WarmWithVerifyCore(
+                    freshDelegate: (path, check, workspaceHint, token) =>
+                        {
+                            freshInvocationCount++;
 
-                        return Task.FromResult(
-                            WarmResult(
-                                "fresh-text"));
-                    },
-                invalidate: () =>
-                    {
-                    },
-                verifyLog: _verifyLog,
-                verifyRate: 1.0,
-                verifyStats: verifyStats,
-                warmDelegate: (path, check, workspaceHint, token) => throw new InvalidOperationException("warm boom"));
+                            return Task
+                                .FromResult(
+                                    WarmResult(
+                                        "fresh-text"));
+                        },
+                    invalidate: () =>
+                        {
+                        },
+                    verifyLog: _verifyLog,
+                    verifyRate: 1.0,
+                    verifyStats: verifyStats,
+                    warmDelegate: (path, check, workspaceHint, token) => throw new InvalidOperationException("warm boom"));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () =>
-                wrappedDelegate(
-                    "/foo.cs",
-                    false,
-                    null,
-                    CancellationToken.None));
+        await Assert
+            .ThrowsAsync<InvalidOperationException>(
+                () =>
+                    wrappedDelegate(
+                        "/foo.cs",
+                        false,
+                        null,
+                        CancellationToken.None));
 
-        Assert.Equal(
-            0,
-            freshInvocationCount);
+        Assert
+            .Equal(
+                0,
+                freshInvocationCount);
 
-        Assert.Equal(
-            0,
-            verifyStats
-                .Sampled);
+        Assert
+            .Equal(
+                0,
+                verifyStats.Sampled);
 
-        Assert.Equal(
-            0,
-            verifyStats
-                .Mismatches);
+        Assert
+            .Equal(
+                0,
+                verifyStats.Mismatches);
     }
 }

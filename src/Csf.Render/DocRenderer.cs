@@ -62,9 +62,10 @@ public sealed class DocRenderer
         int level)
     {
         var clampedLevel
-            = Math.Max(
-                0,
-                level);
+            = Math
+                .Max(
+                    0,
+                    level);
 
         EnsureIndentCacheCovers(
             clampedLevel);
@@ -92,13 +93,15 @@ public sealed class DocRenderer
                 .Length;
 
         var newCount
-            = Math.Max(
-                requiredCount,
-                oldCount * 2);
+            = Math
+                .Max(
+                    requiredCount,
+                    oldCount * 2);
 
-        Array.Resize(
-            ref _indentCache,
-            newCount);
+        Array
+            .Resize(
+                ref _indentCache,
+                newCount);
 
         for (
             var i = oldCount;
@@ -168,8 +171,7 @@ public sealed class DocRenderer
                 renderState
                     .Output
                     .Append(
-                        docText
-                            .Value);
+                        docText.Value);
 
                 renderState
                     .CurrentColumn
@@ -183,15 +185,15 @@ public sealed class DocRenderer
             {
                 EmitLine(
                     isFlat,
-                    docLine
-                        .Mode,
+                    docLine.Mode,
                     renderState);
 
                 return;
             }
             case DocConcat docConcat:
             {
-                foreach (var item in docConcat.Items)
+                foreach (var item in docConcat
+                        .Items)
                 {
                     Walk(
                         item,
@@ -209,8 +211,7 @@ public sealed class DocRenderer
                         .Levels;
 
                 Walk(
-                    docIndent
-                        .Inner,
+                    docIndent.Inner,
                     isFlat,
                     renderState);
 
@@ -229,8 +230,7 @@ public sealed class DocRenderer
                         .Levels;
 
                 Walk(
-                    docOutdent
-                        .Inner,
+                    docOutdent.Inner,
                     isFlat,
                     renderState);
 
@@ -319,8 +319,7 @@ public sealed class DocRenderer
 
         var indentString
             = IndentStringFor(
-                renderState
-                    .CurrentIndentLevel);
+                renderState.CurrentIndentLevel);
 
         renderState
             .Output
@@ -341,8 +340,7 @@ public sealed class DocRenderer
         if (docGroup.ShouldBreak)
         {
             Walk(
-                doc: docGroup
-                    .Inner,
+                doc: docGroup.Inner,
                 isFlat: false,
                 renderState: renderState);
 
@@ -353,16 +351,14 @@ public sealed class DocRenderer
             || FitsFlat(docGroup.Inner, renderState.CurrentColumn))
         {
             Walk(
-                doc: docGroup
-                    .Inner,
+                doc: docGroup.Inner,
                 isFlat: true,
                 renderState: renderState);
         }
         else
         {
             Walk(
-                doc: docGroup
-                    .Inner,
+                doc: docGroup.Inner,
                 isFlat: false,
                 renderState: renderState);
         }
@@ -431,7 +427,8 @@ public sealed class DocRenderer
             }
             case DocConcat docConcat:
             {
-                foreach (var item in docConcat.Items)
+                foreach (var item in docConcat
+                        .Items)
                 {
                     if (!MeasureFlat(
                         ref budget,
@@ -447,26 +444,27 @@ public sealed class DocRenderer
             {
                 return MeasureFlat(
                     ref budget,
-                    docIndent
-                        .Inner);
+                    docIndent.Inner);
             }
             case DocOutdent docOutdent:
             {
                 return MeasureFlat(
                     ref budget,
-                    docOutdent
-                        .Inner);
+                    docOutdent.Inner);
             }
             case DocIfBreak docIfBreak:
             {
                 return MeasureFlat(
                     ref budget,
-                    docIfBreak
-                        .WhenFlat);
+                    docIfBreak.WhenFlat);
             }
             case DocGroup docGroup:
             {
-                return !docGroup.ShouldBreak && MeasureFlat(ref budget, docGroup.Inner);
+                return !docGroup
+                    .ShouldBreak
+                    && MeasureFlat(
+                        ref budget,
+                        docGroup.Inner);
             }
             default:
             {
@@ -480,7 +478,10 @@ public sealed class DocRenderer
 
     private static string PostProcess(
         string source)
-        => CollapseBlanksAroundDirectives(CollapseExcessBlankLines(StripTrailingSpacesPerLine(source)));
+        => CollapseBlanksAroundDirectives(
+            CollapseExcessBlankLines(
+                StripTrailingSpacesPerLine(
+                    source)));
 
     private static string CollapseBlanksAroundDirectives(
         string source)
@@ -544,8 +545,7 @@ public sealed class DocRenderer
 
         System.Text.StringBuilder stringBuilder
             = new(
-                source
-                    .Length);
+                source.Length);
 
         for (
             var k = 0;
@@ -564,10 +564,8 @@ public sealed class DocRenderer
                 .Append(
                     span
                         .Slice(
-                            line
-                                .Start,
-                            line
-                                .Length));
+                            line.Start,
+                            line.Length));
 
             if (k < lines.Count - 1)
             {
@@ -608,12 +606,16 @@ public sealed class DocRenderer
         }
 
         if (lineIndex == 0
-            || lineIndex == lines.Count - 1)
+            || lineIndex
+                == lines.Count - 1)
         {
             return false;
         }
 
-        return lines[lineIndex - 1].IsDirective || lines[lineIndex + 1].IsDirective;
+        return lines[lineIndex - 1]
+            .IsDirective
+            || lines[lineIndex + 1]
+                .IsDirective;
     }
 
     private static string CollapseExcessBlankLines(
@@ -634,8 +636,7 @@ public sealed class DocRenderer
 
         System.Text.StringBuilder stringBuilder
             = new(
-                source
-                    .Length);
+                source.Length);
 
         var consecutiveNewlines
             = 0;
@@ -691,8 +692,7 @@ public sealed class DocRenderer
 
         System.Text.StringBuilder stringBuilder
             = new(
-                source
-                    .Length);
+                source.Length);
 
         var lineStart
             = 0;

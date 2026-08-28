@@ -26,18 +26,20 @@ public class LoopStatementVisitorTests
         var source
             = "public class C { public void M() { while (x) DoIt(); } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n            DoIt();\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n            DoIt();\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Do_While_Compound_Condition_Chops()
@@ -47,10 +49,11 @@ public class LoopStatementVisitorTests
         var source
             = """public class C { public void M() { do { } while (a && b); } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        do\n        {\n        }\n        while (a\n            && b);\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        do\n        {\n        }\n        while (a\n            && b);\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -61,10 +64,11 @@ public class LoopStatementVisitorTests
         var source
             = """public class C { public void M() { do { Step(); } while (HasMore); } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        do\n        {\n            Step();\n        }\n        while (HasMore);\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        do\n        {\n            Step();\n        }\n        while (HasMore);\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -78,10 +82,11 @@ public class LoopStatementVisitorTests
         var source
             = """public class C { public void M() { foreach (var f in Find($"*{ext}", opt)) { A(f); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        foreach (var f in Find($\"*{ext}\", opt))\n        {\n            A(\n                f);\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        foreach (var f in Find($\"*{ext}\", opt))\n        {\n            A(\n                f);\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -90,10 +95,11 @@ public class LoopStatementVisitorTests
         var source
             = """public class C { public void M() { foreach (var x in list) { A(x); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        foreach (var x in list)\n        {\n            A(\n                x);\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        foreach (var x in list)\n        {\n            A(\n                x);\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -101,13 +107,17 @@ public class LoopStatementVisitorTests
     {
         // Plan 4 Task 24e rule 2: a for-header's three clauses each go on their own
         // line; the close paren glues to the incrementor and the body brace follows.
+        // #303 ruling 3 (2026-08-27, refined same day): a TRIVIAL initializer
+        // (`int i = 0` — literal/identifier atom) keeps its clause on one
+        // line; only initializers with real right-hand sides split at `=`.
         var source
             = """public class C { public void M() { for (int i = 0; i < 10; i++) { A(); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n            A();\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n            A();\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -118,10 +128,11 @@ public class LoopStatementVisitorTests
         var source
             = """public class C { public void M() { for (int i = 0; i < 10; i++) { } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -131,10 +142,11 @@ public class LoopStatementVisitorTests
         var source
             = """public class C { public void M() { while (a) { while (b) { A(); } } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        while (a)\n        {\n            while (b)\n            {\n                A();\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        while (a)\n        {\n            while (b)\n            {\n                A();\n            }\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -145,10 +157,11 @@ public class LoopStatementVisitorTests
         var source
             = "public class C { public void M() { while (a && b) { } } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        while (a\n            && b)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        while (a\n            && b)\n        {\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -157,10 +170,11 @@ public class LoopStatementVisitorTests
         var source
             = """public class C { public void M() { while (a || b || c) { } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        while (a\n            || b\n            || c)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        while (a\n            || b\n            || c)\n        {\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -170,10 +184,11 @@ public class LoopStatementVisitorTests
         var source
             = "public class C { public void M() { while (x) { A(); } } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n            A();\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n            A();\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -182,9 +197,10 @@ public class LoopStatementVisitorTests
         var source
             = "public class C { public void M() { while (x) { } } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 }

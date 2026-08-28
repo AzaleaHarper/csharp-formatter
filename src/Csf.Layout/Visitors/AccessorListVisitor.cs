@@ -40,7 +40,15 @@ internal static class AccessorListVisitor
         // An auto-property `{ get; set; }` stays inline ONLY when no accessor carries
         // an attribute — an accessor attribute renders on its own line above the
         // keyword (rule 5), which the inline form cannot express.
-        => accessorList.Accessors.All(IsAutoAccessor) && accessorList.Accessors.All(a => a.AttributeLists.Count == 0);
+        => accessorList
+            .Accessors
+            .All(
+                IsAutoAccessor)
+            && accessorList
+                .Accessors
+                .All(
+                    a =>
+                        a.AttributeLists.Count == 0);
 
     private static DocText BuildAutoInline(
         AccessorListSyntax accessorList)
@@ -54,9 +62,10 @@ internal static class AccessorListVisitor
                 .ToList();
 
         return new DocText(
-            $" {{ {string.Join(
-                " ",
-                fragments)} }}");
+            $" {{ {string
+                .Join(
+                    " ",
+                    fragments)} }}");
     }
 
     private static string AccessorPrefix(
@@ -86,8 +95,7 @@ internal static class AccessorListVisitor
                 new DocIndent(
                     1,
                     BuildAccessorList(
-                        accessorList
-                            .Accessors)),
+                        accessorList.Accessors)),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
@@ -113,9 +121,9 @@ internal static class AccessorListVisitor
             // followed by a hard line, so the keyword lands on the next line.
             docList
                 .Add(
-                    AttributeVisitor.Build(
-                        accessor
-                            .AttributeLists));
+                    AttributeVisitor
+                        .Build(
+                            accessor.AttributeLists));
 
             docList
                 .Add(
@@ -164,15 +172,19 @@ internal static class AccessorListVisitor
             [
                 new DocText(
                     prefix),
-                ExpressionBodyDoc.IndentedArrowLine(
-                    accessor
-                        .ExpressionBody!),
+                ExpressionBodyDoc
+                    .IndentedArrowLine(
+                        accessor
+                            .ExpressionBody!),
             ]);
     }
 
     private static bool IsAutoAccessor(
         AccessorDeclarationSyntax accessor)
-        => accessor.Body is null && accessor.ExpressionBody is null;
+        => accessor
+            .Body is null
+            && accessor
+                .ExpressionBody is null;
 
     private static DocConcat BuildAutoAccessor(
         string prefix)
@@ -195,8 +207,9 @@ internal static class AccessorListVisitor
             [
                 new DocText(
                     prefix),
-                BlockVisitor.Build(
-                    accessor
-                        .Body!),
+                BlockVisitor
+                    .Build(
+                        accessor
+                            .Body!),
             ]);
 }

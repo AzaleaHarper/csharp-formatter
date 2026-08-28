@@ -15,15 +15,18 @@ public sealed class MetadataReferenceCacheTests
                 .Location;
 
         var first
-            = MetadataReferenceCache.Get(
-                dllPath);
+            = MetadataReferenceCache
+                .Get(
+                    dllPath);
 
         var second
-            = MetadataReferenceCache.Get(
-                dllPath);
+            = MetadataReferenceCache
+                .Get(
+                    dllPath);
 
-        Assert.Same(
-            first,
-            second);
+        Assert
+            .Same(
+                first,
+                second);
     }
 }

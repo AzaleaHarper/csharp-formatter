@@ -19,18 +19,20 @@ public class EnumVisitorTests
         var source
             = "public enum Color { }";
 
-        Assert.Equal(
-            "public enum Color { }\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public enum Color { }\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Enum_Member_With_Explicit_Value_Preserves_Equals_Initializer()
@@ -38,10 +40,11 @@ public class EnumVisitorTests
         var source
             = "public enum Status { Idle = 0, Running = 1, }";
 
-        Assert.Equal(
-            "public enum Status\n{\n    Idle = 0,\n    Running = 1,\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public enum Status\n{\n    Idle = 0,\n    Running = 1,\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -51,10 +54,11 @@ public class EnumVisitorTests
         var source
             = "public enum Color { Red, Green, Blue }";
 
-        Assert.Equal(
-            "public enum Color\n{\n    Red,\n    Green,\n    Blue,\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public enum Color\n{\n    Red,\n    Green,\n    Blue,\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -63,10 +67,11 @@ public class EnumVisitorTests
         var source
             = "public enum Color { Red, Green, Blue, }";
 
-        Assert.Equal(
-            "public enum Color\n{\n    Red,\n    Green,\n    Blue,\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public enum Color\n{\n    Red,\n    Green,\n    Blue,\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -75,10 +80,11 @@ public class EnumVisitorTests
         var source
             = "public enum Flags : uint { None = 0, A = 1, }";
 
-        Assert.Equal(
-            "public enum Flags : uint\n{\n    None = 0,\n    A = 1,\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public enum Flags : uint\n{\n    None = 0,\n    A = 1,\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -87,10 +93,11 @@ public class EnumVisitorTests
         var source
             = "public enum Status { [Obsolete] Idle, Running, }";
 
-        Assert.Equal(
-            "public enum Status\n{\n    [Obsolete]\n    Idle,\n    Running,\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public enum Status\n{\n    [Obsolete]\n    Idle,\n    Running,\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -100,9 +107,10 @@ public class EnumVisitorTests
         var source
             = "public unsafe enum X { A, }";
 
-        Assert.Equal(
-            "public unsafe enum X\n{\n    A,\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public unsafe enum X\n{\n    A,\n}\n",
+                Render(
+                    source));
     }
 }

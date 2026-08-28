@@ -14,16 +14,17 @@ public sealed class SolutionFileTests
         try
         {
             var solutionPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Demo.slnx");
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "Demo.slnx");
 
             // `.slnx` is XML: `<Project>` elements both nested in a `<Folder>` and at the top level,
             // with `/`-separated paths. A `<File>` (a solution item) is NOT a project and is skipped.
-            File.WriteAllText(
-                solutionPath,
-                """
+            File
+                .WriteAllText(
+                    solutionPath,
+                    """
                 <Solution>
                   <Folder Name="/src/">
                     <Project Path="src/App/App.csproj" />
@@ -35,33 +36,35 @@ public sealed class SolutionFileTests
                 """);
 
             var projectPaths
-                = SolutionFile.ProjectPaths(
-                    solutionPath);
+                = SolutionFile
+                    .ProjectPaths(
+                        solutionPath);
 
             string[] expected =
             [
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "src",
-                    "App",
-                    "App.csproj"),
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "src",
-                    "Lib",
-                    "Lib.csproj"),
-                Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "tools",
-                    "Tool.csproj"),
+                Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "src",
+                        "App",
+                        "App.csproj"),
+                Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "src",
+                        "Lib",
+                        "Lib.csproj"),
+                Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "tools",
+                        "Tool.csproj"),
             ];
 
-            Assert.Equal(
-                expected,
-                projectPaths);
+            Assert
+                .Equal(
+                    expected,
+                    projectPaths);
         }
         finally
         {
@@ -80,14 +83,15 @@ public sealed class SolutionFileTests
         try
         {
             var solutionPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Demo.sln");
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "Demo.sln");
 
-            File.WriteAllText(
-                solutionPath,
-                """
+            File
+                .WriteAllText(
+                    solutionPath,
+                    """
                 Microsoft Visual Studio Solution File, Format Version 12.00
                 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "App", "src\App\App.csproj", "{11111111-1111-1111-1111-111111111111}"
                 EndProject
@@ -96,22 +100,24 @@ public sealed class SolutionFileTests
                 """);
 
             var projectPaths
-                = SolutionFile.ProjectPaths(
-                    solutionPath);
+                = SolutionFile
+                    .ProjectPaths(
+                        solutionPath);
 
             var expected
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "src",
-                    "App",
-                    "App.csproj");
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "src",
+                        "App",
+                        "App.csproj");
 
-            Assert.Equal(
-                [
-                    expected
-                ],
-                projectPaths);
+            Assert
+                .Equal(
+                    [
+                        expected
+                    ],
+                    projectPaths);
         }
         finally
         {
@@ -130,21 +136,24 @@ public sealed class SolutionFileTests
         try
         {
             var solutionPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "Demo.sln");
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "Demo.sln");
 
-            File.WriteAllText(
-                solutionPath,
-                """
+            File
+                .WriteAllText(
+                    solutionPath,
+                    """
                 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{22222222-2222-2222-2222-222222222222}"
                 EndProject
                 """);
 
-            Assert.Empty(
-                SolutionFile.ProjectPaths(
-                    solutionPath));
+            Assert
+                .Empty(
+                    SolutionFile
+                        .ProjectPaths(
+                            solutionPath));
         }
         finally
         {

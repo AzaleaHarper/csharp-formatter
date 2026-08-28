@@ -20,11 +20,11 @@ internal static class CastVisitor
         => new DocConcat(
             [
                 new DocText(
-                    $"({TypeReferenceVisitor.Render(
-                        cast
-                            .Type)})"),
-                ExpressionVisitor.Build(
-                    cast
-                        .Expression),
+                    $"({TypeReferenceVisitor
+                        .Render(
+                            cast.Type)})"),
+                ExpressionVisitor
+                    .Build(
+                        cast.Expression),
             ]);
 }

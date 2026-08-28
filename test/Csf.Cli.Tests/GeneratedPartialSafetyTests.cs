@@ -43,8 +43,7 @@ namespace Csf.Cli.Tests;
 /// </remarks>
 // Serialized via ActiveWorkspaceCollection: these tests publish the process-global
 // SemanticModelProvider workspace and must not overlap other readers (see #186).
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public sealed class GeneratedPartialSafetyTests
 {
     // The genuine #150 deliverable, asserted directly on the loaded compilation: the generated
@@ -58,35 +57,34 @@ public sealed class GeneratedPartialSafetyTests
     public void A_Generated_Partials_Use_Of_A_Hand_Written_Private_Member_Resolves_In_The_Compilation()
     {
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-gen-partial-resolve-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-gen-partial-resolve-");
 
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace N; public partial class C { public int Read() => _seed; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     source: """namespace N; public partial class C { private int _seed = 1; public int Pub() => 0; }""");
 
             var loadResult
-                = ProjectLoader.Load(
-                    [
-                        handWrittenPath
-                    ]);
+                = ProjectLoader
+                    .Load(
+                        [
+                            handWrittenPath
+                        ]);
 
-            Assert.NotNull(
-                loadResult
-                    .Model);
+            Assert
+                .NotNull(
+                    loadResult.Model);
 
             var cSharpCompilation
                 = loadResult
@@ -115,10 +113,10 @@ public sealed class GeneratedPartialSafetyTests
             // `_seed` inside the generated partial does NOT dangle (no CS0103) — it binds to
             // the hand-written part's private field. This is exactly the fact #150 makes
             // available to a removal rule.
-            Assert.DoesNotContain(
-                semanticModel
-                    .GetDiagnostics(),
-                diagnostic => diagnostic.Id == "CS0103");
+            Assert
+                .DoesNotContain(
+                    semanticModel.GetDiagnostics(),
+                    diagnostic => diagnostic.Id == "CS0103");
 
             // Resolve the `_seed` reference in the generated tree to a symbol and assert it is
             // the hand-written private field (positive proof, not absence).
@@ -137,18 +135,19 @@ public sealed class GeneratedPartialSafetyTests
                         identifierNameSyntax)
                     .Symbol;
 
-            Assert.NotNull(
-                iSymbol);
+            Assert
+                .NotNull(
+                    iSymbol);
 
-            Assert.Equal(
-                "N.C._seed",
-                iSymbol
-                    .ToDisplayString());
+            Assert
+                .Equal(
+                    "N.C._seed",
+                    iSymbol.ToDisplayString());
 
-            Assert.Equal(
-                Accessibility.Private,
-                iSymbol
-                    .DeclaredAccessibility);
+            Assert
+                .Equal(
+                    Accessibility.Private,
+                    iSymbol.DeclaredAccessibility);
         }
         finally
         {
@@ -166,13 +165,15 @@ public sealed class GeneratedPartialSafetyTests
         string projectDirectory)
     {
         var projectPath
-            = Path.Combine(
-                projectDirectory,
-                "App.csproj");
+            = Path
+                .Combine(
+                    projectDirectory,
+                    "App.csproj");
 
-        File.WriteAllText(
-            projectPath,
-            """
+        File
+            .WriteAllText(
+                projectPath,
+                """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>net9.0</TargetFramework>
@@ -181,34 +182,40 @@ public sealed class GeneratedPartialSafetyTests
             </Project>
             """);
 
-        Directory.CreateDirectory(
-            Path.Combine(
-                projectDirectory,
-                ".git"));
+        Directory
+            .CreateDirectory(
+                Path
+                    .Combine(
+                        projectDirectory,
+                        ".git"));
 
         var directoryInfo
-            = Directory.CreateDirectory(
-                Path.Combine(
-                    projectDirectory,
-                    "obj"));
+            = Directory
+                .CreateDirectory(
+                    Path
+                        .Combine(
+                            projectDirectory,
+                            "obj"));
 
         var assetsPath
-            = Path.Combine(
-                directoryInfo
-                    .FullName,
-                "project.assets.json");
+            = Path
+                .Combine(
+                    directoryInfo.FullName,
+                    "project.assets.json");
 
-        File.WriteAllText(
-            assetsPath,
-            """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+        File
+            .WriteAllText(
+                assetsPath,
+                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
 
-        File.SetLastWriteTimeUtc(
-            assetsPath,
-            File
-                .GetLastWriteTimeUtc(
-                    projectPath)
-                .AddMinutes(
-                    1));
+        File
+            .SetLastWriteTimeUtc(
+                assetsPath,
+                File
+                    .GetLastWriteTimeUtc(
+                        projectPath)
+                    .AddMinutes(
+                        1));
     }
 
     // Writes the generated file at the SDK's EmitCompilerGeneratedFiles layout
@@ -218,34 +225,48 @@ public sealed class GeneratedPartialSafetyTests
         string projectDirectory,
         string source)
     {
-        Directory.CreateDirectory(
-            Path.GetDirectoryName(
-                GeneratedFilePath(
-                    projectDirectory))!);
+        Directory
+            .CreateDirectory(
+                Path
+                    .GetDirectoryName(
+                        GeneratedFilePath(
+                            projectDirectory))!);
 
-        File.WriteAllText(
-            GeneratedFilePath(
-                projectDirectory),
-            source);
+        File
+            .WriteAllText(
+                GeneratedFilePath(
+                    projectDirectory),
+                source);
     }
 
     // The real obj path the generated partial lives at.
     private static string GeneratedFilePath(
         string projectDirectory)
-        => Path.Combine(projectDirectory, "obj", "Debug", "net9.0", "generated", "App.Generators", "App.Generators", "C.g.cs");
+        => Path
+            .Combine(
+                projectDirectory,
+                "obj",
+                "Debug",
+                "net9.0",
+                "generated",
+                "App.Generators",
+                "App.Generators",
+                "C.g.cs");
 
     private static string WriteHandWritten(
         string projectDirectory,
         string source)
     {
         var handWrittenPath
-            = Path.Combine(
-                projectDirectory,
-                "C.cs");
+            = Path
+                .Combine(
+                    projectDirectory,
+                    "C.cs");
 
-        File.WriteAllText(
-            handWrittenPath,
-            source);
+        File
+            .WriteAllText(
+                handWrittenPath,
+                source);
 
         return handWrittenPath;
     }
@@ -259,26 +280,26 @@ public sealed class GeneratedPartialSafetyTests
     [Fact]
     public async Task A_Generated_Reference_To_A_Private_Field_Yields_No_Wrong_Rewrite()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-gen-partial-stale-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-gen-partial-stale-");
 
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             const string generatedSource
                 = "namespace N; public partial class C { public int R() => _x; }";
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: generatedSource);
 
             const string handWrittenSource
@@ -286,8 +307,7 @@ public sealed class GeneratedPartialSafetyTests
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     source: handWrittenSource);
 
             var formattedText
@@ -295,23 +315,26 @@ public sealed class GeneratedPartialSafetyTests
                     handWrittenPath);
 
             // The private field is kept (its only consumer is the generated partial).
-            Assert.Contains(
-                "_x",
-                formattedText);
+            Assert
+                .Contains(
+                    "_x",
+                    formattedText);
 
             // The formatted hand-written file still compiles against the generated tree with no
             // net-new errors versus the original hand-written + generated pair.
-            Assert.True(
-                CompilesWithNoNewErrors(
-                    formattedHandWritten: formattedText,
-                    generatedSource: generatedSource,
-                    originalHandWritten: handWrittenSource));
+            Assert
+                .True(
+                    CompilesWithNoNewErrors(
+                        formattedHandWritten: formattedText,
+                        generatedSource: generatedSource,
+                        originalHandWritten: handWrittenSource));
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
 
             directoryInfo
                 .Delete(
@@ -326,19 +349,19 @@ public sealed class GeneratedPartialSafetyTests
         string handWrittenPath)
     {
         var prePassResult
-            = await ParameterReorderPrePass.RunAsync(
-                [
-                    handWrittenPath
-                ],
-                memberReorderEnabled: true,
-                parameterReorderEnabled: true);
+            = await ParameterReorderPrePass
+                .RunAsync(
+                    [
+                        handWrittenPath
+                    ],
+                    memberReorderEnabled: true,
+                    parameterReorderEnabled: true);
 
-        SemanticModelProvider.SetActiveWorkspace(
-            hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
-            workspace: prePassResult
-                .WorkspaceModel,
-            workspaceFingerprint: prePassResult
-                .WorkspaceFingerprint);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
+                workspace: prePassResult.WorkspaceModel,
+                workspaceFingerprint: prePassResult.WorkspaceFingerprint);
 
         var formatResult
             = await new FormatRunner()
@@ -348,9 +371,9 @@ public sealed class GeneratedPartialSafetyTests
                     path: handWrittenPath,
                     useWorkspace: true);
 
-        Assert.NotNull(
-            formatResult
-                .FormattedText);
+        Assert
+            .NotNull(
+                formatResult.FormattedText);
 
         return formatResult
             .FormattedText;
@@ -391,16 +414,19 @@ public sealed class GeneratedPartialSafetyTests
                 options: new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary),
                 references: [
-                    MetadataReference.CreateFromFile(
-                        typeof(object)
-                            .Assembly
-                            .Location)
+                    MetadataReference
+                        .CreateFromFile(
+                            typeof(object)
+                                .Assembly
+                                .Location)
                 ],
                 syntaxTrees: [
-                    CSharpSyntaxTree.ParseText(
-                        handWritten),
-                    CSharpSyntaxTree.ParseText(
-                        generatedSource)
+                    CSharpSyntaxTree
+                        .ParseText(
+                            handWritten),
+                    CSharpSyntaxTree
+                        .ParseText(
+                            generatedSource)
                 ])
             .GetDiagnostics()
             .Where(
@@ -415,30 +441,29 @@ public sealed class GeneratedPartialSafetyTests
     [Fact]
     public async Task A_Private_Field_Used_Only_By_A_Visible_Generated_Partial_Is_Kept()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-gen-partial-keep-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-gen-partial-keep-");
 
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             // The generated partial references the hand-written part's PRIVATE field.
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace N; public partial class C { public int Read() => _seed; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     source: """namespace N; public partial class C { private int _seed = 1; public int Pub() => 0; }""");
 
             var formattedText
@@ -449,15 +474,17 @@ public sealed class GeneratedPartialSafetyTests
             // generated partial's use of it is visible to the compilation, so even a future
             // absence-based removal rule would keep it. A failure here would mean a rule
             // removed `_seed` without consulting the generated tree — a real #150 gap.
-            Assert.Contains(
-                "_seed",
-                formattedText);
+            Assert
+                .Contains(
+                    "_seed",
+                    formattedText);
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
 
             directoryInfo
                 .Delete(

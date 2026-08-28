@@ -20,7 +20,11 @@ public sealed class AlphabetizeSwitchCasesRewriter
             && arms
                 .All(
                     arm =>
-                        arm.WhenClause is null && arm.Pattern is ConstantPatternSyntax or DiscardPatternSyntax);
+                        arm
+                            .WhenClause is null
+                        && arm
+                            .Pattern is ConstantPatternSyntax
+                        or DiscardPatternSyntax);
 
     private static bool CanReorderSections(
         SyntaxList<SwitchSectionSyntax> sections)
@@ -33,7 +37,11 @@ public sealed class AlphabetizeSwitchCasesRewriter
         return sections
             .All(
                 section =>
-                    section.Labels.All(label => label is not CasePatternSwitchLabelSyntax) && !HasGotoCaseOrDefault(section));
+                    section
+                        .Labels
+                        .All(label => label is not CasePatternSwitchLabelSyntax)
+                    && !HasGotoCaseOrDefault(
+                        section));
     }
 
     private static bool HasGotoCaseOrDefault(
@@ -88,8 +96,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
 
         List<SyntaxNodeOrToken> rebuilt
             = new(
-                syntaxNodeOrTokenList
-                    .Count);
+                syntaxNodeOrTokenList.Count);
 
         for (
             int slot = 0;
@@ -98,13 +105,15 @@ public sealed class AlphabetizeSwitchCasesRewriter
         {
             rebuilt
                 .Add(
-                    slot % 2 == 0
+                    slot % 2
+                        == 0
                         ? sorted[slot / 2]
                         : syntaxNodeOrTokenList[slot]);
         }
 
-        return SyntaxFactory.SeparatedList<SwitchExpressionArmSyntax>(
-            rebuilt);
+        return SyntaxFactory
+            .SeparatedList<SwitchExpressionArmSyntax>(
+                rebuilt);
     }
 
     private static List<SwitchSectionSyntax> SortSections(
@@ -160,12 +169,15 @@ public sealed class AlphabetizeSwitchCasesRewriter
                 .VisitSwitchExpression(
                     node)!;
 
-        return CanReorderArms(node.Arms) && !ConditionalDirectives.Spans(node)
+        return CanReorderArms(
+            node.Arms)
+            && !ConditionalDirectives
+                .Spans(
+                    node)
             ? node
                 .WithArms(
                     SortArms(
-                        node
-                            .Arms))
+                        node.Arms))
             : node;
     }
 
@@ -177,13 +189,17 @@ public sealed class AlphabetizeSwitchCasesRewriter
                 .VisitSwitchStatement(
                     node)!;
 
-        return CanReorderSections(node.Sections) && !ConditionalDirectives.Spans(node)
+        return CanReorderSections(
+            node.Sections)
+            && !ConditionalDirectives
+                .Spans(
+                    node)
             ? node
                 .WithSections(
-                    SyntaxFactory.List(
-                        SortSections(
-                            node
-                                .Sections)))
+                    SyntaxFactory
+                        .List(
+                            SortSections(
+                                node.Sections)))
             : node;
     }
 }

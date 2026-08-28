@@ -13,33 +13,35 @@ public sealed class CsfOptionsTests
         // Default's disabled set is EXACTLY the ship-off-by-default rule ids, which is now
         // EMPTY — every registered rule (including the CrossFile unused_private_member) ships
         // ON. So Default's disabled set is empty and an unconfigured run enables every rule.
-        Assert.Equal(
-            DefaultDisabledRules.Ids,
-            csfOptions
-                .DisabledRuleIds);
+        Assert
+            .Equal(
+                DefaultDisabledRules.Ids,
+                csfOptions.DisabledRuleIds);
 
-        Assert.Empty(
-            csfOptions
-                .DisabledRuleIds);
+        Assert
+            .Empty(
+                csfOptions.DisabledRuleIds);
 
-        Assert.True(
-            csfOptions
-                .ReorderMembers);
+        Assert
+            .True(
+                csfOptions.ReorderMembers);
 
-        Assert.True(
-            csfOptions
-                .ReorderParameters);
+        Assert
+            .True(
+                csfOptions.ReorderParameters);
 
-        Assert.True(
-            csfOptions
-                .RuleEnabled(
-                    "null_forgiving"));
+        Assert
+            .True(
+                csfOptions
+                    .RuleEnabled(
+                        "null_forgiving"));
 
         // The CrossFile unused_private_member rule is now ENABLED by default.
-        Assert.True(
-            csfOptions
-                .RuleEnabled(
-                    "unused_private_member"));
+        Assert
+            .True(
+                csfOptions
+                    .RuleEnabled(
+                        "unused_private_member"));
     }
 
     [Fact]
@@ -48,13 +50,13 @@ public sealed class CsfOptionsTests
         var csfOptions
             = CsfOptions.Default;
 
-        Assert.True(
-            csfOptions
-                .SortSystemDirectivesFirst);
+        Assert
+            .True(
+                csfOptions.SortSystemDirectivesFirst);
 
-        Assert.False(
-            csfOptions
-                .SeparateImportDirectiveGroups);
+        Assert
+            .False(
+                csfOptions.SeparateImportDirectiveGroups);
     }
 
     [Fact]
@@ -63,32 +65,32 @@ public sealed class CsfOptionsTests
         var whitespaceOptions
             = WhitespaceOptions.Default;
 
-        Assert.Equal(
-            4,
-            whitespaceOptions
-                .IndentSize);
+        Assert
+            .Equal(
+                4,
+                whitespaceOptions.IndentSize);
 
-        Assert.Equal(
-            IndentStyle.Space,
-            whitespaceOptions
-                .IndentStyle);
+        Assert
+            .Equal(
+                IndentStyle.Space,
+                whitespaceOptions.IndentStyle);
 
-        Assert.Equal(
-            LineEnding.Lf,
-            whitespaceOptions
-                .LineEnding);
+        Assert
+            .Equal(
+                LineEnding.Lf,
+                whitespaceOptions.LineEnding);
 
-        Assert.True(
-            whitespaceOptions
-                .InsertFinalNewline);
+        Assert
+            .True(
+                whitespaceOptions.InsertFinalNewline);
 
-        Assert.True(
-            whitespaceOptions
-                .TrimTrailingWhitespace);
+        Assert
+            .True(
+                whitespaceOptions.TrimTrailingWhitespace);
 
-        Assert.False(
-            whitespaceOptions
-                .Utf8Bom);
+        Assert
+            .False(
+                whitespaceOptions.Utf8Bom);
     }
 
     [Fact]
@@ -116,17 +118,20 @@ public sealed class CsfOptionsTests
                 .ConfigFingerprint(
                     memberReorderEnabled: true);
 
-        Assert.NotEqual(
-            baseline,
-            noSystemFirst);
+        Assert
+            .NotEqual(
+                baseline,
+                noSystemFirst);
 
-        Assert.NotEqual(
-            baseline,
-            separated);
+        Assert
+            .NotEqual(
+                baseline,
+                separated);
 
-        Assert.NotEqual(
-            noSystemFirst,
-            separated);
+        Assert
+            .NotEqual(
+                noSystemFirst,
+                separated);
     }
 
     [Fact]
@@ -135,20 +140,23 @@ public sealed class CsfOptionsTests
         var csfOptions
             = CsfOptions.Default with
             {
-                DisabledRuleIds = new HashSet<string>
-                {
-                    "unused_using"
-                }
+                DisabledRuleIds
+                    = new HashSet<string>
+                    {
+                        "unused_using"
+                    }
             };
 
-        Assert.False(
-            csfOptions
-                .RuleEnabled(
-                    "unused_using"));
+        Assert
+            .False(
+                csfOptions
+                    .RuleEnabled(
+                        "unused_using"));
 
-        Assert.True(
-            csfOptions
-                .RuleEnabled(
-                    "null_forgiving"));
+        Assert
+            .True(
+                csfOptions
+                    .RuleEnabled(
+                        "null_forgiving"));
     }
 }

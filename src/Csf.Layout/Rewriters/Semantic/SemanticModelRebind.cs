@@ -49,13 +49,10 @@ internal static class SemanticModelRebind
         return ((CSharpCompilation)model
             .Compilation)
             .ReplaceSyntaxTree(
-                model
-                    .SyntaxTree,
-                node
-                    .SyntaxTree)
+                model.SyntaxTree,
+                node.SyntaxTree)
             .GetSemanticModel(
-                node
-                    .SyntaxTree);
+                node.SyntaxTree);
     }
 
     /// <summary>
@@ -118,28 +115,28 @@ internal static class SemanticModelRebind
         var cSharpCompilation
             = NullableDisabledDerivatives
                 .GetValue(
-                    model
-                        .Compilation,
-                    static compilation => ((CSharpCompilation)compilation).WithOptions(((CSharpCompilationOptions)compilation.Options).WithNullableContextOptions(NullableContextOptions.Disable)));
+                    model.Compilation,
+                    static compilation =>
+                        ((CSharpCompilation)compilation)
+                            .WithOptions(
+                                ((CSharpCompilationOptions)compilation
+                                    .Options)
+                                    .WithNullableContextOptions(
+                                        NullableContextOptions.Disable)));
 
         if (!ReferenceEquals(
-            model
-                .SyntaxTree,
-            node
-                .SyntaxTree))
+            model.SyntaxTree,
+            node.SyntaxTree))
         {
             cSharpCompilation
                 = cSharpCompilation
                     .ReplaceSyntaxTree(
-                        model
-                            .SyntaxTree,
-                        node
-                            .SyntaxTree);
+                        model.SyntaxTree,
+                        node.SyntaxTree);
         }
 
         return cSharpCompilation
             .GetSemanticModel(
-                node
-                    .SyntaxTree);
+                node.SyntaxTree);
     }
 }

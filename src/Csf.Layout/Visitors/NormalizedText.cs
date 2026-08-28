@@ -40,7 +40,15 @@ internal static class NormalizedText
     /// </summary>
     public static bool IsCorruptingVerbatimInterpolatedString(
         InterpolatedStringExpressionSyntax interpolatedString)
-        => interpolatedString.StringStartToken.IsKind(SyntaxKind.InterpolatedVerbatimStringStartToken) && interpolatedString.Contents.OfType<InterpolatedStringTextSyntax>().Any(HasEscapedQuote);
+        => interpolatedString
+            .StringStartToken
+            .IsKind(
+                SyntaxKind.InterpolatedVerbatimStringStartToken)
+            && interpolatedString
+                .Contents
+                .OfType<InterpolatedStringTextSyntax>()
+                .Any(
+                    HasEscapedQuote);
 
     public static string SafeNormalizedText(
         SyntaxNode node)
@@ -81,8 +89,7 @@ internal static class NormalizedText
 
         Dictionary<string, string> substitutions
             = new(
-                corrupting
-                    .Count);
+                corrupting.Count);
 
         var counter
             = 0;
@@ -102,15 +109,18 @@ internal static class NormalizedText
         // insertion order would substitute `{base}1` while `{base}10` is still present, matching
         // inside it and corrupting the 11th-plus string. Descending key length replaces the
         // longer placeholder first, eliminating the prefix collision (#241 review).
-        foreach (var substitution in substitutions.OrderByDescending(s => s.Key.Length))
+        foreach (var substitution in substitutions
+                .OrderByDescending(
+                    s =>
+                        s
+                            .Key
+                            .Length))
         {
             text
                 = text
                     .Replace(
-                        substitution
-                            .Key,
-                        substitution
-                            .Value);
+                        substitution.Key,
+                        substitution.Value);
         }
 
         return text;

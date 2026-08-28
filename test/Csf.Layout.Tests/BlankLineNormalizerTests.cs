@@ -38,14 +38,16 @@ public class BlankLineNormalizerTests
                 ]);
 
         var doc
-            = BlankLineNormalizer.Normalize(
-                docConcat);
+            = BlankLineNormalizer
+                .Normalize(
+                    docConcat);
 
-        Assert.Equal(
-            "a\n\nb",
-            _renderer
-                .Render(
-                    doc));
+        Assert
+            .Equal(
+                "a\n\nb",
+                _renderer
+                    .Render(
+                        doc));
     }
 
     [Fact]
@@ -69,14 +71,16 @@ public class BlankLineNormalizerTests
                 ]);
 
         var doc
-            = BlankLineNormalizer.Normalize(
-                docConcat);
+            = BlankLineNormalizer
+                .Normalize(
+                    docConcat);
 
-        Assert.Equal(
-            "a\n\nb\n\nc",
-            _renderer
-                .Render(
-                    doc));
+        Assert
+            .Equal(
+                "a\n\nb\n\nc",
+                _renderer
+                    .Render(
+                        doc));
     }
 
     [Fact]
@@ -97,14 +101,16 @@ public class BlankLineNormalizerTests
                 ]);
 
         var doc
-            = BlankLineNormalizer.Normalize(
-                docConcat);
+            = BlankLineNormalizer
+                .Normalize(
+                    docConcat);
 
-        Assert.Equal(
-            "a\n\nb",
-            _renderer
-                .Render(
-                    doc));
+        Assert
+            .Equal(
+                "a\n\nb",
+                _renderer
+                    .Render(
+                        doc));
     }
 
     [Fact]
@@ -126,14 +132,16 @@ public class BlankLineNormalizerTests
                     ]));
 
         var doc
-            = BlankLineNormalizer.Normalize(
-                docIndent);
+            = BlankLineNormalizer
+                .Normalize(
+                    docIndent);
 
-        Assert.Equal(
-            "a\n\n    b",
-            _renderer
-                .Render(
-                    doc));
+        Assert
+            .Equal(
+                "a\n\n    b",
+                _renderer
+                    .Render(
+                        doc));
     }
 
     [Fact]
@@ -152,13 +160,15 @@ public class BlankLineNormalizerTests
                 ]);
 
         var doc
-            = BlankLineNormalizer.Normalize(
-                docConcat);
+            = BlankLineNormalizer
+                .Normalize(
+                    docConcat);
 
-        Assert.Equal(
-            "a\n\nb",
-            _renderer
-                .Render(
-                    doc));
+        Assert
+            .Equal(
+                "a\n\nb",
+                _renderer
+                    .Render(
+                        doc));
     }
 }

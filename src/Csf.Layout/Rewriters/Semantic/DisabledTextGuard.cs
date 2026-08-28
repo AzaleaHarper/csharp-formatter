@@ -61,8 +61,9 @@ internal sealed class DisabledTextGuard
     // text contains at least one identifier, since every identifier opens with one.
     private static bool IsIdentifierStartChar(
         char character)
-        => char.IsLetter(
-            character)
+        => char
+            .IsLetter(
+                character)
             || character == '_';
 
     /// <summary>
@@ -76,7 +77,8 @@ internal sealed class DisabledTextGuard
         StringBuilder? stringBuilder
             = null;
 
-        foreach (SyntaxTrivia trivia in root.DescendantTrivia())
+        foreach (SyntaxTrivia trivia in root
+                .DescendantTrivia())
         {
             if (!trivia
                 .IsKind(
@@ -90,8 +92,7 @@ internal sealed class DisabledTextGuard
 
             stringBuilder
                 .Append(
-                    trivia
-                        .ToString())
+                    trivia.ToString())
                 .Append(
                     '\n');
         }
@@ -99,8 +100,7 @@ internal sealed class DisabledTextGuard
         return stringBuilder is null
             ? None
             : new DisabledTextGuard(
-                stringBuilder
-                    .ToString());
+                stringBuilder.ToString());
     }
 
     /// <summary>
@@ -160,12 +160,14 @@ internal sealed class DisabledTextGuard
                 || !IsIdentifierChar(
                     _disabledText[endIndex]);
 
-        return leftIsBoundary && rightIsBoundary;
+        return leftIsBoundary
+            && rightIsBoundary;
     }
 
     private static bool IsIdentifierChar(
         char character)
-        => char.IsLetterOrDigit(
-            character)
+        => char
+            .IsLetterOrDigit(
+                character)
             || character == '_';
 }

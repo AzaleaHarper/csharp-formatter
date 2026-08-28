@@ -76,7 +76,8 @@ internal static class DeadCandidateFiles
         WorkspaceModel? workspaceModel)
     {
         if (workspaceModel is null
-            || !workspaceModel.IsFullySound)
+            || !workspaceModel
+                .IsFullySound)
         {
             return null;
         }
@@ -125,11 +126,12 @@ internal static class DeadCandidateFiles
                 diskCacheAnchorPath,
                 AuxEntryName,
                 key,
-                string.Join(
-                    '\n',
-                    deadCandidateFiles
-                        .Order(
-                            StringComparer.Ordinal)));
+                string
+                    .Join(
+                        '\n',
+                        deadCandidateFiles
+                            .Order(
+                                StringComparer.Ordinal)));
 
         return deadCandidateFiles;
     }
@@ -183,14 +185,16 @@ internal static class DeadCandidateFiles
         WorkspaceModel workspaceModel)
     {
         using var incrementalHash
-            = IncrementalHash.CreateHash(
-                HashAlgorithmName.SHA1);
+            = IncrementalHash
+                .CreateHash(
+                    HashAlgorithmName.SHA1);
 
         AppendText(
             incrementalHash,
             workspaceFingerprint);
 
-        foreach (var projectCompilation in workspaceModel.Compilations)
+        foreach (var projectCompilation in workspaceModel
+                .Compilations)
         {
             AppendText(
                 incrementalHash,
@@ -205,19 +209,17 @@ internal static class DeadCandidateFiles
                     .Moniker);
 
             AppendPreprocessorSymbols(
-                projectCompilation
-                    .Compilation,
+                projectCompilation.Compilation,
                 incrementalHash);
 
             AppendMetadataReferences(
-                projectCompilation
-                    .Compilation,
+                projectCompilation.Compilation,
                 incrementalHash);
         }
 
-        return Convert.ToHexStringLower(
-            incrementalHash
-                .GetHashAndReset());
+        return Convert
+            .ToHexStringLower(
+                incrementalHash.GetHashAndReset());
     }
 
     private static void AppendText(
@@ -249,7 +251,10 @@ internal static class DeadCandidateFiles
             return;
         }
 
-        foreach (var symbol in cSharpParseOptions.PreprocessorSymbolNames.Order(StringComparer.Ordinal))
+        foreach (var symbol in cSharpParseOptions
+                .PreprocessorSymbolNames
+                .Order(
+                    StringComparer.Ordinal))
         {
             AppendText(
                 incrementalHash,
@@ -264,7 +269,13 @@ internal static class DeadCandidateFiles
         CSharpCompilation compilation,
         IncrementalHash incrementalHash)
     {
-        foreach (var referencePath in compilation.References.OfType<PortableExecutableReference>().Select(reference => reference.FilePath).Where(path => path is not null).Order(StringComparer.Ordinal))
+        foreach (var referencePath in compilation
+                .References
+                .OfType<PortableExecutableReference>()
+                .Select(reference => reference.FilePath)
+                .Where(path => path is not null)
+                .Order(
+                    StringComparer.Ordinal))
         {
             AppendText(
                 incrementalHash,

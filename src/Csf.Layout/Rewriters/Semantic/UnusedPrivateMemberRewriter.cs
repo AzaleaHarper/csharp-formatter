@@ -207,15 +207,15 @@ internal sealed class UnusedPrivateMemberRewriter
         bool workspaceFullySound,
         bool fileHasDeadMemberCandidates = true)
     {
-        ArgumentNullException.ThrowIfNull(
-            models);
+        ArgumentNullException
+            .ThrowIfNull(
+                models);
 
         if (models.Count == 0)
         {
             throw new ArgumentException(
                 """At least one semantic model is required (element 0 is the primary bound model).""",
-                nameof(
-                    models));
+                nameof(models));
         }
 
         _model
@@ -242,12 +242,28 @@ internal sealed class UnusedPrivateMemberRewriter
     // also be side-effect-free.
     private bool AssignmentIsRemovableStatement(
         AssignmentExpressionSyntax assignment)
-        => assignment.Parent is ExpressionStatementSyntax { Parent: BlockSyntax } && UnusedMemberSafety.IsSideEffectFree(assignment.Right, _model);
+        => assignment
+            .Parent is ExpressionStatementSyntax
+        {
+            Parent: BlockSyntax
+        }
+            && UnusedMemberSafety
+                .IsSideEffectFree(
+                    assignment.Right,
+                    _model);
 
     private bool AssignmentTargetsField(
         AssignmentExpressionSyntax assignment,
         IFieldSymbol fieldSymbol)
-        => _model.GetSymbolInfo(assignment.Left).Symbol is IFieldSymbol boundField && SymbolEqualityComparer.Default.Equals(boundField.OriginalDefinition, fieldSymbol.OriginalDefinition);
+        => _model
+            .GetSymbolInfo(
+                assignment.Left)
+            .Symbol is IFieldSymbol boundField
+            && SymbolEqualityComparer
+                .Default
+                .Equals(
+                    boundField.OriginalDefinition,
+                    fieldSymbol.OriginalDefinition);
 
     // Records the identifier-token span of every dead private method declared in this tree: one
     // the whole-compilation reachability proved unreachable from a live anchor AND that clears the
@@ -259,11 +275,13 @@ internal sealed class UnusedPrivateMemberRewriter
         CompilationUnitSyntax compilationUnit)
     {
         var compilationUsageIndex
-            = CompilationUsageIndex.ForCompilation(
-                _model
-                    .Compilation);
+            = CompilationUsageIndex
+                .ForCompilation(
+                    _model.Compilation);
 
-        foreach (var method in compilationUnit.DescendantNodes().OfType<MethodDeclarationSyntax>())
+        foreach (var method in compilationUnit
+                .DescendantNodes()
+                .OfType<MethodDeclarationSyntax>())
         {
             TryCollectDeadMethod(
                 compilationUsageIndex,
@@ -296,6 +314,11 @@ internal sealed class UnusedPrivateMemberRewriter
             return;
         }
 
+        if (WouldOrphanAPrimaryConstructorParameter(method))
+        {
+            return;
+        }
+
         _deadMethodNameSpans
             .Add(
                 method
@@ -303,18 +326,14 @@ internal sealed class UnusedPrivateMemberRewriter
                     .Span);
     }
 
-    // The per-member floor shared by the CS0169, CS0414, and method paths: a private removable
-    // SHAPE, not attribute-protected, and its name not referenced from inactive #if text this pass
-    // cannot see. (Floor gates 1+2 are file-wide and checked once in Visit.) Generalised to
-    // ISymbol so the method path (a private method protected by [Fact]/[ModuleInitializer], or
-    // named in disabled text) is gated by the SAME guards as a field.
     private bool PassesPerMemberFloor(
         string identifierText,
         ISymbol member)
     {
-        if (!UnusedMemberSafety.IsRemovableShape(
-            member,
-            _model))
+        if (!UnusedMemberSafety
+            .IsRemovableShape(
+                member,
+                _model))
         {
             return false;
         }
@@ -327,6 +346,93 @@ internal sealed class UnusedPrivateMemberRewriter
         return !_disabledTextGuard
             .MightReference(
                 identifierText);
+    }
+
+    // The per-member floor shared by the CS0169, CS0414, and method paths: a private removable
+    // SHAPE, not attribute-protected, and its name not referenced from inactive #if text this pass
+    // cannot see. (Floor gates 1+2 are file-wide and checked once in Visit.) Generalised to
+    // ISymbol so the method path (a private method protected by [Fact]/[ModuleInitializer], or
+    // named in disabled text) is gated by the SAME guards as a field.
+    /// <summary>
+    /// VETO (#308, id preview 2026-08-28): removing this member must never
+    /// mint a NEW diagnostic. A member body can hold the LAST reference to a
+    /// primary-constructor parameter (only primary-ctor parameters are in
+    /// scope inside member bodies, so any constructor-owned parameter symbol
+    /// resolved here is one); this rewriter cannot remove parameters, so the
+    /// removal would surface CS9113 — a warnings-as-errors build break
+    /// (InvitationController.requestUiLocalesParser). Same doctrine as the
+    /// half-in-half-out conditional-directive veto: a safe false-negative,
+    /// the member stays. Fields newly orphaned by a removal are NOT vetoed —
+    /// the fixpoint driver cascade-removes them.
+    /// </summary>
+    private bool WouldOrphanAPrimaryConstructorParameter(
+        SyntaxNode candidate)
+    {
+        foreach (var identifier in candidate
+                .DescendantNodes()
+                .OfType<IdentifierNameSyntax>())
+        {
+            if (_model
+                    .GetSymbolInfo(
+                        identifier)
+                    .Symbol is not IParameterSymbol parameter)
+            {
+                continue;
+            }
+
+            if (parameter
+                    .ContainingSymbol is not IMethodSymbol
+                {
+                    MethodKind: MethodKind.Constructor
+                })
+            {
+                continue;
+            }
+
+            if (!ParameterIsReferencedOutside(
+                candidate,
+                parameter))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool ParameterIsReferencedOutside(
+        SyntaxNode candidate,
+        IParameterSymbol parameter)
+    {
+        foreach (var identifier in candidate
+                .SyntaxTree
+                .GetRoot()
+                .DescendantNodes()
+                .OfType<IdentifierNameSyntax>())
+        {
+            if (candidate.Span.Contains(identifier.Span))
+            {
+                continue;
+            }
+
+            if (!string
+                .Equals(
+                    identifier
+                        .Identifier
+                        .ValueText,
+                    parameter.Name,
+                    StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (SymbolEqualityComparer.Default.Equals(_model.GetSymbolInfo(identifier).Symbol, parameter))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Evaluates each CS0414 candidate field against the full safe-subset gate (per-member
@@ -379,9 +485,15 @@ internal sealed class UnusedPrivateMemberRewriter
             return;
         }
 
-        if (!UnusedMemberSafety.AllAssignmentsInDeclaringFile(
-            fieldSymbol,
-            _model))
+        if (WouldOrphanAPrimaryConstructorParameter(declarator))
+        {
+            return;
+        }
+
+        if (!UnusedMemberSafety
+            .AllAssignmentsInDeclaringFile(
+                fieldSymbol,
+                _model))
         {
             return;
         }
@@ -435,9 +547,7 @@ internal sealed class UnusedPrivateMemberRewriter
 
             statementSpans
                 .Add(
-                    assignment
-                        .Parent!
-                        .Span);
+                    assignment.Parent!.Span);
         }
 
         return statementSpans;
@@ -447,7 +557,12 @@ internal sealed class UnusedPrivateMemberRewriter
     // removable iff its RHS is side-effect-free. A field with no initializer is trivially fine.
     private bool InitializerIsRemovable(
         IFieldSymbol fieldSymbol)
-        => FieldInitializer(fieldSymbol)is not { } initializer || UnusedMemberSafety.IsSideEffectFree(initializer.Value, _model);
+        => FieldInitializer(
+            fieldSymbol) is not { } initializer
+            || UnusedMemberSafety
+                .IsSideEffectFree(
+                    initializer.Value,
+                    _model);
 
     // The field's initializer value clause in this tree, or null when the field is uninitialised.
     private static EqualsValueClauseSyntax? FieldInitializer(
@@ -506,7 +621,11 @@ internal sealed class UnusedPrivateMemberRewriter
             = node
                 .Declaration
                 .Variables
-                .Where(variable => !deadDeclarators.Contains(variable));
+                .Where(
+                    variable =>
+                        !deadDeclarators
+                            .Contains(
+                                variable));
 
         return node
             .WithDeclaration(
@@ -559,7 +678,14 @@ internal sealed class UnusedPrivateMemberRewriter
             return false;
         }
 
-        return _model.GetDeclaredSymbol(declarator)is IFieldSymbol fieldSymbol && PassesPerMemberFloor(declarator.Identifier.ValueText, fieldSymbol);
+        return _model
+            .GetDeclaredSymbol(
+                declarator) is IFieldSymbol fieldSymbol
+            && PassesPerMemberFloor(
+                declarator
+                    .Identifier
+                    .ValueText,
+                fieldSymbol);
     }
 
     // Floor gates 1 (workspace sound) + 2 (file binds clean). Either failing vetoes all
@@ -567,11 +693,26 @@ internal sealed class UnusedPrivateMemberRewriter
     // so a serializer-driven type is handled per-field, not here. (The conservative multi-TFM
     // gate is enforced earlier, in Visit, so a multi-TFM file never reaches this per-pass floor.)
     private bool IsRemovalUnsafeForFile()
-        => !_isWorkspaceFullySound || UnusedMemberSafety.HasErrors(_model);
+        => !_isWorkspaceFullySound
+            || UnusedMemberSafety
+                .HasErrors(
+                    _model);
 
     private static bool MethodMightBePrivate(
         MethodDeclarationSyntax method)
-        => !method.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PublicKeyword) || modifier.IsKind(SyntaxKind.InternalKeyword) || modifier.IsKind(SyntaxKind.ProtectedKeyword));
+        => !method
+            .Modifiers
+            .Any(
+                modifier =>
+                    modifier
+                        .IsKind(
+                            SyntaxKind.PublicKeyword)
+                    || modifier
+                        .IsKind(
+                            SyntaxKind.InternalKeyword)
+                    || modifier
+                        .IsKind(
+                            SyntaxKind.ProtectedKeyword));
 
     // Re-binds a fresh SemanticModel against the rewritten tree by swapping the stale tree for it
     // inside the same Compilation — the SAME technique SemanticRewriterPipeline.Rebind uses
@@ -589,8 +730,7 @@ internal sealed class UnusedPrivateMemberRewriter
         return model
             .Compilation
             .ReplaceSyntaxTree(
-                model
-                    .SyntaxTree,
+                model.SyntaxTree,
                 syntaxTree)
             .GetSemanticModel(
                 syntaxTree);
@@ -634,8 +774,9 @@ internal sealed class UnusedPrivateMemberRewriter
         }
 
         _disabledTextGuard
-            = DisabledTextGuard.ForNode(
-                compilationUnit);
+            = DisabledTextGuard
+                .ForNode(
+                    compilationUnit);
 
         CollectRemovableCs0414Fields(
             compilationUnit,
@@ -710,114 +851,6 @@ internal sealed class UnusedPrivateMemberRewriter
         return currentUnit;
     }
 
-    // --- directive rescue (#263) -------------------------------------------------------
-    // Collects the directive trivia of a node about to be removed. A
-    // `#region`/`#endregion` pair FULLY CONTAINED in the removal cancels — the
-    // pair disappears with the code it wrapped, leaving no empty husk. A
-    // region directive whose partner lives OUTSIDE the node is queued for
-    // relocation onto the next surviving token, keeping the file's pairing
-    // balanced. Conditional directives (#if/#elif/#else/#endif) change
-    // compilation activity, so relocating them is not provably
-    // meaning-preserving: a group fully contained in the node drops with it
-    // (its code is gone anyway), but any half-in-half-out group VETOES the
-    // removal (returns false; the member stays — a safe false-negative).
-    // Self-contained directives (#pragma, #line …) drop with the member, the
-    // pre-#263 behaviour.
-    private bool TryStashRelocatableDirectives(
-        SyntaxNode node)
-    {
-        List<SyntaxTrivia> relocatable
-            = [];
-
-        List<int> openRegionIndexes
-            = [];
-
-        var openConditionals
-            = 0;
-
-        foreach (var trivia in node.DescendantTrivia())
-        {
-            if (!trivia
-                .IsDirective)
-            {
-                continue;
-            }
-
-            switch (trivia.Kind())
-            {
-                case SyntaxKind.RegionDirectiveTrivia:
-                {
-                    openRegionIndexes
-                        .Add(
-                            relocatable
-                                .Count);
-
-                    relocatable
-                        .Add(
-                            trivia);
-
-                    break;
-                }
-                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes.Count > 0:
-                {
-                    // Matched inside the removal — cancel the pair. The open
-                    // region is always the newest relocatable entry (regions
-                    // nest; nothing else is appended while one is open), so
-                    // earlier indexes stay valid.
-                    relocatable
-                        .RemoveAt(
-                            openRegionIndexes[^1]);
-
-                    openRegionIndexes
-                        .RemoveAt(
-                            openRegionIndexes.Count - 1);
-
-                    break;
-                }
-                case SyntaxKind.EndRegionDirectiveTrivia:
-                {
-                    relocatable
-                        .Add(
-                            trivia);
-
-                    break;
-                }
-                case SyntaxKind.IfDirectiveTrivia:
-                {
-                    openConditionals++;
-
-                    break;
-                }
-                case SyntaxKind.EndIfDirectiveTrivia when openConditionals > 0:
-                {
-                    openConditionals--;
-
-                    break;
-                }
-                case SyntaxKind.EndIfDirectiveTrivia:
-                case SyntaxKind.ElifDirectiveTrivia when openConditionals == 0:
-                case SyntaxKind.ElseDirectiveTrivia when openConditionals == 0:
-                {
-                    // Half of a conditional group whose other half lives
-                    // outside the node — removal would orphan it.
-                    return false;
-                }
-            }
-        }
-
-        if (openConditionals != 0)
-        {
-            // An `#if` opened here closes outside the node.
-            return false;
-        }
-
-        _pendingRelocatedDirectives
-            .AddRange(
-                relocatable);
-
-        return true;
-    }
-
     public override SyntaxNode? Visit(
         SyntaxNode? node)
     {
@@ -867,7 +900,9 @@ internal sealed class UnusedPrivateMemberRewriter
         // against the ORIGINAL tree in Visit, so the original node's span is the key. Returning
         // null removes the statement and the renderer collapses any resulting spacing. Directive
         // trivia is rescued or vetoes the drop, like every removal (#263).
-        if (_deadAssignmentStatementSpans.Contains(node.Span)
+        if (_deadAssignmentStatementSpans
+                .Contains(
+                    node.Span)
             && TryStashRelocatableDirectives(node))
         {
             return null;
@@ -939,7 +974,11 @@ internal sealed class UnusedPrivateMemberRewriter
         // collapses any resulting spacing, leaving no stranded comment or double blank line. A whole
         // dead cluster (every member of it in _deadMethodNameSpans) is dropped in this one pass, so
         // re-running is a no-op. Directive trivia is rescued or vetoes the drop (#263).
-        if (_deadMethodNameSpans.Contains(node.Identifier.Span)
+        if (_deadMethodNameSpans
+                .Contains(
+                    node
+                        .Identifier
+                        .Span)
             && TryStashRelocatableDirectives(node))
         {
             return null;
@@ -964,7 +1003,9 @@ internal sealed class UnusedPrivateMemberRewriter
                     token);
 
         if (_pendingRelocatedDirectives.Count == 0
-            || visited.IsKind(SyntaxKind.None))
+            || visited
+                .IsKind(
+                    SyntaxKind.None))
         {
             return visited;
         }
@@ -974,13 +1015,120 @@ internal sealed class UnusedPrivateMemberRewriter
                 .WithLeadingTrivia(
                     _pendingRelocatedDirectives
                         .Concat(
-                            visited
-                                .LeadingTrivia));
+                            visited.LeadingTrivia));
 
         _pendingRelocatedDirectives
             .Clear();
 
         return relocated;
+    }
+
+    // --- directive rescue (#263) -------------------------------------------------------
+    // Collects the directive trivia of a node about to be removed. A
+    // `#region`/`#endregion` pair FULLY CONTAINED in the removal cancels — the
+    // pair disappears with the code it wrapped, leaving no empty husk. A
+    // region directive whose partner lives OUTSIDE the node is queued for
+    // relocation onto the next surviving token, keeping the file's pairing
+    // balanced. Conditional directives (#if/#elif/#else/#endif) change
+    // compilation activity, so relocating them is not provably
+    // meaning-preserving: a group fully contained in the node drops with it
+    // (its code is gone anyway), but any half-in-half-out group VETOES the
+    // removal (returns false; the member stays — a safe false-negative).
+    // Self-contained directives (#pragma, #line …) drop with the member, the
+    // pre-#263 behaviour.
+    private bool TryStashRelocatableDirectives(
+        SyntaxNode node)
+    {
+        List<SyntaxTrivia> relocatable
+            = [];
+
+        List<int> openRegionIndexes
+            = [];
+
+        var openConditionals
+            = 0;
+
+        foreach (var trivia in node
+                .DescendantTrivia())
+        {
+            if (!trivia
+                .IsDirective)
+            {
+                continue;
+            }
+
+            switch (trivia.Kind())
+            {
+                case SyntaxKind.RegionDirectiveTrivia:
+                {
+                    openRegionIndexes
+                        .Add(
+                            relocatable.Count);
+
+                    relocatable
+                        .Add(
+                            trivia);
+
+                    break;
+                }
+                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes.Count > 0:
+                {
+                    // Matched inside the removal — cancel the pair. The open
+                    // region is always the newest relocatable entry (regions
+                    // nest; nothing else is appended while one is open), so
+                    // earlier indexes stay valid.
+                    relocatable
+                        .RemoveAt(
+                            openRegionIndexes[^1]);
+
+                    openRegionIndexes
+                        .RemoveAt(
+                            openRegionIndexes.Count - 1);
+
+                    break;
+                }
+                case SyntaxKind.EndRegionDirectiveTrivia:
+                {
+                    relocatable
+                        .Add(
+                            trivia);
+
+                    break;
+                }
+                case SyntaxKind.IfDirectiveTrivia:
+                {
+                    openConditionals++;
+
+                    break;
+                }
+                case SyntaxKind.EndIfDirectiveTrivia when openConditionals > 0:
+                {
+                    openConditionals--;
+
+                    break;
+                }
+                case SyntaxKind.EndIfDirectiveTrivia:
+                case SyntaxKind.ElifDirectiveTrivia when openConditionals == 0:
+                case SyntaxKind.ElseDirectiveTrivia when openConditionals == 0:
+                {
+                    // Half of a conditional group whose other half lives
+                    // outside the node — removal would orphan it.
+                    return false;
+                }
+            }
+        }
+
+        if (openConditionals != 0)
+        {
+            // An `#if` opened here closes outside the node.
+            return false;
+        }
+
+        _pendingRelocatedDirectives
+            .AddRange(
+                relocatable);
+
+        return true;
     }
 
     // The early-return counterpart of the VisitToken drain: a node returned
@@ -1000,8 +1148,7 @@ internal sealed class UnusedPrivateMemberRewriter
                 .WithLeadingTrivia(
                     _pendingRelocatedDirectives
                         .Concat(
-                            node
-                                .GetLeadingTrivia()));
+                            node.GetLeadingTrivia()));
 
         _pendingRelocatedDirectives
             .Clear();

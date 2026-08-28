@@ -16,27 +16,29 @@ public sealed class RedundantBaseQualifierRewriterTests
             = Rewrite(
                 "class Base { public int Value = 1; }" + " class Derived : Base { public new int Value = 2;" + " public int Read() { return base.Value; } }");
 
-        Assert.Contains(
-            "base.Value",
-            output);
+        Assert
+            .Contains(
+                "base.Value",
+                output);
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         return new RedundantBaseQualifierRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -49,9 +51,10 @@ public sealed class RedundantBaseQualifierRewriterTests
             = Rewrite(
                 "class Base { public virtual void M() { } }" + " class Derived : Base { public override void M() { }" + " public void Call() { base.M(); } }");
 
-        Assert.Contains(
-            "base.M()",
-            output);
+        Assert
+            .Contains(
+                "base.M()",
+                output);
     }
 
     [Fact]
@@ -64,9 +67,10 @@ public sealed class RedundantBaseQualifierRewriterTests
             = Rewrite(
                 "class Base { public virtual void M() { } }" + " class Derived : Base { public override void M() { base.M(); } }");
 
-        Assert.Contains(
-            "base.M()",
-            output);
+        Assert
+            .Contains(
+                "base.M()",
+                output);
     }
 
     [Fact]
@@ -78,13 +82,15 @@ public sealed class RedundantBaseQualifierRewriterTests
             = Rewrite(
                 "class Base { public int Prop { get { return 1; } } }" + " class Derived : Base { public int Read() { return base.Prop; } }");
 
-        Assert.Contains(
-            "return Prop;",
-            output);
+        Assert
+            .Contains(
+                "return Prop;",
+                output);
 
-        Assert.DoesNotContain(
-            "base.Prop",
-            output);
+        Assert
+            .DoesNotContain(
+                "base.Prop",
+                output);
     }
 
     [Fact]
@@ -96,12 +102,14 @@ public sealed class RedundantBaseQualifierRewriterTests
             = Rewrite(
                 "class Base { public void M() { } }" + " class Derived : Base { public void Call() { base.M(); } }");
 
-        Assert.Contains(
-            "M();",
-            output);
+        Assert
+            .Contains(
+                "M();",
+                output);
 
-        Assert.DoesNotContain(
-            "base.M()",
-            output);
+        Assert
+            .DoesNotContain(
+                "base.M()",
+                output);
     }
 }

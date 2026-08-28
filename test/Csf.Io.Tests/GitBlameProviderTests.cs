@@ -20,13 +20,15 @@ public class GitBlameProviderTests
         try
         {
             var file
-                = Path.Combine(
-                    repo,
-                    "a.cs");
+                = Path
+                    .Combine(
+                        repo,
+                        "a.cs");
 
-            File.WriteAllText(
-                file,
-                "class C\n{\n}\n");
+            File
+                .WriteAllText(
+                    file,
+                    "class C\n{\n}\n");
 
             Git(
                 repo,
@@ -40,15 +42,18 @@ public class GitBlameProviderTests
                 "init");
 
             var map
-                = GitBlameProvider.Blame(
-                    file);
+                = GitBlameProvider
+                    .Blame(
+                        file);
 
-            Assert.NotNull(
-                map);
+            Assert
+                .NotNull(
+                    map);
 
-            Assert.Equal(
-                "jane.doe",
-                map[1]);
+            Assert
+                .Equal(
+                    "jane.doe",
+                    map[1]);
         }
         finally
         {
@@ -60,12 +65,14 @@ public class GitBlameProviderTests
     private static string NewTempRepo()
     {
         var dir
-            = Path.Combine(
-                Path.GetTempPath(),
-                "csf-repo-" + Guid.NewGuid().ToString("N"));
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    "csf-repo-" + Guid.NewGuid().ToString("N"));
 
-        Directory.CreateDirectory(
-            dir);
+        Directory
+            .CreateDirectory(
+                dir);
 
         Git(
             dir,
@@ -108,32 +115,39 @@ public class GitBlameProviderTests
         }
 
         using var process
-            = Process.Start(
-                processStartInfo)!;
+            = Process
+                .Start(
+                    processStartInfo)!;
 
         process
             .WaitForExit();
 
-        Assert.Equal(
-            0,
-            process
-                .ExitCode);
+        Assert
+            .Equal(
+                0,
+                process.ExitCode);
     }
 
     private static void DeleteRepo(
         string dir)
     {
         // .git holds read-only objects on some platforms; clear attributes first.
-        foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+        foreach (var file in Directory
+                .EnumerateFiles(
+                    dir,
+                    "*",
+                    SearchOption.AllDirectories))
         {
-            File.SetAttributes(
-                file,
-                FileAttributes.Normal);
+            File
+                .SetAttributes(
+                    file,
+                    FileAttributes.Normal);
         }
 
-        Directory.Delete(
-            dir,
-            recursive: true);
+        Directory
+            .Delete(
+                dir,
+                recursive: true);
     }
 
     [Fact]
@@ -145,13 +159,15 @@ public class GitBlameProviderTests
         try
         {
             var file
-                = Path.Combine(
-                    repo,
-                    "a.cs");
+                = Path
+                    .Combine(
+                        repo,
+                        "a.cs");
 
-            File.WriteAllText(
-                file,
-                "class C\n{\n}\n");
+            File
+                .WriteAllText(
+                    file,
+                    "class C\n{\n}\n");
 
             Git(
                 repo,
@@ -165,25 +181,30 @@ public class GitBlameProviderTests
                 "init");
 
             // Append a line that is not committed.
-            File.WriteAllText(
-                file,
-                "class C\n{\n}\n// TODO: later\n");
+            File
+                .WriteAllText(
+                    file,
+                    "class C\n{\n}\n// TODO: later\n");
 
             var map
-                = GitBlameProvider.Blame(
-                    file);
+                = GitBlameProvider
+                    .Blame(
+                        file);
 
-            Assert.NotNull(
-                map);
+            Assert
+                .NotNull(
+                    map);
 
             // The uncommitted line maps to the current git user, not null.
-            Assert.Equal(
-                "jane.doe",
-                map[4]);
+            Assert
+                .Equal(
+                    "jane.doe",
+                    map[4]);
 
-            Assert.Equal(
-                "jane.doe",
-                map[1]);
+            Assert
+                .Equal(
+                    "jane.doe",
+                    map[1]);
         }
         finally
         {
@@ -196,33 +217,40 @@ public class GitBlameProviderTests
     public void Blame_Returns_Null_When_Not_A_Git_Repo()
     {
         var dir
-            = Path.Combine(
-                Path.GetTempPath(),
-                "csf-nogit-" + Guid.NewGuid().ToString("N"));
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    "csf-nogit-" + Guid.NewGuid().ToString("N"));
 
-        Directory.CreateDirectory(
-            dir);
+        Directory
+            .CreateDirectory(
+                dir);
 
         try
         {
             var file
-                = Path.Combine(
-                    dir,
-                    "a.cs");
+                = Path
+                    .Combine(
+                        dir,
+                        "a.cs");
 
-            File.WriteAllText(
-                file,
-                "class C { }");
+            File
+                .WriteAllText(
+                    file,
+                    "class C { }");
 
-            Assert.Null(
-                GitBlameProvider.Blame(
-                    file));
+            Assert
+                .Null(
+                    GitBlameProvider
+                        .Blame(
+                            file));
         }
         finally
         {
-            Directory.Delete(
-                dir,
-                recursive: true);
+            Directory
+                .Delete(
+                    dir,
+                    recursive: true);
         }
     }
 }

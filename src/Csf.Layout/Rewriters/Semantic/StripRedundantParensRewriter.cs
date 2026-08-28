@@ -56,8 +56,9 @@ public sealed class StripRedundantParensRewriter
     public StripRedundantParensRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -101,7 +102,16 @@ public sealed class StripRedundantParensRewriter
     /// </summary>
     private static bool HasTriviaOnTheParens(
         ParenthesizedExpressionSyntax parenthesizedExpression)
-        => parenthesizedExpression.OpenParenToken.TrailingTrivia.Any(IsComment) || parenthesizedExpression.CloseParenToken.LeadingTrivia.Any(IsComment);
+        => parenthesizedExpression
+            .OpenParenToken
+            .TrailingTrivia
+            .Any(
+                IsComment)
+            || parenthesizedExpression
+                .CloseParenToken
+                .LeadingTrivia
+                .Any(
+                    IsComment);
 
     /// <summary>
     /// True when the parent is a binary operator and the inner expression is a binary
@@ -125,20 +135,23 @@ public sealed class StripRedundantParensRewriter
 
         var innerPrecedence
             = BinaryPrecedence(
-                innerBinary
-                    .Kind());
+                innerBinary.Kind());
 
         var parentPrecedence
             = BinaryPrecedence(
-                parentBinary
-                    .Kind());
+                parentBinary.Kind());
 
         return innerPrecedence > parentPrecedence;
     }
 
     private static bool IsComment(
         SyntaxTrivia syntaxTrivia)
-        => syntaxTrivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || syntaxTrivia.IsKind(SyntaxKind.MultiLineCommentTrivia);
+        => syntaxTrivia
+            .IsKind(
+                SyntaxKind.SingleLineCommentTrivia)
+            || syntaxTrivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia);
 
     /// <summary>
     /// A primary expression binds tighter than every operator, so a paren around it is

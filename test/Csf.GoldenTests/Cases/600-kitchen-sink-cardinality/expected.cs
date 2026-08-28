@@ -451,9 +451,10 @@ public sealed class FullSample
         int seed,
         CancellationToken cancellationToken)
     {
-        await Task.Delay(
-            1,
-            cancellationToken);
+        await Task
+            .Delay(
+                1,
+                cancellationToken);
 
         return _count + seed;
     }
@@ -759,8 +760,7 @@ public sealed class FullSample
     // nameof
     public string Named()
     {
-        return nameof(
-            FullSample);
+        return nameof(FullSample);
     }
 
     // =====================================================================

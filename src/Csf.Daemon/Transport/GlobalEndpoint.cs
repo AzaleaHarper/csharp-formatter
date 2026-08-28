@@ -38,11 +38,12 @@ public static class GlobalEndpoint
         string userName)
     {
         var hashBytes
-            = SHA256.HashData(
-                Encoding
-                    .UTF8
-                    .GetBytes(
-                        userName));
+            = SHA256
+                .HashData(
+                    Encoding
+                        .UTF8
+                        .GetBytes(
+                            userName));
 
         // 8 bytes / 16 hex chars is ample to avoid per-user collisions while keeping
         // the pipe name well under the OS length limit.

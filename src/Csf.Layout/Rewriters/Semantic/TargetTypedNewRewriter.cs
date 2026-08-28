@@ -55,8 +55,9 @@ public sealed class TargetTypedNewRewriter
     public TargetTypedNewRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -73,14 +74,15 @@ public sealed class TargetTypedNewRewriter
         ObjectCreationExpressionSyntax objectCreation)
     {
         var argumentListSyntax
-            = objectCreation.ArgumentList ?? ArgumentList();
+            = objectCreation
+                .ArgumentList
+                ?? ArgumentList();
 
         return ImplicitObjectCreationExpression(
             Token(
                 SyntaxKind.NewKeyword),
             argumentListSyntax,
-            objectCreation
-                .Initializer)
+            objectCreation.Initializer)
             .WithTriviaFrom(
                 objectCreation);
     }
@@ -184,8 +186,7 @@ public sealed class TargetTypedNewRewriter
                 objectCreation
                     .Type
                     .WithTriviaFrom(
-                        node
-                            .Type))
+                        node.Type))
             .WithVariables(
                 SingletonSeparatedList(
                     variableDeclaratorSyntax
@@ -225,8 +226,7 @@ public sealed class TargetTypedNewRewriter
                 .Select(
                     (visitedDeclarator, index) =>
                         FoldDeclarator(
-                            node
-                                .Type,
+                            node.Type,
                             node
                                 .Variables[index],
                             visitedDeclarator));

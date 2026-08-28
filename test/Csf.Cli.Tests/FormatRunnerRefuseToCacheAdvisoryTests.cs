@@ -19,8 +19,7 @@ namespace Csf.Cli.Tests;
 /// <c>DisableParallelization</c> contract is the right vehicle, even though
 /// this advisory does not itself touch <see cref="Csf.Workspace.SemanticModelProvider"/>.
 /// </remarks>
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public sealed class FormatRunnerRefuseToCacheAdvisoryTests
     : IDisposable
 {
@@ -53,8 +52,9 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
 
         FormatRunner.FireRefuseToCacheAdvisoryOnce();
 
-        Assert.Single(
-            capturedMessages);
+        Assert
+            .Single(
+                capturedMessages);
     }
 
     [Fact]
@@ -74,24 +74,28 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
         FormatRunner.FireRefuseToCacheAdvisoryOnce();
 
         var message
-            = Assert.Single(
-                capturedMessages);
+            = Assert
+                .Single(
+                    capturedMessages);
 
-        Assert.Contains(
-            "cross-file",
-            message,
-            StringComparison.OrdinalIgnoreCase);
+        Assert
+            .Contains(
+                "cross-file",
+                message,
+                StringComparison.OrdinalIgnoreCase);
 
-        Assert.Contains(
-            "cache",
-            message,
-            StringComparison.OrdinalIgnoreCase);
+        Assert
+            .Contains(
+                "cache",
+                message,
+                StringComparison.OrdinalIgnoreCase);
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         FormatRunner.RefuseToCacheAdvisorySink
             = _originalSink;
@@ -115,16 +119,17 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
 
         FormatRunner.FireRefuseToCacheAdvisoryOnce();
 
-        Assert.Single(
-            capturedMessages);
+        Assert
+            .Single(
+                capturedMessages);
 
         FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
 
         FormatRunner.FireRefuseToCacheAdvisoryOnce();
 
-        Assert.Equal(
-            2,
-            capturedMessages
-                .Count);
+        Assert
+            .Equal(
+                2,
+                capturedMessages.Count);
     }
 }

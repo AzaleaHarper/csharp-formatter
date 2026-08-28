@@ -35,18 +35,21 @@ public sealed class DaemonAutoSpawnTests
     public DaemonAutoSpawnTests()
     {
         _tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-auto-spawn-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-auto-spawn-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory
+            .CreateDirectory(
+                _tempDir);
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         _cts
             .Cancel();
@@ -58,9 +61,10 @@ public sealed class DaemonAutoSpawnTests
         {
             try
             {
-                Directory.Delete(
-                    _tempDir,
-                    recursive: true);
+                Directory
+                    .Delete(
+                        _tempDir,
+                        recursive: true);
             }
             catch (IOException)
             {
@@ -82,9 +86,10 @@ public sealed class DaemonAutoSpawnTests
         // a real daemon on the dev machine). The daemon advertises THIS client's
         // build identity so the version guard reuses it (a mismatch would respawn).
         var socketPath
-            = Path.Combine(
-                _tempDir,
-                "global.sock");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "global.sock");
 
         using DaemonServer daemonServer
             = new(
@@ -98,8 +103,7 @@ public sealed class DaemonAutoSpawnTests
         var task
             = daemonServer
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
 
         try
         {
@@ -111,11 +115,11 @@ public sealed class DaemonAutoSpawnTests
             // SpawnFailed. The test passes only when the existing-daemon branch
             // is taken and Start is never invoked.
             var daemonClient
-                = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
-                    cancellationToken: _cts
-                        .Token,
-                    csfExecutablePath: "/no/such/csf-binary-for-test",
-                    socketPath: socketPath);
+                = await DaemonAutoSpawn
+                    .TryConnectOrSpawnAsync(
+                        cancellationToken: _cts.Token,
+                        csfExecutablePath: "/no/such/csf-binary-for-test",
+                        socketPath: socketPath);
 
             DaemonRequest daemonRequest
                 = new(
@@ -129,16 +133,16 @@ public sealed class DaemonAutoSpawnTests
                     .SendAsync(
                         daemonRequest);
 
-            Assert.NotEqual(
-                DaemonStatus.Errored,
-                daemonResponse
-                    .Status);
+            Assert
+                .NotEqual(
+                    DaemonStatus.Errored,
+                    daemonResponse.Status);
 
             // The matching daemon was reused, not shut down — its server task is still
             // running (the version guard only stops a mismatched daemon).
-            Assert.False(
-                task
-                    .IsCompleted);
+            Assert
+                .False(
+                    task.IsCompleted);
         }
         finally
         {
@@ -149,8 +153,9 @@ public sealed class DaemonAutoSpawnTests
             {
                 await task
                     .WaitAsync(
-                        TimeSpan.FromSeconds(
-                            5));
+                        TimeSpan
+                            .FromSeconds(
+                                5));
             }
             catch (OperationCanceledException)
             {
@@ -165,16 +170,18 @@ public sealed class DaemonAutoSpawnTests
     {
         using CancellationTokenSource cancellationTokenSource
             = new(
-                TimeSpan.FromSeconds(
-                    10));
+                TimeSpan
+                    .FromSeconds(
+                        10));
 
-        while (!File.Exists(
-            socketPath))
+        while (!File
+            .Exists(
+                socketPath))
         {
-            await Task.Delay(
-                10,
-                cancellationTokenSource
-                    .Token);
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
         }
     }
 
@@ -190,9 +197,10 @@ public sealed class DaemonAutoSpawnTests
         // proof of the SHUTDOWN is that the stale server's RunAsync task completes and
         // the socket file is gone.
         var socketPath
-            = Path.Combine(
-                _tempDir,
-                "global.sock");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "global.sock");
 
         using DaemonServer daemonServer
             = new(
@@ -207,39 +215,43 @@ public sealed class DaemonAutoSpawnTests
         var task
             = daemonServer
                 .RunAsync(
-                    cancellationTokenSource
-                        .Token);
+                    cancellationTokenSource.Token);
 
         try
         {
             await WaitForSocketAsync(
                 socketPath);
 
-            await Assert.ThrowsAsync<InvalidOperationException>(
-                () =>
-                    DaemonAutoSpawn.TryConnectOrSpawnAsync(
-                        cancellationToken: _cts
-                            .Token,
-                        csfExecutablePath: "/bin/true",
-                        socketPath: socketPath,
-                        socketWaitTimeout: TimeSpan.FromMilliseconds(
-                            500)));
+            await Assert
+                .ThrowsAsync<InvalidOperationException>(
+                    () =>
+                        DaemonAutoSpawn
+                            .TryConnectOrSpawnAsync(
+                                cancellationToken: _cts.Token,
+                                csfExecutablePath: "/bin/true",
+                                socketPath: socketPath,
+                                socketWaitTimeout: TimeSpan
+                                    .FromMilliseconds(
+                                        500)));
 
             // The stale daemon received op:shutdown and stopped on its own (we never
             // cancelled staleCts), and its socket file was removed — the two signals
             // the respawn path waits on.
             await task
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        5));
+                    TimeSpan
+                        .FromSeconds(
+                            5));
 
-            Assert.True(
-                task
-                    .IsCompleted);
+            Assert
+                .True(
+                    task.IsCompleted);
 
-            Assert.False(
-                File.Exists(
-                    socketPath));
+            Assert
+                .False(
+                    File
+                        .Exists(
+                            socketPath));
         }
         finally
         {
@@ -250,8 +262,9 @@ public sealed class DaemonAutoSpawnTests
             {
                 await task
                     .WaitAsync(
-                        TimeSpan.FromSeconds(
-                            5));
+                        TimeSpan
+                            .FromSeconds(
+                                5));
             }
             catch (OperationCanceledException)
             {
@@ -270,25 +283,28 @@ public sealed class DaemonAutoSpawnTests
         // injected socket path under _tempDir keeps the test isolated from any
         // real daemon that may be running on the dev machine's global socket.
         var socketPath
-            = Path.Combine(
-                _tempDir,
-                "global.sock");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "global.sock");
 
         var invalidOperationException
-            = await Assert.ThrowsAsync<InvalidOperationException>(
-                () =>
-                    DaemonAutoSpawn.TryConnectOrSpawnAsync(
-                        cancellationToken: _cts
-                            .Token,
-                        csfExecutablePath: "/bin/true",
-                        socketPath: socketPath,
-                        socketWaitTimeout: TimeSpan.FromMilliseconds(
-                            500)));
+            = await Assert
+                .ThrowsAsync<InvalidOperationException>(
+                    () =>
+                        DaemonAutoSpawn
+                            .TryConnectOrSpawnAsync(
+                                cancellationToken: _cts.Token,
+                                csfExecutablePath: "/bin/true",
+                                socketPath: socketPath,
+                                socketWaitTimeout: TimeSpan
+                                    .FromMilliseconds(
+                                        500)));
 
-        Assert.Contains(
-            "/bin/true",
-            invalidOperationException
-                .Message);
+        Assert
+            .Contains(
+                "/bin/true",
+                invalidOperationException.Message);
     }
 
     private static Task<DaemonFormatResult> NoopDelegateAsync(
@@ -296,5 +312,13 @@ public sealed class DaemonAutoSpawnTests
         bool checkOnly,
         string? workspaceHint,
         CancellationToken cancellationToken)
-        => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: null, InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null));
+        => Task
+            .FromResult(
+                new DaemonFormatResult(
+                    EndOfLine: null,
+                    ErrorMessage: null,
+                    FormattedText: null,
+                    InsertFinalNewline: null,
+                    Status: DaemonFormatStatus.NoChange,
+                    Utf8Bom: null));
 }

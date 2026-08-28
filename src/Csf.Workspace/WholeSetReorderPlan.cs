@@ -61,9 +61,10 @@ internal sealed class WholeSetReorderPlan
         ISymbol symbol)
         => _byFamilyKey
             .TryGetValue(
-                FamilyKey.Of(
-                    FamilyRootOrSelf(
-                        symbol)),
+                FamilyKey
+                    .Of(
+                        FamilyRootOrSelf(
+                            symbol)),
                 out var permutation)
             ? permutation
             : null;

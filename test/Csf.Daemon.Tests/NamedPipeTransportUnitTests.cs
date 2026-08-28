@@ -24,12 +24,14 @@ public sealed class NamedPipeTransportUnitTests
     public async Task PipeDaemon_Exits_When_Idle_Beyond_Configured_Timeout()
     {
         var tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-pipe-idle-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-pipe-idle-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            tempDir);
+        Directory
+            .CreateDirectory(
+                tempDir);
 
         try
         {
@@ -41,8 +43,9 @@ public sealed class NamedPipeTransportUnitTests
                     NoopDelegateAsync,
                     $"csf-test-idle-{Guid.NewGuid():N}",
                     tempDir,
-                    idleTimeout: TimeSpan.FromMilliseconds(
-                        300),
+                    idleTimeout: TimeSpan
+                        .FromMilliseconds(
+                            300),
                     transportFactory: PipeFactory);
 
             var stopwatch
@@ -51,38 +54,43 @@ public sealed class NamedPipeTransportUnitTests
             var runTask
                 = daemonServer
                     .RunAsync(
-                        cancellationTokenSource
-                            .Token);
+                        cancellationTokenSource.Token);
 
             var completed
-                = await Task.WhenAny(
-                    runTask,
-                    Task.Delay(
-                        TimeSpan.FromSeconds(
-                            5)));
+                = await Task
+                    .WhenAny(
+                        runTask,
+                        Task
+                            .Delay(
+                                TimeSpan
+                                    .FromSeconds(
+                                        5)));
 
-            Assert.Same(
-                runTask,
-                completed);
+            Assert
+                .Same(
+                    runTask,
+                    completed);
 
             await runTask;
 
-            Assert.False(
-                cancellationTokenSource
-                    .IsCancellationRequested);
+            Assert
+                .False(
+                    cancellationTokenSource.IsCancellationRequested);
 
-            Assert.True(
-                stopwatch.ElapsedMilliseconds >= 250,
-                $"Pipe daemon exited too early ({stopwatch
-                    .ElapsedMilliseconds}ms); idle watchdog may be firing before the 300ms timeout.");
+            Assert
+                .True(
+                    stopwatch.ElapsedMilliseconds >= 250,
+                    $"Pipe daemon exited too early ({stopwatch
+                        .ElapsedMilliseconds}ms); idle watchdog may be firing before the 300ms timeout.");
         }
         finally
         {
             if (Directory.Exists(tempDir))
             {
-                Directory.Delete(
-                    tempDir,
-                    recursive: true);
+                Directory
+                    .Delete(
+                        tempDir,
+                        recursive: true);
             }
         }
     }
@@ -95,16 +103,19 @@ public sealed class NamedPipeTransportUnitTests
     public void WindowsPipeName_Differs_For_Different_Users()
     {
         var alice
-            = GlobalEndpoint.WindowsPipeName(
-                "alice");
+            = GlobalEndpoint
+                .WindowsPipeName(
+                    "alice");
 
         var bob
-            = GlobalEndpoint.WindowsPipeName(
-                "bob");
+            = GlobalEndpoint
+                .WindowsPipeName(
+                    "bob");
 
-        Assert.NotEqual(
-            alice,
-            bob);
+        Assert
+            .NotEqual(
+                alice,
+                bob);
     }
 
     /// <summary>
@@ -115,25 +126,30 @@ public sealed class NamedPipeTransportUnitTests
     public void WindowsPipeName_Is_Deterministic_For_Same_User()
     {
         var first
-            = GlobalEndpoint.WindowsPipeName(
-                "alice");
+            = GlobalEndpoint
+                .WindowsPipeName(
+                    "alice");
 
         var second
-            = GlobalEndpoint.WindowsPipeName(
-                "alice");
+            = GlobalEndpoint
+                .WindowsPipeName(
+                    "alice");
 
-        Assert.Equal(
-            first,
-            second);
+        Assert
+            .Equal(
+                first,
+                second);
 
         // Sanity: matches the documented csf-{hash}-global shape.
-        Assert.StartsWith(
-            "csf-",
-            first);
+        Assert
+            .StartsWith(
+                "csf-",
+                first);
 
-        Assert.EndsWith(
-            "-global",
-            first);
+        Assert
+            .EndsWith(
+                "-global",
+                first);
     }
 
     private static Task<DaemonFormatResult> NoopDelegateAsync(
@@ -141,5 +157,13 @@ public sealed class NamedPipeTransportUnitTests
         bool checkOnly,
         string? workspaceHint,
         CancellationToken cancellationToken)
-        => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: null, InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null));
+        => Task
+            .FromResult(
+                new DaemonFormatResult(
+                    EndOfLine: null,
+                    ErrorMessage: null,
+                    FormattedText: null,
+                    InsertFinalNewline: null,
+                    Status: DaemonFormatStatus.NoChange,
+                    Utf8Bom: null));
 }

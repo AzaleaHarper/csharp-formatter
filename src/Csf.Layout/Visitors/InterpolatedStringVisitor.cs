@@ -92,14 +92,11 @@ internal static class InterpolatedStringVisitor
                         '{',
                         braceCount)),
                 HoleExpression(
-                    interpolation
-                        .Expression),
+                    interpolation.Expression),
                 Clause(
-                    interpolation
-                        .AlignmentClause),
+                    interpolation.AlignmentClause),
                 Clause(
-                    interpolation
-                        .FormatClause),
+                    interpolation.FormatClause),
                 new DocText(
                     new string(
                         '}',
@@ -113,8 +110,9 @@ internal static class InterpolatedStringVisitor
         // (CS8967 below it). When the file's project is allowed newlines, build normally.
         if (SemanticContext.NewlinesInInterpolationsAllowed)
         {
-            return ExpressionVisitor.Build(
-                expression);
+            return ExpressionVisitor
+                .Build(
+                    expression);
         }
 
         // Below C# 11 the hole must stay on one physical line. The flat-hole scope makes
@@ -125,8 +123,9 @@ internal static class InterpolatedStringVisitor
             = SemanticContext.EnterFlatInterpolationHole();
 
         return Flatten(
-            ExpressionVisitor.Build(
-                expression));
+            ExpressionVisitor
+                .Build(
+                    expression));
     }
 
     /// <summary>
@@ -147,14 +146,11 @@ internal static class InterpolatedStringVisitor
                         Flatten)
                     .ToArray()),
             DocGroup docGroup => Flatten(
-                docGroup
-                    .Inner),
+                docGroup.Inner),
             DocIfBreak docIfBreak => Flatten(
-                docIfBreak
-                    .WhenFlat),
+                docIfBreak.WhenFlat),
             DocIndent docIndent => Flatten(
-                docIndent
-                    .Inner),
+                docIndent.Inner),
             DocLine docLine =>
                 docLine
                     .Mode switch
@@ -168,8 +164,7 @@ internal static class InterpolatedStringVisitor
                     _ => throw new NotSupportedException($"Unknown line mode: {docLine.Mode}"),
                 },
             DocOutdent docOutdent => Flatten(
-                docOutdent
-                    .Inner),
+                docOutdent.Inner),
             _ => doc,
         };
 
@@ -178,8 +173,7 @@ internal static class InterpolatedStringVisitor
         => clause is null
             ? DocEmpty.Instance
             : new DocText(
-                clause
-                    .ToString());
+                clause.ToString());
 
     /// <summary>
     /// The interpolation hole delimiter is one brace per leading <c>$</c> in the start

@@ -46,9 +46,11 @@ public sealed record AssetsFile(
         string assetsJsonPath)
     {
         using var jsonDocument
-            = JsonDocument.Parse(
-                File.ReadAllBytes(
-                    assetsJsonPath));
+            = JsonDocument
+                .Parse(
+                    File
+                        .ReadAllBytes(
+                            assetsJsonPath));
 
         var jsonElement
             = jsonDocument
@@ -100,12 +102,12 @@ public sealed record AssetsFile(
             return folders;
         }
 
-        foreach (var folder in packageFolders.EnumerateObject())
+        foreach (var folder in packageFolders
+                .EnumerateObject())
         {
             folders
                 .Add(
-                    folder
-                        .Name);
+                    folder.Name);
         }
 
         return folders;
@@ -126,7 +128,8 @@ public sealed record AssetsFile(
             return paths;
         }
 
-        foreach (var libraryProperty in libraries.EnumerateObject())
+        foreach (var libraryProperty in libraries
+                .EnumerateObject())
         {
             if (!libraryProperty
                 .Value
@@ -138,7 +141,9 @@ public sealed record AssetsFile(
             }
 
             paths[libraryProperty.Name]
-                = path.GetString() ?? string.Empty;
+                = path
+                    .GetString()
+                    ?? string.Empty;
         }
 
         return paths;
@@ -160,19 +165,18 @@ public sealed record AssetsFile(
             return references;
         }
 
-        foreach (var targetProperty in targets.EnumerateObject())
+        foreach (var targetProperty in targets
+                .EnumerateObject())
         {
             TargetFramework targetFramework
                 = new(
-                    targetProperty
-                        .Name);
+                    targetProperty.Name);
 
             CollectTargetReferences(
                 libraryPaths,
                 packageFolders,
                 references,
-                targetProperty
-                    .Value,
+                targetProperty.Value,
                 targetFramework);
         }
 
@@ -186,19 +190,18 @@ public sealed record AssetsFile(
         JsonElement targetElement,
         TargetFramework targetFramework)
     {
-        foreach (var libraryProperty in targetElement.EnumerateObject())
+        foreach (var libraryProperty in targetElement
+                .EnumerateObject())
         {
             if (!IsPackageLibrary(
-                libraryProperty
-                    .Value))
+                libraryProperty.Value))
             {
                 continue;
             }
 
             if (!libraryPaths
                 .TryGetValue(
-                    libraryProperty
-                        .Name,
+                    libraryProperty.Name,
                     out var libraryPath))
             {
                 continue;
@@ -224,7 +227,13 @@ public sealed record AssetsFile(
 
     private static bool IsPackageLibrary(
         JsonElement libraryElement)
-        => libraryElement.TryGetProperty("type", out var type) && type.ValueEquals("package");
+        => libraryElement
+            .TryGetProperty(
+                "type",
+                out var type)
+            && type
+                .ValueEquals(
+                    "package");
 
     private static void CollectCompileReferences(
         JsonElement compile,
@@ -246,7 +255,8 @@ public sealed record AssetsFile(
                 libraryPath,
                 packageFolders);
 
-        foreach (var compileProperty in compile.EnumerateObject())
+        foreach (var compileProperty in compile
+                .EnumerateObject())
         {
             if (IsPlaceholder(compileProperty.Name))
             {
@@ -255,8 +265,7 @@ public sealed record AssetsFile(
 
             var dllPath
                 = ResolveDllPath(
-                    compileProperty
-                        .Name,
+                    compileProperty.Name,
                     libraryRoot);
 
             references
@@ -287,10 +296,12 @@ public sealed record AssetsFile(
         foreach (string packageFolder in packageFolders)
         {
             var candidate
-                = Path.GetFullPath(
-                    Path.Combine(
-                        packageFolder,
-                        normalizedLibraryPath));
+                = Path
+                    .GetFullPath(
+                        Path
+                            .Combine(
+                                packageFolder,
+                                normalizedLibraryPath));
 
             firstCandidate
                 ??= candidate;
@@ -301,7 +312,8 @@ public sealed record AssetsFile(
             }
         }
 
-        return firstCandidate ?? string.Empty;
+        return firstCandidate
+            ?? string.Empty;
     }
 
     private static bool IsPlaceholder(
@@ -328,10 +340,12 @@ public sealed record AssetsFile(
                     '/',
                     Path.DirectorySeparatorChar);
 
-        return Path.GetFullPath(
-            Path.Combine(
-                libraryRoot,
-                normalizedCompileKey));
+        return Path
+            .GetFullPath(
+                Path
+                    .Combine(
+                        libraryRoot,
+                        normalizedCompileKey));
     }
 
     // The SDK records every framework reference (explicit <FrameworkReference>
@@ -348,18 +362,24 @@ public sealed record AssetsFile(
         List<FrameworkReferenceUse> frameworkReferences
             = new();
 
-        if (!root.TryGetProperty("project", out var project)
-            || !project.TryGetProperty("frameworks", out var frameworks))
+        if (!root
+                .TryGetProperty(
+                    "project",
+                    out var project)
+            || !project
+                .TryGetProperty(
+                    "frameworks",
+                    out var frameworks))
         {
             return frameworkReferences;
         }
 
-        foreach (var frameworkProperty in frameworks.EnumerateObject())
+        foreach (var frameworkProperty in frameworks
+                .EnumerateObject())
         {
             TargetFramework targetFramework
                 = new(
-                    frameworkProperty
-                        .Name);
+                    frameworkProperty.Name);
 
             if (!frameworkProperty
                 .Value
@@ -370,13 +390,13 @@ public sealed record AssetsFile(
                 continue;
             }
 
-            foreach (var refProperty in refs.EnumerateObject())
+            foreach (var refProperty in refs
+                    .EnumerateObject())
             {
                 frameworkReferences
                     .Add(
                         new FrameworkReferenceUse(
-                            refProperty
-                                .Name,
+                            refProperty.Name,
                             targetFramework));
             }
         }
@@ -393,9 +413,18 @@ public sealed record AssetsFile(
     private static string? AssemblyNameOrNull(
         JsonElement root)
     {
-        if (!root.TryGetProperty("project", out var project)
-            || !project.TryGetProperty("restore", out var restore)
-            || !restore.TryGetProperty("projectName", out var projectName))
+        if (!root
+                .TryGetProperty(
+                    "project",
+                    out var project)
+            || !project
+                .TryGetProperty(
+                    "restore",
+                    out var restore)
+            || !restore
+                .TryGetProperty(
+                    "projectName",
+                    out var projectName))
         {
             return null;
         }
@@ -435,10 +464,12 @@ public sealed record AssetsFile(
         foreach (string packageFolderRoot in PackageFolderRoots)
         {
             var candidate
-                = Path.GetFullPath(
-                    Path.Combine(
-                        packageFolderRoot,
-                        normalizedLibraryPath));
+                = Path
+                    .GetFullPath(
+                        Path
+                            .Combine(
+                                packageFolderRoot,
+                                normalizedLibraryPath));
 
             if (Directory.Exists(candidate))
             {
@@ -482,9 +513,10 @@ public sealed record AssetsFile(
                 ? libraryKey
                 : libraryKey[..slashIndex];
 
-        return string.Equals(
-            libraryId,
-            packageId,
-            StringComparison.OrdinalIgnoreCase);
+        return string
+            .Equals(
+                libraryId,
+                packageId,
+                StringComparison.OrdinalIgnoreCase);
     }
 }

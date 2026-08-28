@@ -46,7 +46,9 @@ internal static class MethodBodyDoc
         }
 
         if (body is null
-            && semicolonToken.IsKind(SyntaxKind.SemicolonToken))
+            && semicolonToken
+                .IsKind(
+                    SyntaxKind.SemicolonToken))
         {
             return new DocText(
                 ";");
@@ -54,8 +56,9 @@ internal static class MethodBodyDoc
 
         // Plan 4 Task 24e rule 1: an empty function body collapses to ` { }` on the
         // header line; a populated body keeps the Allman block shape.
-        return BlockVisitor.BuildFunctionBody(
-            body!);
+        return BlockVisitor
+            .BuildFunctionBody(
+                body!);
     }
 
     private static DocIndent BuildExpressionBody(
@@ -65,5 +68,7 @@ internal static class MethodBodyDoc
         // block-bodied method's statements would live). Delegates to the shared
         // ExpressionBodyDoc builder so the Plan 4 Task 24f gap-1 inline-first binary
         // layout applies identically to methods, properties, accessors, and indexers.
-        => ExpressionBodyDoc.IndentedArrowLine(expressionBody);
+        => ExpressionBodyDoc
+            .IndentedArrowLine(
+                expressionBody);
 }

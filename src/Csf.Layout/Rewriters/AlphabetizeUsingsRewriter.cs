@@ -50,7 +50,14 @@ public sealed class AlphabetizeUsingsRewriter(
         => usings
             .Any(
                 usingDirective =>
-                    usingDirective.ContainsDirectives && usingDirective.GetLeadingTrivia().Concat(usingDirective.GetTrailingTrivia()).Any(IsConditionalDirective));
+                    usingDirective
+                        .ContainsDirectives
+                    && usingDirective
+                        .GetLeadingTrivia()
+                        .Concat(
+                            usingDirective.GetTrailingTrivia())
+                        .Any(
+                            IsConditionalDirective));
 
     private static bool IsConditionalDirective(
         SyntaxTrivia trivia)
@@ -71,7 +78,10 @@ public sealed class AlphabetizeUsingsRewriter(
         UsingDirectiveSyntax usingDirective)
     {
         var name
-            = usingDirective.Name?.ToString() ?? string.Empty;
+            = usingDirective
+                .Name
+                ?.ToString()
+                ?? string.Empty;
 
         return name == "System"
             || name
@@ -87,12 +97,17 @@ public sealed class AlphabetizeUsingsRewriter(
         // when sortSystemDirectivesFirst is enabled; the static and alias blocks
         // are always pure alphabetical (spec § 4.6).
         var hoistSystem
-            = sortSystemDirectivesFirst && block.Key is 0 or 1;
+            = sortSystemDirectivesFirst
+                && block
+                    .Key is 0
+                or 1;
 
         return block
             .OrderByDescending(
                 usingDirective =>
-                    hoistSystem && IsSystemNamespace(usingDirective))
+                    hoistSystem
+                    && IsSystemNamespace(
+                        usingDirective))
             .ThenBy(
                 SortKeyOf,
                 StringComparer.Ordinal);
@@ -110,14 +125,22 @@ public sealed class AlphabetizeUsingsRewriter(
     {
         var name
             = usingDirective
-                .Alias?.Name.ToString()
+                .Alias
+                ?.Name
+                .ToString()
                 ?? usingDirective
-                    .Name?.ToString()
+                    .Name
+                    ?.ToString()
                 ?? string.Empty;
 
-        return string.Concat(
-            name
-                .Where(character => !char.IsWhiteSpace(character)));
+        return string
+            .Concat(
+                name
+                    .Where(
+                        character =>
+                            !char
+                                .IsWhiteSpace(
+                                    character)));
     }
 
     private SyntaxList<UsingDirectiveSyntax> SortUsings(
@@ -150,9 +173,10 @@ public sealed class AlphabetizeUsingsRewriter(
             usings[0]))
         {
             var oldFirstIndex
-                = Array.IndexOf(
-                    sorted,
-                    usings[0]);
+                = Array
+                    .IndexOf(
+                        sorted,
+                        usings[0]);
 
             var syntaxTriviaList
                 = usings[0]
@@ -161,8 +185,7 @@ public sealed class AlphabetizeUsingsRewriter(
             sorted[oldFirstIndex]
                 = usings[0]
                     .WithLeadingTrivia(
-                        sorted[0]
-                            .GetLeadingTrivia());
+                        sorted[0].GetLeadingTrivia());
 
             sorted[0]
                 = sorted[0]
@@ -170,8 +193,9 @@ public sealed class AlphabetizeUsingsRewriter(
                         syntaxTriviaList);
         }
 
-        return SyntaxFactory.List(
-            sorted);
+        return SyntaxFactory
+            .List(
+                sorted);
     }
 
     public override SyntaxNode? VisitCompilationUnit(
@@ -181,8 +205,7 @@ public sealed class AlphabetizeUsingsRewriter(
                 node
                     .WithUsings(
                         SortUsings(
-                            node
-                                .Usings)));
+                            node.Usings)));
 
     public override SyntaxNode? VisitFileScopedNamespaceDeclaration(
         FileScopedNamespaceDeclarationSyntax node)
@@ -191,8 +214,7 @@ public sealed class AlphabetizeUsingsRewriter(
                 node
                     .WithUsings(
                         SortUsings(
-                            node
-                                .Usings)));
+                            node.Usings)));
 
     public override SyntaxNode? VisitNamespaceDeclaration(
         NamespaceDeclarationSyntax node)
@@ -201,6 +223,5 @@ public sealed class AlphabetizeUsingsRewriter(
                 node
                     .WithUsings(
                         SortUsings(
-                            node
-                                .Usings)));
+                            node.Usings)));
 }

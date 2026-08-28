@@ -29,10 +29,11 @@ public sealed class ModifierOrderRewriterTests
         var source
             = $"class C {{ {memberInput} }}";
 
-        Assert.Contains(
-            memberExpected,
-            Rewrite(
-                source));
+        Assert
+            .Contains(
+                memberExpected,
+                Rewrite(
+                    source));
     }
 
     private static string Rewrite(
@@ -51,9 +52,10 @@ public sealed class ModifierOrderRewriterTests
         const string input
             = "sealed public class C { }";
 
-        Assert.Contains(
-            "public sealed class C",
-            Rewrite(
-                input));
+        Assert
+            .Contains(
+                "public sealed class C",
+                Rewrite(
+                    input));
     }
 }
