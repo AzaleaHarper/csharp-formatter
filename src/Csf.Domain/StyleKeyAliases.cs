@@ -186,8 +186,7 @@ public static class StyleKeyAliases
             {
                 disabledRuleIds
                     .Add(
-                        alias
-                            .RuleId);
+                        alias.RuleId);
             }
         }
 
@@ -197,8 +196,7 @@ public static class StyleKeyAliases
             {
                 disabledRuleIds
                     .Add(
-                        enumAlias
-                            .RuleId);
+                        enumAlias.RuleId);
             }
         }
 
@@ -377,7 +375,14 @@ public static class StyleKeyAliases
             return false;
         }
 
-        return severity.Equals("none", StringComparison.OrdinalIgnoreCase) || severity.Equals("silent", StringComparison.OrdinalIgnoreCase);
+        return severity
+            .Equals(
+                "none",
+                StringComparison.OrdinalIgnoreCase)
+            || severity
+                .Equals(
+                    "silent",
+                    StringComparison.OrdinalIgnoreCase);
     }
 
     // Case-insensitive editorconfig bool; null for absent/malformed so the caller treats it as
@@ -414,8 +419,7 @@ public static class StyleKeyAliases
             .Any(
                 key =>
                     EnumKeyTurnsRuleOff(
-                        enumAlias
-                            .DisableValue,
+                        enumAlias.DisableValue,
                         key,
                         resolvedKeys));
 
@@ -484,7 +488,17 @@ public static class StyleKeyAliases
     // Normalize a comma-separated modifier order string: trim each token + lowercase, join by ", ".
     private static string NormalizedModifierOrder(
         string value)
-        => string.Join(", ", value.Split(',').Select(token => token.Trim().ToLowerInvariant()));
+        => string
+            .Join(
+                ", ",
+                value
+                    .Split(
+                        ',')
+                    .Select(
+                        token =>
+                            token
+                                .Trim()
+                                .ToLowerInvariant()));
 
     // dotnet_diagnostic.<id>.severity carries a bare severity (no `value:` prefix); the rule is
     // disabled when that severity is none/silent.
@@ -501,8 +515,7 @@ public static class StyleKeyAliases
         }
 
         return SeverityDisables(
-            severity
-                .Trim());
+            severity.Trim());
     }
 
     // One csf rule and the standard keys that feed it. TransformValue is the boolean value at

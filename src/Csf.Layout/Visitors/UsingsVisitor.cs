@@ -50,8 +50,9 @@ internal static class UsingsVisitor
             // rebuilds using text from scratch and will re-route trivia accordingly.
             items
                 .Add(
-                    CommentVisitor.BuildLeading(
-                        usingDirective));
+                    CommentVisitor
+                        .BuildLeading(
+                            usingDirective));
 
             // WithoutTrivia first: NormalizeWhitespace preserves the using directive's
             // leading comments verbatim, but CommentVisitor already emitted them — so the
@@ -100,8 +101,11 @@ internal static class UsingsVisitor
                     .Left;
         }
 
-        return (nameSyntax as IdentifierNameSyntax)?.Identifier.ValueText
-            ?? nameSyntax?.ToString()
+        return (nameSyntax as IdentifierNameSyntax)
+            ?.Identifier
+            .ValueText
+            ?? nameSyntax
+                ?.ToString()
             ?? string.Empty;
     }
 

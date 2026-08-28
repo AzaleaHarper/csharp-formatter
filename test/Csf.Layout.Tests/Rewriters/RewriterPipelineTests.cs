@@ -11,18 +11,19 @@ public sealed class RewriterPipelineTests
     public void Default_Pipeline_Includes_Both_Rewriters()
     {
         var rewriterPipeline
-            = RewriterPipeline.For(
-                fileScopedNamespacesAllowed: true);
+            = RewriterPipeline
+                .For(
+                    fileScopedNamespacesAllowed: true);
 
-        Assert.Contains(
-            rewriterPipeline
-                .Rewriters,
-            rewriter => rewriter is ExplicitAccessRewriter);
+        Assert
+            .Contains(
+                rewriterPipeline.Rewriters,
+                rewriter => rewriter is ExplicitAccessRewriter);
 
-        Assert.Contains(
-            rewriterPipeline
-                .Rewriters,
-            rewriter => rewriter is ModifierOrderRewriter);
+        Assert
+            .Contains(
+                rewriterPipeline.Rewriters,
+                rewriter => rewriter is ModifierOrderRewriter);
     }
 
     [Fact]
@@ -52,11 +53,10 @@ public sealed class RewriterPipelineTests
                 .Run(
                     firstPass);
 
-        Assert.Equal(
-            firstPass
-                .ToFullString(),
-            secondPass
-                .ToFullString());
+        Assert
+            .Equal(
+                firstPass.ToFullString(),
+                secondPass.ToFullString());
     }
 
     [Fact]
@@ -78,11 +78,12 @@ public sealed class RewriterPipelineTests
             = (ClassDeclarationSyntax)result
                 .Members[0];
 
-        Assert.Equal(
-            2,
-            classDeclarationSyntax
-                .AttributeLists
-                .Count);
+        Assert
+            .Equal(
+                2,
+                classDeclarationSyntax
+                    .AttributeLists
+                    .Count);
     }
 
     [Fact]
@@ -103,11 +104,10 @@ public sealed class RewriterPipelineTests
                 .Run(
                     compilationUnitSyntax);
 
-        Assert.Equal(
-            compilationUnitSyntax
-                .ToFullString(),
-            result
-                .ToFullString());
+        Assert
+            .Equal(
+                compilationUnitSyntax.ToFullString(),
+                result.ToFullString());
     }
 
     [Fact]
@@ -121,19 +121,20 @@ public sealed class RewriterPipelineTests
             };
 
         var rewriterPipeline
-            = RewriterPipeline.For(
-                disabledRuleIds: disabledRuleIds,
-                fileScopedNamespacesAllowed: true);
+            = RewriterPipeline
+                .For(
+                    disabledRuleIds: disabledRuleIds,
+                    fileScopedNamespacesAllowed: true);
 
-        Assert.DoesNotContain(
-            rewriterPipeline
-                .Rewriters,
-            rewriter => rewriter is ExplicitAccessRewriter);
+        Assert
+            .DoesNotContain(
+                rewriterPipeline.Rewriters,
+                rewriter => rewriter is ExplicitAccessRewriter);
 
-        Assert.Contains(
-            rewriterPipeline
-                .Rewriters,
-            rewriter => rewriter is ModifierOrderRewriter);
+        Assert
+            .Contains(
+                rewriterPipeline.Rewriters,
+                rewriter => rewriter is ModifierOrderRewriter);
     }
 
     [Fact]
@@ -147,18 +148,19 @@ public sealed class RewriterPipelineTests
             };
 
         var rewriterPipeline
-            = RewriterPipeline.For(
-                disabledRuleIds: disabledRuleIds,
-                fileScopedNamespacesAllowed: true);
+            = RewriterPipeline
+                .For(
+                    disabledRuleIds: disabledRuleIds,
+                    fileScopedNamespacesAllowed: true);
 
-        Assert.DoesNotContain(
-            rewriterPipeline
-                .Rewriters,
-            rewriter => rewriter is ModifierOrderRewriter);
+        Assert
+            .DoesNotContain(
+                rewriterPipeline.Rewriters,
+                rewriter => rewriter is ModifierOrderRewriter);
 
-        Assert.Contains(
-            rewriterPipeline
-                .Rewriters,
-            rewriter => rewriter is ExplicitAccessRewriter);
+        Assert
+            .Contains(
+                rewriterPipeline.Rewriters,
+                rewriter => rewriter is ExplicitAccessRewriter);
     }
 }

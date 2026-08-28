@@ -50,8 +50,9 @@ internal static class WholeSetReorderPlanBuilder
         // the warm id corpus. CSF_REORDER_SEQ overrides for diagnosis: `1` serializes
         // both phases, `gate` just the gate, `0` forces the old full-parallel collect.
         var sequentialMode
-            = Environment.GetEnvironmentVariable(
-                "CSF_REORDER_SEQ");
+            = Environment
+                .GetEnvironmentVariable(
+                    "CSF_REORDER_SEQ");
 
         var collectOptions
             = PhaseOptions(
@@ -63,16 +64,17 @@ internal static class WholeSetReorderPlanBuilder
                 sequentialMode is "1"
                 or "gate");
 
-        Parallel.For(
-            0,
-            compilations
-                .Count,
-            collectOptions,
-            index => planners[index] = CollectCandidatesFor(compilations[index]));
+        Parallel
+            .For(
+                0,
+                compilations.Count,
+                collectOptions,
+                index => planners[index] = CollectCandidatesFor(compilations[index]));
 
-        WorkspacePhaseTimers.Add(
-            WorkspacePhase.ReorderCollect,
-            collectTimestamp);
+        WorkspacePhaseTimers
+            .Add(
+                WorkspacePhase.ReorderCollect,
+                collectTimestamp);
 
         var anyCandidate
             = planners
@@ -101,16 +103,17 @@ internal static class WholeSetReorderPlanBuilder
         var gateTimestamp
             = WorkspacePhaseTimers.Now();
 
-        Parallel.For(
-            0,
-            compilations
-                .Count,
-            gateOptions,
-            index => perCompilationPlans[index] = planners[index].CompletePlan(candidateNames, anyCandidate));
+        Parallel
+            .For(
+                0,
+                compilations.Count,
+                gateOptions,
+                index => perCompilationPlans[index] = planners[index].CompletePlan(candidateNames, anyCandidate));
 
-        WorkspacePhaseTimers.Add(
-            WorkspacePhase.ReorderGate,
-            gateTimestamp);
+        WorkspacePhaseTimers
+            .Add(
+                WorkspacePhase.ReorderGate,
+                gateTimestamp);
 
         var wholeSetReorderPlan
             = BuildFromPerCompilationPlans(
@@ -131,9 +134,10 @@ internal static class WholeSetReorderPlanBuilder
         if (IsPlanVerificationRequested())
         {
             var blockedByVerifier
-                = PlanVerifier.FamiliesIntroducingNewErrors(
-                    compilations,
-                    wholeSetReorderPlan);
+                = PlanVerifier
+                    .FamiliesIntroducingNewErrors(
+                        compilations,
+                        wholeSetReorderPlan);
 
             if (blockedByVerifier.Count > 0)
             {
@@ -145,8 +149,9 @@ internal static class WholeSetReorderPlanBuilder
         }
 
         var reorderSafeProjectPaths
-            = ReorderEligibility.ReorderSafeProjectPaths(
-                loadOutcomes);
+            = ReorderEligibility
+                .ReorderSafeProjectPaths(
+                    loadOutcomes);
 
         // Fully-Sound (or empty) workspace ⇒ every project is reorder-safe ⇒ no-op. Return the
         // SAME plan unchanged so reorder output stays byte-identical on clean repos and we skip
@@ -154,7 +159,8 @@ internal static class WholeSetReorderPlanBuilder
         // regardless of which Sound project declares it, so the duplicate-assembly ambiguity
         // handling below is unnecessary here — it only matters when some project is non-Sound.)
         if (reorderSafeProjectPaths.Count == loadOutcomes.Count
-            && loadOutcomes.All(outcome => outcome.Soundness == ProjectSoundness.Sound))
+            && loadOutcomes
+                .All(outcome => outcome.Soundness == ProjectSoundness.Sound))
         {
             return wholeSetReorderPlan;
         }
@@ -164,19 +170,21 @@ internal static class WholeSetReorderPlanBuilder
                 compilations,
                 perCompilationPlans);
 
-        return ReorderEligibility.PruneToSafeProjects(
-            declaringProjectPathByFamilyKey,
-            wholeSetReorderPlan,
-            reorderSafeProjectPaths);
+        return ReorderEligibility
+            .PruneToSafeProjects(
+                declaringProjectPathByFamilyKey,
+                wholeSetReorderPlan,
+                reorderSafeProjectPaths);
     }
 
     private static ParallelOptions PhaseOptions(
         bool sequential)
         => new()
         {
-            MaxDegreeOfParallelism = sequential
-                ? 1
-                : -1,
+            MaxDegreeOfParallelism
+                = sequential
+                    ? 1
+                    : -1,
         };
 
     // Phase 1 for one compilation: build its planner and collect candidates, leaving the
@@ -186,8 +194,7 @@ internal static class WholeSetReorderPlanBuilder
     {
         ReorderPlanner reorderPlanner
             = new(
-                projectCompilation
-                    .Compilation);
+                projectCompilation.Compilation);
 
         reorderPlanner
             .CollectCandidates();
@@ -259,8 +266,7 @@ internal static class WholeSetReorderPlanBuilder
         {
             considered
                 .UnionWith(
-                    plan
-                        .ConsideredFamilyKeys);
+                    plan.ConsideredFamilyKeys);
         }
 
         return considered;
@@ -281,7 +287,8 @@ internal static class WholeSetReorderPlanBuilder
 
         foreach (var plan in perCompilationPlans)
         {
-            foreach (var familyKey in plan.UnrewritableReferenceFamilyKeys)
+            foreach (var familyKey in plan
+                    .UnrewritableReferenceFamilyKeys)
             {
                 if (!universalConsidered
                     .Contains(
@@ -314,8 +321,9 @@ internal static class WholeSetReorderPlanBuilder
         IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
         var diagMatch
-            = ReorderPlanner.DiagMatchesText(
-                familyKey);
+            = ReorderPlanner
+                .DiagMatchesText(
+                    familyKey);
 
         if (crossCompilationBlocked.Contains(familyKey))
         {
@@ -345,9 +353,10 @@ internal static class WholeSetReorderPlanBuilder
         if (diagMatch)
         {
             DiagLine(
-                $"family KEPT perm=[{string.Join(
-                    ',',
-                    permutation)}]: {familyKey}");
+                $"family KEPT perm=[{string
+                    .Join(
+                        ',',
+                        permutation)}]: {familyKey}");
         }
 
         keptPermutations[familyKey]
@@ -420,13 +429,20 @@ internal static class WholeSetReorderPlanBuilder
         }
 
         permutation
-            = agreed ?? [];
+            = agreed
+                ?? [];
 
         return agreed is not null;
     }
 
     private static bool IsPlanVerificationRequested()
-        => string.Equals(Environment.GetEnvironmentVariable("CSF_VERIFY_PLAN"), "1", StringComparison.Ordinal);
+        => string
+            .Equals(
+                Environment
+                    .GetEnvironmentVariable(
+                        "CSF_VERIFY_PLAN"),
+                "1",
+                StringComparison.Ordinal);
 
     private static WholeSetReorderPlan PrunePlanBy(
         HashSet<string> blockedFamilyKeys,
@@ -436,7 +452,8 @@ internal static class WholeSetReorderPlanBuilder
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var familyKey in plan.FamilyKeys)
+        foreach (var familyKey in plan
+                .FamilyKeys)
         {
             if (blockedFamilyKeys.Contains(familyKey))
             {
@@ -491,12 +508,13 @@ internal static class WholeSetReorderPlanBuilder
 
             if (projectPathByAssemblyName.TryGetValue(assemblyName, out var existingPath))
             {
-                if (!string.Equals(
-                    existingPath,
-                    projectCompilation
-                        .Project
-                        .ProjectFilePath,
-                    StringComparison.Ordinal))
+                if (!string
+                    .Equals(
+                        existingPath,
+                        projectCompilation
+                            .Project
+                            .ProjectFilePath,
+                        StringComparison.Ordinal))
                 {
                     // Two DISTINCT projects share an assembly name (a misconfigured duplicate
                     // <AssemblyName> — also breaks a real build). Ambiguous: we cannot prove
@@ -531,11 +549,17 @@ internal static class WholeSetReorderPlanBuilder
 
                 var assemblyName
                     = member
-                        .ContainingAssembly?.Name;
+                        .ContainingAssembly
+                        ?.Name;
 
                 if (assemblyName is not null
-                    && !ambiguousAssemblyNames.Contains(assemblyName)
-                    && projectPathByAssemblyName.TryGetValue(assemblyName, out var projectPath))
+                    && !ambiguousAssemblyNames
+                        .Contains(
+                            assemblyName)
+                    && projectPathByAssemblyName
+                        .TryGetValue(
+                            assemblyName,
+                            out var projectPath))
                 {
                     declaringProjectPathByFamilyKey[familyKey]
                         = projectPath;
@@ -553,5 +577,10 @@ internal static class WholeSetReorderPlanBuilder
     /// </summary>
     public static WholeSetReorderPlan BuildFromSingleCompilation(
         CSharpCompilation compilation)
-        => BuildFromPerCompilationPlans([new ReorderPlanner(compilation).BuildPlan()]);
+        => BuildFromPerCompilationPlans(
+            [
+                new ReorderPlanner(
+                    compilation)
+                    .BuildPlan()
+            ]);
 }

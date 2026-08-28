@@ -23,43 +23,48 @@ public sealed class ProjectLoaderRestoreFallbackTests
     public void A_Failed_Solution_Restore_Falls_Back_To_Restoring_Each_Stale_Project()
     {
         var rootDirectory
-            = Directory.CreateDirectory(
-                Path.Combine(
-                    "/var/tmp",
-                    $"csf-restore-fallback-{Path.GetRandomFileName()}"));
+            = Directory
+                .CreateDirectory(
+                    Path
+                        .Combine(
+                            "/var/tmp",
+                            $"csf-restore-fallback-{Path.GetRandomFileName()}"));
 
         try
         {
             var appDirectory
-                = Directory.CreateDirectory(
-                    Path.Combine(
-                        rootDirectory
-                            .FullName,
-                        "App"));
+                = Directory
+                    .CreateDirectory(
+                        Path
+                            .Combine(
+                                rootDirectory.FullName,
+                                "App"));
 
             var appProjectPath
-                = Path.Combine(
-                    appDirectory
-                        .FullName,
-                    "App.csproj");
+                = Path
+                    .Combine(
+                        appDirectory.FullName,
+                        "App.csproj");
 
-            File.WriteAllText(
-                appProjectPath,
-                """
+            File
+                .WriteAllText(
+                    appProjectPath,
+                    """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
                 </Project>
                 """);
 
             var appFilePath
-                = Path.Combine(
-                    appDirectory
-                        .FullName,
-                    "Program.cs");
+                = Path
+                    .Combine(
+                        appDirectory.FullName,
+                        "Program.cs");
 
-            File.WriteAllText(
-                appFilePath,
-                "class Program { static void Main() { } }");
+            File
+                .WriteAllText(
+                    appFilePath,
+                    "class Program { static void Main() { } }");
 
             // A solution file WITHOUT the "Microsoft Visual Studio Solution File"
             // format header: SolutionFile.ProjectPaths' regex still extracts the
@@ -67,37 +72,43 @@ public sealed class ProjectLoaderRestoreFallbackTests
             // file (MSB5010) on every SDK — the deterministic stand-in for the
             // slnx-on-an-older-SDK failure. No obj/ exists anywhere, so App is
             // stale and ONLY the per-project fallback can produce its assets.
-            File.WriteAllText(
-                Path.Combine(
-                    rootDirectory
-                        .FullName,
-                    "Broken.sln"),
-                "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"App\", \"App/App.csproj\", \"{11111111-1111-1111-1111-111111111111}\"\nEndProject\n");
+            File
+                .WriteAllText(
+                    Path
+                        .Combine(
+                            rootDirectory.FullName,
+                            "Broken.sln"),
+                    "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"App\", \"App/App.csproj\", \"{11111111-1111-1111-1111-111111111111}\"\nEndProject\n");
 
             var loadResult
-                = ProjectLoader.Load(
-                    [
-                        appFilePath
-                    ]);
+                = ProjectLoader
+                    .Load(
+                        [
+                            appFilePath
+                        ]);
 
-            Assert.True(
-                File.Exists(
-                    RestoreInvoker.AssetsPathFor(
-                        appProjectPath)));
+            Assert
+                .True(
+                    File
+                        .Exists(
+                            RestoreInvoker
+                                .AssetsPathFor(
+                                    appProjectPath)));
 
-            Assert.NotNull(
-                loadResult
-                    .Model);
+            Assert
+                .NotNull(
+                    loadResult.Model);
 
-            Assert.Equal(
-                ProjectSoundness.Sound,
-                loadResult
-                    .Model
-                    .Outcomes
-                    .Single(
-                        outcome =>
-                            outcome.Project.ProjectFilePath == Path.GetFullPath(appProjectPath))
-                    .Soundness);
+            Assert
+                .Equal(
+                    ProjectSoundness.Sound,
+                    loadResult
+                        .Model
+                        .Outcomes
+                        .Single(
+                            outcome =>
+                                outcome.Project.ProjectFilePath == Path.GetFullPath(appProjectPath))
+                        .Soundness);
         }
         finally
         {

@@ -93,9 +93,10 @@ internal sealed class TuiState
             }
 
             _selectionIndex
-                = Math.Min(
-                    _selectionIndex + 1,
-                    _sessions.Length - 1);
+                = Math
+                    .Min(
+                        _selectionIndex + 1,
+                        _sessions.Length - 1);
         }
     }
 
@@ -113,9 +114,10 @@ internal sealed class TuiState
         lock (_stateLock)
         {
             _selectionIndex
-                = Math.Max(
-                    _sessions.Length - 1,
-                    0);
+                = Math
+                    .Max(
+                        _sessions.Length - 1,
+                        0);
         }
     }
 
@@ -124,9 +126,10 @@ internal sealed class TuiState
         lock (_stateLock)
         {
             _selectionIndex
-                = Math.Max(
-                    _selectionIndex - 1,
-                    0);
+                = Math
+                    .Max(
+                        _selectionIndex - 1,
+                        0);
         }
     }
 
@@ -159,12 +162,10 @@ internal sealed class TuiState
         lock (_stateLock)
         {
             return new TuiSnapshot(
-                AddModalInput: _addModalInput
-                    .ToString(),
+                AddModalInput: _addModalInput.ToString(),
                 AddModalVisible: _isAddModalVisible,
                 Disconnected: _isDisconnected,
-                EventLog: _eventLog
-                    .Snapshot(),
+                EventLog: _eventLog.Snapshot(),
                 Evictions: _evictions,
                 HelpVisible: _isHelpVisible,
                 MaxSessions: _maxSessions,
@@ -205,14 +206,16 @@ internal sealed class TuiState
         lock (_stateLock)
         {
             _sessions
-                = sessions ?? Array.Empty<WorkspaceSessionInfo>();
+                = sessions
+                    ?? Array.Empty<WorkspaceSessionInfo>();
 
             if (_selectionIndex >= _sessions.Length)
             {
                 _selectionIndex
-                    = Math.Max(
-                        _sessions.Length - 1,
-                        0);
+                    = Math
+                        .Max(
+                            _sessions.Length - 1,
+                            0);
             }
         }
     }

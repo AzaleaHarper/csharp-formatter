@@ -49,18 +49,18 @@ public sealed class CanonicalTodoRewriterTests
             = Rewrite(
                 source);
 
-        Assert.Contains(
-            expected,
-            compilationUnitSyntax
-                .ToFullString());
+        Assert
+            .Contains(
+                expected,
+                compilationUnitSyntax.ToFullString());
 
-        Assert.DoesNotContain(
-            input
-                .Replace(
-                    expected,
-                    "DROP"),
-            compilationUnitSyntax
-                .ToFullString());
+        Assert
+            .DoesNotContain(
+                input
+                    .Replace(
+                        expected,
+                        "DROP"),
+                compilationUnitSyntax.ToFullString());
     }
 
     private static CompilationUnitSyntax Rewrite(
@@ -91,9 +91,9 @@ public sealed class CanonicalTodoRewriterTests
             = Rewrite(
                 source);
 
-        Assert.Contains(
-            expected,
-            compilationUnitSyntax
-                .ToFullString());
+        Assert
+            .Contains(
+                expected,
+                compilationUnitSyntax.ToFullString());
     }
 }

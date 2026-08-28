@@ -34,22 +34,26 @@ public sealed class AttributeListSplitterRewriter
             return;
         }
 
-        foreach (var attribute in attributeList.Attributes)
+        foreach (var attribute in attributeList
+                .Attributes)
         {
             attributeListSyntaxList
                 .Add(
-                    SyntaxFactory.AttributeList(
-                        attributeList
-                            .Target,
-                        SyntaxFactory.SingletonSeparatedList(
-                            attribute)));
+                    SyntaxFactory
+                        .AttributeList(
+                            attributeList.Target,
+                            SyntaxFactory
+                                .SingletonSeparatedList(
+                                    attribute)));
         }
     }
 
     private static bool HasMultiAttributeList(
         SyntaxList<AttributeListSyntax> lists)
         => lists
-            .Any(static l => l.Attributes.Count > 1);
+            .Any(
+                static l =>
+                    l.Attributes.Count > 1);
 
     private static bool IsMemberWithGroupedAttributes(
         [NotNullWhen(true)] out MemberDeclarationSyntax? member,
@@ -83,8 +87,9 @@ public sealed class AttributeListSplitterRewriter
                 attributeListSyntaxList);
         }
 
-        return SyntaxFactory.List(
-            attributeListSyntaxList);
+        return SyntaxFactory
+            .List(
+                attributeListSyntaxList);
     }
 
     private static MemberDeclarationSyntax SplitMember(
@@ -92,8 +97,7 @@ public sealed class AttributeListSplitterRewriter
         => member
             .WithAttributeLists(
                 SplitLists(
-                    member
-                        .AttributeLists));
+                    member.AttributeLists));
 
     // Single dispatch point for every attribute host. We pattern-match on
     // MemberDeclarationSyntax (the abstract base shared by all member kinds —

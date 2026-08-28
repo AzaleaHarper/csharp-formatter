@@ -18,14 +18,17 @@ public class ThisExpressionVisitorTests
     public void This_Renders_As_Keyword()
     {
         var thisExpressionSyntax
-            = (ThisExpressionSyntax)SyntaxFactory.ParseExpression(
-                """this""");
+            = (ThisExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """this""");
 
-        Assert.Equal(
-            "this",
-            _renderer
-                .Render(
-                    ThisExpressionVisitor.Build(
-                        thisExpressionSyntax)));
+        Assert
+            .Equal(
+                "this",
+                _renderer
+                    .Render(
+                        ThisExpressionVisitor
+                            .Build(
+                                thisExpressionSyntax)));
     }
 }

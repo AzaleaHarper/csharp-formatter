@@ -33,12 +33,10 @@ internal static class LockFixedUnsafeStatementVisitor
         => statement switch
         {
             FixedStatementSyntax @fixed => BuildHeaderedBody(
-                @fixed
-                    .Statement,
+                @fixed.Statement,
                 @fixed),
             LockStatementSyntax @lock => BuildHeaderedBody(
-                @lock
-                    .Statement,
+                @lock.Statement,
                 @lock),
             UnsafeStatementSyntax @unsafe => BuildUnsafe(
                 @unsafe),
@@ -104,8 +102,9 @@ internal static class LockFixedUnsafeStatementVisitor
     {
         // Normally braced upstream; a bare body survives only when it straddles a
         // conditional directive, which EmbeddedStatementDoc renders bare.
-        return EmbeddedStatementDoc.Build(
-            body);
+        return EmbeddedStatementDoc
+            .Build(
+                body);
     }
 
     private static DocConcat BuildUnsafe(
@@ -116,9 +115,9 @@ internal static class LockFixedUnsafeStatementVisitor
             [
                 new DocText(
                     "unsafe"),
-                BlockVisitor.Build(
-                    @unsafe
-                        .Block)
+                BlockVisitor
+                    .Build(
+                        @unsafe.Block)
             ]);
 
     /// <summary>

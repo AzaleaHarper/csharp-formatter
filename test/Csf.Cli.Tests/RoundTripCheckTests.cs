@@ -12,16 +12,19 @@ public class RoundTripCheckTests
             = "namespace Foo;\n\npublic class Bar { }\n";
 
         var safe
-            = RoundTripCheck.IsSafe(
-                out var reason,
-                src,
-                src);
+            = RoundTripCheck
+                .IsSafe(
+                    out var reason,
+                    src,
+                    src);
 
-        Assert.True(
-            safe);
+        Assert
+            .True(
+                safe);
 
-        Assert.Null(
-            reason);
+        Assert
+            .Null(
+                reason);
     }
 
     [Fact]
@@ -31,20 +34,24 @@ public class RoundTripCheckTests
             = "namespace Foo;\n\npublic class Bar { }\n";
 
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var safe
-            = RoundTripCheck.IsSafe(
-                out string? reason,
-                source,
-                syntaxTree);
+            = RoundTripCheck
+                .IsSafe(
+                    out string? reason,
+                    source,
+                    syntaxTree);
 
-        Assert.True(
-            safe);
+        Assert
+            .True(
+                safe);
 
-        Assert.Null(
-            reason);
+        Assert
+            .Null(
+                reason);
     }
 
     [Fact]
@@ -57,20 +64,24 @@ public class RoundTripCheckTests
             = "namespace Foo;\n\npublic class Bar { ;\n"; // unterminated brace
 
         var safe
-            = RoundTripCheck.IsSafe(
-                out var reason,
-                broken,
-                src);
+            = RoundTripCheck
+                .IsSafe(
+                    out var reason,
+                    broken,
+                    src);
 
-        Assert.False(
-            safe);
+        Assert
+            .False(
+                safe);
 
-        Assert.NotNull(
-            reason);
+        Assert
+            .NotNull(
+                reason);
 
-        Assert.Contains(
-            "parse error",
-            reason);
+        Assert
+            .Contains(
+                "parse error",
+                reason);
     }
 
     [Fact]
@@ -83,16 +94,19 @@ public class RoundTripCheckTests
             = "namespace Foo;public class Bar{}"; // ugly but structurally equivalent
 
         var safe
-            = RoundTripCheck.IsSafe(
-                out var reason,
-                formatted,
-                src);
+            = RoundTripCheck
+                .IsSafe(
+                    out var reason,
+                    formatted,
+                    src);
 
-        Assert.True(
-            safe);
+        Assert
+            .True(
+                safe);
 
-        Assert.Null(
-            reason);
+        Assert
+            .Null(
+                reason);
     }
 
     [Fact]
@@ -105,23 +119,27 @@ public class RoundTripCheckTests
             = "namespace Foo;\n\npublic class Quux { }\n"; // class renamed
 
         var safe
-            = RoundTripCheck.IsSafe(
-                out var reason,
-                different,
-                src);
+            = RoundTripCheck
+                .IsSafe(
+                    out var reason,
+                    different,
+                    src);
 
-        Assert.False(
-            safe);
+        Assert
+            .False(
+                safe);
 
-        Assert.NotNull(
-            reason);
+        Assert
+            .NotNull(
+                reason);
 
         // The new check reports "token #N changed: <kind>/<text>" when token
         // streams diverge — semantically equivalent to "structurally different"
         // but more precise.
-        Assert.Contains(
-            "token",
-            reason);
+        Assert
+            .Contains(
+                "token",
+                reason);
     }
 
     [Fact]
@@ -140,16 +158,19 @@ public class RoundTripCheckTests
             = "class C\n{\n    void M()\n    {\n        // Act\n        var x = 1;\n    }\n}\n";
 
         var safe
-            = RoundTripCheck.IsSafe(
-                out var reason,
-                formatted,
-                src);
+            = RoundTripCheck
+                .IsSafe(
+                    out var reason,
+                    formatted,
+                    src);
 
-        Assert.True(
-            safe,
-            reason);
+        Assert
+            .True(
+                safe,
+                reason);
 
-        Assert.Null(
-            reason);
+        Assert
+            .Null(
+                reason);
     }
 }

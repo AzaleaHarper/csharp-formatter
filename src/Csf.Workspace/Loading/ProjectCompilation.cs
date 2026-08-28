@@ -63,9 +63,10 @@ public sealed record ProjectCompilation(
         string filePath)
     {
         var treesByPath
-            = LazyInitializer.EnsureInitialized(
-                ref _treesByPath,
-                () => BuildTreesByPath(Compilation));
+            = LazyInitializer
+                .EnsureInitialized(
+                    ref _treesByPath,
+                    () => BuildTreesByPath(Compilation));
 
         return treesByPath
             .TryGetValue(
@@ -84,12 +85,12 @@ public sealed record ProjectCompilation(
 
         // First-match-wins matches the previous semantics — within a single
         // compilation each file is added once during loader parsing.
-        foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
+        foreach (SyntaxTree syntaxTree in compilation
+                .SyntaxTrees)
         {
             treesByPath
                 .TryAdd(
-                    syntaxTree
-                        .FilePath,
+                    syntaxTree.FilePath,
                     syntaxTree);
         }
 

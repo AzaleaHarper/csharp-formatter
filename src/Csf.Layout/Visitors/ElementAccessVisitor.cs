@@ -21,14 +21,13 @@ internal static class ElementAccessVisitor
         ElementAccessExpressionSyntax elementAccess)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    elementAccess
-                        .Expression),
+                ExpressionVisitor
+                    .Build(
+                        elementAccess.Expression),
                 new DocText(
                     NormalizedText
                         .SafeNormalizedText(
-                            elementAccess
-                                .ArgumentList)
+                            elementAccess.ArgumentList)
                         .Trim()),
             ]);
 }

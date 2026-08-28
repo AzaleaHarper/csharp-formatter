@@ -22,11 +22,13 @@ public sealed class ReorderEligibilityTests
             };
 
         var safe
-            = ReorderEligibility.ReorderSafeProjectPaths(
-                outcomes);
+            = ReorderEligibility
+                .ReorderSafeProjectPaths(
+                    outcomes);
 
-        Assert.Empty(
-            safe);
+        Assert
+            .Empty(
+                safe);
     }
 
     private static ProjectLoadOutcome Outcome(
@@ -92,15 +94,17 @@ public sealed class ReorderEligibilityTests
             };
 
         var safe
-            = ReorderEligibility.ReorderSafeProjectPaths(
-                outcomes);
+            = ReorderEligibility
+                .ReorderSafeProjectPaths(
+                    outcomes);
 
-        Assert.Equal(
-            [
-                "Tools"
-            ],
-            safe
-                .OrderBy(p => p));
+        Assert
+            .Equal(
+                [
+                    "Tools"
+                ],
+                safe
+                    .OrderBy(p => p));
     }
 
     [Fact]
@@ -123,17 +127,19 @@ public sealed class ReorderEligibilityTests
             };
 
         var safe
-            = ReorderEligibility.ReorderSafeProjectPaths(
-                outcomes);
+            = ReorderEligibility
+                .ReorderSafeProjectPaths(
+                    outcomes);
 
-        Assert.Equal(
-            [
-                "App",
-                "Core",
-                "Lib"
-            ],
-            safe
-                .OrderBy(p => p));
+        Assert
+            .Equal(
+                [
+                    "App",
+                    "Core",
+                    "Lib"
+                ],
+                safe
+                    .OrderBy(p => p));
     }
 
     [Fact]
@@ -146,28 +152,31 @@ public sealed class ReorderEligibilityTests
                 new Dictionary<string, int[]>(
                     StringComparer.Ordinal)
                 {
-                    ["M:Unknown.X.H(System.Int32,System.String)"] = [
+                    ["M:Unknown.X.H(System.Int32,System.String)"] =
+                    [
                         1,
                         0
                     ],
                 });
 
         var pruned
-            = ReorderEligibility.PruneToSafeProjects(
-                new Dictionary<string, string>(
-                    StringComparer.Ordinal),
-                plan,
-                new HashSet<string>(
-                    StringComparer.Ordinal)
-                {
-                    "Core",
-                    "Lib",
-                });
+            = ReorderEligibility
+                .PruneToSafeProjects(
+                    new Dictionary<string, string>(
+                        StringComparer.Ordinal),
+                    plan,
+                    new HashSet<string>(
+                        StringComparer.Ordinal)
+                    {
+                        "Core",
+                        "Lib",
+                    });
 
-        Assert.Null(
-            pruned
-                .PermutationForFamilyKey(
-                    "M:Unknown.X.H(System.Int32,System.String)"));
+        Assert
+            .Null(
+                pruned
+                    .PermutationForFamilyKey(
+                        "M:Unknown.X.H(System.Int32,System.String)"));
     }
 
     [Fact]
@@ -178,11 +187,13 @@ public sealed class ReorderEligibilityTests
                 new Dictionary<string, int[]>(
                     StringComparer.Ordinal)
                 {
-                    ["M:Core.B.G(System.Int32,System.String)"] = [
+                    ["M:Core.B.G(System.Int32,System.String)"] =
+                    [
                         1,
                         0
                     ],
-                    ["M:Lib.A.F(System.Int32,System.String)"] = [
+                    ["M:Lib.A.F(System.Int32,System.String)"] =
+                    [
                         1,
                         0
                     ],
@@ -197,33 +208,37 @@ public sealed class ReorderEligibilityTests
             };
 
         var pruned
-            = ReorderEligibility.PruneToSafeProjects(
-                declaringProjectPathByFamilyKey,
-                plan,
-                new HashSet<string>(
-                    StringComparer.Ordinal)
-                {
-                    "Core"
-                });
+            = ReorderEligibility
+                .PruneToSafeProjects(
+                    declaringProjectPathByFamilyKey,
+                    plan,
+                    new HashSet<string>(
+                        StringComparer.Ordinal)
+                    {
+                        "Core"
+                    });
 
-        Assert.Null(
-            pruned
-                .PermutationForFamilyKey(
-                    "M:Lib.A.F(System.Int32,System.String)"));
+        Assert
+            .Null(
+                pruned
+                    .PermutationForFamilyKey(
+                        "M:Lib.A.F(System.Int32,System.String)"));
 
         var permutation
             = pruned
                 .PermutationForFamilyKey(
                     "M:Core.B.G(System.Int32,System.String)");
 
-        Assert.NotNull(
-            permutation);
+        Assert
+            .NotNull(
+                permutation);
 
-        Assert.Equal(
-            [
-                1,
-                0
-            ],
-            permutation);
+        Assert
+            .Equal(
+                [
+                    1,
+                    0
+                ],
+                permutation);
     }
 }

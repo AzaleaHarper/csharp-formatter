@@ -4,8 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-[assembly: System.CLSCompliant(
-    true)]
+[assembly: System.CLSCompliant(true)]
 
 namespace Csf.Examples;
 
@@ -164,7 +163,9 @@ public sealed class KitchenSink<TValue, TError>
     public override bool Equals(
         object? obj)
     {
-        return obj is KitchenSink<TValue, TError> other && Equals(other);
+        return obj is KitchenSink<TValue, TError> other
+            && Equals(
+                other);
     }
 
     public override int GetHashCode()

@@ -39,18 +39,15 @@ public static class BlankLineNormalizer
                 docConcat),
             DocGroup docGroup => WithInner(
                 docGroup,
-                docGroup
-                    .Inner),
+                docGroup.Inner),
             DocIfBreak docIfBreak => NormalizeIfBreak(
                 docIfBreak),
             DocIndent docIndent => WithInner(
                 docIndent,
-                docIndent
-                    .Inner),
+                docIndent.Inner),
             DocOutdent docOutdent => WithInner(
                 docOutdent,
-                docOutdent
-                    .Inner),
+                docOutdent.Inner),
             _ => doc,
         };
 
@@ -77,7 +74,9 @@ public static class BlankLineNormalizer
                     original);
 
             var dropped
-                = IsBlank(doc) && previousWasBlank;
+                = IsBlank(
+                    doc)
+                    && previousWasBlank;
 
             if (IsBlank(doc))
             {
@@ -168,13 +167,11 @@ public static class BlankLineNormalizer
     {
         var whenBroken
             = Normalize(
-                docIfBreak
-                    .WhenBroken);
+                docIfBreak.WhenBroken);
 
         var whenFlat
             = Normalize(
-                docIfBreak
-                    .WhenFlat);
+                docIfBreak.WhenFlat);
 
         if (ReferenceEquals(whenBroken, docIfBreak.WhenBroken)
             && ReferenceEquals(whenFlat, docIfBreak.WhenFlat))

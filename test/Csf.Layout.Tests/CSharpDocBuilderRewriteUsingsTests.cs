@@ -16,10 +16,11 @@ public sealed class CSharpDocBuilderRewriteUsingsTests
                 .GetRoot();
 
         var rewritten
-            = CSharpDocBuilder.Rewrite(
-                root,
-                model: null,
-                sortSystemDirectivesFirst: false);
+            = CSharpDocBuilder
+                .Rewrite(
+                    root,
+                    model: null,
+                    sortSystemDirectivesFirst: false);
 
         var names
             = rewritten
@@ -27,12 +28,13 @@ public sealed class CSharpDocBuilderRewriteUsingsTests
                 .Select(u => u.Name!.ToString())
                 .ToArray();
 
-        Assert.Equal(
-            [
-                "Apple",
-                "System",
-                "Zebra"
-            ],
-            names);
+        Assert
+            .Equal(
+                [
+                    "Apple",
+                    "System",
+                    "Zebra"
+                ],
+                names);
     }
 }

@@ -72,7 +72,11 @@ public static class FileDiscovery
     {
         foreach (var ext in SupportedExtensions)
         {
-            foreach (var found in Directory.EnumerateFiles(directory, $"*{ext}", SearchOption.AllDirectories))
+            foreach (var found in Directory
+                    .EnumerateFiles(
+                        directory,
+                        $"*{ext}",
+                        SearchOption.AllDirectories))
             {
                 if (IsUnderExcludedDirectory(found))
                 {

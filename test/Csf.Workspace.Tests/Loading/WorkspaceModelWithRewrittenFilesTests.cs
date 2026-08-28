@@ -66,11 +66,12 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
         var workspaceModel
             = TwoTfmWorkspace();
 
-        Assert.Same(
-            workspaceModel,
-            workspaceModel
-                .WithRewrittenFiles(
-                    new Dictionary<string, string>()));
+        Assert
+            .Same(
+                workspaceModel,
+                workspaceModel
+                    .WithRewrittenFiles(
+                        new Dictionary<string, string>()));
     }
 
     // Two (project, TFM) compilations both parsing Caller.cs + Callee.cs; the second TFM is the
@@ -91,7 +92,24 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
     private static ProjectCompilation CompilationFor(
         string moniker,
         bool referencesAreApproximate)
-        => ProjectCompilationFactory.Of(FileSetCompilation.Create([CSharpSyntaxTree.ParseText(CallerSource, path: CallerPath), CSharpSyntaxTree.ParseText(CalleeSource, path: CalleePath), ]), "/repo/P.csproj", new TargetFramework(moniker), referencesAreApproximate);
+        => ProjectCompilationFactory
+            .Of(
+                FileSetCompilation
+                    .Create(
+                        [
+                            CSharpSyntaxTree
+                                .ParseText(
+                                    CallerSource,
+                                    path: CallerPath),
+                            CSharpSyntaxTree
+                                .ParseText(
+                                    CalleeSource,
+                                    path: CalleePath),
+                        ]),
+                "/repo/P.csproj",
+                new TargetFramework(
+                    moniker),
+                referencesAreApproximate);
 
     [Fact]
     public void Keeps_Projects_Outside_The_Reverse_Cone_Reference_Identical()
@@ -107,11 +125,12 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 .WithRewrittenFiles(
                     ReorderRewrites());
 
-        Assert.Same(
-            workspaceModel
-                .Compilations[2],
-            rewritten
-                .Compilations[2]);
+        Assert
+            .Same(
+                workspaceModel
+                    .Compilations[2],
+                rewritten
+                    .Compilations[2]);
     }
 
     // Three (project, TFM) compilations wired the way ProjectLoader wires an in-set project
@@ -120,70 +139,78 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
     private static WorkspaceModel CrossProjectWorkspace()
     {
         var utilCompilation
-            = CSharpCompilation.Create(
-                "B",
-                [
-                    CSharpSyntaxTree.ParseText(
-                        UtilSource,
-                        path: UtilPath)
-                ],
-                FileSetCompilation
-                    .Create(
-                        [])
-                    .References,
-                new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation
+                .Create(
+                    "B",
+                    [
+                        CSharpSyntaxTree
+                            .ParseText(
+                                UtilSource,
+                                path: UtilPath)
+                    ],
+                    FileSetCompilation
+                        .Create(
+                            [])
+                        .References,
+                    new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary));
 
         var utilCallerCompilation
-            = CSharpCompilation.Create(
-                "A",
-                [
-                    CSharpSyntaxTree.ParseText(
-                        UtilCallerSource,
-                        path: UtilCallerPath)
-                ],
-                FileSetCompilation
-                    .Create(
-                        [])
-                    .References
-                    .Append(
-                        utilCompilation
-                            .ToMetadataReference()),
-                new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation
+                .Create(
+                    "A",
+                    [
+                        CSharpSyntaxTree
+                            .ParseText(
+                                UtilCallerSource,
+                                path: UtilCallerPath)
+                    ],
+                    FileSetCompilation
+                        .Create(
+                            [])
+                        .References
+                        .Append(
+                            utilCompilation.ToMetadataReference()),
+                    new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary));
 
         var unrelatedCompilation
-            = CSharpCompilation.Create(
-                "C",
-                [
-                    CSharpSyntaxTree.ParseText(
-                        UnrelatedSource,
-                        path: UnrelatedPath)
-                ],
-                FileSetCompilation
-                    .Create(
-                        [])
-                    .References,
-                new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation
+                .Create(
+                    "C",
+                    [
+                        CSharpSyntaxTree
+                            .ParseText(
+                                UnrelatedSource,
+                                path: UnrelatedPath)
+                    ],
+                    FileSetCompilation
+                        .Create(
+                            [])
+                        .References,
+                    new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary));
 
         return new WorkspaceModel(
             Compilations: [
-                ProjectCompilationFactory.Of(
-                    utilCallerCompilation,
-                    "/repo/A/A.csproj",
-                    new TargetFramework(
-                        "net9.0")),
-                ProjectCompilationFactory.Of(
-                    utilCompilation,
-                    "/repo/B/B.csproj",
-                    new TargetFramework(
-                        "net9.0")),
-                ProjectCompilationFactory.Of(
-                    unrelatedCompilation,
-                    "/repo/C/C.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                ProjectCompilationFactory
+                    .Of(
+                        utilCallerCompilation,
+                        "/repo/A/A.csproj",
+                        new TargetFramework(
+                            "net9.0")),
+                ProjectCompilationFactory
+                    .Of(
+                        utilCompilation,
+                        "/repo/B/B.csproj",
+                        new TargetFramework(
+                            "net9.0")),
+                ProjectCompilationFactory
+                    .Of(
+                        unrelatedCompilation,
+                        "/repo/C/C.csproj",
+                        new TargetFramework(
+                            "net9.0")),
             ],
             FormattingScope: [],
             Universe: []);
@@ -209,30 +236,30 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                         [CalleePath] = CalleeRewrittenSource,
                     });
 
-        Assert.Equal(
-            2,
-            workspaceModel
-                .Compilations
-                .Count);
+        Assert
+            .Equal(
+                2,
+                workspaceModel
+                    .Compilations
+                    .Count);
 
         // The second fixture TFM is the APPROXIMATE one — the fold must carry the fidelity
         // flag over, or the host-fallback floor would silently disengage post-reorder.
-        Assert.False(
-            workspaceModel
-                .Compilations[0]
-                .ReferencesAreApproximate);
+        Assert
+            .False(
+                workspaceModel.Compilations[0].ReferencesAreApproximate);
 
-        Assert.True(
-            workspaceModel
-                .Compilations[1]
-                .ReferencesAreApproximate);
+        Assert
+            .True(
+                workspaceModel.Compilations[1].ReferencesAreApproximate);
 
-        Assert.Equal(
-            "net9.0",
-            workspaceModel
-                .Compilations[0]
-                .TargetFramework
-                .Moniker);
+        Assert
+            .Equal(
+                "net9.0",
+                workspaceModel
+                    .Compilations[0]
+                    .TargetFramework
+                    .Moniker);
     }
 
     [Fact]
@@ -246,23 +273,26 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                         [CalleePath] = CalleeRewrittenSource,
                     });
 
-        foreach (var projectCompilation in workspaceModel.Compilations)
+        foreach (var projectCompilation in workspaceModel
+                .Compilations)
         {
-            Assert.Equal(
-                CalleeRewrittenSource,
-                projectCompilation
-                    .SyntaxTreeFor(
-                        CalleePath)!
-                    .GetText()
-                    .ToString());
+            Assert
+                .Equal(
+                    CalleeRewrittenSource,
+                    projectCompilation
+                        .SyntaxTreeFor(
+                            CalleePath)!
+                        .GetText()
+                        .ToString());
 
-            Assert.Equal(
-                CallerSource,
-                projectCompilation
-                    .SyntaxTreeFor(
-                        CallerPath)!
-                    .GetText()
-                    .ToString());
+            Assert
+                .Equal(
+                    CallerSource,
+                    projectCompilation
+                        .SyntaxTreeFor(
+                            CallerPath)!
+                        .GetText()
+                        .ToString());
         }
     }
 
@@ -295,21 +325,23 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                         [CalleePath] = CalleeRewrittenSource,
                     });
 
-        Assert.Equal(
-            CalleeRewrittenSource,
-            rewritten
-                .Compilations[0]
-                .SyntaxTreeFor(
-                    CalleePath)!
-                .GetText()
-                .ToString());
+        Assert
+            .Equal(
+                CalleeRewrittenSource,
+                rewritten
+                    .Compilations[0]
+                    .SyntaxTreeFor(
+                        CalleePath)!
+                    .GetText()
+                    .ToString());
 
-        Assert.Equal(
-            2,
-            rewritten
-                .ProjectCompilationsContaining(
-                    CalleePath)
-                .Count);
+        Assert
+            .Equal(
+                2,
+                rewritten
+                    .ProjectCompilationsContaining(
+                        CalleePath)
+                    .Count);
     }
 
     [Fact]
@@ -326,14 +358,15 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 .WithRewrittenFiles(
                     ReorderRewrites());
 
-        Assert.Empty(
-            workspaceModel
-                .Compilations[0]
-                .Compilation
-                .GetDiagnostics()
-                .Where(
-                    diagnostic =>
-                        diagnostic.Severity == DiagnosticSeverity.Error));
+        Assert
+            .Empty(
+                workspaceModel
+                    .Compilations[0]
+                    .Compilation
+                    .GetDiagnostics()
+                    .Where(
+                        diagnostic =>
+                            diagnostic.Severity == DiagnosticSeverity.Error));
     }
 
     [Fact]
@@ -357,15 +390,15 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 .SyntaxTreeFor(
                     CalleePath)!;
 
-        Assert.Equal(
-            CalleePath,
-            rewrittenTree
-                .FilePath);
+        Assert
+            .Equal(
+                CalleePath,
+                rewrittenTree.FilePath);
 
-        Assert.Equal(
-            originalOptions,
-            rewrittenTree
-                .Options);
+        Assert
+            .Equal(
+                originalOptions,
+                rewrittenTree.Options);
     }
 
     [Fact]
@@ -382,13 +415,14 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                         [CallerPath] = CallerRewrittenSource,
                     });
 
-        Assert.Empty(
-            workspaceModel
-                .Compilations[0]
-                .Compilation
-                .GetDiagnostics()
-                .Where(
-                    diagnostic =>
-                        diagnostic.Severity == DiagnosticSeverity.Error));
+        Assert
+            .Empty(
+                workspaceModel
+                    .Compilations[0]
+                    .Compilation
+                    .GetDiagnostics()
+                    .Where(
+                        diagnostic =>
+                            diagnostic.Severity == DiagnosticSeverity.Error));
     }
 }

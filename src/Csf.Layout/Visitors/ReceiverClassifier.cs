@@ -149,7 +149,8 @@ internal static class ReceiverClassifier
                 .ValueText;
 
         return text.Length > 0
-            && char.IsUpper(
-                text[0]);
+            && char
+                .IsUpper(
+                    text[0]);
     }
 }

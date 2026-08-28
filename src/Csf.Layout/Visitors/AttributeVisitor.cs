@@ -54,8 +54,9 @@ internal static class AttributeVisitor
             {
                 docList
                     .Add(
-                        CommentVisitor.BuildLeading(
-                            attributeLists[index]));
+                        CommentVisitor
+                            .BuildLeading(
+                                attributeLists[index]));
             }
 
             AppendAttributeList(
@@ -69,9 +70,9 @@ internal static class AttributeVisitor
         // survives on its own line above the declaration.
         docList
             .Add(
-                CommentVisitor.BuildBetween(
-                    attributeLists[^1]
-                        .CloseBracketToken));
+                CommentVisitor
+                    .BuildBetween(
+                        attributeLists[^1].CloseBracketToken));
 
         return new DocConcat(
             docList);
@@ -83,8 +84,7 @@ internal static class AttributeVisitor
     {
         var target
             = TargetPrefix(
-                attributeList
-                    .Target);
+                attributeList.Target);
 
         var attributes
             = attributeList
@@ -109,9 +109,9 @@ internal static class AttributeVisitor
             {
                 docList
                     .Add(
-                        CommentVisitor.BuildSameLineTrailing(
-                            attributeList
-                                .CloseBracketToken));
+                        CommentVisitor
+                            .BuildSameLineTrailing(
+                                attributeList.CloseBracketToken));
             }
 
             docList
@@ -152,8 +152,7 @@ internal static class AttributeVisitor
             };
 
         AppendAttributeArguments(
-            attribute
-                .ArgumentList,
+            attribute.ArgumentList,
             docList);
 
         docList
@@ -176,7 +175,8 @@ internal static class AttributeVisitor
 
         docList
             .Add(
-                ArgumentListVisitor.Build(
-                    argumentList));
+                ArgumentListVisitor
+                    .Build(
+                        argumentList));
     }
 }

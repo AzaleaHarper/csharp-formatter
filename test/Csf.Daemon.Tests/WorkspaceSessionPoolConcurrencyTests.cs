@@ -22,31 +22,37 @@ public class WorkspaceSessionPoolConcurrencyTests
     public WorkspaceSessionPoolConcurrencyTests()
     {
         _tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-pool-concurrency-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-pool-concurrency-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory
+            .CreateDirectory(
+                _tempDir);
 
         _sourcePath
-            = Path.Combine(
-                _tempDir,
-                "Bar.cs");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "Bar.cs");
 
-        File.WriteAllText(
-            _sourcePath,
-            SourceWithTrailingSpaces);
+        File
+            .WriteAllText(
+                _sourcePath,
+                SourceWithTrailingSpaces);
 
         // Drop an empty .sln so _tempDir is unambiguously the workspace root. With
         // WalkUp now total (daemon-default spec §4) the bare directory would pool
         // anyway, but the marker keeps the fixture explicit and matches the pattern
         // in DaemonMultiWorkspaceE2ETests.MakeWorkspace.
-        File.WriteAllText(
-            Path.Combine(
-                _tempDir,
-                "All.sln"),
-            string.Empty);
+        File
+            .WriteAllText(
+                Path
+                    .Combine(
+                        _tempDir,
+                        "All.sln"),
+                string.Empty);
     }
 
     [Fact]
@@ -56,55 +62,57 @@ public class WorkspaceSessionPoolConcurrencyTests
             = new();
 
         var formatDelegate
-            = DaemonFormatter.MultiWorkspaceWarm(
-                workspaceSessionPool);
+            = DaemonFormatter
+                .MultiWorkspaceWarm(
+                    workspaceSessionPool);
 
         var daemonFormatResult
             = await FormatOnceAsync(
                 _sourcePath,
                 formatDelegate);
 
-        Assert.Equal(
-            DaemonFormatStatus.Changed,
-            daemonFormatResult
-                .Status);
+        Assert
+            .Equal(
+                DaemonFormatStatus.Changed,
+                daemonFormatResult.Status);
 
-        Assert.NotNull(
-            daemonFormatResult
-                .FormattedText);
+        Assert
+            .NotNull(
+                daemonFormatResult.FormattedText);
 
         var concurrentResults
-            = await Task.WhenAll(
-                Enumerable
-                    .Range(
-                        0,
-                        100)
-                    .Select(_ => FormatOnceAsync(_sourcePath, formatDelegate)));
+            = await Task
+                .WhenAll(
+                    Enumerable
+                        .Range(
+                            0,
+                            100)
+                        .Select(
+                            _ => FormatOnceAsync(_sourcePath, formatDelegate)));
 
         foreach (var concurrentResult in concurrentResults)
         {
-            Assert.Equal(
-                daemonFormatResult
-                    .Status,
-                concurrentResult
-                    .Status);
+            Assert
+                .Equal(
+                    daemonFormatResult.Status,
+                    concurrentResult.Status);
 
-            Assert.Equal(
-                daemonFormatResult
-                    .FormattedText,
-                concurrentResult
-                    .FormattedText);
+            Assert
+                .Equal(
+                    daemonFormatResult.FormattedText,
+                    concurrentResult.FormattedText);
         }
 
         // Regression guard: confirm the pool was actually exercised. WalkUp is
         // total (daemon-default spec §4), so _tempDir is acquired once and shared
         // by all 100 concurrent formats — SessionCount must be exactly 1, proving
         // the byte-identical assertion above ran through the real pooled path.
-        Assert.Equal(
-            1,
-            workspaceSessionPool
-                .Snapshot()
-                .SessionCount);
+        Assert
+            .Equal(
+                1,
+                workspaceSessionPool
+                    .Snapshot()
+                    .SessionCount);
     }
 
     private static async Task<DaemonFormatResult> FormatOnceAsync(
@@ -114,14 +122,16 @@ public class WorkspaceSessionPoolConcurrencyTests
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         try
         {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
         }
         catch
         {
@@ -137,8 +147,9 @@ public class WorkspaceSessionPoolConcurrencyTests
             = new();
 
         var formatDelegate
-            = DaemonFormatter.MultiWorkspaceWarm(
-                workspaceSessionPool);
+            = DaemonFormatter
+                .MultiWorkspaceWarm(
+                    workspaceSessionPool);
 
         var daemonFormatResult
             = await FormatOnceAsync(
@@ -155,35 +166,39 @@ public class WorkspaceSessionPoolConcurrencyTests
 
         using CancellationTokenSource cancellationTokenSource
             = new(
-                TimeSpan.FromSeconds(
-                    5));
+                TimeSpan
+                    .FromSeconds(
+                        5));
 
         var task
-            = Task.Run(
-                async () =>
-                    {
-                        while (!cancellationTokenSource
-                            .Token
-                            .IsCancellationRequested)
+            = Task
+                .Run(
+                    async () =>
                         {
-                            workspaceSessionPool
-                                .Invalidate(
-                                    _tempDir);
+                            while (!cancellationTokenSource
+                                .Token
+                                .IsCancellationRequested)
+                            {
+                                workspaceSessionPool
+                                    .Invalidate(
+                                        _tempDir);
 
-                            await Task.Delay(
-                                50,
-                                cancellationTokenSource
-                                    .Token);
-                        }
-                    });
+                                await Task
+                                    .Delay(
+                                        50,
+                                        cancellationTokenSource.Token);
+                            }
+                        });
 
         var concurrentResults
-            = await Task.WhenAll(
-                Enumerable
-                    .Range(
-                        0,
-                        50)
-                    .Select(_ => FormatOnceAsync(_sourcePath, formatDelegate)));
+            = await Task
+                .WhenAll(
+                    Enumerable
+                        .Range(
+                            0,
+                            50)
+                        .Select(
+                            _ => FormatOnceAsync(_sourcePath, formatDelegate)));
 
         cancellationTokenSource
             .Cancel();
@@ -200,46 +215,46 @@ public class WorkspaceSessionPoolConcurrencyTests
 
         foreach (var concurrentResult in concurrentResults)
         {
-            Assert.NotEqual(
-                DaemonFormatStatus.Errored,
-                concurrentResult
-                    .Status);
+            Assert
+                .NotEqual(
+                    DaemonFormatStatus.Errored,
+                    concurrentResult.Status);
 
-            Assert.Equal(
-                daemonFormatResult
-                    .Status,
-                concurrentResult
-                    .Status);
+            Assert
+                .Equal(
+                    daemonFormatResult.Status,
+                    concurrentResult.Status);
 
-            Assert.Equal(
-                daemonFormatResult
-                    .FormattedText,
-                concurrentResult
-                    .FormattedText);
+            Assert
+                .Equal(
+                    daemonFormatResult.FormattedText,
+                    concurrentResult.FormattedText);
         }
 
         // Regression guard: confirm the pool was actually exercised AND reloads
         // happened. The spec mandates 1 < LoadCount < 50 — at least one Invalidate
         // took effect (so the session reloaded), but not every request triggered
         // one (which would mean the snapshot path didn't amortize at all).
-        Assert.Equal(
-            1,
-            workspaceSessionPool
-                .Snapshot()
-                .SessionCount);
+        Assert
+            .Equal(
+                1,
+                workspaceSessionPool
+                    .Snapshot()
+                    .SessionCount);
 
         var workspaceSession
             = workspaceSessionPool
                 .GetSessionForTesting(
                     _tempDir);
 
-        Assert.NotNull(
-            workspaceSession);
+        Assert
+            .NotNull(
+                workspaceSession);
 
-        Assert.InRange(
-            workspaceSession
-                .LoadCountForTesting,
-            2,
-            49);
+        Assert
+            .InRange(
+                workspaceSession.LoadCountForTesting,
+                2,
+                49);
     }
 }

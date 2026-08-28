@@ -26,18 +26,20 @@ public class ParameterListVisitorTests
         var source
             = """public class C { public void Foo(int x, CancellationToken cancellationToken) { } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        int x,\n        CancellationToken cancellationToken) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void Foo(\n        int x,\n        CancellationToken cancellationToken) { }\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Directive_In_Parameter_List_Is_Preserved_Verbatim()
@@ -53,17 +55,20 @@ public class ParameterListVisitorTests
             = Render(
                 source);
 
-        Assert.Contains(
-            "#if DEV",
-            rendered);
+        Assert
+            .Contains(
+                "#if DEV",
+                rendered);
 
-        Assert.Contains(
-            "#endif",
-            rendered);
+        Assert
+            .Contains(
+                "#endif",
+                rendered);
 
-        Assert.Contains(
-            "int b",
-            rendered);
+        Assert
+            .Contains(
+                "int b",
+                rendered);
     }
 
     [Fact]
@@ -72,10 +77,11 @@ public class ParameterListVisitorTests
         var source
             = "public class C { public void Foo() { } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void Foo() { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void Foo() { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -84,10 +90,11 @@ public class ParameterListVisitorTests
         var source
             = """public class C { public int Add(int a, int b, int c) { } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public int Add(\n        int a,\n        int b,\n        int c) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public int Add(\n        int a,\n        int b,\n        int c) { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -99,10 +106,11 @@ public class ParameterListVisitorTests
         var source
             = "public class C { public void Foo([In] int x) { } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        [In] int x) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void Foo(\n        [In] int x) { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -111,10 +119,11 @@ public class ParameterListVisitorTests
         var source
             = "public class C { public void Foo(int x = 5) { } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        int x = 5) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void Foo(\n        int x = 5) { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -123,10 +132,11 @@ public class ParameterListVisitorTests
         var source
             = "public class C { public void Foo(out int x) { } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        out int x) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void Foo(\n        out int x) { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -135,9 +145,10 @@ public class ParameterListVisitorTests
         var source
             = "public class C { public void Foo(int x) { } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void Foo(\n        int x) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void Foo(\n        int x) { }\n}\n",
+                Render(
+                    source));
     }
 }

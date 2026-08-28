@@ -31,18 +31,20 @@ internal static class PropertyVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    property),
-                AttributeVisitor.Build(
-                    property
-                        .AttributeLists),
+                CommentVisitor
+                    .BuildLeading(
+                        property),
+                AttributeVisitor
+                    .Build(
+                        property.AttributeLists),
                 new DocText(
                     HeaderText(
                         property)),
                 BuildBody(
                     property),
-                CommentVisitor.BuildTrailing(
-                    property),
+                CommentVisitor
+                    .BuildTrailing(
+                        property),
             ]);
     }
 
@@ -56,17 +58,17 @@ internal static class PropertyVisitor
                 : string.Join(" ", property.Modifiers.Select(m => m.ValueText)) + """ """;
 
         var type
-            = TypeReferenceVisitor.Render(
-                property
-                    .Type);
+            = TypeReferenceVisitor
+                .Render(
+                    property.Type);
 
         // An explicitly-implemented interface member qualifies the name with the
         // interface: `string IPolicy.Name`. Dropping it silently changes the member
         // from an interface implementation to an ordinary property.
         var explicitInterface
-            = ExplicitInterfaceVisitor.Render(
-                property
-                    .ExplicitInterfaceSpecifier);
+            = ExplicitInterfaceVisitor
+                .Render(
+                    property.ExplicitInterfaceSpecifier);
 
         var identifier
             = property
@@ -98,9 +100,10 @@ internal static class PropertyVisitor
     {
         return new DocConcat(
             [
-                ExpressionBodyDoc.IndentedArrowLine(
-                    property
-                        .ExpressionBody!),
+                ExpressionBodyDoc
+                    .IndentedArrowLine(
+                        property
+                            .ExpressionBody!),
                 BuildInitializerSuffix(
                     property),
             ]);
@@ -115,11 +118,35 @@ internal static class PropertyVisitor
             return DocEmpty.Instance;
         }
 
+        // A wrapping initializer value (#305 ruling, 2026-08-28: an argument
+        // list with a structurally complex argument, a chopping chain, a
+        // compound binary) routes through the expression visitors so it chops
+        // — the flat text path rendered `{ get; } = Factory.Make(new X(...))`
+        // to any width. A non-wrapping value keeps the flat text render.
+        if (ExpressionWrapping.Wraps(property.Initializer!.Value))
+        {
+            return new DocIndent(
+                1,
+                new DocConcat(
+                    [
+                        new DocLine(
+                            LineMode.Hard),
+                        new DocText(
+                            "= "),
+                        ExpressionVisitor
+                            .BuildBodyLevelInline(
+                                property
+                                    .Initializer
+                                    .Value),
+                        new DocText(
+                            ";"),
+                    ]));
+        }
+
         var initializerText
             = NormalizedText
                 .SafeNormalizedText(
-                    property
-                        .Initializer!)
+                    property.Initializer)
                 .Trim();
 
         // A property initializer's `=` breaks onto its own continuation line, like a
@@ -147,8 +174,9 @@ internal static class PropertyVisitor
                 .AccessorList!;
 
         var doc
-            = AccessorListVisitor.Build(
-                accessorListSyntax);
+            = AccessorListVisitor
+                .Build(
+                    accessorListSyntax);
 
         return new DocConcat(
             [

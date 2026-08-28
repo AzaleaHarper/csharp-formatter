@@ -16,9 +16,10 @@ public sealed class TrailingCommaRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "C,",
-            output);
+        Assert
+            .Contains(
+                "C,",
+                output);
     }
 
     private static string Rewrite(
@@ -46,9 +47,10 @@ public sealed class TrailingCommaRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "B = 2,",
-            output);
+        Assert
+            .Contains(
+                "B = 2,",
+                output);
     }
 
     [Fact]
@@ -66,9 +68,10 @@ public sealed class TrailingCommaRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "_ => 0,",
-            output);
+        Assert
+            .Contains(
+                "_ => 0,",
+                output);
     }
 
     [Fact]
@@ -81,13 +84,15 @@ public sealed class TrailingCommaRewriterTests
             = Rewrite(
                 input);
 
-        Assert.DoesNotContain(
-            "int b,)",
-            output);
+        Assert
+            .DoesNotContain(
+                "int b,)",
+                output);
 
-        Assert.DoesNotContain(
-            "2,)",
-            output);
+        Assert
+            .DoesNotContain(
+                "2,)",
+                output);
     }
 
     [Fact]
@@ -100,8 +105,9 @@ public sealed class TrailingCommaRewriterTests
             = Rewrite(
                 input);
 
-        Assert.DoesNotContain(
-            "A = 1,",
-            output);
+        Assert
+            .DoesNotContain(
+                "A = 1,",
+                output);
     }
 }

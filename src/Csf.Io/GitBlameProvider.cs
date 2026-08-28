@@ -30,17 +30,20 @@ public static class GitBlameProvider
         try
         {
             var workingDirectory
-                = Path.GetDirectoryName(
-                    Path.GetFullPath(
-                        filePath));
+                = Path
+                    .GetDirectoryName(
+                        Path
+                            .GetFullPath(
+                                filePath));
 
             var porcelain
                 = RunGit(
                     workingDirectory,
                     "blame",
                     "--porcelain",
-                    Path.GetFileName(
-                        filePath));
+                    Path
+                        .GetFileName(
+                            filePath));
 
             if (porcelain is null)
             {
@@ -81,8 +84,9 @@ public static class GitBlameProvider
         }
 
         using var process
-            = Process.Start(
-                processStartInfo);
+            = Process
+                .Start(
+                    processStartInfo);
 
         if (process is null)
         {
@@ -126,7 +130,9 @@ public static class GitBlameProvider
         var currentFinalLine
             = 0;
 
-        foreach (var rawLine in porcelain.Split('\n'))
+        foreach (var rawLine in porcelain
+                .Split(
+                    '\n'))
         {
             if (IsHeaderLine(out var finalLine, rawLine, out var sha))
             {
@@ -198,9 +204,10 @@ public static class GitBlameProvider
             return false;
         }
 
-        if (!int.TryParse(
-            parts[2],
-            out finalLine))
+        if (!int
+            .TryParse(
+                parts[2],
+                out finalLine))
         {
             return false;
         }
@@ -240,10 +247,12 @@ public static class GitBlameProvider
             = RunGit(
                 workingDirectory,
                 "config",
-                "user.email")?.Trim();
+                "user.email")
+                ?.Trim();
 
-        return string.IsNullOrEmpty(
-            email)
+        return string
+            .IsNullOrEmpty(
+                email)
             ? null
             : EmailLocalPart(
                 email);

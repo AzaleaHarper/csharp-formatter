@@ -30,18 +30,20 @@ public class SwitchStatementVisitorTests
         var source
             = """public class C { public void M() { var x = 1; switch (x) { case 1: A(); break; } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Default_Label_With_Braced_Body_Renders()
@@ -53,10 +55,11 @@ public class SwitchStatementVisitorTests
         var source
             = """public class C { public void M() { var x = 1; switch (x) { default: { D(); break; } } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            default:\n            {\n                D();\n\n                break;\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            default:\n            {\n                D();\n\n                break;\n            }\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -66,10 +69,11 @@ public class SwitchStatementVisitorTests
         var source
             = """public class C { public void M() { var x = 1; switch (x) { } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -80,10 +84,11 @@ public class SwitchStatementVisitorTests
         var source
             = """public class C { public void M() { var x = 1; switch (x) { case 1: { A(); break; } case 2: { B(); break; } } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n            case 2:\n            {\n                B();\n\n                break;\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n            case 2:\n            {\n                B();\n\n                break;\n            }\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -94,10 +99,11 @@ public class SwitchStatementVisitorTests
         var source
             = """public class C { public void M() { object x = null; switch (x) { case int n: { A(); break; } } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        object x\n            = null;\n\n        switch (x)\n        {\n            case int n:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        object x\n            = null;\n\n        switch (x)\n        {\n            case int n:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -108,9 +114,10 @@ public class SwitchStatementVisitorTests
         var source
             = """public class C { public void M() { var x = 1; switch (x) { case 1: { A(); break; } } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 }

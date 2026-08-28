@@ -23,18 +23,20 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { int[] x = [1, 2, 3]; } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        int[] x =\n        [\n            1,\n            2,\n            3\n        ];\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        int[] x =\n        [\n            1,\n            2,\n            3\n        ];\n    }\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Comment_Before_Equals_Initializer_Is_Preserved()
@@ -45,10 +47,11 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { var x\n // note\n = 1; } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x\n            // note\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        var x\n            // note\n            = 1;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -58,10 +61,11 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { const int X = 1; } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        const int X\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        const int X\n            = 1;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -70,10 +74,11 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { int x; } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        int x;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        int x;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -83,10 +88,11 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { int x = 0; } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        int x\n            = 0;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        int x\n            = 0;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -98,10 +104,11 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { int a, b; } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        int a;\n\n        int b;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        int a;\n\n        int b;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -111,9 +118,10 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { var x = 1; } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
+                Render(
+                    source));
     }
 }

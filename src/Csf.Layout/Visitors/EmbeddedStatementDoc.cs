@@ -25,8 +25,9 @@ internal static class EmbeddedStatementDoc
     {
         if (body is BlockSyntax block)
         {
-            return BlockVisitor.Build(
-                block);
+            return BlockVisitor
+                .Build(
+                    block);
         }
 
         // Allman would put braces here; this bare body cannot take them. Mirror the
@@ -38,8 +39,9 @@ internal static class EmbeddedStatementDoc
                 [
                     new DocLine(
                         LineMode.Hard),
-                    BlockVisitor.BuildEmbedded(
-                        body),
+                    BlockVisitor
+                        .BuildEmbedded(
+                            body),
                 ]));
     }
 }

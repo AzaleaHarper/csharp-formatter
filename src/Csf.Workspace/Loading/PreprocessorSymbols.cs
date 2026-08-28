@@ -66,17 +66,19 @@ public static class PreprocessorSymbols
         {
             symbols
                 .Add(
-                    string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"NET{major}_0_OR_GREATER"));
+                    string
+                        .Create(
+                            CultureInfo.InvariantCulture,
+                            $"NET{major}_0_OR_GREATER"));
         }
 
         symbols
             .Add(
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"NET{version
-                        .Major}_{version
-                        .Minor}"));
+                string
+                    .Create(
+                        CultureInfo.InvariantCulture,
+                        $"NET{version
+                            .Major}_{version
+                            .Minor}"));
     }
 }

@@ -22,9 +22,10 @@ public static class DaemonTuiCommand
         try
         {
             daemonClient
-                = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
-                    cancellationToken: cancellationToken,
-                    csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
+                = await DaemonAutoSpawn
+                    .TryConnectOrSpawnAsync(
+                        cancellationToken: cancellationToken,
+                        csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
         }
         catch (InvalidOperationException exception)
         {
@@ -38,8 +39,9 @@ public static class DaemonTuiCommand
         }
 
         using var cancellationTokenSource
-            = CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken);
+            = CancellationTokenSource
+                .CreateLinkedTokenSource(
+                    cancellationToken);
 
         Console.CancelKeyPress
             += (sender, args) =>
@@ -62,8 +64,7 @@ public static class DaemonTuiCommand
             daemonClient,
             consoleKeyReader,
             tuiState,
-            cancellationTokenSource
-                .Token);
+            cancellationTokenSource.Token);
     }
 
     private static async Task<int> RunLiveAsync(
@@ -75,9 +76,9 @@ public static class DaemonTuiCommand
         var liveDisplay
             = AnsiConsole
                 .Live(
-                    TuiRenderer.BuildLayout(
-                        tuiState
-                            .Snapshot()))
+                    TuiRenderer
+                        .BuildLayout(
+                            tuiState.Snapshot()))
                 .AutoClear(
                     true)
                 .Overflow(
@@ -116,8 +117,9 @@ public static class DaemonTuiCommand
                         {
                             await task
                                 .WaitAsync(
-                                    TimeSpan.FromSeconds(
-                                        2));
+                                    TimeSpan
+                                        .FromSeconds(
+                                            2));
                         }
                         catch
                         {
@@ -134,9 +136,9 @@ public static class DaemonTuiCommand
         TuiState tuiState)
         => liveDisplayContext
             .UpdateTarget(
-                TuiRenderer.BuildLayout(
-                    tuiState
-                        .Snapshot()));
+                TuiRenderer
+                    .BuildLayout(
+                        tuiState.Snapshot()));
 
     private static async Task RunPollLoopAsync(
         DaemonClient daemonClient,
@@ -184,8 +186,7 @@ public static class DaemonTuiCommand
 
                     tuiState
                         .UpdateFromList(
-                            listResponse
-                                .Sessions);
+                            listResponse.Sessions);
 
                     tuiState
                         .UpdateFromPing(
@@ -213,10 +214,12 @@ public static class DaemonTuiCommand
 
             try
             {
-                await Task.Delay(
-                    TimeSpan.FromSeconds(
-                        1),
-                    cancellationToken);
+                await Task
+                    .Delay(
+                        TimeSpan
+                            .FromSeconds(
+                                1),
+                        cancellationToken);
             }
             catch (OperationCanceledException)
             {

@@ -22,15 +22,18 @@ public class LambdaVisitorTests
     public void Async_Lambda_Preserves_Modifier_And_Stays_Inline()
     {
         var simpleLambdaExpressionSyntax
-            = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                """async x => x""");
+            = (SimpleLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """async x => x""");
 
-        Assert.Equal(
-            "async x => x",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+        Assert
+            .Equal(
+                "async x => x",
+                _renderer
+                    .Render(
+                        LambdaVisitor
+                            .Build(
+                                simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -39,15 +42,18 @@ public class LambdaVisitorTests
         // `(x, y) => x + y` — the body has a binary operator but no chain, so rule 1's
         // wrapping is suppressed and the lambda renders inline.
         var parenthesizedLambdaExpressionSyntax
-            = (ParenthesizedLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                """(x, y) => x + y""");
+            = (ParenthesizedLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """(x, y) => x + y""");
 
-        Assert.Equal(
-            "(x, y) => x + y",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(
-                        parenthesizedLambdaExpressionSyntax)));
+        Assert
+            .Equal(
+                "(x, y) => x + y",
+                _renderer
+                    .Render(
+                        LambdaVisitor
+                            .Build(
+                                parenthesizedLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -58,15 +64,18 @@ public class LambdaVisitorTests
         // block body a further +4 inside. Plan 4 Task 24i: the two body statements
         // breathe — a blank line separates them.
         var simpleLambdaExpressionSyntax
-            = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                """x => { Log(x); Process(x); }""");
+            = (SimpleLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """x => { Log(x); Process(x); }""");
 
-        Assert.Equal(
-            "x =>\n    {\n        Log(\n            x);\n\n        Process(\n            x);\n    }",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+        Assert
+            .Equal(
+                "x =>\n    {\n        Log(\n            x);\n\n        Process(\n            x);\n    }",
+                _renderer
+                    .Render(
+                        LambdaVisitor
+                            .Build(
+                                simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -75,15 +84,18 @@ public class LambdaVisitorTests
         // `x => x.First().Last()` — the body is a 2-call chain, so the lambda wraps:
         // `=>` at line end, the chain on the next line.
         var simpleLambdaExpressionSyntax
-            = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                """x => x.First().Last()""");
+            = (SimpleLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """x => x.First().Last()""");
 
-        Assert.Equal(
-            "x =>\n    x\n        .First()\n        .Last()",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+        Assert
+            .Equal(
+                "x =>\n    x\n        .First()\n        .Last()",
+                _renderer
+                    .Render(
+                        LambdaVisitor
+                            .Build(
+                                simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -91,15 +103,18 @@ public class LambdaVisitorTests
     {
         // The empty brace pair aligns under the `x =>` line — `{` and `}` at +4.
         var simpleLambdaExpressionSyntax
-            = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                """x => { }""");
+            = (SimpleLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """x => { }""");
 
-        Assert.Equal(
-            "x =>\n    {\n    }",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+        Assert
+            .Equal(
+                "x =>\n    {\n    }",
+                _renderer
+                    .Render(
+                        LambdaVisitor
+                            .Build(
+                                simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -108,15 +123,18 @@ public class LambdaVisitorTests
         // `x => x.IsActive` — a 1-deep accessor reads fine on one line as a lambda body,
         // so the lambda stays inline even though a standalone value-receiver link chops.
         var simpleLambdaExpressionSyntax
-            = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                """x => x.IsActive""");
+            = (SimpleLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """x => x.IsActive""");
 
-        Assert.Equal(
-            "x => x.IsActive",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+        Assert
+            .Equal(
+                "x => x.IsActive",
+                _renderer
+                    .Render(
+                        LambdaVisitor
+                            .Build(
+                                simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -124,15 +142,18 @@ public class LambdaVisitorTests
     {
         // `x => x.ToList()` — a 1-deep call is also inline as a lambda body.
         var simpleLambdaExpressionSyntax
-            = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                """x => x.ToList()""");
+            = (SimpleLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """x => x.ToList()""");
 
-        Assert.Equal(
-            "x => x.ToList()",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+        Assert
+            .Equal(
+                "x => x.ToList()",
+                _renderer
+                    .Render(
+                        LambdaVisitor
+                            .Build(
+                                simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -141,15 +162,18 @@ public class LambdaVisitorTests
         // `x => Status.Active` — the body is a static member access (receiver `Status`
         // is a type), so no link chops and the whole lambda renders on one line.
         var simpleLambdaExpressionSyntax
-            = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                """x => Status.Active""");
+            = (SimpleLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """x => Status.Active""");
 
-        Assert.Equal(
-            "x => Status.Active",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+        Assert
+            .Equal(
+                "x => Status.Active",
+                _renderer
+                    .Render(
+                        LambdaVisitor
+                            .Build(
+                                simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -161,14 +185,17 @@ public class LambdaVisitorTests
         // `=>` with no stray blank line (#297). The single-operator `>`/`!=` operands
         // stay inline; the 1-deep accessor operand chops as a standalone value link.
         var simpleLambdaExpressionSyntax
-            = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                """x => x.Count > 0 && x.IsActive && x.Name != null""");
+            = (SimpleLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """x => x.Count > 0 && x.IsActive && x.Name != null""");
 
-        Assert.Equal(
-            "x =>\n" + "    x.Count > 0\n" + "    && x\n" + "        .IsActive\n" + "    && x.Name != null",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+        Assert
+            .Equal(
+                "x =>\n" + "    x.Count > 0\n" + "    && x\n" + "        .IsActive\n" + "    && x.Name != null",
+                _renderer
+                    .Render(
+                        LambdaVisitor
+                            .Build(
+                                simpleLambdaExpressionSyntax)));
     }
 }

@@ -66,7 +66,13 @@ public sealed class CSharpVersionTests
         int major,
         LanguageFeature feature,
         bool expected)
-        => Assert.Equal(expected, new CSharpVersion(major).Allows(feature));
+        => Assert
+            .Equal(
+                expected,
+                new CSharpVersion(
+                    major)
+                    .Allows(
+                        feature));
 
     [Fact]
     public void Every_Feature_Has_A_Minimum_Version()

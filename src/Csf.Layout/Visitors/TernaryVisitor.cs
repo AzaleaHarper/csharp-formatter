@@ -18,9 +18,14 @@ internal static class TernaryVisitor
         ConditionalExpressionSyntax ternary)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    ternary
-                        .Condition),
+                // A multi-clause condition chops like any other body-level
+                // binary (#305 ruling, 2026-08-28): the arms already sat on
+                // their own lines while a 120-col `a && b` condition stayed
+                // inline — chop-always parity now reaches it. First operand
+                // stays on the current line; continuations at +1.
+                ExpressionVisitor
+                    .BuildBodyLevelInline(
+                        ternary.Condition),
                 new DocIndent(
                     1,
                     new DocConcat(
@@ -29,16 +34,16 @@ internal static class TernaryVisitor
                                 LineMode.Hard),
                             new DocText(
                                 "? "),
-                            ExpressionVisitor.Build(
-                                ternary
-                                    .WhenTrue),
+                            ExpressionVisitor
+                                .Build(
+                                    ternary.WhenTrue),
                             new DocLine(
                                 LineMode.Hard),
                             new DocText(
                                 ": "),
-                            ExpressionVisitor.Build(
-                                ternary
-                                    .WhenFalse),
+                            ExpressionVisitor
+                                .Build(
+                                    ternary.WhenFalse),
                         ])),
             ]);
 }

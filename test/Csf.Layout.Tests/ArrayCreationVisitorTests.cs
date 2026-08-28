@@ -21,44 +21,53 @@ public class ArrayCreationVisitorTests
     public void Explicit_Array_Creation_Aligns_Braces_With_Caller()
     {
         var arrayCreationExpressionSyntax
-            = (ArrayCreationExpressionSyntax)SyntaxFactory.ParseExpression(
-                """new int[] { 1, 2 }""");
+            = (ArrayCreationExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """new int[] { 1, 2 }""");
 
-        Assert.Equal(
-            "new int[]\n{\n    1,\n    2\n}",
-            _renderer
-                .Render(
-                    ArrayCreationVisitor.Build(
-                        arrayCreationExpressionSyntax)));
+        Assert
+            .Equal(
+                "new int[]\n{\n    1,\n    2\n}",
+                _renderer
+                    .Render(
+                        ArrayCreationVisitor
+                            .Build(
+                                arrayCreationExpressionSyntax)));
     }
 
     [Fact]
     public void Explicit_Array_Creation_Without_Initializer_Renders_Header_Only()
     {
         var arrayCreationExpressionSyntax
-            = (ArrayCreationExpressionSyntax)SyntaxFactory.ParseExpression(
-                """new int[3]""");
+            = (ArrayCreationExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """new int[3]""");
 
-        Assert.Equal(
-            "new int[3]",
-            _renderer
-                .Render(
-                    ArrayCreationVisitor.Build(
-                        arrayCreationExpressionSyntax)));
+        Assert
+            .Equal(
+                "new int[3]",
+                _renderer
+                    .Render(
+                        ArrayCreationVisitor
+                            .Build(
+                                arrayCreationExpressionSyntax)));
     }
 
     [Fact]
     public void Implicit_Array_Creation_Aligns_Braces_With_Caller()
     {
         var implicitArrayCreationExpressionSyntax
-            = (ImplicitArrayCreationExpressionSyntax)SyntaxFactory.ParseExpression(
-                """new[] { 1, 2, 3 }""");
+            = (ImplicitArrayCreationExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """new[] { 1, 2, 3 }""");
 
-        Assert.Equal(
-            "new[]\n{\n    1,\n    2,\n    3\n}",
-            _renderer
-                .Render(
-                    ArrayCreationVisitor.Build(
-                        implicitArrayCreationExpressionSyntax)));
+        Assert
+            .Equal(
+                "new[]\n{\n    1,\n    2,\n    3\n}",
+                _renderer
+                    .Render(
+                        ArrayCreationVisitor
+                            .Build(
+                                implicitArrayCreationExpressionSyntax)));
     }
 }

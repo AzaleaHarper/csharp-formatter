@@ -63,8 +63,7 @@ internal static class ArgumentListVisitor
         if (SemanticContext.InFlatInterpolationHole)
         {
             return BuildInlineArguments(
-                argumentList
-                    .Arguments);
+                argumentList.Arguments);
         }
 
         return BuildChopped(
@@ -72,11 +71,9 @@ internal static class ArgumentListVisitor
                 argumentList),
             linePrefix: linePrefix,
             openParenTrailing: OpenParenTrailing(
-                argumentList
-                    .OpenParenToken),
+                argumentList.OpenParenToken),
             separatorComments: SeparatorComments(
-                argumentList
-                    .Arguments));
+                argumentList.Arguments));
     }
 
     /// <summary>
@@ -86,7 +83,16 @@ internal static class ArgumentListVisitor
     /// </summary>
     private static bool IsSingleInlineLambdaArgument(
         ArgumentListSyntax argumentList)
-        => argumentList.Arguments is [{ Expression: LambdaExpressionSyntax lambda }] && LambdaVisitor.IsInlineLambda(lambda);
+        => argumentList
+            .Arguments is [
+
+            {
+                Expression: LambdaExpressionSyntax lambda
+            }
+        ]
+            && LambdaVisitor
+                .IsInlineLambda(
+                    lambda);
 
     /// <summary>
     /// Renders the single-inline-lambda list width-aware (issue #297). The group's flat
@@ -122,10 +128,12 @@ internal static class ArgumentListVisitor
         DocGroup lambdaChoice
             = new(
                 new DocIfBreak(
-                    WhenBroken: LambdaVisitor.BuildWrapped(
-                        lambda),
-                    WhenFlat: LambdaVisitor.Build(
-                        lambda)));
+                    WhenBroken: LambdaVisitor
+                        .BuildWrapped(
+                            lambda),
+                    WhenFlat: LambdaVisitor
+                        .Build(
+                            lambda)));
 
         var choppedList
             = BuildChopped(
@@ -136,16 +144,13 @@ internal static class ArgumentListVisitor
                             lambdaChoice,
                             ArgumentPrefix(
                                 argument)),
-                        argumentList
-                            .OpenParenToken),
+                        argumentList.OpenParenToken),
                 ],
                 linePrefix: linePrefix,
                 openParenTrailing: OpenParenTrailing(
-                    argumentList
-                        .OpenParenToken),
+                    argumentList.OpenParenToken),
                 separatorComments: SeparatorComments(
-                    argumentList
-                        .Arguments));
+                    argumentList.Arguments));
 
         return new DocGroup(
             new DocIfBreak(
@@ -167,13 +172,21 @@ internal static class ArgumentListVisitor
 
     private static Doc RenderArgument(
         ArgumentSyntax argument)
-        => RenderWithPrefix(argument, argument.Expression, ArgumentPrefix(argument));
+        => RenderWithPrefix(
+            argument,
+            argument.Expression,
+            ArgumentPrefix(
+                argument));
 
     private static DocConcat RenderWithPrefix(
         SyntaxNode argument,
         ExpressionSyntax expression,
         string prefix)
-        => RenderWithPrefix(argument, ExpressionVisitor.Build(expression), prefix);
+        => RenderWithPrefix(
+            argument,
+            BuildArgumentExpression(
+                expression),
+            prefix);
 
     private static DocConcat RenderWithPrefix(
         SyntaxNode argument,
@@ -186,8 +199,9 @@ internal static class ArgumentListVisitor
         // sat on the same line as its argument (`/* checkOnly: */ false`) is emitted
         // inline, immediately before the argument, by BuildArgumentLeading.
         var leadingComment
-            = CommentVisitor.BuildArgumentLeading(
-                argument);
+            = CommentVisitor
+                .BuildArgumentLeading(
+                    argument);
 
         if (prefix.Length == 0)
         {
@@ -206,6 +220,41 @@ internal static class ArgumentListVisitor
                 expressionDoc
             ]);
     }
+
+    /// <summary>
+    /// An argument's expression Doc. A SINGLE accessor (`parameter.value` — one
+    /// member-access link off a non-chain receiver) renders inline in argument
+    /// position (#305 ruling, 2026-08-28: "parameter.value shouldn't wrap but
+    /// parameter.value1.value2 should"); deeper chains keep the standard
+    /// per-link chop. Everything else routes through <see cref="ExpressionVisitor"/>
+    /// unchanged.
+    /// </summary>
+    private static Doc BuildArgumentExpression(
+        ExpressionSyntax expression)
+        => IsArgumentAtom(
+            expression)
+            ? new DocText(
+                NormalizedText
+                    .SafeNormalizedText(
+                        expression)
+                    .Trim())
+            : ExpressionVisitor
+                .Build(
+                    expression);
+
+    /// <summary>
+    /// Argument-position atoms delegate to the shared value-atom set
+    /// (#305 rulings, 2026-08-28) — bare identifiers/literals route through
+    /// <see cref="ExpressionVisitor"/> anyway, so only the accessor/static-call
+    /// shapes change hands here.
+    /// </summary>
+    private static bool IsArgumentAtom(
+        ExpressionSyntax expression)
+        => expression is MemberAccessExpressionSyntax
+        or InvocationExpressionSyntax
+            && ExpressionWrapping
+                .IsValueAtom(
+                    expression);
 
     private static string ArgumentPrefix(
         ArgumentSyntax argument)
@@ -369,8 +418,9 @@ internal static class ArgumentListVisitor
         SyntaxToken precedingToken)
     {
         var doc
-            = CommentVisitor.BuildInlineLabelFromTrailing(
-                precedingToken);
+            = CommentVisitor
+                .BuildInlineLabelFromTrailing(
+                    precedingToken);
 
         if (doc is DocEmpty)
         {
@@ -393,11 +443,13 @@ internal static class ArgumentListVisitor
     /// </summary>
     private static Doc OpenParenTrailing(
         SyntaxToken openParenToken)
-        => CommentVisitor.HasInlineTrailingBlockComment(
-            openParenToken)
+        => CommentVisitor
+            .HasInlineTrailingBlockComment(
+                openParenToken)
             ? DocEmpty.Instance
-            : CommentVisitor.BuildTrailing(
-                openParenToken);
+            : CommentVisitor
+                .BuildTrailing(
+                    openParenToken);
 
     /// <summary>
     /// Builds the per-argument trailing comment Docs: a <c>// note</c> stranded
@@ -426,12 +478,14 @@ internal static class ArgumentListVisitor
         {
             comments[index]
                 = index < nodes.SeparatorCount
-                    ? CommentVisitor.BuildTrailingExcludingInlineBlock(
-                        nodes
-                            .GetSeparator(
-                                index))
-                    : CommentVisitor.BuildTrailing(
-                        nodes[index]);
+                    ? CommentVisitor
+                        .BuildTrailingExcludingInlineBlock(
+                            nodes
+                                .GetSeparator(
+                                    index))
+                    : CommentVisitor
+                        .BuildTrailing(
+                            nodes[index]);
         }
 
         return comments;
@@ -497,8 +551,7 @@ internal static class ArgumentListVisitor
     {
         List<Doc> argumentDocs
             = new(
-                arguments
-                    .Count);
+                arguments.Count);
 
         for (
             var index = 0;
@@ -541,20 +594,30 @@ internal static class ArgumentListVisitor
                 "()");
         }
 
+        if (argumentList.Arguments.Count == 1)
+        {
+            // A single-argument attribute stays inline (#305 ruling,
+            // 2026-08-28): `[Collection("ActiveWorkspace")]` chopped to two
+            // lines carried no information — the chop_always >= 1 rule keeps
+            // to attribute lists with 2+ arguments.
+            return new DocText(
+                $"({NormalizedText
+                    .SafeNormalizedText(
+                        argumentList
+                            .Arguments[0])
+                    .Trim()})");
+        }
+
         return BuildChopped(
             argumentDocs: RenderArguments(
-                argumentList
-                    .Arguments,
-                argumentList
-                    .OpenParenToken,
+                argumentList.Arguments,
+                argumentList.OpenParenToken,
                 RenderAttributeArgument),
             linePrefix: "",
             openParenTrailing: OpenParenTrailing(
-                argumentList
-                    .OpenParenToken),
+                argumentList.OpenParenToken),
             separatorComments: SeparatorComments(
-                argumentList
-                    .Arguments));
+                argumentList.Arguments));
     }
 
     /// <summary>
@@ -571,7 +634,16 @@ internal static class ArgumentListVisitor
     /// </summary>
     public static bool HasInlineCommentLabeledArguments(
         ArgumentListSyntax argumentList)
-        => CommentVisitor.HasInlineTrailingBlockComment(argumentList.OpenParenToken) || argumentList.Arguments.Any(static argument => CommentVisitor.HasInlineLeadingBlockComment(argument));
+        => CommentVisitor
+            .HasInlineTrailingBlockComment(
+                argumentList.OpenParenToken)
+            || argumentList
+                .Arguments
+                .Any(
+                    static argument =>
+                        CommentVisitor
+                            .HasInlineLeadingBlockComment(
+                                argument));
 
     private static string AttributeArgumentPrefix(
         AttributeArgumentSyntax argument)
@@ -603,5 +675,9 @@ internal static class ArgumentListVisitor
 
     private static Doc RenderAttributeArgument(
         AttributeArgumentSyntax argument)
-        => RenderWithPrefix(argument, argument.Expression, AttributeArgumentPrefix(argument));
+        => RenderWithPrefix(
+            argument,
+            argument.Expression,
+            AttributeArgumentPrefix(
+                argument));
 }

@@ -33,16 +33,16 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
         // (the rewrite produced some output), and its tree must NOT equal the
         // rewritten root — the usings reorder mutated the tree, so the last
         // semantic model is stale relative to rewrittenRoot.
-        Assert.NotNull(
-            finalModel);
+        Assert
+            .NotNull(
+                finalModel);
 
-        Assert.False(
-            ReferenceEquals(
-                rewrittenRoot
-                    .SyntaxTree,
-                finalModel
-                    .SyntaxTree),
-            "When the syntactic pipeline mutated the tree, finalModel.SyntaxTree " + "must NOT reference-equal rewrittenRoot.SyntaxTree.");
+        Assert
+            .False(
+                ReferenceEquals(
+                    rewrittenRoot.SyntaxTree,
+                    finalModel.SyntaxTree),
+                "When the syntactic pipeline mutated the tree, finalModel.SyntaxTree " + "must NOT reference-equal rewrittenRoot.SyntaxTree.");
     }
 
     // ---------------------------------------------------------------------------
@@ -52,24 +52,27 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var compilationUnit
             = (CompilationUnitSyntax)syntaxTree
                 .GetRoot();
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         var rewrittenRoot
-            = CSharpDocBuilder.Rewrite(
-                compilationUnit,
-                FrozenSet<string>.Empty,
-                out var finalModel,
-                semanticModel,
-                out _);
+            = CSharpDocBuilder
+                .Rewrite(
+                    compilationUnit,
+                    FrozenSet<string>.Empty,
+                    out var finalModel,
+                    semanticModel,
+                    out _);
 
         return (
             rewrittenRoot,
@@ -102,15 +105,15 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
             = RewriteWithModel(
                 source);
 
-        Assert.NotNull(
-            finalModel);
+        Assert
+            .NotNull(
+                finalModel);
 
-        Assert.True(
-            ReferenceEquals(
-                rewrittenRoot
-                    .SyntaxTree,
-                finalModel
-                    .SyntaxTree),
-            "Fast-path reuse requires finalModel.SyntaxTree to reference-equal " + "rewrittenRoot.SyntaxTree when the syntactic pipeline was a no-op.");
+        Assert
+            .True(
+                ReferenceEquals(
+                    rewrittenRoot.SyntaxTree,
+                    finalModel.SyntaxTree),
+                "Fast-path reuse requires finalModel.SyntaxTree to reference-equal " + "rewrittenRoot.SyntaxTree when the syntactic pipeline was a no-op.");
     }
 }

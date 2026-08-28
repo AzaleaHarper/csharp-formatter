@@ -49,15 +49,17 @@ public sealed class WorkspaceSessionPool
             = onEvict;
 
         _sessionIdle
-            = sessionIdle ?? TimeSpan.Zero;
+            = sessionIdle
+                ?? TimeSpan.Zero;
     }
 
     public WorkspaceSessionLease Acquire(
         string workspaceRoot)
     {
         var absoluteRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path
+                .GetFullPath(
+                    workspaceRoot);
 
         List<EvictionEvent> pendingEvents;
 
@@ -65,22 +67,21 @@ public sealed class WorkspaceSessionPool
 
         lock (_lock)
         {
-            ObjectDisposedException.ThrowIf(
-                _isDisposed,
-                this);
+            ObjectDisposedException
+                .ThrowIf(
+                    _isDisposed,
+                    this);
 
             if (_sessions.TryGetValue(absoluteRoot, out var existingEntry))
             {
                 // Touch: move LRU node to head
                 _lruOrder
                     .Remove(
-                        existingEntry
-                            .LruNode);
+                        existingEntry.LruNode);
 
                 _lruOrder
                     .AddFirst(
-                        existingEntry
-                            .LruNode);
+                        existingEntry.LruNode);
 
                 if (existingEntry.MarkedForEviction)
                 {
@@ -127,8 +128,9 @@ public sealed class WorkspaceSessionPool
                 = new()
                 {
                     LruNode = lruNode,
-                    Session = new WorkspaceSession(
-                        absoluteRoot),
+                    Session
+                        = new WorkspaceSession(
+                            absoluteRoot),
                 };
 
             entry
@@ -184,15 +186,18 @@ public sealed class WorkspaceSessionPool
             {
                 _sessions
                     .Remove(
-                        nodeIterator
-                            .Value);
+                        nodeIterator.Value);
 
                 _lruOrder
                     .Remove(
                         nodeIterator);
 
                 var loadedAt
-                    = entry.Session.LastLoadedAtOrNull?.ToString("o") ?? string.Empty;
+                    = entry
+                        .Session
+                        .LastLoadedAtOrNull
+                        ?.ToString("o")
+                        ?? string.Empty;
 
                 entry
                     .Session
@@ -205,8 +210,7 @@ public sealed class WorkspaceSessionPool
                         new EvictionEvent(
                             LoadedAt: loadedAt,
                             Reason: "idle",
-                            WorkspaceRoot: nodeIterator
-                                .Value));
+                            WorkspaceRoot: nodeIterator.Value));
             }
 
             nodeIterator
@@ -244,15 +248,18 @@ public sealed class WorkspaceSessionPool
             {
                 _sessions
                     .Remove(
-                        tailNode
-                            .Value);
+                        tailNode.Value);
 
                 _lruOrder
                     .Remove(
                         tailNode);
 
                 var loadedAt
-                    = entry.Session.LastLoadedAtOrNull?.ToString("o") ?? string.Empty;
+                    = entry
+                        .Session
+                        .LastLoadedAtOrNull
+                        ?.ToString("o")
+                        ?? string.Empty;
 
                 entry
                     .Session
@@ -268,8 +275,7 @@ public sealed class WorkspaceSessionPool
                         new EvictionEvent(
                             LoadedAt: loadedAt,
                             Reason: "lru",
-                            WorkspaceRoot: tailNode
-                                .Value));
+                            WorkspaceRoot: tailNode.Value));
 
                 continue;
             }
@@ -318,7 +324,8 @@ public sealed class WorkspaceSessionPool
             _isDisposed
                 = true;
 
-            foreach (var entry in _sessions.Values)
+            foreach (var entry in _sessions
+                    .Values)
             {
                 entry
                     .Session
@@ -386,8 +393,9 @@ public sealed class WorkspaceSessionPool
         string workspaceRoot)
     {
         var absoluteRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path
+                .GetFullPath(
+                    workspaceRoot);
 
         lock (_lock)
         {
@@ -414,8 +422,9 @@ public sealed class WorkspaceSessionPool
         string workspaceRoot)
     {
         var absoluteRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path
+                .GetFullPath(
+                    workspaceRoot);
 
         lock (_lock)
         {
@@ -437,7 +446,8 @@ public sealed class WorkspaceSessionPool
     {
         lock (_lock)
         {
-            foreach (var entry in _sessions.Values)
+            foreach (var entry in _sessions
+                    .Values)
             {
                 entry
                     .Session
@@ -463,7 +473,8 @@ public sealed class WorkspaceSessionPool
                 .LeaseCount--;
 
             if (entry.LeaseCount > 0
-                || !entry.MarkedForEviction)
+                || !entry
+                    .MarkedForEviction)
             {
                 return;
             }
@@ -476,11 +487,14 @@ public sealed class WorkspaceSessionPool
 
             _lruOrder
                 .Remove(
-                    entry
-                        .LruNode);
+                    entry.LruNode);
 
             var loadedAt
-                = entry.Session.LastLoadedAtOrNull?.ToString("o") ?? string.Empty;
+                = entry
+                    .Session
+                    .LastLoadedAtOrNull
+                    ?.ToString("o")
+                    ?? string.Empty;
 
             entry
                 .Session
@@ -522,8 +536,9 @@ public sealed class WorkspaceSessionPool
         string workspaceRoot)
     {
         var absoluteRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path
+                .GetFullPath(
+                    workspaceRoot);
 
         EvictionEvent? evictionEvent
             = null;
@@ -564,11 +579,14 @@ public sealed class WorkspaceSessionPool
 
                 _lruOrder
                     .Remove(
-                        entry
-                            .LruNode);
+                        entry.LruNode);
 
                 var loadedAt
-                    = entry.Session.LastLoadedAtOrNull?.ToString("o") ?? string.Empty;
+                    = entry
+                        .Session
+                        .LastLoadedAtOrNull
+                        ?.ToString("o")
+                        ?? string.Empty;
 
                 entry
                     .Session
@@ -602,13 +620,11 @@ public sealed class WorkspaceSessionPool
                     // tail-walking eviction sweep doesn't re-examine it.
                     _lruOrder
                         .Remove(
-                            entry
-                                .LruNode);
+                            entry.LruNode);
 
                     _lruOrder
                         .AddFirst(
-                            entry
-                                .LruNode);
+                            entry.LruNode);
                 }
 
                 // User intent (Remove) wins over a prior LRU mark. Always set "manual" so
@@ -655,11 +671,11 @@ public sealed class WorkspaceSessionPool
                 .LastAcquiredAt
                 .ToString(
                     "o"),
-            LeaseCount: entry
-                .LeaseCount,
-            LoadedAt: workspaceSnapshot?.LoadedAt.ToString("o"),
-            MarkedForEviction: entry
-                .MarkedForEviction,
+            LeaseCount: entry.LeaseCount,
+            LoadedAt: workspaceSnapshot
+                ?.LoadedAt
+                .ToString("o"),
+            MarkedForEviction: entry.MarkedForEviction,
             TrackedFileCount: workspaceSnapshot?.TrackedFileCount ?? 0,
             WorkspaceRoot: workspaceRoot);
     }
@@ -677,7 +693,8 @@ public sealed class WorkspaceSessionPool
             DateTimeOffset? oldestLoadedAt
                 = null;
 
-            foreach (var entry in _sessions.Values)
+            foreach (var entry in _sessions
+                    .Values)
             {
                 sessionCount++;
 
@@ -707,7 +724,8 @@ public sealed class WorkspaceSessionPool
             return new PoolSnapshot(
                 Evictions: _evictions,
                 MaxSessions: _maxSessions,
-                OldestLoadedAt: oldestLoadedAt?.ToString("o"),
+                OldestLoadedAt: oldestLoadedAt
+                    ?.ToString("o"),
                 SessionCount: sessionCount,
                 TotalTrackedFiles: totalTrackedFiles);
         }
@@ -719,8 +737,7 @@ public sealed class WorkspaceSessionPool
         {
             List<WorkspaceSessionSnapshot> snapshots
                 = new(
-                    _lruOrder
-                        .Count);
+                    _lruOrder.Count);
 
             foreach (var workspaceRoot in _lruOrder)
             {
@@ -739,13 +756,12 @@ public sealed class WorkspaceSessionPool
                 snapshots
                     .Add(
                         new WorkspaceSessionSnapshot(
-                            LastAcquiredAt: entry
-                                .LastAcquiredAt,
-                            LeaseCount: entry
-                                .LeaseCount,
-                            LoadedAt: workspaceSnapshot?.LoadedAt.ToString("o"),
-                            MarkedForEviction: entry
-                                .MarkedForEviction,
+                            LastAcquiredAt: entry.LastAcquiredAt,
+                            LeaseCount: entry.LeaseCount,
+                            LoadedAt: workspaceSnapshot
+                                ?.LoadedAt
+                                .ToString("o"),
+                            MarkedForEviction: entry.MarkedForEviction,
                             TrackedFileCount: workspaceSnapshot?.TrackedFileCount ?? 0,
                             WorkspaceRoot: workspaceRoot));
             }

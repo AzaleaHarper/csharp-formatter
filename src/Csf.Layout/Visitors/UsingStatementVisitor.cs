@@ -35,8 +35,7 @@ internal static class UsingStatementVisitor
                     BuildHeader(
                         @using)),
                 BuildBracedBody(
-                    @using
-                        .Statement)
+                    @using.Statement)
             ]);
 
     private static string BuildHeader(
@@ -88,7 +87,8 @@ internal static class UsingStatementVisitor
 
         // Normally braced upstream; a bare body survives only when it straddles a
         // conditional directive, which EmbeddedStatementDoc renders bare.
-        return EmbeddedStatementDoc.Build(
-            body);
+        return EmbeddedStatementDoc
+            .Build(
+                body);
     }
 }

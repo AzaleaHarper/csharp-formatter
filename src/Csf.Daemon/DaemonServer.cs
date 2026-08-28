@@ -204,14 +204,16 @@ public sealed class DaemonServer
             = socketPath;
 
         _transportFactory
-            = transportFactory ?? new UnixSocketDaemonTransportFactory();
+            = transportFactory
+                ?? new UnixSocketDaemonTransportFactory();
 
         _verifyInfo
             = verifyInfo;
 
         _workspaceRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path
+                .GetFullPath(
+                    workspaceRoot);
     }
 
     /// <summary>
@@ -277,7 +279,8 @@ public sealed class DaemonServer
             = globalSocketPath;
 
         _transportFactory
-            = transportFactory ?? new UnixSocketDaemonTransportFactory();
+            = transportFactory
+                ?? new UnixSocketDaemonTransportFactory();
 
         _verifyInfo
             = verifyInfo;
@@ -310,10 +313,10 @@ public sealed class DaemonServer
         CancellationToken cancellationToken = default)
     {
         using var cancellationTokenSource
-            = CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken,
-                _shutdownSource
-                    .Token);
+            = CancellationTokenSource
+                .CreateLinkedTokenSource(
+                    cancellationToken,
+                    _shutdownSource.Token);
 
         var linkedToken
             = cancellationTokenSource
@@ -405,11 +408,13 @@ public sealed class DaemonServer
         // before claiming idle. The ceiling at 30s keeps very long timeouts from
         // sleeping past a real shutdown signal.
         var checkInterval
-            = TimeSpan.FromMilliseconds(
-                Math.Clamp(
-                    idleTimeout.TotalMilliseconds / 10,
-                    100,
-                    30_000));
+            = TimeSpan
+                .FromMilliseconds(
+                    Math
+                        .Clamp(
+                            idleTimeout.TotalMilliseconds / 10,
+                            100,
+                            30_000));
 
         using PeriodicTimer periodicTimer
             = new(
@@ -466,8 +471,9 @@ public sealed class DaemonServer
                         cancellationToken);
 
             var daemonRequest
-                = DaemonSerializer.DeserializeRequest(
-                    line);
+                = DaemonSerializer
+                    .DeserializeRequest(
+                        line);
 
             var daemonResponse
                 = await HandleRequestAsync(
@@ -476,8 +482,9 @@ public sealed class DaemonServer
 
             await streamWriter
                 .WriteLineAsync(
-                    DaemonSerializer.SerializeResponse(
-                        daemonResponse));
+                    DaemonSerializer
+                        .SerializeResponse(
+                            daemonResponse));
         }
         catch (OperationCanceledException)
         {
@@ -490,13 +497,13 @@ public sealed class DaemonServer
             {
                 var errorResponse
                     = ErrorResponse(
-                        ex
-                            .Message);
+                        ex.Message);
 
                 await streamWriter
                     .WriteLineAsync(
-                        DaemonSerializer.SerializeResponse(
-                            errorResponse));
+                        DaemonSerializer
+                            .SerializeResponse(
+                                errorResponse));
             }
             catch
             {
@@ -576,8 +583,7 @@ public sealed class DaemonServer
         {
             var workspaceSessionInfo
                 = _sessionAddEager(
-                    daemonRequest
-                        .Workspace);
+                    daemonRequest.Workspace);
 
             return new DaemonResponse(
                 Deferred: null,
@@ -602,8 +608,7 @@ public sealed class DaemonServer
         catch (Exception exception)
         {
             return ErrorResponse(
-                exception
-                    .Message);
+                exception.Message);
         }
     }
 
@@ -618,17 +623,15 @@ public sealed class DaemonServer
         }
 
         var absolutePath
-            = Path.GetFullPath(
-                daemonRequest
-                    .Path);
+            = Path
+                .GetFullPath(
+                    daemonRequest.Path);
 
         var daemonFormatResult
             = await _formatDelegate(
                 absolutePath,
-                daemonRequest
-                    .Check,
-                daemonRequest
-                    .Workspace,
+                daemonRequest.Check,
+                daemonRequest.Workspace,
                 cancellationToken);
 
         return daemonFormatResult
@@ -653,22 +656,18 @@ public sealed class DaemonServer
         string status)
         => new(
             Deferred: null,
-            EndOfLine: daemonFormatResult
-                .EndOfLine,
+            EndOfLine: daemonFormatResult.EndOfLine,
             Error: null,
             Evictions: null,
             Files: null,
             Identity: null,
-            InsertFinalNewline: daemonFormatResult
-                .InsertFinalNewline,
+            InsertFinalNewline: daemonFormatResult.InsertFinalNewline,
             LoadedAt: null,
             MaxSessions: null,
             Sessions: null,
             Status: status,
-            Text: daemonFormatResult
-                .FormattedText,
-            Utf8Bom: daemonFormatResult
-                .Utf8Bom,
+            Text: daemonFormatResult.FormattedText,
+            Utf8Bom: daemonFormatResult.Utf8Bom,
             VerifyMismatches: null,
             VerifySampled: null,
             Workspace: null);
@@ -676,7 +675,9 @@ public sealed class DaemonServer
     private DaemonResponse HandleListSessions()
     {
         var sessions
-            = _sessionList?.Invoke() ?? Array.Empty<WorkspaceSessionInfo>();
+            = _sessionList
+                ?.Invoke()
+                ?? Array.Empty<WorkspaceSessionInfo>();
 
         return new DaemonResponse(
             Deferred: null,
@@ -688,8 +689,7 @@ public sealed class DaemonServer
             InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
-            Sessions: sessions
-                .ToArray(),
+            Sessions: sessions.ToArray(),
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
@@ -705,20 +705,24 @@ public sealed class DaemonServer
         // report request-time as loadedAt and omit pool fields so older clients
         // still see a populated LoadedAt.
         var poolSnapshot
-            = _sessionInfo?.Invoke();
+            = _sessionInfo
+                ?.Invoke();
 
         // Capture the verify counters in a single snapshot — calling _verifyInfo
         // twice would race against in-flight VerifyStats.Increment* writers and
         // could report inconsistent (Sampled, Mismatches) pairs to the client.
         var verifySnapshot
-            = _verifyInfo?.Invoke();
+            = _verifyInfo
+                ?.Invoke();
 
         return new DaemonResponse(
             Deferred: null,
             EndOfLine: null,
             Error: null,
-            Evictions: poolSnapshot?.Evictions,
-            Files: poolSnapshot?.TotalTrackedFiles,
+            Evictions: poolSnapshot
+                ?.Evictions,
+            Files: poolSnapshot
+                ?.TotalTrackedFiles,
             Identity: _identity,
             InsertFinalNewline: null,
             LoadedAt: poolSnapshot is not null
@@ -728,13 +732,16 @@ public sealed class DaemonServer
                     .UtcNow
                     .ToString(
                         "o"),
-            MaxSessions: poolSnapshot?.MaxSessions,
+            MaxSessions: poolSnapshot
+                ?.MaxSessions,
             Sessions: null,
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,
-            VerifyMismatches: verifySnapshot?.Mismatches,
-            VerifySampled: verifySnapshot?.Sampled,
+            VerifyMismatches: verifySnapshot
+                ?.Mismatches,
+            VerifySampled: verifySnapshot
+                ?.Sampled,
             Workspace: _workspaceRoot);
     }
 
@@ -744,11 +751,13 @@ public sealed class DaemonServer
         if (daemonRequest
                 .Workspace is { } workspaceHint)
         {
-            _sessionInvalidateOne?.Invoke(workspaceHint);
+            _sessionInvalidateOne
+                ?.Invoke(workspaceHint);
         }
         else
         {
-            _sessionInvalidate?.Invoke();
+            _sessionInvalidate
+                ?.Invoke();
         }
 
         return new(
@@ -787,8 +796,7 @@ public sealed class DaemonServer
 
         var removeOutcome
             = _sessionRemove(
-                daemonRequest
-                    .Workspace);
+                daemonRequest.Workspace);
 
         var sessions
             = removeOutcome
@@ -800,8 +808,7 @@ public sealed class DaemonServer
                 ];
 
         return new DaemonResponse(
-            Deferred: removeOutcome
-                .Deferred,
+            Deferred: removeOutcome.Deferred,
             EndOfLine: null,
             Error: null,
             Evictions: null,

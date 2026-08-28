@@ -32,29 +32,32 @@ public class DaemonProtocolTests
                 Workspace: null);
 
         var line
-            = DaemonSerializer.SerializeResponse(
-                changedResponse);
+            = DaemonSerializer
+                .SerializeResponse(
+                    changedResponse);
 
         var deserialized
-            = DaemonSerializer.DeserializeResponse(
-                line);
+            = DaemonSerializer
+                .DeserializeResponse(
+                    line);
 
-        Assert.NotNull(
-            deserialized);
+        Assert
+            .NotNull(
+                deserialized);
 
-        Assert.Equal(
-            DaemonStatus.Changed,
-            deserialized
-                .Status);
+        Assert
+            .Equal(
+                DaemonStatus.Changed,
+                deserialized.Status);
 
-        Assert.Equal(
-            "namespace Foo;\n",
-            deserialized
-                .Text);
+        Assert
+            .Equal(
+                "namespace Foo;\n",
+                deserialized.Text);
 
-        Assert.Null(
-            deserialized
-                .Error);
+        Assert
+            .Null(
+                deserialized.Error);
     }
 
     [Fact]
@@ -68,19 +71,22 @@ public class DaemonProtocolTests
                 Workspace: null);
 
         var line
-            = DaemonSerializer.SerializeRequest(
-                checkRequest);
+            = DaemonSerializer
+                .SerializeRequest(
+                    checkRequest);
 
         var deserialized
-            = DaemonSerializer.DeserializeRequest(
-                line);
+            = DaemonSerializer
+                .DeserializeRequest(
+                    line);
 
-        Assert.NotNull(
-            deserialized);
+        Assert
+            .NotNull(
+                deserialized);
 
-        Assert.True(
-            deserialized
-                .Check);
+        Assert
+            .True(
+                deserialized.Check);
     }
 
     [Fact]
@@ -121,79 +127,76 @@ public class DaemonProtocolTests
                 Workspace: null);
 
         var serialized
-            = DaemonSerializer.SerializeResponse(
-                original);
+            = DaemonSerializer
+                .SerializeResponse(
+                    original);
 
         var roundTripped
-            = DaemonSerializer.DeserializeResponse(
-                serialized);
+            = DaemonSerializer
+                .DeserializeResponse(
+                    serialized);
 
-        Assert.NotNull(
-            roundTripped);
+        Assert
+            .NotNull(
+                roundTripped);
 
-        Assert.NotNull(
-            roundTripped
-                .Sessions);
+        Assert
+            .NotNull(
+                roundTripped.Sessions);
 
-        Assert.Equal(
-            2,
-            roundTripped
-                .Sessions
-                .Length);
+        Assert
+            .Equal(
+                2,
+                roundTripped
+                    .Sessions
+                    .Length);
 
-        Assert.Equal(
-            "/abs/foo",
-            roundTripped
-                .Sessions[0]
-                .WorkspaceRoot);
+        Assert
+            .Equal(
+                "/abs/foo",
+                roundTripped.Sessions[0].WorkspaceRoot);
 
-        Assert.True(
-            roundTripped
-                .Sessions[1]
-                .MarkedForEviction);
+        Assert
+            .True(
+                roundTripped.Sessions[1].MarkedForEviction);
     }
 
     // --- Malformed input ---
     [Theory]
-    [InlineData(
-        null)]
-    [InlineData(
-        "")]
-    [InlineData(
-        "   ")]
-    [InlineData(
-        "{not valid json")]
-    [InlineData(
-        "42")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("{not valid json")]
+    [InlineData("42")]
     public void DeserializeRequest_Returns_Null_For_Malformed_Input(
         string? line)
     {
         var daemonRequest
-            = DaemonSerializer.DeserializeRequest(
-                line);
+            = DaemonSerializer
+                .DeserializeRequest(
+                    line);
 
-        Assert.Null(
-            daemonRequest);
+        Assert
+            .Null(
+                daemonRequest);
     }
 
     [Theory]
-    [InlineData(
-        null)]
-    [InlineData(
-        "")]
-    [InlineData(
-        "   ")]
-    [InlineData(
-        "{not valid json")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("{not valid json")]
     public void DeserializeResponse_Returns_Null_For_Malformed_Input(
         string? line)
     {
         var daemonResponse
-            = DaemonSerializer.DeserializeResponse(
-                line);
+            = DaemonSerializer
+                .DeserializeResponse(
+                    line);
 
-        Assert.Null(
-            daemonResponse);
+        Assert
+            .Null(
+                daemonResponse);
     }
 
     [Fact]
@@ -219,25 +222,28 @@ public class DaemonProtocolTests
                 Workspace: null);
 
         var line
-            = DaemonSerializer.SerializeResponse(
-                erroredResponse);
+            = DaemonSerializer
+                .SerializeResponse(
+                    erroredResponse);
 
         var deserialized
-            = DaemonSerializer.DeserializeResponse(
-                line);
+            = DaemonSerializer
+                .DeserializeResponse(
+                    line);
 
-        Assert.NotNull(
-            deserialized);
+        Assert
+            .NotNull(
+                deserialized);
 
-        Assert.Equal(
-            DaemonStatus.Errored,
-            deserialized
-                .Status);
+        Assert
+            .Equal(
+                DaemonStatus.Errored,
+                deserialized.Status);
 
-        Assert.Equal(
-            "parse error: unexpected token",
-            deserialized
-                .Error);
+        Assert
+            .Equal(
+                "parse error: unexpected token",
+                deserialized.Error);
     }
 
     // --- Request serialization ---
@@ -252,29 +258,32 @@ public class DaemonProtocolTests
                 Workspace: null);
 
         var line
-            = DaemonSerializer.SerializeRequest(
-                formatRequest);
+            = DaemonSerializer
+                .SerializeRequest(
+                    formatRequest);
 
         var deserialized
-            = DaemonSerializer.DeserializeRequest(
-                line);
+            = DaemonSerializer
+                .DeserializeRequest(
+                    line);
 
-        Assert.NotNull(
-            deserialized);
+        Assert
+            .NotNull(
+                deserialized);
 
-        Assert.Equal(
-            DaemonOp.Format,
-            deserialized
-                .Op);
+        Assert
+            .Equal(
+                DaemonOp.Format,
+                deserialized.Op);
 
-        Assert.Equal(
-            "/abs/File.cs",
-            deserialized
-                .Path);
+        Assert
+            .Equal(
+                "/abs/File.cs",
+                deserialized.Path);
 
-        Assert.False(
-            deserialized
-                .Check);
+        Assert
+            .False(
+                deserialized.Check);
     }
 
     [Fact]
@@ -300,20 +309,23 @@ public class DaemonProtocolTests
                 Workspace: null);
 
         var line
-            = DaemonSerializer.SerializeResponse(
-                noChangeResponse);
+            = DaemonSerializer
+                .SerializeResponse(
+                    noChangeResponse);
 
         var deserialized
-            = DaemonSerializer.DeserializeResponse(
-                line);
+            = DaemonSerializer
+                .DeserializeResponse(
+                    line);
 
-        Assert.NotNull(
-            deserialized);
+        Assert
+            .NotNull(
+                deserialized);
 
-        Assert.Equal(
-            DaemonStatus.NoChange,
-            deserialized
-                .Status);
+        Assert
+            .Equal(
+                DaemonStatus.NoChange,
+                deserialized.Status);
     }
 
     // --- Null-field omission in serialized output ---
@@ -328,13 +340,15 @@ public class DaemonProtocolTests
                 Workspace: null);
 
         var line
-            = DaemonSerializer.SerializeRequest(
-                daemonRequest);
+            = DaemonSerializer
+                .SerializeRequest(
+                    daemonRequest);
 
         // Null path should be omitted, not serialized as "path":null
-        Assert.DoesNotContain(
-            "\"path\"",
-            line);
+        Assert
+            .DoesNotContain(
+                "\"path\"",
+                line);
     }
 
     [Fact]
@@ -360,28 +374,34 @@ public class DaemonProtocolTests
                 Workspace: null);
 
         var line
-            = DaemonSerializer.SerializeResponse(
-                daemonResponse);
+            = DaemonSerializer
+                .SerializeResponse(
+                    daemonResponse);
 
-        Assert.DoesNotContain(
-            "\"error\"",
-            line);
+        Assert
+            .DoesNotContain(
+                "\"error\"",
+                line);
 
-        Assert.DoesNotContain(
-            "\"identity\"",
-            line);
+        Assert
+            .DoesNotContain(
+                "\"identity\"",
+                line);
 
-        Assert.DoesNotContain(
-            "\"text\"",
-            line);
+        Assert
+            .DoesNotContain(
+                "\"text\"",
+                line);
 
-        Assert.DoesNotContain(
-            "\"verifyMismatches\"",
-            line);
+        Assert
+            .DoesNotContain(
+                "\"verifyMismatches\"",
+                line);
 
-        Assert.DoesNotContain(
-            "\"verifySampled\"",
-            line);
+        Assert
+            .DoesNotContain(
+                "\"verifySampled\"",
+                line);
     }
 
     [Fact]
@@ -395,24 +415,27 @@ public class DaemonProtocolTests
                 Workspace: null);
 
         var line
-            = DaemonSerializer.SerializeRequest(
-                pingRequest);
+            = DaemonSerializer
+                .SerializeRequest(
+                    pingRequest);
 
         var deserialized
-            = DaemonSerializer.DeserializeRequest(
-                line);
+            = DaemonSerializer
+                .DeserializeRequest(
+                    line);
 
-        Assert.NotNull(
-            deserialized);
+        Assert
+            .NotNull(
+                deserialized);
 
-        Assert.Equal(
-            DaemonOp.Ping,
-            deserialized
-                .Op);
+        Assert
+            .Equal(
+                DaemonOp.Ping,
+                deserialized.Op);
 
-        Assert.Null(
-            deserialized
-                .Path);
+        Assert
+            .Null(
+                deserialized.Path);
     }
 
     [Fact]
@@ -438,35 +461,38 @@ public class DaemonProtocolTests
                 Workspace: "/abs/root");
 
         var line
-            = DaemonSerializer.SerializeResponse(
-                pingResponse);
+            = DaemonSerializer
+                .SerializeResponse(
+                    pingResponse);
 
         var deserialized
-            = DaemonSerializer.DeserializeResponse(
-                line);
+            = DaemonSerializer
+                .DeserializeResponse(
+                    line);
 
-        Assert.NotNull(
-            deserialized);
+        Assert
+            .NotNull(
+                deserialized);
 
-        Assert.Equal(
-            DaemonStatus.Ok,
-            deserialized
-                .Status);
+        Assert
+            .Equal(
+                DaemonStatus.Ok,
+                deserialized.Status);
 
-        Assert.Equal(
-            "/abs/root",
-            deserialized
-                .Workspace);
+        Assert
+            .Equal(
+                "/abs/root",
+                deserialized.Workspace);
 
-        Assert.Equal(
-            "2026-05-28T00:00:00Z",
-            deserialized
-                .LoadedAt);
+        Assert
+            .Equal(
+                "2026-05-28T00:00:00Z",
+                deserialized.LoadedAt);
 
-        Assert.Equal(
-            42,
-            deserialized
-                .Files);
+        Assert
+            .Equal(
+                42,
+                deserialized.Files);
     }
 
     [Fact]
@@ -492,25 +518,29 @@ public class DaemonProtocolTests
                 Workspace: "/abs/root");
 
         var line
-            = DaemonSerializer.SerializeResponse(
-                pingResponse);
+            = DaemonSerializer
+                .SerializeResponse(
+                    pingResponse);
 
         // Wire convention: the field is named "identity" on the JSON.
-        Assert.Contains(
-            "\"identity\":\"abc123def456\"",
-            line);
-
-        var deserialized
-            = DaemonSerializer.DeserializeResponse(
+        Assert
+            .Contains(
+                "\"identity\":\"abc123def456\"",
                 line);
 
-        Assert.NotNull(
-            deserialized);
+        var deserialized
+            = DaemonSerializer
+                .DeserializeResponse(
+                    line);
 
-        Assert.Equal(
-            "abc123def456",
-            deserialized
-                .Identity);
+        Assert
+            .NotNull(
+                deserialized);
+
+        Assert
+            .Equal(
+                "abc123def456",
+                deserialized.Identity);
     }
 
     [Fact]
@@ -524,19 +554,22 @@ public class DaemonProtocolTests
                 Workspace: null);
 
         var line
-            = DaemonSerializer.SerializeRequest(
-                shutdownRequest);
+            = DaemonSerializer
+                .SerializeRequest(
+                    shutdownRequest);
 
         var deserialized
-            = DaemonSerializer.DeserializeRequest(
-                line);
+            = DaemonSerializer
+                .DeserializeRequest(
+                    line);
 
-        Assert.NotNull(
-            deserialized);
+        Assert
+            .NotNull(
+                deserialized);
 
-        Assert.Equal(
-            DaemonOp.Shutdown,
-            deserialized
-                .Op);
+        Assert
+            .Equal(
+                DaemonOp.Shutdown,
+                deserialized.Op);
     }
 }

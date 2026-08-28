@@ -14,43 +14,49 @@ public sealed class RestoreInvokerTests
         try
         {
             var projectPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "App.csproj");
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "App.csproj");
 
-            File.WriteAllText(
-                projectPath,
-                "<Project />");
+            File
+                .WriteAllText(
+                    projectPath,
+                    "<Project />");
 
             var objDirectory
-                = Directory.CreateDirectory(
-                    Path.Combine(
-                        directoryInfo
-                            .FullName,
-                        "obj"));
+                = Directory
+                    .CreateDirectory(
+                        Path
+                            .Combine(
+                                directoryInfo.FullName,
+                                "obj"));
 
             var assetsPath
-                = Path.Combine(
-                    objDirectory
-                        .FullName,
-                    "project.assets.json");
+                = Path
+                    .Combine(
+                        objDirectory.FullName,
+                        "project.assets.json");
 
-            File.WriteAllText(
-                assetsPath,
-                "{}");
+            File
+                .WriteAllText(
+                    assetsPath,
+                    "{}");
 
-            File.SetLastWriteTimeUtc(
-                assetsPath,
-                File
-                    .GetLastWriteTimeUtc(
-                        projectPath)
-                    .AddMinutes(
-                        1));
+            File
+                .SetLastWriteTimeUtc(
+                    assetsPath,
+                    File
+                        .GetLastWriteTimeUtc(
+                            projectPath)
+                        .AddMinutes(
+                            1));
 
-            Assert.False(
-                RestoreInvoker.IsAssetsStale(
-                    projectPath));
+            Assert
+                .False(
+                    RestoreInvoker
+                        .IsAssetsStale(
+                            projectPath));
         }
         finally
         {
@@ -69,18 +75,21 @@ public sealed class RestoreInvokerTests
         try
         {
             var projectPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "App.csproj");
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "App.csproj");
 
-            File.WriteAllText(
-                projectPath,
-                "<Project />");
+            File
+                .WriteAllText(
+                    projectPath,
+                    "<Project />");
 
-            Assert.True(
-                RestoreInvoker.IsAssetsStale(
-                    projectPath));
+            Assert
+                .True(
+                    RestoreInvoker
+                        .IsAssetsStale(
+                            projectPath));
         }
         finally
         {
@@ -99,43 +108,49 @@ public sealed class RestoreInvokerTests
         try
         {
             var projectPath
-                = Path.Combine(
-                    directoryInfo
-                        .FullName,
-                    "App.csproj");
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "App.csproj");
 
-            File.WriteAllText(
-                projectPath,
-                "<Project />");
+            File
+                .WriteAllText(
+                    projectPath,
+                    "<Project />");
 
             var objDirectory
-                = Directory.CreateDirectory(
-                    Path.Combine(
-                        directoryInfo
-                            .FullName,
-                        "obj"));
+                = Directory
+                    .CreateDirectory(
+                        Path
+                            .Combine(
+                                directoryInfo.FullName,
+                                "obj"));
 
             var assetsPath
-                = Path.Combine(
-                    objDirectory
-                        .FullName,
-                    "project.assets.json");
+                = Path
+                    .Combine(
+                        objDirectory.FullName,
+                        "project.assets.json");
 
-            File.WriteAllText(
-                assetsPath,
-                "{}");
+            File
+                .WriteAllText(
+                    assetsPath,
+                    "{}");
 
-            File.SetLastWriteTimeUtc(
-                assetsPath,
-                File
-                    .GetLastWriteTimeUtc(
-                        projectPath)
-                    .AddMinutes(
-                        -1));
+            File
+                .SetLastWriteTimeUtc(
+                    assetsPath,
+                    File
+                        .GetLastWriteTimeUtc(
+                            projectPath)
+                        .AddMinutes(
+                            -1));
 
-            Assert.True(
-                RestoreInvoker.IsAssetsStale(
-                    projectPath));
+            Assert
+                .True(
+                    RestoreInvoker
+                        .IsAssetsStale(
+                            projectPath));
         }
         finally
         {

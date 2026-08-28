@@ -27,17 +27,18 @@ public sealed class CsfConfigResolverTests
                     "sub/Foo.cs",
                     "class C { }");
 
-        Assert.Equal(
-            2,
-            CsfConfigResolver
-                .ForScope(
-                    [
-                        file
-                    ])
-                .For(
-                    file)
-                .Whitespace
-                .IndentSize);
+        Assert
+            .Equal(
+                2,
+                CsfConfigResolver
+                    .ForScope(
+                        [
+                            file
+                        ])
+                    .For(
+                        file)
+                    .Whitespace
+                    .IndentSize);
     }
 
     [Fact]
@@ -69,15 +70,16 @@ public sealed class CsfConfigResolverTests
                 .For(
                     file);
 
-        Assert.Contains(
-            "unused_private_member",
-            csfOptions
-                .DisabledRuleIds);
+        Assert
+            .Contains(
+                "unused_private_member",
+                csfOptions.DisabledRuleIds);
 
-        Assert.False(
-            csfOptions
-                .RuleEnabled(
-                    "unused_private_member"));
+        Assert
+            .False(
+                csfOptions
+                    .RuleEnabled(
+                        "unused_private_member"));
     }
 
     [Fact]
@@ -102,16 +104,17 @@ public sealed class CsfConfigResolverTests
                     "Foo.cs",
                     "class C { }");
 
-        Assert.DoesNotContain(
-            "unused_using",
-            CsfConfigResolver
-                .ForScope(
-                    [
-                        file
-                    ])
-                .For(
-                    file)
-                .DisabledRuleIds);
+        Assert
+            .DoesNotContain(
+                "unused_using",
+                CsfConfigResolver
+                    .ForScope(
+                        [
+                            file
+                        ])
+                    .For(
+                        file)
+                    .DisabledRuleIds);
     }
 
     [Fact]
@@ -141,10 +144,10 @@ public sealed class CsfConfigResolverTests
                 .For(
                     file);
 
-        Assert.DoesNotContain(
-            "var_vs_explicit",
-            csfOptions
-                .DisabledRuleIds);
+        Assert
+            .DoesNotContain(
+                "var_vs_explicit",
+                csfOptions.DisabledRuleIds);
     }
 
     [Fact]
@@ -170,16 +173,17 @@ public sealed class CsfConfigResolverTests
                     "Foo.cs",
                     "class C { }");
 
-        Assert.Contains(
-            "unused_private_member",
-            CsfConfigResolver
-                .ForScope(
-                    [
-                        file
-                    ])
-                .For(
-                    file)
-                .DisabledRuleIds);
+        Assert
+            .Contains(
+                "unused_private_member",
+                CsfConfigResolver
+                    .ForScope(
+                        [
+                            file
+                        ])
+                    .For(
+                        file)
+                    .DisabledRuleIds);
     }
 
     [Fact]
@@ -204,16 +208,17 @@ public sealed class CsfConfigResolverTests
                     "Foo.cs",
                     "class C { }");
 
-        Assert.Contains(
-            "unused_using",
-            CsfConfigResolver
-                .ForScope(
-                    [
-                        file
-                    ])
-                .For(
-                    file)
-                .DisabledRuleIds);
+        Assert
+            .Contains(
+                "unused_using",
+                CsfConfigResolver
+                    .ForScope(
+                        [
+                            file
+                        ])
+                    .For(
+                        file)
+                    .DisabledRuleIds);
     }
 
     [Fact]
@@ -236,16 +241,17 @@ public sealed class CsfConfigResolverTests
                     "Foo.cs",
                     "class C { }");
 
-        Assert.Contains(
-            "unused_using",
-            CsfConfigResolver
-                .ForScope(
-                    [
-                        file
-                    ])
-                .For(
-                    file)
-                .DisabledRuleIds);
+        Assert
+            .Contains(
+                "unused_using",
+                CsfConfigResolver
+                    .ForScope(
+                        [
+                            file
+                        ])
+                    .For(
+                        file)
+                    .DisabledRuleIds);
     }
 
     [Fact]
@@ -268,16 +274,17 @@ public sealed class CsfConfigResolverTests
                     "Foo.cs",
                     "class C { }");
 
-        Assert.DoesNotContain(
-            "unused_using",
-            CsfConfigResolver
-                .ForScope(
-                    [
-                        file
-                    ])
-                .For(
-                    file)
-                .DisabledRuleIds);
+        Assert
+            .DoesNotContain(
+                "unused_using",
+                CsfConfigResolver
+                    .ForScope(
+                        [
+                            file
+                        ])
+                    .For(
+                        file)
+                    .DisabledRuleIds);
     }
 
     [Fact]
@@ -306,18 +313,18 @@ public sealed class CsfConfigResolverTests
                 .For(
                     file);
 
-        Assert.Contains(
-            "unused_using",
-            csfOptions
-                .DisabledRuleIds);
+        Assert
+            .Contains(
+                "unused_using",
+                csfOptions.DisabledRuleIds);
 
-        Assert.False(
-            csfOptions
-                .ReorderMembers);
+        Assert
+            .False(
+                csfOptions.ReorderMembers);
 
-        Assert.True(
-            csfOptions
-                .ReorderParameters); // unset => default
+        Assert
+            .True(
+                csfOptions.ReorderParameters); // unset => default
     }
 
     [Fact]
@@ -346,15 +353,16 @@ public sealed class CsfConfigResolverTests
                 .For(
                     file);
 
-        Assert.DoesNotContain(
-            "unused_using",
-            csfOptions
-                .DisabledRuleIds); // = true => enabled, not recorded
+        Assert
+            .DoesNotContain(
+                "unused_using",
+                csfOptions.DisabledRuleIds); // = true => enabled, not recorded
 
-        Assert.True(
-            csfOptions
-                .RuleEnabled(
-                    "unused_using"));
+        Assert
+            .True(
+                csfOptions
+                    .RuleEnabled(
+                        "unused_using"));
     }
 
     [Fact]
@@ -383,10 +391,10 @@ public sealed class CsfConfigResolverTests
                 .For(
                     file);
 
-        Assert.Contains(
-            "this_qualifier_strip",
-            csfOptions
-                .DisabledRuleIds);
+        Assert
+            .Contains(
+                "this_qualifier_strip",
+                csfOptions.DisabledRuleIds);
     }
 
     [Fact]
@@ -401,15 +409,16 @@ public sealed class CsfConfigResolverTests
                     "Foo.cs",
                     "class C { }");
 
-        Assert.Equal(
-            CsfOptions.Default,
-            CsfConfigResolver
-                .ForScope(
-                    [
-                        file
-                    ])
-                .For(
-                    file));
+        Assert
+            .Equal(
+                CsfOptions.Default,
+                CsfConfigResolver
+                    .ForScope(
+                        [
+                            file
+                        ])
+                    .For(
+                        file));
     }
 
     [Fact]
@@ -445,16 +454,17 @@ public sealed class CsfConfigResolverTests
                 .For(
                     file);
 
-        Assert.Contains(
-            "unused_using",
-            csfOptions
-                .DisabledRuleIds); // from the nested config
+        Assert
+            .Contains(
+                "unused_using",
+                csfOptions.DisabledRuleIds); // from the nested config
 
-        Assert.Equal(
-            8,
-            csfOptions
-                .Whitespace
-                .IndentSize); // inherited from the parent (ascent continued past root=false)
+        Assert
+            .Equal(
+                8,
+                csfOptions
+                    .Whitespace
+                    .IndentSize); // inherited from the parent (ascent continued past root=false)
     }
 
     [Fact]
@@ -483,13 +493,13 @@ public sealed class CsfConfigResolverTests
                 .For(
                     file);
 
-        Assert.True(
-            csfOptions
-                .SeparateImportDirectiveGroups);
+        Assert
+            .True(
+                csfOptions.SeparateImportDirectiveGroups);
 
-        Assert.True(
-            csfOptions
-                .SortSystemDirectivesFirst); // unset => default
+        Assert
+            .True(
+                csfOptions.SortSystemDirectivesFirst); // unset => default
     }
 
     [Fact]
@@ -518,13 +528,13 @@ public sealed class CsfConfigResolverTests
                 .For(
                     file);
 
-        Assert.False(
-            csfOptions
-                .SortSystemDirectivesFirst);
+        Assert
+            .False(
+                csfOptions.SortSystemDirectivesFirst);
 
-        Assert.False(
-            csfOptions
-                .SeparateImportDirectiveGroups); // unset => default
+        Assert
+            .False(
+                csfOptions.SeparateImportDirectiveGroups); // unset => default
     }
 
     [Fact]
@@ -553,10 +563,10 @@ public sealed class CsfConfigResolverTests
                 .For(
                     file);
 
-        Assert.Contains(
-            "switch_to_expression",
-            csfOptions
-                .DisabledRuleIds);
+        Assert
+            .Contains(
+                "switch_to_expression",
+                csfOptions.DisabledRuleIds);
     }
 
     [Fact]
@@ -585,16 +595,17 @@ public sealed class CsfConfigResolverTests
                 .For(
                     file);
 
-        Assert.Equal(
-            4,
-            csfOptions
-                .Whitespace
-                .IndentSize); // malformed value => default
+        Assert
+            .Equal(
+                4,
+                csfOptions
+                    .Whitespace
+                    .IndentSize); // malformed value => default
 
-        Assert.Contains(
-            "does_not_exist",
-            csfOptions
-                .DisabledRuleIds); // csf_rule_<x>=false is recorded blindly (harmless; pipeline ignores unknown ids)
+        Assert
+            .Contains(
+                "does_not_exist",
+                csfOptions.DisabledRuleIds); // csf_rule_<x>=false is recorded blindly (harmless; pipeline ignores unknown ids)
     }
 
     [Fact]
@@ -618,16 +629,17 @@ public sealed class CsfConfigResolverTests
                     "Foo.cs",
                     "class C { }");
 
-        Assert.DoesNotContain(
-            "unused_private_member",
-            CsfConfigResolver
-                .ForScope(
-                    [
-                        enabledFile
-                    ])
-                .For(
-                    enabledFile)
-                .DisabledRuleIds);
+        Assert
+            .DoesNotContain(
+                "unused_private_member",
+                CsfConfigResolver
+                    .ForScope(
+                        [
+                            enabledFile
+                        ])
+                    .For(
+                        enabledFile)
+                    .DisabledRuleIds);
     }
 
     [Fact]
@@ -659,10 +671,10 @@ public sealed class CsfConfigResolverTests
                 .For(
                     file);
 
-        Assert.DoesNotContain(
-            "unused_private_member",
-            csfOptions
-                .DisabledRuleIds);
+        Assert
+            .DoesNotContain(
+                "unused_private_member",
+                csfOptions.DisabledRuleIds);
     }
 
     [Fact]
@@ -693,15 +705,16 @@ public sealed class CsfConfigResolverTests
                 .For(
                     file);
 
-        Assert.DoesNotContain(
-            "unused_private_member",
-            csfOptions
-                .DisabledRuleIds);
+        Assert
+            .DoesNotContain(
+                "unused_private_member",
+                csfOptions.DisabledRuleIds);
 
-        Assert.True(
-            csfOptions
-                .RuleEnabled(
-                    "unused_private_member"));
+        Assert
+            .True(
+                csfOptions
+                    .RuleEnabled(
+                        "unused_private_member"));
     }
 
     [Fact]
@@ -731,20 +744,20 @@ public sealed class CsfConfigResolverTests
                     file)
                 .Whitespace;
 
-        Assert.Equal(
-            2,
-            whitespaceOptions
-                .IndentSize);
+        Assert
+            .Equal(
+                2,
+                whitespaceOptions.IndentSize);
 
-        Assert.Equal(
-            LineEnding.Crlf,
-            whitespaceOptions
-                .LineEnding);
+        Assert
+            .Equal(
+                LineEnding.Crlf,
+                whitespaceOptions.LineEnding);
 
-        Assert.Equal(
-            IndentStyle.Tab,
-            whitespaceOptions
-                .IndentStyle);
+        Assert
+            .Equal(
+                IndentStyle.Tab,
+                whitespaceOptions.IndentStyle);
     }
 
     /// <summary>
@@ -756,8 +769,9 @@ public sealed class CsfConfigResolverTests
         : IDisposable
     {
         private readonly DirectoryInfo _root
-            = Directory.CreateTempSubdirectory(
-                "csfcfg");
+            = Directory
+                .CreateTempSubdirectory(
+                    "csfcfg");
 
         public void Dispose()
         {
@@ -779,18 +793,21 @@ public sealed class CsfConfigResolverTests
             string text)
         {
             var fullPath
-                = Path.Combine(
-                    _root
-                        .FullName,
-                    relativePath);
+                = Path
+                    .Combine(
+                        _root.FullName,
+                        relativePath);
 
-            Directory.CreateDirectory(
-                Path.GetDirectoryName(
-                    fullPath)!);
+            Directory
+                .CreateDirectory(
+                    Path
+                        .GetDirectoryName(
+                            fullPath)!);
 
-            File.WriteAllText(
-                fullPath,
-                text);
+            File
+                .WriteAllText(
+                    fullPath,
+                    text);
 
             return fullPath;
         }

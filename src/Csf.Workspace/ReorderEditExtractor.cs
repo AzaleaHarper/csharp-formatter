@@ -39,10 +39,10 @@ internal static class ReorderEditExtractor
 
         try
         {
-            Parallel.ForEach(
-                workspaceModel
-                    .Universe,
-                filePath => TryAddRewrite(filePath, rewrites, wholeSetReorderPlan, workspaceModel));
+            Parallel
+                .ForEach(
+                    workspaceModel.Universe,
+                    filePath => TryAddRewrite(filePath, rewrites, wholeSetReorderPlan, workspaceModel));
         }
         catch (AggregateException aggregateException)
         when (aggregateException.InnerException is ReorderConflictException reorderConflict)
@@ -85,7 +85,9 @@ internal static class ReorderEditExtractor
         SourceText? sourceText
             = null;
 
-        foreach (ProjectCompilation projectCompilation in workspaceModel.ProjectCompilationsContaining(filePath))
+        foreach (ProjectCompilation projectCompilation in workspaceModel
+                .ProjectCompilationsContaining(
+                    filePath))
         {
             CollectChanges(
                 changes,
@@ -108,11 +110,11 @@ internal static class ReorderEditExtractor
                         changes))
                 .ToString();
 
-        return string.Equals(
-            rewritten,
-            sourceText
-                .ToString(),
-            StringComparison.Ordinal)
+        return string
+            .Equals(
+                rewritten,
+                sourceText.ToString(),
+                StringComparison.Ordinal)
             ? null
             : rewritten;
     }
@@ -130,7 +132,9 @@ internal static class ReorderEditExtractor
                     filePath);
 
         if (syntaxTree is null
-            || SyntaxTreeErrors.HasError(syntaxTree))
+            || SyntaxTreeErrors
+                .HasError(
+                    syntaxTree))
         {
             // A parse-broken file cannot be rewritten soundly; the per-file
             // pipeline reports its parse error.
@@ -157,15 +161,13 @@ internal static class ReorderEditExtractor
         var syntaxNode
             = callSiteAndDeclarationRewriter
                 .Visit(
-                    syntaxTree
-                        .GetRoot());
+                    syntaxTree.GetRoot());
 
         var rewrittenTree
             = syntaxTree
                 .WithRootAndOptions(
                     syntaxNode,
-                    syntaxTree
-                        .Options);
+                    syntaxTree.Options);
 
         changes
             .AddRange(

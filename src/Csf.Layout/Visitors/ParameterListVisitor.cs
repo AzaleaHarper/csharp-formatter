@@ -49,15 +49,12 @@ internal static class ParameterListVisitor
         return new DocConcat(
             [
                 new DocText(
-                    brackets
-                        .Open),
+                    brackets.Open),
                 new DocIndent(
                     1,
                     BuildChoppedParameters(
-                        brackets
-                            .Close,
-                        parameterList
-                            .Parameters)),
+                        brackets.Close,
+                        parameterList.Parameters)),
             ]);
     }
 

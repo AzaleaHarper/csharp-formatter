@@ -42,11 +42,9 @@ internal static class SwitchStatementVisitor
             [
                 new DocText(
                     $"switch ({HeaderExpressionText(
-                        @switch
-                            .Expression)})"),
+                        @switch.Expression)})"),
                 BuildBody(
-                    @switch
-                        .Sections),
+                    @switch.Sections),
             ]);
 
     private static string HeaderExpressionText(
@@ -105,8 +103,7 @@ internal static class SwitchStatementVisitor
     {
         List<Doc> docList
             = new(
-                sections
-                    .Count);
+                sections.Count);
 
         foreach (var section in sections)
         {
@@ -128,7 +125,8 @@ internal static class SwitchStatementVisitor
             = new(
                 section.Labels.Count + 1);
 
-        foreach (var label in section.Labels)
+        foreach (var label in section
+                .Labels)
         {
             docList
                 .Add(
@@ -137,8 +135,9 @@ internal static class SwitchStatementVisitor
 
             docList
                 .Add(
-                    CommentVisitor.BuildLeading(
-                        label)); // preserve a leading // comment on the case/default label (#256)
+                    CommentVisitor
+                        .BuildLeading(
+                            label)); // preserve a leading // comment on the case/default label (#256)
 
             docList
                 .Add(
@@ -174,18 +173,19 @@ internal static class SwitchStatementVisitor
         // wraps bare bodies into a single BlockSyntax upstream.
         if (IsBracedBody(section))
         {
-            return BlockVisitor.Build(
-                (BlockSyntax)section
-                    .Statements[0]);
+            return BlockVisitor
+                .Build(
+                    (BlockSyntax)section
+                        .Statements[0]);
         }
 
         // DOCUMENTED EXCEPTION to § 4.3: a switch whose sections share locals across
         // the section boundary cannot be brace-wrapped without breaking name
         // resolution (CS0103), so CaseBodyBraceRewriter deliberately leaves it bare.
         // Render the bare statement list directly, indented +1 under the label.
-        return BlockVisitor.BuildBareStatementList(
-            section
-                .Statements);
+        return BlockVisitor
+            .BuildBareStatementList(
+                section.Statements);
     }
 
     private static bool IsBracedBody(

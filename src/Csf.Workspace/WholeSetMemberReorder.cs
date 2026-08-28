@@ -43,8 +43,9 @@ public static class WholeSetMemberReorder
     public static IReadOnlyList<FileText> Run(
         IReadOnlyList<FileText> files)
     {
-        ArgumentNullException.ThrowIfNull(
-            files);
+        ArgumentNullException
+            .ThrowIfNull(
+                files);
 
         if (files.Count == 0)
         {
@@ -71,32 +72,36 @@ public static class WholeSetMemberReorder
         // Each file's parse + kind-grouping is independent (fresh rewriter per file,
         // results into per-index slots), so run them in parallel — this loop and the
         // newspaper loop below were the pre-pass's largest single-threaded stretch.
-        Parallel.For(
-            0,
-            files
-                .Count,
-            new ParallelOptions
-            {
-                MaxDegreeOfParallelism = Environment.ProcessorCount
-            },
-            index =>
+        Parallel
+            .For(
+                0,
+                files.Count,
+                new ParallelOptions
                 {
-                    var syntaxTree
-                        = CSharpSyntaxTree.ParseText(
-                            files[index]
-                                .Source);
+                    MaxDegreeOfParallelism = Environment.ProcessorCount
+                },
+                index =>
+                    {
+                        var syntaxTree
+                            = CSharpSyntaxTree
+                                .ParseText(
+                                    files[index].Source);
 
-                    originalTrees[index]
-                        = syntaxTree;
+                        originalTrees[index]
+                            = syntaxTree;
 
-                    kindGroupedTrees[index]
-                        = KindGroupedTreeOrOriginal(
-                            syntaxTree);
-                });
+                        kindGroupedTrees[index]
+                            = KindGroupedTreeOrOriginal(
+                                syntaxTree);
+                    });
 
         var usableKindGroupedTrees
             = kindGroupedTrees
-                .Where(tree => !SyntaxTreeErrors.HasError(tree))
+                .Where(
+                    tree =>
+                        !SyntaxTreeErrors
+                            .HasError(
+                                tree))
                 .ToArray();
 
         if (usableKindGroupedTrees.Length == 0)
@@ -105,8 +110,9 @@ public static class WholeSetMemberReorder
         }
 
         var cSharpCompilation
-            = FileSetCompilation.Create(
-                usableKindGroupedTrees);
+            = FileSetCompilation
+                .Create(
+                    usableKindGroupedTrees);
 
         var rewritten
             = new FileText[files.Count];
@@ -115,23 +121,23 @@ public static class WholeSetMemberReorder
         // CSharpCompilation.GetSemanticModel is documented thread-safe and each file
         // gets its own rewriter instance and result slot, so the parallel loop is
         // deterministic and byte-identical to the sequential one.
-        Parallel.For(
-            0,
-            files
-                .Count,
-            new ParallelOptions
-            {
-                MaxDegreeOfParallelism = Environment.ProcessorCount
-            },
-            index =>
+        Parallel
+            .For(
+                0,
+                files.Count,
+                new ParallelOptions
                 {
-                    rewritten[index]
-                        = NewspaperRewriteFile(
-                            cSharpCompilation,
-                            kindGroupedTrees[index],
-                            files[index],
-                            originalTrees[index]);
-                });
+                    MaxDegreeOfParallelism = Environment.ProcessorCount
+                },
+                index =>
+                    {
+                        rewritten[index]
+                            = NewspaperRewriteFile(
+                                cSharpCompilation,
+                                kindGroupedTrees[index],
+                                files[index],
+                                originalTrees[index]);
+                    });
 
         return rewritten;
     }
@@ -150,8 +156,7 @@ public static class WholeSetMemberReorder
         var compilationUnitSyntax
             = (CompilationUnitSyntax)new MemberReorderRewriter()
                 .Visit(
-                    originalTree
-                        .GetRoot());
+                    originalTree.GetRoot());
 
         return compilationUnitSyntax
             .SyntaxTree;
@@ -177,8 +182,7 @@ public static class WholeSetMemberReorder
             = new NewspaperOrderRewriter(
                 semanticModel)
                 .Visit(
-                    kindGroupedTree
-                        .GetRoot());
+                    kindGroupedTree.GetRoot());
 
         var rewrittenText
             = syntaxNode

@@ -45,7 +45,8 @@ public sealed class DaemonClient
 
         daemonClient
             ._transportFactory
-            = transportFactory ?? new UnixSocketDaemonTransportFactory();
+            = transportFactory
+                ?? new UnixSocketDaemonTransportFactory();
 
         return daemonClient;
     }
@@ -77,8 +78,7 @@ public sealed class DaemonClient
             // relies on this: it re-checks the token itself before spawning so a
             // cancelled ping does not leave an orphaned daemon.
             return ConnectFailedResponse(
-                ex
-                    .Message);
+                ex.Message);
         }
     }
 
@@ -112,15 +112,20 @@ public sealed class DaemonClient
 
         await streamWriter
             .WriteLineAsync(
-                DaemonSerializer.SerializeRequest(
-                    daemonRequest));
+                DaemonSerializer
+                    .SerializeRequest(
+                        daemonRequest));
 
         var responseLine
             = await streamReader
                 .ReadLineAsync(
                     cancellationToken);
 
-        return DaemonSerializer.DeserializeResponse(responseLine) ?? MalformedResponseError(responseLine);
+        return DaemonSerializer
+            .DeserializeResponse(
+                responseLine)
+            ?? MalformedResponseError(
+                responseLine);
     }
 
     private static DaemonResponse MalformedResponseError(

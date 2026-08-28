@@ -80,8 +80,7 @@ internal static class BinaryExpressionVisitor
             = new()
             {
                 BuildOperand(
-                    binary
-                        .Right,
+                    binary.Right,
                     operatorText),
             };
 
@@ -90,13 +89,14 @@ internal static class BinaryExpressionVisitor
                 .Left;
 
         while (expressionSyntax is BinaryExpressionSyntax inner
-            && inner.IsKind(syntaxKind))
+            && inner
+                .IsKind(
+                    syntaxKind))
         {
             operands
                 .Add(
                     BuildOperand(
-                        inner
-                            .Right,
+                        inner.Right,
                         operatorText));
 
             expressionSyntax
@@ -142,8 +142,7 @@ internal static class BinaryExpressionVisitor
             = new()
             {
                 BuildOperand(
-                    binary
-                        .Left,
+                    binary.Left,
                     operatorText: ""),
             };
 
@@ -151,13 +150,14 @@ internal static class BinaryExpressionVisitor
             = binary;
 
         while (current.Right is BinaryExpressionSyntax inner
-            && inner.IsKind(syntaxKind))
+            && inner
+                .IsKind(
+                    syntaxKind))
         {
             operands
                 .Add(
                     BuildOperand(
-                        inner
-                            .Left,
+                        inner.Left,
                         operatorText));
 
             current
@@ -167,8 +167,7 @@ internal static class BinaryExpressionVisitor
         operands
             .Add(
                 BuildOperand(
-                    current
-                        .Right,
+                    current.Right,
                     operatorText));
 
         return operands;
@@ -183,15 +182,16 @@ internal static class BinaryExpressionVisitor
         // there is none. A `//` comment terminates its line, so EndsLine lets the
         // chain force a break before any caller-appended same-line text.
         => new(
-            Doc: ExpressionVisitor.Build(
-                expression),
-            EndsLine: CommentVisitor.HasSameLineTrailingLineComment(
-                expression
-                    .GetLastToken()),
+            Doc: ExpressionVisitor
+                .Build(
+                    expression),
+            EndsLine: CommentVisitor
+                .HasSameLineTrailingLineComment(
+                    expression.GetLastToken()),
             OperatorText: operatorText,
-            TrailingComment: CommentVisitor.BuildSameLineTrailing(
-                expression
-                    .GetLastToken()));
+            TrailingComment: CommentVisitor
+                .BuildSameLineTrailing(
+                    expression.GetLastToken()));
 
     private static List<Doc> BuildWrappedDocs(
         List<Operand> operands)
@@ -339,17 +339,20 @@ internal static class BinaryExpressionVisitor
         BinaryExpressionSyntax binary)
     {
         if (binary is { RawKind: (int)SyntaxKind.IsExpression, Right: ArrayTypeSyntax arrayType }
-            && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(arrayType))
+            && ArrayTypeListPatternVisitor
+                .IsArrayTypeListPattern(
+                    arrayType))
         {
             return new DocConcat(
                 [
-                    ExpressionVisitor.Build(
-                        binary
-                            .Left),
+                    ExpressionVisitor
+                        .Build(
+                            binary.Left),
                     new DocText(
                         " is "),
-                    ArrayTypeListPatternVisitor.Build(
-                        arrayType),
+                    ArrayTypeListPatternVisitor
+                        .Build(
+                            arrayType),
                 ]);
         }
 
@@ -427,8 +430,7 @@ internal static class BinaryExpressionVisitor
 
             docList
                 .Add(
-                    operands[index]
-                        .Doc);
+                    operands[index].Doc);
         }
 
         return new DocConcat(

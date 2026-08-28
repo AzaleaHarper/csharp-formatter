@@ -55,10 +55,10 @@ internal static class TypeReferenceVisitor
         System.Text.StringBuilder stringBuilder
             = new(
                 Render(
-                    array
-                        .ElementType));
+                    array.ElementType));
 
-        foreach (var rankSpecifier in array.RankSpecifiers)
+        foreach (var rankSpecifier in array
+                .RankSpecifiers)
         {
             stringBuilder
                 .Append(

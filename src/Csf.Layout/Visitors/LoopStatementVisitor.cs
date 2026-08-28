@@ -40,8 +40,10 @@ internal static class LoopStatementVisitor
                 @do),
             ForEachStatementSyntax @foreach => BuildForEach(
                 @foreach),
-            ForEachVariableStatementSyntax @foreach => ForEachVariableStatementVisitor.Build(
-                @foreach),
+            ForEachVariableStatementSyntax @foreach =>
+                ForEachVariableStatementVisitor
+                    .Build(
+                        @foreach),
             ForStatementSyntax @for => BuildFor(
                 @for),
             WhileStatementSyntax @while => BuildWhile(
@@ -58,30 +60,79 @@ internal static class LoopStatementVisitor
                 new DocText(
                     "do"),
                 BuildBracedBody(
-                    @do
-                        .Statement),
+                    @do.Statement),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
                     "while "),
-                ConditionDoc.Build(
-                    @do
-                        .Condition),
+                ConditionDoc
+                    .Build(
+                        @do.Condition),
                 new DocText(
                     ";"),
             ]);
 
     private static DocConcat BuildForEach(
         ForEachStatementSyntax @foreach)
-        => new DocConcat(
+    {
+        // A wrapping collection expression (a chopping chain, a
+        // complex-argument call) chops through the expression visitors —
+        // flat-island parity, ruled 2026-08-28: the same chain that chops
+        // as a statement stayed flat inside a foreach header (129-col
+        // Select/Union headers on ClientBootstrapper). The closing `)`
+        // hugs the last chopped line. Simple collections keep the flat
+        // header.
+        if (ExpressionWrapping.Wraps(@foreach.Expression))
+        {
+            return new DocConcat(
+                [
+                    new DocText(
+                        $"{ForEachHeaderPrefix(
+                            @foreach)}"),
+                    new DocIndent(
+                        1,
+                        ExpressionVisitor
+                            .BuildBodyLevelInline(
+                                @foreach.Expression)),
+                    new DocText(
+                        ")"),
+                    BuildBracedBody(
+                        @foreach.Statement)
+                ]);
+        }
+
+        return new DocConcat(
             [
                 new DocText(
                     ForEachHeaderText(
                         @foreach)),
                 BuildBracedBody(
-                    @foreach
-                        .Statement)
+                    @foreach.Statement)
             ]);
+    }
+
+    private static string ForEachHeaderPrefix(
+        ForEachStatementSyntax @foreach)
+    {
+        var await
+            = @foreach
+                .AwaitKeyword
+                .IsKind(
+                    SyntaxKind.AwaitKeyword)
+                ? """await """
+                : "";
+
+        var type
+            = @foreach
+                .Type
+                .WithoutTrivia()
+                .NormalizeWhitespace()
+                .ToFullString();
+
+        return $"{await}foreach ({type} {@foreach
+            .Identifier
+            .Text} in ";
+    }
 
     private static string ForEachHeaderText(
         ForEachStatementSyntax @foreach)
@@ -114,9 +165,9 @@ internal static class LoopStatementVisitor
                 .Text;
 
         var collection
-            = NormalizedText.SafeNormalizedText(
-                @foreach
-                    .Expression);
+            = NormalizedText
+                .SafeNormalizedText(
+                    @foreach.Expression);
 
         return $"{await}foreach ({type} {identifier} in {collection})";
     }
@@ -137,31 +188,129 @@ internal static class LoopStatementVisitor
                 new DocText(
                     ")"),
                 BuildBracedBody(
-                    @for
-                        .Statement),
+                    @for.Statement),
             ]);
 
     private static DocConcat BuildForClauses(
         ForStatementSyntax @for)
+        // #303 ruling 3 (2026-08-27): the header's internal statements take the
+        // SAME layout as their statement forms — the initializer splits at `=`,
+        // a compound condition chops per operand — instead of the flat
+        // normalized text this emitted before. Only the shapes with a
+        // structural owner divert; multi-declarator / multi-initializer /
+        // multi-incrementor clauses keep the flat rendering.
         => new DocConcat(
             [
                 new DocLine(
                     LineMode.Hard),
+                ForInitializerDoc(
+                    @for),
                 new DocText(
-                    $"{ForInitializerText(
-                        @for)};"),
+                    ";"),
                 new DocLine(
                     LineMode.Hard),
+                ForConditionDoc(
+                    @for),
                 new DocText(
-                    $"{ForClauseText(
-                        @for
-                            .Condition)};"),
+                    ";"),
                 new DocLine(
                     LineMode.Hard),
-                new DocText(
-                    ForIncrementorText(
-                        @for)),
+                ForIncrementorDoc(
+                    @for),
             ]);
+
+    private static Doc ForInitializerDoc(
+        ForStatementSyntax @for)
+    {
+        // `var i = 0` (or an equivalent trivial atom) keeps the whole clause
+        // on one line — ruled 2026-08-27: the header `=` split is for
+        // initializers with something to say, not loop counters.
+        if (ForInitializerIsTrivial(@for))
+        {
+            return new DocText(
+                ForInitializerText(
+                    @for));
+        }
+
+        // `int i = Compute(n)` — a single-declarator declaration splits at `=`
+        // exactly like a local declaration statement.
+        if (@for.Declaration is { Variables: [{ Initializer: { } initializer } declarator] } declaration
+            && declarator.ArgumentList is null)
+        {
+            var headerDeclaration
+                = declaration
+                    .WithVariables(
+                        SyntaxFactory
+                            .SingletonSeparatedList(
+                                SyntaxFactory
+                                    .VariableDeclarator(
+                                        declarator.Identifier)));
+
+            return EqualsClauseDoc
+                .BuildClause(
+                    initializer,
+                    "=",
+                    new DocText(
+                        NormalizedText
+                            .SafeNormalizedText(
+                                headerDeclaration)
+                            .Trim()));
+        }
+
+        // `i = 0` — a single expression initializer is an assignment and takes
+        // the statement layout (the `=` continuation line).
+        if (@for.Declaration is null
+            && @for.Initializers is [AssignmentExpressionSyntax assignment])
+        {
+            return AssignmentVisitor
+                .BuildStatement(
+                    assignment);
+        }
+
+        return new DocText(
+            ForInitializerText(
+                @for));
+    }
+
+    /// <summary>
+    /// True when the initializer's value is a trivial atom — a literal, an
+    /// identifier, or a signed literal (<c>0</c>, <c>n</c>, <c>-1</c>) — for
+    /// either the declaration or the expression-initializer form.
+    /// </summary>
+    private static bool ForInitializerIsTrivial(
+        ForStatementSyntax @for)
+    {
+        var value
+            = @for switch
+            {
+
+                {
+                    Declaration.Variables: [
+
+                        {
+                            Initializer.Value: { } declared
+                        }
+                    ]
+                } => declared,
+
+                {
+                    Declaration: null,
+                    Initializers: [
+                        AssignmentExpressionSyntax assigned
+                    ]
+                } =>
+                    assigned
+                        .Right,
+                _ => null,
+            };
+
+        return value is LiteralExpressionSyntax
+        or IdentifierNameSyntax
+        or PrefixUnaryExpressionSyntax
+        {
+            Operand: LiteralExpressionSyntax
+        };
+    }
 
     private static string ForInitializerText(
         ForStatementSyntax @for)
@@ -175,12 +324,13 @@ internal static class LoopStatementVisitor
                 declaration);
         }
 
-        return string.Join(
-            ", ",
-            @for
-                .Initializers
-                .Select(
-                    ForClauseText));
+        return string
+            .Join(
+                ", ",
+                @for
+                    .Initializers
+                    .Select(
+                        ForClauseText));
     }
 
     private static string ForClauseText(
@@ -192,10 +342,38 @@ internal static class LoopStatementVisitor
                     clause)
                 .Trim();
 
+    private static Doc ForConditionDoc(
+        ForStatementSyntax @for)
+        => @for
+            .Condition is { } condition
+            ? ExpressionVisitor
+                .BuildBodyLevelInline(
+                    condition)
+            : DocEmpty.Instance;
+
+    private static Doc ForIncrementorDoc(
+        ForStatementSyntax @for)
+        => @for
+            .Incrementors is [
+            { } incrementor
+        ]
+            ? ExpressionVisitor
+                .Build(
+                    incrementor)
+            : new DocText(
+                ForIncrementorText(
+                    @for));
+
     private static string ForIncrementorText(
         ForStatementSyntax @for)
         // Comma-joined incrementors (rare multi-incrementor `for`); empty when absent.
-        => string.Join(", ", @for.Incrementors.Select(ForClauseText));
+        => string
+            .Join(
+                ", ",
+                @for
+                    .Incrementors
+                    .Select(
+                        ForClauseText));
 
     private static DocConcat BuildWhile(
         WhileStatementSyntax @while)
@@ -203,12 +381,11 @@ internal static class LoopStatementVisitor
             [
                 new DocText(
                     "while "),
-                ConditionDoc.Build(
-                    @while
-                        .Condition),
+                ConditionDoc
+                    .Build(
+                        @while.Condition),
                 BuildBracedBody(
-                    @while
-                        .Statement),
+                    @while.Statement),
             ]);
 
     /// <summary>
@@ -218,7 +395,9 @@ internal static class LoopStatementVisitor
     /// </summary>
     internal static Doc BuildBracedBody(
         StatementSyntax body)
-        => EmbeddedStatementDoc.Build(body);
+        => EmbeddedStatementDoc
+            .Build(
+                body);
 
     /// <summary>
     /// True for the five loop statement kinds this visitor handles. Used by

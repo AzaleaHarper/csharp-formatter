@@ -18,16 +18,18 @@ public sealed class WholeSetMemberReorderTests
         get
         {
             var trustedPlatformAssemblies
-                = (string)AppContext.GetData(
-                    "TRUSTED_PLATFORM_ASSEMBLIES")!;
+                = (string)AppContext
+                    .GetData(
+                        "TRUSTED_PLATFORM_ASSEMBLIES")!;
 
             return trustedPlatformAssemblies
                 .Split(
                     Path.PathSeparator)
                 .Select(
                     path =>
-                        (MetadataReference)MetadataReference.CreateFromFile(
-                            path))
+                        (MetadataReference)MetadataReference
+                            .CreateFromFile(
+                                path))
                 .ToList();
         }
     }
@@ -51,29 +53,33 @@ public sealed class WholeSetMemberReorderTests
             = RunSingle(
                 source);
 
-        Assert.True(
-            Before(
-                "const int K",
-                "_f",
-                output));
+        Assert
+            .True(
+                Before(
+                    "const int K",
+                    "_f",
+                    output));
 
-        Assert.True(
-            Before(
-                "_f",
-                "public C()",
-                output));
+        Assert
+            .True(
+                Before(
+                    "_f",
+                    "public C()",
+                    output));
 
-        Assert.True(
-            Before(
-                "public C()",
-                "int P",
-                output));
+        Assert
+            .True(
+                Before(
+                    "public C()",
+                    "int P",
+                    output));
 
-        Assert.True(
-            Before(
-                "int P",
-                "void M()",
-                output));
+        Assert
+            .True(
+                Before(
+                    "int P",
+                    "void M()",
+                    output));
     }
 
     private static string RunSingle(
@@ -87,8 +93,9 @@ public sealed class WholeSetMemberReorderTests
                     source)
             };
 
-        return WholeSetMemberReorder.Run(
-            input)[0]
+        return WholeSetMemberReorder
+            .Run(
+                input)[0]
             .Source;
     }
 
@@ -109,11 +116,12 @@ public sealed class WholeSetMemberReorderTests
             = RunSingle(
                 source);
 
-        Assert.True(
-            Before(
-                "_b",
-                "_a",
-                output));
+        Assert
+            .True(
+                Before(
+                    "_b",
+                    "_a",
+                    output));
     }
 
     [Fact]
@@ -131,15 +139,16 @@ public sealed class WholeSetMemberReorderTests
             }
             """;
 
-        Assert.Equal(
-            [
-                "Abc",
-                "ToString",
-                "Zed"
-            ],
-            MethodOrder(
-                RunSingle(
-                    source)));
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "ToString",
+                    "Zed"
+                ],
+                MethodOrder(
+                    RunSingle(
+                        source)));
     }
 
     private static string[] MethodOrder(
@@ -170,15 +179,16 @@ public sealed class WholeSetMemberReorderTests
             }
             """;
 
-        Assert.Equal(
-            [
-                "A",
-                "Helper",
-                "B"
-            ],
-            MethodOrder(
-                RunSingle(
-                    source)));
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "Helper",
+                    "B"
+                ],
+                MethodOrder(
+                    RunSingle(
+                        source)));
     }
 
     [Fact]
@@ -206,13 +216,14 @@ public sealed class WholeSetMemberReorderTests
                 implementerFile);
 
         // Bar and Zed are both entry points — owned — so they alphabetize.
-        Assert.Equal(
-            [
-                "Bar",
-                "Zed"
-            ],
-            MethodOrder(
-                rewrittenImplementer));
+        Assert
+            .Equal(
+                [
+                    "Bar",
+                    "Zed"
+                ],
+                MethodOrder(
+                    rewrittenImplementer));
     }
 
     private static (string First, string Second) RunTwo(
@@ -231,8 +242,9 @@ public sealed class WholeSetMemberReorderTests
             };
 
         var output
-            = WholeSetMemberReorder.Run(
-                input);
+            = WholeSetMemberReorder
+                .Run(
+                    input);
 
         return (
             output[0]
@@ -276,13 +288,14 @@ public sealed class WholeSetMemberReorderTests
         params string[] sources)
     {
         var cSharpCompilation
-            = CSharpCompilation.Create(
-                "WholeSetMemberReorderTests",
-                sources
-                    .Select(source => CSharpSyntaxTree.ParseText(source)),
-                PlatformReferences,
-                new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation
+                .Create(
+                    "WholeSetMemberReorderTests",
+                    sources
+                        .Select(source => CSharpSyntaxTree.ParseText(source)),
+                    PlatformReferences,
+                    new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary));
 
         var errors
             = cSharpCompilation
@@ -292,8 +305,9 @@ public sealed class WholeSetMemberReorderTests
                         diagnostic.Severity == DiagnosticSeverity.Error)
                 .ToList();
 
-        Assert.True(
-            errors.Count == 0,
-            "rewritten code must compile; errors: " + string.Join("; ", errors.Select(diagnostic => diagnostic.ToString())));
+        Assert
+            .True(
+                errors.Count == 0,
+                "rewritten code must compile; errors: " + string.Join("; ", errors.Select(diagnostic => diagnostic.ToString())));
     }
 }

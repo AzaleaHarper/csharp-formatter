@@ -22,12 +22,14 @@ public class CommentVisitorTests
             = ParseClass(
                 "/* hello */\nclass C { }");
 
-        Assert.Equal(
-            "/* hello */\n",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildLeading(
-                        classDeclarationSyntax)));
+        Assert
+            .Equal(
+                "/* hello */\n",
+                _renderer
+                    .Render(
+                        CommentVisitor
+                            .BuildLeading(
+                                classDeclarationSyntax)));
     }
 
     private static ClassDeclarationSyntax ParseClass(
@@ -47,12 +49,14 @@ public class CommentVisitorTests
             = ParseClass(
                 "// first\n// second\nclass C { }");
 
-        Assert.Equal(
-            "// first\n// second\n",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildLeading(
-                        classDeclarationSyntax)));
+        Assert
+            .Equal(
+                "// first\n// second\n",
+                _renderer
+                    .Render(
+                        CommentVisitor
+                            .BuildLeading(
+                                classDeclarationSyntax)));
     }
 
     [Fact]
@@ -62,12 +66,14 @@ public class CommentVisitorTests
             = ParseClass(
                 "class C { }");
 
-        Assert.Equal(
-            "",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildLeading(
-                        classDeclarationSyntax)));
+        Assert
+            .Equal(
+                "",
+                _renderer
+                    .Render(
+                        CommentVisitor
+                            .BuildLeading(
+                                classDeclarationSyntax)));
     }
 
     [Fact]
@@ -77,12 +83,14 @@ public class CommentVisitorTests
             = ParseClass(
                 "// hello\nclass C { }");
 
-        Assert.Equal(
-            "// hello\n",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildLeading(
-                        classDeclarationSyntax)));
+        Assert
+            .Equal(
+                "// hello\n",
+                _renderer
+                    .Render(
+                        CommentVisitor
+                            .BuildLeading(
+                                classDeclarationSyntax)));
     }
 
     [Fact]
@@ -95,12 +103,14 @@ public class CommentVisitorTests
             = ParseClass(
                 source);
 
-        Assert.Equal(
-            "/// <summary>\n/// Does the thing.\n/// </summary>\n",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildLeading(
-                        classDeclarationSyntax)));
+        Assert
+            .Equal(
+                "/// <summary>\n/// Does the thing.\n/// </summary>\n",
+                _renderer
+                    .Render(
+                        CommentVisitor
+                            .BuildLeading(
+                                classDeclarationSyntax)));
     }
 
     [Fact]
@@ -110,11 +120,13 @@ public class CommentVisitorTests
             = ParseClass(
                 "/// <summary>Hi.</summary>\nclass C { }");
 
-        Assert.Equal(
-            "/// <summary>Hi.</summary>\n",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildLeading(
-                        classDeclarationSyntax)));
+        Assert
+            .Equal(
+                "/// <summary>Hi.</summary>\n",
+                _renderer
+                    .Render(
+                        CommentVisitor
+                            .BuildLeading(
+                                classDeclarationSyntax)));
     }
 }

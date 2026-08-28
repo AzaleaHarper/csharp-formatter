@@ -183,8 +183,7 @@ internal sealed class TuiKeyHandler
 
                     _tuiState
                         .SetAddModalInput(
-                            stringBuilder
-                                .ToString());
+                            stringBuilder.ToString());
 
                     _refreshDisplay();
                 }
@@ -192,19 +191,17 @@ internal sealed class TuiKeyHandler
                 continue;
             }
 
-            if (!char.IsControl(
-                consoleKeyInfo
-                    .KeyChar))
+            if (!char
+                .IsControl(
+                    consoleKeyInfo.KeyChar))
             {
                 stringBuilder
                     .Append(
-                        consoleKeyInfo
-                            .KeyChar);
+                        consoleKeyInfo.KeyChar);
 
                 _tuiState
                     .SetAddModalInput(
-                        stringBuilder
-                            .ToString());
+                        stringBuilder.ToString());
 
                 _refreshDisplay();
             }
@@ -243,8 +240,7 @@ internal sealed class TuiKeyHandler
             .AddEvent(
                 new TuiEventEntry(
                     Op: $"add-workspace {workspaceRoot}",
-                    Status: daemonResponse
-                        .Status,
+                    Status: daemonResponse.Status,
                     Summary: BuildAddSummary(
                         daemonResponse),
                     Timestamp: DateTimeOffset.UtcNow));
@@ -255,7 +251,9 @@ internal sealed class TuiKeyHandler
     {
         if (daemonResponse.Status == DaemonStatus.Errored)
         {
-            return daemonResponse.Error ?? "(unknown error)";
+            return daemonResponse
+                .Error
+                ?? "(unknown error)";
         }
 
         var sessions
@@ -306,8 +304,7 @@ internal sealed class TuiKeyHandler
             .AddEvent(
                 new TuiEventEntry(
                     Op: $"remove-workspace {workspaceRoot}",
-                    Status: daemonResponse
-                        .Status,
+                    Status: daemonResponse.Status,
                     Summary: BuildRemoveSummary(
                         daemonResponse),
                     Timestamp: DateTimeOffset.UtcNow));
@@ -318,7 +315,9 @@ internal sealed class TuiKeyHandler
     {
         if (daemonResponse.Status == DaemonStatus.Errored)
         {
-            return daemonResponse.Error ?? "(unknown error)";
+            return daemonResponse
+                .Error
+                ?? "(unknown error)";
         }
 
         return $"deferred={daemonResponse.Deferred ?? false}";
@@ -358,8 +357,7 @@ internal sealed class TuiKeyHandler
             .AddEvent(
                 new TuiEventEntry(
                     Op: $"reload {workspaceRoot}",
-                    Status: daemonResponse
-                        .Status,
+                    Status: daemonResponse.Status,
                     Summary: daemonResponse.Error ?? "",
                     Timestamp: DateTimeOffset.UtcNow));
     }

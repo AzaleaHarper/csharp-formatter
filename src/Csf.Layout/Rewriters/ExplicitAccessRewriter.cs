@@ -46,7 +46,12 @@ public sealed class ExplicitAccessRewriter
         => modifiers
             .Any(
                 t =>
-                    t.IsKind(SyntaxKind.FileKeyword) || t.IsKind(SyntaxKind.PartialKeyword));
+                    t
+                        .IsKind(
+                            SyntaxKind.FileKeyword)
+                    || t
+                        .IsKind(
+                            SyntaxKind.PartialKeyword));
 
     private static bool HasAccessModifier(
         SyntaxTokenList modifiers)
@@ -84,8 +89,7 @@ public sealed class ExplicitAccessRewriter
     public override SyntaxNode? VisitConstructorDeclaration(
         ConstructorDeclarationSyntax node)
         => HasStaticModifier(
-            node
-                .Modifiers)
+            node.Modifiers)
             ? base
                 .VisitConstructorDeclaration(
                     node)
@@ -234,8 +238,7 @@ public sealed class ExplicitAccessRewriter
                 .Token(
                     accessKind)
                 .WithLeadingTrivia(
-                    anchorToken
-                        .LeadingTrivia)
+                    anchorToken.LeadingTrivia)
                 .WithTrailingTrivia(
                     SyntaxFactory.Space);
 
@@ -243,8 +246,7 @@ public sealed class ExplicitAccessRewriter
             = node
                 .ReplaceToken(
                     anchorToken,
-                    anchorToken
-                        .WithLeadingTrivia());
+                    anchorToken.WithLeadingTrivia());
 
         return (T)node
             .WithModifiers(

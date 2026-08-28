@@ -29,8 +29,9 @@ public static class WorkspaceFingerprint
                         .Ordinal);
 
         using var incrementalHash
-            = IncrementalHash.CreateHash(
-                HashAlgorithmName.SHA1);
+            = IncrementalHash
+                .CreateHash(
+                    HashAlgorithmName.SHA1);
 
         foreach (var fileEntry in sortedFiles)
         {
@@ -42,8 +43,7 @@ public static class WorkspaceFingerprint
         return System
             .Convert
             .ToHexStringLower(
-                incrementalHash
-                    .GetHashAndReset());
+                incrementalHash.GetHashAndReset());
     }
 
     private static void AbsorbPathAndContent(
@@ -55,14 +55,12 @@ public static class WorkspaceFingerprint
                 Encoding
                     .UTF8
                     .GetBytes(
-                        fileEntry
-                            .Path));
+                        fileEntry.Path));
 
         incrementalHash
             .AppendData(
                 Sha1Of(
-                    fileEntry
-                        .Source));
+                    fileEntry.Source));
     }
 
     // SHA1 here is a non-security cache-invalidation fingerprint, not a credential
@@ -73,8 +71,9 @@ public static class WorkspaceFingerprint
         string text)
     {
         using var incrementalHash
-            = IncrementalHash.CreateHash(
-                HashAlgorithmName.SHA1);
+            = IncrementalHash
+                .CreateHash(
+                    HashAlgorithmName.SHA1);
 
         incrementalHash
             .AppendData(

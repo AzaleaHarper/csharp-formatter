@@ -10,12 +10,14 @@ public class FileDiscoveryTests
     public FileDiscoveryTests()
     {
         _tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-test-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-test-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory
+            .CreateDirectory(
+                _tempDir);
     }
 
     // Feature #150 read-only guard: csf reads pre-emitted source-generated files
@@ -26,35 +28,41 @@ public class FileDiscoveryTests
     public void Directory_Walk_Excludes_Source_Generated_Files_Under_Obj_Generated()
     {
         var generatedDirectory
-            = Path.Combine(
-                _tempDir,
-                "obj",
-                "Debug",
-                "net9.0",
-                "generated",
-                "App.Generators",
-                "App.Generators");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "obj",
+                    "Debug",
+                    "net9.0",
+                    "generated",
+                    "App.Generators",
+                    "App.Generators");
 
-        Directory.CreateDirectory(
-            generatedDirectory);
+        Directory
+            .CreateDirectory(
+                generatedDirectory);
 
         var generatedFile
-            = Path.Combine(
-                generatedDirectory,
-                "Greeter.g.cs");
+            = Path
+                .Combine(
+                    generatedDirectory,
+                    "Greeter.g.cs");
 
-        File.WriteAllText(
-            generatedFile,
-            "namespace Generated; public static class Greeter { }");
+        File
+            .WriteAllText(
+                generatedFile,
+                "namespace Generated; public static class Greeter { }");
 
         var handWrittenFile
-            = Path.Combine(
-                _tempDir,
-                "Program.cs");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "Program.cs");
 
-        File.WriteAllText(
-            handWrittenFile,
-            "namespace App; class Program { }");
+        File
+            .WriteAllText(
+                handWrittenFile,
+                "namespace App; class Program { }");
 
         var result
             = FileDiscovery
@@ -66,48 +74,58 @@ public class FileDiscoveryTests
 
         // Only the hand-written file is discovered; both obj/ and the generated/ file
         // are excluded.
-        Assert.Equal(
-            [
-                Path.GetFullPath(
-                    handWrittenFile)
-            ],
-            result);
+        Assert
+            .Equal(
+                [
+                    Path
+                        .GetFullPath(
+                            handWrittenFile)
+                ],
+                result);
 
-        Assert.DoesNotContain(
-            Path.GetFullPath(
-                generatedFile),
-            result);
+        Assert
+            .DoesNotContain(
+                Path
+                    .GetFullPath(
+                        generatedFile),
+                result);
     }
 
     [Fact]
     public void Directory_Walked_Recursively()
     {
         var sub
-            = Path.Combine(
-                _tempDir,
-                "sub",
-                "deep");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "sub",
+                    "deep");
 
-        Directory.CreateDirectory(
-            sub);
+        Directory
+            .CreateDirectory(
+                sub);
 
         var a
-            = Path.Combine(
-                _tempDir,
-                "A.cs");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "A.cs");
 
         var b
-            = Path.Combine(
-                sub,
-                "B.cs");
+            = Path
+                .Combine(
+                    sub,
+                    "B.cs");
 
-        File.WriteAllText(
-            a,
-            "");
+        File
+            .WriteAllText(
+                a,
+                "");
 
-        File.WriteAllText(
-            b,
-            "");
+        File
+            .WriteAllText(
+                b,
+                "");
 
         var result
             = FileDiscovery
@@ -117,33 +135,39 @@ public class FileDiscoveryTests
                     ])
                 .ToList();
 
-        Assert.Equal(
-            2,
-            result
-                .Count);
+        Assert
+            .Equal(
+                2,
+                result.Count);
 
-        Assert.Contains(
-            Path.GetFullPath(
-                a),
-            result);
+        Assert
+            .Contains(
+                Path
+                    .GetFullPath(
+                        a),
+                result);
 
-        Assert.Contains(
-            Path.GetFullPath(
-                b),
-            result);
+        Assert
+            .Contains(
+                Path
+                    .GetFullPath(
+                        b),
+                result);
     }
 
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))
         {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
         }
 
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
     }
 
     [Fact]
@@ -155,34 +179,38 @@ public class FileDiscoveryTests
                     [])
                 .ToList();
 
-        Assert.Empty(
-            result);
+        Assert
+            .Empty(
+                result);
     }
 
     [Fact]
     public void Missing_Path_Throws()
     {
-        Assert.Throws<FileNotFoundException>(
-            () =>
-                FileDiscovery
-                    .Discover(
-                        [
-                            "/nonexistent/path"
-                        ])
-                    .ToList());
+        Assert
+            .Throws<FileNotFoundException>(
+                () =>
+                    FileDiscovery
+                        .Discover(
+                            [
+                                "/nonexistent/path"
+                            ])
+                        .ToList());
     }
 
     [Fact]
     public void Non_Cs_File_Is_Skipped()
     {
         var path
-            = Path.Combine(
-                _tempDir,
-                "X.txt");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "X.txt");
 
-        File.WriteAllText(
-            path,
-            "");
+        File
+            .WriteAllText(
+                path,
+                "");
 
         var result
             = FileDiscovery
@@ -192,21 +220,24 @@ public class FileDiscoveryTests
                     ])
                 .ToList();
 
-        Assert.Empty(
-            result);
+        Assert
+            .Empty(
+                result);
     }
 
     [Fact]
     public void Single_Cs_File_Returned()
     {
         var path
-            = Path.Combine(
-                _tempDir,
-                "X.cs");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "X.cs");
 
-        File.WriteAllText(
-            path,
-            "");
+        File
+            .WriteAllText(
+                path,
+                "");
 
         var result
             = FileDiscovery
@@ -216,12 +247,15 @@ public class FileDiscoveryTests
                     ])
                 .ToList();
 
-        Assert.Single(
-            result);
+        Assert
+            .Single(
+                result);
 
-        Assert.Equal(
-            Path.GetFullPath(
-                path),
-            result[0]);
+        Assert
+            .Equal(
+                Path
+                    .GetFullPath(
+                        path),
+                result[0]);
     }
 }

@@ -16,9 +16,11 @@ public static partial class SolutionFile
         string solutionPath)
     {
         var directory
-            = Path.GetDirectoryName(
-                Path.GetFullPath(
-                    solutionPath))!;
+            = Path
+                .GetDirectoryName(
+                    Path
+                        .GetFullPath(
+                            solutionPath))!;
 
         return IsSlnx(
             solutionPath)
@@ -48,17 +50,23 @@ public static partial class SolutionFile
         string solutionPath)
     {
         var document
-            = XDocument.Load(
-                solutionPath);
+            = XDocument
+                .Load(
+                    solutionPath);
 
         List<string> projectPaths
             = new();
 
-        foreach (var projectElement in document.Descendants().Where(element => element.Name.LocalName == "Project"))
+        foreach (var projectElement in document
+                .Descendants()
+                .Where(
+                    element =>
+                        element.Name.LocalName == "Project"))
         {
             if (projectElement
                     .Attribute(
-                        "Path")?.Value is not { } relativePath)
+                        "Path")
+                    ?.Value is not { } relativePath)
             {
                 continue;
             }
@@ -94,10 +102,12 @@ public static partial class SolutionFile
 
         projectPaths
             .Add(
-                Path.GetFullPath(
-                    Path.Combine(
-                        solutionDirectory,
-                        nativeRelativePath)));
+                Path
+                    .GetFullPath(
+                        Path
+                            .Combine(
+                                solutionDirectory,
+                                nativeRelativePath)));
     }
 
     // The classic `.sln`: a flat line list, one `Project(...)` line per project.
@@ -106,19 +116,20 @@ public static partial class SolutionFile
         string solutionPath)
     {
         var content
-            = File.ReadAllText(
-                solutionPath);
+            = File
+                .ReadAllText(
+                    solutionPath);
 
         List<string> projectPaths
             = new();
 
-        foreach (Match match in ProjectLineRegex().Matches(content))
+        foreach (Match match in ProjectLineRegex()
+                .Matches(
+                    content))
         {
             AddIfCsproj(
                 projectPaths,
-                match
-                    .Groups[1]
-                    .Value,
+                match.Groups[1].Value,
                 directory);
         }
 

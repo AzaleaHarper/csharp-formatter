@@ -38,8 +38,9 @@ public sealed class NullCheckToPatternRewriter
         SemanticModel model,
         bool notPatternAllowed = true)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -53,8 +54,7 @@ public sealed class NullCheckToPatternRewriter
     {
         var expressionSyntax
             = IsNullLiteral(
-                binaryExpression
-                    .Left)
+                binaryExpression.Left)
                 ? binaryExpression
                     .Right
                 : binaryExpression
@@ -75,16 +75,13 @@ public sealed class NullCheckToPatternRewriter
                     Space);
 
         return IsPatternExpression(
-            expressionSyntax
-                .WithoutTrivia(),
+            expressionSyntax.WithoutTrivia(),
             syntaxToken,
             patternSyntax)
             .WithLeadingTrivia(
-                binaryExpression
-                    .GetLeadingTrivia())
+                binaryExpression.GetLeadingTrivia())
             .WithTrailingTrivia(
-                binaryExpression
-                    .GetTrailingTrivia());
+                binaryExpression.GetTrailingTrivia());
     }
 
     private static bool IsNullLiteral(
@@ -116,7 +113,10 @@ public sealed class NullCheckToPatternRewriter
 
     private static bool HasNullOperand(
         BinaryExpressionSyntax binaryExpression)
-        => IsNullLiteral(binaryExpression.Left) || IsNullLiteral(binaryExpression.Right);
+        => IsNullLiteral(
+            binaryExpression.Left)
+            || IsNullLiteral(
+                binaryExpression.Right);
 
     private bool IsConvertedToExpressionTree(
         LambdaExpressionSyntax lambda)
@@ -170,18 +170,22 @@ public sealed class NullCheckToPatternRewriter
 
         return _model
             .GetMemberGroup(
-                invocation
-                    .Expression)
+                invocation.Expression)
             .OfType<IMethodSymbol>()
             .Any(
                 overload =>
-                    ParameterTypeAt(argumentIndex, overload)is { } parameterType && IsExpressionType(parameterType));
+                    ParameterTypeAt(
+                        argumentIndex,
+                        overload) is { } parameterType
+                    && IsExpressionType(
+                        parameterType));
     }
 
     private static ITypeSymbol? ParameterTypeAt(
         int index,
         IMethodSymbol method)
-        => index >= 0 && index < method.Parameters.Length
+        => index >= 0
+            && index < method.Parameters.Length
             ? method
                 .Parameters[index]
                 .Type
@@ -216,7 +220,12 @@ public sealed class NullCheckToPatternRewriter
 
     private static bool IsEqualityComparison(
         BinaryExpressionSyntax binaryExpression)
-        => binaryExpression.IsKind(SyntaxKind.EqualsExpression) || binaryExpression.IsKind(SyntaxKind.NotEqualsExpression);
+        => binaryExpression
+            .IsKind(
+                SyntaxKind.EqualsExpression)
+            || binaryExpression
+                .IsKind(
+                    SyntaxKind.NotEqualsExpression);
 
     // An expression inside a lambda converted to Expression&lt;TDelegate&gt; cannot
     // contain `is` pattern-matching (CS8122). Rewriting `x != null` to
@@ -303,7 +312,9 @@ public sealed class NullCheckToPatternRewriter
         // `x != null` → `x is not null` uses the negated constant pattern (C# 9). Below
         // C# 9 it fails with CS8370, so leave the `!=` comparison as-is; `x == null` →
         // `x is null` (the constant pattern, C# 7) is always emitted.
-        if (node.IsKind(SyntaxKind.NotEqualsExpression)
+        if (node
+                .IsKind(
+                    SyntaxKind.NotEqualsExpression)
             && !_isNotPatternAllowed)
         {
             return binaryExpressionSyntax;

@@ -19,8 +19,9 @@ public static class SocketPath
         string workspaceRoot)
     {
         var absoluteRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path
+                .GetFullPath(
+                    workspaceRoot);
 
         var hash
             = HashRoot(
@@ -29,12 +30,14 @@ public static class SocketPath
         var socketDir
             = SocketDir();
 
-        Directory.CreateDirectory(
-            socketDir);
+        Directory
+            .CreateDirectory(
+                socketDir);
 
-        return Path.Combine(
-            socketDir,
-            $"{hash}.sock");
+        return Path
+            .Combine(
+                socketDir,
+                $"{hash}.sock");
     }
 
     private static string HashRoot(
@@ -47,8 +50,9 @@ public static class SocketPath
                     absoluteRoot);
 
         var hashBytes
-            = SHA256.HashData(
-                bytes);
+            = SHA256
+                .HashData(
+                    bytes);
 
         return Convert
             .ToHexString(
@@ -59,17 +63,20 @@ public static class SocketPath
     private static string SocketDir()
     {
         var runtimeDir
-            = Environment.GetEnvironmentVariable(
-                "XDG_RUNTIME_DIR");
+            = Environment
+                .GetEnvironmentVariable(
+                    "XDG_RUNTIME_DIR");
 
         var baseDir
-            = string.IsNullOrEmpty(
-                runtimeDir)
+            = string
+                .IsNullOrEmpty(
+                    runtimeDir)
                 ? "/tmp"
                 : runtimeDir;
 
-        return Path.Combine(
-            baseDir,
-            "csf");
+        return Path
+            .Combine(
+                baseDir,
+                "csf");
     }
 }

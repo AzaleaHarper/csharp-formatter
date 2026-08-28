@@ -20,8 +20,8 @@ internal static class AwaitVisitor
                         .Text),
                 new DocText(
                     " "),
-                ExpressionVisitor.Build(
-                    awaitExpression
-                        .Expression),
+                ExpressionVisitor
+                    .Build(
+                        awaitExpression.Expression),
             ]);
 }

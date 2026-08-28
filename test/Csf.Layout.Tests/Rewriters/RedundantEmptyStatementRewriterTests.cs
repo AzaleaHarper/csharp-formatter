@@ -18,9 +18,10 @@ public sealed class RedundantEmptyStatementRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "/* keep me */ ;",
-            output);
+        Assert
+            .Contains(
+                "/* keep me */ ;",
+                output);
     }
 
     private static string Rewrite(
@@ -50,9 +51,10 @@ public sealed class RedundantEmptyStatementRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "for (;;) ;",
-            output);
+        Assert
+            .Contains(
+                "for (;;) ;",
+                output);
     }
 
     [Fact]
@@ -67,9 +69,10 @@ public sealed class RedundantEmptyStatementRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "end: ;",
-            output);
+        Assert
+            .Contains(
+                "end: ;",
+                output);
     }
 
     [Fact]
@@ -84,9 +87,10 @@ public sealed class RedundantEmptyStatementRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "while (F()) ;",
-            output);
+        Assert
+            .Contains(
+                "while (F()) ;",
+                output);
     }
 
     [Fact]
@@ -100,8 +104,9 @@ public sealed class RedundantEmptyStatementRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Equal(
-            """class C { void M() { DoThing(); MoreThing(); } }""",
-            output);
+        Assert
+            .Equal(
+                """class C { void M() { DoThing(); MoreThing(); } }""",
+                output);
     }
 }

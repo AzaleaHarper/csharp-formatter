@@ -93,15 +93,17 @@ public sealed class NamedPipeDaemonListener
     // current user (and the local SYSTEM account, which the SCM/host may need),
     // mirroring the Unix 0600 socket. Isolated here behind the OS guard because
     // PipeSecurity / NTAccount are Windows-only APIs.
-    [SupportedOSPlatform(
-        "windows")]
+    [SupportedOSPlatform("windows")]
     private NamedPipeServerStream CreateWindowsInstance()
     {
         PipeSecurity pipeSecurity
             = new();
 
         var securityIdentifier
-            = WindowsIdentity.GetCurrent().User ?? throw new InvalidOperationException("Could not resolve the current Windows user SID for the daemon pipe ACL.");
+            = WindowsIdentity
+                .GetCurrent()
+                .User
+                ?? throw new InvalidOperationException("Could not resolve the current Windows user SID for the daemon pipe ACL.");
 
         pipeSecurity
             .AddAccessRule(
@@ -110,20 +112,22 @@ public sealed class NamedPipeDaemonListener
                     PipeAccessRights.FullControl,
                     AccessControlType.Allow));
 
-        return NamedPipeServerStreamAcl.Create(
-            _pipeName,
-            PipeDirection.InOut,
-            NamedPipeServerStream.MaxAllowedServerInstances,
-            PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous,
-            inBufferSize: 0,
-            outBufferSize: 0,
-            pipeSecurity);
+        return NamedPipeServerStreamAcl
+            .Create(
+                _pipeName,
+                PipeDirection.InOut,
+                NamedPipeServerStream.MaxAllowedServerInstances,
+                PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous,
+                inBufferSize: 0,
+                outBufferSize: 0,
+                pipeSecurity);
     }
 
     /// <inheritdoc/>
     public void Dispose()
-        => _pendingInstance?.Dispose();
+        => _pendingInstance
+            ?.Dispose();
 
     /// <inheritdoc/>
     public void Start()
@@ -150,8 +154,9 @@ public sealed class NamedPipeDaemonConnector
     // takes over), long enough to ride out the brief window where a just-spawned
     // daemon has created its first pipe instance but not yet called WaitForConnection.
     private static readonly TimeSpan ConnectTimeout
-        = TimeSpan.FromMilliseconds(
-            500);
+        = TimeSpan
+            .FromMilliseconds(
+                500);
 
     private readonly string _pipeName;
 

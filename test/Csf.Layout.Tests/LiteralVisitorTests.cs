@@ -16,35 +16,30 @@ public class LiteralVisitorTests
         = new();
 
     [Theory]
-    [InlineData(
-        "42")]
-    [InlineData(
-        "3.14")]
-    [InlineData(
-        "0xFF")]
-    [InlineData(
-        "\"hello\"")]
-    [InlineData(
-        "true")]
-    [InlineData(
-        "false")]
-    [InlineData(
-        "null")]
-    [InlineData(
-        "'a'")]
+    [InlineData("42")]
+    [InlineData("3.14")]
+    [InlineData("0xFF")]
+    [InlineData("\"hello\"")]
+    [InlineData("true")]
+    [InlineData("false")]
+    [InlineData("null")]
+    [InlineData("'a'")]
     public void Literal_Renders_Token_Text_Verbatim(
         string source)
     {
         var literalExpressionSyntax
-            = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(
-                source);
+            = (LiteralExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    source);
 
-        Assert.Equal(
-            source,
-            _renderer
-                .Render(
-                    LiteralVisitor.Build(
-                        literalExpressionSyntax)));
+        Assert
+            .Equal(
+                source,
+                _renderer
+                    .Render(
+                        LiteralVisitor
+                            .Build(
+                                literalExpressionSyntax)));
     }
 
     [Fact]
@@ -54,15 +49,18 @@ public class LiteralVisitorTests
             = "\"\"\"\n    line one\n        indented\n    line three\n    \"\"\"";
 
         var literalExpressionSyntax
-            = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(
-                source);
+            = (LiteralExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    source);
 
-        Assert.Equal(
-            source,
-            _renderer
-                .Render(
-                    LiteralVisitor.Build(
-                        literalExpressionSyntax)));
+        Assert
+            .Equal(
+                source,
+                _renderer
+                    .Render(
+                        LiteralVisitor
+                            .Build(
+                                literalExpressionSyntax)));
     }
 
     // Raw string literals (""""...""""") flow through this visitor as a single
@@ -76,15 +74,18 @@ public class LiteralVisitorTests
             = "\"\"\"hello world\"\"\"";
 
         var literalExpressionSyntax
-            = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(
-                source);
+            = (LiteralExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    source);
 
-        Assert.Equal(
-            source,
-            _renderer
-                .Render(
-                    LiteralVisitor.Build(
-                        literalExpressionSyntax)));
+        Assert
+            .Equal(
+                source,
+                _renderer
+                    .Render(
+                        LiteralVisitor
+                            .Build(
+                                literalExpressionSyntax)));
     }
 
     [Fact]
@@ -94,14 +95,17 @@ public class LiteralVisitorTests
             = "\"hello\"u8";
 
         var literalExpressionSyntax
-            = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(
-                source);
+            = (LiteralExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    source);
 
-        Assert.Equal(
-            source,
-            _renderer
-                .Render(
-                    LiteralVisitor.Build(
-                        literalExpressionSyntax)));
+        Assert
+            .Equal(
+                source,
+                _renderer
+                    .Render(
+                        LiteralVisitor
+                            .Build(
+                                literalExpressionSyntax)));
     }
 }

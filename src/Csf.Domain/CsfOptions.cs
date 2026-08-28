@@ -39,7 +39,17 @@ public sealed record CsfOptions(
     WhitespaceOptions Whitespace)
 {
     public static CsfOptions Default { get; }
-        = new(DisabledRuleIds: new HashSet<string>(DefaultDisabledRules.Ids, StringComparer.Ordinal), RawKeys: new Dictionary<string, string>(StringComparer.Ordinal), ReorderMembers: true, ReorderParameters: true, SeparateImportDirectiveGroups: false, SortSystemDirectivesFirst: true, Whitespace: WhitespaceOptions.Default);
+        = new(
+            DisabledRuleIds: new HashSet<string>(
+                DefaultDisabledRules.Ids,
+                StringComparer.Ordinal),
+            RawKeys: new Dictionary<string, string>(
+                StringComparer.Ordinal),
+            ReorderMembers: true,
+            ReorderParameters: true,
+            SeparateImportDirectiveGroups: false,
+            SortSystemDirectivesFirst: true,
+            Whitespace: WhitespaceOptions.Default);
 
     /// <summary>
     /// A deterministic string of every config dimension that changes formatted output,
@@ -82,13 +92,16 @@ public sealed record CsfOptions(
                 .Utf8Bom}"
         ];
 
-        return string.Join(
-            "|",
-            dimensions);
+        return string
+            .Join(
+                "|",
+                dimensions);
     }
 
     /// <summary>Whether <paramref name="ruleId"/> (a snake_case rewriter id) is enabled.</summary>
     public bool RuleEnabled(
         string ruleId)
-        => !DisabledRuleIds.Contains(ruleId);
+        => !DisabledRuleIds
+            .Contains(
+                ruleId);
 }

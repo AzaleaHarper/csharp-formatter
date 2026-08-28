@@ -62,8 +62,7 @@ internal static class LiftedLocalScope
             .SelectMany(
                 DeclaredLocalNames)
             .Any(
-                liftedLocalNames
-                    .Contains);
+                liftedLocalNames.Contains);
     }
 
     /// <summary>
@@ -89,13 +88,20 @@ internal static class LiftedLocalScope
         BlockSyntax enclosingBlock,
         StatementSyntax excludedStatement,
         SyntaxNode liftedSubtree)
-        => CollidesWith(enclosingBlock.Statements.Where(statement => statement != excludedStatement), liftedSubtree);
+        => CollidesWith(
+            enclosingBlock
+                .Statements
+                .Where(statement => statement != excludedStatement),
+            liftedSubtree);
 
     private static IEnumerable<string> LocalNamesOf(
         SyntaxNode node)
         => node switch
         {
-            CatchDeclarationSyntax catchDeclaration when !catchDeclaration.Identifier.IsKind(SyntaxKind.None) => [
+            CatchDeclarationSyntax catchDeclaration when !catchDeclaration
+                .Identifier
+                .IsKind(
+                    SyntaxKind.None) => [
                 catchDeclaration
                     .Identifier
                     .ValueText

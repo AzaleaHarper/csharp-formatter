@@ -28,9 +28,9 @@ internal static class SwitchExpressionVisitor
         SwitchExpressionSyntax @switch)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    @switch
-                        .GoverningExpression),
+                ExpressionVisitor
+                    .Build(
+                        @switch.GoverningExpression),
                 new DocText(
                     " switch"),
                 BuildArmsBlock(
@@ -77,8 +77,7 @@ internal static class SwitchExpressionVisitor
                     new DocConcat(
                         [
                             BuildArmList(
-                                @switch
-                                    .Arms),
+                                @switch.Arms),
                             BuildCloseBraceComment(
                                 @switch)
                         ])),
@@ -158,18 +157,16 @@ internal static class SwitchExpressionVisitor
         // appends its own trailing hard line, so the pattern lands on the next line.
         => new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    arm
-                        .Pattern),
-                PatternVisitor.Build(
-                    arm
-                        .Pattern),
+                CommentVisitor
+                    .BuildLeading(
+                        arm.Pattern),
+                PatternVisitor
+                    .Build(
+                        arm.Pattern),
                 BuildWhenClause(
-                    arm
-                        .WhenClause),
+                    arm.WhenClause),
                 BuildArmResult(
-                    arm
-                        .Expression),
+                    arm.Expression),
             ]);
 
     private static Doc BuildWhenClause(
@@ -180,14 +177,28 @@ internal static class SwitchExpressionVisitor
             return DocEmpty.Instance;
         }
 
-        // ` when <condition>` — single space before `when`, condition rendered
-        // canonically via NormalizeWhitespace. The `when` filter is on the same
-        // line as the pattern; only the result expression wraps after `=>`.
+        // ` when <condition>` — single space before `when`. A wrapping
+        // condition (a compound &&/|| chain, a complex-argument call) chops
+        // through the expression visitors — flat-island parity, ruled
+        // 2026-08-28: the when filter was the ONE position a compound
+        // logical never chopped (147-col arms on UserController). A simple
+        // condition keeps the flat NormalizeWhitespace render.
+        if (ExpressionWrapping.Wraps(whenClause.Condition))
+        {
+            return new DocConcat(
+                [
+                    new DocText(
+                        " when "),
+                    ExpressionVisitor
+                        .BuildBodyLevelInline(
+                            whenClause.Condition),
+                ]);
+        }
+
         var conditionText
             = NormalizedText
                 .SafeNormalizedText(
-                    whenClause
-                        .Condition)
+                    whenClause.Condition)
                 .Trim();
 
         return new DocText(
@@ -197,15 +208,17 @@ internal static class SwitchExpressionVisitor
     private static DocConcat BuildArmResult(
         ExpressionSyntax expression)
     {
-        if (!ExpressionWrapping.Wraps(
-            expression))
+        if (!ExpressionWrapping
+            .Wraps(
+                expression))
         {
             return new DocConcat(
                 [
                     new DocText(
                         " => "),
-                    ExpressionVisitor.Build(
-                        expression),
+                    ExpressionVisitor
+                        .Build(
+                            expression),
                 ]);
         }
 
@@ -219,8 +232,9 @@ internal static class SwitchExpressionVisitor
                         [
                             new DocLine(
                                 LineMode.Hard),
-                            ExpressionVisitor.BuildBodyLevel(
-                                expression),
+                            ExpressionVisitor
+                                .BuildBodyLevel(
+                                    expression),
                         ])),
             ]);
     }
@@ -238,10 +252,11 @@ internal static class SwitchExpressionVisitor
         if (index < arms.SeparatorCount)
         {
             var doc
-                = CommentVisitor.BuildTrailing(
-                    arms
-                        .GetSeparator(
-                            index));
+                = CommentVisitor
+                    .BuildTrailing(
+                        arms
+                            .GetSeparator(
+                                index));
 
             if (doc is not DocEmpty)
             {
@@ -249,10 +264,11 @@ internal static class SwitchExpressionVisitor
             }
         }
 
-        return CommentVisitor.BuildTrailing(
-            arms[index]
-                .Expression
-                .GetLastToken());
+        return CommentVisitor
+            .BuildTrailing(
+                arms[index]
+                    .Expression
+                    .GetLastToken());
     }
 
     private static Doc BuildCloseBraceComment(
@@ -263,5 +279,7 @@ internal static class SwitchExpressionVisitor
         // last — are routed per-arm by BuildArmTrailingComment, so this handles
         // only the close-brace own-line comment, at the arms' +1 indent above the
         // close brace's own line.
-        => CommentVisitor.BuildLeadingAsPreceding(@switch.CloseBraceToken);
+        => CommentVisitor
+            .BuildLeadingAsPreceding(
+                @switch.CloseBraceToken);
 }

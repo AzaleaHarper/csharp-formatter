@@ -78,17 +78,20 @@ public class DaemonWarmInvariantTests
     public DaemonWarmInvariantTests()
     {
         _tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-warm-invariant-test-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-warm-invariant-test-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory
+            .CreateDirectory(
+                _tempDir);
 
         _socketPath
-            = Path.Combine(
-                _tempDir,
-                "warm-invariant.sock");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "warm-invariant.sock");
 
         _session
             = new WorkspaceSession(
@@ -100,22 +103,23 @@ public class DaemonWarmInvariantTests
         // separately by WorkspaceSessionTests / WorkspaceSessionInvalidateTests.
         _server
             = new DaemonServer(
-                DaemonFormatter.Warm(
-                    _session),
+                DaemonFormatter
+                    .Warm(
+                        _session),
                 _socketPath,
                 _tempDir);
 
         _serverTask
             = _server
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
     }
 
     public async ValueTask DisposeAsync()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         await _cts
             .CancelAsync();
@@ -124,8 +128,9 @@ public class DaemonWarmInvariantTests
         {
             await _serverTask
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        5));
+                    TimeSpan
+                        .FromSeconds(
+                            5));
         }
         catch (OperationCanceledException)
         {
@@ -146,9 +151,10 @@ public class DaemonWarmInvariantTests
 
         if (Directory.Exists(_tempDir))
         {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
         }
     }
 
@@ -165,8 +171,9 @@ public class DaemonWarmInvariantTests
         await WaitForSocketAsync();
 
         var daemonClient
-            = DaemonClient.FromExplicitPath(
-                _socketPath);
+            = DaemonClient
+                .FromExplicitPath(
+                    _socketPath);
 
         foreach (var(name, source) in Fixtures)
         {
@@ -194,17 +201,18 @@ public class DaemonWarmInvariantTests
                         path: filePath,
                         useWorkspace: true);
 
-            Assert.NotEqual(
-                FormatStatus.Errored,
-                formatResult
-                    .Status);
+            Assert
+                .NotEqual(
+                    FormatStatus.Errored,
+                    formatResult.Status);
 
             var directText
                 = formatResult
                     .FormattedText;
 
-            Assert.NotNull(
-                directText);
+            Assert
+                .NotNull(
+                    directText);
 
             DaemonRequest daemonRequest
                 = new(
@@ -218,25 +226,27 @@ public class DaemonWarmInvariantTests
                     .SendAsync(
                         daemonRequest);
 
-            Assert.NotEqual(
-                DaemonStatus.Errored,
-                daemonResponse
-                    .Status);
+            Assert
+                .NotEqual(
+                    DaemonStatus.Errored,
+                    daemonResponse.Status);
 
             var daemonText
                 = daemonResponse
                     .Text;
 
-            Assert.NotNull(
-                daemonText);
+            Assert
+                .NotNull(
+                    daemonText);
 
             // Byte-identical: the warm daemon output must exactly match the direct
             // FormatRunner output for the same on-disk input. The session cache
             // (WorkspaceModel + WorkspaceFingerprint + CsfConfigResolver) must not
             // perturb the formatted bytes for any of the base fixtures.
-            Assert.Equal(
-                directText,
-                daemonText);
+            Assert
+                .Equal(
+                    directText,
+                    daemonText);
         }
     }
 
@@ -244,16 +254,18 @@ public class DaemonWarmInvariantTests
     {
         using CancellationTokenSource cancellationTokenSource
             = new(
-                TimeSpan.FromSeconds(
-                    10));
+                TimeSpan
+                    .FromSeconds(
+                        10));
 
-        while (!File.Exists(
-            _socketPath))
+        while (!File
+            .Exists(
+                _socketPath))
         {
-            await Task.Delay(
-                10,
-                cancellationTokenSource
-                    .Token);
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
         }
     }
 
@@ -262,13 +274,15 @@ public class DaemonWarmInvariantTests
         string name)
     {
         var path
-            = Path.Combine(
-                _tempDir,
-                name);
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
 
-        File.WriteAllText(
-            path,
-            content);
+        File
+            .WriteAllText(
+                path,
+                content);
 
         return path;
     }

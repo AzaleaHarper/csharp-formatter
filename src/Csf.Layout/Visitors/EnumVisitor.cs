@@ -48,11 +48,12 @@ internal static class EnumVisitor
         EnumDeclarationSyntax @enum)
         => new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    @enum),
-                AttributeVisitor.Build(
-                    @enum
-                        .AttributeLists),
+                CommentVisitor
+                    .BuildLeading(
+                        @enum),
+                AttributeVisitor
+                    .Build(
+                        @enum.AttributeLists),
                 new DocText(
                     $"{HeaderText(
                         @enum)} {{ }}"),
@@ -85,11 +86,12 @@ internal static class EnumVisitor
         EnumDeclarationSyntax @enum)
         => new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    @enum),
-                AttributeVisitor.Build(
-                    @enum
-                        .AttributeLists),
+                CommentVisitor
+                    .BuildLeading(
+                        @enum),
+                AttributeVisitor
+                    .Build(
+                        @enum.AttributeLists),
                 new DocText(
                     HeaderText(
                         @enum)),
@@ -100,8 +102,7 @@ internal static class EnumVisitor
                 new DocIndent(
                     1,
                     BuildMemberList(
-                        @enum
-                            .Members)),
+                        @enum.Members)),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
@@ -148,11 +149,12 @@ internal static class EnumVisitor
         EnumMemberDeclarationSyntax member)
         => new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    member),
-                AttributeVisitor.Build(
-                    member
-                        .AttributeLists),
+                CommentVisitor
+                    .BuildLeading(
+                        member),
+                AttributeVisitor
+                    .Build(
+                        member.AttributeLists),
                 new DocText(
                     $"{MemberBodyText(
                         member)},"),
@@ -185,9 +187,10 @@ internal static class EnumVisitor
             return DocEmpty.Instance;
         }
 
-        return CommentVisitor.BuildTrailing(
-            members
-                .GetSeparator(
-                    index));
+        return CommentVisitor
+            .BuildTrailing(
+                members
+                    .GetSeparator(
+                        index));
     }
 }

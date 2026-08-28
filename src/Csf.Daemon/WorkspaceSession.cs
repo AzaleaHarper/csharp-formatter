@@ -88,7 +88,8 @@ public sealed class WorkspaceSession
 
                 try
                 {
-                    return _state?.LoadedAt;
+                    return _state
+                        ?.LoadedAt;
                 }
                 finally
                 {
@@ -163,9 +164,10 @@ public sealed class WorkspaceSession
     /// </summary>
     public void Invalidate()
     {
-        ObjectDisposedException.ThrowIf(
-            _isDisposed,
-            this);
+        ObjectDisposedException
+            .ThrowIf(
+                _isDisposed,
+                this);
 
         _stateLock
             .EnterWriteLock();
@@ -245,16 +247,18 @@ public sealed class WorkspaceSession
     /// </summary>
     public WorkspaceSnapshot Snapshot()
     {
-        ObjectDisposedException.ThrowIf(
-            _isDisposed,
-            this);
+        ObjectDisposedException
+            .ThrowIf(
+                _isDisposed,
+                this);
 
         _stateLock
             .EnterReadLock();
 
         try
         {
-            OnAfterReadLockEnteredForTesting?.Invoke();
+            OnAfterReadLockEnteredForTesting
+                ?.Invoke();
 
             if (IsFreshLocked())
             {
@@ -289,7 +293,9 @@ public sealed class WorkspaceSession
     }
 
     private bool IsFreshLocked()
-        => _state is not null && !AnyTrackedFileChanged(_state);
+        => _state is not null
+            && !AnyTrackedFileChanged(
+                _state);
 
     /// <inheritdoc/>
     public void Dispose()
@@ -307,7 +313,8 @@ public sealed class WorkspaceSession
         // releasing the write lock once. If the drain waited on a writer that
         // was mid-LoadSession + EnsureWatcher, that writer may have just
         // installed a fresh _watcher — dispose it too. Then dispose the lock.
-        _watcher?.Dispose();
+        _watcher
+            ?.Dispose();
 
         try
         {
@@ -324,7 +331,8 @@ public sealed class WorkspaceSession
         }
 
         // Catch any watcher installed by the in-flight writer the drain waited on.
-        _watcher?.Dispose();
+        _watcher
+            ?.Dispose();
 
         _stateLock
             .Dispose();
@@ -338,15 +346,17 @@ public sealed class WorkspaceSession
         // load instant), which has different semantics — never use one for the other.
         foreach (var(path, snapshotMtime) in state.TrackedFileMtimes)
         {
-            if (!File.Exists(
-                path))
+            if (!File
+                .Exists(
+                    path))
             {
                 continue;
             }
 
             var currentMtime
-                = File.GetLastWriteTimeUtc(
-                    path);
+                = File
+                    .GetLastWriteTimeUtc(
+                        path);
 
             if (currentMtime > snapshotMtime)
             {
@@ -363,22 +373,19 @@ public sealed class WorkspaceSession
             = _state!;
 
         return new WorkspaceSnapshot(
-            CsfConfigResolver: sessionState
-                .CsfConfigResolver,
-            LoadedAt: sessionState
-                .LoadedAt,
+            CsfConfigResolver: sessionState.CsfConfigResolver,
+            LoadedAt: sessionState.LoadedAt,
             TrackedFileCount: sessionState
                 .TrackedFileMtimes
                 .Count,
-            WorkspaceFingerprint: sessionState
-                .WorkspaceFingerprint,
-            WorkspaceModel: sessionState
-                .WorkspaceModel);
+            WorkspaceFingerprint: sessionState.WorkspaceFingerprint,
+            WorkspaceModel: sessionState.WorkspaceModel);
     }
 
     private void LoadSession()
     {
-        OnBeforeLoadForTesting?.Invoke();
+        OnBeforeLoadForTesting
+            ?.Invoke();
 
         List<string> formattingScope
             = new()
@@ -387,16 +394,18 @@ public sealed class WorkspaceSession
             };
 
         var loadResult
-            = ProjectLoader.Load(
-                formattingScope);
+            = ProjectLoader
+                .Load(
+                    formattingScope);
 
         var workspaceModel
             = loadResult
                 .Model;
 
         var csfConfigResolver
-            = CsfConfigResolver.ForScope(
-                formattingScope);
+            = CsfConfigResolver
+                .ForScope(
+                    formattingScope);
 
         var trackedFiles
             = CollectTrackedFiles(
@@ -411,14 +420,15 @@ public sealed class WorkspaceSession
         // FormatRunner refuses to cache for any future CrossFile rule rather than
         // caching with a fingerprint that omits the failed projects (#183).
         var workspaceFingerprint
-            = workspaceModel is null || !workspaceModel.IsFullySound
+            = workspaceModel is null
+                || !workspaceModel
+                    .IsFullySound
                 ? null
                 : Csf
                     .Workspace
                     .WorkspaceFingerprint
                     .Compute(
-                        workspaceModel
-                            .AllFileEntries());
+                        workspaceModel.AllFileEntries());
 
         LoadCountForTesting++;
 
@@ -459,15 +469,21 @@ public sealed class WorkspaceSession
     {
         try
         {
-            foreach (var editorConfigPath in Directory.EnumerateFiles(workspaceRoot, ".editorconfig", SearchOption.AllDirectories))
+            foreach (var editorConfigPath in Directory
+                    .EnumerateFiles(
+                        workspaceRoot,
+                        ".editorconfig",
+                        SearchOption.AllDirectories))
             {
                 var absolutePath
-                    = Path.GetFullPath(
-                        editorConfigPath);
+                    = Path
+                        .GetFullPath(
+                            editorConfigPath);
 
                 trackedFiles[absolutePath]
-                    = File.GetLastWriteTimeUtc(
-                        absolutePath);
+                    = File
+                        .GetLastWriteTimeUtc(
+                            absolutePath);
             }
         }
         catch (Exception exception)
@@ -489,22 +505,25 @@ public sealed class WorkspaceSession
             return;
         }
 
-        foreach (var outcome in workspaceModel.Outcomes)
+        foreach (var outcome in workspaceModel
+                .Outcomes)
         {
             var projectFilePath
                 = outcome
                     .Project
                     .ProjectFilePath;
 
-            if (!File.Exists(
-                projectFilePath))
+            if (!File
+                .Exists(
+                    projectFilePath))
             {
                 continue;
             }
 
             trackedFiles[projectFilePath]
-                = File.GetLastWriteTimeUtc(
-                    projectFilePath);
+                = File
+                    .GetLastWriteTimeUtc(
+                        projectFilePath);
         }
     }
 
@@ -522,7 +541,10 @@ public sealed class WorkspaceSession
                     _workspaceRoot)
                 {
                     IncludeSubdirectories = true,
-                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+                    NotifyFilter
+                        = NotifyFilters.FileName
+                            | NotifyFilters.LastWrite
+                            | NotifyFilters.Size,
                 };
 
             _watcher
@@ -556,7 +578,8 @@ public sealed class WorkspaceSession
             // an unsupported filesystem, or insufficient permissions on the workspace
             // root. The mtime poll inside Snapshot remains as the fallback path;
             // the daemon stays correct, just less reactive.
-            _watcher?.Dispose();
+            _watcher
+                ?.Dispose();
 
             _watcher
                 = null;
@@ -590,8 +613,9 @@ public sealed class WorkspaceSession
         }
 
         var fileName
-            = Path.GetFileName(
-                relativePath);
+            = Path
+                .GetFileName(
+                    relativePath);
 
         if (string.Equals(fileName, ".editorconfig", StringComparison.Ordinal))
         {
@@ -609,8 +633,7 @@ public sealed class WorkspaceSession
         FileSystemEventArgs eventArgs)
     {
         if (!IsWatchedExtension(
-            eventArgs
-                .Name))
+            eventArgs.Name))
         {
             return;
         }

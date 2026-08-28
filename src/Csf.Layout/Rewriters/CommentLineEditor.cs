@@ -38,8 +38,7 @@ internal static class CommentLineEditor
     {
         if (!CommentKinds
             .Contains(
-                trivia
-                    .Kind()))
+                trivia.Kind()))
         {
             return trivia;
         }
@@ -89,9 +88,10 @@ internal static class CommentLineEditor
 
         return SyntaxFactory
             .ParseLeadingTrivia(
-                string.Join(
-                    '\n',
-                    lines))
+                string
+                    .Join(
+                        '\n',
+                        lines))
             .First();
     }
 }

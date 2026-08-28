@@ -15,13 +15,15 @@ public sealed class UsingsSeparateGroupsTests
                 separateImportDirectiveGroups: true,
                 source: "using System;\nusing System.Text;\nusing Zebra;\nclass C { }\n");
 
-        Assert.Contains(
-            "using System.Text;\n\nusing Zebra;",
-            output);
+        Assert
+            .Contains(
+                "using System.Text;\n\nusing Zebra;",
+                output);
 
-        Assert.DoesNotContain(
-            "using System;\n\nusing System.Text;",
-            output);
+        Assert
+            .DoesNotContain(
+                "using System;\n\nusing System.Text;",
+                output);
     }
 
     private static string Render(
@@ -35,11 +37,12 @@ public sealed class UsingsSeparateGroupsTests
                 .GetRoot();
 
         var doc
-            = CSharpDocBuilder.Build(
-                compilationUnitSyntax,
-                model: null,
-                newlinesInInterpolationsAllowed: true,
-                separateImportDirectiveGroups: separateImportDirectiveGroups);
+            = CSharpDocBuilder
+                .Build(
+                    compilationUnitSyntax,
+                    model: null,
+                    newlinesInInterpolationsAllowed: true,
+                    separateImportDirectiveGroups: separateImportDirectiveGroups);
 
         return new DocRenderer()
             .Render(
@@ -56,9 +59,10 @@ public sealed class UsingsSeparateGroupsTests
                 separateImportDirectiveGroups: true,
                 source: "using System;\nusing static System.Math;\nclass C { }\n");
 
-        Assert.Contains(
-            "using System;\n\nusing static System.Math;",
-            output);
+        Assert
+            .Contains(
+                "using System;\n\nusing static System.Math;",
+                output);
     }
 
     [Fact]
@@ -69,8 +73,9 @@ public sealed class UsingsSeparateGroupsTests
                 separateImportDirectiveGroups: false,
                 source: "using System;\nusing System.Text;\nusing Zebra;\nclass C { }\n");
 
-        Assert.Contains(
-            "using System;\nusing System.Text;\nusing Zebra;",
-            output);
+        Assert
+            .Contains(
+                "using System;\nusing System.Text;\nusing Zebra;",
+                output);
     }
 }

@@ -20,7 +20,9 @@ public sealed class LocalFunctionPlacementRewriter
         => ReferencedNames(
             localFunctionNames,
             localFunction)
-            .Where(name => name != localFunction.Identifier.ValueText);
+            .Where(
+                name =>
+                    name != localFunction.Identifier.ValueText);
 
     private static IEnumerable<string> ReferencedNames(
         HashSet<string> candidates,
@@ -34,8 +36,7 @@ public sealed class LocalFunctionPlacementRewriter
                         .Identifier
                         .ValueText)
             .Where(
-                candidates
-                    .Contains)
+                candidates.Contains)
             .Distinct();
 
     private static Dictionary<string, int> ComputeSlots(
@@ -111,7 +112,9 @@ public sealed class LocalFunctionPlacementRewriter
         => statement
             .DescendantNodesAndSelf()
             .OfType<IdentifierNameSyntax>()
-            .Any(identifier => identifier.Identifier.ValueText == name);
+            .Any(
+                identifier =>
+                    identifier.Identifier.ValueText == name);
 
     private static List<string> GroupAt(
         int anchorSlot,
@@ -132,8 +135,7 @@ public sealed class LocalFunctionPlacementRewriter
         // Emit a callee before its caller; alphabetical otherwise and for cycles.
         List<string> ordered
             = new(
-                group
-                    .Count);
+                group.Count);
 
         HashSet<string> remaining
             = new(
@@ -143,7 +145,24 @@ public sealed class LocalFunctionPlacementRewriter
         while (remaining.Count > 0)
         {
             var next
-                = group.FirstOrDefault(name => remaining.Contains(name) && !CalleesOf(byName[name], localFunctionNames).Any(callee => callee != name && remaining.Contains(callee))) ?? group.First(remaining.Contains);
+                = group
+                    .FirstOrDefault(
+                        name =>
+                            remaining
+                                .Contains(
+                                    name)
+                            && !CalleesOf(
+                                byName[name],
+                                localFunctionNames)
+                                .Any(
+                                    callee =>
+                                        callee != name
+                                        && remaining
+                                            .Contains(
+                                                callee)))
+                    ?? group
+                        .First(
+                            remaining.Contains);
 
             ordered
                 .Add(
@@ -205,8 +224,7 @@ public sealed class LocalFunctionPlacementRewriter
 
         List<StatementSyntax> result
             = new(
-                statements
-                    .Count);
+                statements.Count);
 
         for (
             int index = 0;
@@ -233,8 +251,9 @@ public sealed class LocalFunctionPlacementRewriter
             }
         }
 
-        return SyntaxFactory.List(
-            result);
+        return SyntaxFactory
+            .List(
+                result);
     }
 
     public override SyntaxNode? VisitBlock(
@@ -248,7 +267,6 @@ public sealed class LocalFunctionPlacementRewriter
         return node
             .WithStatements(
                 PlaceLocalFunctions(
-                    node
-                        .Statements));
+                    node.Statements));
     }
 }

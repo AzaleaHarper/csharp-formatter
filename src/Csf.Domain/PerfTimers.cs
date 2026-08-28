@@ -47,11 +47,13 @@ public static class PerfTimers
     /// startup; when false every other member is a no-op.
     /// </summary>
     public static readonly bool Enabled
-        = string.Equals(
-            Environment.GetEnvironmentVariable(
-                "CSF_FINE_TIMINGS"),
-            "1",
-            StringComparison.Ordinal);
+        = string
+            .Equals(
+                Environment
+                    .GetEnvironmentVariable(
+                        "CSF_FINE_TIMINGS"),
+                "1",
+                StringComparison.Ordinal);
 
     private static readonly long[] PhaseTicks
         = new long[Enum.GetValues<PerfPhase>().Length];
@@ -70,9 +72,10 @@ public static class PerfTimers
             return;
         }
 
-        Interlocked.Add(
-            ref PhaseTicks[(int)phase],
-            Stopwatch.GetTimestamp() - startTimestamp);
+        Interlocked
+            .Add(
+                ref PhaseTicks[(int)phase],
+                Stopwatch.GetTimestamp() - startTimestamp);
     }
 
     /// <summary>Accumulates the elapsed ticks since <paramref name="startTimestamp"/> onto a semantic-rule id.</summary>
@@ -137,20 +140,23 @@ public static class PerfTimers
                     PerfPhase.Settle)} newspaper={Seconds(
                     PerfPhase.Newspaper)}");
 
-        foreach (var entry in RuleTicks.OrderByDescending(entry => entry.Value))
+        foreach (var entry in RuleTicks
+                .OrderByDescending(entry => entry.Value))
         {
             writer
                 .WriteLine(
                     $"[perf-rule]   {entry
                         .Key,-28} {Seconds(
-                        entry
-                            .Value),7}s");
+                        entry.Value),7}s");
         }
     }
 
     private static string Seconds(
         PerfPhase phase)
-        => Seconds(Interlocked.Read(ref PhaseTicks[(int)phase]));
+        => Seconds(
+            Interlocked
+                .Read(
+                    ref PhaseTicks[(int)phase]));
 
     private static string Seconds(
         long ticks)

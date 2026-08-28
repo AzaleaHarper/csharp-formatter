@@ -27,11 +27,13 @@ public sealed class LocalFunctionPlacementRewriterTests
             = Rewrite(
                 source);
 
-        Assert.True(
-            output.IndexOf("void B()", StringComparison.Ordinal) < output.IndexOf("""B();""", StringComparison.Ordinal));
+        Assert
+            .True(
+                output.IndexOf("void B()", StringComparison.Ordinal) < output.IndexOf("""B();""", StringComparison.Ordinal));
 
-        Assert.True(
-            output.IndexOf("void A()", StringComparison.Ordinal) < output.IndexOf("""A();""", StringComparison.Ordinal));
+        Assert
+            .True(
+                output.IndexOf("void A()", StringComparison.Ordinal) < output.IndexOf("""A();""", StringComparison.Ordinal));
     }
 
     private static string Rewrite(
@@ -63,8 +65,9 @@ public sealed class LocalFunctionPlacementRewriterTests
             = Rewrite(
                 source);
 
-        Assert.True(
-            output.IndexOf("void Helper()", StringComparison.Ordinal) < output.IndexOf("""Helper();""", StringComparison.Ordinal));
+        Assert
+            .True(
+                output.IndexOf("void Helper()", StringComparison.Ordinal) < output.IndexOf("""Helper();""", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -86,7 +89,8 @@ public sealed class LocalFunctionPlacementRewriterTests
             = Rewrite(
                 source);
 
-        Assert.True(
-            output.IndexOf("int x = 1", StringComparison.Ordinal) < output.IndexOf("""void Dead()""", StringComparison.Ordinal));
+        Assert
+            .True(
+                output.IndexOf("int x = 1", StringComparison.Ordinal) < output.IndexOf("""void Dead()""", StringComparison.Ordinal));
     }
 }

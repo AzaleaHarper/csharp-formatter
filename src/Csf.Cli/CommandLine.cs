@@ -101,8 +101,9 @@ public sealed record CommandLineOptions(
         // the 1h default. The auto-spawned `csf daemon` passes no --session-idle and
         // therefore inherits 1h automatically.
         var timeSpan
-            = TimeSpan.FromHours(
-                1);
+            = TimeSpan
+                .FromHours(
+                    1);
 
         var showHelp
             = false;
@@ -447,8 +448,12 @@ public sealed record CommandLineOptions(
                     // next arg as a workspace root value and append it. Repeatable flag:
                     // each `--workspace` adds another root for pre-warm (#207 M1).
                     if (daemonServer
-                        && i + 1 < argList.Count
-                        && !argList[i + 1].StartsWith('-'))
+                        && i + 1
+                            < argList
+                                .Count
+                        && !argList[i + 1]
+                            .StartsWith(
+                                '-'))
                     {
                         i++;
 
@@ -510,9 +515,10 @@ public sealed record CommandLineOptions(
         if (adminVerbs.Count > 1)
         {
             throw new ArgumentException(
-                $"Admin verbs are mutually exclusive; got: {string.Join(
-                    ", ",
-                    adminVerbs)}");
+                $"Admin verbs are mutually exclusive; got: {string
+                    .Join(
+                        ", ",
+                        adminVerbs)}");
         }
 
         // The env opt-out composes with the flag: either one forces in-process
@@ -581,7 +587,18 @@ public sealed record CommandLineOptions(
         // Reject zero as well as negative: TimeSpan.Zero would trigger the
         // daemon's watchdog on its first ~100ms tick, which is hostile UX
         // disguised as a valid duration.
-        if (!double.TryParse(numericPart, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var numericValue)
+        if (!double
+                .TryParse(
+                    numericPart,
+                    System
+                        .Globalization
+                        .NumberStyles
+                        .Float,
+                    System
+                        .Globalization
+                        .CultureInfo
+                        .InvariantCulture,
+                    out var numericValue)
             || numericValue <= 0)
         {
             throw InvalidDuration(
@@ -591,12 +608,18 @@ public sealed record CommandLineOptions(
 
         return unitChar switch
         {
-            'h' => TimeSpan.FromHours(
-                numericValue),
-            'm' => TimeSpan.FromMinutes(
-                numericValue),
-            's' => TimeSpan.FromSeconds(
-                numericValue),
+            'h' =>
+                TimeSpan
+                    .FromHours(
+                        numericValue),
+            'm' =>
+                TimeSpan
+                    .FromMinutes(
+                        numericValue),
+            's' =>
+                TimeSpan
+                    .FromSeconds(
+                        numericValue),
             _ => throw InvalidDuration(flagName, raw),
         };
     }
@@ -616,7 +639,18 @@ public sealed record CommandLineOptions(
     private static int ParseMaxSessions(
         string raw)
     {
-        if (!int.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var maxSessions)
+        if (!int
+                .TryParse(
+                    raw,
+                    System
+                        .Globalization
+                        .NumberStyles
+                        .Integer,
+                    System
+                        .Globalization
+                        .CultureInfo
+                        .InvariantCulture,
+                    out var maxSessions)
             || maxSessions < 0)
         {
             throw InvalidMaxSessions(
@@ -636,22 +670,26 @@ public sealed record CommandLineOptions(
     // off" — keeping a warm workspace immortal alongside the daemon.
     private static bool IsSessionIdleDisableToken(
         string raw)
-        => string.Equals(
-            raw,
-            "0",
-            StringComparison.Ordinal)
-            || string.Equals(
+        => string
+            .Equals(
                 raw,
-                "0s",
+                "0",
                 StringComparison.Ordinal)
-            || string.Equals(
-                raw,
-                "0m",
-                StringComparison.Ordinal)
-            || string.Equals(
-                raw,
-                "0h",
-                StringComparison.Ordinal);
+            || string
+                .Equals(
+                    raw,
+                    "0s",
+                    StringComparison.Ordinal)
+            || string
+                .Equals(
+                    raw,
+                    "0m",
+                    StringComparison.Ordinal)
+            || string
+                .Equals(
+                    raw,
+                    "0h",
+                    StringComparison.Ordinal);
 
     /// <summary>
     /// Parses a sampling rate in <c>[0, 1]</c>. Rejects negative, &gt;1,
@@ -660,7 +698,18 @@ public sealed record CommandLineOptions(
     private static double ParseVerifyRate(
         string raw)
     {
-        if (!double.TryParse(raw, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rate)
+        if (!double
+                .TryParse(
+                    raw,
+                    System
+                        .Globalization
+                        .NumberStyles
+                        .Float,
+                    System
+                        .Globalization
+                        .CultureInfo
+                        .InvariantCulture,
+                    out var rate)
             || rate < 0.0
             || rate > 1.0)
         {
@@ -683,14 +732,24 @@ public sealed record CommandLineOptions(
     private static bool IsCsfNoDaemonEnvSet()
     {
         var csfNoDaemon
-            = Environment.GetEnvironmentVariable(
-                "CSF_NO_DAEMON");
+            = Environment
+                .GetEnvironmentVariable(
+                    "CSF_NO_DAEMON");
 
         if (string.IsNullOrEmpty(csfNoDaemon))
         {
             return false;
         }
 
-        return !string.Equals(csfNoDaemon, "0", StringComparison.Ordinal) && !string.Equals(csfNoDaemon, "false", StringComparison.OrdinalIgnoreCase);
+        return !string
+            .Equals(
+                csfNoDaemon,
+                "0",
+                StringComparison.Ordinal)
+            && !string
+                .Equals(
+                    csfNoDaemon,
+                    "false",
+                    StringComparison.OrdinalIgnoreCase);
     }
 }

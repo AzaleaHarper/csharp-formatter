@@ -56,8 +56,9 @@ public static partial class RoundTripCheck
         SyntaxTree originalTree)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                formattedSource);
+            = CSharpSyntaxTree
+                .ParseText(
+                    formattedSource);
 
         if (HasParseErrors(out failureReason, syntaxTree))
         {
@@ -151,7 +152,9 @@ public static partial class RoundTripCheck
             var formattedToken
                 = formattedTokens[index];
 
-            if (!formattedToken.IsKind(originalToken.Kind())
+            if (!formattedToken
+                    .IsKind(
+                        originalToken.Kind())
                 || originalToken.Text != formattedToken.Text)
             {
                 failureReason
@@ -177,7 +180,11 @@ public static partial class RoundTripCheck
             .GetRoot()
             .DescendantTokens(
                 descendIntoTrivia: true)
-            .Where(token => !token.IsKind(SyntaxKind.EndOfFileToken))
+            .Where(
+                token =>
+                    !token
+                        .IsKind(
+                            SyntaxKind.EndOfFileToken))
             .ToList();
 
     // Compares the two trees' significant trivia: every // and /* */ comment, and
@@ -251,8 +258,7 @@ public static partial class RoundTripCheck
                 " ")
             .Trim();
 
-    [GeneratedRegex(
-        @"\s+")]
+    [GeneratedRegex(@"\s+")]
     private static partial Regex AllWhitespace();
 
     /// <summary>
@@ -263,7 +269,12 @@ public static partial class RoundTripCheck
         out string? failureReason,
         string formattedSource,
         string originalSource)
-        => IsSafe(out failureReason, formattedSource, CSharpSyntaxTree.ParseText(originalSource));
+        => IsSafe(
+            out failureReason,
+            formattedSource,
+            CSharpSyntaxTree
+                .ParseText(
+                    originalSource));
 
     // Significant = anything csf must preserve verbatim (modulo spec-allowed
     // whitespace changes). Excludes pure-whitespace and line-terminator trivia,

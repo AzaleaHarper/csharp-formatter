@@ -77,8 +77,7 @@ internal static class JumpStatementVisitor
                 $"JumpStatementVisitor does not handle {statement
                     .GetType()
                     .Name}",
-                nameof(
-                    statement));
+                nameof(statement));
         }
     }
 
@@ -96,8 +95,9 @@ internal static class JumpStatementVisitor
             [
                 new DocText(
                     ReturnKeyword),
-                ExpressionVisitor.BuildBodyLevelInline(
-                    expressionSyntax),
+                ExpressionVisitor
+                    .BuildBodyLevelInline(
+                        expressionSyntax),
                 new DocText(
                     ";"),
             ]);
@@ -117,8 +117,9 @@ internal static class JumpStatementVisitor
             [
                 new DocText(
                     ThrowKeyword),
-                ExpressionVisitor.BuildBodyLevelInline(
-                    expressionSyntax),
+                ExpressionVisitor
+                    .BuildBodyLevelInline(
+                        expressionSyntax),
                 new DocText(
                     ";"),
             ]);

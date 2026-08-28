@@ -20,12 +20,14 @@ public class DaemonFormatterWarmFreshParityTests
     public DaemonFormatterWarmFreshParityTests()
     {
         _tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-warm-fresh-parity-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-warm-fresh-parity-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory
+            .CreateDirectory(
+                _tempDir);
 
         _workspaceSession
             = new WorkspaceSession(
@@ -34,17 +36,19 @@ public class DaemonFormatterWarmFreshParityTests
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         _workspaceSession
             .Dispose();
 
         if (Directory.Exists(_tempDir))
         {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
         }
     }
 
@@ -52,20 +56,23 @@ public class DaemonFormatterWarmFreshParityTests
     public async Task Warm_And_Fresh_Produce_Byte_Identical_Output_For_Unused_Usings_With_No_Csproj()
     {
         var fixturePath
-            = Path.Combine(
-                _tempDir,
-                "sample.cs");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "sample.cs");
 
         // Canary for #203: out-of-order unused usings — warm used to skip the
         // unused-using removal rule entirely (WorkspaceModel was null), while
         // fresh ran it via the BCL fallback and removed them.
-        await File.WriteAllTextAsync(
-            fixturePath,
-            "using System.IO;\nusing System;\n\nnamespace Foo;\n\npublic class Bar { }\n");
+        await File
+            .WriteAllTextAsync(
+                fixturePath,
+                "using System.IO;\nusing System;\n\nnamespace Foo;\n\npublic class Bar { }\n");
 
         var warmDelegate
-            = DaemonFormatter.Warm(
-                _workspaceSession);
+            = DaemonFormatter
+                .Warm(
+                    _workspaceSession);
 
         var freshDelegate
             = DaemonFormatter.Stateless();
@@ -84,16 +91,14 @@ public class DaemonFormatterWarmFreshParityTests
                 null,
                 CancellationToken.None);
 
-        Assert.Equal(
-            freshResult
-                .FormattedText,
-            warmResult
-                .FormattedText);
+        Assert
+            .Equal(
+                freshResult.FormattedText,
+                warmResult.FormattedText);
 
-        Assert.Equal(
-            freshResult
-                .Status,
-            warmResult
-                .Status);
+        Assert
+            .Equal(
+                freshResult.Status,
+                warmResult.Status);
     }
 }

@@ -74,8 +74,7 @@ public static class ParameterReorder
 
         List<SyntaxNodeOrToken> rebuilt
             = new(
-                syntaxNodeOrTokenList
-                    .Count);
+                syntaxNodeOrTokenList.Count);
 
         for (
             int slot = 0;
@@ -85,13 +84,15 @@ public static class ParameterReorder
             // Even slots are element nodes, odd slots are separators.
             rebuilt
                 .Add(
-                    slot % 2 == 0
+                    slot % 2
+                        == 0
                         ? reordered[slot / 2]
                         : syntaxNodeOrTokenList[slot]);
         }
 
-        return SyntaxFactory.SeparatedList<T>(
-            rebuilt);
+        return SyntaxFactory
+            .SeparatedList<T>(
+                rebuilt);
     }
 
     /// <summary>
@@ -137,7 +138,9 @@ public static class ParameterReorder
     // implementation part, otherwise the method itself.
     private static IMethodSymbol DefinitionPartOf(
         IMethodSymbol method)
-        => method.PartialDefinitionPart ?? method;
+        => method
+            .PartialDefinitionPart
+            ?? method;
 
     private static IMethodSymbol InterfaceMemberOf(
         IMethodSymbol methodSymbol)
@@ -161,7 +164,9 @@ public static class ParameterReorder
         }
 
         for (
-            INamedTypeSymbol? type = methodSymbol.ContainingType;
+            INamedTypeSymbol? type
+                = methodSymbol
+                    .ContainingType;
             type is not null;
             type = type.BaseType)
         {
@@ -233,10 +238,15 @@ public static class ParameterReorder
         // partial methods) — normalise to the definition part so both halves
         // resolve to one root and one permutation.
         var canonicalIndexer
-            = indexer.PartialDefinitionPart ?? indexer;
+            = indexer
+                .PartialDefinitionPart
+                ?? indexer;
 
         var iMethodSymbol
-            = canonicalIndexer.GetMethod ?? canonicalIndexer.SetMethod;
+            = canonicalIndexer
+                .GetMethod
+                ?? canonicalIndexer
+                    .SetMethod;
 
         if (iMethodSymbol is null)
         {
@@ -260,7 +270,9 @@ public static class ParameterReorder
         INamedTypeSymbol type)
     {
         for (
-            INamedTypeSymbol? baseType = type.BaseType;
+            INamedTypeSymbol? baseType
+                = type
+                    .BaseType;
             baseType is not null;
             baseType = baseType.BaseType)
         {
@@ -372,7 +384,8 @@ public static class ParameterReorder
     {
         // Explicit targets are named on the declaration itself and cover the
         // interface-container case too (a DIM explicit reimplementation).
-        foreach (var explicitTarget in method.ExplicitInterfaceImplementations)
+        foreach (var explicitTarget in method
+                .ExplicitInterfaceImplementations)
         {
             yield return explicitTarget;
         }
@@ -391,10 +404,18 @@ public static class ParameterReorder
             = OverrideChainOf(
                 method);
 
-        foreach (var interfaceMethod in containingType.AllInterfaces.SelectMany(interfaceType => interfaceType.GetMembers().OfType<IMethodSymbol>()))
+        foreach (var interfaceMethod in containingType
+                .AllInterfaces
+                .SelectMany(
+                    interfaceType =>
+                        interfaceType
+                            .GetMembers()
+                            .OfType<IMethodSymbol>()))
         {
             if (containingType.FindImplementationForInterfaceMember(interfaceMethod)is IMethodSymbol implementation
-                && overrideChain.Contains(implementation.OriginalDefinition))
+                && overrideChain
+                    .Contains(
+                        implementation.OriginalDefinition))
             {
                 yield return interfaceMethod;
             }
@@ -420,16 +441,14 @@ public static class ParameterReorder
         {
             overrideChain
                 .Add(
-                    chainMember
-                        .OriginalDefinition);
+                    chainMember.OriginalDefinition);
 
             if (chainMember
                     .PartialImplementationPart is { } implementationPart)
             {
                 overrideChain
                     .Add(
-                        implementationPart
-                            .OriginalDefinition);
+                        implementationPart.OriginalDefinition);
             }
 
             if (chainMember
@@ -454,18 +473,25 @@ public static class ParameterReorder
     private static IEnumerable<IMethodSymbol> HiddenBaseMethodsOf(
         IMethodSymbol method)
     {
-        if (method.IsOverride
+        if (method
+                .IsOverride
             || method.MethodKind != MethodKind.Ordinary)
         {
             yield break;
         }
 
         for (
-            INamedTypeSymbol? baseType = method.ContainingType?.BaseType;
+            INamedTypeSymbol? baseType
+                = method
+                    .ContainingType
+                    ?.BaseType;
             baseType is not null;
             baseType = baseType.BaseType)
         {
-            foreach (var baseMethod in baseType.GetMembers(method.Name).OfType<IMethodSymbol>())
+            foreach (var baseMethod in baseType
+                    .GetMembers(
+                        method.Name)
+                    .OfType<IMethodSymbol>())
             {
                 if (HidesBaseMethod(baseMethod, method))
                 {
@@ -493,12 +519,8 @@ public static class ParameterReorder
             if (!SymbolEqualityComparer
                 .Default
                 .Equals(
-                    method
-                        .Parameters[index]
-                        .Type,
-                    baseMethod
-                        .Parameters[index]
-                        .Type))
+                    method.Parameters[index].Type,
+                    baseMethod.Parameters[index].Type))
             {
                 return false;
             }
@@ -593,7 +615,9 @@ public static class ParameterReorder
                 .Length;
 
         if (end > start
-            && method.Parameters[end - 1].IsParams)
+            && method
+                .Parameters[end - 1]
+                .IsParams)
         {
             end--;
         }
@@ -614,7 +638,10 @@ public static class ParameterReorder
         IParameterSymbol parameter)
     {
         var isOptional
-            = parameter.IsOptional || parameter.HasExplicitDefaultValue;
+            = parameter
+                .IsOptional
+                || parameter
+                    .HasExplicitDefaultValue;
 
         if (IsCancellationToken(parameter))
         {

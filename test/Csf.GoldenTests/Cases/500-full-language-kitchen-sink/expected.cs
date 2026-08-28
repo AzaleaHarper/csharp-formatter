@@ -337,9 +337,10 @@ public sealed class FullSample
     public async Task<int> FetchAsync(
         CancellationToken cancellationToken)
     {
-        await Task.Delay(
-            1,
-            cancellationToken);
+        await Task
+            .Delay(
+                1,
+                cancellationToken);
 
         return _count;
     }
@@ -728,8 +729,7 @@ public sealed class FullSample
 
         throw new ArgumentException(
             "negative",
-            nameof(
-                n));
+            nameof(n));
     }
 
     // Non-public Task method missing the Async suffix.

@@ -140,15 +140,15 @@ public sealed class UnusedUsingRewriter
     public UnusedUsingRewriter(
         IReadOnlyList<SemanticModel> models)
     {
-        ArgumentNullException.ThrowIfNull(
-            models);
+        ArgumentNullException
+            .ThrowIfNull(
+                models);
 
         if (models.Count == 0)
         {
             throw new ArgumentException(
                 """At least one semantic model is required (element 0 is the primary bound model).""",
-                nameof(
-                    models));
+                nameof(models));
         }
 
         _models
@@ -238,8 +238,7 @@ public sealed class UnusedUsingRewriter
         // The compiler did not flag this directive: it contributes a bound symbol, keep it.
         if (!unusedSpans
             .Contains(
-                usingDirective
-                    .Span))
+                usingDirective.Span))
         {
             return false;
         }
@@ -370,8 +369,12 @@ public sealed class UnusedUsingRewriter
         // veto is purely syntactic, so it runs BEFORE the bind — an `#if`-carrying file
         // skips the bind entirely. The O(1) ContainsDirectives check keeps the common
         // directive-free file from paying the guard's full-trivia walk.
-        if (node.ContainsDirectives
-            && DisabledTextGuard.ForNode(node).ContainsAnyIdentifier())
+        if (node
+                .ContainsDirectives
+            && DisabledTextGuard
+                .ForNode(
+                    node)
+                .ContainsAnyIdentifier())
         {
             return compilationUnitSyntax;
         }

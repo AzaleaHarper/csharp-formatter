@@ -21,18 +21,20 @@ public class TypeVisitorTests
         var source
             = "public record Foo;";
 
-        Assert.Equal(
-            "public record Foo;\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public record Foo;\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Bodyless_Record_With_Parameters_Chops_Param_List_Then_Semicolon()
@@ -40,10 +42,11 @@ public class TypeVisitorTests
         var source
             = "public record Point(int X, int Y);";
 
-        Assert.Equal(
-            "public record Point(\n    int X,\n    int Y);\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public record Point(\n    int X,\n    int Y);\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -52,10 +55,11 @@ public class TypeVisitorTests
         var source
             = "public class Outer { public class Inner { } }";
 
-        Assert.Equal(
-            "public class Outer\n{\n    public class Inner { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class Outer\n{\n    public class Inner { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -64,10 +68,11 @@ public class TypeVisitorTests
         var source
             = """public class Outer { public class Inner { private int _x; } }""";
 
-        Assert.Equal(
-            "public class Outer\n{\n    public class Inner\n    {\n        private int _x;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class Outer\n{\n    public class Inner\n    {\n        private int _x;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -79,10 +84,11 @@ public class TypeVisitorTests
         var source
             = """public class Outer { public class A { private int _x; } public class B { } }""";
 
-        Assert.Equal(
-            "public class Outer\n{\n    public class A\n    {\n        private int _x;\n    }\n\n    public class B { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class Outer\n{\n    public class A\n    {\n        private int _x;\n    }\n\n    public class B { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -91,10 +97,11 @@ public class TypeVisitorTests
         var source
             = "public class C { public delegate void Handler(int x); }";
 
-        Assert.Equal(
-            "public class C\n{\n    public delegate void Handler(\n        int x);\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public delegate void Handler(\n        int x);\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -103,10 +110,11 @@ public class TypeVisitorTests
         var source
             = "public class C { public enum Color { Red, Blue, } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public enum Color\n    {\n        Red,\n        Blue,\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public enum Color\n    {\n        Red,\n        Blue,\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -115,10 +123,11 @@ public class TypeVisitorTests
         var source
             = "public record Point(int X) { public int Y { get; } }";
 
-        Assert.Equal(
-            "public record Point(\n    int X)\n{\n    public int Y { get; }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public record Point(\n    int X)\n{\n    public int Y { get; }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -129,10 +138,11 @@ public class TypeVisitorTests
         var source
             = "public record class Point(int X);";
 
-        Assert.Equal(
-            "public record class Point(\n    int X);\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public record class Point(\n    int X);\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -141,10 +151,11 @@ public class TypeVisitorTests
         var source
             = "public record struct Point(int X);";
 
-        Assert.Equal(
-            "public record struct Point(\n    int X);\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public record struct Point(\n    int X);\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -155,9 +166,10 @@ public class TypeVisitorTests
         var source
             = """public class Outer { public class A { } public class B { } }""";
 
-        Assert.Equal(
-            "public class Outer\n{\n    public class A { }\n\n    public class B { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class Outer\n{\n    public class A { }\n\n    public class B { }\n}\n",
+                Render(
+                    source));
     }
 }

@@ -60,7 +60,8 @@ internal static class SemanticContext
     /// avoid CS8967. True when no scope is entered.
     /// </summary>
     public static bool NewlinesInInterpolationsAllowed
-        => !ForbidNewlinesInInterpolationsSlot.Value;
+        => !ForbidNewlinesInInterpolationsSlot
+            .Value;
 
     /// <summary>
     /// Whether the tree being rendered separates using-directive groups (by root namespace

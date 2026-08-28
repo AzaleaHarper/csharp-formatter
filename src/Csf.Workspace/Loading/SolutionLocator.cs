@@ -24,8 +24,9 @@ public static class SolutionLocator
         if (solutionPath is not null)
         {
             return new SolutionScope(
-                SolutionFile.ProjectPaths(
-                    solutionPath),
+                SolutionFile
+                    .ProjectPaths(
+                        solutionPath),
                 solutionPath);
         }
 
@@ -38,7 +39,13 @@ public static class SolutionLocator
     private static string? NearestSolution(
         IReadOnlyList<string> formattedFiles)
         => formattedFiles
-            .Select(file => Path.GetDirectoryName(Path.GetFullPath(file)))
+            .Select(
+                file =>
+                    Path
+                        .GetDirectoryName(
+                            Path
+                                .GetFullPath(
+                                    file)))
             .OfType<string>()
             .Select(
                 SolutionInAncestor)
@@ -87,9 +94,11 @@ public static class SolutionLocator
     {
         var owningProject
             = OwningProject(
-                Path.GetDirectoryName(
-                    Path.GetFullPath(
-                        file)));
+                Path
+                    .GetDirectoryName(
+                        Path
+                            .GetFullPath(
+                                file)));
 
         if (owningProject is null)
         {
@@ -134,8 +143,12 @@ public static class SolutionLocator
                 = pending
                     .Dequeue();
 
-            if (!File.Exists(projectPath)
-                || !visited.Add(projectPath))
+            if (!File
+                    .Exists(
+                        projectPath)
+                || !visited
+                    .Add(
+                        projectPath))
             {
                 continue;
             }
@@ -148,8 +161,9 @@ public static class SolutionLocator
             try
             {
                 projectFile
-                    = ProjectFile.Parse(
-                        projectPath);
+                    = ProjectFile
+                        .Parse(
+                            projectPath);
             }
             catch (Exception exception)
             when (exception is IOException or System.Xml.XmlException or UnauthorizedAccessException or NotSupportedException)
@@ -161,7 +175,8 @@ public static class SolutionLocator
                 .Add(
                     projectPath);
 
-            foreach (string reference in projectFile.ProjectReferencePaths)
+            foreach (string reference in projectFile
+                    .ProjectReferencePaths)
             {
                 pending
                     .Enqueue(
@@ -172,8 +187,9 @@ public static class SolutionLocator
 
     private static int DirectoryDepth(
         string path)
-        => Path.GetDirectoryName(
-            path)!
+        => Path
+            .GetDirectoryName(
+                path)!
             .Count(character => character == Path.DirectorySeparatorChar);
 
     private static string? FirstCsprojIn(
@@ -193,7 +209,12 @@ public static class SolutionLocator
     // glob would also match `.slnx` on some platforms.
     private static string? FirstSolutionIn(
         string directory)
-        => FirstSolutionWithExtension(directory, ".slnx") ?? FirstSolutionWithExtension(directory, ".sln");
+        => FirstSolutionWithExtension(
+            directory,
+            ".slnx")
+            ?? FirstSolutionWithExtension(
+                directory,
+                ".sln");
 
     private static string? FirstSolutionWithExtension(
         string directory,

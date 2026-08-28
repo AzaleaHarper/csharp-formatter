@@ -15,8 +15,7 @@ public class IndentMultipleOfFourTests
         = new();
 
     [Theory]
-    [InlineData(
-        """
+    [InlineData("""
         public class C
         {
             public int M(int firstReallyLongOperand, int secondReallyLongOperand, int thirdReallyLongOperand)
@@ -25,8 +24,7 @@ public class IndentMultipleOfFourTests
             }
         }
         """)]
-    [InlineData(
-        """
+    [InlineData("""
         public class C
         {
             public void M()
@@ -35,15 +33,13 @@ public class IndentMultipleOfFourTests
             }
         }
         """)]
-    [InlineData(
-        """
+    [InlineData("""
         public class Foo : IDisposable, IEquatable<Foo>, IComparable<Foo>
         {
             public void M() { }
         }
         """)]
-    [InlineData(
-        """
+    [InlineData("""
         public class C
         {
             public int Magnitude => xCoordinateValue + yCoordinateValue + zCoordinateValue;
@@ -55,14 +51,18 @@ public class IndentMultipleOfFourTests
         var rendered
             = _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder
+                        .BuildFromSource(
+                            source));
 
-        foreach (var line in rendered.Split('\n'))
+        foreach (var line in rendered
+                .Split(
+                    '\n'))
         {
-            Assert.Equal(
-                0,
-                LeadingSpaces(line) % 4);
+            Assert
+                .Equal(
+                    0,
+                    LeadingSpaces(line) % 4);
         }
     }
 

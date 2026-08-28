@@ -38,8 +38,9 @@ public sealed class ThisQualifierStripRewriter
     public ThisQualifierStripRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -75,8 +76,7 @@ public sealed class ThisQualifierStripRewriter
         var bareNameSymbols
             = _model
                 .LookupSymbols(
-                    memberAccessExpression
-                        .SpanStart,
+                    memberAccessExpression.SpanStart,
                     name: memberName);
 
         if (bareNameSymbols.Length != 1)
@@ -106,18 +106,22 @@ public sealed class ThisQualifierStripRewriter
 
     private static bool IsThisMemberAccess(
         MemberAccessExpressionSyntax memberAccessExpression)
-        => memberAccessExpression.IsKind(SyntaxKind.SimpleMemberAccessExpression) && memberAccessExpression.Expression.IsKind(SyntaxKind.ThisExpression);
+        => memberAccessExpression
+            .IsKind(
+                SyntaxKind.SimpleMemberAccessExpression)
+            && memberAccessExpression
+                .Expression
+                .IsKind(
+                    SyntaxKind.ThisExpression);
 
     private static SimpleNameSyntax StripQualifier(
         MemberAccessExpressionSyntax memberAccessExpression)
         => memberAccessExpression
             .Name
             .WithLeadingTrivia(
-                memberAccessExpression
-                    .GetLeadingTrivia())
+                memberAccessExpression.GetLeadingTrivia())
             .WithTrailingTrivia(
-                memberAccessExpression
-                    .GetTrailingTrivia());
+                memberAccessExpression.GetTrailingTrivia());
 
     public override SyntaxNode? VisitMemberAccessExpression(
         MemberAccessExpressionSyntax node)

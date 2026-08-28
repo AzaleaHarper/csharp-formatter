@@ -53,23 +53,27 @@ public class WorkspaceSessionTests
     public WorkspaceSessionTests()
     {
         _tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-session-test-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-session-test-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory
+            .CreateDirectory(
+                _tempDir);
 
         _socketPath
-            = Path.Combine(
-                _tempDir,
-                "session-test.sock");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "session-test.sock");
     }
 
     public async ValueTask DisposeAsync()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         await _cts
             .CancelAsync();
@@ -80,8 +84,9 @@ public class WorkspaceSessionTests
             {
                 await _serverTask
                     .WaitAsync(
-                        TimeSpan.FromSeconds(
-                            5));
+                        TimeSpan
+                            .FromSeconds(
+                                5));
             }
             catch (OperationCanceledException)
             {
@@ -98,13 +103,15 @@ public class WorkspaceSessionTests
         _cts
             .Dispose();
 
-        _session?.Dispose();
+        _session
+            ?.Dispose();
 
         if (Directory.Exists(_tempDir))
         {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
         }
     }
 
@@ -132,8 +139,9 @@ public class WorkspaceSessionTests
         await WaitForSocketAsync();
 
         var daemonClient
-            = DaemonClient.FromExplicitPath(
-                _socketPath);
+            = DaemonClient
+                .FromExplicitPath(
+                    _socketPath);
 
         // First request — 4-space file under 4-space config: NoChange.
         var firstResponse
@@ -142,21 +150,23 @@ public class WorkspaceSessionTests
                     FormatRequest(
                         filePath));
 
-        Assert.NotEqual(
-            DaemonStatus.Errored,
-            firstResponse
-                .Status);
+        Assert
+            .NotEqual(
+                DaemonStatus.Errored,
+                firstResponse.Status);
 
         var firstText
             = firstResponse
                 .Text;
 
-        Assert.NotNull(
-            firstText);
+        Assert
+            .NotNull(
+                firstText);
 
         // Switch .editorconfig to 2-space indent — the file now needs reformatting.
-        await Task.Delay(
-            10); // ensure mtime differs
+        await Task
+            .Delay(
+                10); // ensure mtime differs
 
         WriteFile(
             EditorConfigTwoSpaces,
@@ -170,26 +180,26 @@ public class WorkspaceSessionTests
                     FormatRequest(
                         filePath));
 
-        Assert.NotEqual(
-            DaemonStatus.Errored,
-            secondResponse
-                .Status);
+        Assert
+            .NotEqual(
+                DaemonStatus.Errored,
+                secondResponse.Status);
 
-        Assert.NotNull(
-            secondResponse
-                .Text);
+        Assert
+            .NotNull(
+                secondResponse.Text);
 
         // The second formatted text must differ from the first (different indent).
-        Assert.NotEqual(
-            firstText,
-            secondResponse
-                .Text);
+        Assert
+            .NotEqual(
+                firstText,
+                secondResponse.Text);
 
         // The 2-space output must contain 2-space indented body.
-        Assert.Contains(
-            "  public void Baz()",
-            secondResponse
-                .Text);
+        Assert
+            .Contains(
+                "  public void Baz()",
+                secondResponse.Text);
     }
 
     private string WriteFile(
@@ -197,13 +207,15 @@ public class WorkspaceSessionTests
         string name)
     {
         var path
-            = Path.Combine(
-                _tempDir,
-                name);
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
 
-        File.WriteAllText(
-            path,
-            content);
+        File
+            .WriteAllText(
+                path,
+                content);
 
         return path;
     }
@@ -216,32 +228,34 @@ public class WorkspaceSessionTests
 
         _server
             = new DaemonServer(
-                DaemonFormatter.Warm(
-                    _session),
+                DaemonFormatter
+                    .Warm(
+                        _session),
                 _socketPath,
                 _tempDir);
 
         _serverTask
             = _server
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
     }
 
     private async Task WaitForSocketAsync()
     {
         using CancellationTokenSource cancellationTokenSource
             = new(
-                TimeSpan.FromSeconds(
-                    10));
+                TimeSpan
+                    .FromSeconds(
+                        10));
 
-        while (!File.Exists(
-            _socketPath))
+        while (!File
+            .Exists(
+                _socketPath))
         {
-            await Task.Delay(
-                10,
-                cancellationTokenSource
-                    .Token);
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
         }
     }
 
@@ -273,14 +287,15 @@ public class WorkspaceSessionTests
             = workspaceSession
                 .LastLoadedAtOrNull;
 
-        Assert.NotNull(
-            loadedAt);
+        Assert
+            .NotNull(
+                loadedAt);
 
-        Assert.InRange(
-            loadedAt
-                .Value,
-            before,
-            after);
+        Assert
+            .InRange(
+                loadedAt.Value,
+                before,
+                after);
     }
 
     [Fact]
@@ -290,9 +305,9 @@ public class WorkspaceSessionTests
             = new(
                 _tempDir);
 
-        Assert.Null(
-            workspaceSession
-                .LastLoadedAtOrNull);
+        Assert
+            .Null(
+                workspaceSession.LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -306,17 +321,18 @@ public class WorkspaceSessionTests
             = workspaceSession
                 .Snapshot();
 
-        Assert.NotNull(
-            workspaceSnapshot
-                .CsfConfigResolver);
+        Assert
+            .NotNull(
+                workspaceSnapshot.CsfConfigResolver);
 
-        Assert.True(
-            workspaceSnapshot.LoadedAt > DateTimeOffset.MinValue);
+        Assert
+            .True(
+                workspaceSnapshot.LoadedAt > DateTimeOffset.MinValue);
 
-        Assert.Equal(
-            1,
-            workspaceSession
-                .LoadCountForTesting);
+        Assert
+            .Equal(
+                1,
+                workspaceSession.LoadCountForTesting);
     }
 
     [Fact]
@@ -332,10 +348,10 @@ public class WorkspaceSessionTests
         workspaceSession
             .Snapshot();
 
-        Assert.Equal(
-            1,
-            workspaceSession
-                .LoadCountForTesting);
+        Assert
+            .Equal(
+                1,
+                workspaceSession.LoadCountForTesting);
     }
 
     /// <summary>
@@ -356,8 +372,9 @@ public class WorkspaceSessionTests
         await WaitForSocketAsync();
 
         var daemonClient
-            = DaemonClient.FromExplicitPath(
-                _socketPath);
+            = DaemonClient
+                .FromExplicitPath(
+                    _socketPath);
 
         // First request — file is already in canonical form → NoChange.
         var firstResponse
@@ -366,14 +383,15 @@ public class WorkspaceSessionTests
                     FormatRequest(
                         filePath));
 
-        Assert.Equal(
-            DaemonStatus.NoChange,
-            firstResponse
-                .Status);
+        Assert
+            .Equal(
+                DaemonStatus.NoChange,
+                firstResponse.Status);
 
         // Modify the file on disk to a version that needs reformatting (trailing space).
-        await Task.Delay(
-            10); // ensure mtime differs (filesystem resolution ≥ 1ms)
+        await Task
+            .Delay(
+                10); // ensure mtime differs (filesystem resolution ≥ 1ms)
 
         WriteFile(
             UnformattedSource,
@@ -389,14 +407,14 @@ public class WorkspaceSessionTests
 
         // The key assertion: the status changed from NoChange → Changed, proving
         // the daemon saw the updated on-disk content rather than a cached parse.
-        Assert.Equal(
-            DaemonStatus.Changed,
-            secondResponse
-                .Status);
+        Assert
+            .Equal(
+                DaemonStatus.Changed,
+                secondResponse.Status);
 
-        Assert.NotNull(
-            secondResponse
-                .Text);
+        Assert
+            .NotNull(
+                secondResponse.Text);
     }
 
     /// <summary>
@@ -418,8 +436,9 @@ public class WorkspaceSessionTests
         await WaitForSocketAsync();
 
         var daemonClient
-            = DaemonClient.FromExplicitPath(
-                _socketPath);
+            = DaemonClient
+                .FromExplicitPath(
+                    _socketPath);
 
         // First request — includes workspace load cost.
         var sw1
@@ -437,10 +456,10 @@ public class WorkspaceSessionTests
         sw1
             .Stop();
 
-        Assert.NotEqual(
-            DaemonStatus.Errored,
-            firstResponse
-                .Status);
+        Assert
+            .NotEqual(
+                DaemonStatus.Errored,
+                firstResponse.Status);
 
         // Warm requests (2nd–6th) — workspace already loaded.
         const int WarmRuns
@@ -469,10 +488,10 @@ public class WorkspaceSessionTests
             sw
                 .Stop();
 
-            Assert.NotEqual(
-                DaemonStatus.Errored,
-                response
-                    .Status);
+            Assert
+                .NotEqual(
+                    DaemonStatus.Errored,
+                    response.Status);
 
             warmTotalMs
                 += sw
@@ -490,8 +509,9 @@ public class WorkspaceSessionTests
         // In practice it's typically 10–100× on a real workspace; 2× is a
         // conservative floor that avoids flakiness on low-file-count temp dirs
         // while still catching a regression where the session is reloaded every request.
-        Assert.True(
-            coldMs >= warmMeanMs * 2,
-            $"Expected cold ({coldMs}ms) >= 2× warm mean ({warmMeanMs}ms). " + "Warm session perf win not observed — session may be reloading every request.");
+        Assert
+            .True(
+                coldMs >= warmMeanMs * 2,
+                $"Expected cold ({coldMs}ms) >= 2× warm mean ({warmMeanMs}ms). " + "Warm session perf win not observed — session may be reloading every request.");
     }
 }

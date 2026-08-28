@@ -35,7 +35,12 @@ public static class DaemonFormatter
         // WalkUp is total (daemon-default spec §4) — a marker-less path resolves
         // to its own directory, so every request acquires a pooled session.
         var workspaceRoot
-            = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
+            = workspaceHint
+                ?? Csf
+                    .Daemon
+                    .WorkspaceResolver
+                    .WalkUp(
+                        absolutePath);
 
         using var workspaceSessionLease
             = pool
@@ -45,8 +50,7 @@ public static class DaemonFormatter
         return await FormatFileWarmAsync(
             absolutePath,
             checkOnly,
-            workspaceSessionLease
-                .Session,
+            workspaceSessionLease.Session,
             cancellationToken);
     }
 
@@ -71,25 +75,22 @@ public static class DaemonFormatter
         // DeadCandidateFiles.For memoizes on the (warm, reused) WorkspaceModel, so the
         // unused_private_member dead-candidate analysis is paid once per session load — not
         // per request — letting clean files short-circuit the rule's whole-compilation work.
-        SemanticModelProvider.SetActiveWorkspace(
-            deadCandidateFiles: DeadCandidateFiles.For(
-                workspaceSnapshot
-                    .WorkspaceModel),
-            hasGeneratedTrees: workspaceSnapshot.WorkspaceModel?.HasGeneratedTrees ?? false,
-            isFullySound: workspaceSnapshot.WorkspaceModel?.IsFullySound ?? false,
-            workspace: workspaceSnapshot
-                .WorkspaceModel,
-            workspaceFingerprint: workspaceSnapshot
-                .WorkspaceFingerprint);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                deadCandidateFiles: DeadCandidateFiles
+                    .For(
+                        workspaceSnapshot.WorkspaceModel),
+                hasGeneratedTrees: workspaceSnapshot.WorkspaceModel?.HasGeneratedTrees ?? false,
+                isFullySound: workspaceSnapshot.WorkspaceModel?.IsFullySound ?? false,
+                workspace: workspaceSnapshot.WorkspaceModel,
+                workspaceFingerprint: workspaceSnapshot.WorkspaceFingerprint);
 
         try
         {
             FormatRunner formatRunner
                 = new(
-                    memberReorderEnabled: csfOptions
-                        .ReorderMembers,
-                    resolver: workspaceSnapshot
-                        .CsfConfigResolver);
+                    memberReorderEnabled: csfOptions.ReorderMembers,
+                    resolver: workspaceSnapshot.CsfConfigResolver);
 
             // useWorkspace stays true even when WorkspaceModel is null: csf's
             // semantic rewriters use the BCL-only SemanticModelProvider fallback in
@@ -106,14 +107,14 @@ public static class DaemonFormatter
 
             return ToFormatResult(
                 formatResult,
-                csfOptions
-                    .Whitespace);
+                csfOptions.Whitespace);
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
         }
     }
 
@@ -125,18 +126,15 @@ public static class DaemonFormatter
         {
             FormatStatus.Changed => FormatSuccess(
                 DaemonFormatStatus.Changed,
-                formatResult
-                    .FormattedText,
+                formatResult.FormattedText,
                 whitespace),
             FormatStatus.NoChange => FormatSuccess(
                 DaemonFormatStatus.NoChange,
-                formatResult
-                    .FormattedText,
+                formatResult.FormattedText,
                 whitespace),
             _ => new DaemonFormatResult(
                 EndOfLine: null,
-                ErrorMessage: formatResult
-                    .ErrorMessage,
+                ErrorMessage: formatResult.ErrorMessage,
                 FormattedText: null,
                 InsertFinalNewline: null,
                 Status: DaemonFormatStatus.Errored,
@@ -182,7 +180,12 @@ public static class DaemonFormatter
                 // WalkUp is total (daemon-default spec §4) — a marker-less path
                 // resolves to its own directory, so every request pools.
                 var workspaceRoot
-                    = workspaceHint ?? Csf.Daemon.WorkspaceResolver.WalkUp(absolutePath);
+                    = workspaceHint
+                        ?? Csf
+                            .Daemon
+                            .WorkspaceResolver
+                            .WalkUp(
+                                absolutePath);
 
                 // Hold the lease across warm + verify so eviction (later in M2) cannot
                 // dispose the underlying session mid-double-format.
@@ -201,8 +204,7 @@ public static class DaemonFormatter
                         verifyRate: verifyRate,
                         verifyStats: verifyStats,
                         warmDelegate: Warm(
-                            lease
-                                .Session));
+                            lease.Session));
 
                 return await wrapper(
                     absolutePath,
@@ -247,7 +249,14 @@ public static class DaemonFormatter
         double verifyRate,
         VerifyStats verifyStats,
         WorkspaceSession workspaceSession)
-        => WarmWithVerifyCore(freshDelegate: FormatFileStatelessAsync, invalidate: workspaceSession.Invalidate, verifyLog: verifyLog, verifyRate: verifyRate, verifyStats: verifyStats, warmDelegate: Warm(workspaceSession));
+        => WarmWithVerifyCore(
+            freshDelegate: FormatFileStatelessAsync,
+            invalidate: workspaceSession.Invalidate,
+            verifyLog: verifyLog,
+            verifyRate: verifyRate,
+            verifyStats: verifyStats,
+            warmDelegate: Warm(
+                workspaceSession));
 
     /// <summary>
     /// Testable core of <see cref="WarmWithVerify"/>: takes the warm and
@@ -328,12 +337,11 @@ public static class DaemonFormatter
     private static bool ResultsAgree(
         DaemonFormatResult left,
         DaemonFormatResult right)
-        => string.Equals(
-            left
-                .FormattedText,
-            right
-                .FormattedText,
-            StringComparison.Ordinal)
+        => string
+            .Equals(
+                left.FormattedText,
+                right.FormattedText,
+                StringComparison.Ordinal)
             && left.Status == right.Status;
 
     private static async Task LogMismatchAsync(
@@ -344,17 +352,21 @@ public static class DaemonFormatter
         CancellationToken cancellationToken)
     {
         var warmTextLength
-            = warmResult.FormattedText?.Length ?? 0;
+            = warmResult
+                .FormattedText
+                ?.Length
+                ?? 0;
 
         var freshTextLength
-            = freshResult.FormattedText?.Length ?? 0;
+            = freshResult
+                .FormattedText
+                ?.Length
+                ?? 0;
 
         var firstDiffOffset
             = FirstDiffOffset(
-                warmResult
-                    .FormattedText,
-                freshResult
-                    .FormattedText);
+                warmResult.FormattedText,
+                freshResult.FormattedText);
 
         await Console
             .Error
@@ -402,11 +414,10 @@ public static class DaemonFormatter
         }
 
         var commonLength
-            = Math.Min(
-                left
-                    .Length,
-                right
-                    .Length);
+            = Math
+                .Min(
+                    left.Length,
+                    right.Length);
 
         for (
             var i = 0;
@@ -435,10 +446,11 @@ public static class DaemonFormatter
             = workspaceHint;
 
         var csfConfigResolver
-            = CsfConfigResolver.ForScope(
-                [
-                    absolutePath
-                ]);
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        absolutePath
+                    ]);
 
         var csfOptions
             = csfConfigResolver
@@ -452,8 +464,7 @@ public static class DaemonFormatter
         // unconditionally. See spec §1 cache discipline.
         FormatRunner formatRunner
             = new(
-                memberReorderEnabled: csfOptions
-                    .ReorderMembers,
+                memberReorderEnabled: csfOptions.ReorderMembers,
                 resolver: csfConfigResolver);
 
         var formatResult
@@ -467,7 +478,6 @@ public static class DaemonFormatter
 
         return ToFormatResult(
             formatResult,
-            csfOptions
-                .Whitespace);
+            csfOptions.Whitespace);
     }
 }

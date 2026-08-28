@@ -46,8 +46,9 @@ public sealed class InvertIfRewriter
     public InvertIfRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -64,8 +65,7 @@ public sealed class InvertIfRewriter
         // canonical trivia; the layout engine re-renders block layout anyway.
         ExpressionSyntax expressionSyntax
             = Negate(
-                trailingIf
-                    .Condition);
+                trailingIf.Condition);
 
         var ifStatementSyntax
             = (IfStatementSyntax)ParseStatement(
@@ -75,8 +75,7 @@ public sealed class InvertIfRewriter
             .WithCondition(
                 expressionSyntax)
             .WithLeadingTrivia(
-                trailingIf
-                    .GetLeadingTrivia());
+                trailingIf.GetLeadingTrivia());
     }
 
     /// <summary>
@@ -168,8 +167,7 @@ public sealed class InvertIfRewriter
             && HasNonEmptyBlockBody(
                 ifStatement)
             && !ConditionHasSideEffects(
-                ifStatement
-                    .Condition);
+                ifStatement.Condition);
 
     private bool IsInvertibleMethodBody(
         BlockSyntax originalBlock)
@@ -198,8 +196,7 @@ public sealed class InvertIfRewriter
         }
 
         return ReturnsVoid(
-            originalBlock
-                .Parent);
+            originalBlock.Parent);
     }
 
     private static bool IsMethodOrLocalFunctionBody(
@@ -231,7 +228,12 @@ public sealed class InvertIfRewriter
 
     private static bool IsMutatingPrefix(
         PrefixUnaryExpressionSyntax prefixUnary)
-        => prefixUnary.IsKind(SyntaxKind.PreIncrementExpression) || prefixUnary.IsKind(SyntaxKind.PreDecrementExpression);
+        => prefixUnary
+            .IsKind(
+                SyntaxKind.PreIncrementExpression)
+            || prefixUnary
+                .IsKind(
+                    SyntaxKind.PreDecrementExpression);
 
     private static bool IsSideEffectingNode(
         SyntaxNode node)
