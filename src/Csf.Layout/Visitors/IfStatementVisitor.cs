@@ -34,8 +34,7 @@ internal static class IfStatementVisitor
                 BuildHeader(
                     @if),
                 BuildBody(
-                    @if
-                        .Statement),
+                    @if.Statement),
             };
 
         AppendElseClause(
@@ -55,8 +54,7 @@ internal static class IfStatementVisitor
                 new DocText(
                     "if "),
                 ConditionDoc.Build(
-                    @if
-                        .Condition)
+                    @if.Condition)
             ]);
 
     private static Doc BuildBody(
@@ -97,8 +95,7 @@ internal static class IfStatementVisitor
         docList
             .Add(
                 BuildElseClause(
-                    @if
-                        .Else));
+                    @if.Else));
     }
 
     private static DocConcat BuildElseClause(
@@ -128,8 +125,7 @@ internal static class IfStatementVisitor
                 new DocText(
                     "else"),
                 BuildBody(
-                    @else
-                        .Statement),
+                    @else.Statement),
             ]);
     }
 }

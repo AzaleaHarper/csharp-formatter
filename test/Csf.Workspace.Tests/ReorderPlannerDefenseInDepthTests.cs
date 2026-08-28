@@ -47,8 +47,7 @@ public sealed class ReorderPlannerDefenseInDepthTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -80,7 +79,6 @@ public sealed class ReorderPlannerDefenseInDepthTests
                 .BuildPlan();
 
         Assert.Empty(
-            reorderPlan
-                .Permutations);
+            reorderPlan.Permutations);
     }
 }

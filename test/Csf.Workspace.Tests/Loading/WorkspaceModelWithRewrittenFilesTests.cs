@@ -231,14 +231,10 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
         // The second fixture TFM is the APPROXIMATE one — the fold must carry the fidelity
         // flag over, or the host-fallback floor would silently disengage post-reorder.
         Assert.False(
-            workspaceModel
-                .Compilations[0]
-                .ReferencesAreApproximate);
+            workspaceModel.Compilations[0].ReferencesAreApproximate);
 
         Assert.True(
-            workspaceModel
-                .Compilations[1]
-                .ReferencesAreApproximate);
+            workspaceModel.Compilations[1].ReferencesAreApproximate);
 
         Assert.Equal(
             "net9.0",
@@ -373,13 +369,11 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
 
         Assert.Equal(
             CalleePath,
-            rewrittenTree
-                .FilePath);
+            rewrittenTree.FilePath);
 
         Assert.Equal(
             originalOptions,
-            rewrittenTree
-                .Options);
+            rewrittenTree.Options);
     }
 
     [Fact]

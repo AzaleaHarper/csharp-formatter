@@ -89,8 +89,7 @@ public sealed record ProjectCompilation(
         {
             treesByPath
                 .TryAdd(
-                    syntaxTree
-                        .FilePath,
+                    syntaxTree.FilePath,
                     syntaxTree);
         }
 

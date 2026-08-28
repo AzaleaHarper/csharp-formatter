@@ -221,26 +221,20 @@ public sealed class WholeSetParameterReorderTests
 
         Assert.Contains(
             "SendNotification(Identity identity, string replacedEmail)",
-            output[0]
-                .Source);
+            output[0].Source);
 
         Assert.Contains(
             "SendNotification(Identity identity, string email)",
-            output[1]
-                .Source);
+            output[1].Source);
 
         Assert.Contains(
             "SendNotification(Identity identity, string replacedEmail)",
-            output[2]
-                .Source);
+            output[2].Source);
 
         AssertCompiles(
-            output[0]
-                .Source,
-            output[1]
-                .Source,
-            output[2]
-                .Source);
+            output[0].Source,
+            output[1].Source,
+            output[2].Source);
     }
 
     [Fact]
@@ -439,31 +433,23 @@ public sealed class WholeSetParameterReorderTests
                 [
                     new WholeSetParameterReorder.FileText(
                         "definition.cs",
-                        passOne[0]
-                            .Source),
+                        passOne[0].Source),
                     new WholeSetParameterReorder.FileText(
                         "implementation.cs",
-                        passOne[1]
-                            .Source)
+                        passOne[1].Source)
                 ]);
 
         Assert.Equal(
-            passOne[0]
-                .Source,
-            passTwo[0]
-                .Source);
+            passOne[0].Source,
+            passTwo[0].Source);
 
         Assert.Equal(
-            passOne[1]
-                .Source,
-            passTwo[1]
-                .Source);
+            passOne[1].Source,
+            passTwo[1].Source);
 
         AssertCompiles(
-            passOne[0]
-                .Source,
-            passOne[1]
-                .Source);
+            passOne[0].Source,
+            passOne[1].Source);
     }
 
     [Fact]
@@ -510,26 +496,20 @@ public sealed class WholeSetParameterReorderTests
 
         Assert.Contains(
             "Send(string email, int identity)",
-            output[0]
-                .Source);
+            output[0].Source);
 
         Assert.Contains(
             "Send(string replacedEmail, int identity)",
-            output[1]
-                .Source);
+            output[1].Source);
 
         Assert.Contains(
             "Send(string replacedEmail, int identity)",
-            output[2]
-                .Source);
+            output[2].Source);
 
         AssertCompiles(
-            output[0]
-                .Source,
-            output[1]
-                .Source,
-            output[2]
-                .Source);
+            output[0].Source,
+            output[1].Source,
+            output[2].Source);
     }
 
     [Fact]
@@ -595,31 +575,23 @@ public sealed class WholeSetParameterReorderTests
                 [
                     new WholeSetParameterReorder.FileText(
                         "definition.cs",
-                        passOne[0]
-                            .Source),
+                        passOne[0].Source),
                     new WholeSetParameterReorder.FileText(
                         "implementation.cs",
-                        passOne[1]
-                            .Source)
+                        passOne[1].Source)
                 ]);
 
         Assert.Equal(
-            passOne[0]
-                .Source,
-            passTwo[0]
-                .Source);
+            passOne[0].Source,
+            passTwo[0].Source);
 
         Assert.Equal(
-            passOne[1]
-                .Source,
-            passTwo[1]
-                .Source);
+            passOne[1].Source,
+            passTwo[1].Source);
 
         AssertCompiles(
-            passOne[0]
-                .Source,
-            passOne[1]
-                .Source);
+            passOne[0].Source,
+            passOne[1].Source);
     }
 
     [Fact]
@@ -1203,12 +1175,9 @@ public sealed class WholeSetParameterReorderTests
                 ]);
 
         AssertCompiles(
-            output[0]
-                .Source,
-            output[1]
-                .Source,
-            output[2]
-                .Source);
+            output[0].Source,
+            output[1].Source,
+            output[2].Source);
     }
 
     [Fact]
@@ -1434,25 +1403,19 @@ public sealed class WholeSetParameterReorderTests
                 [
                     new WholeSetParameterReorder.FileText(
                         "i.cs",
-                        passOne[0]
-                            .Source),
+                        passOne[0].Source),
                     new WholeSetParameterReorder.FileText(
                         "c.cs",
-                        passOne[1]
-                            .Source)
+                        passOne[1].Source)
                 ]);
 
         Assert.Equal(
-            passOne[0]
-                .Source,
-            passTwo[0]
-                .Source);
+            passOne[0].Source,
+            passTwo[0].Source);
 
         Assert.Equal(
-            passOne[1]
-                .Source,
-            passTwo[1]
-                .Source);
+            passOne[1].Source,
+            passTwo[1].Source);
     }
 
     // --- declaration reordering --------------------------------------------------------

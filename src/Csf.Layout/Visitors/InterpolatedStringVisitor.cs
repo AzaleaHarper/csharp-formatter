@@ -92,14 +92,11 @@ internal static class InterpolatedStringVisitor
                         '{',
                         braceCount)),
                 HoleExpression(
-                    interpolation
-                        .Expression),
+                    interpolation.Expression),
                 Clause(
-                    interpolation
-                        .AlignmentClause),
+                    interpolation.AlignmentClause),
                 Clause(
-                    interpolation
-                        .FormatClause),
+                    interpolation.FormatClause),
                 new DocText(
                     new string(
                         '}',
@@ -147,14 +144,11 @@ internal static class InterpolatedStringVisitor
                         Flatten)
                     .ToArray()),
             DocGroup docGroup => Flatten(
-                docGroup
-                    .Inner),
+                docGroup.Inner),
             DocIfBreak docIfBreak => Flatten(
-                docIfBreak
-                    .WhenFlat),
+                docIfBreak.WhenFlat),
             DocIndent docIndent => Flatten(
-                docIndent
-                    .Inner),
+                docIndent.Inner),
             DocLine docLine =>
                 docLine
                     .Mode switch
@@ -168,8 +162,7 @@ internal static class InterpolatedStringVisitor
                     _ => throw new NotSupportedException($"Unknown line mode: {docLine.Mode}"),
                 },
             DocOutdent docOutdent => Flatten(
-                docOutdent
-                    .Inner),
+                docOutdent.Inner),
             _ => doc,
         };
 

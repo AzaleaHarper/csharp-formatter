@@ -56,8 +56,7 @@ public class WorkspaceSessionInvalidateTests
             .Dispose();
 
         Assert.Throws<ObjectDisposedException>(
-            _session
-                .Invalidate);
+            _session.Invalidate);
     }
 
     [Fact]
@@ -72,15 +71,13 @@ public class WorkspaceSessionInvalidateTests
             .Snapshot();
 
         Assert.NotNull(
-            _session
-                .LastLoadedAtOrNull);
+            _session.LastLoadedAtOrNull);
 
         _session
             .Invalidate();
 
         Assert.Null(
-            _session
-                .LastLoadedAtOrNull);
+            _session.LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -94,7 +91,6 @@ public class WorkspaceSessionInvalidateTests
             .Invalidate();
 
         Assert.Null(
-            _session
-                .LastLoadedAtOrNull);
+            _session.LastLoadedAtOrNull);
     }
 }

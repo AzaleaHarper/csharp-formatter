@@ -144,8 +144,7 @@ public sealed class AlphabetizeCallSiteRewriter
 
         List<SyntaxNodeOrToken> rebuilt
             = new(
-                syntaxNodeOrTokenList
-                    .Count);
+                syntaxNodeOrTokenList.Count);
 
         for (
             int slot = 0;
@@ -180,8 +179,7 @@ public sealed class AlphabetizeCallSiteRewriter
         return node
             .WithArguments(
                 SortNamedAroundPositionals(
-                    node
-                        .Arguments,
+                    node.Arguments,
                     argument =>
                         argument
                             .NameColon
@@ -205,8 +203,7 @@ public sealed class AlphabetizeCallSiteRewriter
         return node
             .WithArguments(
                 SortNamedAroundPositionals(
-                    node
-                        .Arguments,
+                    node.Arguments,
                     AttributeArgumentKey));
     }
 
@@ -251,8 +248,7 @@ public sealed class AlphabetizeCallSiteRewriter
         return node
             .WithExpressions(
                 SortNamedAroundPositionals(
-                    node
-                        .Expressions,
+                    node.Expressions,
                     InitializerKey));
     }
 }

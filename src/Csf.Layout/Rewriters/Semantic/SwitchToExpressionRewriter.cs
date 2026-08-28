@@ -185,8 +185,7 @@ public sealed class SwitchToExpressionRewriter
             }
             else if (!SameLvalue(
                 expressionSyntax,
-                assignment
-                    .Left))
+                assignment.Left))
             {
                 return null;
             }
@@ -274,8 +273,7 @@ public sealed class SwitchToExpressionRewriter
     {
         if (_model
                 .GetTypeInfo(
-                    switchStatement
-                        .Expression)
+                    switchStatement.Expression)
                 .Type is not INamedTypeSymbol
             {
                 TypeKind: TypeKind.Enum
@@ -299,8 +297,7 @@ public sealed class SwitchToExpressionRewriter
         {
             if (_model
                     .GetSymbolInfo(
-                        label
-                            .Value)
+                        label.Value)
                     .Symbol is IFieldSymbol field)
             {
                 coveredMembers

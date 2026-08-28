@@ -22,13 +22,11 @@ internal static class ElementAccessVisitor
         => new DocConcat(
             [
                 ExpressionVisitor.Build(
-                    elementAccess
-                        .Expression),
+                    elementAccess.Expression),
                 new DocText(
                     NormalizedText
                         .SafeNormalizedText(
-                            elementAccess
-                                .ArgumentList)
+                            elementAccess.ArgumentList)
                         .Trim()),
             ]);
 }

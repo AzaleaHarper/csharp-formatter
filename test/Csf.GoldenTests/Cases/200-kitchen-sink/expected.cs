@@ -4,8 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-[assembly: System.CLSCompliant(
-    true)]
+[assembly: System.CLSCompliant(true)]
 
 namespace Csf.Examples;
 

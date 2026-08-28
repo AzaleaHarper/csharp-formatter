@@ -56,8 +56,7 @@ public class DaemonServerTests
         _serverTask
             = _server
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
     }
 
     /// <summary>
@@ -90,17 +89,14 @@ public class DaemonServerTests
 
         Assert.Equal(
             DaemonStatus.Errored,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.NotNull(
-            daemonResponse
-                .Error);
+            daemonResponse.Error);
 
         Assert.Contains(
             "daemon connect failed",
-            daemonResponse
-                .Error);
+            daemonResponse.Error);
     }
 
     public async ValueTask DisposeAsync()
@@ -168,16 +164,13 @@ public class DaemonServerTests
 
         Assert.Equal(
             DaemonStatus.NoChange,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.Null(
-            daemonResponse
-                .Error);
+            daemonResponse.Error);
 
         Assert.NotNull(
-            daemonResponse
-                .Text);
+            daemonResponse.Text);
     }
 
     // The server starts its accept loop asynchronously; poll until the socket
@@ -194,8 +187,7 @@ public class DaemonServerTests
         {
             await Task.Delay(
                 10,
-                cancellationTokenSource
-                    .Token);
+                cancellationTokenSource.Token);
         }
     }
 
@@ -238,12 +230,10 @@ public class DaemonServerTests
 
         Assert.Equal(
             DaemonStatus.Errored,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.NotNull(
-            daemonResponse
-                .Error);
+            daemonResponse.Error);
     }
 
     [Fact]
@@ -274,12 +264,10 @@ public class DaemonServerTests
 
         Assert.Equal(
             DaemonStatus.Changed,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.NotNull(
-            daemonResponse
-                .Text);
+            daemonResponse.Text);
 
         // The daemon returns the formatted text but does NOT write to disk.
         Assert.Equal(
@@ -327,8 +315,7 @@ public class DaemonServerTests
             var task
                 = daemonServer
                     .RunAsync(
-                        cts
-                            .Token);
+                        cts.Token);
 
             using CancellationTokenSource socketWaitCts
                 = new(
@@ -340,8 +327,7 @@ public class DaemonServerTests
             {
                 await Task.Delay(
                     10,
-                    socketWaitCts
-                        .Token);
+                    socketWaitCts.Token);
             }
 
             var daemonClient
@@ -359,27 +345,22 @@ public class DaemonServerTests
 
             Assert.Equal(
                 DaemonStatus.Ok,
-                daemonResponse
-                    .Status);
+                daemonResponse.Status);
 
             Assert.Equal(
                 127,
-                daemonResponse
-                    .VerifySampled);
+                daemonResponse.VerifySampled);
 
             Assert.Equal(
                 1,
-                daemonResponse
-                    .VerifyMismatches);
+                daemonResponse.VerifyMismatches);
 
             Assert.Equal(
                 tempDirectory,
-                daemonResponse
-                    .Workspace);
+                daemonResponse.Workspace);
 
             Assert.NotNull(
-                daemonResponse
-                    .LoadedAt);
+                daemonResponse.LoadedAt);
 
             await cts
                 .CancelAsync();
@@ -447,8 +428,7 @@ public class DaemonServerTests
             var task
                 = daemonServer
                     .RunAsync(
-                        cts
-                            .Token);
+                        cts.Token);
 
             using CancellationTokenSource socketWaitCts
                 = new(
@@ -460,8 +440,7 @@ public class DaemonServerTests
             {
                 await Task.Delay(
                     10,
-                    socketWaitCts
-                        .Token);
+                    socketWaitCts.Token);
             }
 
             var daemonClient
@@ -479,13 +458,11 @@ public class DaemonServerTests
 
             Assert.Equal(
                 DaemonStatus.Ok,
-                daemonResponse
-                    .Status);
+                daemonResponse.Status);
 
             Assert.Equal(
                 "build-identity-xyz",
-                daemonResponse
-                    .Identity);
+                daemonResponse.Identity);
 
             await cts
                 .CancelAsync();
@@ -537,16 +514,13 @@ public class DaemonServerTests
 
         Assert.Equal(
             DaemonStatus.Ok,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.NotNull(
-            daemonResponse
-                .Workspace);
+            daemonResponse.Workspace);
 
         Assert.NotNull(
-            daemonResponse
-                .LoadedAt);
+            daemonResponse.LoadedAt);
     }
 
     /// <summary>
@@ -619,12 +593,10 @@ public class DaemonServerTests
 
         Assert.Equal(
             DaemonStatus.Errored,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.NotNull(
-            daemonResponse
-                .Error);
+            daemonResponse.Error);
 
         // Server must still be running — verify it responds to a subsequent ping.
         var daemonClient
@@ -645,8 +617,7 @@ public class DaemonServerTests
 
         Assert.Equal(
             DaemonStatus.Ok,
-            pingResponse
-                .Status);
+            pingResponse.Status);
     }
 
     [Fact]
@@ -672,8 +643,7 @@ public class DaemonServerTests
 
         Assert.Equal(
             DaemonStatus.Ok,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         // Server should stop shortly.
         await _serverTask
@@ -705,8 +675,7 @@ public class DaemonServerTests
 
         Assert.Equal(
             DaemonStatus.Errored,
-            daemonResponse
-                .Status);
+            daemonResponse.Status);
 
         Assert.Contains(
             "unknown op",
@@ -760,8 +729,7 @@ public class DaemonServerTests
 
         FormatRunner formatRunner
             = new(
-                memberReorderEnabled: csfOptions
-                    .ReorderMembers,
+                memberReorderEnabled: csfOptions.ReorderMembers,
                 resolver: csfConfigResolver);
 
         var formatResult
@@ -778,20 +746,15 @@ public class DaemonServerTests
         {
             FormatStatus.Changed => FormatSuccess(
                 DaemonFormatStatus.Changed,
-                formatResult
-                    .FormattedText,
-                csfOptions
-                    .Whitespace),
+                formatResult.FormattedText,
+                csfOptions.Whitespace),
             FormatStatus.NoChange => FormatSuccess(
                 DaemonFormatStatus.NoChange,
-                formatResult
-                    .FormattedText,
-                csfOptions
-                    .Whitespace),
+                formatResult.FormattedText,
+                csfOptions.Whitespace),
             _ => new DaemonFormatResult(
                 EndOfLine: null,
-                ErrorMessage: formatResult
-                    .ErrorMessage,
+                ErrorMessage: formatResult.ErrorMessage,
                 FormattedText: null,
                 InsertFinalNewline: null,
                 Status: DaemonFormatStatus.Errored,

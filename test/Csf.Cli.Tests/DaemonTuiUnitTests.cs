@@ -35,8 +35,7 @@ public class DaemonTuiUnitTests
 
         Assert.Equal(
             TuiEventLog.Capacity,
-            entries
-                .Count);
+            entries.Count);
 
         // The first-added entry should have been dropped.
         Assert.DoesNotContain(
@@ -192,8 +191,7 @@ public class DaemonTuiUnitTests
 
         Assert.Contains(
             "DISCONNECTED",
-            testConsole
-                .Output);
+            testConsole.Output);
     }
 
     [Fact]
@@ -246,8 +244,7 @@ public class DaemonTuiUnitTests
                 0x8e,
                 0x76,
                 0xf7),
-            testConsole
-                .Output);
+            testConsole.Output);
     }
 
     private static string AnsiForeground(
@@ -418,13 +415,11 @@ public class DaemonTuiUnitTests
                 .Snapshot();
 
         Assert.True(
-            tuiSnapshot
-                .AddModalVisible);
+            tuiSnapshot.AddModalVisible);
 
         Assert.Equal(
             "",
-            tuiSnapshot
-                .AddModalInput);
+            tuiSnapshot.AddModalInput);
     }
 
     [Fact]
@@ -546,12 +541,10 @@ public class DaemonTuiUnitTests
 
         Assert.Equal(
             "/tmp/ws",
-            tuiSnapshot
-                .AddModalInput);
+            tuiSnapshot.AddModalInput);
 
         Assert.True(
-            tuiSnapshot
-                .AddModalVisible);
+            tuiSnapshot.AddModalVisible);
     }
 
     [Fact]
@@ -589,28 +582,23 @@ public class DaemonTuiUnitTests
 
         Assert.Equal(
             42,
-            tuiSnapshot
-                .Evictions);
+            tuiSnapshot.Evictions);
 
         Assert.Equal(
             16,
-            tuiSnapshot
-                .MaxSessions);
+            tuiSnapshot.MaxSessions);
 
         Assert.Equal(
             "2026-05-31T00:00:00+00:00",
-            tuiSnapshot
-                .OldestLoadedAt);
+            tuiSnapshot.OldestLoadedAt);
 
         Assert.Equal(
             3,
-            tuiSnapshot
-                .VerifyMismatches);
+            tuiSnapshot.VerifyMismatches);
 
         Assert.Equal(
             127,
-            tuiSnapshot
-                .VerifySampled);
+            tuiSnapshot.VerifySampled);
     }
 
     // The queued IKeyReader double the IKeyReader seam was introduced for:

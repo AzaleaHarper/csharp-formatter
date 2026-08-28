@@ -93,8 +93,7 @@ public sealed class NamedPipeDaemonListener
     // current user (and the local SYSTEM account, which the SCM/host may need),
     // mirroring the Unix 0600 socket. Isolated here behind the OS guard because
     // PipeSecurity / NTAccount are Windows-only APIs.
-    [SupportedOSPlatform(
-        "windows")]
+    [SupportedOSPlatform("windows")]
     private NamedPipeServerStream CreateWindowsInstance()
     {
         PipeSecurity pipeSecurity

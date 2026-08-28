@@ -84,8 +84,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
         return node
             .WithStatement(
                 Brace(
-                    node
-                        .Statement));
+                    node.Statement));
     }
 
     public override SyntaxNode? VisitElseClause(
@@ -105,8 +104,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
         return node
             .WithStatement(
                 Brace(
-                    node
-                        .Statement));
+                    node.Statement));
     }
 
     public override SyntaxNode? VisitFixedStatement(
@@ -120,8 +118,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
         return node
             .WithStatement(
                 Brace(
-                    node
-                        .Statement));
+                    node.Statement));
     }
 
     public override SyntaxNode? VisitForEachStatement(
@@ -135,8 +132,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
         return node
             .WithStatement(
                 Brace(
-                    node
-                        .Statement));
+                    node.Statement));
     }
 
     public override SyntaxNode? VisitForEachVariableStatement(
@@ -150,8 +146,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
         return node
             .WithStatement(
                 Brace(
-                    node
-                        .Statement));
+                    node.Statement));
     }
 
     public override SyntaxNode? VisitForStatement(
@@ -165,8 +160,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
         return node
             .WithStatement(
                 Brace(
-                    node
-                        .Statement));
+                    node.Statement));
     }
 
     public override SyntaxNode? VisitIfStatement(
@@ -180,8 +174,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
         return node
             .WithStatement(
                 Brace(
-                    node
-                        .Statement));
+                    node.Statement));
     }
 
     public override SyntaxNode? VisitLockStatement(
@@ -195,8 +188,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
         return node
             .WithStatement(
                 Brace(
-                    node
-                        .Statement));
+                    node.Statement));
     }
 
     public override SyntaxNode? VisitUsingStatement(
@@ -218,8 +210,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
         return node
             .WithStatement(
                 Brace(
-                    node
-                        .Statement));
+                    node.Statement));
     }
 
     public override SyntaxNode? VisitWhileStatement(
@@ -233,7 +224,6 @@ public sealed class BareEmbeddedStatementBraceRewriter
         return node
             .WithStatement(
                 Brace(
-                    node
-                        .Statement));
+                    node.Statement));
     }
 }

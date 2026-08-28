@@ -44,10 +44,8 @@ public class WorkspaceSessionPoolAddRemoveTests
                     workspaceRoot);
 
         Assert.Equal(
-            firstSnapshot
-                .LoadedAt,
-            secondSnapshot
-                .LoadedAt);
+            firstSnapshot.LoadedAt,
+            secondSnapshot.LoadedAt);
 
         Assert.Equal(
             1,
@@ -62,8 +60,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert.Equal(
             1,
-            workspaceSession!
-                .LoadCountForTesting);
+            workspaceSession!.LoadCountForTesting);
     }
 
     private string MakeWorkspace(
@@ -122,8 +119,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert.Equal(
             1,
-            workspaceSession
-                .LoadCountForTesting);
+            workspaceSession.LoadCountForTesting);
     }
 
     public void Dispose()
@@ -170,8 +166,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert.Equal(
             0,
-            workspaceSession
-                .LoadCountForTesting);
+            workspaceSession.LoadCountForTesting);
 
         // AddEagerly on the existing entry triggers the load.
         var workspaceSnapshot
@@ -184,8 +179,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert.Equal(
             1,
-            workspaceSession
-                .LoadCountForTesting);
+            workspaceSession.LoadCountForTesting);
 
         Assert.Equal(
             1,
@@ -202,8 +196,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                onEvict: evictionEvents
-                    .Add);
+                onEvict: evictionEvents.Add);
 
         var workspaceRoot
             = MakeWorkspace(
@@ -245,8 +238,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert.Equal(
             "manual",
-            evictionEvents[0]
-                .Reason);
+            evictionEvents[0].Reason);
     }
 
     [Fact]
@@ -261,16 +253,13 @@ public class WorkspaceSessionPoolAddRemoveTests
                     "/nonexistent");
 
         Assert.False(
-            removeOutcome
-                .Affected);
+            removeOutcome.Affected);
 
         Assert.False(
-            removeOutcome
-                .Deferred);
+            removeOutcome.Deferred);
 
         Assert.Null(
-            removeOutcome
-                .SessionInfo);
+            removeOutcome.SessionInfo);
 
         Assert.Equal(
             0,
@@ -287,8 +276,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                onEvict: evictionEvents
-                    .Add);
+                onEvict: evictionEvents.Add);
 
         var workspaceRoot
             = MakeWorkspace(
@@ -305,16 +293,13 @@ public class WorkspaceSessionPoolAddRemoveTests
                     workspaceRoot);
 
         Assert.True(
-            removeOutcome
-                .Affected);
+            removeOutcome.Affected);
 
         Assert.False(
-            removeOutcome
-                .Deferred);
+            removeOutcome.Deferred);
 
         Assert.NotNull(
-            removeOutcome
-                .SessionInfo);
+            removeOutcome.SessionInfo);
 
         Assert.Equal(
             workspaceRoot,
@@ -333,8 +318,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert.Equal(
             "manual",
-            evictionEvents[0]
-                .Reason);
+            evictionEvents[0].Reason);
     }
 
     [Fact]
@@ -346,8 +330,7 @@ public class WorkspaceSessionPoolAddRemoveTests
         using WorkspaceSessionPool workspaceSessionPool
             = new(
                 maxSessions: 1,
-                onEvict: evictionEvents
-                    .Add);
+                onEvict: evictionEvents.Add);
 
         var firstRoot
             = MakeWorkspace(
@@ -394,8 +377,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert.Equal(
             "manual",
-            evictionEvents[0]
-                .Reason);
+            evictionEvents[0].Reason);
     }
 
     [Fact]
@@ -406,8 +388,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                onEvict: evictionEvents
-                    .Add);
+                onEvict: evictionEvents.Add);
 
         var workspaceRoot
             = MakeWorkspace(
@@ -426,16 +407,13 @@ public class WorkspaceSessionPoolAddRemoveTests
                     workspaceRoot);
 
         Assert.True(
-            removeOutcome
-                .Affected);
+            removeOutcome.Affected);
 
         Assert.True(
-            removeOutcome
-                .Deferred);
+            removeOutcome.Deferred);
 
         Assert.NotNull(
-            removeOutcome
-                .SessionInfo);
+            removeOutcome.SessionInfo);
 
         Assert.True(
             removeOutcome
@@ -467,7 +445,6 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert.Equal(
             "manual",
-            evictionEvents[0]
-                .Reason);
+            evictionEvents[0].Reason);
     }
 }

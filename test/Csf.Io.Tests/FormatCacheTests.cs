@@ -218,8 +218,7 @@ public class FormatCacheTests
 
         Assert.Equal(
             40,
-            key
-                .Length);
+            key.Length);
 
         Assert.All(
             key,

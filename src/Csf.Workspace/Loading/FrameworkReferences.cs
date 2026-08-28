@@ -142,10 +142,8 @@ public static class FrameworkReferences
 
             var refDirectory
                 = NewestRefDirectory(
-                    version
-                        .Major,
-                    targetFramework
-                        .BaseMoniker,
+                    version.Major,
+                    targetFramework.BaseMoniker,
                     refPackRoot);
 
             if (refDirectory is null)
@@ -305,10 +303,8 @@ public static class FrameworkReferences
 
             var refDirectory
                 = NewestRefDirectory(
-                    netStandardVersion
-                        .Major,
-                    targetFramework
-                        .BaseMoniker,
+                    netStandardVersion.Major,
+                    targetFramework.BaseMoniker,
                     refPackRoot);
 
             if (refDirectory is not null)

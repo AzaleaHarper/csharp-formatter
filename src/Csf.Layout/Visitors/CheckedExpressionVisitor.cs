@@ -23,8 +23,7 @@ internal static class CheckedExpressionVisitor
                 new DocText(
                     "("),
                 ExpressionVisitor.Build(
-                    checkedExpression
-                        .Expression),
+                    checkedExpression.Expression),
                 new DocText(
                     ")"),
             ]);

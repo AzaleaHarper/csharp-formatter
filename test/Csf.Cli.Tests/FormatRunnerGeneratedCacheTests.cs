@@ -21,8 +21,7 @@ namespace Csf.Cli.Tests;
 /// </summary>
 // Serialized via ActiveWorkspaceCollection: these tests publish the process-global
 // SemanticModelProvider workspace and must not overlap other readers (see #186).
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public sealed class FormatRunnerGeneratedCacheTests
 {
     // The hand-written file's on-disk text — the formatter's pipeline INPUT, which is
@@ -46,18 +45,15 @@ public sealed class FormatRunnerGeneratedCacheTests
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace Generated; public static class Marker { public const int V = 1; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName);
+                    directoryInfo.FullName);
 
             FormatCache formatCache
                 = new();
@@ -91,8 +87,7 @@ public sealed class FormatRunnerGeneratedCacheTests
 
             File.WriteAllText(
                 GeneratedFilePath(
-                    directoryInfo
-                        .FullName),
+                    directoryInfo.FullName),
                 "namespace Generated; public static class Marker { public const int V = 2; }");
 
             Publish(
@@ -175,8 +170,7 @@ public sealed class FormatRunnerGeneratedCacheTests
 
         var assetsPath
             = Path.Combine(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 "project.assets.json");
 
         File.WriteAllText(
@@ -296,19 +290,16 @@ public sealed class FormatRunnerGeneratedCacheTests
             // nothing) — so the workspace is not IsFullySound and the pre-pass publishes a
             // NULL fingerprint — while the generated file still sets HasGeneratedTrees.
             WriteRestoredProject(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 danglingProjectReference: true);
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace Generated; public static class Marker { public const int V = 1; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName);
+                    directoryInfo.FullName);
 
             // Precondition guard (no vacuous pass): the workspace must be Degraded (null
             // fingerprint) AND carry generated trees — the exact divergence Fix B closes.
@@ -319,8 +310,7 @@ public sealed class FormatRunnerGeneratedCacheTests
                     ]);
 
             Assert.NotNull(
-                loadResult
-                    .Model);
+                loadResult.Model);
 
             Assert.False(
                 loadResult
@@ -391,18 +381,15 @@ public sealed class FormatRunnerGeneratedCacheTests
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace Generated; public static class Marker { public const int V = 1; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName);
+                    directoryInfo.FullName);
 
             var loadResult
                 = ProjectLoader.Load(
@@ -411,8 +398,7 @@ public sealed class FormatRunnerGeneratedCacheTests
                     ]);
 
             Assert.NotNull(
-                loadResult
-                    .Model);
+                loadResult.Model);
 
             Assert.True(
                 loadResult
@@ -445,13 +431,11 @@ public sealed class FormatRunnerGeneratedCacheTests
             // WorkspaceModel must report HasGeneratedTrees == false, so FormatRunner keeps
             // the cross-file-only gate and the cache key is byte-identical to today.
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName);
+                    directoryInfo.FullName);
 
             var loadResult
                 = ProjectLoader.Load(
@@ -460,8 +444,7 @@ public sealed class FormatRunnerGeneratedCacheTests
                     ]);
 
             Assert.NotNull(
-                loadResult
-                    .Model);
+                loadResult.Model);
 
             Assert.False(
                 loadResult
@@ -490,18 +473,15 @@ public sealed class FormatRunnerGeneratedCacheTests
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace Generated; public static class Marker { public const int V = 1; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName);
+                    directoryInfo.FullName);
 
             FormatCache formatCache
                 = new();
@@ -560,18 +540,15 @@ public sealed class FormatRunnerGeneratedCacheTests
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName);
+                directoryInfo.FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 source: "namespace Generated; public static class Marker { public const int V = 1; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo
-                        .FullName);
+                    directoryInfo.FullName);
 
             var loadResult
                 = ProjectLoader.Load(
@@ -580,17 +557,14 @@ public sealed class FormatRunnerGeneratedCacheTests
                     ]);
 
             Assert.True(
-                loadResult
-                    .Model!
-                    .HasGeneratedTrees);
+                loadResult.Model!.HasGeneratedTrees);
 
             // Publish the generated-trees workspace: the flag goes true.
             SemanticModelProvider.SetActiveWorkspace(
                 hasGeneratedTrees: loadResult
                     .Model
                     .HasGeneratedTrees,
-                workspace: loadResult
-                    .Model,
+                workspace: loadResult.Model,
                 workspaceFingerprint: "fp");
 
             Assert.True(

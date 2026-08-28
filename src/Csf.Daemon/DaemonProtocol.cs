@@ -123,10 +123,8 @@ public sealed record WorkspaceSessionInfo(
 /// <see cref="DaemonResponse"/>. Keeps serialization AOT-safe: no reflection,
 /// no <c>RequiresDynamicCode</c>, no IL3050 warnings.
 /// </summary>
-[JsonSerializable(
-    typeof(DaemonRequest))]
-[JsonSerializable(
-    typeof(DaemonResponse))]
+[JsonSerializable(typeof(DaemonRequest))]
+[JsonSerializable(typeof(DaemonResponse))]
 [JsonSourceGenerationOptions(
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     PropertyNameCaseInsensitive = true,

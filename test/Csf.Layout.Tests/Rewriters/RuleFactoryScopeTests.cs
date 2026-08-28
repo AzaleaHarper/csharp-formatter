@@ -17,8 +17,7 @@ public class RuleFactoryScopeTests
 
         Assert.Equal(
             RuleScope.IntraFile,
-            ruleFactory
-                .Scope);
+            ruleFactory.Scope);
     }
 
     [Fact]
@@ -34,8 +33,7 @@ public class RuleFactoryScopeTests
 
         Assert.Equal(
             RuleScope.CrossFile,
-            ruleFactory
-                .Scope);
+            ruleFactory.Scope);
     }
 
     private sealed class TestRewriter

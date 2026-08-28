@@ -351,8 +351,7 @@ public sealed class SwitchToExpressionRewriterTests
 
         var semanticModel
             = SemanticModelProvider.ForSingleTree(
-                compilationUnitSyntax
-                    .SyntaxTree);
+                compilationUnitSyntax.SyntaxTree);
 
         return CSharpDocBuilder
             .Rewrite(

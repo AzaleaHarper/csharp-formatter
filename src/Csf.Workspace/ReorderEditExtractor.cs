@@ -40,8 +40,7 @@ internal static class ReorderEditExtractor
         try
         {
             Parallel.ForEach(
-                workspaceModel
-                    .Universe,
+                workspaceModel.Universe,
                 filePath => TryAddRewrite(filePath, rewrites, wholeSetReorderPlan, workspaceModel));
         }
         catch (AggregateException aggregateException)
@@ -166,8 +165,7 @@ internal static class ReorderEditExtractor
             = syntaxTree
                 .WithRootAndOptions(
                     syntaxNode,
-                    syntaxTree
-                        .Options);
+                    syntaxTree.Options);
 
         changes
             .AddRange(

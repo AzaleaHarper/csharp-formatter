@@ -258,8 +258,7 @@ public static partial class RoundTripCheck
                 " ")
             .Trim();
 
-    [GeneratedRegex(
-        @"\s+")]
+    [GeneratedRegex(@"\s+")]
     private static partial Regex AllWhitespace();
 
     /// <summary>

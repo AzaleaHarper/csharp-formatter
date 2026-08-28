@@ -21,8 +21,7 @@ namespace Csf.Layout.Tests.Rewriters;
 /// rewriter's error veto keeps every reference-type <c>!</c> in a file that does not bind
 /// cleanly.
 /// </summary>
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public sealed class RedundantNullForgivingReorderInteractionTests
 {
     private const string CalleePath

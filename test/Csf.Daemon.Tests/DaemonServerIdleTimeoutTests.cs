@@ -77,8 +77,7 @@ public sealed class DaemonServerIdleTimeoutTests
         var runTask
             = daemonServer
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
 
         // Wait long enough that an erroneously-active watchdog would have fired.
         var completed
@@ -119,8 +118,7 @@ public sealed class DaemonServerIdleTimeoutTests
         var runTask
             = daemonServer
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
 
         var completed
             = await Task.WhenAny(
@@ -137,8 +135,7 @@ public sealed class DaemonServerIdleTimeoutTests
 
         // The server exited on its own; we never touched _cts.
         Assert.False(
-            _cts
-                .IsCancellationRequested);
+            _cts.IsCancellationRequested);
 
         Assert.True(
             stopwatch.ElapsedMilliseconds >= 250,

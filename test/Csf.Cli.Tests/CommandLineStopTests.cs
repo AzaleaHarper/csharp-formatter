@@ -26,8 +26,7 @@ public class CommandLineStopTests
                 ]);
 
         Assert.True(
-            commandLineOptions
-                .DaemonStop);
+            commandLineOptions.DaemonStop);
     }
 
     [Fact]
@@ -46,8 +45,7 @@ public class CommandLineStopTests
 
         Assert.Contains(
             "mutually exclusive",
-            argumentException
-                .Message);
+            argumentException.Message);
     }
 
     [Fact]
@@ -65,7 +63,6 @@ public class CommandLineStopTests
 
         Assert.Contains(
             "mutually exclusive",
-            argumentException
-                .Message);
+            argumentException.Message);
     }
 }

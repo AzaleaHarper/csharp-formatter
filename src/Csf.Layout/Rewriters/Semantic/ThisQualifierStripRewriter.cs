@@ -75,8 +75,7 @@ public sealed class ThisQualifierStripRewriter
         var bareNameSymbols
             = _model
                 .LookupSymbols(
-                    memberAccessExpression
-                        .SpanStart,
+                    memberAccessExpression.SpanStart,
                     name: memberName);
 
         if (bareNameSymbols.Length != 1)

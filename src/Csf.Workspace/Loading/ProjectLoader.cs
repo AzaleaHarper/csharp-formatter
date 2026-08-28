@@ -225,12 +225,10 @@ public static class ProjectLoader
 
         return segments
             .Contains(
-                targetFramework
-                    .Moniker)
+                targetFramework.Moniker)
             || segments
                 .Contains(
-                    targetFramework
-                        .BaseMoniker);
+                    targetFramework.BaseMoniker);
     }
 
     /// <summary>
@@ -355,8 +353,7 @@ public static class ProjectLoader
         SolutionScope solutionScope)
     {
         if (!AnyAssetsStale(
-            solutionScope
-                .ProjectPaths))
+            solutionScope.ProjectPaths))
         {
             return;
         }
@@ -387,8 +384,7 @@ public static class ProjectLoader
         }
 
         RestoreStaleProjectsIndividually(
-            solutionScope
-                .ProjectPaths);
+            solutionScope.ProjectPaths);
     }
 
     private static bool AnyAssetsStale(
@@ -566,8 +562,7 @@ public static class ProjectLoader
         }
 
         return ProjectFile.FromEvaluation(
-            shallowProjectFile
-                .InternalsVisibleToAssemblies,
+            shallowProjectFile.InternalsVisibleToAssemblies,
             projectEvaluation);
     }
 
@@ -688,8 +683,7 @@ public static class ProjectLoader
                             .Any(
                                 syntaxTree =>
                                     IsUnderGeneratedDirectory(
-                                        syntaxTree
-                                            .FilePath))),
+                                        syntaxTree.FilePath))),
             // Every attempted project's soundness: the Sound/Degraded outcomes from the
             // projects that built (builtOutcomes) plus the Failed outcomes that never
             // reached compilation (failures). A project in a non-trivial SCC (a genuine
@@ -770,8 +764,7 @@ public static class ProjectLoader
                     .Project
                     .ProjectReferencePaths
                     .Where(
-                        byPath
-                            .ContainsKey)
+                        byPath.ContainsKey)
                     .Distinct(
                         StringComparer.Ordinal)
                     .ToList();
@@ -834,8 +827,7 @@ public static class ProjectLoader
             = Enumerable
                 .Range(
                     0,
-                    components
-                        .Count)
+                    components.Count)
                 .Where(
                     componentIndex =>
                         componentIndegree[componentIndex] == 0)
@@ -893,8 +885,7 @@ public static class ProjectLoader
             = Enumerable
                 .Range(
                     0,
-                    components
-                        .Count)
+                    components.Count)
                 .Select(_ => new List<int>())
                 .ToList();
 
@@ -1030,8 +1021,7 @@ public static class ProjectLoader
                 .Add(
                     new ProjectCompilation(
                         cSharpCompilation,
-                        loadedProject
-                            .Project,
+                        loadedProject.Project,
                         targetFramework)
                     {
                         ReferencesAreApproximate = referencesAreApproximate,
@@ -1590,8 +1580,7 @@ public static class ProjectLoader
         Queue<string> pending
             = new(
                 CompileProjectReferencePaths(
-                    loadedProject
-                        .Project));
+                    loadedProject.Project));
 
         while (pending.Count > 0)
         {
@@ -1638,8 +1627,7 @@ public static class ProjectLoader
 
                 pending
                     .Enqueue(
-                        entry
-                            .Path);
+                        entry.Path);
             }
         }
 
@@ -1778,13 +1766,11 @@ public static class ProjectLoader
         LoadedProject loadedProject)
         => everyTfmResolved
             ? new ProjectLoadOutcome(
-                loadedProject
-                    .Project,
+                loadedProject.Project,
                 ProjectSoundness.Sound,
                 Detail: null)
             : new ProjectLoadOutcome(
-                loadedProject
-                    .Project,
+                loadedProject.Project,
                 ProjectSoundness.Degraded,
                 Detail: $"one or more references did not resolve for {Path.GetFileName(
                     loadedProject
@@ -1938,13 +1924,11 @@ public static class ProjectLoader
 
                 tarjanStack
                     .Push(
-                        tarjanFrame
-                            .Node);
+                        tarjanFrame.Node);
 
                 onStack
                     .Add(
-                        tarjanFrame
-                            .Node);
+                        tarjanFrame.Node);
             }
 
             var edges
@@ -1972,8 +1956,7 @@ public static class ProjectLoader
                 CloseComponent(
                     components,
                     onStack,
-                    tarjanFrame
-                        .Node,
+                    tarjanFrame.Node,
                     tarjanStack);
             }
 
@@ -1981,8 +1964,7 @@ public static class ProjectLoader
                 .Pop();
 
             PropagateLowLinkToParent(
-                tarjanFrame
-                    .Node,
+                tarjanFrame.Node,
                 lowLink,
                 workStack);
         }

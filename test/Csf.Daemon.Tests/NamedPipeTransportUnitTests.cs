@@ -51,8 +51,7 @@ public sealed class NamedPipeTransportUnitTests
             var runTask
                 = daemonServer
                     .RunAsync(
-                        cancellationTokenSource
-                            .Token);
+                        cancellationTokenSource.Token);
 
             var completed
                 = await Task.WhenAny(
@@ -68,8 +67,7 @@ public sealed class NamedPipeTransportUnitTests
             await runTask;
 
             Assert.False(
-                cancellationTokenSource
-                    .IsCancellationRequested);
+                cancellationTokenSource.IsCancellationRequested);
 
             Assert.True(
                 stopwatch.ElapsedMilliseconds >= 250,

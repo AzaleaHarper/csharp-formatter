@@ -33,30 +33,18 @@ public class ExpressionVisitorTests
     }
 
     [Theory]
-    [InlineData(
-        "42")] // LiteralExpressionSyntax
-    [InlineData(
-        "foo")] // IdentifierNameSyntax
-    [InlineData(
-        "this")] // ThisExpressionSyntax
-    [InlineData(
-        "base")] // BaseExpressionSyntax
-    [InlineData(
-        "(x)")] // ParenthesizedExpressionSyntax
-    [InlineData(
-        "a[0]")] // ElementAccessExpressionSyntax
-    [InlineData(
-        "S.Length")] // MemberAccessExpressionSyntax (type receiver — stays inline)
-    [InlineData(
-        "a + b")] // BinaryExpressionSyntax  (Task 16)
-    [InlineData(
-        "-x")] // PrefixUnaryExpressionSyntax (Task 16)
-    [InlineData(
-        "i++")] // PostfixUnaryExpressionSyntax (Task 16)
-    [InlineData(
-        "x = 1")] // AssignmentExpressionSyntax (Task 16)
-    [InlineData(
-        "(int)o")] // CastExpressionSyntax (Task 16)
+    [InlineData("42")] // LiteralExpressionSyntax
+    [InlineData("foo")] // IdentifierNameSyntax
+    [InlineData("this")] // ThisExpressionSyntax
+    [InlineData("base")] // BaseExpressionSyntax
+    [InlineData("(x)")] // ParenthesizedExpressionSyntax
+    [InlineData("a[0]")] // ElementAccessExpressionSyntax
+    [InlineData("S.Length")] // MemberAccessExpressionSyntax (type receiver — stays inline)
+    [InlineData("a + b")] // BinaryExpressionSyntax  (Task 16)
+    [InlineData("-x")] // PrefixUnaryExpressionSyntax (Task 16)
+    [InlineData("i++")] // PostfixUnaryExpressionSyntax (Task 16)
+    [InlineData("x = 1")] // AssignmentExpressionSyntax (Task 16)
+    [InlineData("(int)o")] // CastExpressionSyntax (Task 16)
     public void Dispatcher_Routes_Each_Supported_Kind(
         string source)
     {

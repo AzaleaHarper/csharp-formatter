@@ -32,8 +32,7 @@ public sealed class SelfLoadIntegrationTests
                 ]);
 
         Assert.NotNull(
-            loadResult
-                .Model);
+            loadResult.Model);
 
         Assert.All(
             loadResult
@@ -71,8 +70,7 @@ public sealed class SelfLoadIntegrationTests
 
         Assert.NotEqual(
             TypeKind.Error,
-            iNamedTypeSymbol
-                .TypeKind);
+            iNamedTypeSymbol.TypeKind);
     }
 
     // Walks up from the test assembly looking for the repo's Csf.sln.

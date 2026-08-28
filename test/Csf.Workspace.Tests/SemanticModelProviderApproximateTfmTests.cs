@@ -13,8 +13,7 @@ namespace Csf.Workspace.Tests;
 /// (<see cref="ProjectCompilation.ReferencesAreApproximate"/>); false for an accurate-refs
 /// project and for the no-workspace single-file path (those stay byte-identical).
 /// </summary>
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public sealed class SemanticModelProviderApproximateTfmTests
 {
     private const string FilePath

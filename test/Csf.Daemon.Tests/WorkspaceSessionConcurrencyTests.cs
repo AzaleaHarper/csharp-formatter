@@ -81,15 +81,13 @@ public class WorkspaceSessionConcurrencyTests
 
         var task
             = Task.Run(
-                workspaceSession
-                    .Dispose);
+                workspaceSession.Dispose);
 
         Thread.Sleep(
             100);
 
         Assert.False(
-            task
-                .IsCompleted,
+            task.IsCompleted,
             "Dispose must wait for the in-flight writer (LoadSession holds the write lock)");
 
         loadGate
@@ -153,16 +151,14 @@ public class WorkspaceSessionConcurrencyTests
         // relying on inotify timing.
         var task
             = Task.Run(
-                workspaceSession
-                    .InvokeWatcherCallbackForTesting);
+                workspaceSession.InvokeWatcherCallbackForTesting);
 
         // Give the watcher task a chance to actually contend for the lock.
         Thread.Sleep(
             100);
 
         Assert.False(
-            task
-                .IsCompleted,
+            task.IsCompleted,
             "FSW callback must wait for the in-flight LoadSession");
 
         loadGate
@@ -180,8 +176,7 @@ public class WorkspaceSessionConcurrencyTests
 
         Assert.Equal(
             1,
-            workspaceSession
-                .LoadCountForTesting);
+            workspaceSession.LoadCountForTesting);
 
         // Post-invalidate: the next Snapshot must reload.
         workspaceSession
@@ -193,8 +188,7 @@ public class WorkspaceSessionConcurrencyTests
 
         Assert.Equal(
             2,
-            workspaceSession
-                .LoadCountForTesting);
+            workspaceSession.LoadCountForTesting);
     }
 
     [Fact]
@@ -244,15 +238,13 @@ public class WorkspaceSessionConcurrencyTests
                     // under heavy write-lock contention.
                     Assert.NotEqual(
                         default,
-                        workspaceSnapshot
-                            .LoadedAt);
+                        workspaceSnapshot.LoadedAt);
 
                     if (workspaceSnapshot
                             .WorkspaceModel is null)
                     {
                         Assert.Null(
-                            workspaceSnapshot
-                                .WorkspaceFingerprint);
+                            workspaceSnapshot.WorkspaceFingerprint);
                     }
                 });
 
@@ -299,8 +291,7 @@ public class WorkspaceSessionConcurrencyTests
 
         Assert.Equal(
             1,
-            workspaceSession
-                .LoadCountForTesting);
+            workspaceSession.LoadCountForTesting);
     }
 
     [Fact]
@@ -317,7 +308,6 @@ public class WorkspaceSessionConcurrencyTests
 
         Assert.Equal(
             1,
-            workspaceSession
-                .LoadCountForTesting);
+            workspaceSession.LoadCountForTesting);
     }
 }

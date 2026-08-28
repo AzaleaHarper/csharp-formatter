@@ -24,8 +24,7 @@ internal static class TernaryVisitor
                 // inline — chop-always parity now reaches it. First operand
                 // stays on the current line; continuations at +1.
                 ExpressionVisitor.BuildBodyLevelInline(
-                    ternary
-                        .Condition),
+                    ternary.Condition),
                 new DocIndent(
                     1,
                     new DocConcat(
@@ -35,15 +34,13 @@ internal static class TernaryVisitor
                             new DocText(
                                 "? "),
                             ExpressionVisitor.Build(
-                                ternary
-                                    .WhenTrue),
+                                ternary.WhenTrue),
                             new DocLine(
                                 LineMode.Hard),
                             new DocText(
                                 ": "),
                             ExpressionVisitor.Build(
-                                ternary
-                                    .WhenFalse),
+                                ternary.WhenFalse),
                         ])),
             ]);
 }

@@ -66,12 +66,10 @@ public class WorkspaceSessionPoolConcurrencyTests
 
         Assert.Equal(
             DaemonFormatStatus.Changed,
-            daemonFormatResult
-                .Status);
+            daemonFormatResult.Status);
 
         Assert.NotNull(
-            daemonFormatResult
-                .FormattedText);
+            daemonFormatResult.FormattedText);
 
         var concurrentResults
             = await Task.WhenAll(
@@ -84,16 +82,12 @@ public class WorkspaceSessionPoolConcurrencyTests
         foreach (var concurrentResult in concurrentResults)
         {
             Assert.Equal(
-                daemonFormatResult
-                    .Status,
-                concurrentResult
-                    .Status);
+                daemonFormatResult.Status,
+                concurrentResult.Status);
 
             Assert.Equal(
-                daemonFormatResult
-                    .FormattedText,
-                concurrentResult
-                    .FormattedText);
+                daemonFormatResult.FormattedText,
+                concurrentResult.FormattedText);
         }
 
         // Regression guard: confirm the pool was actually exercised. WalkUp is
@@ -172,8 +166,7 @@ public class WorkspaceSessionPoolConcurrencyTests
 
                             await Task.Delay(
                                 50,
-                                cancellationTokenSource
-                                    .Token);
+                                cancellationTokenSource.Token);
                         }
                     });
 
@@ -202,20 +195,15 @@ public class WorkspaceSessionPoolConcurrencyTests
         {
             Assert.NotEqual(
                 DaemonFormatStatus.Errored,
-                concurrentResult
-                    .Status);
+                concurrentResult.Status);
 
             Assert.Equal(
-                daemonFormatResult
-                    .Status,
-                concurrentResult
-                    .Status);
+                daemonFormatResult.Status,
+                concurrentResult.Status);
 
             Assert.Equal(
-                daemonFormatResult
-                    .FormattedText,
-                concurrentResult
-                    .FormattedText);
+                daemonFormatResult.FormattedText,
+                concurrentResult.FormattedText);
         }
 
         // Regression guard: confirm the pool was actually exercised AND reloads
@@ -237,8 +225,7 @@ public class WorkspaceSessionPoolConcurrencyTests
             workspaceSession);
 
         Assert.InRange(
-            workspaceSession
-                .LoadCountForTesting,
+            workspaceSession.LoadCountForTesting,
             2,
             49);
     }

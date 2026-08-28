@@ -37,8 +37,7 @@ public sealed class WorkspaceModelIsFullySoundTests
                 Universe: []);
 
         Assert.False(
-            workspaceModel
-                .IsFullySound);
+            workspaceModel.IsFullySound);
     }
 
     private static ProjectLoadOutcome OutcomeOf(
@@ -77,8 +76,7 @@ public sealed class WorkspaceModelIsFullySoundTests
                 Universe: []);
 
         Assert.False(
-            workspaceModel
-                .IsFullySound);
+            workspaceModel.IsFullySound);
     }
 
     [Fact]
@@ -94,8 +92,7 @@ public sealed class WorkspaceModelIsFullySoundTests
                 Universe: []);
 
         Assert.False(
-            workspaceModel
-                .IsFullySound);
+            workspaceModel.IsFullySound);
     }
 
     [Fact]
@@ -116,7 +113,6 @@ public sealed class WorkspaceModelIsFullySoundTests
                 Universe: []);
 
         Assert.True(
-            workspaceModel
-                .IsFullySound);
+            workspaceModel.IsFullySound);
     }
 }

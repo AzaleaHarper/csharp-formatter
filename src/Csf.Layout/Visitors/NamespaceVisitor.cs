@@ -53,8 +53,7 @@ internal static class NamespaceVisitor
             items
                 .Add(
                     UsingsVisitor.Build(
-                        fileScoped
-                            .Usings));
+                        fileScoped.Usings));
         }
 
         if (fileScoped.Members.Count > 0)
@@ -134,8 +133,7 @@ internal static class NamespaceVisitor
                 // it the directive is dropped and the render fails to round-trip
                 // (an `#endregion` with no `#region`, CS1038).
                 CommentVisitor.BuildLeading(
-                    ns
-                        .CloseBraceToken),
+                    ns.CloseBraceToken),
                 new DocText(
                     "}"),
                 new DocLine(
@@ -168,8 +166,7 @@ internal static class NamespaceVisitor
             items
                 .Add(
                     UsingsVisitor.Build(
-                        ns
-                            .Usings));
+                        ns.Usings));
         }
 
         // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level type.

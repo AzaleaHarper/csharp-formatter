@@ -33,14 +33,12 @@ public sealed class ProjectLoaderRestoreFallbackTests
             var appDirectory
                 = Directory.CreateDirectory(
                     Path.Combine(
-                        rootDirectory
-                            .FullName,
+                        rootDirectory.FullName,
                         "App"));
 
             var appProjectPath
                 = Path.Combine(
-                    appDirectory
-                        .FullName,
+                    appDirectory.FullName,
                     "App.csproj");
 
             File.WriteAllText(
@@ -53,8 +51,7 @@ public sealed class ProjectLoaderRestoreFallbackTests
 
             var appFilePath
                 = Path.Combine(
-                    appDirectory
-                        .FullName,
+                    appDirectory.FullName,
                     "Program.cs");
 
             File.WriteAllText(
@@ -69,8 +66,7 @@ public sealed class ProjectLoaderRestoreFallbackTests
             // stale and ONLY the per-project fallback can produce its assets.
             File.WriteAllText(
                 Path.Combine(
-                    rootDirectory
-                        .FullName,
+                    rootDirectory.FullName,
                     "Broken.sln"),
                 "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"App\", \"App/App.csproj\", \"{11111111-1111-1111-1111-111111111111}\"\nEndProject\n");
 
@@ -86,8 +82,7 @@ public sealed class ProjectLoaderRestoreFallbackTests
                         appProjectPath)));
 
             Assert.NotNull(
-                loadResult
-                    .Model);
+                loadResult.Model);
 
             Assert.Equal(
                 ProjectSoundness.Sound,

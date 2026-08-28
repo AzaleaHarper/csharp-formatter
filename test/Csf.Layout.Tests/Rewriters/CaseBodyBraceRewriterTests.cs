@@ -97,8 +97,7 @@ public sealed class CaseBodyBraceRewriterTests
 
         Assert.Equal(
             2,
-            bodyStatements
-                .Count);
+            bodyStatements.Count);
 
         var localDeclarationStatementSyntax
             = Assert.IsType<LocalDeclarationStatementSyntax>(
@@ -142,8 +141,7 @@ public sealed class CaseBodyBraceRewriterTests
                     .Statements[0]);
 
         Assert.IsType<AssignmentExpressionSyntax>(
-            expressionStatementSyntax
-                .Expression);
+            expressionStatementSyntax.Expression);
 
         AssertCompiles(
             syntaxNode);
@@ -215,9 +213,7 @@ public sealed class CaseBodyBraceRewriterTests
                 input);
 
         Assert.Single(
-            switchStatementSyntax
-                .Sections[0]
-                .Statements);
+            switchStatementSyntax.Sections[0].Statements);
 
         Assert.IsType<BlockSyntax>(
             switchStatementSyntax
@@ -302,9 +298,7 @@ public sealed class CaseBodyBraceRewriterTests
                         m.Identifier.ValueText == "F");
 
         Assert.Single(
-            methodDeclarationSyntax
-                .Body!
-                .Statements);
+            methodDeclarationSyntax.Body!.Statements);
 
         Assert.IsType<SwitchStatementSyntax>(
             methodDeclarationSyntax
@@ -345,8 +339,7 @@ public sealed class CaseBodyBraceRewriterTests
                 .Sections)
         {
             Assert.Single(
-                section
-                    .Statements);
+                section.Statements);
 
             Assert.IsType<BlockSyntax>(
                 section
@@ -388,8 +381,7 @@ public sealed class CaseBodyBraceRewriterTests
                 .Sections)
         {
             Assert.Single(
-                section
-                    .Statements);
+                section.Statements);
 
             Assert.IsType<BlockSyntax>(
                 section

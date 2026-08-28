@@ -314,8 +314,7 @@ public sealed class DaemonServer
         using var cancellationTokenSource
             = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken,
-                _shutdownSource
-                    .Token);
+                _shutdownSource.Token);
 
         var linkedToken
             = cancellationTokenSource
@@ -492,8 +491,7 @@ public sealed class DaemonServer
             {
                 var errorResponse
                     = ErrorResponse(
-                        ex
-                            .Message);
+                        ex.Message);
 
                 await streamWriter
                     .WriteLineAsync(
@@ -578,8 +576,7 @@ public sealed class DaemonServer
         {
             var workspaceSessionInfo
                 = _sessionAddEager(
-                    daemonRequest
-                        .Workspace);
+                    daemonRequest.Workspace);
 
             return new DaemonResponse(
                 Deferred: null,
@@ -604,8 +601,7 @@ public sealed class DaemonServer
         catch (Exception exception)
         {
             return ErrorResponse(
-                exception
-                    .Message);
+                exception.Message);
         }
     }
 
@@ -621,16 +617,13 @@ public sealed class DaemonServer
 
         var absolutePath
             = Path.GetFullPath(
-                daemonRequest
-                    .Path);
+                daemonRequest.Path);
 
         var daemonFormatResult
             = await _formatDelegate(
                 absolutePath,
-                daemonRequest
-                    .Check,
-                daemonRequest
-                    .Workspace,
+                daemonRequest.Check,
+                daemonRequest.Workspace,
                 cancellationToken);
 
         return daemonFormatResult
@@ -655,22 +648,18 @@ public sealed class DaemonServer
         string status)
         => new(
             Deferred: null,
-            EndOfLine: daemonFormatResult
-                .EndOfLine,
+            EndOfLine: daemonFormatResult.EndOfLine,
             Error: null,
             Evictions: null,
             Files: null,
             Identity: null,
-            InsertFinalNewline: daemonFormatResult
-                .InsertFinalNewline,
+            InsertFinalNewline: daemonFormatResult.InsertFinalNewline,
             LoadedAt: null,
             MaxSessions: null,
             Sessions: null,
             Status: status,
-            Text: daemonFormatResult
-                .FormattedText,
-            Utf8Bom: daemonFormatResult
-                .Utf8Bom,
+            Text: daemonFormatResult.FormattedText,
+            Utf8Bom: daemonFormatResult.Utf8Bom,
             VerifyMismatches: null,
             VerifySampled: null,
             Workspace: null);
@@ -800,8 +789,7 @@ public sealed class DaemonServer
 
         var removeOutcome
             = _sessionRemove(
-                daemonRequest
-                    .Workspace);
+                daemonRequest.Workspace);
 
         var sessions
             = removeOutcome
@@ -813,8 +801,7 @@ public sealed class DaemonServer
                 ];
 
         return new DaemonResponse(
-            Deferred: removeOutcome
-                .Deferred,
+            Deferred: removeOutcome.Deferred,
             EndOfLine: null,
             Error: null,
             Evictions: null,

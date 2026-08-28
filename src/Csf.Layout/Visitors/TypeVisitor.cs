@@ -81,8 +81,7 @@ internal static class TypeVisitor
                 CommentVisitor.BuildLeading(
                     type),
                 AttributeVisitor.Build(
-                    type
-                        .AttributeLists),
+                    type.AttributeLists),
                 BuildBetweenAttributesAndKeyword(
                     type),
                 new DocText(
@@ -91,11 +90,9 @@ internal static class TypeVisitor
                 BuildPositionalParameters(
                     type),
                 BaseListVisitor.Build(
-                    type
-                        .BaseList),
+                    type.BaseList),
                 ConstraintClauseVisitor.Build(
-                    type
-                        .ConstraintClauses),
+                    type.ConstraintClauses),
                 new DocText(
                     ";"),
             ]);
@@ -151,8 +148,7 @@ internal static class TypeVisitor
         // line(s).
         var typeParameters
             = TypeParameterVisitor.Render(
-                type
-                    .TypeParameterList);
+                type.TypeParameterList);
 
         return $"{modifiers}{keyword} {name}{typeParameters}";
     }
@@ -198,8 +194,7 @@ internal static class TypeVisitor
             .ParameterList is null
             ? DocEmpty.Instance
             : ParameterListVisitor.Build(
-                type
-                    .ParameterList);
+                type.ParameterList);
 
     private static DocConcat BuildEmptyType(
         TypeDeclarationSyntax type)
@@ -218,8 +213,7 @@ internal static class TypeVisitor
                 CommentVisitor.BuildLeading(
                     type),
                 AttributeVisitor.Build(
-                    type
-                        .AttributeLists),
+                    type.AttributeLists),
                 BuildBetweenAttributesAndKeyword(
                     type),
                 new DocText(
@@ -228,11 +222,9 @@ internal static class TypeVisitor
                 BuildPositionalParameters(
                     type),
                 BaseListVisitor.Build(
-                    type
-                        .BaseList),
+                    type.BaseList),
                 ConstraintClauseVisitor.Build(
-                    type
-                        .ConstraintClauses),
+                    type.ConstraintClauses),
                 new DocText(
                     " { }"),
             ]);
@@ -241,11 +233,9 @@ internal static class TypeVisitor
     private static bool BodyHasComments(
         TypeDeclarationSyntax type)
         => CommentVisitor.BuildLeading(
-            type
-                .CloseBraceToken) is not DocEmpty
+            type.CloseBraceToken) is not DocEmpty
             || CommentVisitor.BuildLeading(
-                type
-                    .OpenBraceToken) is not DocEmpty;
+                type.OpenBraceToken) is not DocEmpty;
 
     private static DocConcat BuildEmptyTypeWithComments(
         TypeDeclarationSyntax type)
@@ -254,8 +244,7 @@ internal static class TypeVisitor
                 CommentVisitor.BuildLeading(
                     type),
                 AttributeVisitor.Build(
-                    type
-                        .AttributeLists),
+                    type.AttributeLists),
                 BuildBetweenAttributesAndKeyword(
                     type),
                 new DocText(
@@ -264,23 +253,19 @@ internal static class TypeVisitor
                 BuildPositionalParameters(
                     type),
                 BaseListVisitor.Build(
-                    type
-                        .BaseList),
+                    type.BaseList),
                 ConstraintClauseVisitor.Build(
-                    type
-                        .ConstraintClauses),
+                    type.ConstraintClauses),
                 new DocLine(
                     LineMode.Hard),
                 CommentVisitor.BuildLeading(
-                    type
-                        .OpenBraceToken),
+                    type.OpenBraceToken),
                 new DocText(
                     "{"),
                 new DocIndent(
                     1,
                     CommentVisitor.BuildLeadingAsPreceding(
-                        type
-                            .CloseBraceToken)),
+                        type.CloseBraceToken)),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
@@ -299,8 +284,7 @@ internal static class TypeVisitor
                 CommentVisitor.BuildLeading(
                     type),
                 AttributeVisitor.Build(
-                    type
-                        .AttributeLists),
+                    type.AttributeLists),
                 BuildBetweenAttributesAndKeyword(
                     type),
                 new DocText(
@@ -309,28 +293,23 @@ internal static class TypeVisitor
                 BuildPositionalParameters(
                     type),
                 BaseListVisitor.Build(
-                    type
-                        .BaseList),
+                    type.BaseList),
                 ConstraintClauseVisitor.Build(
-                    type
-                        .ConstraintClauses),
+                    type.ConstraintClauses),
                 new DocLine(
                     LineMode.Hard),
                 CommentVisitor.BuildLeading(
-                    type
-                        .OpenBraceToken),
+                    type.OpenBraceToken),
                 new DocText(
                     "{"),
                 new DocIndent(
                     1,
                     BuildMemberList(
-                        type
-                            .Members)),
+                        type.Members)),
                 new DocLine(
                     LineMode.Hard),
                 CommentVisitor.BuildLeading(
-                    type
-                        .CloseBraceToken),
+                    type.CloseBraceToken),
                 new DocText(
                     "}"),
             ]);

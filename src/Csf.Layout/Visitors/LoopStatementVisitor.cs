@@ -58,15 +58,13 @@ internal static class LoopStatementVisitor
                 new DocText(
                     "do"),
                 BuildBracedBody(
-                    @do
-                        .Statement),
+                    @do.Statement),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
                     "while "),
                 ConditionDoc.Build(
-                    @do
-                        .Condition),
+                    @do.Condition),
                 new DocText(
                     ";"),
             ]);
@@ -91,13 +89,11 @@ internal static class LoopStatementVisitor
                     new DocIndent(
                         1,
                         ExpressionVisitor.BuildBodyLevelInline(
-                            @foreach
-                                .Expression)),
+                            @foreach.Expression)),
                     new DocText(
                         ")"),
                     BuildBracedBody(
-                        @foreach
-                            .Statement)
+                        @foreach.Statement)
                 ]);
         }
 
@@ -107,8 +103,7 @@ internal static class LoopStatementVisitor
                     ForEachHeaderText(
                         @foreach)),
                 BuildBracedBody(
-                    @foreach
-                        .Statement)
+                    @foreach.Statement)
             ]);
     }
 
@@ -167,8 +162,7 @@ internal static class LoopStatementVisitor
 
         var collection
             = NormalizedText.SafeNormalizedText(
-                @foreach
-                    .Expression);
+                @foreach.Expression);
 
         return $"{await}foreach ({type} {identifier} in {collection})";
     }
@@ -189,8 +183,7 @@ internal static class LoopStatementVisitor
                 new DocText(
                     ")"),
                 BuildBracedBody(
-                    @for
-                        .Statement),
+                    @for.Statement),
             ]);
 
     private static DocConcat BuildForClauses(
@@ -244,8 +237,7 @@ internal static class LoopStatementVisitor
                     .WithVariables(
                         SyntaxFactory.SingletonSeparatedList(
                             SyntaxFactory.VariableDeclarator(
-                                declarator
-                                    .Identifier)));
+                                declarator.Identifier)));
 
             return EqualsClauseDoc.BuildClause(
                 initializer,
@@ -377,11 +369,9 @@ internal static class LoopStatementVisitor
                 new DocText(
                     "while "),
                 ConditionDoc.Build(
-                    @while
-                        .Condition),
+                    @while.Condition),
                 BuildBracedBody(
-                    @while
-                        .Statement),
+                    @while.Statement),
             ]);
 
     /// <summary>

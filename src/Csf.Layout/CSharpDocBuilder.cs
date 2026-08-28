@@ -63,8 +63,7 @@ public static class CSharpDocBuilder
 
         var doc
             = UsingsVisitor.Build(
-                compilationUnit
-                    .Usings);
+                compilationUnit.Usings);
 
         if (doc is not DocEmpty)
         {
@@ -90,8 +89,7 @@ public static class CSharpDocBuilder
             sections
                 .Add(
                     AttributeVisitor.Build(
-                        compilationUnit
-                            .AttributeLists,
+                        compilationUnit.AttributeLists,
                         includeFirstListLeadingComment: true));
 
             if (compilationUnit.Members.Count > 0)
@@ -131,8 +129,7 @@ public static class CSharpDocBuilder
         sections
             .Add(
                 CommentVisitor.BuildLeading(
-                    compilationUnit
-                        .EndOfFileToken));
+                    compilationUnit.EndOfFileToken));
 
         // Plan 2 / Task 23: final pass collapses any adjacent DocBlankLines to one,
         // implementing spec § 4.8's "max one consecutive blank line" rule.
@@ -160,10 +157,8 @@ public static class CSharpDocBuilder
         if (currentMember is GlobalStatementSyntax currentGlobalStatement)
         {
             return BlockVisitor.TopLevelBoundaryRequiresBlankLine(
-                currentGlobalStatement
-                    .Statement,
-                previousGlobalStatement
-                    .Statement);
+                currentGlobalStatement.Statement,
+                previousGlobalStatement.Statement);
         }
 
         return true;

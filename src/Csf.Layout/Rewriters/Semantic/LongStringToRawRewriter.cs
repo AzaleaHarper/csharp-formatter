@@ -96,13 +96,11 @@ public sealed class LongStringToRawRewriter
             = $"{fence}{value}{fence}";
 
         return Token(
-            token
-                .LeadingTrivia,
+            token.LeadingTrivia,
             SyntaxKind.SingleLineRawStringLiteralToken,
             rawText,
             value,
-            token
-                .TrailingTrivia);
+            token.TrailingTrivia);
     }
 
     /// <summary>
@@ -183,8 +181,7 @@ public sealed class LongStringToRawRewriter
         }
 
         return ValueIsRawRepresentable(
-            syntaxToken
-                .ValueText);
+            syntaxToken.ValueText);
     }
 
     private static bool IsVerbatim(
@@ -233,7 +230,6 @@ public sealed class LongStringToRawRewriter
         return node
             .WithToken(
                 BuildRawStringToken(
-                    node
-                        .Token));
+                    node.Token));
     }
 }

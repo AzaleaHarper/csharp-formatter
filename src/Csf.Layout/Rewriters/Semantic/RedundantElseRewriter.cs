@@ -89,11 +89,9 @@ public sealed class RedundantElseRewriter
     private static bool BraceHasComment(
         SyntaxToken brace)
         => HasComment(
-            brace
-                .LeadingTrivia)
+            brace.LeadingTrivia)
             || HasComment(
-                brace
-                    .TrailingTrivia);
+                brace.TrailingTrivia);
 
     private static bool HasComment(
         SyntaxTriviaList triviaList)
@@ -128,9 +126,7 @@ public sealed class RedundantElseRewriter
             LiftDestinations(
                 enclosingBlock,
                 originalIf),
-            originalIf
-                .Else!
-                .Statement);
+            originalIf.Else!.Statement);
 
     // The subtrees the lifted else-body comes to share scope with: every statement of the
     // enclosing block other than the `if` itself, plus the surviving then-branch (which the
@@ -142,8 +138,7 @@ public sealed class RedundantElseRewriter
             .Statements
             .Where(statement => statement != originalIf)
             .Append(
-                originalIf
-                    .Statement);
+                originalIf.Statement);
 
     // The else-body statements that move out to follow the if: a block else contributes
     // its `.Statements`; an unbraced else contributes its single statement. The first of
@@ -223,11 +218,9 @@ public sealed class RedundantElseRewriter
         }
 
         return BraceHasComment(
-            block
-                .OpenBraceToken)
+            block.OpenBraceToken)
             || BraceHasComment(
-                block
-                    .CloseBraceToken);
+                block.CloseBraceToken);
     }
 
     // Emits the rewritten form of one statement: when the original is a foldable
@@ -321,8 +314,7 @@ public sealed class RedundantElseRewriter
         var controlFlowAnalysis
             = _model
                 .AnalyzeControlFlow(
-                    originalIf
-                        .Statement);
+                    originalIf.Statement);
 
         return controlFlowAnalysis is
         {

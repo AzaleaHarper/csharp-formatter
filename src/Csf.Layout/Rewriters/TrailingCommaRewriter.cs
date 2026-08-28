@@ -66,8 +66,7 @@ public sealed class TrailingCommaRewriter
         return node
             .WithInitializers(
                 EnsureTrailingComma(
-                    node
-                        .Initializers));
+                    node.Initializers));
     }
 
     public override SyntaxNode? VisitEnumDeclaration(
@@ -81,8 +80,7 @@ public sealed class TrailingCommaRewriter
         return node
             .WithMembers(
                 EnsureTrailingComma(
-                    node
-                        .Members));
+                    node.Members));
     }
 
     public override SyntaxNode? VisitInitializerExpression(
@@ -105,8 +103,7 @@ public sealed class TrailingCommaRewriter
         return node
             .WithExpressions(
                 EnsureTrailingComma(
-                    node
-                        .Expressions));
+                    node.Expressions));
     }
 
     public override SyntaxNode? VisitSwitchExpression(
@@ -120,7 +117,6 @@ public sealed class TrailingCommaRewriter
         return node
             .WithArms(
                 EnsureTrailingComma(
-                    node
-                        .Arms));
+                    node.Arms));
     }
 }

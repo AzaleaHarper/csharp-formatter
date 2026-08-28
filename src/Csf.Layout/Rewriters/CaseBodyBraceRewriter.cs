@@ -314,32 +314,28 @@ public sealed class CaseBodyBraceRewriter
 
                 return isMultiOrVar
                     && DeclarationNames(
-                        local
-                            .Declaration)
+                        local.Declaration)
                         .Contains(
                             name);
             }
             case DeclarationPatternSyntax declarationPattern:
             {
                 return DesignationNames(
-                    declarationPattern
-                        .Designation)
+                    declarationPattern.Designation)
                     .Contains(
                         name);
             }
             case VarPatternSyntax varPattern:
             {
                 return DesignationNames(
-                    varPattern
-                        .Designation)
+                    varPattern.Designation)
                     .Contains(
                         name);
             }
             case DeclarationExpressionSyntax declarationExpression:
             {
                 return DesignationNames(
-                    declarationExpression
-                        .Designation)
+                    declarationExpression.Designation)
                     .Contains(
                         name);
             }
@@ -498,8 +494,7 @@ public sealed class CaseBodyBraceRewriter
             case LocalDeclarationStatementSyntax local:
             {
                 AddVariableNames(
-                    local
-                        .Declaration,
+                    local.Declaration,
                     names);
 
                 break;
@@ -507,8 +502,7 @@ public sealed class CaseBodyBraceRewriter
             case DeclarationPatternSyntax declarationPattern:
             {
                 AddDesignationNames(
-                    declarationPattern
-                        .Designation,
+                    declarationPattern.Designation,
                     names);
 
                 break;
@@ -516,8 +510,7 @@ public sealed class CaseBodyBraceRewriter
             case VarPatternSyntax varPattern:
             {
                 AddDesignationNames(
-                    varPattern
-                        .Designation,
+                    varPattern.Designation,
                     names);
 
                 break;
@@ -525,8 +518,7 @@ public sealed class CaseBodyBraceRewriter
             case DeclarationExpressionSyntax declarationExpression:
             {
                 AddDesignationNames(
-                    declarationExpression
-                        .Designation,
+                    declarationExpression.Designation,
                     names);
 
                 break;
@@ -599,8 +591,7 @@ public sealed class CaseBodyBraceRewriter
         return node
             .WithStatements(
                 RewriteStatementList(
-                    node
-                        .Statements));
+                    node.Statements));
     }
 
     public override SyntaxNode? VisitSwitchSection(
@@ -614,8 +605,7 @@ public sealed class CaseBodyBraceRewriter
         return node
             .WithStatements(
                 RewriteStatementList(
-                    node
-                        .Statements));
+                    node.Statements));
     }
 
     /// <summary>
@@ -630,8 +620,7 @@ public sealed class CaseBodyBraceRewriter
     {
         List<StatementSyntax> rebuilt
             = new(
-                statements
-                    .Count);
+                statements.Count);
 
         foreach (StatementSyntax statement in statements)
         {

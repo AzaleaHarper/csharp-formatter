@@ -69,8 +69,7 @@ internal static class LocalDeclarationVisitor
         // lets the lambda's own layout wrap any chain body below.
         var doc
             = EqualsClauseDoc.BuildClause(
-                variableDeclaratorSyntax
-                    .Initializer,
+                variableDeclaratorSyntax.Initializer,
                 "=",
                 new DocText(
                     HeaderText(
@@ -98,8 +97,7 @@ internal static class LocalDeclarationVisitor
         // caller glues the `=` clause on via EqualsClauseDoc.
         var variableDeclaratorSyntax
             = SyntaxFactory.VariableDeclarator(
-                declarator
-                    .Identifier);
+                declarator.Identifier);
 
         var variableDeclarationSyntax
             = local

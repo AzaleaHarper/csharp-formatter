@@ -85,15 +85,11 @@ public class DaemonFormatterWarmFreshParityTests
                 CancellationToken.None);
 
         Assert.Equal(
-            freshResult
-                .FormattedText,
-            warmResult
-                .FormattedText);
+            freshResult.FormattedText,
+            warmResult.FormattedText);
 
         Assert.Equal(
-            freshResult
-                .Status,
-            warmResult
-                .Status);
+            freshResult.Status,
+            warmResult.Status);
     }
 }

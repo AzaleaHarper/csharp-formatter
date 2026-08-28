@@ -226,8 +226,7 @@ public sealed class NewspaperOrderRewriter
     {
         List<MemberDeclarationSyntax> result
             = new(
-                members
-                    .Count);
+                members.Count);
 
         var nextMethod
             = 0;
@@ -271,8 +270,7 @@ public sealed class NewspaperOrderRewriter
         {
             privateNames
                 .Add(
-                    privateSymbol
-                        .Name);
+                    privateSymbol.Name);
         }
 
         foreach (MethodDeclarationSyntax method in methods)
@@ -370,8 +368,7 @@ public sealed class NewspaperOrderRewriter
     {
         var simpleName
             = InvokedSimpleName(
-                invocation
-                    .Expression);
+                invocation.Expression);
 
         // Undeterminable name → keep the call (conservative); a definite name
         // not among the private siblings → safe to skip GetSymbolInfo.
@@ -464,8 +461,7 @@ public sealed class NewspaperOrderRewriter
             // overwhelming majority of interface members.
             foreach (ISymbol interfaceMember in interfaceType
                     .GetMembers(
-                        method
-                            .Name))
+                        method.Name))
             {
                 if (interfaceMember is IMethodSymbol interfaceMethod
                     && SymbolEqualityComparer
@@ -652,8 +648,7 @@ public sealed class NewspaperOrderRewriter
             return Enumerable
                 .Range(
                     0,
-                    methods
-                        .Count)
+                    methods.Count)
                 .ToList();
         }
 
@@ -716,8 +711,7 @@ public sealed class NewspaperOrderRewriter
         // Splice the free sequence around the pinned methods' fixed slots.
         List<MethodDeclarationSyntax> ordered
             = new(
-                methods
-                    .Count);
+                methods.Count);
 
         var nextFree
             = 0;
@@ -780,8 +774,7 @@ public sealed class NewspaperOrderRewriter
 
         List<MethodDeclarationSyntax> ordered
             = new(
-                free
-                    .Count);
+                free.Count);
 
         HashSet<IMethodSymbol> emitted
             = new(
@@ -819,8 +812,7 @@ public sealed class NewspaperOrderRewriter
     {
         var permutation
             = MethodPermutationFor(
-                node
-                    .Members);
+                node.Members);
 
         var classDeclarationSyntax
             = (ClassDeclarationSyntax)base
@@ -830,8 +822,7 @@ public sealed class NewspaperOrderRewriter
         return classDeclarationSyntax
             .WithMembers(
                 ApplyPermutation(
-                    classDeclarationSyntax
-                        .Members,
+                    classDeclarationSyntax.Members,
                     permutation));
     }
 
@@ -851,8 +842,7 @@ public sealed class NewspaperOrderRewriter
     {
         var permutation
             = MethodPermutationFor(
-                node
-                    .Members);
+                node.Members);
 
         var recordDeclarationSyntax
             = (RecordDeclarationSyntax)base
@@ -862,8 +852,7 @@ public sealed class NewspaperOrderRewriter
         return recordDeclarationSyntax
             .WithMembers(
                 ApplyPermutation(
-                    recordDeclarationSyntax
-                        .Members,
+                    recordDeclarationSyntax.Members,
                     permutation));
     }
 
@@ -872,8 +861,7 @@ public sealed class NewspaperOrderRewriter
     {
         var permutation
             = MethodPermutationFor(
-                node
-                    .Members);
+                node.Members);
 
         var structDeclarationSyntax
             = (StructDeclarationSyntax)base
@@ -883,8 +871,7 @@ public sealed class NewspaperOrderRewriter
         return structDeclarationSyntax
             .WithMembers(
                 ApplyPermutation(
-                    structDeclarationSyntax
-                        .Members,
+                    structDeclarationSyntax.Members,
                     permutation));
     }
 }

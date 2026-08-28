@@ -25,19 +25,16 @@ public sealed class FileScopedNamespaceRewriter
     private static bool BraceTriviaWouldBeLost(
         NamespaceDeclarationSyntax namespaceDecl)
         => CarriesMeaningfulTrivia(
-            namespaceDecl
-                .OpenBraceToken)
+            namespaceDecl.OpenBraceToken)
             || CarriesMeaningfulTrivia(
-                namespaceDecl
-                    .CloseBraceToken);
+                namespaceDecl.CloseBraceToken);
 
     private static bool CarriesMeaningfulTrivia(
         SyntaxToken token)
         => token
             .LeadingTrivia
             .Concat(
-                token
-                    .TrailingTrivia)
+                token.TrailingTrivia)
             .Any(
                 IsMeaningful);
 
@@ -59,17 +56,13 @@ public sealed class FileScopedNamespaceRewriter
                     .WithTrailingTrivia(
                         SyntaxFactory.Space))
             .WithAttributeLists(
-                source
-                    .AttributeLists)
+                source.AttributeLists)
             .WithExterns(
-                source
-                    .Externs)
+                source.Externs)
             .WithMembers(
-                source
-                    .Members)
+                source.Members)
             .WithModifiers(
-                source
-                    .Modifiers)
+                source.Modifiers)
             .WithSemicolonToken(
                 SyntaxFactory
                     .Token(
@@ -77,8 +70,7 @@ public sealed class FileScopedNamespaceRewriter
                     .WithTrailingTrivia(
                         SyntaxFactory.LineFeed))
             .WithUsings(
-                source
-                    .Usings)
+                source.Usings)
             .WithLeadingTrivia(
                 source
                     .GetLeadingTrivia());

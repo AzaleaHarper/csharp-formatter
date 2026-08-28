@@ -37,8 +37,7 @@ internal static class FieldVisitor
                 CommentVisitor.BuildLeading(
                     field),
                 AttributeVisitor.Build(
-                    field
-                        .AttributeLists),
+                    field.AttributeLists),
                 BodyDoc(
                     field),
                 CommentVisitor.BuildTrailing(
@@ -84,8 +83,7 @@ internal static class FieldVisitor
         // (Plan 4 Task 24f gap 5), which stays inline.
         var doc
             = EqualsClauseDoc.BuildClause(
-                variableDeclaratorSyntax
-                    .Initializer,
+                variableDeclaratorSyntax.Initializer,
                 "=",
                 new DocText(
                     HeaderText(
@@ -111,8 +109,7 @@ internal static class FieldVisitor
         // NormalizeWhitespace appends is dropped; the caller glues the `=` clause on.
         var variableDeclaratorSyntax
             = SyntaxFactory.VariableDeclarator(
-                declarator
-                    .Identifier);
+                declarator.Identifier);
 
         var variableDeclarationSyntax
             = field

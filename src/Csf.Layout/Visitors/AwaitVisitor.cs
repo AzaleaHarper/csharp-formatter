@@ -21,7 +21,6 @@ internal static class AwaitVisitor
                 new DocText(
                     " "),
                 ExpressionVisitor.Build(
-                    awaitExpression
-                        .Expression),
+                    awaitExpression.Expression),
             ]);
 }

@@ -37,19 +37,16 @@ internal static class MemberAccessVisitor
         => new DocConcat(
             [
                 ExpressionVisitor.Build(
-                    memberAccess
-                        .Expression),
+                    memberAccess.Expression),
                 DotComment(
-                    memberAccess
-                        .OperatorToken),
+                    memberAccess.OperatorToken),
                 new DocText(
                     memberAccess
                         .OperatorToken
                         .Text),
                 new DocText(
                     SimpleNameRendering.TextWithoutTrivia(
-                        memberAccess
-                            .Name)),
+                        memberAccess.Name)),
             ]);
 
     /// <summary>

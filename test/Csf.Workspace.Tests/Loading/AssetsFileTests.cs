@@ -17,8 +17,7 @@ public sealed class AssetsFileTests
                 = Directory
                     .CreateDirectory(
                         Path.Combine(
-                            directory
-                                .FullName,
+                            directory.FullName,
                             "first"))
                     .FullName;
 
@@ -26,8 +25,7 @@ public sealed class AssetsFileTests
                 = Directory
                     .CreateDirectory(
                         Path.Combine(
-                            directory
-                                .FullName,
+                            directory.FullName,
                             "second"))
                     .FullName;
 
@@ -43,8 +41,7 @@ public sealed class AssetsFileTests
 
             var dllPath
                 = Path.Combine(
-                    libraryDir
-                        .FullName,
+                    libraryDir.FullName,
                     "Pkg.dll");
 
             File.WriteAllBytes(
@@ -53,8 +50,7 @@ public sealed class AssetsFileTests
 
             var assetsPath
                 = Path.Combine(
-                    directory
-                        .FullName,
+                    directory.FullName,
                     "project.assets.json");
 
             File.WriteAllText(
@@ -110,14 +106,12 @@ public sealed class AssetsFileTests
         {
             var packagesFolder
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "packages");
 
             var assetsPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "project.assets.json");
 
             File.WriteAllText(
@@ -190,8 +184,7 @@ public sealed class AssetsFileTests
                 = Directory
                     .CreateDirectory(
                         Path.Combine(
-                            directoryInfo
-                                .FullName,
+                            directoryInfo.FullName,
                             "packages"))
                     .FullName;
 
@@ -207,8 +200,7 @@ public sealed class AssetsFileTests
 
             var assetsPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "project.assets.json");
 
             // The library id casing in the assets (NETStandard.Library) differs from the
@@ -268,15 +260,13 @@ public sealed class AssetsFileTests
                 = Directory
                     .CreateDirectory(
                         Path.Combine(
-                            directoryInfo
-                                .FullName,
+                            directoryInfo.FullName,
                             "packages"))
                     .FullName;
 
             var assetsPath
                 = Path.Combine(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     "project.assets.json");
 
             File.WriteAllText(

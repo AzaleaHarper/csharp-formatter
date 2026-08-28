@@ -19,8 +19,7 @@ namespace Csf.Cli.Tests;
 /// <c>DisableParallelization</c> contract is the right vehicle, even though
 /// this advisory does not itself touch <see cref="Csf.Workspace.SemanticModelProvider"/>.
 /// </remarks>
-[Collection(
-    "ActiveWorkspace")]
+[Collection("ActiveWorkspace")]
 public sealed class FormatRunnerRefuseToCacheAdvisoryTests
     : IDisposable
 {
@@ -124,7 +123,6 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
 
         Assert.Equal(
             2,
-            capturedMessages
-                .Count);
+            capturedMessages.Count);
     }
 }

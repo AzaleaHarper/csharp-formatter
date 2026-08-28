@@ -52,14 +52,10 @@ public readonly partial record struct TargetFramework(
 
             return new Version(
                 int.Parse(
-                    match
-                        .Groups[1]
-                        .Value,
+                    match.Groups[1].Value,
                     CultureInfo.InvariantCulture),
                 int.Parse(
-                    match
-                        .Groups[2]
-                        .Value,
+                    match.Groups[2].Value,
                     CultureInfo.InvariantCulture));
         }
     }
@@ -82,24 +78,18 @@ public readonly partial record struct TargetFramework(
 
             return new Version(
                 int.Parse(
-                    match
-                        .Groups[1]
-                        .Value,
+                    match.Groups[1].Value,
                     CultureInfo.InvariantCulture),
                 int.Parse(
-                    match
-                        .Groups[2]
-                        .Value,
+                    match.Groups[2].Value,
                     CultureInfo.InvariantCulture));
         }
     }
 
-    [GeneratedRegex(
-        @"^net(\d+)\.(\d+)$")]
+    [GeneratedRegex(@"^net(\d+)\.(\d+)$")]
     private static partial Regex NetMonikerRegex();
 
-    [GeneratedRegex(
-        @"^netstandard(\d+)\.(\d+)$")]
+    [GeneratedRegex(@"^netstandard(\d+)\.(\d+)$")]
     private static partial Regex NetStandardMonikerRegex();
 
     public override string ToString()

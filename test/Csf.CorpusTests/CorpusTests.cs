@@ -136,8 +136,7 @@ public class CorpusTests
         // regression: fix the formatter, or consciously amend this test — never
         // let it drift silently.
         Assert.Empty(
-            corpusResult
-                .Failed);
+            corpusResult.Failed);
 
         Assert.True(
             stopwatch.Elapsed.TotalSeconds < PerformanceBudgetSeconds,

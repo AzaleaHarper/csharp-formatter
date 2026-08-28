@@ -369,17 +369,13 @@ public sealed class WorkspaceSession
             = _state!;
 
         return new WorkspaceSnapshot(
-            CsfConfigResolver: sessionState
-                .CsfConfigResolver,
-            LoadedAt: sessionState
-                .LoadedAt,
+            CsfConfigResolver: sessionState.CsfConfigResolver,
+            LoadedAt: sessionState.LoadedAt,
             TrackedFileCount: sessionState
                 .TrackedFileMtimes
                 .Count,
-            WorkspaceFingerprint: sessionState
-                .WorkspaceFingerprint,
-            WorkspaceModel: sessionState
-                .WorkspaceModel);
+            WorkspaceFingerprint: sessionState.WorkspaceFingerprint,
+            WorkspaceModel: sessionState.WorkspaceModel);
     }
 
     private void LoadSession()
@@ -622,8 +618,7 @@ public sealed class WorkspaceSession
         FileSystemEventArgs eventArgs)
     {
         if (!IsWatchedExtension(
-            eventArgs
-                .Name))
+            eventArgs.Name))
         {
             return;
         }

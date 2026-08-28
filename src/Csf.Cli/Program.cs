@@ -34,8 +34,7 @@ internal static class Program
             await Console
                 .Error
                 .WriteLineAsync(
-                    ex
-                        .Message);
+                    ex.Message);
 
             return 3;
         }
@@ -68,8 +67,7 @@ internal static class Program
         {
             return await DaemonStatusCommand.RunAsync(
                 cancellationToken: CancellationToken.None,
-                emitJson: commandLineOptions
-                    .EmitJson);
+                emitJson: commandLineOptions.EmitJson);
         }
 
         // --stop is a daemon-mode flag (parser enforces this) and, like --status,
@@ -89,8 +87,7 @@ internal static class Program
                 .DaemonAddWorkspace is { } addRoot)
         {
             return await DaemonAdminCommand.AddWorkspaceAsync(
-                commandLineOptions
-                    .EmitJson,
+                commandLineOptions.EmitJson,
                 addRoot,
                 CancellationToken.None);
         }
@@ -99,8 +96,7 @@ internal static class Program
                 .DaemonRemoveWorkspace is { } removeRoot)
         {
             return await DaemonAdminCommand.RemoveWorkspaceAsync(
-                commandLineOptions
-                    .EmitJson,
+                commandLineOptions.EmitJson,
                 removeRoot,
                 CancellationToken.None);
         }
@@ -139,8 +135,7 @@ internal static class Program
             files
                 = FileDiscovery
                     .Discover(
-                        commandLineOptions
-                            .Paths)
+                        commandLineOptions.Paths)
                     .ToList();
         }
         catch (Exception ex)
@@ -148,8 +143,7 @@ internal static class Program
             await Console
                 .Error
                 .WriteLineAsync(
-                    ex
-                        .Message);
+                    ex.Message);
 
             return 3;
         }
@@ -203,12 +197,10 @@ internal static class Program
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                maxSessions: commandLineOptions
-                    .MaxSessions,
+                maxSessions: commandLineOptions.MaxSessions,
                 onEvict: WriteEvictionToStderr,
                 sessionIdle: ResolvePoolSessionIdle(
-                    commandLineOptions
-                        .SessionIdle));
+                    commandLineOptions.SessionIdle));
 
         foreach (var root in commandLineOptions
                 .WorkspaceRoots)
@@ -243,8 +235,7 @@ internal static class Program
                 ? DaemonFormatter.MultiWorkspaceWarmWithVerify(
                     pool: workspaceSessionPool,
                     verifyLog: verifyLog,
-                    verifyRate: commandLineOptions
-                        .VerifyRate,
+                    verifyRate: commandLineOptions.VerifyRate,
                     verifyStats: verifyStats)
                 : DaemonFormatter.MultiWorkspaceWarm(
                     workspaceSessionPool);
@@ -256,8 +247,7 @@ internal static class Program
                 identity: FormatBuildIdentity
                     .Current
                     .ToString(),
-                idleTimeout: commandLineOptions
-                    .IdleTimeout,
+                idleTimeout: commandLineOptions.IdleTimeout,
                 sessionAddEager: workspaceRoot =>
                     {
                         var workspaceSnapshot
@@ -273,23 +263,19 @@ internal static class Program
                                 .ToString(
                                     "o"),
                             MarkedForEviction: false,
-                            TrackedFileCount: workspaceSnapshot
-                                .TrackedFileCount,
+                            TrackedFileCount: workspaceSnapshot.TrackedFileCount,
                             WorkspaceRoot: workspaceRoot);
                     },
                 sessionInfo: () => workspaceSessionPool.Snapshot(),
-                sessionInvalidate: workspaceSessionPool
-                    .InvalidateAll,
-                sessionInvalidateOne: workspaceSessionPool
-                    .Invalidate,
+                sessionInvalidate: workspaceSessionPool.InvalidateAll,
+                sessionInvalidateOne: workspaceSessionPool.Invalidate,
                 sessionList: () =>
                     workspaceSessionPool
                         .SnapshotSessions()
                         .Select(
                             WorkspaceSessionSnapshotToInfo)
                         .ToList(),
-                sessionRemove: workspaceSessionPool
-                    .Remove,
+                sessionRemove: workspaceSessionPool.Remove,
                 transportFactory: DaemonTransport.Default,
                 verifyInfo: verifyEnabled
                     ? () => (verifyStats.Sampled, verifyStats.Mismatches)
@@ -320,8 +306,7 @@ internal static class Program
 
         await daemonServer
             .RunAsync(
-                cancellationTokenSource
-                    .Token);
+                cancellationTokenSource.Token);
 
         return 0;
     }
@@ -394,8 +379,7 @@ internal static class Program
 
                     DaemonRequest daemonRequest
                         = new(
-                            Check: commandLineOptions
-                                .CheckOnly,
+                            Check: commandLineOptions.CheckOnly,
                             Op: DaemonOp.Format,
                             Path: absolutePath,
                             Workspace: null);
@@ -415,8 +399,7 @@ internal static class Program
 
                             await ApplyDaemonResultAsync(
                                 absolutePath,
-                                commandLineOptions
-                                    .CheckOnly,
+                                commandLineOptions.CheckOnly,
                                 daemonResponse);
 
                             break;
@@ -661,12 +644,9 @@ internal static class Program
                 .WorkspaceModel is not null)
         {
             SemanticModelProvider.SetActiveWorkspace(
-                prePassResult
-                    .WorkspaceModel,
-                prePassResult
-                    .WorkspaceFingerprint,
-                prePassResult
-                    .DeadCandidateFiles,
+                prePassResult.WorkspaceModel,
+                prePassResult.WorkspaceFingerprint,
+                prePassResult.DeadCandidateFiles,
                 prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
                 prePassResult.WorkspaceModel?.IsFullySound ?? false);
         }
@@ -720,12 +700,10 @@ internal static class Program
                         = await formatRunner
                             .FormatAsync(
                                 cancellationToken: ct,
-                                checkOnly: commandLineOptions
-                                    .CheckOnly,
+                                checkOnly: commandLineOptions.CheckOnly,
                                 path: file,
                                 presuppliedSource: reorderedSource,
-                                useWorkspace: commandLineOptions
-                                    .UseWorkspace);
+                                useWorkspace: commandLineOptions.UseWorkspace);
 
                     // Each switch arm is 2 statements (Interlocked.Increment + console write).
                     // Extracting the Increment into the helper is blocked by ref-across-await
@@ -738,8 +716,7 @@ internal static class Program
                                 ref changedCount);
 
                             await ReportChangedAsync(
-                                commandLineOptions
-                                    .CheckOnly,
+                                commandLineOptions.CheckOnly,
                                 formatResult);
 
                             break;
@@ -791,10 +768,8 @@ internal static class Program
 
         var outOfScopeCount
             = await ApplyOutOfScopeRewritesAsync(
-                commandLineOptions
-                    .CheckOnly,
-                prePassResult
-                    .OutOfScope);
+                commandLineOptions.CheckOnly,
+                prePassResult.OutOfScope);
 
         if (CheckModeFoundChanges(changedCount + outOfScopeCount, commandLineOptions.CheckOnly))
         {
@@ -913,16 +888,11 @@ internal static class Program
                 .LastAcquiredAt
                 .ToString(
                     "o"),
-            LeaseCount: workspaceSessionSnapshot
-                .LeaseCount,
-            LoadedAt: workspaceSessionSnapshot
-                .LoadedAt,
-            MarkedForEviction: workspaceSessionSnapshot
-                .MarkedForEviction,
-            TrackedFileCount: workspaceSessionSnapshot
-                .TrackedFileCount,
-            WorkspaceRoot: workspaceSessionSnapshot
-                .WorkspaceRoot);
+            LeaseCount: workspaceSessionSnapshot.LeaseCount,
+            LoadedAt: workspaceSessionSnapshot.LoadedAt,
+            MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,
+            TrackedFileCount: workspaceSessionSnapshot.TrackedFileCount,
+            WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
 
     // The pool's onEvict callback (#207 M2 slice 7): one stderr line per LRU eviction
     // gives operators a visible trail of which workspaces were dropped, when they were

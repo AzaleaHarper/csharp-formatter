@@ -108,8 +108,7 @@ public class DaemonWarmInvariantTests
         _serverTask
             = _server
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
     }
 
     public async ValueTask DisposeAsync()
@@ -196,8 +195,7 @@ public class DaemonWarmInvariantTests
 
             Assert.NotEqual(
                 FormatStatus.Errored,
-                formatResult
-                    .Status);
+                formatResult.Status);
 
             var directText
                 = formatResult
@@ -220,8 +218,7 @@ public class DaemonWarmInvariantTests
 
             Assert.NotEqual(
                 DaemonStatus.Errored,
-                daemonResponse
-                    .Status);
+                daemonResponse.Status);
 
             var daemonText
                 = daemonResponse
@@ -252,8 +249,7 @@ public class DaemonWarmInvariantTests
         {
             await Task.Delay(
                 10,
-                cancellationTokenSource
-                    .Token);
+                cancellationTokenSource.Token);
         }
     }
 

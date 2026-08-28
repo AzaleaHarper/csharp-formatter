@@ -61,8 +61,7 @@ public class VerifyLogTests
 
         Assert.Equal(
             3,
-            lines
-                .Length);
+            lines.Length);
 
         var firstEntry
             = JsonSerializer.Deserialize(
@@ -73,8 +72,7 @@ public class VerifyLogTests
 
         Assert.Equal(
             "/a.cs",
-            firstEntry!
-                .FilePath);
+            firstEntry!.FilePath);
     }
 
     private static VerifyMismatchEntry NewEntry(
@@ -143,8 +141,7 @@ public class VerifyLogTests
                             TimestampUtc: "2026-05-30T09:42:11.4837Z",
                             WarmStatus: "changed",
                             WarmTextLength: 247),
-                        cancellationTokenSource
-                            .Token));
+                        cancellationTokenSource.Token));
     }
 
     [Fact]

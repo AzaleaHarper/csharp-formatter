@@ -152,8 +152,7 @@ internal static class ExpressionVisitor
                         new DocText(
                             "("),
                         BuildBodyLevelInline(
-                            parenthesized
-                                .Expression),
+                            parenthesized.Expression),
                         new DocText(
                             ")"),
                     ]),
@@ -166,8 +165,7 @@ internal static class ExpressionVisitor
                         new DocText(
                             "!"),
                         BuildBodyLevelInline(
-                            logicalNot
-                                .Operand),
+                            logicalNot.Operand),
                     ]),
             _ => Build(
                 expression),

@@ -50,8 +50,7 @@ internal static class CollectionExpressionVisitor
     {
         var doc
             = CommentVisitor.BuildLeading(
-                collection
-                    .CloseBracketToken);
+                collection.CloseBracketToken);
 
         if (doc is DocEmpty)
         {
@@ -166,16 +165,14 @@ internal static class CollectionExpressionVisitor
         => element switch
         {
             ExpressionElementSyntax expressionElement => ExpressionVisitor.Build(
-                expressionElement
-                    .Expression),
+                expressionElement.Expression),
             SpreadElementSyntax spread =>
                 new DocConcat(
                     [
                         new DocText(
                             ".."),
                         ExpressionVisitor.Build(
-                            spread
-                                .Expression)
+                            spread.Expression)
                     ]),
             _ => throw new NotImplementedException($"collection element kind {element.GetType().Name} is not supported"),
         };

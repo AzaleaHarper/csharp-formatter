@@ -16,8 +16,7 @@ internal static class UnaryExpressionVisitor
         => new DocConcat(
             [
                 ExpressionVisitor.Build(
-                    postfix
-                        .Operand),
+                    postfix.Operand),
                 new DocText(
                     postfix
                         .OperatorToken
@@ -33,7 +32,6 @@ internal static class UnaryExpressionVisitor
                         .OperatorToken
                         .Text),
                 ExpressionVisitor.Build(
-                    prefix
-                        .Operand),
+                    prefix.Operand),
             ]);
 }

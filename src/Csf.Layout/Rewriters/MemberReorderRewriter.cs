@@ -263,8 +263,7 @@ public sealed class MemberReorderRewriter
         return node
             .WithMembers(
                 ReorderMembers(
-                    node
-                        .Members));
+                    node.Members));
     }
 
     public override SyntaxNode? VisitInterfaceDeclaration(
@@ -278,8 +277,7 @@ public sealed class MemberReorderRewriter
         return node
             .WithMembers(
                 ReorderMembers(
-                    node
-                        .Members));
+                    node.Members));
     }
 
     public override SyntaxNode? VisitRecordDeclaration(
@@ -293,8 +291,7 @@ public sealed class MemberReorderRewriter
         return node
             .WithMembers(
                 ReorderMembers(
-                    node
-                        .Members));
+                    node.Members));
     }
 
     public override SyntaxNode? VisitStructDeclaration(
@@ -308,7 +305,6 @@ public sealed class MemberReorderRewriter
         return node
             .WithMembers(
                 ReorderMembers(
-                    node
-                        .Members));
+                    node.Members));
     }
 }

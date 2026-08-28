@@ -67,27 +67,23 @@ internal static class ExpressionWrapping
                     || HasInlineCommentLabeledArguments(
                         invocation)
                     || HasComplexArgument(
-                        invocation
-                            .ArgumentList),
+                        invocation.ArgumentList),
             BaseObjectCreationExpressionSyntax creation =>
 
                     HasComplexArgument(
-                        creation
-                            .ArgumentList)
+                        creation.ArgumentList)
                     || creation
                         .Initializer is
                     {
                         Expressions.Count: > 0
                     },
             ParenthesizedExpressionSyntax parenthesized => Wraps(
-                parenthesized
-                    .Expression),
+                parenthesized.Expression),
             PrefixUnaryExpressionSyntax
             {
                 RawKind: (int)SyntaxKind.LogicalNotExpression
             } logicalNot => Wraps(
-                logicalNot
-                    .Operand),
+                logicalNot.Operand),
             LambdaExpressionSyntax lambda => LambdaBodyWraps(
                 lambda),
             MemberAccessExpressionSyntax memberAccess => ChainWraps(
@@ -109,8 +105,7 @@ internal static class ExpressionWrapping
         => expression switch
         {
             AwaitExpressionSyntax @await => HasInlineCommentLabeledArguments(
-                @await
-                    .Expression),
+                @await.Expression),
             InvocationExpressionSyntax
             {
                 ArgumentList: { } argumentList
@@ -144,11 +139,9 @@ internal static class ExpressionWrapping
 
         return 1
             + CountBinaryOperators(
-                binary
-                    .Left)
+                binary.Left)
             + CountBinaryOperators(
-                binary
-                    .Right);
+                binary.Right);
     }
 
     /// <summary>
@@ -219,6 +212,10 @@ internal static class ExpressionWrapping
                         argument
                             .Expression switch
                         {
+                            // nameof(x) is an atom, not a call (#305
+                            // ruling 2026-08-28) — never a complexity
+                            // trigger
+                            InvocationExpressionSyntax nameOf when InvocationVisitor.IsCompileTimeOperator(nameOf) => false,
                             InvocationExpressionSyntax
                             {
                                 ArgumentList.Arguments.Count: > 0
@@ -263,8 +260,7 @@ internal static class ExpressionWrapping
 
                     ChainChop.LinkCount(invocation) >= 2
                     || HasComplexArgument(
-                        invocation
-                            .ArgumentList),
+                        invocation.ArgumentList),
             MemberAccessExpressionSyntax => ChainChop.LinkCount(body) >= 2,
             BinaryExpressionSyntax binary => !IsSmallLambdaBinary(
                 binary),
@@ -284,11 +280,9 @@ internal static class ExpressionWrapping
         BinaryExpressionSyntax binary)
         => CountBinaryOperators(binary) == 1
             && IsShallowOperand(
-                binary
-                    .Left)
+                binary.Left)
             && IsShallowOperand(
-                binary
-                    .Right);
+                binary.Right);
 
     private static bool IsShallowOperand(
         ExpressionSyntax expression)

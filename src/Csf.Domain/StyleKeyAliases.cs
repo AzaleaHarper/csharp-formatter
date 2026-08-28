@@ -186,8 +186,7 @@ public static class StyleKeyAliases
             {
                 disabledRuleIds
                     .Add(
-                        alias
-                            .RuleId);
+                        alias.RuleId);
             }
         }
 
@@ -197,8 +196,7 @@ public static class StyleKeyAliases
             {
                 disabledRuleIds
                     .Add(
-                        enumAlias
-                            .RuleId);
+                        enumAlias.RuleId);
             }
         }
 
@@ -421,8 +419,7 @@ public static class StyleKeyAliases
             .Any(
                 key =>
                     EnumKeyTurnsRuleOff(
-                        enumAlias
-                            .DisableValue,
+                        enumAlias.DisableValue,
                         key,
                         resolvedKeys));
 

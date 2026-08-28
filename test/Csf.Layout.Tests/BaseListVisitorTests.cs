@@ -39,8 +39,7 @@ public class BaseListVisitorTests
             _renderer
                 .Render(
                     BaseListVisitor.Build(
-                        classDeclarationSyntax
-                            .BaseList)));
+                        classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
@@ -57,8 +56,7 @@ public class BaseListVisitorTests
             _renderer
                 .Render(
                     BaseListVisitor.Build(
-                        classDeclarationSyntax
-                            .BaseList)));
+                        classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
@@ -76,8 +74,7 @@ public class BaseListVisitorTests
             _renderer
                 .Render(
                     BaseListVisitor.Build(
-                        classDeclarationSyntax
-                            .BaseList)));
+                        classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
@@ -92,8 +89,7 @@ public class BaseListVisitorTests
             _renderer
                 .Render(
                     BaseListVisitor.Build(
-                        classDeclarationSyntax
-                            .BaseList)));
+                        classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
@@ -108,7 +104,6 @@ public class BaseListVisitorTests
             _renderer
                 .Render(
                     BaseListVisitor.Build(
-                        classDeclarationSyntax
-                            .BaseList)));
+                        classDeclarationSyntax.BaseList)));
     }
 }

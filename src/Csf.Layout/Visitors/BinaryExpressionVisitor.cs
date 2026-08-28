@@ -80,8 +80,7 @@ internal static class BinaryExpressionVisitor
             = new()
             {
                 BuildOperand(
-                    binary
-                        .Right,
+                    binary.Right,
                     operatorText),
             };
 
@@ -97,8 +96,7 @@ internal static class BinaryExpressionVisitor
             operands
                 .Add(
                     BuildOperand(
-                        inner
-                            .Right,
+                        inner.Right,
                         operatorText));
 
             expressionSyntax
@@ -144,8 +142,7 @@ internal static class BinaryExpressionVisitor
             = new()
             {
                 BuildOperand(
-                    binary
-                        .Left,
+                    binary.Left,
                     operatorText: ""),
             };
 
@@ -160,8 +157,7 @@ internal static class BinaryExpressionVisitor
             operands
                 .Add(
                     BuildOperand(
-                        inner
-                            .Left,
+                        inner.Left,
                         operatorText));
 
             current
@@ -171,8 +167,7 @@ internal static class BinaryExpressionVisitor
         operands
             .Add(
                 BuildOperand(
-                    current
-                        .Right,
+                    current.Right,
                     operatorText));
 
         return operands;
@@ -348,8 +343,7 @@ internal static class BinaryExpressionVisitor
             return new DocConcat(
                 [
                     ExpressionVisitor.Build(
-                        binary
-                            .Left),
+                        binary.Left),
                     new DocText(
                         " is "),
                     ArrayTypeListPatternVisitor.Build(
@@ -431,8 +425,7 @@ internal static class BinaryExpressionVisitor
 
             docList
                 .Add(
-                    operands[index]
-                        .Doc);
+                    operands[index].Doc);
         }
 
         return new DocConcat(

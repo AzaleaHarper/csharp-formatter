@@ -19,8 +19,7 @@ public class CommandLineIdleTimeoutTests
                 ]);
 
         Assert.Null(
-            commandLineOptions
-                .IdleTimeout);
+            commandLineOptions.IdleTimeout);
     }
 
     [Fact]
@@ -37,8 +36,7 @@ public class CommandLineIdleTimeoutTests
         Assert.Equal(
             TimeSpan.FromHours(
                 2),
-            commandLineOptions
-                .IdleTimeout);
+            commandLineOptions.IdleTimeout);
     }
 
     [Fact]
@@ -55,8 +53,7 @@ public class CommandLineIdleTimeoutTests
         Assert.Equal(
             TimeSpan.FromMinutes(
                 5),
-            commandLineOptions
-                .IdleTimeout);
+            commandLineOptions.IdleTimeout);
     }
 
     [Fact]
@@ -73,8 +70,7 @@ public class CommandLineIdleTimeoutTests
         Assert.Equal(
             TimeSpan.FromSeconds(
                 30),
-            commandLineOptions
-                .IdleTimeout);
+            commandLineOptions.IdleTimeout);
     }
 
     [Fact]

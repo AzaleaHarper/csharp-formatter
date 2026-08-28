@@ -357,22 +357,14 @@ public sealed class UnusedMemberSafetyTests
     }
 
     [Theory]
-    [InlineData(
-        "F()")] // invocation — may have side effects
-    [InlineData(
-        "new object()")] // object creation
-    [InlineData(
-        "P")] // property access — the getter may have side effects
-    [InlineData(
-        "this.P")] // qualified property access
-    [InlineData(
-        "P + 1")] // pure op over an impure operand → impure
-    [InlineData(
-        "F() + 1")] // pure op over an impure operand → impure
-    [InlineData(
-        "Items[0]")] // element access / indexer
-    [InlineData(
-        "default(int) is 0 ? F() : 0")] // conditional with an impure arm
+    [InlineData("F()")] // invocation — may have side effects
+    [InlineData("new object()")] // object creation
+    [InlineData("P")] // property access — the getter may have side effects
+    [InlineData("this.P")] // qualified property access
+    [InlineData("P + 1")] // pure op over an impure operand → impure
+    [InlineData("F() + 1")] // pure op over an impure operand → impure
+    [InlineData("Items[0]")] // element access / indexer
+    [InlineData("default(int) is 0 ? F() : 0")] // conditional with an impure arm
     public void Is_Side_Effect_Free_Is_False_For_Impure_Rhs(
         string rhs)
     {
@@ -392,14 +384,10 @@ public sealed class UnusedMemberSafetyTests
     // A RHS that references a field/local/parameter/const is pure (a bare read of a storage
     // location, no getter to run). `_other` is another field; `K` is a const.
     [Theory]
-    [InlineData(
-        "_other")]
-    [InlineData(
-        "_other + 1")]
-    [InlineData(
-        "K")]
-    [InlineData(
-        "K + _other")]
+    [InlineData("_other")]
+    [InlineData("_other + 1")]
+    [InlineData("K")]
+    [InlineData("K + _other")]
     public void Is_Side_Effect_Free_Is_True_For_Field_And_Const_References(
         string rhs)
     {
@@ -418,33 +406,20 @@ public sealed class UnusedMemberSafetyTests
 
     [Theory]
     // Arithmetic / concat / comparison / logical / unary / paren / cast over pure operands.
-    [InlineData(
-        "1 + 2 * 3")]
-    [InlineData(
-        "\"a\" + \"b\"")]
-    [InlineData(
-        "1 < 2 && 3 >= 4")]
-    [InlineData(
-        "!false")]
-    [InlineData(
-        "-1")]
-    [InlineData(
-        "(1 + 2)")]
-    [InlineData(
-        "(long)1")]
+    [InlineData("1 + 2 * 3")]
+    [InlineData("\"a\" + \"b\"")]
+    [InlineData("1 < 2 && 3 >= 4")]
+    [InlineData("!false")]
+    [InlineData("-1")]
+    [InlineData("(1 + 2)")]
+    [InlineData("(long)1")]
     // Leaf pure forms.
-    [InlineData(
-        "0")]
-    [InlineData(
-        "\"hello\"")]
-    [InlineData(
-        "true")]
-    [InlineData(
-        "default")]
-    [InlineData(
-        "default(int)")]
-    [InlineData(
-        "nameof(C)")]
+    [InlineData("0")]
+    [InlineData("\"hello\"")]
+    [InlineData("true")]
+    [InlineData("default")]
+    [InlineData("default(int)")]
+    [InlineData("nameof(C)")]
     public void Is_Side_Effect_Free_Is_True_For_Pure_Rhs(
         string rhs)
     {

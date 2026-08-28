@@ -170,8 +170,7 @@ public class FormatRunnerCacheTests
 
             Assert.NotEqual(
                 FormatStatus.Errored,
-                formatResult
-                    .Status);
+                formatResult.Status);
 
             Assert.False(
                 Directory.Exists(

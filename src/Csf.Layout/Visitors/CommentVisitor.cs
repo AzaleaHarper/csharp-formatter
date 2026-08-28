@@ -399,8 +399,7 @@ internal static class CommentVisitor
         SyntaxToken precedingCloseBracket)
         => BuildFromTriviaList(
             SkipSameLineTrailingComment(
-                precedingCloseBracket
-                    .TrailingTrivia));
+                precedingCloseBracket.TrailingTrivia));
 
     /// <summary>
     /// Returns the trivia that follows the first end-of-line trivia, dropping any
@@ -454,8 +453,7 @@ internal static class CommentVisitor
 
         triviaList
             .AddRange(
-                token
-                    .LeadingTrivia);
+                token.LeadingTrivia);
 
         return BuildFromTriviaList(
             triviaList);
@@ -533,8 +531,7 @@ internal static class CommentVisitor
     {
         var doc
             = BuildFromTriviaList(
-                token
-                    .LeadingTrivia);
+                token.LeadingTrivia);
 
         if (doc is DocEmpty)
         {
@@ -589,8 +586,7 @@ internal static class CommentVisitor
     {
         var doc
             = BuildFromTriviaList(
-                precedingToken
-                    .TrailingTrivia);
+                precedingToken.TrailingTrivia);
 
         if (doc is DocEmpty)
         {
@@ -764,8 +760,7 @@ internal static class CommentVisitor
     public static bool HasInlineTrailingBlockComment(
         SyntaxToken token)
         => SameLineLeadingTrivia(
-            token
-                .TrailingTrivia)
+            token.TrailingTrivia)
             .Any(
                 static trivia =>
                     trivia
@@ -780,8 +775,7 @@ internal static class CommentVisitor
     public static bool HasSameLineTrailingComment(
         SyntaxToken token)
         => SameLineLeadingTrivia(
-            token
-                .TrailingTrivia)
+            token.TrailingTrivia)
             .Any(
                 IsComment);
 
@@ -794,8 +788,7 @@ internal static class CommentVisitor
     public static bool HasSameLineTrailingLineComment(
         SyntaxToken token)
         => SameLineLeadingTrivia(
-            token
-                .TrailingTrivia)
+            token.TrailingTrivia)
             .Any(
                 static trivia =>
                     trivia

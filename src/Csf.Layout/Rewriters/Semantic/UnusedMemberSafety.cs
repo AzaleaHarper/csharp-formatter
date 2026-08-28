@@ -65,8 +65,7 @@ internal static class UnusedMemberSafety
             .Any(
                 syntaxTree =>
                     TreeAssignsField(
-                        model
-                            .Compilation,
+                        model.Compilation,
                         field,
                         syntaxTree));
     }
@@ -115,8 +114,7 @@ internal static class UnusedMemberSafety
                 .IsKind(
                     SyntaxKind.None)
                 && ExpressionBindsToField(
-                    argument
-                        .Expression,
+                    argument.Expression,
                     field,
                     semanticModel);
 
@@ -141,10 +139,8 @@ internal static class UnusedMemberSafety
             && SymbolEqualityComparer
                 .Default
                 .Equals(
-                    boundField
-                        .OriginalDefinition,
-                    field
-                        .OriginalDefinition);
+                    boundField.OriginalDefinition,
+                    field.OriginalDefinition);
 
     // GUARD (positive-proof floor): trust the compiler's unused-field verdict ONLY when the
     // file otherwise binds with NO error of any kind — any error means csf's best-effort
@@ -388,46 +384,37 @@ internal static class UnusedMemberSafety
             BinaryExpressionSyntax binary =>
 
                     IsSideEffectFree(
-                        binary
-                            .Left,
+                        binary.Left,
                         model)
                     && IsSideEffectFree(
-                        binary
-                            .Right,
+                        binary.Right,
                         model),
             PrefixUnaryExpressionSyntax prefixUnary =>
 
                     IsPureUnaryOperator(
                         prefixUnary)
                     && IsSideEffectFree(
-                        prefixUnary
-                            .Operand,
+                        prefixUnary.Operand,
                         model),
             ParenthesizedExpressionSyntax parenthesized => IsSideEffectFree(
-                parenthesized
-                    .Expression,
+                parenthesized.Expression,
                 model),
             CastExpressionSyntax cast => IsSideEffectFree(
-                cast
-                    .Expression,
+                cast.Expression,
                 model),
             ConditionalExpressionSyntax conditional =>
 
                     IsSideEffectFree(
-                        conditional
-                            .Condition,
+                        conditional.Condition,
                         model)
                     && IsSideEffectFree(
-                        conditional
-                            .WhenTrue,
+                        conditional.WhenTrue,
                         model)
                     && IsSideEffectFree(
-                        conditional
-                            .WhenFalse,
+                        conditional.WhenFalse,
                         model),
             IsPatternExpressionSyntax isPattern => IsSideEffectFree(
-                isPattern
-                    .Expression,
+                isPattern.Expression,
                 model),
             // Anything not on the whitelist — invocation, object creation, await, indexer,
             // ++/--, assignment, lambda, collection/array creation, … — is conservatively impure.
@@ -468,13 +455,11 @@ internal static class UnusedMemberSafety
         MemberAccessExpressionSyntax memberAccess,
         SemanticModel model)
         => IsSideEffectFree(
-            memberAccess
-                .Expression,
+            memberAccess.Expression,
             model)
             && IsPureSymbolReference(
                 model,
-                memberAccess
-                    .Name);
+                memberAccess.Name);
 
     // The prefix unary operators that merely transform a value without an observable effect:
     // `!`, unary `-`/`+`, and bitwise `~`. (`++`/`--` are SyntaxKind.PreIncrement/Decrement —

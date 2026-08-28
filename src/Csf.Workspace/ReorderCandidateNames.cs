@@ -112,8 +112,7 @@ internal sealed class ReorderCandidateNames
 
         _methodNames
             .Add(
-                method
-                    .Name);
+                method.Name);
 
         if (!(method.Name == "Add"))
         {
@@ -135,8 +134,7 @@ internal sealed class ReorderCandidateNames
 
         _constructedTypeNames
             .Add(
-                containingType
-                    .Name);
+                containingType.Name);
     }
 
     /// <summary>True when a constructor candidate constructs a type with this simple name.</summary>

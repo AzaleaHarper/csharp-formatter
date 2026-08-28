@@ -728,8 +728,7 @@ public sealed class FullSample
 
         throw new ArgumentException(
             "negative",
-            nameof(
-                n));
+            nameof(n));
     }
 
     // Non-public Task method missing the Async suffix.

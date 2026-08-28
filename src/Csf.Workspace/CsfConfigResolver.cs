@@ -80,8 +80,7 @@ public sealed class CsfConfigResolver
             configsByPath.Count == 0
                 ? null
                 : AnalyzerConfigSet.Create(
-                    configsByPath
-                        .Values));
+                    configsByPath.Values));
     }
 
     // Each directory in the chain, nearest-first, until a root config is collected. Parse /
@@ -362,8 +361,7 @@ public sealed class CsfConfigResolver
 
             suppressedDiagnosticIds
                 = SuppressedDiagnosticIds(
-                    analyzerConfigOptionsResult
-                        .TreeOptions);
+                    analyzerConfigOptionsResult.TreeOptions);
         }
         catch (Exception exception)
         when (exception is ArgumentException or InvalidOperationException)

@@ -71,8 +71,7 @@ public sealed class CsfConfigResolverTests
 
         Assert.Contains(
             "unused_private_member",
-            csfOptions
-                .DisabledRuleIds);
+            csfOptions.DisabledRuleIds);
 
         Assert.False(
             csfOptions
@@ -143,8 +142,7 @@ public sealed class CsfConfigResolverTests
 
         Assert.DoesNotContain(
             "var_vs_explicit",
-            csfOptions
-                .DisabledRuleIds);
+            csfOptions.DisabledRuleIds);
     }
 
     [Fact]
@@ -308,16 +306,13 @@ public sealed class CsfConfigResolverTests
 
         Assert.Contains(
             "unused_using",
-            csfOptions
-                .DisabledRuleIds);
+            csfOptions.DisabledRuleIds);
 
         Assert.False(
-            csfOptions
-                .ReorderMembers);
+            csfOptions.ReorderMembers);
 
         Assert.True(
-            csfOptions
-                .ReorderParameters); // unset => default
+            csfOptions.ReorderParameters); // unset => default
     }
 
     [Fact]
@@ -348,8 +343,7 @@ public sealed class CsfConfigResolverTests
 
         Assert.DoesNotContain(
             "unused_using",
-            csfOptions
-                .DisabledRuleIds); // = true => enabled, not recorded
+            csfOptions.DisabledRuleIds); // = true => enabled, not recorded
 
         Assert.True(
             csfOptions
@@ -385,8 +379,7 @@ public sealed class CsfConfigResolverTests
 
         Assert.Contains(
             "this_qualifier_strip",
-            csfOptions
-                .DisabledRuleIds);
+            csfOptions.DisabledRuleIds);
     }
 
     [Fact]
@@ -447,8 +440,7 @@ public sealed class CsfConfigResolverTests
 
         Assert.Contains(
             "unused_using",
-            csfOptions
-                .DisabledRuleIds); // from the nested config
+            csfOptions.DisabledRuleIds); // from the nested config
 
         Assert.Equal(
             8,
@@ -484,12 +476,10 @@ public sealed class CsfConfigResolverTests
                     file);
 
         Assert.True(
-            csfOptions
-                .SeparateImportDirectiveGroups);
+            csfOptions.SeparateImportDirectiveGroups);
 
         Assert.True(
-            csfOptions
-                .SortSystemDirectivesFirst); // unset => default
+            csfOptions.SortSystemDirectivesFirst); // unset => default
     }
 
     [Fact]
@@ -519,12 +509,10 @@ public sealed class CsfConfigResolverTests
                     file);
 
         Assert.False(
-            csfOptions
-                .SortSystemDirectivesFirst);
+            csfOptions.SortSystemDirectivesFirst);
 
         Assert.False(
-            csfOptions
-                .SeparateImportDirectiveGroups); // unset => default
+            csfOptions.SeparateImportDirectiveGroups); // unset => default
     }
 
     [Fact]
@@ -555,8 +543,7 @@ public sealed class CsfConfigResolverTests
 
         Assert.Contains(
             "switch_to_expression",
-            csfOptions
-                .DisabledRuleIds);
+            csfOptions.DisabledRuleIds);
     }
 
     [Fact]
@@ -593,8 +580,7 @@ public sealed class CsfConfigResolverTests
 
         Assert.Contains(
             "does_not_exist",
-            csfOptions
-                .DisabledRuleIds); // csf_rule_<x>=false is recorded blindly (harmless; pipeline ignores unknown ids)
+            csfOptions.DisabledRuleIds); // csf_rule_<x>=false is recorded blindly (harmless; pipeline ignores unknown ids)
     }
 
     [Fact]
@@ -661,8 +647,7 @@ public sealed class CsfConfigResolverTests
 
         Assert.DoesNotContain(
             "unused_private_member",
-            csfOptions
-                .DisabledRuleIds);
+            csfOptions.DisabledRuleIds);
     }
 
     [Fact]
@@ -695,8 +680,7 @@ public sealed class CsfConfigResolverTests
 
         Assert.DoesNotContain(
             "unused_private_member",
-            csfOptions
-                .DisabledRuleIds);
+            csfOptions.DisabledRuleIds);
 
         Assert.True(
             csfOptions
@@ -733,18 +717,15 @@ public sealed class CsfConfigResolverTests
 
         Assert.Equal(
             2,
-            whitespaceOptions
-                .IndentSize);
+            whitespaceOptions.IndentSize);
 
         Assert.Equal(
             LineEnding.Crlf,
-            whitespaceOptions
-                .LineEnding);
+            whitespaceOptions.LineEnding);
 
         Assert.Equal(
             IndentStyle.Tab,
-            whitespaceOptions
-                .IndentStyle);
+            whitespaceOptions.IndentStyle);
     }
 
     /// <summary>
@@ -780,8 +761,7 @@ public sealed class CsfConfigResolverTests
         {
             var fullPath
                 = Path.Combine(
-                    _root
-                        .FullName,
+                    _root.FullName,
                     relativePath);
 
             Directory.CreateDirectory(

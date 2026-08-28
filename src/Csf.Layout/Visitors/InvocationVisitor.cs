@@ -29,20 +29,34 @@ internal static class InvocationVisitor
 {
     public static Doc Build(
         InvocationExpressionSyntax invocation)
-        => ChainChop.TryBuild(
+        => IsCompileTimeOperator(
             invocation)
-            ?? BuildSimple(
-                invocation);
+            ? new DocText(
+                NormalizedText
+                    .SafeNormalizedText(
+                        invocation)
+                    .Trim())
+            : ChainChop.TryBuild(invocation) ?? BuildSimple(invocation);
 
     private static DocConcat BuildSimple(
         InvocationExpressionSyntax invocation)
         => new DocConcat(
             [
                 ExpressionVisitor.Build(
-                    invocation
-                        .Expression),
+                    invocation.Expression),
                 ArgumentListVisitor.Build(
-                    invocation
-                        .ArgumentList),
+                    invocation.ArgumentList),
             ]);
+
+    /// <summary>
+    /// True for the compile-time pseudo-invocations — <c>nameof(x)</c> (and any
+    /// future keyword-shaped operator parsed as an invocation). They are atoms,
+    /// not calls (#305 ruling, 2026-08-28): never chopped internally
+    /// (<c>nameof(</c> ⏎ <c>value)</c> read as mangled) and never a reason for
+    /// an outer list to wrap. <c>typeof</c>/<c>sizeof</c>/<c>default</c> are
+    /// their own syntax kinds and already render inline.
+    /// </summary>
+    internal static bool IsCompileTimeOperator(
+        InvocationExpressionSyntax invocation)
+        => invocation.Expression is IdentifierNameSyntax { Identifier.Text: "nameof" };
 }

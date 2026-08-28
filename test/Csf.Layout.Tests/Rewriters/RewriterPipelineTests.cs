@@ -15,13 +15,11 @@ public sealed class RewriterPipelineTests
                 fileScopedNamespacesAllowed: true);
 
         Assert.Contains(
-            rewriterPipeline
-                .Rewriters,
+            rewriterPipeline.Rewriters,
             rewriter => rewriter is ExplicitAccessRewriter);
 
         Assert.Contains(
-            rewriterPipeline
-                .Rewriters,
+            rewriterPipeline.Rewriters,
             rewriter => rewriter is ModifierOrderRewriter);
     }
 
@@ -126,13 +124,11 @@ public sealed class RewriterPipelineTests
                 fileScopedNamespacesAllowed: true);
 
         Assert.DoesNotContain(
-            rewriterPipeline
-                .Rewriters,
+            rewriterPipeline.Rewriters,
             rewriter => rewriter is ExplicitAccessRewriter);
 
         Assert.Contains(
-            rewriterPipeline
-                .Rewriters,
+            rewriterPipeline.Rewriters,
             rewriter => rewriter is ModifierOrderRewriter);
     }
 
@@ -152,13 +148,11 @@ public sealed class RewriterPipelineTests
                 fileScopedNamespacesAllowed: true);
 
         Assert.DoesNotContain(
-            rewriterPipeline
-                .Rewriters,
+            rewriterPipeline.Rewriters,
             rewriter => rewriter is ModifierOrderRewriter);
 
         Assert.Contains(
-            rewriterPipeline
-                .Rewriters,
+            rewriterPipeline.Rewriters,
             rewriter => rewriter is ExplicitAccessRewriter);
     }
 }

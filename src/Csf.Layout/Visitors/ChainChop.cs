@@ -186,8 +186,7 @@ internal static class ChainChop
                     .ArgumentList is null
                     ? DocEmpty.Instance
                     : ArgumentListVisitor.Build(
-                        chainSegment
-                            .ArgumentList,
+                        chainSegment.ArgumentList,
                         ChainDotIndentText),
                 chainSegment
                     .TrailingComment,
@@ -210,8 +209,7 @@ internal static class ChainChop
                     .ArgumentList is null
                     ? DocEmpty.Instance
                     : ArgumentListVisitor.Build(
-                        chainSegment
-                            .ArgumentList),
+                        chainSegment.ArgumentList),
                 chainSegment
                     .TrailingComment,
             ]);
@@ -281,8 +279,7 @@ internal static class ChainChop
             .Reverse();
 
         return new ChainLayout(
-            receiver
-                .Value,
+            receiver.Value,
             segments);
     }
 
@@ -355,8 +352,7 @@ internal static class ChainChop
 
             segment
                 = SegmentFrom(
-                    invocation
-                        .ArgumentList,
+                    invocation.ArgumentList,
                     invokedMember,
                     inner);
 
@@ -397,11 +393,9 @@ internal static class ChainChop
             Chops: ReceiverClassifier.ReceiverChops(
                 receiver),
             LeadingComment: CommentVisitor.BuildLeading(
-                memberAccess
-                    .OperatorToken),
+                memberAccess.OperatorToken),
             NameText: SimpleNameRendering.TextWithoutTrivia(
-                memberAccess
-                    .Name),
+                memberAccess.Name),
             OperatorText: memberAccess
                 .OperatorToken
                 .Text,
@@ -448,15 +442,12 @@ internal static class ChainChop
         segments
             .Add(
                 new ChainSegment(
-                    ArgumentList: creation
-                        .ArgumentList,
+                    ArgumentList: creation.ArgumentList,
                     Chops: false,
                     LeadingComment: CommentVisitor.BuildLeading(
-                        qualifiedName
-                            .DotToken),
+                        qualifiedName.DotToken),
                     NameText: SimpleNameRendering.TextWithoutTrivia(
-                        qualifiedName
-                            .Right),
+                        qualifiedName.Right),
                     OperatorText: qualifiedName
                         .DotToken
                         .Text,
@@ -474,11 +465,9 @@ internal static class ChainChop
                         ArgumentList: null,
                         Chops: false,
                         LeadingComment: CommentVisitor.BuildLeading(
-                            innerQualified
-                                .DotToken),
+                            innerQualified.DotToken),
                         NameText: SimpleNameRendering.TextWithoutTrivia(
-                            innerQualified
-                                .Right),
+                            innerQualified.Right),
                         OperatorText: innerQualified
                             .DotToken
                             .Text,

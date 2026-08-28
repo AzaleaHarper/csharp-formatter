@@ -44,8 +44,7 @@ public class TodoAuthorTaggingEndToEndTests
 
             Assert.NotEqual(
                 FormatStatus.Errored,
-                formatResult
-                    .Status);
+                formatResult.Status);
 
             Assert.Contains(
                 "// TODO: fix it",
@@ -141,8 +140,7 @@ public class TodoAuthorTaggingEndToEndTests
 
         Assert.Equal(
             0,
-            process
-                .ExitCode);
+            process.ExitCode);
     }
 
     private static string CommitFile(

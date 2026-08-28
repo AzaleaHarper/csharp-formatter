@@ -70,8 +70,7 @@ internal static class PlanVerifier
 
         Parallel.For(
             0,
-            compilations
-                .Count,
+            compilations.Count,
             index => CollectIntroducedFailures(blockedFamilyKeys, plan, compilations[index], shadowCompilations[index]));
 
         return blockedFamilyKeys
@@ -100,8 +99,7 @@ internal static class PlanVerifier
 
         Parallel.For(
             0,
-            compilations
-                .Count,
+            compilations.Count,
             index => treeShadows[index] = WithReorderedTrees(plan, compilations[index]));
 
         // Phase 2 — memoised bottom-up re-pointing over the acyclic in-set
@@ -145,8 +143,7 @@ internal static class PlanVerifier
                 if (metadataReference is not CompilationReference compilationReference
                     || !indexByOriginal
                         .TryGetValue(
-                            compilationReference
-                                .Compilation,
+                            compilationReference.Compilation,
                             out var peerIndex))
                 {
                     continue;
@@ -240,8 +237,7 @@ internal static class PlanVerifier
                         originalTree
                             .WithRootAndOptions(
                                 syntaxNode,
-                                originalTree
-                                    .Options));
+                                originalTree.Options));
         }
 
         return cSharpCompilation;
@@ -265,8 +261,7 @@ internal static class PlanVerifier
 
         var baselineErrors
             = ErrorFingerprints(
-                projectCompilation
-                    .Compilation);
+                projectCompilation.Compilation);
 
         var introducedErrors
             = shadowCompilation
@@ -357,8 +352,7 @@ internal static class PlanVerifier
             = tree
                 .GetRoot()
                 .FindNode(
-                    location
-                        .SourceSpan,
+                    location.SourceSpan,
                     getInnermostNodeForTie: true);
 
         // Walk UP to the outermost bindable enclosing node — for a CS0121 the
@@ -684,6 +678,5 @@ internal static class PlanVerifier
         => diagnostic.Severity == DiagnosticSeverity.Error
             || HidingWarningIds
                 .Contains(
-                    diagnostic
-                        .Id);
+                    diagnostic.Id);
 }

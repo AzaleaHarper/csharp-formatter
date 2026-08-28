@@ -141,16 +141,12 @@ public sealed partial record ProjectFile(
             // TFM-agnostic unconditional set to carry — DefineConstantsFor unions the
             // per-TFM group with the framework symbols PreprocessorSymbols injects.
             DefineConstants: [],
-            ImplicitUsingsEnabled: tfmEvaluation
-                .ImplicitUsings,
+            ImplicitUsingsEnabled: tfmEvaluation.ImplicitUsings,
             InternalsVisibleToAssemblies: internalsVisibleToAssemblies,
-            LangVersion: tfmEvaluation
-                .LangVersion,
+            LangVersion: tfmEvaluation.LangVersion,
             NullableContextOptions: ParseNullableContext(
-                tfmEvaluation
-                    .Nullable),
-            ProjectFilePath: projectEvaluation
-                .ProjectFilePath,
+                tfmEvaluation.Nullable),
+            ProjectFilePath: projectEvaluation.ProjectFilePath,
             ProjectReferences: EvaluatedProjectReferences(
                 projectEvaluation),
             TargetFrameworks: targetFrameworks);
@@ -222,8 +218,7 @@ public sealed partial record ProjectFile(
                             .Distinct()
                             .ToList(),
                         new TargetFramework(
-                            pair
-                                .Key)))
+                            pair.Key)))
             .ToList();
 
     private static string[] SplitList(
@@ -601,8 +596,7 @@ public sealed partial record ProjectFile(
 
         compileFiles
             .RemoveWhere(
-                regex
-                    .IsMatch);
+                regex.IsMatch);
     }
 
     private static bool ContainsGlob(
@@ -701,8 +695,7 @@ public sealed partial record ProjectFile(
                 .Add(
                     new ConditionalDefineConstants(
                         SplitList(
-                            element
-                                .Value)
+                            element.Value)
                             .Where(
                                 constant =>
                                     !constant
@@ -755,8 +748,7 @@ public sealed partial record ProjectFile(
         return null;
     }
 
-    [GeneratedRegex(
-        @"'?\$\(TargetFramework\)'?\s*==\s*'([^']+)'")]
+    [GeneratedRegex(@"'?\$\(TargetFramework\)'?\s*==\s*'([^']+)'")]
     private static partial Regex TargetFrameworkConditionRegex();
 
     // The DefineConstants of every PropertyGroup that has no Condition, or whose

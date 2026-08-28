@@ -89,8 +89,7 @@ public sealed class ExplicitAccessRewriter
     public override SyntaxNode? VisitConstructorDeclaration(
         ConstructorDeclarationSyntax node)
         => HasStaticModifier(
-            node
-                .Modifiers)
+            node.Modifiers)
             ? base
                 .VisitConstructorDeclaration(
                     node)
@@ -239,8 +238,7 @@ public sealed class ExplicitAccessRewriter
                 .Token(
                     accessKind)
                 .WithLeadingTrivia(
-                    anchorToken
-                        .LeadingTrivia)
+                    anchorToken.LeadingTrivia)
                 .WithTrailingTrivia(
                     SyntaxFactory.Space);
 

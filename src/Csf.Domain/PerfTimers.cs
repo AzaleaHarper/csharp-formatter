@@ -144,8 +144,7 @@ public static class PerfTimers
                 .WriteLine(
                     $"[perf-rule]   {entry
                         .Key,-28} {Seconds(
-                        entry
-                            .Value),7}s");
+                        entry.Value),7}s");
         }
     }
 

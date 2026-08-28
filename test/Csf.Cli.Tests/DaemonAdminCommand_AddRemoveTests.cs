@@ -17,16 +17,13 @@ public class DaemonAdminCommand_AddRemoveTests
 
         Assert.Equal(
             "/some/path",
-            commandLineOptions
-                .DaemonAddWorkspace);
+            commandLineOptions.DaemonAddWorkspace);
 
         Assert.Null(
-            commandLineOptions
-                .DaemonRemoveWorkspace);
+            commandLineOptions.DaemonRemoveWorkspace);
 
         Assert.False(
-            commandLineOptions
-                .DaemonStatus);
+            commandLineOptions.DaemonStatus);
     }
 
     [Fact]
@@ -43,8 +40,7 @@ public class DaemonAdminCommand_AddRemoveTests
 
         Assert.Contains(
             "only valid with the 'daemon' subcommand",
-            argumentException
-                .Message);
+            argumentException.Message);
     }
 
     [Fact]
@@ -63,8 +59,7 @@ public class DaemonAdminCommand_AddRemoveTests
 
         Assert.Contains(
             "mutually exclusive",
-            argumentException
-                .Message);
+            argumentException.Message);
     }
 
     [Fact]
@@ -81,7 +76,6 @@ public class DaemonAdminCommand_AddRemoveTests
 
         Assert.Contains(
             "only valid with the 'daemon' subcommand",
-            argumentException
-                .Message);
+            argumentException.Message);
     }
 }

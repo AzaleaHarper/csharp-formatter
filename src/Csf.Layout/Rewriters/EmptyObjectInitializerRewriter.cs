@@ -43,10 +43,8 @@ public sealed class EmptyObjectInitializerRewriter
                     node)!;
 
         if (!HasRedundantEmptyInitializer(
-            node
-                .ArgumentList,
-            node
-                .Initializer))
+            node.ArgumentList,
+            node.Initializer))
         {
             return node;
         }
@@ -71,10 +69,8 @@ public sealed class EmptyObjectInitializerRewriter
                     node)!;
 
         if (!HasRedundantEmptyInitializer(
-            node
-                .ArgumentList,
-            node
-                .Initializer))
+            node.ArgumentList,
+            node.Initializer))
         {
             return node;
         }

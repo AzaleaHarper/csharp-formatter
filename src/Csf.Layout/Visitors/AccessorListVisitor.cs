@@ -94,8 +94,7 @@ internal static class AccessorListVisitor
                 new DocIndent(
                     1,
                     BuildAccessorList(
-                        accessorList
-                            .Accessors)),
+                        accessorList.Accessors)),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
@@ -122,8 +121,7 @@ internal static class AccessorListVisitor
             docList
                 .Add(
                     AttributeVisitor.Build(
-                        accessor
-                            .AttributeLists));
+                        accessor.AttributeLists));
 
             docList
                 .Add(

@@ -32,8 +32,7 @@ public sealed class SemanticRewriterPipelineFilterTests
 
         Assert.Equal(
             withAll.Count - 1,
-            withoutOne
-                .Count);
+            withoutOne.Count);
     }
 
     [Fact]

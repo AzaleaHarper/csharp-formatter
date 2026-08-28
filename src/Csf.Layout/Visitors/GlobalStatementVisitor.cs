@@ -23,8 +23,7 @@ internal static class GlobalStatementVisitor
         => new DocConcat(
             [
                 BlockVisitor.BuildTopLevelStatement(
-                    globalStatement
-                        .Statement),
+                    globalStatement.Statement),
                 new DocLine(
                     LineMode.Hard),
             ]);

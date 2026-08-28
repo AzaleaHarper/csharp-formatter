@@ -55,14 +55,12 @@ public static class WorkspaceFingerprint
                 Encoding
                     .UTF8
                     .GetBytes(
-                        fileEntry
-                            .Path));
+                        fileEntry.Path));
 
         incrementalHash
             .AppendData(
                 Sha1Of(
-                    fileEntry
-                        .Source));
+                    fileEntry.Source));
     }
 
     // SHA1 here is a non-security cache-invalidation fingerprint, not a credential

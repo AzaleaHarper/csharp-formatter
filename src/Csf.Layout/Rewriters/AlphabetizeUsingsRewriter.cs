@@ -200,8 +200,7 @@ public sealed class AlphabetizeUsingsRewriter(
                 node
                     .WithUsings(
                         SortUsings(
-                            node
-                                .Usings)));
+                            node.Usings)));
 
     public override SyntaxNode? VisitFileScopedNamespaceDeclaration(
         FileScopedNamespaceDeclarationSyntax node)
@@ -210,8 +209,7 @@ public sealed class AlphabetizeUsingsRewriter(
                 node
                     .WithUsings(
                         SortUsings(
-                            node
-                                .Usings)));
+                            node.Usings)));
 
     public override SyntaxNode? VisitNamespaceDeclaration(
         NamespaceDeclarationSyntax node)
@@ -220,6 +218,5 @@ public sealed class AlphabetizeUsingsRewriter(
                 node
                     .WithUsings(
                         SortUsings(
-                            node
-                                .Usings)));
+                            node.Usings)));
 }

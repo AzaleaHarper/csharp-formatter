@@ -119,8 +119,7 @@ public class FileDiscoveryTests
 
         Assert.Equal(
             2,
-            result
-                .Count);
+            result.Count);
 
         Assert.Contains(
             Path.GetFullPath(

@@ -48,30 +48,18 @@ public class TypeReferenceVisitorTests
     }
 
     [Theory]
-    [InlineData(
-        "int")]
-    [InlineData(
-        "string")]
-    [InlineData(
-        "System.Int32")]
-    [InlineData(
-        "List<int>")]
-    [InlineData(
-        "Dictionary<string, int>")]
-    [InlineData(
-        "int?")]
-    [InlineData(
-        "int[]")]
-    [InlineData(
-        "int[,]")]
-    [InlineData(
-        "int[][]")]
-    [InlineData(
-        "int*")]
-    [InlineData(
-        "(int, string)")]
-    [InlineData(
-        "(int X, string Y)")]
+    [InlineData("int")]
+    [InlineData("string")]
+    [InlineData("System.Int32")]
+    [InlineData("List<int>")]
+    [InlineData("Dictionary<string, int>")]
+    [InlineData("int?")]
+    [InlineData("int[]")]
+    [InlineData("int[,]")]
+    [InlineData("int[][]")]
+    [InlineData("int*")]
+    [InlineData("(int, string)")]
+    [InlineData("(int X, string Y)")]
     public void Render_Produces_Canonical_Inline_Text(
         string source)
     {

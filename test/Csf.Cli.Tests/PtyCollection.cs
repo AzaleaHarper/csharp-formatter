@@ -8,8 +8,7 @@ namespace Csf.Cli.Tests;
 /// XDG_RUNTIME_DIR but spawning real daemon + script(1) processes
 /// concurrently is fragile, so we run them sequentially.
 /// </summary>
-[CollectionDefinition(
-    "Pty")]
+[CollectionDefinition("Pty")]
 [SuppressMessage(
     "Naming",
     "CA1711:Identifiers should not have incorrect suffix",

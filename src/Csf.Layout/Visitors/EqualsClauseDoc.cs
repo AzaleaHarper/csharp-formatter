@@ -53,8 +53,7 @@ internal static class EqualsClauseDoc
         // round-trip guard rejects the lost comment and keeps the file original (#238).
         var doc
             = CommentVisitor.BuildLeading(
-                equalsValueClause
-                    .EqualsToken);
+                equalsValueClause.EqualsToken);
 
         // A collection-expression value renders block form: the `=` stays inline
         // on the target line and `[ … ]` opens below it as an Allman block. The

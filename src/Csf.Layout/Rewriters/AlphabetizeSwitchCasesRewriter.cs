@@ -96,8 +96,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
 
         List<SyntaxNodeOrToken> rebuilt
             = new(
-                syntaxNodeOrTokenList
-                    .Count);
+                syntaxNodeOrTokenList.Count);
 
         for (
             int slot = 0;
@@ -170,15 +169,13 @@ public sealed class AlphabetizeSwitchCasesRewriter
                     node)!;
 
         return CanReorderArms(
-            node
-                .Arms)
+            node.Arms)
             && !ConditionalDirectives.Spans(
                 node)
             ? node
                 .WithArms(
                     SortArms(
-                        node
-                            .Arms))
+                        node.Arms))
             : node;
     }
 
@@ -191,16 +188,14 @@ public sealed class AlphabetizeSwitchCasesRewriter
                     node)!;
 
         return CanReorderSections(
-            node
-                .Sections)
+            node.Sections)
             && !ConditionalDirectives.Spans(
                 node)
             ? node
                 .WithSections(
                     SyntaxFactory.List(
                         SortSections(
-                            node
-                                .Sections)))
+                            node.Sections)))
             : node;
     }
 }

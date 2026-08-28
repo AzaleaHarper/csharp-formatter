@@ -116,8 +116,7 @@ public class GitBlameProviderTests
 
         Assert.Equal(
             0,
-            process
-                .ExitCode);
+            process.ExitCode);
     }
 
     private static void DeleteRepo(

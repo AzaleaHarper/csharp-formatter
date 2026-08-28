@@ -20,8 +20,7 @@ public class CommandLineMaxSessionsTests
 
         Assert.Equal(
             16,
-            commandLineOptions
-                .MaxSessions);
+            commandLineOptions.MaxSessions);
     }
 
     [Fact]
@@ -37,8 +36,7 @@ public class CommandLineMaxSessionsTests
 
         Assert.Equal(
             8,
-            commandLineOptions
-                .MaxSessions);
+            commandLineOptions.MaxSessions);
     }
 
     [Fact]
@@ -54,8 +52,7 @@ public class CommandLineMaxSessionsTests
 
         Assert.Equal(
             0,
-            commandLineOptions
-                .MaxSessions);
+            commandLineOptions.MaxSessions);
     }
 
     [Fact]

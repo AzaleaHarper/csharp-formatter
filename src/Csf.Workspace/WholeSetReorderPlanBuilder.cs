@@ -65,8 +65,7 @@ internal static class WholeSetReorderPlanBuilder
 
         Parallel.For(
             0,
-            compilations
-                .Count,
+            compilations.Count,
             collectOptions,
             index => planners[index] = CollectCandidatesFor(compilations[index]));
 
@@ -103,8 +102,7 @@ internal static class WholeSetReorderPlanBuilder
 
         Parallel.For(
             0,
-            compilations
-                .Count,
+            compilations.Count,
             gateOptions,
             index => perCompilationPlans[index] = planners[index].CompletePlan(candidateNames, anyCandidate));
 
@@ -187,8 +185,7 @@ internal static class WholeSetReorderPlanBuilder
     {
         ReorderPlanner reorderPlanner
             = new(
-                projectCompilation
-                    .Compilation);
+                projectCompilation.Compilation);
 
         reorderPlanner
             .CollectCandidates();
@@ -260,8 +257,7 @@ internal static class WholeSetReorderPlanBuilder
         {
             considered
                 .UnionWith(
-                    plan
-                        .ConsideredFamilyKeys);
+                    plan.ConsideredFamilyKeys);
         }
 
         return considered;

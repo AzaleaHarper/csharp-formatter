@@ -29,8 +29,7 @@ internal static class EventVisitor
                 CommentVisitor.BuildLeading(
                     eventDecl),
                 AttributeVisitor.Build(
-                    eventDecl
-                        .AttributeLists),
+                    eventDecl.AttributeLists),
                 new DocText(
                     HeaderText(
                         eventDecl)),
@@ -53,16 +52,14 @@ internal static class EventVisitor
 
         var type
             = TypeReferenceVisitor.Render(
-                eventDecl
-                    .Type);
+                eventDecl.Type);
 
         // An explicitly-implemented interface event qualifies the name with the
         // interface: `event Action ISink.Done`. Dropping it silently changes the
         // member from an interface implementation to an ordinary event.
         var explicitInterface
             = ExplicitInterfaceVisitor.Render(
-                eventDecl
-                    .ExplicitInterfaceSpecifier);
+                eventDecl.ExplicitInterfaceSpecifier);
 
         var identifier
             = eventDecl

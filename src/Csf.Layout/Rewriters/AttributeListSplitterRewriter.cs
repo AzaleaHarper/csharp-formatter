@@ -40,8 +40,7 @@ public sealed class AttributeListSplitterRewriter
             attributeListSyntaxList
                 .Add(
                     SyntaxFactory.AttributeList(
-                        attributeList
-                            .Target,
+                        attributeList.Target,
                         SyntaxFactory.SingletonSeparatedList(
                             attribute)));
         }
@@ -95,8 +94,7 @@ public sealed class AttributeListSplitterRewriter
         => member
             .WithAttributeLists(
                 SplitLists(
-                    member
-                        .AttributeLists));
+                    member.AttributeLists));
 
     // Single dispatch point for every attribute host. We pattern-match on
     // MemberDeclarationSyntax (the abstract base shared by all member kinds —

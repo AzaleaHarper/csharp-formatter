@@ -22,18 +22,12 @@ public class TypeParameterVisitorTests
     }
 
     [Theory]
-    [InlineData(
-        "<T>")]
-    [InlineData(
-        "<T, U>")]
-    [InlineData(
-        "<TKey, TValue, TResult>")]
-    [InlineData(
-        "<in T>")]
-    [InlineData(
-        "<out T>")]
-    [InlineData(
-        "<in TIn, out TOut>")]
+    [InlineData("<T>")]
+    [InlineData("<T, U>")]
+    [InlineData("<TKey, TValue, TResult>")]
+    [InlineData("<in T>")]
+    [InlineData("<out T>")]
+    [InlineData("<in TIn, out TOut>")]
     public void Renders_Canonical_Inline_Form(
         string source)
     {

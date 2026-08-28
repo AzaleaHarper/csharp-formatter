@@ -29,8 +29,7 @@ namespace Csf.Cli.Tests;
 /// sibling that has <c>CSF_NO_DAEMON</c> set.
 /// </para>
 /// </remarks>
-[Collection(
-    "CommandLineEnv")]
+[Collection("CommandLineEnv")]
 public sealed class ProgramRoutingTests
 {
     // The input from golden case 020-method-empty: a single line csf expands to

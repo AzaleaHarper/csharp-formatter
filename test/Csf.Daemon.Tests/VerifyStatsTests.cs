@@ -17,8 +17,7 @@ public class VerifyStatsTests
 
         Assert.Equal(
             1000,
-            verifyStats
-                .Sampled);
+            verifyStats.Sampled);
     }
 
     [Fact]
@@ -32,13 +31,11 @@ public class VerifyStatsTests
 
         Assert.Equal(
             0,
-            verifyStats
-                .Sampled);
+            verifyStats.Sampled);
 
         Assert.Equal(
             1,
-            verifyStats
-                .Mismatches);
+            verifyStats.Mismatches);
     }
 
     [Fact]
@@ -55,13 +52,11 @@ public class VerifyStatsTests
 
         Assert.Equal(
             2,
-            verifyStats
-                .Sampled);
+            verifyStats.Sampled);
 
         Assert.Equal(
             0,
-            verifyStats
-                .Mismatches);
+            verifyStats.Mismatches);
     }
 
     [Fact]
@@ -72,12 +67,10 @@ public class VerifyStatsTests
 
         Assert.Equal(
             0,
-            verifyStats
-                .Sampled);
+            verifyStats.Sampled);
 
         Assert.Equal(
             0,
-            verifyStats
-                .Mismatches);
+            verifyStats.Mismatches);
     }
 }

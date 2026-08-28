@@ -101,8 +101,7 @@ public static class MSBuildEvaluator
 
             return EvaluateEachTargetFramework(
                 fullProjectPath,
-                targetFrameworksResult
-                    .TargetFrameworks);
+                targetFrameworksResult.TargetFrameworks);
         }
         finally
         {
@@ -310,8 +309,7 @@ public static class MSBuildEvaluator
         {
             return (
                 FailureReasonForExitCode(
-                    process
-                        .ExitCode,
+                    process.ExitCode,
                     standardError),
                 null);
         }
@@ -641,8 +639,7 @@ public static class MSBuildEvaluator
         if (string.IsNullOrEmpty(item.FullPath)
             || !seenPaths
                 .Add(
-                    item
-                        .FullPath))
+                    item.FullPath))
         {
             return;
         }
@@ -650,14 +647,11 @@ public static class MSBuildEvaluator
         entries
             .Add(
                 new ProjectReferenceEntry(
-                    Path: item
-                        .FullPath,
+                    Path: item.FullPath,
                     PrivateAssetsAll: IsPrivateAssetsAll(
-                        item
-                            .PrivateAssets),
+                        item.PrivateAssets),
                     ReferenceOutputAssembly: !IsReferenceOutputAssemblyFalse(
-                        item
-                            .ReferenceOutputAssembly)));
+                        item.ReferenceOutputAssembly)));
     }
 
     // PrivateAssets="All" (case-insensitive) stops the transitive reference walk at this
@@ -730,8 +724,7 @@ internal sealed record MSBuildItem(
 /// (<see cref="MSBuildResult"/>). Keeps deserialization AOT-safe: no reflection, no
 /// <c>RequiresDynamicCode</c>, no IL2026/IL3050 warnings. Mirrors <c>DaemonJsonContext</c>.
 /// </summary>
-[JsonSerializable(
-    typeof(MSBuildResult))]
+[JsonSerializable(typeof(MSBuildResult))]
 [JsonSourceGenerationOptions(
     PropertyNameCaseInsensitive = false,
     WriteIndented = false)]

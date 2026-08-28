@@ -14,12 +14,9 @@ namespace Csf.Layout.Tests.Rewriters;
 public class TodoAuthorRewriterTests
 {
     [Theory]
-    [InlineData(
-        "FIXME")]
-    [InlineData(
-        "HACK")]
-    [InlineData(
-        "XXX")]
+    [InlineData("FIXME")]
+    [InlineData("HACK")]
+    [InlineData("XXX")]
     public void All_Marker_Kinds_Are_Tagged(
         string marker)
     {

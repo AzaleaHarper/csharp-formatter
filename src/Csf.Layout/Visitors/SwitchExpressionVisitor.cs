@@ -29,8 +29,7 @@ internal static class SwitchExpressionVisitor
         => new DocConcat(
             [
                 ExpressionVisitor.Build(
-                    @switch
-                        .GoverningExpression),
+                    @switch.GoverningExpression),
                 new DocText(
                     " switch"),
                 BuildArmsBlock(
@@ -77,8 +76,7 @@ internal static class SwitchExpressionVisitor
                     new DocConcat(
                         [
                             BuildArmList(
-                                @switch
-                                    .Arms),
+                                @switch.Arms),
                             BuildCloseBraceComment(
                                 @switch)
                         ])),
@@ -159,17 +157,13 @@ internal static class SwitchExpressionVisitor
         => new DocConcat(
             [
                 CommentVisitor.BuildLeading(
-                    arm
-                        .Pattern),
+                    arm.Pattern),
                 PatternVisitor.Build(
-                    arm
-                        .Pattern),
+                    arm.Pattern),
                 BuildWhenClause(
-                    arm
-                        .WhenClause),
+                    arm.WhenClause),
                 BuildArmResult(
-                    arm
-                        .Expression),
+                    arm.Expression),
             ]);
 
     private static Doc BuildWhenClause(
@@ -193,16 +187,14 @@ internal static class SwitchExpressionVisitor
                     new DocText(
                         " when "),
                     ExpressionVisitor.BuildBodyLevelInline(
-                        whenClause
-                            .Condition),
+                        whenClause.Condition),
                 ]);
         }
 
         var conditionText
             = NormalizedText
                 .SafeNormalizedText(
-                    whenClause
-                        .Condition)
+                    whenClause.Condition)
                 .Trim();
 
         return new DocText(

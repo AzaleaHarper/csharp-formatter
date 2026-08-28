@@ -110,18 +110,15 @@ public class DaemonVerifyEndToEndTests
 
         Assert.Equal(
             1L,
-            verifyStats
-                .Mismatches);
+            verifyStats.Mismatches);
 
         Assert.Equal(
             1,
             invalidateInvocationCount);
 
         Assert.NotEqual(
-            staleResult
-                .FormattedText,
-            result
-                .FormattedText);
+            staleResult.FormattedText,
+            result.FormattedText);
 
         Assert.True(
             File.Exists(
@@ -167,8 +164,7 @@ public class DaemonVerifyEndToEndTests
 
         FormatRunner formatRunner
             = new(
-                memberReorderEnabled: csfOptions
-                    .ReorderMembers,
+                memberReorderEnabled: csfOptions.ReorderMembers,
                 resolver: csfConfigResolver);
 
         var formatResult
@@ -186,23 +182,20 @@ public class DaemonVerifyEndToEndTests
             FormatStatus.Changed => new DaemonFormatResult(
                 EndOfLine: null,
                 ErrorMessage: null,
-                FormattedText: formatResult
-                    .FormattedText,
+                FormattedText: formatResult.FormattedText,
                 InsertFinalNewline: null,
                 Status: DaemonFormatStatus.Changed,
                 Utf8Bom: null),
             FormatStatus.NoChange => new DaemonFormatResult(
                 EndOfLine: null,
                 ErrorMessage: null,
-                FormattedText: formatResult
-                    .FormattedText,
+                FormattedText: formatResult.FormattedText,
                 InsertFinalNewline: null,
                 Status: DaemonFormatStatus.NoChange,
                 Utf8Bom: null),
             _ => new DaemonFormatResult(
                 EndOfLine: null,
-                ErrorMessage: formatResult
-                    .ErrorMessage,
+                ErrorMessage: formatResult.ErrorMessage,
                 FormattedText: null,
                 InsertFinalNewline: null,
                 Status: DaemonFormatStatus.Errored,
@@ -251,13 +244,11 @@ public class DaemonVerifyEndToEndTests
 
             Assert.Equal(
                 1L,
-                daemonResponse
-                    .VerifySampled);
+                daemonResponse.VerifySampled);
 
             Assert.Equal(
                 0L,
-                daemonResponse
-                    .VerifyMismatches);
+                daemonResponse.VerifyMismatches);
         }
         finally
         {
@@ -315,8 +306,7 @@ public class DaemonVerifyEndToEndTests
         var task
             = daemonServer
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
 
         using CancellationTokenSource cancellationTokenSource
             = new(
@@ -328,8 +318,7 @@ public class DaemonVerifyEndToEndTests
         {
             await Task.Delay(
                 10,
-                cancellationTokenSource
-                    .Token);
+                cancellationTokenSource.Token);
         }
 
         return (
@@ -386,20 +375,17 @@ public class DaemonVerifyEndToEndTests
 
                 Assert.NotEqual(
                     DaemonStatus.Errored,
-                    daemonResponse
-                        .Status);
+                    daemonResponse.Status);
             }
 
             Assert.Equal(
-                fixtures
-                    .Length,
+                fixtures.Length,
                 (int)verifyStats
                     .Sampled);
 
             Assert.Equal(
                 0L,
-                verifyStats
-                    .Mismatches);
+                verifyStats.Mismatches);
         }
         finally
         {

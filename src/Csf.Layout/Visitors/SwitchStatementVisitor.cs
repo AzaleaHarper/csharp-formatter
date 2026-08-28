@@ -42,11 +42,9 @@ internal static class SwitchStatementVisitor
             [
                 new DocText(
                     $"switch ({HeaderExpressionText(
-                        @switch
-                            .Expression)})"),
+                        @switch.Expression)})"),
                 BuildBody(
-                    @switch
-                        .Sections),
+                    @switch.Sections),
             ]);
 
     private static string HeaderExpressionText(
@@ -105,8 +103,7 @@ internal static class SwitchStatementVisitor
     {
         List<Doc> docList
             = new(
-                sections
-                    .Count);
+                sections.Count);
 
         foreach (var section in sections)
         {
@@ -185,8 +182,7 @@ internal static class SwitchStatementVisitor
         // resolution (CS0103), so CaseBodyBraceRewriter deliberately leaves it bare.
         // Render the bare statement list directly, indented +1 under the label.
         return BlockVisitor.BuildBareStatementList(
-            section
-                .Statements);
+            section.Statements);
     }
 
     private static bool IsBracedBody(

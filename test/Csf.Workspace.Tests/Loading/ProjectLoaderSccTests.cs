@@ -45,8 +45,7 @@ public sealed class ProjectLoaderSccTests
 
         Assert.Equal(
             4,
-            components
-                .Count);
+            components.Count);
 
         Assert.All(
             components,

@@ -56,8 +56,7 @@ public static class FileSetCompilation
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: nullableContextOptions),
-            references: PlatformReferences
-                .Value,
+            references: PlatformReferences.Value,
             syntaxTrees: syntaxTrees);
 
     /// <summary>
