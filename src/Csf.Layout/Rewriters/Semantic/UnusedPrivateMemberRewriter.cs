@@ -314,6 +314,11 @@ internal sealed class UnusedPrivateMemberRewriter
             return;
         }
 
+        if (WouldOrphanAPrimaryConstructorParameter(method))
+        {
+            return;
+        }
+
         _deadMethodNameSpans
             .Add(
                 method
@@ -321,11 +326,6 @@ internal sealed class UnusedPrivateMemberRewriter
                     .Span);
     }
 
-    // The per-member floor shared by the CS0169, CS0414, and method paths: a private removable
-    // SHAPE, not attribute-protected, and its name not referenced from inactive #if text this pass
-    // cannot see. (Floor gates 1+2 are file-wide and checked once in Visit.) Generalised to
-    // ISymbol so the method path (a private method protected by [Fact]/[ModuleInitializer], or
-    // named in disabled text) is gated by the SAME guards as a field.
     private bool PassesPerMemberFloor(
         string identifierText,
         ISymbol member)
@@ -346,6 +346,93 @@ internal sealed class UnusedPrivateMemberRewriter
         return !_disabledTextGuard
             .MightReference(
                 identifierText);
+    }
+
+    // The per-member floor shared by the CS0169, CS0414, and method paths: a private removable
+    // SHAPE, not attribute-protected, and its name not referenced from inactive #if text this pass
+    // cannot see. (Floor gates 1+2 are file-wide and checked once in Visit.) Generalised to
+    // ISymbol so the method path (a private method protected by [Fact]/[ModuleInitializer], or
+    // named in disabled text) is gated by the SAME guards as a field.
+    /// <summary>
+    /// VETO (#308, id preview 2026-08-28): removing this member must never
+    /// mint a NEW diagnostic. A member body can hold the LAST reference to a
+    /// primary-constructor parameter (only primary-ctor parameters are in
+    /// scope inside member bodies, so any constructor-owned parameter symbol
+    /// resolved here is one); this rewriter cannot remove parameters, so the
+    /// removal would surface CS9113 — a warnings-as-errors build break
+    /// (InvitationController.requestUiLocalesParser). Same doctrine as the
+    /// half-in-half-out conditional-directive veto: a safe false-negative,
+    /// the member stays. Fields newly orphaned by a removal are NOT vetoed —
+    /// the fixpoint driver cascade-removes them.
+    /// </summary>
+    private bool WouldOrphanAPrimaryConstructorParameter(
+        SyntaxNode candidate)
+    {
+        foreach (var identifier in candidate
+                .DescendantNodes()
+                .OfType<IdentifierNameSyntax>())
+        {
+            if (_model
+                    .GetSymbolInfo(
+                        identifier)
+                    .Symbol is not IParameterSymbol parameter)
+            {
+                continue;
+            }
+
+            if (parameter
+                    .ContainingSymbol is not IMethodSymbol
+                {
+                    MethodKind: MethodKind.Constructor
+                })
+            {
+                continue;
+            }
+
+            if (!ParameterIsReferencedOutside(
+                candidate,
+                parameter))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool ParameterIsReferencedOutside(
+        SyntaxNode candidate,
+        IParameterSymbol parameter)
+    {
+        foreach (var identifier in candidate
+                .SyntaxTree
+                .GetRoot()
+                .DescendantNodes()
+                .OfType<IdentifierNameSyntax>())
+        {
+            if (candidate.Span.Contains(identifier.Span))
+            {
+                continue;
+            }
+
+            if (!string
+                .Equals(
+                    identifier
+                        .Identifier
+                        .ValueText,
+                    parameter.Name,
+                    StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (SymbolEqualityComparer.Default.Equals(_model.GetSymbolInfo(identifier).Symbol, parameter))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Evaluates each CS0414 candidate field against the full safe-subset gate (per-member
@@ -394,6 +481,11 @@ internal sealed class UnusedPrivateMemberRewriter
                 .Identifier
                 .ValueText,
             fieldSymbol))
+        {
+            return;
+        }
+
+        if (WouldOrphanAPrimaryConstructorParameter(declarator))
         {
             return;
         }
@@ -759,114 +851,6 @@ internal sealed class UnusedPrivateMemberRewriter
         return currentUnit;
     }
 
-    // --- directive rescue (#263) -------------------------------------------------------
-    // Collects the directive trivia of a node about to be removed. A
-    // `#region`/`#endregion` pair FULLY CONTAINED in the removal cancels — the
-    // pair disappears with the code it wrapped, leaving no empty husk. A
-    // region directive whose partner lives OUTSIDE the node is queued for
-    // relocation onto the next surviving token, keeping the file's pairing
-    // balanced. Conditional directives (#if/#elif/#else/#endif) change
-    // compilation activity, so relocating them is not provably
-    // meaning-preserving: a group fully contained in the node drops with it
-    // (its code is gone anyway), but any half-in-half-out group VETOES the
-    // removal (returns false; the member stays — a safe false-negative).
-    // Self-contained directives (#pragma, #line …) drop with the member, the
-    // pre-#263 behaviour.
-    private bool TryStashRelocatableDirectives(
-        SyntaxNode node)
-    {
-        List<SyntaxTrivia> relocatable
-            = [];
-
-        List<int> openRegionIndexes
-            = [];
-
-        var openConditionals
-            = 0;
-
-        foreach (var trivia in node
-                .DescendantTrivia())
-        {
-            if (!trivia
-                .IsDirective)
-            {
-                continue;
-            }
-
-            switch (trivia.Kind())
-            {
-                case SyntaxKind.RegionDirectiveTrivia:
-                {
-                    openRegionIndexes
-                        .Add(
-                            relocatable.Count);
-
-                    relocatable
-                        .Add(
-                            trivia);
-
-                    break;
-                }
-                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes.Count > 0:
-                {
-                    // Matched inside the removal — cancel the pair. The open
-                    // region is always the newest relocatable entry (regions
-                    // nest; nothing else is appended while one is open), so
-                    // earlier indexes stay valid.
-                    relocatable
-                        .RemoveAt(
-                            openRegionIndexes[^1]);
-
-                    openRegionIndexes
-                        .RemoveAt(
-                            openRegionIndexes.Count - 1);
-
-                    break;
-                }
-                case SyntaxKind.EndRegionDirectiveTrivia:
-                {
-                    relocatable
-                        .Add(
-                            trivia);
-
-                    break;
-                }
-                case SyntaxKind.IfDirectiveTrivia:
-                {
-                    openConditionals++;
-
-                    break;
-                }
-                case SyntaxKind.EndIfDirectiveTrivia when openConditionals > 0:
-                {
-                    openConditionals--;
-
-                    break;
-                }
-                case SyntaxKind.EndIfDirectiveTrivia:
-                case SyntaxKind.ElifDirectiveTrivia when openConditionals == 0:
-                case SyntaxKind.ElseDirectiveTrivia when openConditionals == 0:
-                {
-                    // Half of a conditional group whose other half lives
-                    // outside the node — removal would orphan it.
-                    return false;
-                }
-            }
-        }
-
-        if (openConditionals != 0)
-        {
-            // An `#if` opened here closes outside the node.
-            return false;
-        }
-
-        _pendingRelocatedDirectives
-            .AddRange(
-                relocatable);
-
-        return true;
-    }
-
     public override SyntaxNode? Visit(
         SyntaxNode? node)
     {
@@ -1037,6 +1021,114 @@ internal sealed class UnusedPrivateMemberRewriter
             .Clear();
 
         return relocated;
+    }
+
+    // --- directive rescue (#263) -------------------------------------------------------
+    // Collects the directive trivia of a node about to be removed. A
+    // `#region`/`#endregion` pair FULLY CONTAINED in the removal cancels — the
+    // pair disappears with the code it wrapped, leaving no empty husk. A
+    // region directive whose partner lives OUTSIDE the node is queued for
+    // relocation onto the next surviving token, keeping the file's pairing
+    // balanced. Conditional directives (#if/#elif/#else/#endif) change
+    // compilation activity, so relocating them is not provably
+    // meaning-preserving: a group fully contained in the node drops with it
+    // (its code is gone anyway), but any half-in-half-out group VETOES the
+    // removal (returns false; the member stays — a safe false-negative).
+    // Self-contained directives (#pragma, #line …) drop with the member, the
+    // pre-#263 behaviour.
+    private bool TryStashRelocatableDirectives(
+        SyntaxNode node)
+    {
+        List<SyntaxTrivia> relocatable
+            = [];
+
+        List<int> openRegionIndexes
+            = [];
+
+        var openConditionals
+            = 0;
+
+        foreach (var trivia in node
+                .DescendantTrivia())
+        {
+            if (!trivia
+                .IsDirective)
+            {
+                continue;
+            }
+
+            switch (trivia.Kind())
+            {
+                case SyntaxKind.RegionDirectiveTrivia:
+                {
+                    openRegionIndexes
+                        .Add(
+                            relocatable.Count);
+
+                    relocatable
+                        .Add(
+                            trivia);
+
+                    break;
+                }
+                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes.Count > 0:
+                {
+                    // Matched inside the removal — cancel the pair. The open
+                    // region is always the newest relocatable entry (regions
+                    // nest; nothing else is appended while one is open), so
+                    // earlier indexes stay valid.
+                    relocatable
+                        .RemoveAt(
+                            openRegionIndexes[^1]);
+
+                    openRegionIndexes
+                        .RemoveAt(
+                            openRegionIndexes.Count - 1);
+
+                    break;
+                }
+                case SyntaxKind.EndRegionDirectiveTrivia:
+                {
+                    relocatable
+                        .Add(
+                            trivia);
+
+                    break;
+                }
+                case SyntaxKind.IfDirectiveTrivia:
+                {
+                    openConditionals++;
+
+                    break;
+                }
+                case SyntaxKind.EndIfDirectiveTrivia when openConditionals > 0:
+                {
+                    openConditionals--;
+
+                    break;
+                }
+                case SyntaxKind.EndIfDirectiveTrivia:
+                case SyntaxKind.ElifDirectiveTrivia when openConditionals == 0:
+                case SyntaxKind.ElseDirectiveTrivia when openConditionals == 0:
+                {
+                    // Half of a conditional group whose other half lives
+                    // outside the node — removal would orphan it.
+                    return false;
+                }
+            }
+        }
+
+        if (openConditionals != 0)
+        {
+            // An `#if` opened here closes outside the node.
+            return false;
+        }
+
+        _pendingRelocatedDirectives
+            .AddRange(
+                relocatable);
+
+        return true;
     }
 
     // The early-return counterpart of the VisitToken drain: a node returned

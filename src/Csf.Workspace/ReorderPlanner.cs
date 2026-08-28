@@ -2075,7 +2075,96 @@ internal sealed class ReorderPlanner
             BlockIfCandidate(
                 candidate);
         }
+
+        if (!(symbolInfo.Symbol is null
+            && symbolInfo
+                .CandidateSymbols
+                .IsEmpty))
+        {
+            return;
+        }
+
+        // NAME-LEVEL block (#307): a reference that NAMES a candidate but
+        // binds to a totally empty answer cannot block by symbol — in a
+        // compilation with missing metadata references (the id preview ran
+        // before its NuGet restore) every call to a candidate resolved to
+        // nothing, blocked nothing, and the declaration reordered while the
+        // callers stayed: 101 compile errors. An empty answer on a matching
+        // name now blocks every family that name could reach. Correctness
+        // over coverage — a genuinely-broken call site costs at most a
+        // skipped reorder.
+        BlockAllFamiliesNamedBy(
+            reference);
     }
+
+    private void BlockAllFamiliesNamedBy(
+        SyntaxNode reference)
+    {
+        var simpleName
+            = reference switch
+            {
+                ExpressionSyntax expression when CalleeSimpleName(expression)is { } calleeName => calleeName,
+                ObjectCreationExpressionSyntax explicitCreation => TypeSimpleName(
+                    explicitCreation.Type),
+                _ => null,
+            };
+
+        if (simpleName is null)
+        {
+            // A nameless shape (target-typed new). Block EVERY constructor
+            // family — the reference could construct any of them.
+            foreach (var familyKey in _candidateNames
+                    .AllConstructorFamilyKeys)
+            {
+                _unrewritableReferenceFamilyKeys
+                    .Add(
+                        familyKey);
+            }
+
+            return;
+        }
+
+        foreach (var familyKey in _candidateNames
+                .FamilyKeysForMethodName(
+                    simpleName))
+        {
+            _unrewritableReferenceFamilyKeys
+                .Add(
+                    familyKey);
+        }
+
+        foreach (var familyKey in _candidateNames
+                .FamilyKeysForConstructedTypeName(
+                    simpleName))
+        {
+            _unrewritableReferenceFamilyKeys
+                .Add(
+                    familyKey);
+        }
+    }
+
+    // The trailing simple name of an invocation's callee — `Foo` / `Foo<T>` from `Foo(…)`,
+    // `x.Foo(…)`, `x?.Foo(…)`. Null for a callee that is not a (member-)named expression.
+    private static string? CalleeSimpleName(
+        ExpressionSyntax callee)
+        => callee switch
+        {
+            SimpleNameSyntax simpleName =>
+                simpleName
+                    .Identifier
+                    .ValueText,
+            MemberAccessExpressionSyntax memberAccess =>
+                memberAccess
+                    .Name
+                    .Identifier
+                    .ValueText,
+            MemberBindingExpressionSyntax memberBinding =>
+                memberBinding
+                    .Name
+                    .Identifier
+                    .ValueText,
+            _ => null,
+        };
 
     // A `mock[a, b]` element access binding a MULTI-PARAMETER indexer is a rewritable
     // call site — exactly like a resolved invocation or object creation — UNLESS a
@@ -2216,29 +2305,6 @@ internal sealed class ReorderPlanner
             || _candidateNames
                 .MatchesMethodName(
                     calleeSimpleName);
-
-    // The trailing simple name of an invocation's callee — `Foo` / `Foo<T>` from `Foo(…)`,
-    // `x.Foo(…)`, `x?.Foo(…)`. Null for a callee that is not a (member-)named expression.
-    private static string? CalleeSimpleName(
-        ExpressionSyntax callee)
-        => callee switch
-        {
-            SimpleNameSyntax simpleName =>
-                simpleName
-                    .Identifier
-                    .ValueText,
-            MemberAccessExpressionSyntax memberAccess =>
-                memberAccess
-                    .Name
-                    .Identifier
-                    .ValueText,
-            MemberBindingExpressionSyntax memberBinding =>
-                memberBinding
-                    .Name
-                    .Identifier
-                    .ValueText,
-            _ => null,
-        };
 
     private void InspectInvocation(
         InvocationExpressionSyntax invocation,
