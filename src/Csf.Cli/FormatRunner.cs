@@ -326,6 +326,24 @@ public sealed class FormatRunner
                     syntaxTree);
             }
 
+            if (IsEntirelyInactiveFile(syntaxTree))
+            {
+                // A whole-file `#if SYMBOL` wrap parses CLEANLY as an empty
+                // compilation unit + disabled trivia, so the file silently
+                // no-opped forever — 23 id files (`#if QA_TOOLS`) never met a
+                // single formatting rule and nothing said so (found via the
+                // ctor-wrapping report, 2026-08-28). csf parses one symbol-
+                // agnostic configuration and cannot format inactive text;
+                // until configuration-aware formatting exists (#306), the
+                // skip must at least be LOUD.
+                return new FormatResult(
+                    path,
+                    FormatStatus.NoChange,
+                    Warnings: [
+                        """left unchanged: the file's entire body is inactive under symbol-agnostic parsing (whole-file #if wrap); csf formats one configuration and cannot reach it (#306)""",
+                    ]);
+            }
+
             // Multi-TFM removal safety (spec § 6): the file's model in the project's OTHER TFM
             // compilations, so a removal rule can intersect its decision across every TFM (e.g.
             // RedundantNullForgiving strips a `!` only when redundant under ALL of them — the
@@ -981,16 +999,6 @@ public sealed class FormatRunner
             && !whitespace
                 .Utf8Bom;
 
-    /// <summary>
-    /// Builds the result for a file whose default-configuration parse failed. csf parses a
-    /// single preprocessor configuration (no symbols defined); a construct whose closing
-    /// delimiter lives inside an <c>#if</c>/<c>#elif</c> branch — e.g. <c>Foo(a, b</c> ⏎
-    /// <c>#if DEBUG</c> ⏎ <c>?? c);</c> ⏎ <c>#endif</c> (issue #238) — is then unbalanced and
-    /// will not parse, even though it compiles cleanly under any real build config. Rather
-    /// than ERROR (which the round-trip guard would also do on the output), leave the file
-    /// UNCHANGED and report a non-fatal advisory: csf cannot reformat branch-dependent
-    /// syntax under symbol-agnostic parsing, but it must never corrupt it.
-    /// </summary>
     private static FormatResult ParseErrorResult(
         List<Diagnostic> parseErrors,
         string path,
@@ -1098,6 +1106,36 @@ public sealed class FormatRunner
             .GetDiagnostics()
             .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
     }
+
+    /// <summary>
+    /// Builds the result for a file whose default-configuration parse failed. csf parses a
+    /// single preprocessor configuration (no symbols defined); a construct whose closing
+    /// delimiter lives inside an <c>#if</c>/<c>#elif</c> branch — e.g. <c>Foo(a, b</c> ⏎
+    /// <c>#if DEBUG</c> ⏎ <c>?? c);</c> ⏎ <c>#endif</c> (issue #238) — is then unbalanced and
+    /// will not parse, even though it compiles cleanly under any real build config. Rather
+    /// than ERROR (which the round-trip guard would also do on the output), leave the file
+    /// UNCHANGED and report a non-fatal advisory: csf cannot reformat branch-dependent
+    /// syntax under symbol-agnostic parsing, but it must never corrupt it.
+    /// </summary>
+    /// <summary>
+    /// True when the file parses to an empty compilation unit (no members, no
+    /// usings) while its source carries disabled text — the whole-file
+    /// <c>#if SYMBOL</c> wrap. Such a file has NOTHING in the active
+    /// configuration for the formatter to see.
+    /// </summary>
+    private static bool IsEntirelyInactiveFile(
+        SyntaxTree syntaxTree)
+        => syntaxTree
+            .GetRoot() is CompilationUnitSyntax
+        {
+            Members.Count: 0,
+            Usings.Count: 0,
+            AttributeLists.Count: 0
+        } root
+            && root
+                .DescendantTrivia(
+                    descendIntoTrivia: true)
+                .Any(trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia));
 
     /// <summary>
     /// The file's models in the project's OTHER TFM compilations (spec § 6 multi-TFM removal
