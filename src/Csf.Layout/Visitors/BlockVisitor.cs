@@ -351,7 +351,15 @@ internal static class BlockVisitor
     public static bool TopLevelBoundaryRequiresBlankLine(
         StatementSyntax current,
         StatementSyntax? previous)
-        => BoundaryRequiresBlankLine(current, BuildStatement(current), previous, previous is null ? null : BuildStatement(previous));
+        => BoundaryRequiresBlankLine(
+            current,
+            BuildStatement(
+                current),
+            previous,
+            previous is null
+                ? null
+                : BuildStatement(
+                    previous));
 
     private static bool BoundaryRequiresBlankLine(
         StatementSyntax current,

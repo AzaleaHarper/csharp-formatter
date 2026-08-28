@@ -147,7 +147,11 @@ public sealed class ConfigurabilityIntegrationTests
 
     private void WriteEditorConfig(
         string content)
-        => File.WriteAllText(Path.Combine(_tempDir, ".editorconfig"), content);
+        => File.WriteAllText(
+            Path.Combine(
+                _tempDir,
+                ".editorconfig"),
+            content);
 
     // Formats a file in workspace mode (useWorkspace: true) with a per-file CsfConfigResolver.
     // Returns the result so a test can assert on status.

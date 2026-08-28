@@ -177,7 +177,11 @@ public static partial class RoundTripCheck
             .GetRoot()
             .DescendantTokens(
                 descendIntoTrivia: true)
-            .Where(token => !token.IsKind(SyntaxKind.EndOfFileToken))
+            .Where(
+                token =>
+                    !token
+                        .IsKind(
+                            SyntaxKind.EndOfFileToken))
             .ToList();
 
     // Compares the two trees' significant trivia: every // and /* */ comment, and
@@ -263,7 +267,11 @@ public static partial class RoundTripCheck
         out string? failureReason,
         string formattedSource,
         string originalSource)
-        => IsSafe(out failureReason, formattedSource, CSharpSyntaxTree.ParseText(originalSource));
+        => IsSafe(
+            out failureReason,
+            formattedSource,
+            CSharpSyntaxTree.ParseText(
+                originalSource));
 
     // Significant = anything csf must preserve verbatim (modulo spec-allowed
     // whitespace changes). Excludes pure-whitespace and line-terminator trivia,

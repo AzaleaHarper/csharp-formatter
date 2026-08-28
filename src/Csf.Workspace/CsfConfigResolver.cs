@@ -453,7 +453,14 @@ public sealed class CsfConfigResolver
 
     private static int ResolvedIndentSize(
         ImmutableDictionary<string, string> options)
-        => options.TryGetValue("indent_size", out var value) && int.TryParse(value, out var indentSize) && indentSize > 0
+        => options
+            .TryGetValue(
+                "indent_size",
+                out var value)
+            && int.TryParse(
+                value,
+                out var indentSize)
+            && indentSize > 0
             ? indentSize
             : WhitespaceOptions
                 .Default

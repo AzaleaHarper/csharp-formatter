@@ -195,7 +195,8 @@ public sealed class FormatCache
                     .IndexOf(
                         '\n');
 
-            return firstNewline >= 0 && entry[..firstNewline] == key
+            return firstNewline >= 0
+                && entry[..firstNewline] == key
                 ? entry[(firstNewline + 1)..]
                 : null;
         }
@@ -284,7 +285,8 @@ public sealed class FormatCache
                     .IndexOf(
                         '\n');
 
-            return firstNewline >= 0 && entry[..firstNewline] == key
+            return firstNewline >= 0
+                && entry[..firstNewline] == key
                 ? entry[(firstNewline + 1)..]
                 : null;
         }

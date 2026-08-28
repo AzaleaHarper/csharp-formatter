@@ -382,7 +382,13 @@ public sealed class RedundantNullForgivingRewriter
         SemanticModel model,
         SyntaxTree strippedTree,
         TextSpan textSpan)
-        => !BindingOf(model, strippedTree).GetDiagnostics(textSpan).Any(IsNullableWarning);
+        => !BindingOf(
+            model,
+            strippedTree)
+            .GetDiagnostics(
+                textSpan)
+            .Any(
+                IsNullableWarning);
 
     private static string NullableWarningFingerprint(
         Diagnostic diagnostic)

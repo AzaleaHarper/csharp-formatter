@@ -91,7 +91,20 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
     private static ProjectCompilation CompilationFor(
         string moniker,
         bool referencesAreApproximate)
-        => ProjectCompilationFactory.Of(FileSetCompilation.Create([CSharpSyntaxTree.ParseText(CallerSource, path: CallerPath), CSharpSyntaxTree.ParseText(CalleeSource, path: CalleePath), ]), "/repo/P.csproj", new TargetFramework(moniker), referencesAreApproximate);
+        => ProjectCompilationFactory.Of(
+            FileSetCompilation.Create(
+                [
+                    CSharpSyntaxTree.ParseText(
+                        CallerSource,
+                        path: CallerPath),
+                    CSharpSyntaxTree.ParseText(
+                        CalleeSource,
+                        path: CalleePath),
+                ]),
+            "/repo/P.csproj",
+            new TargetFramework(
+                moniker),
+            referencesAreApproximate);
 
     [Fact]
     public void Keeps_Projects_Outside_The_Reverse_Cone_Reference_Identical()

@@ -74,7 +74,11 @@ internal sealed class ReorderCandidateNames
     /// gate skips the tree without walking or binding it.
     /// </summary>
     public IReadOnlyCollection<string>? TreeTextPrefilterNames
-        => !HasAddCandidate && !HasIndexerCandidate && _constructedTypeNames.Count == 0 && _methodNames.Count >= 1 && _methodNames.Count <= TreeTextPrefilterMaxNames
+        => !HasAddCandidate
+            && !HasIndexerCandidate
+            && _constructedTypeNames.Count == 0
+            && _methodNames.Count >= 1
+            && _methodNames.Count <= TreeTextPrefilterMaxNames
             ? _methodNames
             : null;
 

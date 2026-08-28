@@ -1,4 +1,4 @@
-using Csf.Render;
+﻿using Csf.Render;
 using Xunit;
 
 namespace Csf.Layout.Tests.Visitors;
@@ -72,6 +72,66 @@ public sealed class ChopAlwaysParityTests
         // `Fallback` is a type receiver, so its chain link stays inline.
         Assert.Contains(
             "Mode = w\n                .Mode\n                ?? Fallback.Mode,",
+            formatted);
+    }
+
+    [Fact]
+    public void Complex_Argument_List_Chops_In_Equals_Clause()
+    {
+        // #305 ruling 2026-08-28: an argument list chops when any argument is
+        // itself an invocation-with-arguments, an object creation, a
+        // collection expression, or a block lambda — even in the flat-
+        // preferring `=` clause where a type-receiver call renders inline.
+        const string source
+            = """
+            class C
+            {
+                void M()
+                {
+                    var r = Factory.Create(Helper.RandomEmail(), new Item(1), [2]);
+                }
+            }
+            """;
+
+        var formatted
+            = Format(
+                source);
+
+        Assert.DoesNotContain(
+            "Create(Helper.RandomEmail(), new Item(1), [2])",
+            formatted);
+
+        Assert.Contains(
+            "Helper.RandomEmail(),",
+            formatted);
+    }
+
+    [Fact]
+    public void Complex_Argument_Property_Initializer_Chops()
+    {
+        // #305 ruling 2026-08-28: the flat text path rendered
+        // `{ get; } = Factory.Make(..., new() { ... })` to any width — a
+        // structurally complex argument now routes the initializer through
+        // the expression visitors so the argument list chops.
+        const string source
+            = """
+            class C
+            {
+                private static C Value { get; }
+                    = Factory.Create(Helper.RandomEmail(), new Item(1), [2]);
+            }
+            """;
+
+        var formatted
+            = Format(
+                source);
+
+        Assert.DoesNotContain(
+            "Create(Helper.RandomEmail(), new Item(1), [2])",
+            formatted);
+
+        Assert.Contains(
+            "Helper.RandomEmail(),",
             formatted);
     }
 
@@ -236,6 +296,97 @@ public sealed class ChopAlwaysParityTests
     }
 
     [Fact]
+    public void Negated_Parenthesized_Condition_Chops()
+    {
+        // #305 ruling 2026-08-28: `if (!(a && b))` chops the inner compound
+        // with the `!(` wrapper preserved.
+        const string source
+            = """
+            class C
+            {
+                void M(bool required, bool has)
+                {
+                    if (!(required && !has))
+                    {
+                        A();
+                    }
+                }
+            }
+            """;
+
+        var formatted
+            = Format(
+                source);
+
+        Assert.Contains(
+            "(!(required",
+            formatted);
+
+        Assert.Contains(
+            "&& !has))",
+            formatted);
+
+        Assert.DoesNotContain(
+            "required && !has",
+            formatted);
+    }
+
+    [Fact]
+    public void Return_Parenthesized_Or_Chops_Through_The_Parens()
+    {
+        // #305 ruling 2026-08-28: chop-always sees through parentheses. The
+        // parens are preserved — layout only, never a rewrite.
+        const string source
+            = """
+            class C
+            {
+                bool M(C x)
+                {
+                    return (!x.IsProd || x.IsAccepting);
+                }
+
+                public bool IsProd;
+                public bool IsAccepting;
+            }
+            """;
+
+        var formatted
+            = Format(
+                source);
+
+        Assert.Contains(
+            "|| x",
+            formatted);
+
+        Assert.DoesNotContain(
+            "IsProd || x",
+            formatted);
+    }
+
+    [Fact]
+    public void Simple_Argument_Property_Initializer_Stays_Flat()
+    {
+        // Negative control for the complex-argument rule: literals and
+        // argument-free calls keep the property initializer's flat render.
+        const string source
+            = """
+            class C
+            {
+                private static C Value { get; }
+                    = Factory.Create(1, 2, Guid.NewGuid());
+            }
+            """;
+
+        var formatted
+            = Format(
+                source);
+
+        Assert.Contains(
+            "= Factory.Create(1, 2, Guid.NewGuid());",
+            formatted);
+    }
+
+    [Fact]
     public void Single_Operator_Arithmetic_Stays_Inline()
     {
         // The chop_always kinds are && / || / ?? only; a 1-operator arithmetic
@@ -336,102 +487,6 @@ public sealed class ChopAlwaysParityTests
     }
 
     [Fact]
-    public void Trivial_For_Initializer_Stays_Inline()
-    {
-        // Refined ruling 2026-08-27: a literal/identifier atom initializer
-        // (`var i = 0` or equivalent) keeps the whole clause on one line.
-        const string source
-            = """
-            class C
-            {
-                void M(int n)
-                {
-                    for (var i = 0; i < n; i++)
-                    {
-                        A(i);
-                    }
-                }
-            }
-            """;
-
-        var formatted
-            = Format(
-                source);
-
-        Assert.Contains(
-            "for (\n            var i = 0;",
-            formatted);
-    }
-
-    [Fact]
-    public void Return_Parenthesized_Or_Chops_Through_The_Parens()
-    {
-        // #305 ruling 2026-08-28: chop-always sees through parentheses. The
-        // parens are preserved — layout only, never a rewrite.
-        const string source
-            = """
-            class C
-            {
-                bool M(C x)
-                {
-                    return (!x.IsProd || x.IsAccepting);
-                }
-
-                public bool IsProd;
-                public bool IsAccepting;
-            }
-            """;
-
-        var formatted
-            = Format(
-                source);
-
-        Assert.Contains(
-            "|| x",
-            formatted);
-
-        Assert.DoesNotContain(
-            "IsProd || x",
-            formatted);
-    }
-
-    [Fact]
-    public void Negated_Parenthesized_Condition_Chops()
-    {
-        // #305 ruling 2026-08-28: `if (!(a && b))` chops the inner compound
-        // with the `!(` wrapper preserved.
-        const string source
-            = """
-            class C
-            {
-                void M(bool required, bool has)
-                {
-                    if (!(required && !has))
-                    {
-                        A();
-                    }
-                }
-            }
-            """;
-
-        var formatted
-            = Format(
-                source);
-
-        Assert.Contains(
-            "(!(required",
-            formatted);
-
-        Assert.Contains(
-            "&& !has))",
-            formatted);
-
-        Assert.DoesNotContain(
-            "required && !has",
-            formatted);
-    }
-
-    [Fact]
     public void Ternary_Condition_Compound_Chops()
     {
         // #305 ruling 2026-08-28: the `?`/`:` arms already chopped; a
@@ -467,19 +522,20 @@ public sealed class ChopAlwaysParityTests
     }
 
     [Fact]
-    public void Complex_Argument_List_Chops_In_Equals_Clause()
+    public void Trivial_For_Initializer_Stays_Inline()
     {
-        // #305 ruling 2026-08-28: an argument list chops when any argument is
-        // itself an invocation-with-arguments, an object creation, a
-        // collection expression, or a block lambda — even in the flat-
-        // preferring `=` clause where a type-receiver call renders inline.
+        // Refined ruling 2026-08-27: a literal/identifier atom initializer
+        // (`var i = 0` or equivalent) keeps the whole clause on one line.
         const string source
             = """
             class C
             {
-                void M()
+                void M(int n)
                 {
-                    var r = Factory.Create(Helper.RandomEmail(), new Item(1), [2]);
+                    for (var i = 0; i < n; i++)
+                    {
+                        A(i);
+                    }
                 }
             }
             """;
@@ -488,64 +544,8 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert.DoesNotContain(
-            "Create(Helper.RandomEmail(), new Item(1), [2])",
-            formatted);
-
         Assert.Contains(
-            "Helper.RandomEmail(),",
-            formatted);
-    }
-
-    [Fact]
-    public void Simple_Argument_Property_Initializer_Stays_Flat()
-    {
-        // Negative control for the complex-argument rule: literals and
-        // argument-free calls keep the property initializer's flat render.
-        const string source
-            = """
-            class C
-            {
-                private static C Value { get; }
-                    = Factory.Create(1, 2, Guid.NewGuid());
-            }
-            """;
-
-        var formatted
-            = Format(
-                source);
-
-        Assert.Contains(
-            "= Factory.Create(1, 2, Guid.NewGuid());",
-            formatted);
-    }
-
-    [Fact]
-    public void Complex_Argument_Property_Initializer_Chops()
-    {
-        // #305 ruling 2026-08-28: the flat text path rendered
-        // `{ get; } = Factory.Make(..., new() { ... })` to any width — a
-        // structurally complex argument now routes the initializer through
-        // the expression visitors so the argument list chops.
-        const string source
-            = """
-            class C
-            {
-                private static C Value { get; }
-                    = Factory.Create(Helper.RandomEmail(), new Item(1), [2]);
-            }
-            """;
-
-        var formatted
-            = Format(
-                source);
-
-        Assert.DoesNotContain(
-            "Create(Helper.RandomEmail(), new Item(1), [2])",
-            formatted);
-
-        Assert.Contains(
-            "Helper.RandomEmail(),",
+            "for (\n            var i = 0;",
             formatted);
     }
 }

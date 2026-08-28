@@ -335,7 +335,8 @@ internal sealed class CallSiteAndDeclarationRewriter
         {
             rebuilt
                 .Add(
-                    slot % 2 == 0
+                    slot % 2
+                        == 0
                         ? reordered[slot / 2]
                         : syntaxNodeOrTokenList[slot]);
         }

@@ -530,7 +530,11 @@ internal sealed class UnusedPrivateMemberRewriter
             = node
                 .Declaration
                 .Variables
-                .Where(variable => !deadDeclarators.Contains(variable));
+                .Where(
+                    variable =>
+                        !deadDeclarators
+                            .Contains(
+                                variable));
 
         return node
             .WithDeclaration(
@@ -604,7 +608,19 @@ internal sealed class UnusedPrivateMemberRewriter
 
     private static bool MethodMightBePrivate(
         MethodDeclarationSyntax method)
-        => !method.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PublicKeyword) || modifier.IsKind(SyntaxKind.InternalKeyword) || modifier.IsKind(SyntaxKind.ProtectedKeyword));
+        => !method
+            .Modifiers
+            .Any(
+                modifier =>
+                    modifier
+                        .IsKind(
+                            SyntaxKind.PublicKeyword)
+                    || modifier
+                        .IsKind(
+                            SyntaxKind.InternalKeyword)
+                    || modifier
+                        .IsKind(
+                            SyntaxKind.ProtectedKeyword));
 
     // Re-binds a fresh SemanticModel against the rewritten tree by swapping the stale tree for it
     // inside the same Compilation — the SAME technique SemanticRewriterPipeline.Rebind uses

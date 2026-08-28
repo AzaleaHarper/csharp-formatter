@@ -114,11 +114,18 @@ public sealed class CommandLineSessionIdleCompositionTests
 
     [Fact]
     public void ResolvePoolSessionIdle_Maps_Positive_Duration_To_Itself()
-        => Assert.Equal(TimeSpan.FromMinutes(30), Program.ResolvePoolSessionIdle(TimeSpan.FromMinutes(30)));
+        => Assert.Equal(
+            TimeSpan.FromMinutes(
+                30),
+            Program.ResolvePoolSessionIdle(
+                TimeSpan.FromMinutes(
+                    30)));
 
     [Fact]
     public void ResolvePoolSessionIdle_Maps_Zero_To_Null_Disabling_Eviction()
-        => Assert.Null(Program.ResolvePoolSessionIdle(TimeSpan.Zero));
+        => Assert.Null(
+            Program.ResolvePoolSessionIdle(
+                TimeSpan.Zero));
 
     [Fact]
     public void Unspecified_Daemon_Composes_To_Enabled_Eviction()

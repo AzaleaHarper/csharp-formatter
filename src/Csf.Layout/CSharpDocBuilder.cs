@@ -427,7 +427,9 @@ public static class CSharpDocBuilder
 
     private static bool VarVsExplicitSettlePassEnabled(
         IReadOnlySet<string> disabledRuleIds)
-        => !disabledRuleIds.Contains(SemanticRewriterPipeline.VarVsExplicitRuleId);
+        => !disabledRuleIds
+            .Contains(
+                SemanticRewriterPipeline.VarVsExplicitRuleId);
 
     // Trivial pass-through used when the settle pass is disabled, so the out-param
     // chain stays uniform.

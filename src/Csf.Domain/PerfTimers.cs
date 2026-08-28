@@ -150,7 +150,9 @@ public static class PerfTimers
 
     private static string Seconds(
         PerfPhase phase)
-        => Seconds(Interlocked.Read(ref PhaseTicks[(int)phase]));
+        => Seconds(
+            Interlocked.Read(
+                ref PhaseTicks[(int)phase]));
 
     private static string Seconds(
         long ticks)

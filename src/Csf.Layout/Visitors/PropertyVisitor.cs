@@ -1,4 +1,4 @@
-using Csf.Domain;
+﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -120,10 +120,7 @@ internal static class PropertyVisitor
         // compound binary) routes through the expression visitors so it chops
         // — the flat text path rendered `{ get; } = Factory.Make(new X(...))`
         // to any width. A non-wrapping value keeps the flat text render.
-        if (ExpressionWrapping.Wraps(
-            property
-                .Initializer!
-                .Value))
+        if (ExpressionWrapping.Wraps(property.Initializer!.Value))
         {
             return new DocIndent(
                 1,
@@ -135,7 +132,7 @@ internal static class PropertyVisitor
                             "= "),
                         ExpressionVisitor.BuildBodyLevelInline(
                             property
-                                .Initializer!
+                                .Initializer
                                 .Value),
                         new DocText(
                             ";"),
@@ -146,7 +143,7 @@ internal static class PropertyVisitor
             = NormalizedText
                 .SafeNormalizedText(
                     property
-                        .Initializer!)
+                        .Initializer)
                 .Trim();
 
         // A property initializer's `=` breaks onto its own continuation line, like a

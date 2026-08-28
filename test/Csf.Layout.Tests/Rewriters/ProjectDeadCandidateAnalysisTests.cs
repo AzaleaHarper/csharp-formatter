@@ -32,11 +32,25 @@ public sealed class ProjectDeadCandidateAnalysisTests
     private static IReadOnlySet<string> AnalyzeSingleFile(
         string path,
         string source)
-        => ProjectDeadCandidateAnalysis.FilesWithDeadCandidates(CompilationOf(ParseFile(path, source)));
+        => ProjectDeadCandidateAnalysis.FilesWithDeadCandidates(
+            CompilationOf(
+                ParseFile(
+                    path,
+                    source)));
 
     private static CSharpCompilation CompilationOf(
         params SyntaxTree[] syntaxTrees)
-        => CSharpCompilation.Create(assemblyName: "DeadCandidateProbe", options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary), references: [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)], syntaxTrees: syntaxTrees);
+        => CSharpCompilation.Create(
+            assemblyName: "DeadCandidateProbe",
+            options: new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary),
+            references: [
+                MetadataReference.CreateFromFile(
+                    typeof(object)
+                        .Assembly
+                        .Location)
+            ],
+            syntaxTrees: syntaxTrees);
 
     private static SyntaxTree ParseFile(
         string path,

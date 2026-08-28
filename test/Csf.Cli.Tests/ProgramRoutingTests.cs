@@ -133,9 +133,16 @@ public sealed class ProgramRoutingTests
 
     [Fact]
     public void ShouldUseDaemon_Is_False_When_No_Daemon_Set()
-        => Assert.False(Program.ShouldUseDaemon(OptionsFor("--no-daemon", "x.cs")));
+        => Assert.False(
+            Program.ShouldUseDaemon(
+                OptionsFor(
+                    "--no-daemon",
+                    "x.cs")));
 
     [Fact]
     public void ShouldUseDaemon_Is_True_By_Default()
-        => Assert.True(Program.ShouldUseDaemon(OptionsFor("x.cs")));
+        => Assert.True(
+            Program.ShouldUseDaemon(
+                OptionsFor(
+                    "x.cs")));
 }

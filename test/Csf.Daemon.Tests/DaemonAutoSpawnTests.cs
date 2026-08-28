@@ -296,5 +296,12 @@ public sealed class DaemonAutoSpawnTests
         bool checkOnly,
         string? workspaceHint,
         CancellationToken cancellationToken)
-        => Task.FromResult(new DaemonFormatResult(EndOfLine: null, ErrorMessage: null, FormattedText: null, InsertFinalNewline: null, Status: DaemonFormatStatus.NoChange, Utf8Bom: null));
+        => Task.FromResult(
+            new DaemonFormatResult(
+                EndOfLine: null,
+                ErrorMessage: null,
+                FormattedText: null,
+                InsertFinalNewline: null,
+                Status: DaemonFormatStatus.NoChange,
+                Utf8Bom: null));
 }

@@ -72,7 +72,17 @@ public sealed class CompilationUsageIndexTests
 
     private static CSharpCompilation CompilationOf(
         params SyntaxTree[] syntaxTrees)
-        => CSharpCompilation.Create(assemblyName: "UsageIndexProbe", options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary), references: [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)], syntaxTrees: syntaxTrees);
+        => CSharpCompilation.Create(
+            assemblyName: "UsageIndexProbe",
+            options: new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary),
+            references: [
+                MetadataReference.CreateFromFile(
+                    typeof(object)
+                        .Assembly
+                        .Location)
+            ],
+            syntaxTrees: syntaxTrees);
 
     private static INamedTypeSymbol TypeNamedIn(
         CSharpCompilation compilation,

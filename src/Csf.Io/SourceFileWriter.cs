@@ -11,7 +11,12 @@ public static class SourceFileWriter
     internal static byte[] EncodeForExtension(
         string path,
         string text)
-        => Encode(SourceEncodingPolicy.CanonicalForExtension(Path.GetExtension(path)), NormalizeNewlines(text));
+        => Encode(
+            SourceEncodingPolicy.CanonicalForExtension(
+                Path.GetExtension(
+                    path)),
+            NormalizeNewlines(
+                text));
 
     // Encodes text AS-IS under one SourceEncoding — no newline normalization, no final-
     // newline guarantee. The single place that maps a SourceEncoding to bytes (+ its BOM
@@ -22,33 +27,36 @@ public static class SourceFileWriter
         string text)
         => sourceEncoding switch
         {
-            SourceEncoding.Utf16Be => PrependBytes(
-                Encoding
-                    .BigEndianUnicode
-                    .GetBytes(
-                        text),
-                Encoding
-                    .BigEndianUnicode
-                    .GetPreamble()),
-            SourceEncoding.Utf16Le => PrependBytes(
-                Encoding
-                    .Unicode
-                    .GetBytes(
-                        text),
-                Encoding
-                    .Unicode
-                    .GetPreamble()),
-            SourceEncoding.Utf8Bom => PrependBytes(
-                Encoding
-                    .UTF8
-                    .GetBytes(
-                        text),
-                new byte[]
-                {
-                    0xEF,
-                    0xBB,
-                    0xBF,
-                }),
+            SourceEncoding.Utf16Be =>
+                PrependBytes(
+                    Encoding
+                        .BigEndianUnicode
+                        .GetBytes(
+                            text),
+                    Encoding
+                        .BigEndianUnicode
+                        .GetPreamble()),
+            SourceEncoding.Utf16Le =>
+                PrependBytes(
+                    Encoding
+                        .Unicode
+                        .GetBytes(
+                            text),
+                    Encoding
+                        .Unicode
+                        .GetPreamble()),
+            SourceEncoding.Utf8Bom =>
+                PrependBytes(
+                    Encoding
+                        .UTF8
+                        .GetBytes(
+                            text),
+                    new byte[]
+                    {
+                        0xEF,
+                        0xBB,
+                        0xBF,
+                    }),
             SourceEncoding.Utf8NoBom =>
                 Encoding
                     .UTF8
