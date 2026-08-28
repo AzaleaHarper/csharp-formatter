@@ -1342,6 +1342,30 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Removes_A_Dead_Method_When_The_Parameter_Has_Other_References()
+    {
+        // Negative control for the #308 veto: the parameter survives via the
+        // public member, so the dead method removes as before.
+        const string source
+            = """
+            class C(int shared)
+            {
+                public int P() => shared;
+                private int Dead() => shared;
+            }
+            """;
+
+        var rewritten
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert
+            .DoesNotContain(
+                "Dead",
+                rewritten);
+    }
+
+    [Fact]
     public void Removes_A_Dead_Mutual_Recursion_Cycle()
     {
         // A() <-> B() reference each other but NEITHER is reachable from a live anchor (Use() calls
@@ -1665,5 +1689,30 @@ public sealed class UnusedPrivateMemberRewriterTests
             .DoesNotContain(
                 "Helper",
                 output);
+    }
+
+    [Fact]
+    public void Vetoes_A_Removal_That_Would_Orphan_A_Primary_Constructor_Parameter()
+    {
+        // #308: the dead method holds the LAST reference to a primary-ctor
+        // parameter; removing it would mint CS9113 (a build break under
+        // warnings-as-errors). Safe false-negative: the member stays.
+        const string source
+            = """
+            class C(int used, int lastRef)
+            {
+                public int P() => used;
+                private int Dead() => lastRef;
+            }
+            """;
+
+        var rewritten
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert
+            .Contains(
+                "Dead",
+                rewritten);
     }
 }

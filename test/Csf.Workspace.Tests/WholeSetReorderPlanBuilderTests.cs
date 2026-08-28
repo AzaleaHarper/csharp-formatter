@@ -42,26 +42,44 @@ public sealed class WholeSetReorderPlanBuilderTests
         """;
 
     [Fact]
-    public void Build_Drops_A_Family_Blocked_In_Any_Tfm()
+    public void Build_Blocks_A_Family_Named_By_An_Unresolvable_Reference()
     {
-        // `M` is reorderable and safe under net8.0 but used via `nameof` under
-        // net9.0. The intersection drops it from BOTH compilations.
-        var net8
+        // #307: the DECLARING compilation is healthy, but a second compilation
+        // references the candidate through a base type it cannot resolve (a
+        // missing metadata reference — the id preview ran before its NuGet
+        // restore). The call binds to a TOTALLY empty answer, so it cannot
+        // block by symbol; the name-level block must carry the family key
+        // back and drop it — otherwise the declaration reorders while this
+        // caller stays stale.
+        var lib
             = ProjectCompilationOf(
-                "net8.0",
-                "class C { void M(int b, int a) { } void Use() { M(1, 2); } }");
+                "lib",
+                """
+                public class Repo
+                {
+                    protected void GetPaged(int zed, int alpha) { }
+                    void Use() { GetPaged(1, 2); }
+                }
+                """);
 
-        var net9
+        // `Missing` is undefined here, so `Derived`'s base chain is broken and
+        // `GetPaged(…)` resolves to nothing — yet it clearly NAMES the family.
+        var app
             = ProjectCompilationOf(
-                "net9.0",
-                "class C { void M(int b, int a) { } string Use() => nameof(M); }");
+                "app",
+                """
+                public class Derived : Missing
+                {
+                    void Caller() { GetPaged(1, 2); }
+                }
+                """);
 
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder
                 .Build(
                     [
-                        net8,
-                        net9
+                        lib,
+                        app
                     ],
                     []);
 
@@ -90,6 +108,35 @@ public sealed class WholeSetReorderPlanBuilderTests
                 $"/repo/Test.{moniker}.csproj",
                 new TargetFramework(
                     moniker));
+    }
+
+    [Fact]
+    public void Build_Drops_A_Family_Blocked_In_Any_Tfm()
+    {
+        // `M` is reorderable and safe under net8.0 but used via `nameof` under
+        // net9.0. The intersection drops it from BOTH compilations.
+        var net8
+            = ProjectCompilationOf(
+                "net8.0",
+                "class C { void M(int b, int a) { } void Use() { M(1, 2); } }");
+
+        var net9
+            = ProjectCompilationOf(
+                "net9.0",
+                "class C { void M(int b, int a) { } string Use() => nameof(M); }");
+
+        var wholeSetReorderPlan
+            = WholeSetReorderPlanBuilder
+                .Build(
+                    [
+                        net8,
+                        net9
+                    ],
+                    []);
+
+        Assert
+            .True(
+                wholeSetReorderPlan.IsEmpty);
     }
 
     [Fact]
@@ -640,6 +687,47 @@ public sealed class WholeSetReorderPlanBuilderTests
             .Equal(
                 1,
                 wholeSetReorderPlan.Count);
+    }
+
+    [Fact]
+    public void Build_Keeps_A_Family_When_The_Unresolved_Name_Is_Unrelated()
+    {
+        // Negative control for the #307 name-level block: the broken
+        // compilation's unresolved call names a DIFFERENT method, so the
+        // healthy family still reorders.
+        var lib
+            = ProjectCompilationOf(
+                "lib2",
+                """
+                public class Repo
+                {
+                    protected void GetPaged(int zed, int alpha) { }
+                    void Use() { GetPaged(1, 2); }
+                }
+                """);
+
+        var app
+            = ProjectCompilationOf(
+                "app2",
+                """
+                public class Derived : Missing
+                {
+                    void Caller() { SomethingElse(1, 2); }
+                }
+                """);
+
+        var wholeSetReorderPlan
+            = WholeSetReorderPlanBuilder
+                .Build(
+                    [
+                        lib,
+                        app
+                    ],
+                    []);
+
+        Assert
+            .False(
+                wholeSetReorderPlan.IsEmpty);
     }
 
     [Fact]
