@@ -12,9 +12,11 @@ public static class SourceFileWriter
         string path,
         string text)
         => Encode(
-            SourceEncodingPolicy.CanonicalForExtension(
-                Path.GetExtension(
-                    path)),
+            SourceEncodingPolicy
+                .CanonicalForExtension(
+                    Path
+                        .GetExtension(
+                            path)),
             NormalizeNewlines(
                 text));
 
@@ -100,19 +102,21 @@ public static class SourceFileWriter
         var result
             = new byte[prefix.Length + body.Length];
 
-        Buffer.BlockCopy(
-            prefix,
-            0,
-            result,
-            0,
-            prefix.Length);
+        Buffer
+            .BlockCopy(
+                prefix,
+                0,
+                result,
+                0,
+                prefix.Length);
 
-        Buffer.BlockCopy(
-            body,
-            0,
-            result,
-            prefix.Length,
-            body.Length);
+        Buffer
+            .BlockCopy(
+                body,
+                0,
+                result,
+                prefix.Length,
+                body.Length);
 
         return result;
     }
@@ -126,9 +130,10 @@ public static class SourceFileWriter
                 path,
                 text);
 
-        File.WriteAllBytes(
-            path,
-            bytes);
+        File
+            .WriteAllBytes(
+                path,
+                bytes);
     }
 
     public static async Task WriteAsync(
@@ -141,10 +146,11 @@ public static class SourceFileWriter
                 path,
                 text);
 
-        await File.WriteAllBytesAsync(
-            path,
-            bytes,
-            cancellationToken);
+        await File
+            .WriteAllBytesAsync(
+                path,
+                bytes,
+                cancellationToken);
     }
 
     /// <summary>
@@ -167,15 +173,18 @@ public static class SourceFileWriter
         var sourceEncoding
             = utf8Bom
                 ? SourceEncoding.Utf8Bom
-                : SourceEncodingPolicy.CanonicalForExtension(
-                    Path.GetExtension(
-                        path));
+                : SourceEncodingPolicy
+                    .CanonicalForExtension(
+                        Path
+                            .GetExtension(
+                                path));
 
-        await File.WriteAllBytesAsync(
-            path,
-            Encode(
-                sourceEncoding,
-                finalizedText),
-            cancellationToken);
+        await File
+            .WriteAllBytesAsync(
+                path,
+                Encode(
+                    sourceEncoding,
+                    finalizedText),
+                cancellationToken);
     }
 }

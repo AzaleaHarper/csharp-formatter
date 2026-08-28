@@ -30,7 +30,10 @@ public static class DaemonSessionTablePrinter
         string? lastAcquiredAt)
     {
         if (lastAcquiredAt is null
-            || !DateTimeOffset.TryParse(lastAcquiredAt, out var lastAcquired))
+            || !DateTimeOffset
+                .TryParse(
+                    lastAcquiredAt,
+                    out var lastAcquired))
         {
             return "-";
         }

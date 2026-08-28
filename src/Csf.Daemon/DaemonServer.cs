@@ -211,8 +211,9 @@ public sealed class DaemonServer
             = verifyInfo;
 
         _workspaceRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path
+                .GetFullPath(
+                    workspaceRoot);
     }
 
     /// <summary>
@@ -312,9 +313,10 @@ public sealed class DaemonServer
         CancellationToken cancellationToken = default)
     {
         using var cancellationTokenSource
-            = CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken,
-                _shutdownSource.Token);
+            = CancellationTokenSource
+                .CreateLinkedTokenSource(
+                    cancellationToken,
+                    _shutdownSource.Token);
 
         var linkedToken
             = cancellationTokenSource
@@ -406,11 +408,13 @@ public sealed class DaemonServer
         // before claiming idle. The ceiling at 30s keeps very long timeouts from
         // sleeping past a real shutdown signal.
         var checkInterval
-            = TimeSpan.FromMilliseconds(
-                Math.Clamp(
-                    idleTimeout.TotalMilliseconds / 10,
-                    100,
-                    30_000));
+            = TimeSpan
+                .FromMilliseconds(
+                    Math
+                        .Clamp(
+                            idleTimeout.TotalMilliseconds / 10,
+                            100,
+                            30_000));
 
         using PeriodicTimer periodicTimer
             = new(
@@ -467,8 +471,9 @@ public sealed class DaemonServer
                         cancellationToken);
 
             var daemonRequest
-                = DaemonSerializer.DeserializeRequest(
-                    line);
+                = DaemonSerializer
+                    .DeserializeRequest(
+                        line);
 
             var daemonResponse
                 = await HandleRequestAsync(
@@ -477,8 +482,9 @@ public sealed class DaemonServer
 
             await streamWriter
                 .WriteLineAsync(
-                    DaemonSerializer.SerializeResponse(
-                        daemonResponse));
+                    DaemonSerializer
+                        .SerializeResponse(
+                            daemonResponse));
         }
         catch (OperationCanceledException)
         {
@@ -495,8 +501,9 @@ public sealed class DaemonServer
 
                 await streamWriter
                     .WriteLineAsync(
-                        DaemonSerializer.SerializeResponse(
-                            errorResponse));
+                        DaemonSerializer
+                            .SerializeResponse(
+                                errorResponse));
             }
             catch
             {
@@ -616,8 +623,9 @@ public sealed class DaemonServer
         }
 
         var absolutePath
-            = Path.GetFullPath(
-                daemonRequest.Path);
+            = Path
+                .GetFullPath(
+                    daemonRequest.Path);
 
         var daemonFormatResult
             = await _formatDelegate(
@@ -681,8 +689,7 @@ public sealed class DaemonServer
             InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
-            Sessions: sessions
-                .ToArray(),
+            Sessions: sessions.ToArray(),
             Status: DaemonStatus.Ok,
             Text: null,
             Utf8Bom: null,

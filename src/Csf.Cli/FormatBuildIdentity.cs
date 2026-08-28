@@ -26,7 +26,9 @@ public static class FormatBuildIdentity
     /// content-derived).
     /// </summary>
     public static Guid Current { get; }
-        = FormatCache.BuildIdentityOf(FormattingAssemblies);
+        = FormatCache
+            .BuildIdentityOf(
+                FormattingAssemblies);
 
     // Every assembly whose code can change formatted output. Kept private so the two
     // call sites (cache seeding + daemon handshake) can never compute the identity over

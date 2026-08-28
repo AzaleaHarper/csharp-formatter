@@ -246,8 +246,7 @@ public sealed class ExplicitAccessRewriter
             = node
                 .ReplaceToken(
                     anchorToken,
-                    anchorToken
-                        .WithLeadingTrivia());
+                    anchorToken.WithLeadingTrivia());
 
         return (T)node
             .WithModifiers(

@@ -51,12 +51,14 @@ public readonly partial record struct TargetFramework(
             }
 
             return new Version(
-                int.Parse(
-                    match.Groups[1].Value,
-                    CultureInfo.InvariantCulture),
-                int.Parse(
-                    match.Groups[2].Value,
-                    CultureInfo.InvariantCulture));
+                int
+                    .Parse(
+                        match.Groups[1].Value,
+                        CultureInfo.InvariantCulture),
+                int
+                    .Parse(
+                        match.Groups[2].Value,
+                        CultureInfo.InvariantCulture));
         }
     }
 
@@ -77,12 +79,14 @@ public readonly partial record struct TargetFramework(
             }
 
             return new Version(
-                int.Parse(
-                    match.Groups[1].Value,
-                    CultureInfo.InvariantCulture),
-                int.Parse(
-                    match.Groups[2].Value,
-                    CultureInfo.InvariantCulture));
+                int
+                    .Parse(
+                        match.Groups[1].Value,
+                        CultureInfo.InvariantCulture),
+                int
+                    .Parse(
+                        match.Groups[2].Value,
+                        CultureInfo.InvariantCulture));
         }
     }
 

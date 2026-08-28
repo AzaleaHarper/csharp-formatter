@@ -59,9 +59,10 @@ public sealed class RedundantNullForgivingReorderInteractionTests
             = RewriteUnderPublishedWorkspace(
                 publishedCalleeSource: CalleeSource);
 
-        Assert.Contains(
-            "key!",
-            output);
+        Assert
+            .Contains(
+                "key!",
+                output);
     }
 
     // Publishes a one-project workspace whose compilation parses the given callee source (and
@@ -73,33 +74,36 @@ public sealed class RedundantNullForgivingReorderInteractionTests
         string callerSource = CallerReorderedSource)
     {
         var boundTree
-            = CSharpSyntaxTree.ParseText(
-                callerSource,
-                path: CallerPath);
+            = CSharpSyntaxTree
+                .ParseText(
+                    callerSource,
+                    path: CallerPath);
 
         try
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                WorkspaceWith(
-                    publishedCalleeSource),
-                workspaceFingerprint: null);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    WorkspaceWith(
+                        publishedCalleeSource),
+                    workspaceFingerprint: null);
 
             var semanticModel
-                = SemanticModelProvider.ForSingleTree(
-                    boundTree);
+                = SemanticModelProvider
+                    .ForSingleTree(
+                        boundTree);
 
             return new RedundantNullForgivingRewriter(
                 semanticModel)
                 .Visit(
-                    boundTree
-                        .GetRoot())
+                    boundTree.GetRoot())
                 .ToFullString();
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
         }
     }
 
@@ -107,16 +111,19 @@ public sealed class RedundantNullForgivingReorderInteractionTests
         string calleeSource)
     {
         var cSharpCompilation
-            = FileSetCompilation.Create(
-                NullableContextOptions.Enable,
-                [
-                    CSharpSyntaxTree.ParseText(
-                        CallerSource,
-                        path: CallerPath),
-                    CSharpSyntaxTree.ParseText(
-                        calleeSource,
-                        path: CalleePath),
-                ]);
+            = FileSetCompilation
+                .Create(
+                    NullableContextOptions.Enable,
+                    [
+                        CSharpSyntaxTree
+                            .ParseText(
+                                CallerSource,
+                                path: CallerPath),
+                        CSharpSyntaxTree
+                            .ParseText(
+                                calleeSource,
+                                path: CalleePath),
+                    ]);
 
         TargetFramework targetFramework
             = new(
@@ -158,9 +165,10 @@ public sealed class RedundantNullForgivingReorderInteractionTests
             = RewriteUnderPublishedWorkspace(
                 publishedCalleeSource: CalleeReorderedSource);
 
-        Assert.Contains(
-            "key!",
-            output);
+        Assert
+            .Contains(
+                "key!",
+                output);
     }
 
     [Fact]
@@ -174,12 +182,14 @@ public sealed class RedundantNullForgivingReorderInteractionTests
                 callerSource: "#nullable enable\nclass Caller { void M(string? key) { Callee.Accept(key!, 1); } }",
                 publishedCalleeSource: "#nullable enable\nclass Callee { public static void Accept(string? value, int n) { } }");
 
-        Assert.Contains(
-            "Callee.Accept(key, 1);",
-            output);
+        Assert
+            .Contains(
+                "Callee.Accept(key, 1);",
+                output);
 
-        Assert.DoesNotContain(
-            "key!",
-            output);
+        Assert
+            .DoesNotContain(
+                "key!",
+                output);
     }
 }

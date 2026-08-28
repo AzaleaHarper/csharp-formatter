@@ -16,8 +16,9 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(
                 source);
 
-        Assert.True(
-            output.IndexOf("Alpha", StringComparison.Ordinal) < output.IndexOf("""Zed""", StringComparison.Ordinal));
+        Assert
+            .True(
+                output.IndexOf("Alpha", StringComparison.Ordinal) < output.IndexOf("""Zed""", StringComparison.Ordinal));
     }
 
     private static string Rewrite(
@@ -48,8 +49,9 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(
                 source);
 
-        Assert.True(
-            output.IndexOf("_mutableStatic", StringComparison.Ordinal) < output.IndexOf("""_instance""", StringComparison.Ordinal));
+        Assert
+            .True(
+                output.IndexOf("_mutableStatic", StringComparison.Ordinal) < output.IndexOf("""_instance""", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -101,17 +103,21 @@ public sealed class MemberReorderRewriterTests
                     "void F()",
                     StringComparison.Ordinal);
 
-        Assert.True(
-            idxConst < idxField);
+        Assert
+            .True(
+                idxConst < idxField);
 
-        Assert.True(
-            idxField < idxCtor);
+        Assert
+            .True(
+                idxField < idxCtor);
 
-        Assert.True(
-            idxCtor < idxProp);
+        Assert
+            .True(
+                idxCtor < idxProp);
 
-        Assert.True(
-            idxProp < idxMethod);
+        Assert
+            .True(
+                idxProp < idxMethod);
     }
 
     [Fact]
@@ -186,33 +192,40 @@ public sealed class MemberReorderRewriterTests
                     "class Nested",
                     StringComparison.Ordinal);
 
-        Assert.True(
-            idxConst < idxStatic,
-            "const before static field");
+        Assert
+            .True(
+                idxConst < idxStatic,
+                "const before static field");
 
-        Assert.True(
-            idxStatic < idxInstance,
-            """static field before instance field""");
+        Assert
+            .True(
+                idxStatic < idxInstance,
+                """static field before instance field""");
 
-        Assert.True(
-            idxInstance < idxCtor,
-            "instance field before ctor");
+        Assert
+            .True(
+                idxInstance < idxCtor,
+                "instance field before ctor");
 
-        Assert.True(
-            idxCtor < idxProp,
-            "ctor before property");
+        Assert
+            .True(
+                idxCtor < idxProp,
+                "ctor before property");
 
-        Assert.True(
-            idxProp < idxEvent,
-            "property before event");
+        Assert
+            .True(
+                idxProp < idxEvent,
+                "property before event");
 
-        Assert.True(
-            idxEvent < idxMethod,
-            "event before method");
+        Assert
+            .True(
+                idxEvent < idxMethod,
+                "event before method");
 
-        Assert.True(
-            idxMethod < idxNested,
-            "method before nested type");
+        Assert
+            .True(
+                idxMethod < idxNested,
+                "method before nested type");
     }
 
     [Fact]
@@ -250,8 +263,9 @@ public sealed class MemberReorderRewriterTests
                     "public C(int a, int b)",
                     StringComparison.Ordinal);
 
-        Assert.True(
-            idx0 < idx1 && idx1 < idx2);
+        Assert
+            .True(
+                idx0 < idx1 && idx1 < idx2);
     }
 
     [Fact]
@@ -266,7 +280,8 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(
                 source);
 
-        Assert.True(
-            output.IndexOf("_b", StringComparison.Ordinal) < output.IndexOf("_a", StringComparison.Ordinal));
+        Assert
+            .True(
+                output.IndexOf("_b", StringComparison.Ordinal) < output.IndexOf("_a", StringComparison.Ordinal));
     }
 }

@@ -16,12 +16,14 @@ public sealed class PerfTimersTests
     [Fact]
     public void When_Off_Now_Returns_Zero()
     {
-        Assert.False(
-            PerfTimers.Enabled);
+        Assert
+            .False(
+                PerfTimers.Enabled);
 
-        Assert.Equal(
-            0L,
-            PerfTimers.Now());
+        Assert
+            .Equal(
+                0L,
+                PerfTimers.Now());
     }
 
     [Fact]
@@ -30,20 +32,23 @@ public sealed class PerfTimersTests
         StringWriter stringWriter
             = new();
 
-        PerfTimers.Add(
-            PerfPhase.Rewrite,
-            PerfTimers.Now());
+        PerfTimers
+            .Add(
+                PerfPhase.Rewrite,
+                PerfTimers.Now());
 
-        PerfTimers.AddRule(
-            "some_rule",
-            PerfTimers.Now());
+        PerfTimers
+            .AddRule(
+                "some_rule",
+                PerfTimers.Now());
 
-        PerfTimers.Report(
-            stringWriter);
+        PerfTimers
+            .Report(
+                stringWriter);
 
-        Assert.Equal(
-            "",
-            stringWriter
-                .ToString());
+        Assert
+            .Equal(
+                "",
+                stringWriter.ToString());
     }
 }

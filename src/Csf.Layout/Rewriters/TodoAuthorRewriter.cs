@@ -121,5 +121,8 @@ public sealed class TodoAuthorRewriter
 
     public override SyntaxTrivia VisitTrivia(
         SyntaxTrivia trivia)
-        => CommentLineEditor.Edit(trivia, TryTagLine);
+        => CommentLineEditor
+            .Edit(
+                trivia,
+                TryTagLine);
 }

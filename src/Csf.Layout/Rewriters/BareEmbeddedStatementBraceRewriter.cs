@@ -49,9 +49,11 @@ public sealed class BareEmbeddedStatementBraceRewriter
             return body;
         }
 
-        return SyntaxFactory.Block(
-            SyntaxFactory.SingletonList(
-                body));
+        return SyntaxFactory
+            .Block(
+                SyntaxFactory
+                    .SingletonList(
+                        body));
     }
 
     // A bare body that carries a conditional directive (#if/#elif/#else/#endif)

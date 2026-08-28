@@ -23,25 +23,28 @@ public sealed class GoldenIdempotencyTests
         string caseName)
     {
         var expectedPath
-            = Path.Combine(
-                AppContext.BaseDirectory,
-                "Cases",
-                caseName,
-                "expected.cs");
+            = Path
+                .Combine(
+                    AppContext.BaseDirectory,
+                    "Cases",
+                    caseName,
+                    "expected.cs");
 
         var canonical
             = StripBom(
-                await File.ReadAllTextAsync(
-                    expectedPath));
+                await File
+                    .ReadAllTextAsync(
+                        expectedPath));
 
         var formatted
             = await FormatThroughHarnessAsync(
                 expectedPath,
                 canonical);
 
-        Assert.Equal(
-            canonical,
-            formatted);
+        Assert
+            .Equal(
+                canonical,
+                formatted);
     }
 
     private static string StripBom(
@@ -62,13 +65,15 @@ public sealed class GoldenIdempotencyTests
         string source)
     {
         var tempPath
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-idem-{Guid.NewGuid():N}.cs");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-idem-{Guid.NewGuid():N}.cs");
 
-        await File.WriteAllTextAsync(
-            tempPath,
-            source);
+        await File
+            .WriteAllTextAsync(
+                tempPath,
+                source);
 
         try
         {
@@ -85,21 +90,24 @@ public sealed class GoldenIdempotencyTests
                         presuppliedSource: reorderedSource,
                         useWorkspace: true);
 
-            Assert.True(
-                formatResult.Status != FormatStatus.Errored,
-                $"format errored: {formatResult
-                    .ErrorMessage}");
+            Assert
+                .True(
+                    formatResult.Status != FormatStatus.Errored,
+                    $"format errored: {formatResult
+                        .ErrorMessage}");
 
             return StripBom(
-                await File.ReadAllTextAsync(
-                    tempPath));
+                await File
+                    .ReadAllTextAsync(
+                        tempPath));
         }
         finally
         {
             if (File.Exists(tempPath))
             {
-                File.Delete(
-                    tempPath);
+                File
+                    .Delete(
+                        tempPath);
             }
         }
     }
@@ -111,20 +119,22 @@ public sealed class GoldenIdempotencyTests
         string source)
     {
         var afterParams
-            = WholeSetParameterReorder.Run(
-                [
-                    new WholeSetParameterReorder.FileText(
-                        path,
-                        source)
-                ])[0];
+            = WholeSetParameterReorder
+                .Run(
+                    [
+                        new WholeSetParameterReorder.FileText(
+                            path,
+                            source)
+                    ])[0];
 
         var afterMembers
-            = WholeSetMemberReorder.Run(
-                [
-                    new WholeSetMemberReorder.FileText(
-                        path,
-                        afterParams.Source)
-                ])[0];
+            = WholeSetMemberReorder
+                .Run(
+                    [
+                        new WholeSetMemberReorder.FileText(
+                            path,
+                            afterParams.Source)
+                    ])[0];
 
         return afterMembers.Source != source
             ? afterMembers

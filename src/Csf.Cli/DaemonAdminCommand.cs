@@ -30,9 +30,10 @@ public static class DaemonAdminCommand
         try
         {
             daemonClient
-                = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
-                    cancellationToken: cancellationToken,
-                    csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
+                = await DaemonAutoSpawn
+                    .TryConnectOrSpawnAsync(
+                        cancellationToken: cancellationToken,
+                        csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
         }
         catch (InvalidOperationException exception)
         {
@@ -73,8 +74,9 @@ public static class DaemonAdminCommand
             Console
                 .Out
                 .WriteLine(
-                    DaemonSerializer.SerializeResponse(
-                        daemonResponse));
+                    DaemonSerializer
+                        .SerializeResponse(
+                            daemonResponse));
 
             return 0;
         }
@@ -127,9 +129,10 @@ public static class DaemonAdminCommand
 
         foreach (var workspaceSessionInfo in sessions)
         {
-            DaemonSessionTablePrinter.PrintRow(
-                Console.Out,
-                workspaceSessionInfo);
+            DaemonSessionTablePrinter
+                .PrintRow(
+                    Console.Out,
+                    workspaceSessionInfo);
         }
     }
 

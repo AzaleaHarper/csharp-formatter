@@ -419,11 +419,12 @@ public static class SemanticModelProvider
         SyntaxTree tree)
     {
         var cSharpCompilation
-            = FileSetCompilation.Create(
-                nullableContextOptions,
-                [
-                    tree
-                ]);
+            = FileSetCompilation
+                .Create(
+                    nullableContextOptions,
+                    [
+                        tree
+                    ]);
 
         return cSharpCompilation
             .GetSemanticModel(

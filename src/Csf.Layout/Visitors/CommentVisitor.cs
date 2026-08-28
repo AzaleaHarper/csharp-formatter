@@ -215,8 +215,7 @@ internal static class CommentVisitor
                 items
                     .Add(
                         new DocText(
-                            line
-                                .TrimStart()));
+                            line.TrimStart()));
 
                 continue;
             }
@@ -243,8 +242,7 @@ internal static class CommentVisitor
             items
                 .Add(
                     new DocText(
-                        line
-                            .TrimStart()));
+                        line.TrimStart()));
         }
 
         items

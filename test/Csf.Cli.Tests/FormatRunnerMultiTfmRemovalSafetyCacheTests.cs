@@ -62,22 +62,25 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
                 repo);
 
             var file
-                = Path.Combine(
-                    repo,
-                    "C.cs");
+                = Path
+                    .Combine(
+                        repo,
+                        "C.cs");
 
-            File.WriteAllText(
-                file,
-                SourceWithForgiving);
+            File
+                .WriteAllText(
+                    file,
+                    SourceWithForgiving);
 
             FormatCache formatCache
                 = new();
 
             var csfConfigResolver
-                = CsfConfigResolver.ForScope(
-                    [
-                        file
-                    ]);
+                = CsfConfigResolver
+                    .ForScope(
+                        [
+                            file
+                        ]);
 
             // Environment A — multi-TFM, ACCURATE references. Both TFM models agree the `!` is
             // redundant, so the real pipeline STRIPS it and caches the stripped output under env-A's
@@ -91,16 +94,19 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
                 file,
                 formatCache);
 
-            Assert.DoesNotContain(
-                "s!",
-                File.ReadAllText(
-                    file));
+            Assert
+                .DoesNotContain(
+                    "s!",
+                    File
+                        .ReadAllText(
+                            file));
 
             // Reset the file to the original bytes (with the `!`) — env B sees the SAME input env A
             // saw, the precondition for a cache-key collision.
-            File.WriteAllText(
-                file,
-                SourceWithForgiving);
+            File
+                .WriteAllText(
+                    file,
+                    SourceWithForgiving);
 
             // Environment B — the SAME two TFM compilations, but one resolved to APPROXIMATE
             // host-fallback references, so the floor engages and the rule must KEEP the `!`. Before
@@ -118,25 +124,29 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
                 file,
                 formatCache);
 
-            Assert.Contains(
-                "s!",
-                File.ReadAllText(
-                    file));
+            Assert
+                .Contains(
+                    "s!",
+                    File
+                        .ReadAllText(
+                            file));
         }
         finally
         {
             ClearWorkspace();
 
-            Directory.Delete(
-                repo,
-                recursive: true);
+            Directory
+                .Delete(
+                    repo,
+                    recursive: true);
         }
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         ClearWorkspace();
     }
@@ -146,25 +156,30 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
     private static string NewRepoDir()
     {
         var dir
-            = Path.Combine(
-                Path.GetTempPath(),
-                "csf-multitfm-cache-" + Guid.NewGuid().ToString("N"));
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    "csf-multitfm-cache-" + Guid.NewGuid().ToString("N"));
 
-        Directory.CreateDirectory(
-            Path.Combine(
-                dir,
-                ".git"));
+        Directory
+            .CreateDirectory(
+                Path
+                    .Combine(
+                        dir,
+                        ".git"));
 
         return dir;
     }
 
     private static void WriteCrossFileRuleDisablingEditorConfig(
         string repo)
-        => File.WriteAllText(
-            Path.Combine(
-                repo,
-                ".editorconfig"),
-            "root = true\n[*.cs]\ncsf_rule_unused_private_member = false\n");
+        => File
+            .WriteAllText(
+                Path
+                    .Combine(
+                        repo,
+                        ".editorconfig"),
+                "root = true\n[*.cs]\ncsf_rule_unused_private_member = false\n");
 
     // Publishes a two-TFM workspace whose newer + older compilations BOTH parse `file` (so the file
     // is multi-TFM and AllModelsForTree carries an extra model), with the OLDER TFM's reference
@@ -177,13 +192,14 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
     private static void PublishEnvironment(
         string file,
         bool referencesAreApproximate)
-        => SemanticModelProvider.SetActiveWorkspace(
-            WorkspaceModelFor(
-                file,
-                referencesAreApproximate),
-            referencesAreApproximate
-                ? "fingerprint-floor-environment"
-                : "fingerprint-accurate-environment");
+        => SemanticModelProvider
+            .SetActiveWorkspace(
+                WorkspaceModelFor(
+                    file,
+                    referencesAreApproximate),
+                referencesAreApproximate
+                    ? "fingerprint-floor-environment"
+                    : "fingerprint-accurate-environment");
 
     private static WorkspaceModel WorkspaceModelFor(
         string file,
@@ -217,16 +233,18 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
         bool referencesAreApproximate)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                SourceWithForgiving,
-                path: file);
+            = CSharpSyntaxTree
+                .ParseText(
+                    SourceWithForgiving,
+                    path: file);
 
         var cSharpCompilation
-            = FileSetCompilation.Create(
-                NullableContextOptions.Enable,
-                [
-                    syntaxTree
-                ]);
+            = FileSetCompilation
+                .Create(
+                    NullableContextOptions.Enable,
+                    [
+                        syntaxTree
+                    ]);
 
         return new ProjectCompilation(
             cSharpCompilation,
@@ -240,10 +258,12 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
                 InternalsVisibleToAssemblies: [],
                 LangVersion: null,
                 NullableContextOptions: NullableContextOptions.Enable,
-                ProjectFilePath: Path.Combine(
-                    Path.GetDirectoryName(
-                        file)!,
-                    "P.csproj"),
+                ProjectFilePath: Path
+                    .Combine(
+                        Path
+                            .GetDirectoryName(
+                                file)!,
+                        "P.csproj"),
                 ProjectReferences: [],
                 TargetFrameworks: [
                     new TargetFramework(
@@ -263,5 +283,8 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
         => await new FormatRunner(cache: formatCache, resolver: csfConfigResolver).FormatAsync(checkOnly: false, path: file, useWorkspace: true);
 
     private static void ClearWorkspace()
-        => SemanticModelProvider.SetActiveWorkspace(workspace: null, workspaceFingerprint: null);
+        => SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 }

@@ -123,10 +123,11 @@ internal static class TupleExpressionVisitor
         {
             comments[index]
                 = index < arguments.SeparatorCount
-                    ? CommentVisitor.BuildTrailing(
-                        arguments
-                            .GetSeparator(
-                                index))
+                    ? CommentVisitor
+                        .BuildTrailing(
+                            arguments
+                                .GetSeparator(
+                                    index))
                     : DocEmpty.Instance;
         }
 
@@ -150,8 +151,9 @@ internal static class TupleExpressionVisitor
                     .ValueText}: ";
 
         var doc
-            = ExpressionVisitor.Build(
-                argument.Expression);
+            = ExpressionVisitor
+                .Build(
+                    argument.Expression);
 
         if (prefix.Length == 0)
         {

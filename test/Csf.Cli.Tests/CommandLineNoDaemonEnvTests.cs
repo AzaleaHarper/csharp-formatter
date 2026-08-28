@@ -33,12 +33,14 @@ public sealed class CommandLineNoDaemonEnvTests
         string? value)
     {
         var original
-            = Environment.GetEnvironmentVariable(
-                EnvName);
+            = Environment
+                .GetEnvironmentVariable(
+                    EnvName);
 
-        Environment.SetEnvironmentVariable(
-            EnvName,
-            value);
+        Environment
+            .SetEnvironmentVariable(
+                EnvName,
+                value);
 
         try
         {
@@ -46,9 +48,10 @@ public sealed class CommandLineNoDaemonEnvTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable(
-                EnvName,
-                original);
+            Environment
+                .SetEnvironmentVariable(
+                    EnvName,
+                    original);
         }
     }
 

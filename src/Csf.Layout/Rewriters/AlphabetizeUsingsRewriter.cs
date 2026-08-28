@@ -55,8 +55,7 @@ public sealed class AlphabetizeUsingsRewriter(
                     && usingDirective
                         .GetLeadingTrivia()
                         .Concat(
-                            usingDirective
-                                .GetTrailingTrivia())
+                            usingDirective.GetTrailingTrivia())
                         .Any(
                             IsConditionalDirective));
 
@@ -134,9 +133,14 @@ public sealed class AlphabetizeUsingsRewriter(
                     ?.ToString()
                 ?? string.Empty;
 
-        return string.Concat(
-            name
-                .Where(character => !char.IsWhiteSpace(character)));
+        return string
+            .Concat(
+                name
+                    .Where(
+                        character =>
+                            !char
+                                .IsWhiteSpace(
+                                    character)));
     }
 
     private SyntaxList<UsingDirectiveSyntax> SortUsings(
@@ -169,9 +173,10 @@ public sealed class AlphabetizeUsingsRewriter(
             usings[0]))
         {
             var oldFirstIndex
-                = Array.IndexOf(
-                    sorted,
-                    usings[0]);
+                = Array
+                    .IndexOf(
+                        sorted,
+                        usings[0]);
 
             var syntaxTriviaList
                 = usings[0]
@@ -180,8 +185,7 @@ public sealed class AlphabetizeUsingsRewriter(
             sorted[oldFirstIndex]
                 = usings[0]
                     .WithLeadingTrivia(
-                        sorted[0]
-                            .GetLeadingTrivia());
+                        sorted[0].GetLeadingTrivia());
 
             sorted[0]
                 = sorted[0]
@@ -189,8 +193,9 @@ public sealed class AlphabetizeUsingsRewriter(
                         syntaxTriviaList);
         }
 
-        return SyntaxFactory.List(
-            sorted);
+        return SyntaxFactory
+            .List(
+                sorted);
     }
 
     public override SyntaxNode? VisitCompilationUnit(

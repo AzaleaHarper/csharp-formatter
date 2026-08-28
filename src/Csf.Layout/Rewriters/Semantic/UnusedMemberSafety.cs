@@ -55,7 +55,13 @@ internal static class UnusedMemberSafety
 
         bool TreeIsForeign(
             SyntaxTree syntaxTree)
-            => !string.Equals(syntaxTree.FilePath, declaringFilePath, System.StringComparison.Ordinal);
+            => !string
+                .Equals(
+                    syntaxTree.FilePath,
+                    declaringFilePath,
+                    System
+                        .StringComparison
+                        .Ordinal);
 
         return !model
             .Compilation

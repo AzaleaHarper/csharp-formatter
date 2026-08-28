@@ -28,21 +28,24 @@ public sealed class WorkspaceModelAllFileEntriesTests
     {
         // Single-TFM net9 (accurate): the file parses under exactly one accurate compilation.
         var singleTfmNet9
-            = WorkspaceFingerprint.Compute(
-                SingleTfmNet9Workspace()
-                    .AllFileEntries());
+            = WorkspaceFingerprint
+                .Compute(
+                    SingleTfmNet9Workspace()
+                        .AllFileEntries());
 
         // Multi-TFM (net9 + a netstandard2.0 host-fallback): the SAME file bytes, but a second TFM
         // compilation whose references are APPROXIMATE — the floor environment. The shape entries
         // differ (an extra (project, netstandard2.0)=approximate entry), so the fingerprint differs.
         var multiTfmHostFallback
-            = WorkspaceFingerprint.Compute(
-                MultiTfmHostFallbackWorkspace()
-                    .AllFileEntries());
+            = WorkspaceFingerprint
+                .Compute(
+                    MultiTfmHostFallbackWorkspace()
+                        .AllFileEntries());
 
-        Assert.NotEqual(
-            singleTfmNet9,
-            multiTfmHostFallback);
+        Assert
+            .NotEqual(
+                singleTfmNet9,
+                multiTfmHostFallback);
     }
 
     private static WorkspaceModel SingleTfmNet9Workspace()
@@ -59,17 +62,20 @@ public sealed class WorkspaceModelAllFileEntriesTests
     private static ProjectCompilation CompilationFor(
         string moniker,
         bool referencesAreApproximate)
-        => ProjectCompilationFactory.Of(
-            FileSetCompilation.Create(
-                [
-                    CSharpSyntaxTree.ParseText(
-                        Source,
-                        path: FilePath)
-                ]),
-            "/repo/P.csproj",
-            new TargetFramework(
-                moniker),
-            referencesAreApproximate);
+        => ProjectCompilationFactory
+            .Of(
+                FileSetCompilation
+                    .Create(
+                        [
+                            CSharpSyntaxTree
+                                .ParseText(
+                                    Source,
+                                    path: FilePath)
+                        ]),
+                "/repo/P.csproj",
+                new TargetFramework(
+                    moniker),
+                referencesAreApproximate);
 
     private static WorkspaceModel MultiTfmHostFallbackWorkspace()
         => MultiTfmWorkspace(netstandardReferencesAreApproximate: true);
@@ -96,19 +102,22 @@ public sealed class WorkspaceModelAllFileEntriesTests
         // exactly one, so the removal rule's output differs; the fingerprints must too. This isolates
         // the fidelity flag as a fingerprint input (the TFM set is held constant here).
         var accurate
-            = WorkspaceFingerprint.Compute(
-                MultiTfmWorkspace(
-                    netstandardReferencesAreApproximate: false)
-                    .AllFileEntries());
+            = WorkspaceFingerprint
+                .Compute(
+                    MultiTfmWorkspace(
+                        netstandardReferencesAreApproximate: false)
+                        .AllFileEntries());
 
         var approximate
-            = WorkspaceFingerprint.Compute(
-                MultiTfmWorkspace(
-                    netstandardReferencesAreApproximate: true)
-                    .AllFileEntries());
+            = WorkspaceFingerprint
+                .Compute(
+                    MultiTfmWorkspace(
+                        netstandardReferencesAreApproximate: true)
+                        .AllFileEntries());
 
-        Assert.NotEqual(
-            accurate,
-            approximate);
+        Assert
+            .NotEqual(
+                accurate,
+                approximate);
     }
 }

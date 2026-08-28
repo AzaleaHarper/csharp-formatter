@@ -12,37 +12,50 @@ public class CommandLineStatusTests
 {
     [Fact]
     public void Status_Flag_Outside_Daemon_Mode_Throws()
-        => Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(["foo.cs", "--status"]));
+        => Assert
+            .Throws<ArgumentException>(
+                () =>
+                    CommandLineOptions
+                        .Parse(
+                            [
+                                "foo.cs",
+                                "--status"
+                            ]));
 
     [Fact]
     public void Status_Flag_Sets_DaemonStatus_In_Daemon_Mode()
     {
         var commandLineOptions
-            = CommandLineOptions.Parse(
-                [
-                    "daemon",
-                    "--status"
-                ]);
+            = CommandLineOptions
+                .Parse(
+                    [
+                        "daemon",
+                        "--status"
+                    ]);
 
-        Assert.True(
-            commandLineOptions.DaemonStatus);
+        Assert
+            .True(
+                commandLineOptions.DaemonStatus);
     }
 
     [Fact]
     public void Status_With_Json_Sets_Both_Flags()
     {
         var commandLineOptions
-            = CommandLineOptions.Parse(
-                [
-                    "daemon",
-                    "--status",
-                    "--json"
-                ]);
+            = CommandLineOptions
+                .Parse(
+                    [
+                        "daemon",
+                        "--status",
+                        "--json"
+                    ]);
 
-        Assert.True(
-            commandLineOptions.DaemonStatus);
+        Assert
+            .True(
+                commandLineOptions.DaemonStatus);
 
-        Assert.True(
-            commandLineOptions.EmitJson);
+        Assert
+            .True(
+                commandLineOptions.EmitJson);
     }
 }

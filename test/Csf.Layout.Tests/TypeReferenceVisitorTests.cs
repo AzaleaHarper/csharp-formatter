@@ -36,15 +36,18 @@ public class TypeReferenceVisitorTests
         string expected)
     {
         var typeSyntax
-            = SyntaxFactory.ParseTypeName(
-                source);
+            = SyntaxFactory
+                .ParseTypeName(
+                    source);
 
-        Assert.Equal(
-            expected,
-            _renderer
-                .Render(
-                    TypeReferenceVisitor.Build(
-                        typeSyntax)));
+        Assert
+            .Equal(
+                expected,
+                _renderer
+                    .Render(
+                        TypeReferenceVisitor
+                            .Build(
+                                typeSyntax)));
     }
 
     [Theory]
@@ -64,12 +67,15 @@ public class TypeReferenceVisitorTests
         string source)
     {
         var typeSyntax
-            = SyntaxFactory.ParseTypeName(
-                source);
+            = SyntaxFactory
+                .ParseTypeName(
+                    source);
 
-        Assert.Equal(
-            source,
-            TypeReferenceVisitor.Render(
-                typeSyntax));
+        Assert
+            .Equal(
+                source,
+                TypeReferenceVisitor
+                    .Render(
+                        typeSyntax));
     }
 }

@@ -241,15 +241,16 @@ public sealed class MemberReorderRewriter
         }
 
         // OrderBy is stable, so members tying on group/arity/name keep source order.
-        return SyntaxFactory.List(
-            members
-                .OrderBy(
-                    GroupOf)
-                .ThenBy(
-                    ArityOf)
-                .ThenBy(
-                    NameKeyOf,
-                    StringComparer.Ordinal));
+        return SyntaxFactory
+            .List(
+                members
+                    .OrderBy(
+                        GroupOf)
+                    .ThenBy(
+                        ArityOf)
+                    .ThenBy(
+                        NameKeyOf,
+                        StringComparer.Ordinal));
     }
 
     public override SyntaxNode? VisitClassDeclaration(

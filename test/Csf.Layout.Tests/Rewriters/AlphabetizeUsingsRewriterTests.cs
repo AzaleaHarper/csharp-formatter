@@ -16,8 +16,9 @@ public sealed class AlphabetizeUsingsRewriterTests
             = Rewrite(
                 input);
 
-        Assert.True(
-            output.IndexOf("Alpha", StringComparison.Ordinal) < output.IndexOf("""Zed""", StringComparison.Ordinal));
+        Assert
+            .True(
+                output.IndexOf("Alpha", StringComparison.Ordinal) < output.IndexOf("""Zed""", StringComparison.Ordinal));
     }
 
     private static string Rewrite(
@@ -45,13 +46,15 @@ public sealed class AlphabetizeUsingsRewriterTests
             = Rewrite(
                 input);
 
-        Assert.True(
-            output.IndexOf("Apple", StringComparison.Ordinal) < output.IndexOf("Banana", StringComparison.Ordinal),
-            "Apple must sort before Banana");
+        Assert
+            .True(
+                output.IndexOf("Apple", StringComparison.Ordinal) < output.IndexOf("Banana", StringComparison.Ordinal),
+                "Apple must sort before Banana");
 
-        Assert.True(
-            output.IndexOf("Banana", StringComparison.Ordinal) < output.IndexOf("Cherry", StringComparison.Ordinal),
-            "Banana must sort before the line-wrapped Cherry");
+        Assert
+            .True(
+                output.IndexOf("Banana", StringComparison.Ordinal) < output.IndexOf("Cherry", StringComparison.Ordinal),
+                "Banana must sort before the line-wrapped Cherry");
     }
 
     [Fact]
@@ -82,10 +85,12 @@ public sealed class AlphabetizeUsingsRewriterTests
                     "using Foo;",
                     StringComparison.Ordinal);
 
-        Assert.True(
-            idxSystem < idxSystemText);
+        Assert
+            .True(
+                idxSystem < idxSystemText);
 
-        Assert.True(
-            idxSystemText < idxFoo);
+        Assert
+            .True(
+                idxSystemText < idxFoo);
     }
 }

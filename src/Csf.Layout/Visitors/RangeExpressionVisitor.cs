@@ -30,6 +30,7 @@ internal static class RangeExpressionVisitor
         ExpressionSyntax? operand)
         => operand is null
             ? DocEmpty.Instance
-            : ExpressionVisitor.Build(
-                operand);
+            : ExpressionVisitor
+                .Build(
+                    operand);
 }

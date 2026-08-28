@@ -38,8 +38,9 @@ public sealed class NullCheckToPatternRewriter
         SemanticModel model,
         bool notPatternAllowed = true)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -74,16 +75,13 @@ public sealed class NullCheckToPatternRewriter
                     Space);
 
         return IsPatternExpression(
-            expressionSyntax
-                .WithoutTrivia(),
+            expressionSyntax.WithoutTrivia(),
             syntaxToken,
             patternSyntax)
             .WithLeadingTrivia(
-                binaryExpression
-                    .GetLeadingTrivia())
+                binaryExpression.GetLeadingTrivia())
             .WithTrailingTrivia(
-                binaryExpression
-                    .GetTrailingTrivia());
+                binaryExpression.GetTrailingTrivia());
     }
 
     private static bool IsNullLiteral(
@@ -201,8 +199,7 @@ public sealed class NullCheckToPatternRewriter
         for (
             ITypeSymbol? current = type;
             current is not null;
-            current = current
-                .BaseType)
+            current = current.BaseType)
         {
             if (current is INamedTypeSymbol
                 {
@@ -240,8 +237,7 @@ public sealed class NullCheckToPatternRewriter
         for (
             SyntaxNode? syntaxNode = node;
             syntaxNode is not null;
-            syntaxNode = syntaxNode
-                .Parent)
+            syntaxNode = syntaxNode.Parent)
         {
             if (syntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax
                 && IsConvertedToExpressionTree(lambdaExpressionSyntax))

@@ -25,11 +25,13 @@ public sealed class ForEachVariableStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder
+                        .BuildFromSource(
+                            source));
 
-        Assert.Contains(
-            "foreach ((var a, var b) in pairs)",
-            formatted);
+        Assert
+            .Contains(
+                "foreach ((var a, var b) in pairs)",
+                formatted);
     }
 }

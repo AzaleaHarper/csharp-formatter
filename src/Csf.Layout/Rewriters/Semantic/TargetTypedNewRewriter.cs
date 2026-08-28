@@ -55,8 +55,9 @@ public sealed class TargetTypedNewRewriter
     public TargetTypedNewRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;

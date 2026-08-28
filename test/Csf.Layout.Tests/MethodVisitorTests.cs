@@ -23,18 +23,20 @@ public class MethodVisitorTests
         var source
             = "public class C { public void M() { } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M() { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M() { }\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Expression_Bodied_Method_Renders_Verbatim()
@@ -45,12 +47,14 @@ public class MethodVisitorTests
         var source
             = "public class C { public int M() => 0; }";
 
-        Assert.Equal(
-            "public class C\n{\n    public int M()\n        => 0;\n}\n",
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+        Assert
+            .Equal(
+                "public class C\n{\n    public int M()\n        => 0;\n}\n",
+                _renderer
+                    .Render(
+                        CSharpDocBuilder
+                            .BuildFromSource(
+                                source)));
     }
 
     [Fact]
@@ -61,12 +65,14 @@ public class MethodVisitorTests
         var source
             = "public class C { public C M() => new C(1, 2); }";
 
-        Assert.Equal(
-            "public class C\n{\n    public C M()\n        => new C(\n            1,\n            2);\n}\n",
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+        Assert
+            .Equal(
+                "public class C\n{\n    public C M()\n        => new C(\n            1,\n            2);\n}\n",
+                _renderer
+                    .Render(
+                        CSharpDocBuilder
+                            .BuildFromSource(
+                                source)));
     }
 
     [Fact]
@@ -77,12 +83,14 @@ public class MethodVisitorTests
         var source
             = "public class C { public int M(int n) => n > 0 ? n : -n; }";
 
-        Assert.Equal(
-            "public class C\n{\n    public int M(\n        int n)\n        => n > 0\n            ? n\n            : -n;\n}\n",
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+        Assert
+            .Equal(
+                "public class C\n{\n    public int M(\n        int n)\n        => n > 0\n            ? n\n            : -n;\n}\n",
+                _renderer
+                    .Render(
+                        CSharpDocBuilder
+                            .BuildFromSource(
+                                source)));
     }
 
     [Fact]
@@ -91,10 +99,11 @@ public class MethodVisitorTests
         var source
             = "public class C { public T Identity<T>(T value) { } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public T Identity<T>(\n        T value) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public T Identity<T>(\n        T value) { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -103,10 +112,11 @@ public class MethodVisitorTests
         var source
             = """public class C { public T Identity<T>(T value) where T : class { } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public T Identity<T>(\n        T value)\n        where T : class { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public T Identity<T>(\n        T value)\n        where T : class { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -115,10 +125,11 @@ public class MethodVisitorTests
         var source
             = "public class C { [Test] public void M() { } }";
 
-        Assert.Equal(
-            "public class C\n{\n    [Test]\n    public void M() { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    [Test]\n    public void M() { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -127,10 +138,11 @@ public class MethodVisitorTests
         var source
             = "public class C { public void M(int x) { } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M(\n        int x) { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M(\n        int x) { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -141,10 +153,11 @@ public class MethodVisitorTests
         var source
             = "public class C { public void M() { var x = 1; } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -156,12 +169,14 @@ public class MethodVisitorTests
         var source
             = """public class C { public void M() { checked { var x = 1; } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        checked\n        {\n            var x\n                = 1;\n        }\n    }\n}\n",
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        checked\n        {\n            var x\n                = 1;\n        }\n    }\n}\n",
+                _renderer
+                    .Render(
+                        CSharpDocBuilder
+                            .BuildFromSource(
+                                source)));
     }
 
     [Fact]
@@ -171,10 +186,11 @@ public class MethodVisitorTests
         var source
             = "public class C { public void M() { var x = 1; } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -184,10 +200,11 @@ public class MethodVisitorTests
         var source
             = "public class C { public static async Task M() { } }";
 
-        Assert.Equal(
-            "public class C\n{\n    public static async Task M() { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public static async Task M() { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -199,9 +216,10 @@ public class MethodVisitorTests
         var source
             = """public class C { public void A() { } public void B() { } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void A() { }\n\n    public void B() { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void A() { }\n\n    public void B() { }\n}\n",
+                Render(
+                    source));
     }
 }

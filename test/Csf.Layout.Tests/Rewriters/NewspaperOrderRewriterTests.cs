@@ -26,23 +26,25 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert.Equal(
-            [
-                "A",
-                "Helper",
-                "Zed"
-            ],
-            MethodOrder(
-                Rewrite(
-                    source)));
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "Helper",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
     }
 
     private static string[] MethodOrder(
         string output)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                output);
+            = CSharpSyntaxTree
+                .ParseText(
+                    output);
 
         return syntaxTree
             .GetRoot()
@@ -60,18 +62,19 @@ public sealed class NewspaperOrderRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         return new NewspaperOrderRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -90,15 +93,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert.Equal(
-            [
-                "A",
-                "Second",
-                "First"
-            ],
-            MethodOrder(
-                Rewrite(
-                    source)));
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "Second",
+                    "First"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
     }
 
     [Fact]
@@ -118,16 +122,17 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert.Equal(
-            [
-                "A",
-                "B",
-                "Helper",
-                "Compute"
-            ],
-            MethodOrder(
-                Rewrite(
-                    source)));
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "B",
+                    "Helper",
+                    "Compute"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
     }
 
     [Fact]
@@ -148,15 +153,16 @@ public sealed class NewspaperOrderRewriterTests
 
         // ToString is pinned at slot 1; Abc and Zed (owned) fill slots 0 and 2
         // alphabetically => Abc, ToString, Zed.
-        Assert.Equal(
-            [
-                "Abc",
-                "ToString",
-                "Zed"
-            ],
-            MethodOrder(
-                Rewrite(
-                    source)));
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "ToString",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
     }
 
     [Fact]
@@ -172,15 +178,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert.Equal(
-            [
-                "A",
-                "Alpha",
-                "Zeta"
-            ],
-            MethodOrder(
-                Rewrite(
-                    source)));
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "Alpha",
+                    "Zeta"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
     }
 
     [Fact]
@@ -199,15 +206,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert.Equal(
-            [
-                "A",
-                "Helper",
-                "B"
-            ],
-            MethodOrder(
-                Rewrite(
-                    source)));
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "Helper",
+                    "B"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
     }
 
     [Fact]
@@ -225,15 +233,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert.Equal(
-            [
-                "A",
-                "Helper",
-                "B"
-            ],
-            MethodOrder(
-                Rewrite(
-                    source)));
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "Helper",
+                    "B"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
     }
 
     [Fact]
@@ -250,16 +259,17 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert.Equal(
-            [
-                "A",
-                "First",
-                "Second",
-                "B"
-            ],
-            MethodOrder(
-                Rewrite(
-                    source)));
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "First",
+                    "Second",
+                    "B"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
     }
 
     [Fact]
@@ -279,15 +289,16 @@ public sealed class NewspaperOrderRewriterTests
 
         // Bar and Zed are both entry points; alphabetical => Bar before Zed.
         // (The leading "Bar" is the interface's own declaration.)
-        Assert.Equal(
-            [
-                "Bar",
-                "Bar",
-                "Zed"
-            ],
-            MethodOrder(
-                Rewrite(
-                    source)));
+        Assert
+            .Equal(
+                [
+                    "Bar",
+                    "Bar",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
     }
 
     [Fact]
@@ -305,14 +316,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert.Equal(
-            [
-                "Abc",
-                "Helper",
-                "Zed"
-            ],
-            MethodOrder(
-                Rewrite(
-                    source)));
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "Helper",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
     }
 }

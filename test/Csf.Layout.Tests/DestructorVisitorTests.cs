@@ -21,18 +21,20 @@ public class DestructorVisitorTests
         var source
             = "public class Foo { ~Foo() { var x = 1; } }";
 
-        Assert.Equal(
-            "public class Foo\n{\n    ~Foo()\n    {\n        var x\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class Foo\n{\n    ~Foo()\n    {\n        var x\n            = 1;\n    }\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Empty_Destructor_Renders_With_Allman_Body()
@@ -40,10 +42,11 @@ public class DestructorVisitorTests
         var source
             = "public class Foo { ~Foo() { } }";
 
-        Assert.Equal(
-            "public class Foo\n{\n    ~Foo() { }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class Foo\n{\n    ~Foo() { }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -54,9 +57,10 @@ public class DestructorVisitorTests
         var source
             = "public class Foo { ~Foo() => Console.WriteLine(); }";
 
-        Assert.Equal(
-            "public class Foo\n{\n    ~Foo()\n        => Console.WriteLine();\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class Foo\n{\n    ~Foo()\n        => Console.WriteLine();\n}\n",
+                Render(
+                    source));
     }
 }

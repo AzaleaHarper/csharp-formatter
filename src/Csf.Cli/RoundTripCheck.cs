@@ -56,8 +56,9 @@ public static partial class RoundTripCheck
         SyntaxTree originalTree)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                formattedSource);
+            = CSharpSyntaxTree
+                .ParseText(
+                    formattedSource);
 
         if (HasParseErrors(out failureReason, syntaxTree))
         {
@@ -153,8 +154,7 @@ public static partial class RoundTripCheck
 
             if (!formattedToken
                     .IsKind(
-                        originalToken
-                            .Kind())
+                        originalToken.Kind())
                 || originalToken.Text != formattedToken.Text)
             {
                 failureReason
@@ -272,8 +272,9 @@ public static partial class RoundTripCheck
         => IsSafe(
             out failureReason,
             formattedSource,
-            CSharpSyntaxTree.ParseText(
-                originalSource));
+            CSharpSyntaxTree
+                .ParseText(
+                    originalSource));
 
     // Significant = anything csf must preserve verbatim (modulo spec-allowed
     // whitespace changes). Excludes pure-whitespace and line-terminator trivia,

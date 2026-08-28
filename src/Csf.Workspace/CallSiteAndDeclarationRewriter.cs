@@ -297,17 +297,20 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         if (SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None)
         {
-            return SyntaxFactory.IdentifierName(
-                name);
+            return SyntaxFactory
+                .IdentifierName(
+                    name);
         }
 
-        return SyntaxFactory.IdentifierName(
-            SyntaxFactory.Identifier(
-                contextualKind: SyntaxKind.None,
-                leading: default,
-                text: $"@{name}",
-                trailing: default,
-                valueText: name));
+        return SyntaxFactory
+            .IdentifierName(
+                SyntaxFactory
+                    .Identifier(
+                        contextualKind: SyntaxKind.None,
+                        leading: default,
+                        text: $"@{name}",
+                        trailing: default,
+                        valueText: name));
     }
 
     // Rebuilds a separated list from reordered element nodes, keeping each separator
@@ -338,8 +341,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                         : syntaxNodeOrTokenList[slot]);
         }
 
-        return SyntaxFactory.SeparatedList<T>(
-            rebuilt);
+        return SyntaxFactory
+            .SeparatedList<T>(
+                rebuilt);
     }
 
     private static bool IsContiguousPermutation(
@@ -544,17 +548,15 @@ internal sealed class CallSiteAndDeclarationRewriter
             slotted[slot]
                 = parameters[oldIndex]
                     .WithLeadingTrivia(
-                        parameters[slot]
-                            .GetLeadingTrivia())
+                        parameters[slot].GetLeadingTrivia())
                     .WithTrailingTrivia(
-                        parameters[slot]
-                            .GetTrailingTrivia());
+                        parameters[slot].GetTrailingTrivia());
         }
 
-        return SyntaxFactory.SeparatedList(
-            slotted,
-            parameters
-                .GetSeparators());
+        return SyntaxFactory
+            .SeparatedList(
+                slotted,
+                parameters.GetSeparators());
     }
 
     // --- argument rewriting ------------------------------------------------------------
@@ -598,9 +600,10 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         if (positionalPermutation is not null)
         {
-            return ParameterReorder.Apply(
-                arguments,
-                positionalPermutation);
+            return ParameterReorder
+                .Apply(
+                    arguments,
+                    positionalPermutation);
         }
 
         return EmitNamed(
@@ -718,11 +721,12 @@ internal sealed class CallSiteAndDeclarationRewriter
                 constructorDeclarationSyntax
                     .ParameterList
                     .WithParameters(
-                        ParameterReorder.Apply(
-                            constructorDeclarationSyntax
-                                .ParameterList
-                                .Parameters,
-                            permutation)));
+                        ParameterReorder
+                            .Apply(
+                                constructorDeclarationSyntax
+                                    .ParameterList
+                                    .Parameters,
+                                permutation)));
     }
 
     public override SyntaxNode? VisitConstructorInitializer(
@@ -916,11 +920,12 @@ internal sealed class CallSiteAndDeclarationRewriter
                 indexerDeclarationSyntax
                     .ParameterList
                     .WithParameters(
-                        ParameterReorder.Apply(
-                            indexerDeclarationSyntax
-                                .ParameterList
-                                .Parameters,
-                            permutation)));
+                        ParameterReorder
+                            .Apply(
+                                indexerDeclarationSyntax
+                                    .ParameterList
+                                    .Parameters,
+                                permutation)));
     }
 
     // --- doc-comment crefs -------------------------------------------------------------
@@ -1024,11 +1029,12 @@ internal sealed class CallSiteAndDeclarationRewriter
                 localFunctionStatementSyntax
                     .ParameterList
                     .WithParameters(
-                        ParameterReorder.Apply(
-                            localFunctionStatementSyntax
-                                .ParameterList
-                                .Parameters,
-                            permutation)));
+                        ParameterReorder
+                            .Apply(
+                                localFunctionStatementSyntax
+                                    .ParameterList
+                                    .Parameters,
+                                permutation)));
     }
 
     // --- declarations ------------------------------------------------------------------
@@ -1051,11 +1057,12 @@ internal sealed class CallSiteAndDeclarationRewriter
                 methodDeclarationSyntax
                     .ParameterList
                     .WithParameters(
-                        ParameterReorder.Apply(
-                            methodDeclarationSyntax
-                                .ParameterList
-                                .Parameters,
-                            permutation)));
+                        ParameterReorder
+                            .Apply(
+                                methodDeclarationSyntax
+                                    .ParameterList
+                                    .Parameters,
+                                permutation)));
     }
 
     public override SyntaxNode? VisitNameMemberCref(
@@ -1250,9 +1257,10 @@ internal sealed class CallSiteAndDeclarationRewriter
                         : index;
             }
 
-            return ParameterReorder.Apply(
-                arguments,
-                attributePermutation);
+            return ParameterReorder
+                .Apply(
+                    arguments,
+                    attributePermutation);
         }
 
         reorderable

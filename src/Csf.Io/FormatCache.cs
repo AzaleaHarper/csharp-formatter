@@ -61,8 +61,9 @@ public sealed class FormatCache
         params Assembly[] formattingAssemblies)
     {
         using var incrementalHash
-            = IncrementalHash.CreateHash(
-                HashAlgorithmName.SHA1);
+            = IncrementalHash
+                .CreateHash(
+                    HashAlgorithmName.SHA1);
 
         foreach (var moduleVersionId in formattingAssemblies
                 .Select(
@@ -74,8 +75,7 @@ public sealed class FormatCache
         {
             incrementalHash
                 .AppendData(
-                    moduleVersionId
-                        .ToByteArray());
+                    moduleVersionId.ToByteArray());
         }
 
         // The leading 16 bytes of the SHA-1 digest form the identity Guid.
@@ -154,8 +154,9 @@ public sealed class FormatCache
         params byte[][] segments)
     {
         using var incrementalHash
-            = IncrementalHash.CreateHash(
-                HashAlgorithmName.SHA1);
+            = IncrementalHash
+                .CreateHash(
+                    HashAlgorithmName.SHA1);
 
         foreach (var segment in segments)
         {
@@ -164,9 +165,9 @@ public sealed class FormatCache
                     segment);
         }
 
-        return Convert.ToHexStringLower(
-            incrementalHash
-                .GetHashAndReset());
+        return Convert
+            .ToHexStringLower(
+                incrementalHash.GetHashAndReset());
     }
 
     /// <summary>
@@ -185,7 +186,9 @@ public sealed class FormatCache
                     filePath);
 
             if (entryPath is null
-                || !File.Exists(entryPath))
+                || !File
+                    .Exists(
+                        entryPath))
             {
                 return null;
             }
@@ -193,8 +196,9 @@ public sealed class FormatCache
             // Entry envelope: the content key on the first line, the formatted
             // output after the first newline.
             var entry
-                = File.ReadAllText(
-                    entryPath);
+                = File
+                    .ReadAllText(
+                        entryPath);
 
             var firstNewline
                 = entry
@@ -239,14 +243,16 @@ public sealed class FormatCache
             var tempPath
                 = $"{entryPath}.tmp.{Guid.NewGuid():N}";
 
-            File.WriteAllText(
-                tempPath,
-                $"{key}\n{formatted}");
+            File
+                .WriteAllText(
+                    tempPath,
+                    $"{key}\n{formatted}");
 
-            File.Move(
-                tempPath,
-                entryPath,
-                overwrite: true);
+            File
+                .Move(
+                    tempPath,
+                    entryPath,
+                    overwrite: true);
         }
         catch
         {
@@ -277,14 +283,17 @@ public sealed class FormatCache
                     auxName);
 
             if (entryPath is null
-                || !File.Exists(entryPath))
+                || !File
+                    .Exists(
+                        entryPath))
             {
                 return null;
             }
 
             var entry
-                = File.ReadAllText(
-                    entryPath);
+                = File
+                    .ReadAllText(
+                        entryPath);
 
             var firstNewline
                 = entry
@@ -329,14 +338,16 @@ public sealed class FormatCache
             var tempPath
                 = $"{entryPath}.tmp.{Guid.NewGuid():N}";
 
-            File.WriteAllText(
-                tempPath,
-                $"{key}\n{payload}");
+            File
+                .WriteAllText(
+                    tempPath,
+                    $"{key}\n{payload}");
 
-            File.Move(
-                tempPath,
-                entryPath,
-                overwrite: true);
+            File
+                .Move(
+                    tempPath,
+                    entryPath,
+                    overwrite: true);
         }
         catch
         {
@@ -374,11 +385,12 @@ public sealed class FormatCache
                         return true;
                     });
 
-        return Path.Combine(
-            repoRoot,
-            ".csf-cache",
-            _buildIdText,
-            $"aux-{auxName}");
+        return Path
+            .Combine(
+                repoRoot,
+                ".csf-cache",
+                _buildIdText,
+                $"aux-{auxName}");
     }
 
     /// <summary>
@@ -402,15 +414,17 @@ public sealed class FormatCache
             }
 
             var cacheDirectory
-                = Path.Combine(
-                    repoRoot,
-                    ".csf-cache");
+                = Path
+                    .Combine(
+                        repoRoot,
+                        ".csf-cache");
 
             if (Directory.Exists(cacheDirectory))
             {
-                Directory.Delete(
-                    cacheDirectory,
-                    recursive: true);
+                Directory
+                    .Delete(
+                        cacheDirectory,
+                        recursive: true);
             }
         }
         catch
@@ -428,11 +442,13 @@ public sealed class FormatCache
         string path)
     {
         var fullPath
-            = Path.GetFullPath(
-                path);
+            = Path
+                .GetFullPath(
+                    path);
 
-        return Directory.Exists(
-            fullPath)
+        return Directory
+            .Exists(
+                fullPath)
             ? fullPath
             : Path.GetDirectoryName(fullPath) ?? fullPath;
     }
@@ -466,60 +482,74 @@ public sealed class FormatCache
                     });
 
         var relativePath
-            = Path.GetRelativePath(
-                repoRoot,
-                Path.GetFullPath(
-                    filePath));
+            = Path
+                .GetRelativePath(
+                    repoRoot,
+                    Path
+                        .GetFullPath(
+                            filePath));
 
-        return Path.Combine(
-            repoRoot,
-            ".csf-cache",
-            _buildIdText,
-            Sha1Hex(
-                Encoding
-                    .UTF8
-                    .GetBytes(
-                        relativePath)));
+        return Path
+            .Combine(
+                repoRoot,
+                ".csf-cache",
+                _buildIdText,
+                Sha1Hex(
+                    Encoding
+                        .UTF8
+                        .GetBytes(
+                            relativePath)));
     }
 
     private static void PrepareRepoRoot(
         string repoRoot)
     {
         var cacheDirectory
-            = Path.Combine(
-                repoRoot,
-                ".csf-cache");
+            = Path
+                .Combine(
+                    repoRoot,
+                    ".csf-cache");
 
-        Directory.CreateDirectory(
-            Path.Combine(
-                cacheDirectory,
-                _buildIdText));
+        Directory
+            .CreateDirectory(
+                Path
+                    .Combine(
+                        cacheDirectory,
+                        _buildIdText));
 
         var gitignore
-            = Path.Combine(
-                cacheDirectory,
-                ".gitignore");
+            = Path
+                .Combine(
+                    cacheDirectory,
+                    ".gitignore");
 
-        if (!File.Exists(
-            gitignore))
+        if (!File
+            .Exists(
+                gitignore))
         {
-            File.WriteAllText(
-                gitignore,
-                "*\n");
+            File
+                .WriteAllText(
+                    gitignore,
+                    "*\n");
         }
 
         // Drop entries from every other csf build.
-        foreach (var versionDirectory in Directory.EnumerateDirectories(cacheDirectory))
+        foreach (var versionDirectory in Directory
+                .EnumerateDirectories(
+                    cacheDirectory))
         {
-            if (!string.Equals(
-                Path.GetFileName(
-                    versionDirectory),
-                _buildIdText,
-                StringComparison.Ordinal))
+            if (!string
+                .Equals(
+                    Path
+                        .GetFileName(
+                            versionDirectory),
+                    _buildIdText,
+                    StringComparison.Ordinal))
             {
-                Directory.Delete(
-                    versionDirectory,
-                    recursive: true);
+                Directory
+                    .Delete(
+                        versionDirectory,
+                        recursive: true);
             }
         }
     }
@@ -528,9 +558,11 @@ public sealed class FormatCache
         string filePath)
     {
         var directory
-            = Path.GetDirectoryName(
-                Path.GetFullPath(
-                    filePath));
+            = Path
+                .GetDirectoryName(
+                    Path
+                        .GetFullPath(
+                            filePath));
 
         return directory is null
             ? null
@@ -546,17 +578,23 @@ public sealed class FormatCache
         for (
             string? directory = startDirectory;
             directory is not null;
-            directory = Path.GetDirectoryName(
-                directory))
+            directory
+                = Path
+                    .GetDirectoryName(
+                        directory))
         {
-            if (Directory.Exists(
-                    Path.Combine(
-                        directory,
-                        ".git"))
-                || File.Exists(
-                    Path.Combine(
-                        directory,
-                        ".git")))
+            if (Directory
+                    .Exists(
+                        Path
+                            .Combine(
+                                directory,
+                                ".git"))
+                || File
+                    .Exists(
+                        Path
+                            .Combine(
+                                directory,
+                                ".git")))
             {
                 return directory;
             }

@@ -14,25 +14,30 @@ public static class GlobalSocketPath
     public static string Resolve()
     {
         var runtimeDir
-            = Environment.GetEnvironmentVariable(
-                "XDG_RUNTIME_DIR");
+            = Environment
+                .GetEnvironmentVariable(
+                    "XDG_RUNTIME_DIR");
 
         var baseDir
-            = string.IsNullOrEmpty(
-                runtimeDir)
+            = string
+                .IsNullOrEmpty(
+                    runtimeDir)
                 ? "/tmp"
                 : runtimeDir;
 
         var socketDir
-            = Path.Combine(
-                baseDir,
-                "csf");
+            = Path
+                .Combine(
+                    baseDir,
+                    "csf");
 
-        Directory.CreateDirectory(
-            socketDir);
+        Directory
+            .CreateDirectory(
+                socketDir);
 
-        return Path.Combine(
-            socketDir,
-            "global.sock");
+        return Path
+            .Combine(
+                socketDir,
+                "global.sock");
     }
 }

@@ -29,8 +29,9 @@ internal static class TryStatementVisitor
             {
                 new DocText(
                     "try"),
-                BlockVisitor.Build(
-                    @try.Block),
+                BlockVisitor
+                    .Build(
+                        @try.Block),
             };
 
         AppendCatches(
@@ -81,8 +82,9 @@ internal static class TryStatementVisitor
 
         docList
             .Add(
-                BlockVisitor.Build(
-                    @catch.Block));
+                BlockVisitor
+                    .Build(
+                        @catch.Block));
 
         return new DocConcat(
             docList);
@@ -104,9 +106,10 @@ internal static class TryStatementVisitor
             @catch.Declaration,
             pieces);
 
-        return string.Join(
-            " ",
-            pieces);
+        return string
+            .Join(
+                " ",
+                pieces);
     }
 
     private static void AppendDeclaration(
@@ -174,7 +177,8 @@ internal static class TryStatementVisitor
                     LineMode.Hard),
                 new DocText(
                     "finally"),
-                BlockVisitor.Build(
-                    @finally.Block),
+                BlockVisitor
+                    .Build(
+                        @finally.Block),
             ]);
 }

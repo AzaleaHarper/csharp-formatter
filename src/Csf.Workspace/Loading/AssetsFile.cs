@@ -46,9 +46,11 @@ public sealed record AssetsFile(
         string assetsJsonPath)
     {
         using var jsonDocument
-            = JsonDocument.Parse(
-                File.ReadAllBytes(
-                    assetsJsonPath));
+            = JsonDocument
+                .Parse(
+                    File
+                        .ReadAllBytes(
+                            assetsJsonPath));
 
         var jsonElement
             = jsonDocument
@@ -294,10 +296,12 @@ public sealed record AssetsFile(
         foreach (string packageFolder in packageFolders)
         {
             var candidate
-                = Path.GetFullPath(
-                    Path.Combine(
-                        packageFolder,
-                        normalizedLibraryPath));
+                = Path
+                    .GetFullPath(
+                        Path
+                            .Combine(
+                                packageFolder,
+                                normalizedLibraryPath));
 
             firstCandidate
                 ??= candidate;
@@ -336,10 +340,12 @@ public sealed record AssetsFile(
                     '/',
                     Path.DirectorySeparatorChar);
 
-        return Path.GetFullPath(
-            Path.Combine(
-                libraryRoot,
-                normalizedCompileKey));
+        return Path
+            .GetFullPath(
+                Path
+                    .Combine(
+                        libraryRoot,
+                        normalizedCompileKey));
     }
 
     // The SDK records every framework reference (explicit <FrameworkReference>
@@ -458,10 +464,12 @@ public sealed record AssetsFile(
         foreach (string packageFolderRoot in PackageFolderRoots)
         {
             var candidate
-                = Path.GetFullPath(
-                    Path.Combine(
-                        packageFolderRoot,
-                        normalizedLibraryPath));
+                = Path
+                    .GetFullPath(
+                        Path
+                            .Combine(
+                                packageFolderRoot,
+                                normalizedLibraryPath));
 
             if (Directory.Exists(candidate))
             {
@@ -505,9 +513,10 @@ public sealed record AssetsFile(
                 ? libraryKey
                 : libraryKey[..slashIndex];
 
-        return string.Equals(
-            libraryId,
-            packageId,
-            StringComparison.OrdinalIgnoreCase);
+        return string
+            .Equals(
+                libraryId,
+                packageId,
+                StringComparison.OrdinalIgnoreCase);
     }
 }

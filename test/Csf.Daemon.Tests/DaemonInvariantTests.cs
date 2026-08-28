@@ -63,17 +63,20 @@ public class DaemonInvariantTests
     public DaemonInvariantTests()
     {
         _tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-invariant-test-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-invariant-test-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory
+            .CreateDirectory(
+                _tempDir);
 
         _socketPath
-            = Path.Combine(
-                _tempDir,
-                "invariant.sock");
+            = Path
+                .Combine(
+                    _tempDir,
+                    "invariant.sock");
 
         _server
             = new DaemonServer(
@@ -102,32 +105,38 @@ public class DaemonInvariantTests
                 fixtureName: "all-three-fixture",
                 source: "namespace Foo;\n\npublic class Bar { }\n");
 
-        Assert.Equal(
-            "crlf",
-            daemonResponse.EndOfLine);
+        Assert
+            .Equal(
+                "crlf",
+                daemonResponse.EndOfLine);
 
-        Assert.Equal(
-            true,
-            daemonResponse.Utf8Bom);
+        Assert
+            .Equal(
+                true,
+                daemonResponse.Utf8Bom);
 
-        Assert.Equal(
-            false,
-            daemonResponse.InsertFinalNewline);
+        Assert
+            .Equal(
+                false,
+                daemonResponse.InsertFinalNewline);
     }
 
     private async Task WaitForSocketAsync()
     {
         using CancellationTokenSource cancellationTokenSource
             = new(
-                TimeSpan.FromSeconds(
-                    10));
+                TimeSpan
+                    .FromSeconds(
+                        10));
 
-        while (!File.Exists(
-            _socketPath))
+        while (!File
+            .Exists(
+                _socketPath))
         {
-            await Task.Delay(
-                10,
-                cancellationTokenSource.Token);
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
         }
     }
 
@@ -140,34 +149,41 @@ public class DaemonInvariantTests
         string source)
     {
         var subDir
-            = Path.Combine(
-                _tempDir,
-                fixtureName);
+            = Path
+                .Combine(
+                    _tempDir,
+                    fixtureName);
 
-        Directory.CreateDirectory(
-            subDir);
+        Directory
+            .CreateDirectory(
+                subDir);
 
-        File.WriteAllText(
-            Path.Combine(
-                subDir,
-                ".editorconfig"),
-            editorconfig);
+        File
+            .WriteAllText(
+                Path
+                    .Combine(
+                        subDir,
+                        ".editorconfig"),
+                editorconfig);
 
         var filePath
-            = Path.Combine(
-                subDir,
-                "fixture.cs");
+            = Path
+                .Combine(
+                    subDir,
+                    "fixture.cs");
 
-        File.WriteAllText(
-            filePath,
-            source);
+        File
+            .WriteAllText(
+                filePath,
+                source);
 
         // (a) Direct one-shot FormatRunner with captureText:true and the per-file resolver.
         var csfConfigResolver
-            = CsfConfigResolver.ForScope(
-                [
-                    filePath
-                ]);
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        filePath
+                    ]);
 
         var csfOptions
             = csfConfigResolver
@@ -188,21 +204,24 @@ public class DaemonInvariantTests
                     path: filePath,
                     useWorkspace: false);
 
-        Assert.NotEqual(
-            FormatStatus.Errored,
-            formatResult.Status);
+        Assert
+            .NotEqual(
+                FormatStatus.Errored,
+                formatResult.Status);
 
         var directText
             = formatResult
                 .FormattedText;
 
-        Assert.NotNull(
-            directText);
+        Assert
+            .NotNull(
+                directText);
 
         // (b) Via the daemon.
         var daemonClient
-            = DaemonClient.FromExplicitPath(
-                _socketPath);
+            = DaemonClient
+                .FromExplicitPath(
+                    _socketPath);
 
         DaemonRequest daemonRequest
             = new(
@@ -216,21 +235,24 @@ public class DaemonInvariantTests
                 .SendAsync(
                     daemonRequest);
 
-        Assert.NotEqual(
-            DaemonStatus.Errored,
-            daemonResponse.Status);
+        Assert
+            .NotEqual(
+                DaemonStatus.Errored,
+                daemonResponse.Status);
 
         var daemonText
             = daemonResponse
                 .Text;
 
-        Assert.NotNull(
-            daemonText);
+        Assert
+            .NotNull(
+                daemonText);
 
         // Byte-identical: daemon text must match the direct FormatRunner finalized text.
-        Assert.Equal(
-            directText,
-            daemonText);
+        Assert
+            .Equal(
+                directText,
+                daemonText);
 
         return daemonResponse;
     }
@@ -265,16 +287,18 @@ public class DaemonInvariantTests
                 fixtureName: "no-final-newline-fixture",
                 source: "namespace Foo;\n\npublic class Bar { }\n");
 
-        Assert.Equal(
-            false,
-            daemonResponse.InsertFinalNewline);
+        Assert
+            .Equal(
+                false,
+                daemonResponse.InsertFinalNewline);
 
-        Assert.DoesNotContain(
-            "\n",
-            daemonResponse
-                .Text!
-                .Substring(
-                    daemonResponse.Text.Length - 1));
+        Assert
+            .DoesNotContain(
+                "\n",
+                daemonResponse
+                    .Text!
+                    .Substring(
+                        daemonResponse.Text.Length - 1));
     }
 
     /// <summary>
@@ -293,15 +317,17 @@ public class DaemonInvariantTests
                 fixtureName: "bom-fixture",
                 source: "namespace Foo;\n\npublic class Bar { }\n");
 
-        Assert.Equal(
-            true,
-            daemonResponse.Utf8Bom);
+        Assert
+            .Equal(
+                true,
+                daemonResponse.Utf8Bom);
     }
 
     public async ValueTask DisposeAsync()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         await _cts
             .CancelAsync();
@@ -310,8 +336,9 @@ public class DaemonInvariantTests
         {
             await _serverTask
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        5));
+                    TimeSpan
+                        .FromSeconds(
+                            5));
         }
         catch (OperationCanceledException)
         {
@@ -329,9 +356,10 @@ public class DaemonInvariantTests
 
         if (Directory.Exists(_tempDir))
         {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
         }
     }
 
@@ -345,8 +373,9 @@ public class DaemonInvariantTests
         await WaitForSocketAsync();
 
         var daemonClient
-            = DaemonClient.FromExplicitPath(
-                _socketPath);
+            = DaemonClient
+                .FromExplicitPath(
+                    _socketPath);
 
         foreach (var(name, source) in Fixtures)
         {
@@ -371,16 +400,18 @@ public class DaemonInvariantTests
                         path: filePath,
                         useWorkspace: false);
 
-            Assert.NotEqual(
-                FormatStatus.Errored,
-                formatResult.Status);
+            Assert
+                .NotEqual(
+                    FormatStatus.Errored,
+                    formatResult.Status);
 
             var directText
                 = formatResult
                     .FormattedText;
 
-            Assert.NotNull(
-                directText);
+            Assert
+                .NotNull(
+                    directText);
 
             // (b) Via the daemon
             DaemonRequest daemonRequest
@@ -395,22 +426,25 @@ public class DaemonInvariantTests
                     .SendAsync(
                         daemonRequest);
 
-            Assert.NotEqual(
-                DaemonStatus.Errored,
-                daemonResponse.Status);
+            Assert
+                .NotEqual(
+                    DaemonStatus.Errored,
+                    daemonResponse.Status);
 
             var daemonText
                 = daemonResponse
                     .Text;
 
-            Assert.NotNull(
-                daemonText);
+            Assert
+                .NotNull(
+                    daemonText);
 
             // Byte-identical assertion — the daemon's output must exactly match the
             // direct FormatRunner output for the same on-disk input.
-            Assert.Equal(
-                directText,
-                daemonText);
+            Assert
+                .Equal(
+                    directText,
+                    daemonText);
         }
     }
 
@@ -419,13 +453,15 @@ public class DaemonInvariantTests
         string name)
     {
         var path
-            = Path.Combine(
-                _tempDir,
-                name);
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
 
-        File.WriteAllText(
-            path,
-            content);
+        File
+            .WriteAllText(
+                path,
+                content);
 
         return path;
     }
@@ -466,10 +502,11 @@ public class DaemonInvariantTests
             = workspaceHint;
 
         var csfConfigResolver
-            = CsfConfigResolver.ForScope(
-                [
-                    absolutePath
-                ]);
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        absolutePath
+                    ]);
 
         var csfOptions
             = csfConfigResolver

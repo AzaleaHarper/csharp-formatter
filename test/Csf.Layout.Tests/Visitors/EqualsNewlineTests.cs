@@ -36,17 +36,19 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "        _x\n            = x;",
-            formatted);
+        Assert
+            .Contains(
+                "        _x\n            = x;",
+                formatted);
     }
 
     private static string Format(
         string source)
         => new DocRenderer()
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Assignment_Statement_With_Chained_Rhs_Wraps_Equals()
@@ -67,21 +69,25 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "        _count\n",
-            formatted);
+        Assert
+            .Contains(
+                "        _count\n",
+                formatted);
 
-        Assert.Contains(
-            "        = builder",
-            formatted);
+        Assert
+            .Contains(
+                "        = builder",
+                formatted);
 
-        Assert.Contains(
-            ".A()",
-            formatted);
+        Assert
+            .Contains(
+                ".A()",
+                formatted);
 
-        Assert.Contains(
-            ".B();",
-            formatted);
+        Assert
+            .Contains(
+                ".B();",
+                formatted);
     }
 
     [Fact]
@@ -104,13 +110,15 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "        _count\n            = 0;",
-            formatted);
+        Assert
+            .Contains(
+                "        _count\n            = 0;",
+                formatted);
 
-        Assert.Contains(
-            "        _count\n            = x;",
-            formatted);
+        Assert
+            .Contains(
+                "        _count\n            = x;",
+                formatted);
     }
 
     [Fact]
@@ -134,9 +142,10 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "        _count\n            = a + b;",
-            formatted);
+        Assert
+            .Contains(
+                "        _count\n            = a + b;",
+                formatted);
     }
 
     [Fact]
@@ -159,21 +168,25 @@ public sealed class EqualsNewlineTests
                 source);
 
         // The binary's first operand stays on the `=` line; the later operators wrap.
-        Assert.Contains(
-            "        _count\n",
-            formatted);
+        Assert
+            .Contains(
+                "        _count\n",
+                formatted);
 
-        Assert.Contains(
-            "            = a\n",
-            formatted);
+        Assert
+            .Contains(
+                "            = a\n",
+                formatted);
 
-        Assert.Contains(
-            "            + b\n",
-            formatted);
+        Assert
+            .Contains(
+                "            + b\n",
+                formatted);
 
-        Assert.Contains(
-            "            + c;",
-            formatted);
+        Assert
+            .Contains(
+                "            + c;",
+                formatted);
     }
 
     [Fact]
@@ -191,9 +204,10 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "    private const int Pi\n        = 3;",
-            formatted);
+        Assert
+            .Contains(
+                "    private const int Pi\n        = 3;",
+                formatted);
     }
 
     [Fact]
@@ -214,9 +228,10 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "        const int X\n            = 1;",
-            formatted);
+        Assert
+            .Contains(
+                "        const int X\n            = 1;",
+                formatted);
     }
 
     [Fact]
@@ -234,9 +249,10 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "    private int _x\n        = 9;",
-            formatted);
+        Assert
+            .Contains(
+                "    private int _x\n        = 9;",
+                formatted);
     }
 
     [Fact]
@@ -257,9 +273,10 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "        var single\n            = 9;",
-            formatted);
+        Assert
+            .Contains(
+                "        var single\n            = 9;",
+                formatted);
     }
 
     [Fact]
@@ -280,17 +297,20 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "X = 5",
-            formatted);
+        Assert
+            .Contains(
+                "X = 5",
+                formatted);
 
-        Assert.Contains(
-            "Y = 6",
-            formatted);
+        Assert
+            .Contains(
+                "Y = 6",
+                formatted);
 
-        Assert.DoesNotContain(
-            "X\n",
-            formatted);
+        Assert
+            .DoesNotContain(
+                "X\n",
+                formatted);
     }
 
     [Fact]
@@ -312,9 +332,10 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "_count\n                = value;",
-            formatted);
+        Assert
+            .Contains(
+                "_count\n                = value;",
+                formatted);
     }
 
     [Fact]
@@ -336,9 +357,10 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "\n            = pair;",
-            formatted);
+        Assert
+            .Contains(
+                "\n            = pair;",
+                formatted);
     }
 
     [Fact]
@@ -361,9 +383,10 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "            b)\n            = pair;",
-            formatted);
+        Assert
+            .Contains(
+                "            b)\n            = pair;",
+                formatted);
     }
 
     [Fact]
@@ -384,8 +407,9 @@ public sealed class EqualsNewlineTests
             = Format(
                 source);
 
-        Assert.Contains(
-            "X = 5",
-            formatted);
+        Assert
+            .Contains(
+                "X = 5",
+                formatted);
     }
 }

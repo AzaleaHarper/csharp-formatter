@@ -38,12 +38,14 @@ internal static class IsPatternExpressionVisitor
 
         return new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    isPattern.Expression),
+                ExpressionVisitor
+                    .Build(
+                        isPattern.Expression),
                 new DocText(
                     separator),
-                PatternVisitor.Build(
-                    isPattern.Pattern),
+                PatternVisitor
+                    .Build(
+                        isPattern.Pattern),
             ]);
     }
 

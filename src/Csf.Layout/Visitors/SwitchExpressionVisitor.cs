@@ -28,8 +28,9 @@ internal static class SwitchExpressionVisitor
         SwitchExpressionSyntax @switch)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    @switch.GoverningExpression),
+                ExpressionVisitor
+                    .Build(
+                        @switch.GoverningExpression),
                 new DocText(
                     " switch"),
                 BuildArmsBlock(
@@ -156,10 +157,12 @@ internal static class SwitchExpressionVisitor
         // appends its own trailing hard line, so the pattern lands on the next line.
         => new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    arm.Pattern),
-                PatternVisitor.Build(
-                    arm.Pattern),
+                CommentVisitor
+                    .BuildLeading(
+                        arm.Pattern),
+                PatternVisitor
+                    .Build(
+                        arm.Pattern),
                 BuildWhenClause(
                     arm.WhenClause),
                 BuildArmResult(
@@ -186,8 +189,9 @@ internal static class SwitchExpressionVisitor
                 [
                     new DocText(
                         " when "),
-                    ExpressionVisitor.BuildBodyLevelInline(
-                        whenClause.Condition),
+                    ExpressionVisitor
+                        .BuildBodyLevelInline(
+                            whenClause.Condition),
                 ]);
         }
 
@@ -204,15 +208,17 @@ internal static class SwitchExpressionVisitor
     private static DocConcat BuildArmResult(
         ExpressionSyntax expression)
     {
-        if (!ExpressionWrapping.Wraps(
-            expression))
+        if (!ExpressionWrapping
+            .Wraps(
+                expression))
         {
             return new DocConcat(
                 [
                     new DocText(
                         " => "),
-                    ExpressionVisitor.Build(
-                        expression),
+                    ExpressionVisitor
+                        .Build(
+                            expression),
                 ]);
         }
 
@@ -226,8 +232,9 @@ internal static class SwitchExpressionVisitor
                         [
                             new DocLine(
                                 LineMode.Hard),
-                            ExpressionVisitor.BuildBodyLevel(
-                                expression),
+                            ExpressionVisitor
+                                .BuildBodyLevel(
+                                    expression),
                         ])),
             ]);
     }
@@ -245,10 +252,11 @@ internal static class SwitchExpressionVisitor
         if (index < arms.SeparatorCount)
         {
             var doc
-                = CommentVisitor.BuildTrailing(
-                    arms
-                        .GetSeparator(
-                            index));
+                = CommentVisitor
+                    .BuildTrailing(
+                        arms
+                            .GetSeparator(
+                                index));
 
             if (doc is not DocEmpty)
             {
@@ -256,10 +264,11 @@ internal static class SwitchExpressionVisitor
             }
         }
 
-        return CommentVisitor.BuildTrailing(
-            arms[index]
-                .Expression
-                .GetLastToken());
+        return CommentVisitor
+            .BuildTrailing(
+                arms[index]
+                    .Expression
+                    .GetLastToken());
     }
 
     private static Doc BuildCloseBraceComment(
@@ -270,5 +279,7 @@ internal static class SwitchExpressionVisitor
         // last — are routed per-arm by BuildArmTrailingComment, so this handles
         // only the close-brace own-line comment, at the arms' +1 indent above the
         // close brace's own line.
-        => CommentVisitor.BuildLeadingAsPreceding(@switch.CloseBraceToken);
+        => CommentVisitor
+            .BuildLeadingAsPreceding(
+                @switch.CloseBraceToken);
 }

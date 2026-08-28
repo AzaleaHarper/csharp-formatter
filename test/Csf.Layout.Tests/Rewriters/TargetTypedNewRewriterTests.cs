@@ -15,31 +15,34 @@ public sealed class TargetTypedNewRewriterTests
             = Rewrite(
                 """using System.Collections.Generic; class C { private List<int> _items = new List<int>(); }""");
 
-        Assert.Contains(
-            "= new()",
-            output);
+        Assert
+            .Contains(
+                "= new()",
+                output);
 
-        Assert.DoesNotContain(
-            "new List<int>()",
-            output);
+        Assert
+            .DoesNotContain(
+                "new List<int>()",
+                output);
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         return new TargetTypedNewRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -51,13 +54,15 @@ public sealed class TargetTypedNewRewriterTests
             = Rewrite(
                 """using System.Collections.Generic; class C { void M() { List<int> x = new List<int>(); } }""");
 
-        Assert.Contains(
-            "List<int> x = new();",
-            output);
+        Assert
+            .Contains(
+                "List<int> x = new();",
+                output);
 
-        Assert.DoesNotContain(
-            "new List<int>()",
-            output);
+        Assert
+            .DoesNotContain(
+                "new List<int>()",
+                output);
     }
 
     [Fact]
@@ -69,17 +74,20 @@ public sealed class TargetTypedNewRewriterTests
             = Rewrite(
                 "class C { void M() { var x = new C(); } }");
 
-        Assert.Contains(
-            "new()",
-            output);
+        Assert
+            .Contains(
+                "new()",
+                output);
 
-        Assert.DoesNotContain(
-            "var",
-            output);
+        Assert
+            .DoesNotContain(
+                "var",
+                output);
 
-        Assert.DoesNotContain(
-            "new C()",
-            output);
+        Assert
+            .DoesNotContain(
+                "new C()",
+                output);
     }
 
     [Fact]
@@ -90,13 +98,15 @@ public sealed class TargetTypedNewRewriterTests
             = Rewrite(
                 """using System.Text; class C { void M() { StringBuilder sb = new StringBuilder(16); } }""");
 
-        Assert.Contains(
-            "new(16)",
-            output);
+        Assert
+            .Contains(
+                "new(16)",
+                output);
 
-        Assert.DoesNotContain(
-            "new StringBuilder(16)",
-            output);
+        Assert
+            .DoesNotContain(
+                "new StringBuilder(16)",
+                output);
     }
 
     [Fact]
@@ -104,10 +114,11 @@ public sealed class TargetTypedNewRewriterTests
     {
         // Base b = new Derived() — created Derived != declared Base; new() would build a
         // Base, a different object. Keep the explicit creation.
-        Assert.Contains(
-            "new Derived()",
-            Rewrite(
-                """class C { class Base { } class Derived : Base { } void M() { Base b = new Derived(); } }"""));
+        Assert
+            .Contains(
+                "new Derived()",
+                Rewrite(
+                    """class C { class Base { } class Derived : Base { } void M() { Base b = new Derived(); } }"""));
     }
 
     [Fact]
@@ -115,10 +126,11 @@ public sealed class TargetTypedNewRewriterTests
     {
         // IList<int> x = new List<int>() — new() would target-type to the interface
         // IList<int>, which has no constructor (CS0144). Keep the explicit creation.
-        Assert.Contains(
-            "new List<int>()",
-            Rewrite(
-                """using System.Collections.Generic; class C { void M() { IList<int> x = new List<int>(); } }"""));
+        Assert
+            .Contains(
+                "new List<int>()",
+                Rewrite(
+                    """using System.Collections.Generic; class C { void M() { IList<int> x = new List<int>(); } }"""));
     }
 
     [Fact]
@@ -126,9 +138,10 @@ public sealed class TargetTypedNewRewriterTests
     {
         // var n = M() — the initializer is not `new T()`, so there is no explicit type to
         // move onto the declaration; `var` must stay.
-        Assert.Contains(
-            "var",
-            Rewrite(
-                "class C { int M() => 1; void X() { var n = M(); } }"));
+        Assert
+            .Contains(
+                "var",
+                Rewrite(
+                    "class C { int M() => 1; void X() { var n = M(); } }"));
     }
 }

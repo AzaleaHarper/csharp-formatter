@@ -44,13 +44,15 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "Dead",
-            rewritten);
+        Assert
+            .DoesNotContain(
+                "Dead",
+                rewritten);
 
-        Assert.DoesNotContain(
-            "#region",
-            rewritten);
+        Assert
+            .DoesNotContain(
+                "#region",
+                rewritten);
     }
 
     private static string RewriteInSoundWorkspace(
@@ -79,8 +81,9 @@ public sealed class UnusedPrivateMemberRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         return CSharpCompilation
             .Create(
@@ -88,10 +91,11 @@ public sealed class UnusedPrivateMemberRewriterTests
                 options: new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary),
                 references: [
-                    MetadataReference.CreateFromFile(
-                        typeof(object)
-                            .Assembly
-                            .Location)
+                    MetadataReference
+                        .CreateFromFile(
+                            typeof(object)
+                                .Assembly
+                                .Location)
                 ],
                 syntaxTrees: [
                     syntaxTree
@@ -110,10 +114,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = """partial class C { partial void M(); public void P(){ M(); } partial void M(){} }""";
 
-        Assert.Contains(
-            "void M(){",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "void M(){",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -122,10 +127,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C { private void Helper(){} public void Use(){ Helper(); } }";
 
-        Assert.Contains(
-            "Helper",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "Helper",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -142,17 +148,24 @@ public sealed class UnusedPrivateMemberRewriterTests
         AssertEmitsCs0414(
             source);
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     // Pins non-vacuousness for the CS0414 (assigned-but-unread) cases: the COMPILATION
     // genuinely emits CS0414, so a "removed" assertion tests a real removal.
     private static void AssertEmitsCs0414(
         string source)
-        => Assert.Contains(ModelFor(source).Compilation.GetDiagnostics(), diagnostic => diagnostic.Id == "CS0414");
+        => Assert
+            .Contains(
+                ModelFor(
+                    source)
+                    .Compilation
+                    .GetDiagnostics(),
+                diagnostic => diagnostic.Id == "CS0414");
 
     [Fact]
     public void Keeps_A_Cs0414_Field_Assigned_In_A_Braceless_If_Body()
@@ -168,10 +181,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         AssertEmitsCs0414(
             source);
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -187,10 +201,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         AssertEmitsCs0414(
             source);
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -206,10 +221,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         AssertEmitsCs0414(
             source);
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -225,10 +241,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         AssertEmitsCs0414(
             source);
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -245,10 +262,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         AssertEmitsCs0414(
             source);
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -267,11 +285,12 @@ public sealed class UnusedPrivateMemberRewriterTests
             declaringSource,
             siblingSource);
 
-        Assert.Contains(
-            "_x",
-            RewriteDeclaringFileInTwoTreeWorkspace(
-                declaringSource,
-                siblingSource));
+        Assert
+            .Contains(
+                "_x",
+                RewriteDeclaringFileInTwoTreeWorkspace(
+                    declaringSource,
+                    siblingSource));
     }
 
     // Pins non-vacuousness for the sibling-partial keep: the WHOLE-compilation CS0414 fires
@@ -280,37 +299,48 @@ public sealed class UnusedPrivateMemberRewriterTests
     private static void AssertTwoTreeCompilationEmitsCs0414(
         string declaringSource,
         string siblingSource)
-        => Assert.Contains(TwoTreeCompilation(declaringSource, siblingSource).Compilation.GetDiagnostics(), diagnostic => diagnostic.Id == "CS0414");
+        => Assert
+            .Contains(
+                TwoTreeCompilation(
+                    declaringSource,
+                    siblingSource)
+                    .Compilation
+                    .GetDiagnostics(),
+                diagnostic => diagnostic.Id == "CS0414");
 
     private static (CSharpCompilation Compilation, SyntaxTree DeclaringTree) TwoTreeCompilation(
         string declaringSource,
         string siblingSource)
     {
         var declaringTree
-            = CSharpSyntaxTree.ParseText(
-                declaringSource,
-                path: "/proj/Declaring.cs");
+            = CSharpSyntaxTree
+                .ParseText(
+                    declaringSource,
+                    path: "/proj/Declaring.cs");
 
         var siblingTree
-            = CSharpSyntaxTree.ParseText(
-                siblingSource,
-                path: "/proj/C.Other.cs");
+            = CSharpSyntaxTree
+                .ParseText(
+                    siblingSource,
+                    path: "/proj/C.Other.cs");
 
         return (
-            CSharpCompilation.Create(
-                assemblyName: "TwoTreeProbe",
-                options: new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary),
-                references: [
-                    MetadataReference.CreateFromFile(
-                        typeof(object)
-                            .Assembly
-                            .Location)
-                ],
-                syntaxTrees: [
-                    declaringTree,
-                    siblingTree
-                ]),
+            CSharpCompilation
+                .Create(
+                    assemblyName: "TwoTreeProbe",
+                    options: new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary),
+                    references: [
+                        MetadataReference
+                            .CreateFromFile(
+                                typeof(object)
+                                    .Assembly
+                                    .Location)
+                    ],
+                    syntaxTrees: [
+                        declaringTree,
+                        siblingTree
+                    ]),
             declaringTree);
     }
 
@@ -337,8 +367,7 @@ public sealed class UnusedPrivateMemberRewriterTests
             semanticModel,
             workspaceFullySound: true)
             .Visit(
-                declaringTree
-                    .GetRoot())!
+                declaringTree.GetRoot())!
             .ToFullString();
     }
 
@@ -356,10 +385,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         AssertEmitsCs0414(
             source);
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -373,10 +403,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         AssertEmitsCs0414(
             source);
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -391,9 +422,10 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteMultiTfm(
                 "partial class C { private int _seed; public int Pub() => 0; }");
 
-        Assert.Contains(
-            "_seed",
-            output);
+        Assert
+            .Contains(
+                "_seed",
+                output);
     }
 
     // Runs the rewriter on boundSource as a MULTI-TFM file: a 2-element model list (element 0 a
@@ -406,9 +438,10 @@ public sealed class UnusedPrivateMemberRewriterTests
         string boundSource)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                boundSource,
-                path: "/proj/C.cs");
+            = CSharpSyntaxTree
+                .ParseText(
+                    boundSource,
+                    path: "/proj/C.cs");
 
         return new UnusedPrivateMemberRewriter(
             new List<SemanticModel>
@@ -422,8 +455,7 @@ public sealed class UnusedPrivateMemberRewriterTests
             },
             workspaceFullySound: true)
             .Visit(
-                syntaxTree
-                    .GetRoot())!
+                syntaxTree.GetRoot())!
             .ToFullString();
     }
 
@@ -436,16 +468,18 @@ public sealed class UnusedPrivateMemberRewriterTests
         string siblingSource)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                siblingSource,
-                path: "/proj/C.Other.cs");
+            = CSharpSyntaxTree
+                .ParseText(
+                    siblingSource,
+                    path: "/proj/C.Other.cs");
 
         var cSharpCompilation
-            = FileSetCompilation.Create(
-                [
-                    boundTree,
-                    syntaxTree
-                ]);
+            = FileSetCompilation
+                .Create(
+                    [
+                        boundTree,
+                        syntaxTree
+                    ]);
 
         return cSharpCompilation
             .GetSemanticModel(
@@ -459,10 +493,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C { private void Helper(){} Undefined _f; }";
 
-        Assert.Contains(
-            "Helper",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "Helper",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -477,9 +512,10 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteMultiTfm(
                 "partial class C { private void Helper(){} public int Pub() => 0; }");
 
-        Assert.Contains(
-            "Helper",
-            output);
+        Assert
+            .Contains(
+                "Helper",
+                output);
     }
 
     [Fact]
@@ -488,10 +524,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C { private void Helper(){} }";
 
-        Assert.Contains(
-            "Helper",
-            RewriteInUnsoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "Helper",
+                RewriteInUnsoundWorkspace(
+                    source));
     }
 
     private static string RewriteInUnsoundWorkspace(
@@ -520,13 +557,15 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.Contains(
-            "Dead",
-            rewritten);
+        Assert
+            .Contains(
+                "Dead",
+                rewritten);
 
-        Assert.Contains(
-            "#if !SOME_UNDEFINED_SYMBOL",
-            rewritten);
+        Assert
+            .Contains(
+                "#if !SOME_UNDEFINED_SYMBOL",
+                rewritten);
     }
 
     [Fact]
@@ -538,17 +577,19 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C { private int _x; int F() => 1; C(){ _x = F(); } }";
 
-        Assert.DoesNotContain(
-            ModelFor(
-                source)
-                .Compilation
-                .GetDiagnostics(),
-            diagnostic => diagnostic.Id is "CS0414" or "CS0169");
+        Assert
+            .DoesNotContain(
+                ModelFor(
+                    source)
+                    .Compilation
+                    .GetDiagnostics(),
+                diagnostic => diagnostic.Id is "CS0414" or "CS0169");
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -558,10 +599,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C { private int _x; int P => 1; C(){ _x = P; } }";
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -574,17 +616,19 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C { private int _x; void M(){ _x += 1; } public void Use(){ M(); } }";
 
-        Assert.DoesNotContain(
-            ModelFor(
-                source)
-                .Compilation
-                .GetDiagnostics(),
-            diagnostic => diagnostic.Id is "CS0414" or "CS0169");
+        Assert
+            .DoesNotContain(
+                ModelFor(
+                    source)
+                    .Compilation
+                    .GetDiagnostics(),
+                diagnostic => diagnostic.Id is "CS0414" or "CS0169");
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -601,13 +645,15 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.Contains(
-            "Helper",
-            output);
+        Assert
+            .Contains(
+                "Helper",
+                output);
 
-        Assert.Contains(
-            "_x",
-            output);
+        Assert
+            .Contains(
+                "_x",
+                output);
     }
 
     [Fact]
@@ -621,10 +667,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         AssertEmitsCs0169(
             source);
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     // Pins non-vacuousness: the COMPILATION genuinely emits CS0169 for the dead field, so a
@@ -633,7 +680,13 @@ public sealed class UnusedPrivateMemberRewriterTests
     // exact distinction the rewriter relies on.
     private static void AssertEmitsCs0169(
         string source)
-        => Assert.Contains(ModelFor(source).Compilation.GetDiagnostics(), diagnostic => diagnostic.Id == "CS0169");
+        => Assert
+            .Contains(
+                ModelFor(
+                    source)
+                    .Compilation
+                    .GetDiagnostics(),
+                diagnostic => diagnostic.Id == "CS0169");
 
     [Fact]
     public void Keeps_A_Field_With_A_Custom_Attribute()
@@ -641,10 +694,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class MyAttr : System.Attribute { } class C { [MyAttr] private int _x; }";
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -653,10 +707,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = """namespace System.Text.Json.Serialization { class JsonIncludeAttribute : System.Attribute { } } class C { [System.Text.Json.Serialization.JsonInclude] private int _x; }""";
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -671,10 +726,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = """partial class C { partial void M(); public void P(){ M(); } partial void M(){ Helper(); } private void Helper(){} }""";
 
-        Assert.Contains(
-            "Helper",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "Helper",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -688,13 +744,15 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.Contains(
-            "void A",
-            output);
+        Assert
+            .Contains(
+                "void A",
+                output);
 
-        Assert.Contains(
-            "void B",
-            output);
+        Assert
+            .Contains(
+                "void B",
+                output);
     }
 
     [Fact]
@@ -704,10 +762,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C {\n    /// <see cref=\"Helper\"/>\n    public void Doc(){}\n    private void Helper(){}\n}";
 
-        Assert.Contains(
-            "Helper",
-            RewriteWithDocComments(
-                source));
+        Assert
+            .Contains(
+                "Helper",
+                RewriteWithDocComments(
+                    source));
     }
 
     // The default ModelFor strips doc comments, so a <see cref="..."/> never binds. This parses
@@ -716,11 +775,12 @@ public sealed class UnusedPrivateMemberRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source,
-                options: new CSharpParseOptions()
-                    .WithDocumentationMode(
-                        DocumentationMode.Parse));
+            = CSharpSyntaxTree
+                .ParseText(
+                    source,
+                    options: new CSharpParseOptions()
+                        .WithDocumentationMode(
+                            DocumentationMode.Parse));
 
         var semanticModel
             = CSharpCompilation
@@ -729,10 +789,11 @@ public sealed class UnusedPrivateMemberRewriterTests
                     options: new CSharpCompilationOptions(
                         OutputKind.DynamicallyLinkedLibrary),
                     references: [
-                        MetadataReference.CreateFromFile(
-                            typeof(object)
-                                .Assembly
-                                .Location)
+                        MetadataReference
+                            .CreateFromFile(
+                                typeof(object)
+                                    .Assembly
+                                    .Location)
                     ],
                     syntaxTrees: [
                         syntaxTree
@@ -744,8 +805,7 @@ public sealed class UnusedPrivateMemberRewriterTests
             semanticModel,
             workspaceFullySound: true)
             .Visit(
-                syntaxTree
-                    .GetRoot())!
+                syntaxTree.GetRoot())!
             .ToFullString();
     }
 
@@ -756,10 +816,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = """class C { private void Helper(){} public void Use(){ System.Action a = Helper; } }""";
 
-        Assert.Contains(
-            "Helper",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "Helper",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -768,10 +829,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = """class C { private void Helper(){} public string Use() => nameof(Helper); }""";
 
-        Assert.Contains(
-            "Helper",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "Helper",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -785,11 +847,12 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string generatedSource
             = "partial class C { public void G(){ Helper(); } }";
 
-        Assert.Contains(
-            "Helper",
-            RewriteDeclaringFileInTwoTreeWorkspace(
-                declaringSource,
-                generatedSource));
+        Assert
+            .Contains(
+                "Helper",
+                RewriteDeclaringFileInTwoTreeWorkspace(
+                    declaringSource,
+                    generatedSource));
     }
 
     [Fact]
@@ -800,10 +863,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C {\n#if FALSE\n void Q(){ Helper(); }\n#endif\n private void Helper(){} }";
 
-        Assert.Contains(
-            "Helper",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "Helper",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -814,10 +878,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = """namespace System.Runtime.CompilerServices { class ModuleInitializerAttribute : System.Attribute { } } class C { [System.Runtime.CompilerServices.ModuleInitializer] internal static void Init(){} }""";
 
-        Assert.Contains(
-            "Init",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "Init",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -833,13 +898,15 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.Contains(
-            "void A",
-            output);
+        Assert
+            .Contains(
+                "void A",
+                output);
 
-        Assert.Contains(
-            "void B",
-            output);
+        Assert
+            .Contains(
+                "void B",
+                output);
     }
 
     [Fact]
@@ -850,10 +917,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "partial class C { partial void P(); }";
 
-        Assert.Contains(
-            "P",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "P",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -862,10 +930,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = """class MyAttr : System.Attribute { } class C { [MyAttr] private void Helper(){} }""";
 
-        Assert.Contains(
-            "Helper",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "Helper",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -875,10 +944,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C { private int _x; public int R() => _x; }";
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -888,10 +958,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C { static void Main(){} }";
 
-        Assert.Contains(
-            "Main",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "Main",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -906,10 +977,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = """interface IFoo { void M(); } class C : IFoo { void IFoo.M(){} public void Use(IFoo f){ f.M(); } }""";
 
-        Assert.Contains(
-            "IFoo.M",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "IFoo.M",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -918,10 +990,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = """using System.Runtime.InteropServices; class C { [DllImport("x")] private static extern void P(); }""";
 
-        Assert.Contains(
-            "P",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "P",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -931,10 +1004,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C { public static C operator +(C a, C b) => a; }";
 
-        Assert.Contains(
-            "operator",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "operator",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -951,13 +1025,15 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.Contains(
-            "partial void M();",
-            output);
+        Assert
+            .Contains(
+                "partial void M();",
+                output);
 
-        Assert.Contains(
-            "void M(){",
-            output);
+        Assert
+            .Contains(
+                "void M(){",
+                output);
     }
 
     [Fact]
@@ -970,10 +1046,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         AssertEmitsCs0169(
             source);
 
-        Assert.Contains(
-            "_x",
-            RewriteInUnsoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInUnsoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -984,10 +1061,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C { private int _x; Undefined _f; }";
 
-        Assert.Contains(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .Contains(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -1002,13 +1080,15 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "_a",
-            output);
+        Assert
+            .DoesNotContain(
+                "_a",
+                output);
 
-        Assert.Contains(
-            "_b",
-            output);
+        Assert
+            .Contains(
+                "_b",
+                output);
     }
 
     [Fact]
@@ -1029,17 +1109,20 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "_dead",
-            rewritten);
+        Assert
+            .DoesNotContain(
+                "_dead",
+                rewritten);
 
-        Assert.Contains(
-            "#region State",
-            rewritten);
+        Assert
+            .Contains(
+                "#region State",
+                rewritten);
 
-        Assert.True(
-            rewritten.IndexOf("#region State", StringComparison.Ordinal) < rewritten.IndexOf("#endregion", StringComparison.Ordinal),
-            "the relocated #region must still precede its #endregion");
+        Assert
+            .True(
+                rewritten.IndexOf("#region State", StringComparison.Ordinal) < rewritten.IndexOf("#endregion", StringComparison.Ordinal),
+                "the relocated #region must still precede its #endregion");
     }
 
     [Fact]
@@ -1064,17 +1147,20 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "Dead",
-            rewritten);
+        Assert
+            .DoesNotContain(
+                "Dead",
+                rewritten);
 
-        Assert.Contains(
-            "#region Helpers",
-            rewritten);
+        Assert
+            .Contains(
+                "#region Helpers",
+                rewritten);
 
-        Assert.True(
-            rewritten.IndexOf("#region Helpers", StringComparison.Ordinal) < rewritten.IndexOf("#endregion", StringComparison.Ordinal),
-            "the relocated #region must still precede its #endregion");
+        Assert
+            .True(
+                rewritten.IndexOf("#region Helpers", StringComparison.Ordinal) < rewritten.IndexOf("#endregion", StringComparison.Ordinal),
+                "the relocated #region must still precede its #endregion");
     }
 
     [Fact]
@@ -1095,17 +1181,20 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "Dead",
-            rewritten);
+        Assert
+            .DoesNotContain(
+                "Dead",
+                rewritten);
 
-        Assert.Contains(
-            "#region Tail",
-            rewritten);
+        Assert
+            .Contains(
+                "#region Tail",
+                rewritten);
 
-        Assert.True(
-            rewritten.IndexOf("#region Tail", StringComparison.Ordinal) < rewritten.IndexOf("#endregion", StringComparison.Ordinal),
-            "the relocated #region must still precede its #endregion");
+        Assert
+            .True(
+                rewritten.IndexOf("#region Tail", StringComparison.Ordinal) < rewritten.IndexOf("#endregion", StringComparison.Ordinal),
+                "the relocated #region must still precede its #endregion");
     }
 
     [Fact]
@@ -1123,15 +1212,17 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "_x",
-            output);
+        Assert
+            .DoesNotContain(
+                "_x",
+                output);
 
         // Non-vacuous: the assignment STATEMENT is gone, not just the declaration. (If only the
         // declarator were dropped the orphaned `_x = 5;` would dangle and `_x` would remain.)
-        Assert.DoesNotContain(
-            "= 5",
-            output);
+        Assert
+            .DoesNotContain(
+                "= 5",
+                output);
     }
 
     [Fact]
@@ -1151,17 +1242,20 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "_x",
-            output);
+        Assert
+            .DoesNotContain(
+                "_x",
+                output);
 
-        Assert.Contains(
-            "Keep1();",
-            output);
+        Assert
+            .Contains(
+                "Keep1();",
+                output);
 
-        Assert.Contains(
-            "Keep2();",
-            output);
+        Assert
+            .Contains(
+                "Keep2();",
+                output);
     }
 
     [Fact]
@@ -1175,10 +1269,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         AssertEmitsCs0414(
             source);
 
-        Assert.DoesNotContain(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .DoesNotContain(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -1196,17 +1291,20 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "_x",
-            output);
+        Assert
+            .DoesNotContain(
+                "_x",
+                output);
 
-        Assert.DoesNotContain(
-            "= 5",
-            output);
+        Assert
+            .DoesNotContain(
+                "= 5",
+                output);
 
-        Assert.DoesNotContain(
-            "= 6",
-            output);
+        Assert
+            .DoesNotContain(
+                "= 6",
+                output);
     }
 
     [Fact]
@@ -1225,19 +1323,22 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "Helper",
-            firstPass);
+        Assert
+            .DoesNotContain(
+                "Helper",
+                firstPass);
 
-        Assert.DoesNotContain(
-            "_x",
-            firstPass);
+        Assert
+            .DoesNotContain(
+                "_x",
+                firstPass);
 
         // Idempotent: a second pass over the one-run output removes nothing more (--check stable).
-        Assert.Equal(
-            firstPass,
-            RewriteInSoundWorkspace(
-                firstPass));
+        Assert
+            .Equal(
+                firstPass,
+                RewriteInSoundWorkspace(
+                    firstPass));
     }
 
     [Fact]
@@ -1254,13 +1355,15 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "void A",
-            output);
+        Assert
+            .DoesNotContain(
+                "void A",
+                output);
 
-        Assert.DoesNotContain(
-            "void B",
-            output);
+        Assert
+            .DoesNotContain(
+                "void B",
+                output);
     }
 
     [Fact]
@@ -1272,10 +1375,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         AssertEmitsCs0169(
             source);
 
-        Assert.DoesNotContain(
-            "_x",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .DoesNotContain(
+                "_x",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -1285,10 +1389,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string source
             = "class C { private void Helper(){} public void Use(){} }";
 
-        Assert.DoesNotContain(
-            "Helper",
-            RewriteInSoundWorkspace(
-                source));
+        Assert
+            .DoesNotContain(
+                "Helper",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]
@@ -1303,11 +1408,12 @@ public sealed class UnusedPrivateMemberRewriterTests
         const string siblingSource
             = "partial class C { public void G(){} }";
 
-        Assert.DoesNotContain(
-            "Helper",
-            RewriteDeclaringFileInTwoTreeWorkspace(
-                declaringSource,
-                siblingSource));
+        Assert
+            .DoesNotContain(
+                "Helper",
+                RewriteDeclaringFileInTwoTreeWorkspace(
+                    declaringSource,
+                    siblingSource));
     }
 
     [Fact]
@@ -1323,21 +1429,25 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "A(",
-            output);
+        Assert
+            .DoesNotContain(
+                "A(",
+                output);
 
-        Assert.DoesNotContain(
-            "B(",
-            output);
+        Assert
+            .DoesNotContain(
+                "B(",
+                output);
 
-        Assert.DoesNotContain(
-            "void A",
-            output);
+        Assert
+            .DoesNotContain(
+                "void A",
+                output);
 
-        Assert.DoesNotContain(
-            "void B",
-            output);
+        Assert
+            .DoesNotContain(
+                "void B",
+                output);
     }
 
     [Fact]
@@ -1352,13 +1462,15 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.Contains(
-            "int x",
-            output);
+        Assert
+            .Contains(
+                "int x",
+                output);
 
-        Assert.DoesNotContain(
-            "string s",
-            output);
+        Assert
+            .DoesNotContain(
+                "string s",
+                output);
     }
 
     [Fact]
@@ -1373,10 +1485,11 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.Equal(
-            firstPass,
-            RewriteInSoundWorkspace(
-                firstPass));
+        Assert
+            .Equal(
+                firstPass,
+                RewriteInSoundWorkspace(
+                    firstPass));
     }
 
     [Fact]
@@ -1391,21 +1504,25 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "_x",
-            output);
+        Assert
+            .DoesNotContain(
+                "_x",
+                output);
 
-        Assert.DoesNotContain(
-            "dead",
-            output);
+        Assert
+            .DoesNotContain(
+                "dead",
+                output);
 
-        Assert.DoesNotContain(
-            "\n\n\n",
-            output);
+        Assert
+            .DoesNotContain(
+                "\n\n\n",
+                output);
 
-        Assert.Contains(
-            "public int Y;",
-            output);
+        Assert
+            .Contains(
+                "public int Y;",
+                output);
     }
 
     [Fact]
@@ -1420,21 +1537,25 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteWithDocComments(
                 source);
 
-        Assert.DoesNotContain(
-            "Helper",
-            output);
+        Assert
+            .DoesNotContain(
+                "Helper",
+                output);
 
-        Assert.DoesNotContain(
-            "dead",
-            output);
+        Assert
+            .DoesNotContain(
+                "dead",
+                output);
 
-        Assert.DoesNotContain(
-            "\n\n\n",
-            output);
+        Assert
+            .DoesNotContain(
+                "\n\n\n",
+                output);
 
-        Assert.Contains(
-            "public int Y;",
-            output);
+        Assert
+            .Contains(
+                "public int Y;",
+                output);
     }
 
     [Fact]
@@ -1452,19 +1573,22 @@ public sealed class UnusedPrivateMemberRewriterTests
             = RewriteInSoundWorkspace(
                 source);
 
-        Assert.DoesNotContain(
-            "_a",
-            firstPass);
+        Assert
+            .DoesNotContain(
+                "_a",
+                firstPass);
 
-        Assert.DoesNotContain(
-            "_b",
-            firstPass);
+        Assert
+            .DoesNotContain(
+                "_b",
+                firstPass);
 
         // Idempotent: a second pass over the already-cleaned output is a no-op.
-        Assert.Equal(
-            firstPass,
-            RewriteInSoundWorkspace(
-                firstPass));
+        Assert
+            .Equal(
+                firstPass,
+                RewriteInSoundWorkspace(
+                    firstPass));
     }
 
     [Fact]
@@ -1480,12 +1604,14 @@ public sealed class UnusedPrivateMemberRewriterTests
             source);
 
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         var output
             = new UnusedPrivateMemberRewriter(
@@ -1495,13 +1621,13 @@ public sealed class UnusedPrivateMemberRewriterTests
                 },
                 workspaceFullySound: true)
                 .Visit(
-                    syntaxTree
-                        .GetRoot())!
+                    syntaxTree.GetRoot())!
                 .ToFullString();
 
-        Assert.DoesNotContain(
-            "_x",
-            output);
+        Assert
+            .DoesNotContain(
+                "_x",
+                output);
     }
 
     [Fact]
@@ -1515,12 +1641,14 @@ public sealed class UnusedPrivateMemberRewriterTests
             = "class C { private void Helper(){} public void Use(){} }";
 
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         var output
             = new UnusedPrivateMemberRewriter(
@@ -1530,12 +1658,12 @@ public sealed class UnusedPrivateMemberRewriterTests
                 },
                 workspaceFullySound: true)
                 .Visit(
-                    syntaxTree
-                        .GetRoot())!
+                    syntaxTree.GetRoot())!
                 .ToFullString();
 
-        Assert.DoesNotContain(
-            "Helper",
-            output);
+        Assert
+            .DoesNotContain(
+                "Helper",
+                output);
     }
 }

@@ -46,11 +46,13 @@ public static class WorkspacePhaseTimers
     /// Read once at startup; when false every other member is a no-op.
     /// </summary>
     public static readonly bool Enabled
-        = string.Equals(
-            Environment.GetEnvironmentVariable(
-                "CSF_PHASE_TIMINGS"),
-            "1",
-            StringComparison.Ordinal);
+        = string
+            .Equals(
+                Environment
+                    .GetEnvironmentVariable(
+                        "CSF_PHASE_TIMINGS"),
+                "1",
+                StringComparison.Ordinal);
 
     private static readonly long[] PhaseTicks
         = new long[Enum.GetValues<WorkspacePhase>().Length];
@@ -65,9 +67,10 @@ public static class WorkspacePhaseTimers
             return;
         }
 
-        Interlocked.Add(
-            ref PhaseTicks[(int)phase],
-            Stopwatch.GetTimestamp() - startTimestamp);
+        Interlocked
+            .Add(
+                ref PhaseTicks[(int)phase],
+                Stopwatch.GetTimestamp() - startTimestamp);
     }
 
     /// <summary>

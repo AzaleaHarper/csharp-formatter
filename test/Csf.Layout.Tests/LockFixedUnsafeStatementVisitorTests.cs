@@ -23,18 +23,20 @@ public class LockFixedUnsafeStatementVisitorTests
         var source
             = """public unsafe class C { public void M() { int[] a = new int[1]; fixed (int* p = &a[0]) Use(p); } }""";
 
-        Assert.Equal(
-            "public unsafe class C\n{\n    public void M()\n    {\n        int[] a\n            = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(\n                p);\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public unsafe class C\n{\n    public void M()\n    {\n        int[] a\n            = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(\n                p);\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 
     [Fact]
     public void Bare_Body_Lock_Is_Wrapped_In_Allman_Braces()
@@ -46,10 +48,11 @@ public class LockFixedUnsafeStatementVisitorTests
         var source
             = """public class C { public void M() { object o = new(); lock (o) DoIt(); } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        object o\n            = new();\n\n        lock (o)\n        {\n            DoIt();\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        object o\n            = new();\n\n        lock (o)\n        {\n            DoIt();\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -61,10 +64,11 @@ public class LockFixedUnsafeStatementVisitorTests
         var source
             = """public unsafe class C { public void M() { int[] a = new int[1]; fixed (int* p = &a[0]) { Use(p); } } }""";
 
-        Assert.Equal(
-            "public unsafe class C\n{\n    public void M()\n    {\n        int[] a\n            = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(\n                p);\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public unsafe class C\n{\n    public void M()\n    {\n        int[] a\n            = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(\n                p);\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -77,10 +81,11 @@ public class LockFixedUnsafeStatementVisitorTests
         var source
             = """public class C { public void M() { object o = new(); lock (o) { DoIt(); } } }""";
 
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        object o\n            = new();\n\n        lock (o)\n        {\n            DoIt();\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n        object o\n            = new();\n\n        lock (o)\n        {\n            DoIt();\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 
     [Fact]
@@ -91,9 +96,10 @@ public class LockFixedUnsafeStatementVisitorTests
         var source
             = """public unsafe class C { public void M() { unsafe { Raw(); } } }""";
 
-        Assert.Equal(
-            "public unsafe class C\n{\n    public void M()\n    {\n        unsafe\n        {\n            Raw();\n        }\n    }\n}\n",
-            Render(
-                source));
+        Assert
+            .Equal(
+                "public unsafe class C\n{\n    public void M()\n    {\n        unsafe\n        {\n            Raw();\n        }\n    }\n}\n",
+                Render(
+                    source));
     }
 }

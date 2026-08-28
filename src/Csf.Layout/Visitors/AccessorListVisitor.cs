@@ -62,9 +62,10 @@ internal static class AccessorListVisitor
                 .ToList();
 
         return new DocText(
-            $" {{ {string.Join(
-                " ",
-                fragments)} }}");
+            $" {{ {string
+                .Join(
+                    " ",
+                    fragments)} }}");
     }
 
     private static string AccessorPrefix(
@@ -120,8 +121,9 @@ internal static class AccessorListVisitor
             // followed by a hard line, so the keyword lands on the next line.
             docList
                 .Add(
-                    AttributeVisitor.Build(
-                        accessor.AttributeLists));
+                    AttributeVisitor
+                        .Build(
+                            accessor.AttributeLists));
 
             docList
                 .Add(
@@ -170,9 +172,10 @@ internal static class AccessorListVisitor
             [
                 new DocText(
                     prefix),
-                ExpressionBodyDoc.IndentedArrowLine(
-                    accessor
-                        .ExpressionBody!),
+                ExpressionBodyDoc
+                    .IndentedArrowLine(
+                        accessor
+                            .ExpressionBody!),
             ]);
     }
 
@@ -204,8 +207,9 @@ internal static class AccessorListVisitor
             [
                 new DocText(
                     prefix),
-                BlockVisitor.Build(
-                    accessor
-                        .Body!),
+                BlockVisitor
+                    .Build(
+                        accessor
+                            .Body!),
             ]);
 }

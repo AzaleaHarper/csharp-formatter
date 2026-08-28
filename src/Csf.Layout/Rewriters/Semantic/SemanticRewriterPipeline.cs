@@ -52,11 +52,13 @@ public sealed class SemanticRewriterPipeline
         SemanticModel initialModel,
         IReadOnlyList<RuleFactory> ruleFactories)
     {
-        ArgumentNullException.ThrowIfNull(
-            initialModel);
+        ArgumentNullException
+            .ThrowIfNull(
+                initialModel);
 
-        ArgumentNullException.ThrowIfNull(
-            ruleFactories);
+        ArgumentNullException
+            .ThrowIfNull(
+                ruleFactories);
 
         _initialModel
             = initialModel;
@@ -317,11 +319,13 @@ public sealed class SemanticRewriterPipeline
         bool targetTypedNewAllowed = true,
         bool workspaceIsFullySound = false)
     {
-        ArgumentNullException.ThrowIfNull(
-            disabledRuleIds);
+        ArgumentNullException
+            .ThrowIfNull(
+                disabledRuleIds);
 
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         var ruleFactories
             = AllRuleFactories(
@@ -359,8 +363,9 @@ public sealed class SemanticRewriterPipeline
     public static bool HasCrossFileRules(
         IReadOnlySet<string> disabledRuleIds)
     {
-        ArgumentNullException.ThrowIfNull(
-            disabledRuleIds);
+        ArgumentNullException
+            .ThrowIfNull(
+                disabledRuleIds);
 
         return HasCrossFileRules(
             disabledRuleIds,
@@ -459,9 +464,10 @@ public sealed class SemanticRewriterPipeline
                     .Visit(
                         syntaxNode);
 
-            PerfTimers.AddRule(
-                ruleFactory.Id,
-                tsRule);
+            PerfTimers
+                .AddRule(
+                    ruleFactory.Id,
+                    tsRule);
 
             CollectWarnings(
                 cSharpSyntaxRewriter);
@@ -484,8 +490,7 @@ public sealed class SemanticRewriterPipeline
         {
             kindsPresent
                 .Add(
-                    node
-                        .Kind());
+                    node.Kind());
         }
 
         return kindsPresent;
@@ -560,11 +565,13 @@ public sealed class SemanticRewriterPipeline
         SemanticModel modelForOriginalTree,
         CompilationUnitSyntax syntacticallyRewritten)
     {
-        ArgumentNullException.ThrowIfNull(
-            modelForOriginalTree);
+        ArgumentNullException
+            .ThrowIfNull(
+                modelForOriginalTree);
 
-        ArgumentNullException.ThrowIfNull(
-            syntacticallyRewritten);
+        ArgumentNullException
+            .ThrowIfNull(
+                syntacticallyRewritten);
 
         // Fast path: the newspaper rule only ever reorders a type with ≥ 2
         // methods. When no type qualifies, skip the pass — and, more importantly,
@@ -632,11 +639,13 @@ public sealed class SemanticRewriterPipeline
         SemanticModel modelForOriginalTree,
         CompilationUnitSyntax syntacticallyRewritten)
     {
-        ArgumentNullException.ThrowIfNull(
-            modelForOriginalTree);
+        ArgumentNullException
+            .ThrowIfNull(
+                modelForOriginalTree);
 
-        ArgumentNullException.ThrowIfNull(
-            syntacticallyRewritten);
+        ArgumentNullException
+            .ThrowIfNull(
+                syntacticallyRewritten);
 
         // Fast path: only a switch statement can have produced a section-protected
         // local; with no switch the re-pass is a guaranteed no-op, so skip it and its

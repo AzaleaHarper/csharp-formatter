@@ -40,6 +40,47 @@ namespace Csf.Layout.Visitors;
 internal static class ExpressionWrapping
 {
     /// <summary>
+    /// The value-atom set (#305 ruling, 2026-08-28: "don't wrap if it's just
+    /// a value or a value with one property accessor"): a literal, an
+    /// identifier, `default`, a SINGLE accessor (`parameter.value`), a
+    /// zero-argument 1-link static call (`Guid.NewGuid()`), or `nameof(x)`.
+    /// Shared by argument position, object/array-initializer members and
+    /// elements — the positions that keep an atom inline while everything
+    /// deeper wraps.
+    /// </summary>
+    internal static bool IsValueAtom(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            IdentifierNameSyntax
+            or LiteralExpressionSyntax
+            or DefaultExpressionSyntax
+            or TypeOfExpressionSyntax
+            or SizeOfExpressionSyntax
+            or ThisExpressionSyntax => true,
+            MemberAccessExpressionSyntax
+            {
+                Expression: not (MemberAccessExpressionSyntax
+                or InvocationExpressionSyntax
+                or ConditionalAccessExpressionSyntax)
+            } => true,
+            InvocationExpressionSyntax invocation when InvocationVisitor
+                .IsCompileTimeOperator(
+                    invocation) => true,
+            InvocationExpressionSyntax
+            {
+                Expression: MemberAccessExpressionSyntax
+                {
+                    Expression: not (MemberAccessExpressionSyntax
+                    or InvocationExpressionSyntax
+                    or ConditionalAccessExpressionSyntax)
+                },
+                ArgumentList.Arguments.Count: 0
+            } => true,
+            _ => false,
+        };
+
+    /// <summary>
     /// True when <paramref name="expression"/> renders on more than one line under the
     /// unified wrapping rule.
     /// </summary>
@@ -52,13 +93,14 @@ internal static class ExpressionWrapping
             BinaryExpressionSyntax binary =>
 
                     IsAlwaysChoppedOperator(
-                        binary
-                            .Kind())
+                        binary.Kind())
                     || CountBinaryOperators(binary) >= 2
                     || AnyOperandCarriesSameLineTrailingComment(
                         binary),
-            ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor.WouldChop(
-                conditionalAccess),
+            ConditionalAccessExpressionSyntax conditionalAccess =>
+                ConditionalAccessVisitor
+                    .WouldChop(
+                        conditionalAccess),
             ConditionalExpressionSyntax => true,
             InvocationExpressionSyntax invocation =>
 
@@ -109,8 +151,10 @@ internal static class ExpressionWrapping
             InvocationExpressionSyntax
             {
                 ArgumentList: { } argumentList
-            } => ArgumentListVisitor.HasInlineCommentLabeledArguments(
-                argumentList),
+            } =>
+                ArgumentListVisitor
+                    .HasInlineCommentLabeledArguments(
+                        argumentList),
             _ => false,
         };
 
@@ -178,9 +222,9 @@ internal static class ExpressionWrapping
                     .Left;
         }
 
-        return CommentVisitor.HasSameLineTrailingComment(
-            expression
-                .GetLastToken());
+        return CommentVisitor
+            .HasSameLineTrailingComment(
+                expression.GetLastToken());
     }
 
     /// <summary>
@@ -215,7 +259,9 @@ internal static class ExpressionWrapping
                             // nameof(x) is an atom, not a call (#305
                             // ruling 2026-08-28) — never a complexity
                             // trigger
-                            InvocationExpressionSyntax nameOf when InvocationVisitor.IsCompileTimeOperator(nameOf) => false,
+                            InvocationExpressionSyntax nameOf when InvocationVisitor
+                                .IsCompileTimeOperator(
+                                    nameOf) => false,
                             InvocationExpressionSyntax
                             {
                                 ArgumentList.Arguments.Count: > 0

@@ -110,8 +110,9 @@ internal static class InterpolatedStringVisitor
         // (CS8967 below it). When the file's project is allowed newlines, build normally.
         if (SemanticContext.NewlinesInInterpolationsAllowed)
         {
-            return ExpressionVisitor.Build(
-                expression);
+            return ExpressionVisitor
+                .Build(
+                    expression);
         }
 
         // Below C# 11 the hole must stay on one physical line. The flat-hole scope makes
@@ -122,8 +123,9 @@ internal static class InterpolatedStringVisitor
             = SemanticContext.EnterFlatInterpolationHole();
 
         return Flatten(
-            ExpressionVisitor.Build(
-                expression));
+            ExpressionVisitor
+                .Build(
+                    expression));
     }
 
     /// <summary>
@@ -171,8 +173,7 @@ internal static class InterpolatedStringVisitor
         => clause is null
             ? DocEmpty.Instance
             : new DocText(
-                clause
-                    .ToString());
+                clause.ToString());
 
     /// <summary>
     /// The interpolation hole delimiter is one brace per leading <c>$</c> in the start

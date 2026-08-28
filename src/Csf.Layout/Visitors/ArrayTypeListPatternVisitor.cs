@@ -26,8 +26,9 @@ internal static class ArrayTypeListPatternVisitor
         // The leading rank specifiers are the plain `[]` of the element type and stay
         // inline; the final rank specifier carries the list-pattern elements and chops.
         var headerText
-            = TypeReferenceVisitor.Render(
-                array.ElementType);
+            = TypeReferenceVisitor
+                .Render(
+                    array.ElementType);
 
         var inlineRankCount
             = array.RankSpecifiers.Count - 1;
@@ -87,9 +88,10 @@ internal static class ArrayTypeListPatternVisitor
 
             docList
                 .Add(
-                    ExpressionVisitor.Build(
-                        listRank
-                            .Sizes[index]));
+                    ExpressionVisitor
+                        .Build(
+                            listRank
+                                .Sizes[index]));
 
             if (!isLast)
             {

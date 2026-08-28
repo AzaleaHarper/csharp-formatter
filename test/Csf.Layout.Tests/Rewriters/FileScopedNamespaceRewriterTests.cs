@@ -16,13 +16,14 @@ public sealed class FileScopedNamespaceRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Equal(
-            input,
-            output
-                .TrimEnd(
-                    '\n',
-                    '\r',
-                    ' '));
+        Assert
+            .Equal(
+                input,
+                output
+                    .TrimEnd(
+                        '\n',
+                        '\r',
+                        ' '));
     }
 
     private static string Rewrite(
@@ -48,13 +49,15 @@ public sealed class FileScopedNamespaceRewriterTests
             = Rewrite(
                 input);
 
-        Assert.DoesNotContain(
-            "namespace Foo;",
-            output);
+        Assert
+            .DoesNotContain(
+                "namespace Foo;",
+                output);
 
-        Assert.DoesNotContain(
-            "namespace Bar;",
-            output);
+        Assert
+            .DoesNotContain(
+                "namespace Bar;",
+                output);
     }
 
     [Fact]
@@ -75,9 +78,10 @@ public sealed class FileScopedNamespaceRewriterTests
             = Rewrite(
                 input);
 
-        Assert.DoesNotContain(
-            "namespace Foo;",
-            output);
+        Assert
+            .DoesNotContain(
+                "namespace Foo;",
+                output);
     }
 
     [Fact]
@@ -97,17 +101,20 @@ public sealed class FileScopedNamespaceRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "namespace Foo;",
-            output);
+        Assert
+            .Contains(
+                "namespace Foo;",
+                output);
 
-        Assert.Contains(
-            "using System.Linq",
-            output);
+        Assert
+            .Contains(
+                "using System.Linq",
+                output);
 
-        Assert.Contains(
-            "class Bar",
-            output);
+        Assert
+            .Contains(
+                "class Bar",
+                output);
     }
 
     [Fact]
@@ -125,16 +132,19 @@ public sealed class FileScopedNamespaceRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "namespace Foo;",
-            output);
+        Assert
+            .Contains(
+                "namespace Foo;",
+                output);
 
-        Assert.DoesNotContain(
-            "namespace Foo\n{",
-            output);
+        Assert
+            .DoesNotContain(
+                "namespace Foo\n{",
+                output);
 
-        Assert.DoesNotContain(
-            "namespace Foo {",
-            output);
+        Assert
+            .DoesNotContain(
+                "namespace Foo {",
+                output);
     }
 }

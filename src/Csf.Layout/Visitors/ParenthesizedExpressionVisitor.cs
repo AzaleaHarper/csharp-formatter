@@ -17,8 +17,9 @@ internal static class ParenthesizedExpressionVisitor
             [
                 new DocText(
                     "("),
-                ExpressionVisitor.Build(
-                    parenthesized.Expression),
+                ExpressionVisitor
+                    .Build(
+                        parenthesized.Expression),
                 new DocText(
                     ")"),
             ]);

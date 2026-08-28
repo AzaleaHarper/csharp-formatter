@@ -13,12 +13,14 @@ public class FormatRunnerTests
     public FormatRunnerTests()
     {
         _tempDir
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-test-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-test-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory
+            .CreateDirectory(
+                _tempDir);
     }
 
     [Fact]
@@ -35,9 +37,10 @@ public class FormatRunnerTests
                     checkOnly: false,
                     path: path);
 
-        Assert.Equal(
-            FormatStatus.NoChange,
-            formatResult.Status);
+        Assert
+            .Equal(
+                FormatStatus.NoChange,
+                formatResult.Status);
     }
 
     private string Write(
@@ -45,13 +48,15 @@ public class FormatRunnerTests
         string name)
     {
         var path
-            = Path.Combine(
-                _tempDir,
-                name);
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
 
-        File.WriteAllText(
-            path,
-            content);
+        File
+            .WriteAllText(
+                path,
+                content);
 
         return path;
     }
@@ -74,19 +79,22 @@ public class FormatRunnerTests
                     checkOnly: false,
                     path: path);
 
-        Assert.NotEqual(
-            FormatStatus.Errored,
-            formatResult.Status);
+        Assert
+            .NotEqual(
+                FormatStatus.Errored,
+                formatResult.Status);
 
         var afterFormat
-            = (await File.ReadAllTextAsync(
-                path))
+            = (await File
+                .ReadAllTextAsync(
+                    path))
                 .TrimStart(
                     '﻿');
 
-        Assert.Contains(
-            "lock (this)\n        {\n            Console.WriteLine();\n        }",
-            afterFormat);
+        Assert
+            .Contains(
+                "lock (this)\n        {\n            Console.WriteLine();\n        }",
+                afterFormat);
     }
 
     [Fact]
@@ -110,30 +118,36 @@ public class FormatRunnerTests
                     checkOnly: false,
                     path: path);
 
-        Assert.Equal(
-            FormatStatus.NoChange,
-            formatResult.Status);
+        Assert
+            .Equal(
+                FormatStatus.NoChange,
+                formatResult.Status);
 
-        Assert.NotEmpty(
-            formatResult.Warnings);
+        Assert
+            .NotEmpty(
+                formatResult.Warnings);
 
-        Assert.Equal(
-            original,
-            await File.ReadAllTextAsync(
-                path));
+        Assert
+            .Equal(
+                original,
+                await File
+                    .ReadAllTextAsync(
+                        path));
     }
 
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))
         {
-            Directory.Delete(
-                _tempDir,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
         }
 
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
     }
 
     [Fact]
@@ -153,14 +167,17 @@ public class FormatRunnerTests
                     checkOnly: true,
                     path: path);
 
-        Assert.Equal(
-            FormatStatus.Changed,
-            formatResult.Status);
+        Assert
+            .Equal(
+                FormatStatus.Changed,
+                formatResult.Status);
 
-        Assert.Equal(
-            original,
-            await File.ReadAllTextAsync(
-                path));
+        Assert
+            .Equal(
+                original,
+                await File
+                    .ReadAllTextAsync(
+                        path));
     }
 
     [Fact]
@@ -191,13 +208,15 @@ public class FormatRunnerTests
                     checkOnly: false,
                     path: path);
 
-        Assert.NotEqual(
-            FormatStatus.Errored,
-            firstResult.Status);
+        Assert
+            .NotEqual(
+                FormatStatus.Errored,
+                firstResult.Status);
 
         var afterFirstFormat
-            = await File.ReadAllTextAsync(
-                path);
+            = await File
+                .ReadAllTextAsync(
+                    path);
 
         var secondResult
             = await _runner
@@ -206,23 +225,27 @@ public class FormatRunnerTests
                     path: path);
 
         var afterSecondFormat
-            = await File.ReadAllTextAsync(
-                path);
+            = await File
+                .ReadAllTextAsync(
+                    path);
 
         // The crux: re-formatting the formatted file is a no-op — both the bytes
         // and the reported status agree the file is already at its fixed point.
-        Assert.Equal(
-            afterFirstFormat,
-            afterSecondFormat);
+        Assert
+            .Equal(
+                afterFirstFormat,
+                afterSecondFormat);
 
-        Assert.Equal(
-            FormatStatus.NoChange,
-            secondResult.Status);
+        Assert
+            .Equal(
+                FormatStatus.NoChange,
+                secondResult.Status);
 
         // And the fixed point is the FLATTENED form: the redundant `else` is gone.
-        Assert.DoesNotContain(
-            "else",
-            afterFirstFormat);
+        Assert
+            .DoesNotContain(
+                "else",
+                afterFirstFormat);
     }
 
     [Fact]
@@ -249,29 +272,35 @@ public class FormatRunnerTests
                     checkOnly: false,
                     path: path);
 
-        Assert.NotEqual(
-            FormatStatus.Errored,
-            formatResult.Status);
+        Assert
+            .NotEqual(
+                FormatStatus.Errored,
+                formatResult.Status);
 
-        Assert.Null(
-            formatResult.ErrorMessage);
+        Assert
+            .Null(
+                formatResult.ErrorMessage);
 
         var afterFormat
-            = (await File.ReadAllTextAsync(
-                path))
+            = (await File
+                .ReadAllTextAsync(
+                    path))
                 .TrimStart(
                     '﻿');
 
-        Assert.Contains(
-            ";",
-            afterFormat);
+        Assert
+            .Contains(
+                ";",
+                afterFormat);
 
-        Assert.True(
-            RoundTripCheck.IsSafe(
-                out string? reason,
-                afterFormat,
-                source),
-            reason);
+        Assert
+            .True(
+                RoundTripCheck
+                    .IsSafe(
+                        out string? reason,
+                        afterFormat,
+                        source),
+                reason);
     }
 
     [Fact]
@@ -288,13 +317,15 @@ public class FormatRunnerTests
                     checkOnly: false,
                     path: path);
 
-        Assert.Equal(
-            FormatStatus.Changed,
-            formatResult.Status);
+        Assert
+            .Equal(
+                FormatStatus.Changed,
+                formatResult.Status);
 
         var afterFormat
-            = await File.ReadAllTextAsync(
-                path);
+            = await File
+                .ReadAllTextAsync(
+                    path);
 
         // Account for the BOM the writer adds:
         var withoutBom
@@ -302,9 +333,10 @@ public class FormatRunnerTests
                 .TrimStart(
                     '﻿');
 
-        Assert.Equal(
-            "namespace Foo;\n\npublic class Bar { }\n",
-            withoutBom);
+        Assert
+            .Equal(
+                "namespace Foo;\n\npublic class Bar { }\n",
+                withoutBom);
     }
 
     [Fact]
@@ -321,12 +353,14 @@ public class FormatRunnerTests
                     checkOnly: false,
                     path: path);
 
-        Assert.Equal(
-            FormatStatus.Errored,
-            formatResult.Status);
+        Assert
+            .Equal(
+                FormatStatus.Errored,
+                formatResult.Status);
 
-        Assert.Contains(
-            "parse error",
-            formatResult.ErrorMessage);
+        Assert
+            .Contains(
+                "parse error",
+                formatResult.ErrorMessage);
     }
 }

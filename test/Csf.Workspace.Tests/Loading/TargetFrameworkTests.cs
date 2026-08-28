@@ -12,9 +12,10 @@ public sealed class TargetFrameworkTests
             = new(
                 "net9.0");
 
-        Assert.Equal(
-            "net9.0",
-            targetFramework.BaseMoniker);
+        Assert
+            .Equal(
+                "net9.0",
+                targetFramework.BaseMoniker);
     }
 
     [Fact]
@@ -24,9 +25,10 @@ public sealed class TargetFrameworkTests
             = new(
                 "net9.0-windows");
 
-        Assert.Equal(
-            "net9.0",
-            targetFramework.BaseMoniker);
+        Assert
+            .Equal(
+                "net9.0",
+                targetFramework.BaseMoniker);
     }
 
     [Theory]
@@ -35,7 +37,9 @@ public sealed class TargetFrameworkTests
     [InlineData("net99.9")]
     public void NetStandardVersion_Is_Null_For_A_Non_NetStandard_Moniker(
         string moniker)
-        => Assert.Null(new TargetFramework(moniker).NetStandardVersion);
+        => Assert
+            .Null(
+                new TargetFramework(moniker).NetStandardVersion);
 
     [Theory]
     [InlineData(
@@ -55,11 +59,12 @@ public sealed class TargetFrameworkTests
             = new(
                 moniker);
 
-        Assert.Equal(
-            new Version(
-                major,
-                minor),
-            targetFramework.NetStandardVersion);
+        Assert
+            .Equal(
+                new Version(
+                    major,
+                    minor),
+                targetFramework.NetStandardVersion);
     }
 
     // #240 invariant: net48 must parse to null (rank last), NOT version 48. The NetVersion
@@ -72,8 +77,9 @@ public sealed class TargetFrameworkTests
             = new(
                 "net48");
 
-        Assert.Null(
-            targetFramework.NetVersion);
+        Assert
+            .Null(
+                targetFramework.NetVersion);
     }
 
     [Fact]
@@ -83,8 +89,9 @@ public sealed class TargetFrameworkTests
             = new(
                 "netstandard2.0");
 
-        Assert.Null(
-            targetFramework.NetVersion);
+        Assert
+            .Null(
+                targetFramework.NetVersion);
     }
 
     // The DESCENDING NetVersion sort that puts the newest TFM at Compilations[0] (#240) relies
@@ -101,14 +108,16 @@ public sealed class TargetFrameworkTests
             = new(
                 "net10.0");
 
-        Assert.Equal(
-            new Version(
-                10,
-                0),
-            netTenFramework.NetVersion);
+        Assert
+            .Equal(
+                new Version(
+                    10,
+                    0),
+                netTenFramework.NetVersion);
 
-        Assert.True(
-            netTenFramework.NetVersion > netNineFramework.NetVersion);
+        Assert
+            .True(
+                netTenFramework.NetVersion > netNineFramework.NetVersion);
     }
 
     [Fact]
@@ -118,9 +127,10 @@ public sealed class TargetFrameworkTests
             = new(
                 "net9.0-windows10.0.19041.0");
 
-        Assert.Equal(
-            9,
-            targetFramework.NetVersion!.Major);
+        Assert
+            .Equal(
+                9,
+                targetFramework.NetVersion!.Major);
     }
 
     [Fact]
@@ -130,14 +140,16 @@ public sealed class TargetFrameworkTests
             = new(
                 "net9.0");
 
-        Assert.Equal(
-            9,
-            targetFramework.NetVersion!.Major);
+        Assert
+            .Equal(
+                9,
+                targetFramework.NetVersion!.Major);
 
-        Assert.Equal(
-            0,
-            targetFramework
-                .NetVersion
-                .Minor);
+        Assert
+            .Equal(
+                0,
+                targetFramework
+                    .NetVersion
+                    .Minor);
     }
 }

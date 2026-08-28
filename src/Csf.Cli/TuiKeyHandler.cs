@@ -183,8 +183,7 @@ internal sealed class TuiKeyHandler
 
                     _tuiState
                         .SetAddModalInput(
-                            stringBuilder
-                                .ToString());
+                            stringBuilder.ToString());
 
                     _refreshDisplay();
                 }
@@ -192,8 +191,9 @@ internal sealed class TuiKeyHandler
                 continue;
             }
 
-            if (!char.IsControl(
-                consoleKeyInfo.KeyChar))
+            if (!char
+                .IsControl(
+                    consoleKeyInfo.KeyChar))
             {
                 stringBuilder
                     .Append(
@@ -201,8 +201,7 @@ internal sealed class TuiKeyHandler
 
                 _tuiState
                     .SetAddModalInput(
-                        stringBuilder
-                            .ToString());
+                        stringBuilder.ToString());
 
                 _refreshDisplay();
             }

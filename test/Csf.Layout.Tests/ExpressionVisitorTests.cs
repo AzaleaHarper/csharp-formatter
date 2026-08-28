@@ -21,15 +21,18 @@ public class ExpressionVisitorTests
         // InvocationExpression has no dedicated visitor yet — Task 17 adds it.
         // The fallback arm should still produce a sensible canonical rendering.
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                "Foo()");
+            = SyntaxFactory
+                .ParseExpression(
+                    "Foo()");
 
-        Assert.Equal(
-            "Foo()",
-            _renderer
-                .Render(
-                    ExpressionVisitor.Build(
-                        expressionSyntax)));
+        Assert
+            .Equal(
+                "Foo()",
+                _renderer
+                    .Render(
+                        ExpressionVisitor
+                            .Build(
+                                expressionSyntax)));
     }
 
     [Theory]
@@ -49,15 +52,18 @@ public class ExpressionVisitorTests
         string source)
     {
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                source);
+            = SyntaxFactory
+                .ParseExpression(
+                    source);
 
-        Assert.Equal(
-            source,
-            _renderer
-                .Render(
-                    ExpressionVisitor.Build(
-                        expressionSyntax)));
+        Assert
+            .Equal(
+                source,
+                _renderer
+                    .Render(
+                        ExpressionVisitor
+                            .Build(
+                                expressionSyntax)));
     }
 
     [Fact]
@@ -66,14 +72,17 @@ public class ExpressionVisitorTests
         // Task 16 ternary arm: spec § 4.3 forces the three-line shape regardless of
         // input length.
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                "a ? b : c");
+            = SyntaxFactory
+                .ParseExpression(
+                    "a ? b : c");
 
-        Assert.Equal(
-            "a\n    ? b\n    : c",
-            _renderer
-                .Render(
-                    ExpressionVisitor.Build(
-                        expressionSyntax)));
+        Assert
+            .Equal(
+                "a\n    ? b\n    : c",
+                _renderer
+                    .Render(
+                        ExpressionVisitor
+                            .Build(
+                                expressionSyntax)));
     }
 }

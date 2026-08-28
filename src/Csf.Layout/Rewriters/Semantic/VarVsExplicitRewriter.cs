@@ -69,8 +69,9 @@ public sealed class VarVsExplicitRewriter
     public VarVsExplicitRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException
+            .ThrowIfNull(
+                model);
 
         _model
             = model;
@@ -82,11 +83,9 @@ public sealed class VarVsExplicitRewriter
             Identifier(
                 "var")
                 .WithLeadingTrivia(
-                    existingType
-                        .GetLeadingTrivia())
+                    existingType.GetLeadingTrivia())
                 .WithTrailingTrivia(
-                    existingType
-                        .GetTrailingTrivia()));
+                    existingType.GetTrailingTrivia()));
 
     private VariableDeclarationSyntax ConvertToVarIfTypeMatches(
         VariableDeclarationSyntax originalDeclaration,

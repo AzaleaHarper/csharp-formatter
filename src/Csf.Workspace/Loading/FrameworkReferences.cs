@@ -129,13 +129,15 @@ public static class FrameworkReferences
         foreach (var dotnetRoot in DotnetRoots())
         {
             var refPackRoot
-                = Path.Combine(
-                    dotnetRoot,
-                    "packs",
-                    refPackName);
+                = Path
+                    .Combine(
+                        dotnetRoot,
+                        "packs",
+                        refPackName);
 
-            if (!Directory.Exists(
-                refPackRoot))
+            if (!Directory
+                .Exists(
+                    refPackRoot))
             {
                 continue;
             }
@@ -234,8 +236,9 @@ public static class FrameworkReferences
 
     private static List<string> TrustedPlatformAssemblies()
     {
-        if (AppContext.GetData(
-                "TRUSTED_PLATFORM_ASSEMBLIES") is not string trustedPlatformAssemblies)
+        if (AppContext
+                .GetData(
+                    "TRUSTED_PLATFORM_ASSEMBLIES") is not string trustedPlatformAssemblies)
         {
             return [];
         }
@@ -250,8 +253,9 @@ public static class FrameworkReferences
                         .EndsWith(
                             ".dll",
                             StringComparison.OrdinalIgnoreCase)
-                    && File.Exists(
-                        path))
+                    && File
+                        .Exists(
+                            path))
             .ToList();
     }
 
@@ -290,13 +294,15 @@ public static class FrameworkReferences
         foreach (var dotnetRoot in DotnetRoots())
         {
             var refPackRoot
-                = Path.Combine(
-                    dotnetRoot,
-                    "packs",
-                    NetStandardRefPackName);
+                = Path
+                    .Combine(
+                        dotnetRoot,
+                        "packs",
+                        NetStandardRefPackName);
 
-            if (!Directory.Exists(
-                refPackRoot))
+            if (!Directory
+                .Exists(
+                    refPackRoot))
             {
                 continue;
             }
@@ -327,14 +333,19 @@ public static class FrameworkReferences
                 StringComparer.Ordinal);
 
         var envRoot
-            = Environment.GetEnvironmentVariable(
-                "DOTNET_ROOT");
+            = Environment
+                .GetEnvironmentVariable(
+                    "DOTNET_ROOT");
 
-        if (!string.IsNullOrEmpty(envRoot)
+        if (!string
+                .IsNullOrEmpty(
+                    envRoot)
             && seen
                 .Add(
                     envRoot)
-            && Directory.Exists(envRoot))
+            && Directory
+                .Exists(
+                    envRoot))
         {
             yield return envRoot;
         }
@@ -346,16 +357,20 @@ public static class FrameworkReferences
             && seen
                 .Add(
                     runtimeRoot)
-            && Directory.Exists(runtimeRoot))
+            && Directory
+                .Exists(
+                    runtimeRoot))
         {
             yield return runtimeRoot;
         }
 
         var userHome
-            = Environment.GetEnvironmentVariable(
-                "HOME")
-                ?? Environment.GetEnvironmentVariable(
-                    "USERPROFILE");
+            = Environment
+                .GetEnvironmentVariable(
+                    "HOME")
+                ?? Environment
+                    .GetEnvironmentVariable(
+                        "USERPROFILE");
 
         if (userHome is null)
         {
@@ -363,14 +378,17 @@ public static class FrameworkReferences
         }
 
         var userRoot
-            = Path.Combine(
-                userHome,
-                ".dotnet");
+            = Path
+                .Combine(
+                    userHome,
+                    ".dotnet");
 
         if (seen
                 .Add(
                     userRoot)
-            && Directory.Exists(userRoot))
+            && Directory
+                .Exists(
+                    userRoot))
         {
             yield return userRoot;
         }
@@ -382,17 +400,20 @@ public static class FrameworkReferences
             = RuntimeEnvironment.GetRuntimeDirectory();
 
         var sharedVersion
-            = Path.GetDirectoryName(
-                runtimeDirectory
-                    .TrimEnd(
-                        Path.DirectorySeparatorChar));
+            = Path
+                .GetDirectoryName(
+                    runtimeDirectory
+                        .TrimEnd(
+                            Path.DirectorySeparatorChar));
 
         var shared
-            = Path.GetDirectoryName(
-                sharedVersion);
+            = Path
+                .GetDirectoryName(
+                    sharedVersion);
 
-        return Path.GetDirectoryName(
-            shared);
+        return Path
+            .GetDirectoryName(
+                shared);
     }
 
     private static string? NewestRefDirectory(
@@ -425,12 +446,14 @@ public static class FrameworkReferences
         string versionDirectory)
     {
         var name
-            = Path.GetFileName(
-                versionDirectory);
+            = Path
+                .GetFileName(
+                    versionDirectory);
 
-        return Version.TryParse(
-            name,
-            out var version)
+        return Version
+            .TryParse(
+                name,
+                out var version)
             ? version
             : null;
     }
@@ -439,11 +462,12 @@ public static class FrameworkReferences
         string netStandardPackageFolder)
     {
         var refDirectory
-            = Path.Combine(
-                netStandardPackageFolder,
-                "build",
-                "netstandard2.0",
-                "ref");
+            = Path
+                .Combine(
+                    netStandardPackageFolder,
+                    "build",
+                    "netstandard2.0",
+                    "ref");
 
         return ContainsRefDlls(
             refDirectory)
@@ -463,8 +487,9 @@ public static class FrameworkReferences
     // caller falls through to the host TPA (usedHostFallback = true), per csf's positive-proof floor.
     private static bool ContainsRefDlls(
         string directory)
-        => Directory.Exists(
-            directory)
+        => Directory
+            .Exists(
+                directory)
             && Directory
                 .EnumerateFiles(
                     directory,
@@ -534,8 +559,9 @@ public static class FrameworkReferences
                 // so do not overwrite an assembly an earlier pack already supplied.
                 bySimpleName
                     .TryAdd(
-                        Path.GetFileNameWithoutExtension(
-                            refAssembly),
+                        Path
+                            .GetFileNameWithoutExtension(
+                                refAssembly),
                         refAssembly);
             }
         }

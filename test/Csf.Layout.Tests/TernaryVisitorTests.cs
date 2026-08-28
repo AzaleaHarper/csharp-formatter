@@ -19,15 +19,18 @@ public class TernaryVisitorTests
     public void Equality_Condition_Chops()
     {
         var conditionalExpressionSyntax
-            = (ConditionalExpressionSyntax)SyntaxFactory.ParseExpression(
-                "a == b ? x : y");
+            = (ConditionalExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    "a == b ? x : y");
 
-        Assert.Equal(
-            "a == b\n    ? x\n    : y",
-            _renderer
-                .Render(
-                    TernaryVisitor.Build(
-                        conditionalExpressionSyntax)));
+        Assert
+            .Equal(
+                "a == b\n    ? x\n    : y",
+                _renderer
+                    .Render(
+                        TernaryVisitor
+                            .Build(
+                                conditionalExpressionSyntax)));
     }
 
     [Fact]
@@ -35,15 +38,18 @@ public class TernaryVisitorTests
     {
         // Even though `a ? b : c` fits in 9 chars, spec § 4.3 forces three-line shape.
         var conditionalExpressionSyntax
-            = (ConditionalExpressionSyntax)SyntaxFactory.ParseExpression(
-                """a ? b : c""");
+            = (ConditionalExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """a ? b : c""");
 
-        Assert.Equal(
-            "a\n    ? b\n    : c",
-            _renderer
-                .Render(
-                    TernaryVisitor.Build(
-                        conditionalExpressionSyntax)));
+        Assert
+            .Equal(
+                "a\n    ? b\n    : c",
+                _renderer
+                    .Render(
+                        TernaryVisitor
+                            .Build(
+                                conditionalExpressionSyntax)));
     }
 
     [Fact]
@@ -54,14 +60,17 @@ public class TernaryVisitorTests
         // `Bar` is an upper-case identifier — the casing heuristic treats it as a
         // type, so `Bar.baz` stays inline and the test isolates the dispatcher wiring.
         var conditionalExpressionSyntax
-            = (ConditionalExpressionSyntax)SyntaxFactory.ParseExpression(
-                "flag ? (foo) : Bar.baz");
+            = (ConditionalExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    "flag ? (foo) : Bar.baz");
 
-        Assert.Equal(
-            "flag\n    ? (foo)\n    : Bar.baz",
-            _renderer
-                .Render(
-                    TernaryVisitor.Build(
-                        conditionalExpressionSyntax)));
+        Assert
+            .Equal(
+                "flag\n    ? (foo)\n    : Bar.baz",
+                _renderer
+                    .Render(
+                        TernaryVisitor
+                            .Build(
+                                conditionalExpressionSyntax)));
     }
 }

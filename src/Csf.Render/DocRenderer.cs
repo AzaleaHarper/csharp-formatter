@@ -62,9 +62,10 @@ public sealed class DocRenderer
         int level)
     {
         var clampedLevel
-            = Math.Max(
-                0,
-                level);
+            = Math
+                .Max(
+                    0,
+                    level);
 
         EnsureIndentCacheCovers(
             clampedLevel);
@@ -92,13 +93,15 @@ public sealed class DocRenderer
                 .Length;
 
         var newCount
-            = Math.Max(
-                requiredCount,
-                oldCount * 2);
+            = Math
+                .Max(
+                    requiredCount,
+                    oldCount * 2);
 
-        Array.Resize(
-            ref _indentCache,
-            newCount);
+        Array
+            .Resize(
+                ref _indentCache,
+                newCount);
 
         for (
             var i = oldCount;

@@ -47,30 +47,35 @@ public sealed class ProgramRoutingTests
         try
         {
             var exitCode
-                = await Program.RunInProcessAsync(
-                    OptionsFor(
-                        "--no-daemon",
-                        "--no-cache",
-                        "--check",
-                        file),
-                    [
-                        file
-                    ]);
+                = await Program
+                    .RunInProcessAsync(
+                        OptionsFor(
+                            "--no-daemon",
+                            "--no-cache",
+                            "--check",
+                            file),
+                        [
+                            file
+                        ]);
 
             // --check exits 1 when changes WOULD be made, and the file is untouched.
-            Assert.Equal(
-                1,
-                exitCode);
+            Assert
+                .Equal(
+                    1,
+                    exitCode);
 
-            Assert.Equal(
-                UnformattedSource,
-                await File.ReadAllTextAsync(
-                    file));
+            Assert
+                .Equal(
+                    UnformattedSource,
+                    await File
+                        .ReadAllTextAsync(
+                            file));
         }
         finally
         {
-            File.Delete(
-                file);
+            File
+                .Delete(
+                    file);
         }
     }
 
@@ -78,20 +83,24 @@ public sealed class ProgramRoutingTests
         string content)
     {
         var file
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-routing-{Guid.NewGuid():N}.cs");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-routing-{Guid.NewGuid():N}.cs");
 
-        File.WriteAllText(
-            file,
-            content);
+        File
+            .WriteAllText(
+                file,
+                content);
 
         return file;
     }
 
     private static CommandLineOptions OptionsFor(
         params string[] args)
-        => CommandLineOptions.Parse(args);
+        => CommandLineOptions
+            .Parse(
+                args);
 
     [Fact]
     public async Task RunInProcessAsync_Reformats_The_File_In_Place()
@@ -103,45 +112,54 @@ public sealed class ProgramRoutingTests
         try
         {
             var exitCode
-                = await Program.RunInProcessAsync(
-                    OptionsFor(
-                        "--no-daemon",
-                        "--no-cache",
-                        file),
-                    [
-                        file
-                    ]);
+                = await Program
+                    .RunInProcessAsync(
+                        OptionsFor(
+                            "--no-daemon",
+                            "--no-cache",
+                            file),
+                        [
+                            file
+                        ]);
 
-            Assert.Equal(
-                0,
-                exitCode);
+            Assert
+                .Equal(
+                    0,
+                    exitCode);
 
             // The in-process formatter rewrote the file (csf expands the single
             // line into a multi-line member, so the byte count grows).
-            Assert.NotEqual(
-                UnformattedSource,
-                await File.ReadAllTextAsync(
-                    file));
+            Assert
+                .NotEqual(
+                    UnformattedSource,
+                    await File
+                        .ReadAllTextAsync(
+                            file));
         }
         finally
         {
-            File.Delete(
-                file);
+            File
+                .Delete(
+                    file);
         }
     }
 
     [Fact]
     public void ShouldUseDaemon_Is_False_When_No_Daemon_Set()
-        => Assert.False(
-            Program.ShouldUseDaemon(
-                OptionsFor(
-                    "--no-daemon",
-                    "x.cs")));
+        => Assert
+            .False(
+                Program
+                    .ShouldUseDaemon(
+                        OptionsFor(
+                            "--no-daemon",
+                            "x.cs")));
 
     [Fact]
     public void ShouldUseDaemon_Is_True_By_Default()
-        => Assert.True(
-            Program.ShouldUseDaemon(
-                OptionsFor(
-                    "x.cs")));
+        => Assert
+            .True(
+                Program
+                    .ShouldUseDaemon(
+                        OptionsFor(
+                            "x.cs")));
 }

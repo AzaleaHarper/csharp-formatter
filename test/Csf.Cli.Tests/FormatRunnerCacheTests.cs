@@ -21,13 +21,15 @@ public class FormatRunnerCacheTests
         try
         {
             var file
-                = Path.Combine(
-                    repo,
-                    "a.cs");
+                = Path
+                    .Combine(
+                        repo,
+                        "a.cs");
 
-            File.WriteAllText(
-                file,
-                "class C { }\n");
+            File
+                .WriteAllText(
+                    file,
+                    "class C { }\n");
 
             FormatCache formatCache
                 = new();
@@ -39,16 +41,17 @@ public class FormatRunnerCacheTests
                 .Store(
                     file,
                     "SENTINEL\n",
-                    FormatCache.ComputeKey(
-                        // new FormatRunner(formatCache) below uses the default config
-                        // (no resolver) with member-reorder on, so the poison key must
-                        // fold in that same fingerprint to be served on the hit path.
-                        configFingerprint: CsfOptions
-                            .Default
-                            .ConfigFingerprint(
-                                memberReorderEnabled: true),
-                        inputText: "class C { }\n",
-                        useWorkspace: false));
+                    FormatCache
+                        .ComputeKey(
+                            // new FormatRunner(formatCache) below uses the default config
+                            // (no resolver) with member-reorder on, so the poison key must
+                            // fold in that same fingerprint to be served on the hit path.
+                            configFingerprint: CsfOptions
+                                .Default
+                                .ConfigFingerprint(
+                                    memberReorderEnabled: true),
+                            inputText: "class C { }\n",
+                            useWorkspace: false));
 
             await new FormatRunner(
                 formatCache)
@@ -57,30 +60,36 @@ public class FormatRunnerCacheTests
                     path: file,
                     useWorkspace: false);
 
-            Assert.Equal(
-                "SENTINEL\n",
-                File.ReadAllText(
-                    file));
+            Assert
+                .Equal(
+                    "SENTINEL\n",
+                    File
+                        .ReadAllText(
+                            file));
         }
         finally
         {
-            Directory.Delete(
-                repo,
-                recursive: true);
+            Directory
+                .Delete(
+                    repo,
+                    recursive: true);
         }
     }
 
     private static string NewRepoDir()
     {
         var dir
-            = Path.Combine(
-                Path.GetTempPath(),
-                "csf-runner-cache-" + Guid.NewGuid().ToString("N"));
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    "csf-runner-cache-" + Guid.NewGuid().ToString("N"));
 
-        Directory.CreateDirectory(
-            Path.Combine(
-                dir,
-                ".git"));
+        Directory
+            .CreateDirectory(
+                Path
+                    .Combine(
+                        dir,
+                        ".git"));
 
         return dir;
     }
@@ -94,16 +103,18 @@ public class FormatRunnerCacheTests
         try
         {
             var file
-                = Path.Combine(
-                    repo,
-                    "a.cs");
+                = Path
+                    .Combine(
+                        repo,
+                        "a.cs");
 
             const string source
                 = "// TODO: later\nclass C { }\n";
 
-            File.WriteAllText(
-                file,
-                source);
+            File
+                .WriteAllText(
+                    file,
+                    source);
 
             FormatCache formatCache
                 = new();
@@ -115,13 +126,14 @@ public class FormatRunnerCacheTests
                 .Store(
                     file,
                     "SENTINEL\n",
-                    FormatCache.ComputeKey(
-                        configFingerprint: CsfOptions
-                            .Default
-                            .ConfigFingerprint(
-                                memberReorderEnabled: true),
-                        inputText: source,
-                        useWorkspace: false));
+                    FormatCache
+                        .ComputeKey(
+                            configFingerprint: CsfOptions
+                                .Default
+                                .ConfigFingerprint(
+                                    memberReorderEnabled: true),
+                            inputText: source,
+                            useWorkspace: false));
 
             await new FormatRunner(
                 formatCache)
@@ -130,16 +142,19 @@ public class FormatRunnerCacheTests
                     path: file,
                     useWorkspace: false);
 
-            Assert.DoesNotContain(
-                "SENTINEL",
-                File.ReadAllText(
-                    file));
+            Assert
+                .DoesNotContain(
+                    "SENTINEL",
+                    File
+                        .ReadAllText(
+                            file));
         }
         finally
         {
-            Directory.Delete(
-                repo,
-                recursive: true);
+            Directory
+                .Delete(
+                    repo,
+                    recursive: true);
         }
     }
 
@@ -152,13 +167,15 @@ public class FormatRunnerCacheTests
         try
         {
             var file
-                = Path.Combine(
-                    repo,
-                    "a.cs");
+                = Path
+                    .Combine(
+                        repo,
+                        "a.cs");
 
-            File.WriteAllText(
-                file,
-                "class C { }\n");
+            File
+                .WriteAllText(
+                    file,
+                    "class C { }\n");
 
             // new FormatRunner() — no cache.
             var formatResult
@@ -168,21 +185,26 @@ public class FormatRunnerCacheTests
                         path: file,
                         useWorkspace: false);
 
-            Assert.NotEqual(
-                FormatStatus.Errored,
-                formatResult.Status);
+            Assert
+                .NotEqual(
+                    FormatStatus.Errored,
+                    formatResult.Status);
 
-            Assert.False(
-                Directory.Exists(
-                    Path.Combine(
-                        repo,
-                        ".csf-cache")));
+            Assert
+                .False(
+                    Directory
+                        .Exists(
+                            Path
+                                .Combine(
+                                    repo,
+                                    ".csf-cache")));
         }
         finally
         {
-            Directory.Delete(
-                repo,
-                recursive: true);
+            Directory
+                .Delete(
+                    repo,
+                    recursive: true);
         }
     }
 }

@@ -34,14 +34,17 @@ internal static class FieldVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    field),
-                AttributeVisitor.Build(
-                    field.AttributeLists),
+                CommentVisitor
+                    .BuildLeading(
+                        field),
+                AttributeVisitor
+                    .Build(
+                        field.AttributeLists),
                 BodyDoc(
                     field),
-                CommentVisitor.BuildTrailing(
-                    field),
+                CommentVisitor
+                    .BuildTrailing(
+                        field),
             ]);
     }
 
@@ -82,13 +85,14 @@ internal static class FieldVisitor
         // onto its own indented continuation line — except a lambda initializer
         // (Plan 4 Task 24f gap 5), which stays inline.
         var doc
-            = EqualsClauseDoc.BuildClause(
-                variableDeclaratorSyntax.Initializer,
-                "=",
-                new DocText(
-                    HeaderText(
-                        variableDeclaratorSyntax,
-                        field)));
+            = EqualsClauseDoc
+                .BuildClause(
+                    variableDeclaratorSyntax.Initializer,
+                    "=",
+                    new DocText(
+                        HeaderText(
+                            variableDeclaratorSyntax,
+                            field)));
 
         return new DocConcat(
             [
@@ -108,15 +112,17 @@ internal static class FieldVisitor
         // (modifiers, generic types) without a one-off builder. The trailing semicolon
         // NormalizeWhitespace appends is dropped; the caller glues the `=` clause on.
         var variableDeclaratorSyntax
-            = SyntaxFactory.VariableDeclarator(
-                declarator.Identifier);
+            = SyntaxFactory
+                .VariableDeclarator(
+                    declarator.Identifier);
 
         var variableDeclarationSyntax
             = field
                 .Declaration
                 .WithVariables(
-                    SyntaxFactory.SingletonSeparatedList(
-                        variableDeclaratorSyntax));
+                    SyntaxFactory
+                        .SingletonSeparatedList(
+                            variableDeclaratorSyntax));
 
         var baseFieldDeclarationSyntax
             = field

@@ -16,17 +16,20 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "int x = 10;",
-            output);
+        Assert
+            .Contains(
+                "int x = 10;",
+                output);
 
-        Assert.Contains(
-            "int y;",
-            output);
+        Assert
+            .Contains(
+                "int y;",
+                output);
 
-        Assert.Contains(
-            "int z = 30;",
-            output);
+        Assert
+            .Contains(
+                "int z = 30;",
+                output);
     }
 
     private static string Rewrite(
@@ -54,9 +57,10 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "private int _x;",
-            output);
+        Assert
+            .Contains(
+                "private int _x;",
+                output);
     }
 
     [Fact]
@@ -69,13 +73,15 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "int a = 1;",
-            output);
+        Assert
+            .Contains(
+                "int a = 1;",
+                output);
 
-        Assert.DoesNotContain(
-            ",",
-            output);
+        Assert
+            .DoesNotContain(
+                ",",
+                output);
     }
 
     [Fact]
@@ -89,19 +95,22 @@ public sealed class SplitVariableDeclarationRewriterTests
                 input);
 
         // Each split field keeps its own [Obsolete] attribute list.
-        Assert.Equal(
-            2,
-            CountOccurrences(
-                output,
-                "[Obsolete]"));
+        Assert
+            .Equal(
+                2,
+                CountOccurrences(
+                    output,
+                    "[Obsolete]"));
 
-        Assert.Contains(
-            "private int _x;",
-            output);
+        Assert
+            .Contains(
+                "private int _x;",
+                output);
 
-        Assert.Contains(
-            "private int _y;",
-            output);
+        Assert
+            .Contains(
+                "private int _y;",
+                output);
     }
 
     private static int CountOccurrences(
@@ -136,13 +145,15 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "private static readonly int _a = 1;",
-            output);
+        Assert
+            .Contains(
+                "private static readonly int _a = 1;",
+                output);
 
-        Assert.Contains(
-            "private static readonly int _b = 2;",
-            output);
+        Assert
+            .Contains(
+                "private static readonly int _b = 2;",
+                output);
     }
 
     [Fact]
@@ -155,13 +166,15 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "const int a = 1;",
-            output);
+        Assert
+            .Contains(
+                "const int a = 1;",
+                output);
 
-        Assert.Contains(
-            "const int b = 2;",
-            output);
+        Assert
+            .Contains(
+                "const int b = 2;",
+                output);
     }
 
     [Fact]
@@ -174,13 +187,15 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "int a = 1;",
-            output);
+        Assert
+            .Contains(
+                "int a = 1;",
+                output);
 
-        Assert.Contains(
-            "int b = 2;",
-            output);
+        Assert
+            .Contains(
+                "int b = 2;",
+                output);
     }
 
     [Fact]
@@ -193,13 +208,15 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "public event System.Action A;",
-            output);
+        Assert
+            .Contains(
+                "public event System.Action A;",
+                output);
 
-        Assert.Contains(
-            "public event System.Action B;",
-            output);
+        Assert
+            .Contains(
+                "public event System.Action B;",
+                output);
     }
 
     [Fact]
@@ -212,21 +229,25 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "private int _x;",
-            output);
+        Assert
+            .Contains(
+                "private int _x;",
+                output);
 
-        Assert.Contains(
-            "private int _y;",
-            output);
+        Assert
+            .Contains(
+                "private int _y;",
+                output);
 
-        Assert.Contains(
-            "private int _z;",
-            output);
+        Assert
+            .Contains(
+                "private int _z;",
+                output);
 
-        Assert.DoesNotContain(
-            ",",
-            output);
+        Assert
+            .DoesNotContain(
+                ",",
+                output);
     }
 
     [Fact]
@@ -239,13 +260,15 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "private int _a = 1;",
-            output);
+        Assert
+            .Contains(
+                "private int _a = 1;",
+                output);
 
-        Assert.Contains(
-            "private int _b = 2;",
-            output);
+        Assert
+            .Contains(
+                "private int _b = 2;",
+                output);
     }
 
     [Fact]
@@ -258,20 +281,24 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert.Contains(
-            "int a = 1;",
-            output);
+        Assert
+            .Contains(
+                "int a = 1;",
+                output);
 
-        Assert.Contains(
-            "int b = 2;",
-            output);
+        Assert
+            .Contains(
+                "int b = 2;",
+                output);
 
-        Assert.Contains(
-            "int c = 3;",
-            output);
+        Assert
+            .Contains(
+                "int c = 3;",
+                output);
 
-        Assert.DoesNotContain(
-            ",",
-            output);
+        Assert
+            .DoesNotContain(
+                ",",
+                output);
     }
 }

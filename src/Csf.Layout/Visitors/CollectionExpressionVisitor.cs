@@ -49,8 +49,9 @@ internal static class CollectionExpressionVisitor
         CollectionExpressionSyntax collection)
     {
         var doc
-            = CommentVisitor.BuildLeading(
-                collection.CloseBracketToken);
+            = CommentVisitor
+                .BuildLeading(
+                    collection.CloseBracketToken);
 
         if (doc is DocEmpty)
         {
@@ -127,8 +128,9 @@ internal static class CollectionExpressionVisitor
             // survives the round-trip.
             docList
                 .Add(
-                    CommentVisitor.BuildLeading(
-                        elements[index]));
+                    CommentVisitor
+                        .BuildLeading(
+                            elements[index]));
 
             docList
                 .Add(
@@ -164,15 +166,18 @@ internal static class CollectionExpressionVisitor
         CollectionElementSyntax element)
         => element switch
         {
-            ExpressionElementSyntax expressionElement => ExpressionVisitor.Build(
-                expressionElement.Expression),
+            ExpressionElementSyntax expressionElement =>
+                ExpressionVisitor
+                    .Build(
+                        expressionElement.Expression),
             SpreadElementSyntax spread =>
                 new DocConcat(
                     [
                         new DocText(
                             ".."),
-                        ExpressionVisitor.Build(
-                            spread.Expression)
+                        ExpressionVisitor
+                            .Build(
+                                spread.Expression)
                     ]),
             _ => throw new NotImplementedException($"collection element kind {element.GetType().Name} is not supported"),
         };
@@ -184,10 +189,11 @@ internal static class CollectionExpressionVisitor
         if (index < elements.SeparatorCount)
         {
             var doc
-                = CommentVisitor.BuildTrailing(
-                    elements
-                        .GetSeparator(
-                            index));
+                = CommentVisitor
+                    .BuildTrailing(
+                        elements
+                            .GetSeparator(
+                                index));
 
             if (doc is not DocEmpty)
             {
@@ -195,8 +201,9 @@ internal static class CollectionExpressionVisitor
             }
         }
 
-        return CommentVisitor.BuildTrailing(
-            elements[index]);
+        return CommentVisitor
+            .BuildTrailing(
+                elements[index]);
     }
 
     /// <summary>

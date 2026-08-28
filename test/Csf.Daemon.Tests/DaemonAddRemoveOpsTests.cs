@@ -26,17 +26,20 @@ public class DaemonAddRemoveOpsTests
     public DaemonAddRemoveOpsTests()
     {
         _tempRoot
-            = Path.Combine(
-                Path.GetTempPath(),
-                $"csf-add-remove-e2e-{Guid.NewGuid():N}");
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-add-remove-e2e-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempRoot);
+        Directory
+            .CreateDirectory(
+                _tempRoot);
 
         _socketPath
-            = Path.Combine(
-                _tempRoot,
-                "daemon.sock");
+            = Path
+                .Combine(
+                    _tempRoot,
+                    "daemon.sock");
     }
 
     [Fact]
@@ -54,13 +57,15 @@ public class DaemonAddRemoveOpsTests
                         Path: null,
                         Workspace: null));
 
-        Assert.Equal(
-            DaemonStatus.Errored,
-            daemonResponse.Status);
+        Assert
+            .Equal(
+                DaemonStatus.Errored,
+                daemonResponse.Status);
 
-        Assert.Contains(
-            "missing workspace",
-            daemonResponse.Error ?? "");
+        Assert
+            .Contains(
+                "missing workspace",
+                daemonResponse.Error ?? "");
     }
 
     private async Task<DaemonClient> StartPoolBackedServerAsync()
@@ -74,14 +79,15 @@ public class DaemonAddRemoveOpsTests
         _daemonServer
             = new DaemonServer(
                 formatDelegate: (path, check, hint, ct) =>
-                    Task.FromResult(
-                        new DaemonFormatResult(
-                            EndOfLine: null,
-                            ErrorMessage: null,
-                            FormattedText: null,
-                            InsertFinalNewline: null,
-                            Status: DaemonFormatStatus.NoChange,
-                            Utf8Bom: null)),
+                    Task
+                        .FromResult(
+                            new DaemonFormatResult(
+                                EndOfLine: null,
+                                ErrorMessage: null,
+                                FormattedText: null,
+                                InsertFinalNewline: null,
+                                Status: DaemonFormatStatus.NoChange,
+                                Utf8Bom: null)),
                 globalSocketPath: _socketPath,
                 sessionAddEager: workspaceRoot =>
                     {
@@ -99,8 +105,9 @@ public class DaemonAddRemoveOpsTests
                                     "o"),
                             MarkedForEviction: false,
                             TrackedFileCount: workspaceSnapshot.TrackedFileCount,
-                            WorkspaceRoot: Path.GetFullPath(
-                                workspaceRoot));
+                            WorkspaceRoot: Path
+                                .GetFullPath(
+                                    workspaceRoot));
                     },
                 sessionRemove: workspaceSessionPool.Remove);
 
@@ -111,8 +118,9 @@ public class DaemonAddRemoveOpsTests
 
         await WaitForSocketAsync();
 
-        return DaemonClient.FromExplicitPath(
-            _socketPath);
+        return DaemonClient
+            .FromExplicitPath(
+                _socketPath);
     }
 
     private async Task WaitForSocketAsync()
@@ -130,8 +138,9 @@ public class DaemonAddRemoveOpsTests
                 return;
             }
 
-            await Task.Delay(
-                20);
+            await Task
+                .Delay(
+                    20);
         }
 
         throw new InvalidOperationException(
@@ -140,8 +149,9 @@ public class DaemonAddRemoveOpsTests
 
     public async ValueTask DisposeAsync()
     {
-        GC.SuppressFinalize(
-            this);
+        GC
+            .SuppressFinalize(
+                this);
 
         await _cancellationTokenSource
             .CancelAsync();
@@ -152,8 +162,9 @@ public class DaemonAddRemoveOpsTests
             {
                 await _serverTask
                     .WaitAsync(
-                        TimeSpan.FromSeconds(
-                            5));
+                        TimeSpan
+                            .FromSeconds(
+                                5));
             }
             catch
             {
@@ -171,9 +182,10 @@ public class DaemonAddRemoveOpsTests
 
         try
         {
-            Directory.Delete(
-                _tempRoot,
-                recursive: true);
+            Directory
+                .Delete(
+                    _tempRoot,
+                    recursive: true);
         }
         catch
         {
@@ -201,45 +213,55 @@ public class DaemonAddRemoveOpsTests
                         Path: null,
                         Workspace: workspaceRoot));
 
-        Assert.Equal(
-            DaemonStatus.Ok,
-            daemonResponse.Status);
+        Assert
+            .Equal(
+                DaemonStatus.Ok,
+                daemonResponse.Status);
 
-        Assert.NotNull(
-            daemonResponse.Sessions);
+        Assert
+            .NotNull(
+                daemonResponse.Sessions);
 
-        Assert.Single(
-            daemonResponse.Sessions);
+        Assert
+            .Single(
+                daemonResponse.Sessions);
 
         var workspaceSessionInfo
             = daemonResponse
                 .Sessions[0];
 
-        Assert.Equal(
-            Path.GetFullPath(
-                workspaceRoot),
-            workspaceSessionInfo.WorkspaceRoot);
+        Assert
+            .Equal(
+                Path
+                    .GetFullPath(
+                        workspaceRoot),
+                workspaceSessionInfo.WorkspaceRoot);
 
-        Assert.NotNull(
-            workspaceSessionInfo.LoadedAt);
+        Assert
+            .NotNull(
+                workspaceSessionInfo.LoadedAt);
     }
 
     private string MakeWorkspace(
         string name)
     {
         var workspaceRoot
-            = Path.Combine(
-                _tempRoot,
-                name);
+            = Path
+                .Combine(
+                    _tempRoot,
+                    name);
 
-        Directory.CreateDirectory(
-            workspaceRoot);
+        Directory
+            .CreateDirectory(
+                workspaceRoot);
 
-        File.WriteAllText(
-            Path.Combine(
-                workspaceRoot,
-                "All.sln"),
-            string.Empty);
+        File
+            .WriteAllText(
+                Path
+                    .Combine(
+                        workspaceRoot,
+                        "All.sln"),
+                string.Empty);
 
         return workspaceRoot;
     }
@@ -252,14 +274,15 @@ public class DaemonAddRemoveOpsTests
         _daemonServer
             = new DaemonServer(
                 formatDelegate: (path, check, hint, ct) =>
-                    Task.FromResult(
-                        new DaemonFormatResult(
-                            EndOfLine: null,
-                            ErrorMessage: null,
-                            FormattedText: null,
-                            InsertFinalNewline: null,
-                            Status: DaemonFormatStatus.NoChange,
-                            Utf8Bom: null)),
+                    Task
+                        .FromResult(
+                            new DaemonFormatResult(
+                                EndOfLine: null,
+                                ErrorMessage: null,
+                                FormattedText: null,
+                                InsertFinalNewline: null,
+                                Status: DaemonFormatStatus.NoChange,
+                                Utf8Bom: null)),
                 socketPath: _socketPath,
                 workspaceRoot: _tempRoot);
 
@@ -271,8 +294,9 @@ public class DaemonAddRemoveOpsTests
         await WaitForSocketAsync();
 
         var daemonClient
-            = DaemonClient.FromExplicitPath(
-                _socketPath);
+            = DaemonClient
+                .FromExplicitPath(
+                    _socketPath);
 
         var daemonResponse
             = await daemonClient
@@ -283,13 +307,15 @@ public class DaemonAddRemoveOpsTests
                         Path: null,
                         Workspace: "/some/path"));
 
-        Assert.Equal(
-            DaemonStatus.Errored,
-            daemonResponse.Status);
+        Assert
+            .Equal(
+                DaemonStatus.Errored,
+                daemonResponse.Status);
 
-        Assert.Contains(
-            "not supported",
-            daemonResponse.Error ?? "");
+        Assert
+            .Contains(
+                "not supported",
+                daemonResponse.Error ?? "");
     }
 
     [Fact]
@@ -307,13 +333,15 @@ public class DaemonAddRemoveOpsTests
                         Path: null,
                         Workspace: null));
 
-        Assert.Equal(
-            DaemonStatus.Errored,
-            daemonResponse.Status);
+        Assert
+            .Equal(
+                DaemonStatus.Errored,
+                daemonResponse.Status);
 
-        Assert.Contains(
-            "missing workspace",
-            daemonResponse.Error ?? "");
+        Assert
+            .Contains(
+                "missing workspace",
+                daemonResponse.Error ?? "");
     }
 
     [Fact]
@@ -331,18 +359,22 @@ public class DaemonAddRemoveOpsTests
                         Path: null,
                         Workspace: "/nonexistent"));
 
-        Assert.Equal(
-            DaemonStatus.Ok,
-            daemonResponse.Status);
+        Assert
+            .Equal(
+                DaemonStatus.Ok,
+                daemonResponse.Status);
 
-        Assert.False(
-            daemonResponse.Deferred);
+        Assert
+            .False(
+                daemonResponse.Deferred);
 
-        Assert.NotNull(
-            daemonResponse.Sessions);
+        Assert
+            .NotNull(
+                daemonResponse.Sessions);
 
-        Assert.Empty(
-            daemonResponse.Sessions);
+        Assert
+            .Empty(
+                daemonResponse.Sessions);
     }
 
     [Fact]
@@ -372,22 +404,28 @@ public class DaemonAddRemoveOpsTests
                         Path: null,
                         Workspace: workspaceRoot));
 
-        Assert.Equal(
-            DaemonStatus.Ok,
-            daemonResponse.Status);
+        Assert
+            .Equal(
+                DaemonStatus.Ok,
+                daemonResponse.Status);
 
-        Assert.False(
-            daemonResponse.Deferred);
+        Assert
+            .False(
+                daemonResponse.Deferred);
 
-        Assert.NotNull(
-            daemonResponse.Sessions);
+        Assert
+            .NotNull(
+                daemonResponse.Sessions);
 
-        Assert.Single(
-            daemonResponse.Sessions);
+        Assert
+            .Single(
+                daemonResponse.Sessions);
 
-        Assert.Equal(
-            Path.GetFullPath(
-                workspaceRoot),
-            daemonResponse.Sessions[0].WorkspaceRoot);
+        Assert
+            .Equal(
+                Path
+                    .GetFullPath(
+                        workspaceRoot),
+                daemonResponse.Sessions[0].WorkspaceRoot);
     }
 }

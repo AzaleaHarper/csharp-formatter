@@ -18,27 +18,29 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 """class C { string F(string domain) { return M(("test@" + domain)); } string M(string s) => s; }""");
 
-        Assert.Contains(
-            "M($\"test@{domain}\")",
-            output);
+        Assert
+            .Contains(
+                "M($\"test@{domain}\")",
+                output);
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         return new ConcatToInterpolationRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -50,9 +52,10 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string F(string x) { return \"a{b}\\\"c\\\\d\" + x; } }");
 
-        Assert.Contains(
-            "$\"a{{b}}\\\"c\\\\d{x}\"",
-            output);
+        Assert
+            .Contains(
+                "$\"a{{b}}\\\"c\\\\d{x}\"",
+                output);
     }
 
     [Fact]
@@ -64,9 +67,10 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 """class C { string F(string domain) { return M(($"test@{domain}")); } string M(string s) => s; }""");
 
-        Assert.Contains(
-            "M(($\"test@{domain}\"))",
-            output);
+        Assert
+            .Contains(
+                "M(($\"test@{domain}\"))",
+                output);
     }
 
     [Fact]
@@ -81,13 +85,15 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { const string S = \"a\" + \"b\" + \"c\"; }");
 
-        Assert.DoesNotContain(
-            "$\"",
-            output);
+        Assert
+            .DoesNotContain(
+                "$\"",
+                output);
 
-        Assert.Contains(
-            "\"a\" + \"b\" + \"c\"",
-            output);
+        Assert
+            .Contains(
+                "\"a\" + \"b\" + \"c\"",
+                output);
     }
 
     [Fact]
@@ -98,9 +104,10 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string F(string x) { return \"hi \" + $\"{x}\"; } }");
 
-        Assert.DoesNotContain(
-            "$\"hi ",
-            output);
+        Assert
+            .DoesNotContain(
+                "$\"hi ",
+                output);
     }
 
     [Fact]
@@ -111,18 +118,20 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { int F() { return 'a' + 'b'; } }");
 
-        Assert.DoesNotContain(
-            "$\"",
-            output);
+        Assert
+            .DoesNotContain(
+                "$\"",
+                output);
     }
 
     [Fact]
     public void Leaves_Integer_Addition_Alone()
     {
-        Assert.Contains(
-            "a + b",
-            Rewrite(
-                "class C { int F(int a, int b) { return a + b; } }"));
+        Assert
+            .Contains(
+                "a + b",
+                Rewrite(
+                    "class C { int F(int a, int b) { return a + b; } }"));
     }
 
     [Fact]
@@ -134,13 +143,15 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 """class C { string G() { return "y"; } string F() { return "hi " + G(); } }""");
 
-        Assert.Contains(
-            "\"hi \" + G()",
-            output);
+        Assert
+            .Contains(
+                "\"hi \" + G()",
+                output);
 
-        Assert.DoesNotContain(
-            "$\"",
-            output);
+        Assert
+            .DoesNotContain(
+                "$\"",
+                output);
     }
 
     [Fact]
@@ -151,9 +162,10 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { void F(string x) { x += \"!\"; } }");
 
-        Assert.Contains(
-            "x += \"!\"",
-            output);
+        Assert
+            .Contains(
+                "x += \"!\"",
+                output);
     }
 
     [Fact]
@@ -164,9 +176,10 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string F() { return \"x\" + 'a'; } }");
 
-        Assert.Contains(
-            "$\"x{'a'}\"",
-            output);
+        Assert
+            .Contains(
+                "$\"x{'a'}\"",
+                output);
     }
 
     [Fact]
@@ -176,9 +189,10 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 """class C { string Name; string F() { return "hi " + this.Name; } }""");
 
-        Assert.Contains(
-            "$\"hi {this.Name}\"",
-            output);
+        Assert
+            .Contains(
+                "$\"hi {this.Name}\"",
+                output);
     }
 
     [Fact]
@@ -188,9 +202,10 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string F(string name) { return \"hi \" + name; } }");
 
-        Assert.Contains(
-            "$\"hi {name}\"",
-            output);
+        Assert
+            .Contains(
+                "$\"hi {name}\"",
+                output);
     }
 
     [Fact]
@@ -200,8 +215,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string F(string x) { return \"a\" + x + \"b\"; } }");
 
-        Assert.Contains(
-            "$\"a{x}b\"",
-            output);
+        Assert
+            .Contains(
+                "$\"a{x}b\"",
+                output);
     }
 }

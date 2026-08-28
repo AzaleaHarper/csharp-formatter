@@ -205,11 +205,12 @@ public sealed class CaseBodyBraceRewriter
         SwitchStatementSyntax @switch)
         => @switch
             .WithSections(
-                SyntaxFactory.List(
-                    @switch
-                        .Sections
-                        .Select(
-                            WrapSection)));
+                SyntaxFactory
+                    .List(
+                        @switch
+                            .Sections
+                            .Select(
+                                WrapSection)));
 
     /// <summary>
     /// The shared cross-section declarations of <paramref name="switch"/> when ALL of
@@ -447,15 +448,17 @@ public sealed class CaseBodyBraceRewriter
 
         return SyntaxFactory
             .ExpressionStatement(
-                SyntaxFactory.AssignmentExpression(
-                    SyntaxKind.SimpleAssignmentExpression,
-                    SyntaxFactory.IdentifierName(
+                SyntaxFactory
+                    .AssignmentExpression(
+                        SyntaxKind.SimpleAssignmentExpression,
+                        SyntaxFactory
+                            .IdentifierName(
+                                variableDeclaratorSyntax
+                                    .Identifier
+                                    .WithoutTrivia()),
                         variableDeclaratorSyntax
-                            .Identifier
-                            .WithoutTrivia()),
-                    variableDeclaratorSyntax
-                        .Initializer
-                        .Value))
+                            .Initializer
+                            .Value))
             .WithTriviaFrom(
                 localDeclarationStatementSyntax);
     }
@@ -472,17 +475,21 @@ public sealed class CaseBodyBraceRewriter
                 .Declaration
                 .Variables[0];
 
-        return SyntaxFactory.LocalDeclarationStatement(
-            SyntaxFactory.VariableDeclaration(
-                declaration
-                    .Declaration
-                    .Type
-                    .WithoutTrivia(),
-                SyntaxFactory.SingletonSeparatedList(
-                    SyntaxFactory.VariableDeclarator(
-                        variableDeclaratorSyntax
-                            .Identifier
-                            .WithoutTrivia()))));
+        return SyntaxFactory
+            .LocalDeclarationStatement(
+                SyntaxFactory
+                    .VariableDeclaration(
+                        declaration
+                            .Declaration
+                            .Type
+                            .WithoutTrivia(),
+                        SyntaxFactory
+                            .SingletonSeparatedList(
+                                SyntaxFactory
+                                    .VariableDeclarator(
+                                        variableDeclaratorSyntax
+                                            .Identifier
+                                            .WithoutTrivia()))));
     }
 
     private static void CollectDeclaredNames(
@@ -639,8 +646,9 @@ public sealed class CaseBodyBraceRewriter
                     statement);
         }
 
-        return SyntaxFactory.List(
-            rebuilt);
+        return SyntaxFactory
+            .List(
+                rebuilt);
     }
 
     private static SwitchSectionSyntax WrapSection(
@@ -665,8 +673,10 @@ public sealed class CaseBodyBraceRewriter
 
         return section
             .WithStatements(
-                SyntaxFactory.SingletonList<StatementSyntax>(
-                    SyntaxFactory.Block(
-                        statements)));
+                SyntaxFactory
+                    .SingletonList<StatementSyntax>(
+                        SyntaxFactory
+                            .Block(
+                                statements)));
     }
 }

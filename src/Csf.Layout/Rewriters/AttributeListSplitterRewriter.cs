@@ -39,10 +39,12 @@ public sealed class AttributeListSplitterRewriter
         {
             attributeListSyntaxList
                 .Add(
-                    SyntaxFactory.AttributeList(
-                        attributeList.Target,
-                        SyntaxFactory.SingletonSeparatedList(
-                            attribute)));
+                    SyntaxFactory
+                        .AttributeList(
+                            attributeList.Target,
+                            SyntaxFactory
+                                .SingletonSeparatedList(
+                                    attribute)));
         }
     }
 
@@ -85,8 +87,9 @@ public sealed class AttributeListSplitterRewriter
                 attributeListSyntaxList);
         }
 
-        return SyntaxFactory.List(
-            attributeListSyntaxList);
+        return SyntaxFactory
+            .List(
+                attributeListSyntaxList);
     }
 
     private static MemberDeclarationSyntax SplitMember(

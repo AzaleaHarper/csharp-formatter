@@ -50,11 +50,9 @@ public sealed class RedundantEmptyStatementRewriter
         EmptyStatementSyntax node)
         => node.Parent is BlockSyntax
             && !HasComment(
-                node
-                    .GetLeadingTrivia())
+                node.GetLeadingTrivia())
             && !HasComment(
-                node
-                    .GetTrailingTrivia());
+                node.GetTrailingTrivia());
 
     public override SyntaxNode? VisitEmptyStatement(
         EmptyStatementSyntax node)

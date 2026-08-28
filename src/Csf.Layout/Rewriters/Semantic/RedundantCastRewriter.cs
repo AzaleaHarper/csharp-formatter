@@ -108,8 +108,9 @@ public sealed class RedundantCastRewriter
         IReadOnlyList<SemanticModel> models,
         bool referencesAreApproximate = false)
     {
-        ArgumentNullException.ThrowIfNull(
-            models);
+        ArgumentNullException
+            .ThrowIfNull(
+                models);
 
         if (models.Count == 0)
         {
@@ -149,9 +150,10 @@ public sealed class RedundantCastRewriter
         }
 
         var semanticModel
-            = SemanticModelRebind.OntoNodeTree(
-                model,
-                node);
+            = SemanticModelRebind
+                .OntoNodeTree(
+                    model,
+                    node);
 
         var castType
             = semanticModel
@@ -276,10 +278,8 @@ public sealed class RedundantCastRewriter
         return castExpressionSyntax
             .Expression
             .WithLeadingTrivia(
-                castExpressionSyntax
-                    .GetLeadingTrivia())
+                castExpressionSyntax.GetLeadingTrivia())
             .WithTrailingTrivia(
-                castExpressionSyntax
-                    .GetTrailingTrivia());
+                castExpressionSyntax.GetTrailingTrivia());
     }
 }

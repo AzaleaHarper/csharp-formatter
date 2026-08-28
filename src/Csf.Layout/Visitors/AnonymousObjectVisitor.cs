@@ -105,14 +105,14 @@ internal static class AnonymousObjectVisitor
     private static Doc BuildMember(
         AnonymousObjectMemberDeclaratorSyntax member)
     {
-        // BuildBodyLevelInline, not Build: a wrapping member value (a ??
-        // chain, a complex-argument call) chops below `Name = first`, the
-        // same parity object-initializer members got in #303 — anonymous
-        // objects were the one initializer kind still rendering binaries
-        // flat (ruled 2026-08-28).
+        // #305 ruling 2026-08-28 (refined same day): anonymous-object
+        // members follow the ARGUMENT rule — a value atom keeps
+        // `Name = value` inline, anything deeper splits at `=`;
+        // collection values keep `Name = [` inline with the block below.
         var doc
-            = ExpressionVisitor.BuildBodyLevelInline(
-                member.Expression);
+            = ExpressionVisitor
+                .BuildBodyLevelInline(
+                    member.Expression);
 
         if (member
                 .NameEquals is null)
@@ -120,15 +120,48 @@ internal static class AnonymousObjectVisitor
             return doc;
         }
 
-        return new DocConcat(
-            [
-                new DocText(
-                    $"{member
-                        .NameEquals
-                        .Name
-                        .Identifier
-                        .Text} = "),
-                doc,
-            ]);
+        DocText name
+            = new(
+                member
+                    .NameEquals
+                    .Name
+                    .Identifier
+                    .Text);
+
+        if (ExpressionWrapping.IsValueAtom(member.Expression))
+        {
+            return new DocConcat(
+                [
+                    name,
+                    new DocText(
+                        " = "),
+                    new DocText(
+                        NormalizedText
+                            .SafeNormalizedText(
+                                member.Expression)
+                            .Trim()),
+                ]);
+        }
+
+        if (member
+                .Expression is CollectionExpressionSyntax
+            {
+                Elements.Count: > 0
+            } collectionExpression)
+        {
+            return EqualsClauseDoc
+                .BuildInline(
+                    "=",
+                    name,
+                    CollectionExpressionVisitor
+                        .BuildBlock(
+                            collectionExpression));
+        }
+
+        return EqualsClauseDoc
+            .BuildWrapped(
+                "=",
+                name,
+                doc);
     }
 }

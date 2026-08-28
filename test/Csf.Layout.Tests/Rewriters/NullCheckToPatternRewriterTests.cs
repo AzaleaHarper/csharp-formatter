@@ -11,14 +11,15 @@ public sealed class NullCheckToPatternRewriterTests
     public void Equals_Null_Still_Converts_When_Not_Pattern_Disallowed()
     {
         // `is null` is the constant pattern (C# 7) — always emitted, even below C# 9.
-        Assert.Contains(
-            "s is null",
-            Rewrite(
-                notPatternAllowed: false,
-                source: "class C { bool F(string s) { return s == null; } }"),
-            System
-                .StringComparison
-                .Ordinal);
+        Assert
+            .Contains(
+                "s is null",
+                Rewrite(
+                    notPatternAllowed: false,
+                    source: "class C { bool F(string s) { return s == null; } }"),
+                System
+                    .StringComparison
+                    .Ordinal);
     }
 
     private static string Rewrite(
@@ -26,19 +27,20 @@ public sealed class NullCheckToPatternRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
 
         return new NullCheckToPatternRewriter(
             semanticModel,
             notPatternAllowed)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -58,13 +60,14 @@ public sealed class NullCheckToPatternRewriterTests
             }
             """;
 
-        Assert.Contains(
-            "o == null",
-            Rewrite(
-                source),
-            System
-                .StringComparison
-                .Ordinal);
+        Assert
+            .Contains(
+                "o == null",
+                Rewrite(
+                    source),
+                System
+                    .StringComparison
+                    .Ordinal);
     }
 
     private static string Rewrite(
@@ -76,49 +79,53 @@ public sealed class NullCheckToPatternRewriterTests
     {
         // `x is not null` needs the C# 9 negated pattern (CS8370 below it); the `!=`
         // comparison is left untouched when not-pattern is disallowed.
-        Assert.Contains(
-            "s != null",
-            Rewrite(
-                notPatternAllowed: false,
-                source: "class C { bool F(string s) { return s != null; } }"),
-            System
-                .StringComparison
-                .Ordinal);
+        Assert
+            .Contains(
+                "s != null",
+                Rewrite(
+                    notPatternAllowed: false,
+                    source: "class C { bool F(string s) { return s != null; } }"),
+                System
+                    .StringComparison
+                    .Ordinal);
     }
 
     [Fact]
     public void Rewrites_Equals_Null_To_Is_Null()
     {
-        Assert.Contains(
-            "s is null",
-            Rewrite(
-                "class C { bool F(string s) { return s == null; } }"),
-            System
-                .StringComparison
-                .Ordinal);
+        Assert
+            .Contains(
+                "s is null",
+                Rewrite(
+                    "class C { bool F(string s) { return s == null; } }"),
+                System
+                    .StringComparison
+                    .Ordinal);
     }
 
     [Fact]
     public void Rewrites_Not_Equals_Null_To_Is_Not_Null()
     {
-        Assert.Contains(
-            "s is not null",
-            Rewrite(
-                "class C { bool F(string s) { return s != null; } }"),
-            System
-                .StringComparison
-                .Ordinal);
+        Assert
+            .Contains(
+                "s is not null",
+                Rewrite(
+                    "class C { bool F(string s) { return s != null; } }"),
+                System
+                    .StringComparison
+                    .Ordinal);
     }
 
     [Fact]
     public void Rewrites_Null_On_The_Left_To_Is_Null()
     {
-        Assert.Contains(
-            "s is null",
-            Rewrite(
-                "class C { bool F(string s) { return null == s; } }"),
-            System
-                .StringComparison
-                .Ordinal);
+        Assert
+            .Contains(
+                "s is null",
+                Rewrite(
+                    "class C { bool F(string s) { return null == s; } }"),
+                System
+                    .StringComparison
+                    .Ordinal);
     }
 }

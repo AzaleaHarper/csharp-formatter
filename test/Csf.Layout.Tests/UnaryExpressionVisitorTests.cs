@@ -19,74 +19,89 @@ public class UnaryExpressionVisitorTests
     public void Postfix_Increment_Has_No_Space()
     {
         var postfixUnaryExpressionSyntax
-            = (PostfixUnaryExpressionSyntax)SyntaxFactory.ParseExpression(
-                """i++""");
+            = (PostfixUnaryExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """i++""");
 
-        Assert.Equal(
-            "i++",
-            _renderer
-                .Render(
-                    UnaryExpressionVisitor.Build(
-                        postfixUnaryExpressionSyntax)));
+        Assert
+            .Equal(
+                "i++",
+                _renderer
+                    .Render(
+                        UnaryExpressionVisitor
+                            .Build(
+                                postfixUnaryExpressionSyntax)));
     }
 
     [Fact]
     public void Postfix_Suppress_Nullable_Has_No_Space()
     {
         var postfixUnaryExpressionSyntax
-            = (PostfixUnaryExpressionSyntax)SyntaxFactory.ParseExpression(
-                """value!""");
+            = (PostfixUnaryExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """value!""");
 
-        Assert.Equal(
-            "value!",
-            _renderer
-                .Render(
-                    UnaryExpressionVisitor.Build(
-                        postfixUnaryExpressionSyntax)));
+        Assert
+            .Equal(
+                "value!",
+                _renderer
+                    .Render(
+                        UnaryExpressionVisitor
+                            .Build(
+                                postfixUnaryExpressionSyntax)));
     }
 
     [Fact]
     public void Prefix_Increment_Has_No_Space()
     {
         var prefixUnaryExpressionSyntax
-            = (PrefixUnaryExpressionSyntax)SyntaxFactory.ParseExpression(
-                """++i""");
+            = (PrefixUnaryExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """++i""");
 
-        Assert.Equal(
-            "++i",
-            _renderer
-                .Render(
-                    UnaryExpressionVisitor.Build(
-                        prefixUnaryExpressionSyntax)));
+        Assert
+            .Equal(
+                "++i",
+                _renderer
+                    .Render(
+                        UnaryExpressionVisitor
+                            .Build(
+                                prefixUnaryExpressionSyntax)));
     }
 
     [Fact]
     public void Prefix_Logical_Not_Has_No_Space()
     {
         var prefixUnaryExpressionSyntax
-            = (PrefixUnaryExpressionSyntax)SyntaxFactory.ParseExpression(
-                """!flag""");
+            = (PrefixUnaryExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """!flag""");
 
-        Assert.Equal(
-            "!flag",
-            _renderer
-                .Render(
-                    UnaryExpressionVisitor.Build(
-                        prefixUnaryExpressionSyntax)));
+        Assert
+            .Equal(
+                "!flag",
+                _renderer
+                    .Render(
+                        UnaryExpressionVisitor
+                            .Build(
+                                prefixUnaryExpressionSyntax)));
     }
 
     [Fact]
     public void Prefix_Negation_Has_No_Space()
     {
         var prefixUnaryExpressionSyntax
-            = (PrefixUnaryExpressionSyntax)SyntaxFactory.ParseExpression(
-                """-x""");
+            = (PrefixUnaryExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """-x""");
 
-        Assert.Equal(
-            "-x",
-            _renderer
-                .Render(
-                    UnaryExpressionVisitor.Build(
-                        prefixUnaryExpressionSyntax)));
+        Assert
+            .Equal(
+                "-x",
+                _renderer
+                    .Render(
+                        UnaryExpressionVisitor
+                            .Build(
+                                prefixUnaryExpressionSyntax)));
     }
 }

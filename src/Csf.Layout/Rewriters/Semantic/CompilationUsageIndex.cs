@@ -72,8 +72,9 @@ internal sealed class CompilationUsageIndex
     public static CompilationUsageIndex ForCompilation(
         Compilation compilation)
     {
-        ArgumentNullException.ThrowIfNull(
-            compilation);
+        ArgumentNullException
+            .ThrowIfNull(
+                compilation);
 
         return Cache
             .GetValue(
@@ -91,8 +92,9 @@ internal sealed class CompilationUsageIndex
     public bool IsLive(
         IMethodSymbol method)
     {
-        ArgumentNullException.ThrowIfNull(
-            method);
+        ArgumentNullException
+            .ThrowIfNull(
+                method);
 
         return _liveMethods
             .Contains(
@@ -308,8 +310,9 @@ internal sealed class CompilationUsageIndex
         IMethodSymbol enclosingMethod)
         => IsRemovalCandidateMethod(
             enclosingMethod)
-            && !UnusedMemberSafety.IsProtectedByAttribute(
-                enclosingMethod);
+            && !UnusedMemberSafety
+                .IsProtectedByAttribute(
+                    enclosingMethod);
 
     // True when the symbol is a private method of a removable SHAPE — the same structural gate the
     // rewriter applies (private; not a ctor / partial-def / extern / operator / entry point). The
@@ -321,7 +324,10 @@ internal sealed class CompilationUsageIndex
     // decides whether it is a closure node at all.
     private static bool IsRemovalCandidateMethod(
         IMethodSymbol method)
-        => UnusedMemberSafety.IsRemovableShape(method, model: null);
+        => UnusedMemberSafety
+            .IsRemovableShape(
+                method,
+                model: null);
 
     private static CompilationUsageIndex Compute(
         Compilation compilation)
@@ -339,7 +345,6 @@ internal sealed class CompilationUsageIndex
         }
 
         return new CompilationUsageIndex(
-            reachabilityGraph
-                .LiveClosure());
+            reachabilityGraph.LiveClosure());
     }
 }

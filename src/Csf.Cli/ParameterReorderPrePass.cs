@@ -64,11 +64,13 @@ internal static class ParameterReorderPrePass
                 scope);
 
         var phaseTimings
-            = string.Equals(
-                Environment.GetEnvironmentVariable(
-                    "CSF_PHASE_TIMINGS"),
-                "1",
-                StringComparison.Ordinal);
+            = string
+                .Equals(
+                    Environment
+                        .GetEnvironmentVariable(
+                            "CSF_PHASE_TIMINGS"),
+                    "1",
+                    StringComparison.Ordinal);
 
         var readStopwatch
             = phaseTimings
@@ -124,11 +126,13 @@ internal static class ParameterReorderPrePass
                 scope);
 
         var deadCandidateStopwatch
-            = string.Equals(
-                Environment.GetEnvironmentVariable(
-                    "CSF_PHASE_TIMINGS"),
-                "1",
-                StringComparison.Ordinal)
+            = string
+                .Equals(
+                    Environment
+                        .GetEnvironmentVariable(
+                            "CSF_PHASE_TIMINGS"),
+                    "1",
+                    StringComparison.Ordinal)
                 ? System
                     .Diagnostics
                     .Stopwatch
@@ -136,12 +140,12 @@ internal static class ParameterReorderPrePass
                 : null;
 
         var deadCandidateFiles
-            = DeadCandidateFiles.For(
-                diskCache: formatCache,
-                diskCacheAnchorPath: scope
-                    .FirstOrDefault(),
-                workspaceFingerprint: workspaceFingerprint,
-                workspaceModel: workspaceModel);
+            = DeadCandidateFiles
+                .For(
+                    diskCache: formatCache,
+                    diskCacheAnchorPath: scope.FirstOrDefault(),
+                    workspaceFingerprint: workspaceFingerprint,
+                    workspaceModel: workspaceModel);
 
         if (deadCandidateStopwatch is not null)
         {
@@ -155,8 +159,9 @@ internal static class ParameterReorderPrePass
 
         // Sub-phase detail for the [phase] lines above (loader thread-time sums,
         // pre-pass wall stages). No-op unless CSF_PHASE_TIMINGS=1.
-        WorkspacePhaseTimers.Report(
-            Console.Error);
+        WorkspacePhaseTimers
+            .Report(
+                Console.Error);
 
         return new PrePassResult(
             inScope,
@@ -179,11 +184,13 @@ internal static class ParameterReorderPrePass
         IReadOnlyList<string> scope)
     {
         var phaseTimings
-            = string.Equals(
-                Environment.GetEnvironmentVariable(
-                    "CSF_PHASE_TIMINGS"),
-                "1",
-                StringComparison.Ordinal);
+            = string
+                .Equals(
+                    Environment
+                        .GetEnvironmentVariable(
+                            "CSF_PHASE_TIMINGS"),
+                    "1",
+                    StringComparison.Ordinal);
 
         var loadStopwatch
             = phaseTimings
@@ -194,8 +201,9 @@ internal static class ParameterReorderPrePass
                 : null;
 
         var loadResult
-            = ProjectLoader.Load(
-                scope);
+            = ProjectLoader
+                .Load(
+                    scope);
 
         if (loadStopwatch is not null)
         {
@@ -232,15 +240,17 @@ internal static class ParameterReorderPrePass
             = loadResult
                 .Model
                 .IsFullySound
-                ? WorkspaceFingerprint.Compute(
-                    loadResult
-                        .Model
-                        .AllFileEntries())
+                ? WorkspaceFingerprint
+                    .Compute(
+                        loadResult
+                            .Model
+                            .AllFileEntries())
                 : null;
 
-        WorkspacePhaseTimers.Add(
-            WorkspacePhase.Fingerprint,
-            fingerprintTimestamp);
+        WorkspacePhaseTimers
+            .Add(
+                WorkspacePhase.Fingerprint,
+                fingerprintTimestamp);
 
         var workspaceModel
             = loadResult
@@ -263,8 +273,9 @@ internal static class ParameterReorderPrePass
             // returns the model for the caller to publish.
             var paramRewrites
                 = parameterReorderEnabled
-                    ? WholeSetParameterReorder.Run(
-                        loadResult.Model)
+                    ? WholeSetParameterReorder
+                        .Run(
+                            loadResult.Model)
                     : EmptyRewrites;
 
             if (paramStopwatch is not null)
@@ -296,9 +307,10 @@ internal static class ParameterReorderPrePass
                     .WithRewrittenFiles(
                         paramRewrites);
 
-            WorkspacePhaseTimers.Add(
-                WorkspacePhase.PostReorderFold,
-                foldTimestamp);
+            WorkspacePhaseTimers
+                .Add(
+                    WorkspacePhase.PostReorderFold,
+                    foldTimestamp);
 
             return (
                 parameterReorderEnabled
@@ -337,16 +349,18 @@ internal static class ParameterReorderPrePass
         }
 
         var names
-            = string.Join(
-                ", ",
-                degraded
-                    .Select(
-                        outcome =>
-                            $"{Path.GetFileNameWithoutExtension(
-                                outcome
-                                    .Project
-                                    .ProjectFilePath)} ({outcome
-                                .Detail})"));
+            = string
+                .Join(
+                    ", ",
+                    degraded
+                        .Select(
+                            outcome =>
+                                $"{Path
+                                    .GetFileNameWithoutExtension(
+                                        outcome
+                                            .Project
+                                            .ProjectFilePath)} ({outcome
+                                    .Detail})"));
 
         return $"{degraded
             .Count} project(s) degraded/failed; reorder limited to the sound set: {names}";
@@ -362,8 +376,9 @@ internal static class ParameterReorderPrePass
         foreach (string file in scope)
         {
             var sourceFile
-                = await SourceFileReader.ReadAsync(
-                    file);
+                = await SourceFileReader
+                    .ReadAsync(
+                        file);
 
             originalText[file]
                 = sourceFile
@@ -397,8 +412,9 @@ internal static class ParameterReorderPrePass
 
         var afterMembers
             = memberReorderEnabled
-                ? WholeSetMemberReorder.Run(
-                    memberInputs)
+                ? WholeSetMemberReorder
+                    .Run(
+                        memberInputs)
                 : memberInputs;
 
         Dictionary<string, string> inScope
@@ -407,10 +423,11 @@ internal static class ParameterReorderPrePass
 
         foreach (WholeSetMemberReorder.FileText fileText in afterMembers)
         {
-            if (!string.Equals(
-                fileText.Source,
-                originalText[fileText.Path],
-                StringComparison.Ordinal))
+            if (!string
+                .Equals(
+                    fileText.Source,
+                    originalText[fileText.Path],
+                    StringComparison.Ordinal))
             {
                 inScope[fileText.Path]
                     = fileText

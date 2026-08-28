@@ -13,15 +13,23 @@ public sealed class VerifyStats
 
     /// <summary>Number of mismatches observed since daemon start.</summary>
     public long Mismatches
-        => Interlocked.Read(ref _mismatches);
+        => Interlocked
+            .Read(
+                ref _mismatches);
 
     /// <summary>Number of requests sampled (double-formatted) since daemon start.</summary>
     public long Sampled
-        => Interlocked.Read(ref _sampled);
+        => Interlocked
+            .Read(
+                ref _sampled);
 
     public void RecordMismatch()
-        => Interlocked.Increment(ref _mismatches);
+        => Interlocked
+            .Increment(
+                ref _mismatches);
 
     public void RecordSample()
-        => Interlocked.Increment(ref _sampled);
+        => Interlocked
+            .Increment(
+                ref _sampled);
 }

@@ -49,8 +49,9 @@ public sealed class CsfConfigResolver
 
         return _cache
             .GetOrAdd(
-                Path.GetFullPath(
-                    filePath),
+                Path
+                    .GetFullPath(
+                        filePath),
                 Resolve);
     }
 
@@ -79,8 +80,9 @@ public sealed class CsfConfigResolver
         return new CsfConfigResolver(
             configsByPath.Count == 0
                 ? null
-                : AnalyzerConfigSet.Create(
-                    configsByPath.Values));
+                : AnalyzerConfigSet
+                    .Create(
+                        configsByPath.Values));
     }
 
     // Each directory in the chain, nearest-first, until a root config is collected. Parse /
@@ -92,13 +94,16 @@ public sealed class CsfConfigResolver
         for (
             var directory = startingDirectory;
             directory is not null;
-            directory = Path.GetDirectoryName(
-                directory))
+            directory
+                = Path
+                    .GetDirectoryName(
+                        directory))
         {
             var editorConfigPath
-                = Path.Combine(
-                    directory,
-                    ".editorconfig");
+                = Path
+                    .Combine(
+                        directory,
+                        ".editorconfig");
 
             if (StopsChain(configsByPath, editorConfigPath))
             {
@@ -113,15 +118,17 @@ public sealed class CsfConfigResolver
         Dictionary<string, AnalyzerConfig> configsByPath,
         string editorConfigPath)
     {
-        if (!File.Exists(
-            editorConfigPath))
+        if (!File
+            .Exists(
+                editorConfigPath))
         {
             return false;
         }
 
         var fullPath
-            = Path.GetFullPath(
-                editorConfigPath);
+            = Path
+                .GetFullPath(
+                    editorConfigPath);
 
         if (configsByPath.ContainsKey(fullPath))
         {
@@ -133,13 +140,15 @@ public sealed class CsfConfigResolver
         try
         {
             var editorConfigText
-                = File.ReadAllText(
-                    fullPath);
+                = File
+                    .ReadAllText(
+                        fullPath);
 
             configsByPath[fullPath]
-                = AnalyzerConfig.Parse(
-                    editorConfigText,
-                    fullPath);
+                = AnalyzerConfig
+                    .Parse(
+                        editorConfigText,
+                        fullPath);
 
             return DeclaresRoot(
                 editorConfigText);
@@ -227,13 +236,16 @@ public sealed class CsfConfigResolver
     {
         if (Directory.Exists(scopePath))
         {
-            return Path.GetFullPath(
-                scopePath);
+            return Path
+                .GetFullPath(
+                    scopePath);
         }
 
-        return Path.GetDirectoryName(
-            Path.GetFullPath(
-                scopePath));
+        return Path
+            .GetDirectoryName(
+                Path
+                    .GetFullPath(
+                        scopePath));
     }
 
     // A csf_rule_<id> override: explicit false disables the rule, explicit true re-enables it
@@ -270,8 +282,9 @@ public sealed class CsfConfigResolver
     {
         HashSet<string> disabledRuleIds
             = new(
-                StyleKeyAliases.DisabledRulesFrom(
-                    options),
+                StyleKeyAliases
+                    .DisabledRulesFrom(
+                        options),
                 StringComparer.Ordinal);
 
         // dotnet_diagnostic.<id>.severity = none/silent disables the mapped rule. Roslyn routes
@@ -281,8 +294,9 @@ public sealed class CsfConfigResolver
         // the csf_rule_<id> loop so csf_rule_<id> = true still wins (re-enable) over a suppression.
         disabledRuleIds
             .UnionWith(
-                StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(
-                    suppressedDiagnosticIds));
+                StyleKeyAliases
+                    .DisabledRulesFromSuppressedDiagnostics(
+                        suppressedDiagnosticIds));
 
         // Rules that ship OFF by default are disabled unless an explicit csf_rule_<id> = true
         // (or a re-enabling severity key) removes them below — the same escape hatch a
@@ -457,9 +471,10 @@ public sealed class CsfConfigResolver
             .TryGetValue(
                 "indent_size",
                 out var value)
-            && int.TryParse(
-                value,
-                out var indentSize)
+            && int
+                .TryParse(
+                    value,
+                    out var indentSize)
             && indentSize > 0
             ? indentSize
             : WhitespaceOptions

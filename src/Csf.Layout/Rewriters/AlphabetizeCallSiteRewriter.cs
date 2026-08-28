@@ -159,8 +159,9 @@ public sealed class AlphabetizeCallSiteRewriter
                         : syntaxNodeOrTokenList[slot]);
         }
 
-        return SyntaxFactory.SeparatedList<T>(
-            rebuilt);
+        return SyntaxFactory
+            .SeparatedList<T>(
+                rebuilt);
     }
 
     public override SyntaxNode? VisitArgumentList(

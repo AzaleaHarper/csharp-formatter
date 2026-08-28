@@ -112,15 +112,16 @@ public sealed class NamedPipeDaemonListener
                     PipeAccessRights.FullControl,
                     AccessControlType.Allow));
 
-        return NamedPipeServerStreamAcl.Create(
-            _pipeName,
-            PipeDirection.InOut,
-            NamedPipeServerStream.MaxAllowedServerInstances,
-            PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous,
-            inBufferSize: 0,
-            outBufferSize: 0,
-            pipeSecurity);
+        return NamedPipeServerStreamAcl
+            .Create(
+                _pipeName,
+                PipeDirection.InOut,
+                NamedPipeServerStream.MaxAllowedServerInstances,
+                PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous,
+                inBufferSize: 0,
+                outBufferSize: 0,
+                pipeSecurity);
     }
 
     /// <inheritdoc/>
@@ -153,8 +154,9 @@ public sealed class NamedPipeDaemonConnector
     // takes over), long enough to ride out the brief window where a just-spawned
     // daemon has created its first pipe instance but not yet called WaitForConnection.
     private static readonly TimeSpan ConnectTimeout
-        = TimeSpan.FromMilliseconds(
-            500);
+        = TimeSpan
+            .FromMilliseconds(
+                500);
 
     private readonly string _pipeName;
 

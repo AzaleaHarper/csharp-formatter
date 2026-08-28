@@ -22,29 +22,35 @@ public class ElementAccessVisitorTests
         // placeholder until Task 17 lands ArgumentListVisitor; that yields canonical
         // `[a, b]` spacing.
         var elementAccessExpressionSyntax
-            = (ElementAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-                """m[i, j]""");
+            = (ElementAccessExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """m[i, j]""");
 
-        Assert.Equal(
-            "m[i, j]",
-            _renderer
-                .Render(
-                    ElementAccessVisitor.Build(
-                        elementAccessExpressionSyntax)));
+        Assert
+            .Equal(
+                "m[i, j]",
+                _renderer
+                    .Render(
+                        ElementAccessVisitor
+                            .Build(
+                                elementAccessExpressionSyntax)));
     }
 
     [Fact]
     public void Single_Index_Has_No_Spaces()
     {
         var elementAccessExpressionSyntax
-            = (ElementAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-                """a[0]""");
+            = (ElementAccessExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """a[0]""");
 
-        Assert.Equal(
-            "a[0]",
-            _renderer
-                .Render(
-                    ElementAccessVisitor.Build(
-                        elementAccessExpressionSyntax)));
+        Assert
+            .Equal(
+                "a[0]",
+                _renderer
+                    .Render(
+                        ElementAccessVisitor
+                            .Build(
+                                elementAccessExpressionSyntax)));
     }
 }

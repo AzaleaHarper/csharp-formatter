@@ -58,13 +58,15 @@ public sealed class UnusedPrivateMemberCrossFileTests
         // it, both in the SAME file. The rewriter's fixed-point loop must remove BOTH in one run, so
         // a single `csf` invocation converges and a second run is a byte-identical no-op (--check
         // stable). Pins same-file cascade convergence end-to-end, not just at the unit level.
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-cascade-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-upm-cascade-");
 
         try
         {
@@ -82,24 +84,28 @@ public sealed class UnusedPrivateMemberCrossFileTests
                     handWrittenPath);
 
             // Both the dead method AND its read-only-by-it field vanish in the SAME run.
-            Assert.DoesNotContain(
-                "Helper",
-                firstRun);
+            Assert
+                .DoesNotContain(
+                    "Helper",
+                    firstRun);
 
-            Assert.DoesNotContain(
-                "_x",
-                firstRun);
+            Assert
+                .DoesNotContain(
+                    "_x",
+                    firstRun);
 
             // Persist the one-run output, then re-load + re-format: the second run is byte-identical
             // (nothing left to remove) — the same-file cascade reached a fixed point in run one.
-            File.WriteAllText(
-                handWrittenPath,
-                firstRun);
+            File
+                .WriteAllText(
+                    handWrittenPath,
+                    firstRun);
 
-            Assert.Equal(
-                firstRun,
-                await FormatViaFullPipelineAsync(
-                    handWrittenPath));
+            Assert
+                .Equal(
+                    firstRun,
+                    await FormatViaFullPipelineAsync(
+                        handWrittenPath));
         }
         finally
         {
@@ -116,18 +122,20 @@ public sealed class UnusedPrivateMemberCrossFileTests
         bool danglingProjectReference = false)
     {
         var projectPath
-            = Path.Combine(
-                projectDirectory,
-                "App.csproj");
+            = Path
+                .Combine(
+                    projectDirectory,
+                    "App.csproj");
 
         var projectReferenceItem
             = danglingProjectReference
                 ? """<ItemGroup><ProjectReference Include="..\Missing\Missing.csproj" /></ItemGroup>"""
                 : "";
 
-        File.WriteAllText(
-            projectPath,
-            $"""
+        File
+            .WriteAllText(
+                projectPath,
+                $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>net9.0</TargetFramework>
@@ -137,41 +145,50 @@ public sealed class UnusedPrivateMemberCrossFileTests
             </Project>
             """);
 
-        File.WriteAllText(
-            Path.Combine(
-                projectDirectory,
-                ".editorconfig"),
-            "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
+        File
+            .WriteAllText(
+                Path
+                    .Combine(
+                        projectDirectory,
+                        ".editorconfig"),
+                "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
 
         // .git marker so FormatCache is live (it writes .csf-cache at the repo root and is inert
         // outside a repo — without this the hit/miss probe would be vacuous).
-        Directory.CreateDirectory(
-            Path.Combine(
-                projectDirectory,
-                ".git"));
+        Directory
+            .CreateDirectory(
+                Path
+                    .Combine(
+                        projectDirectory,
+                        ".git"));
 
         var directoryInfo
-            = Directory.CreateDirectory(
-                Path.Combine(
-                    projectDirectory,
-                    "obj"));
+            = Directory
+                .CreateDirectory(
+                    Path
+                        .Combine(
+                            projectDirectory,
+                            "obj"));
 
         var assetsPath
-            = Path.Combine(
-                directoryInfo.FullName,
-                "project.assets.json");
+            = Path
+                .Combine(
+                    directoryInfo.FullName,
+                    "project.assets.json");
 
-        File.WriteAllText(
-            assetsPath,
-            """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+        File
+            .WriteAllText(
+                assetsPath,
+                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
 
-        File.SetLastWriteTimeUtc(
-            assetsPath,
-            File
-                .GetLastWriteTimeUtc(
-                    projectPath)
-                .AddMinutes(
-                    1));
+        File
+            .SetLastWriteTimeUtc(
+                assetsPath,
+                File
+                    .GetLastWriteTimeUtc(
+                        projectPath)
+                    .AddMinutes(
+                        1));
     }
 
     private static string WriteFile(
@@ -180,13 +197,15 @@ public sealed class UnusedPrivateMemberCrossFileTests
         string source)
     {
         var filePath
-            = Path.Combine(
-                projectDirectory,
-                name);
+            = Path
+                .Combine(
+                    projectDirectory,
+                    name);
 
-        File.WriteAllText(
-            filePath,
-            source);
+        File
+            .WriteAllText(
+                filePath,
+                source);
 
         return filePath;
     }
@@ -211,8 +230,9 @@ public sealed class UnusedPrivateMemberCrossFileTests
                     path: handWrittenPath,
                     useWorkspace: true);
 
-        Assert.NotNull(
-            formatResult.FormattedText);
+        Assert
+            .NotNull(
+                formatResult.FormattedText);
 
         return formatResult
             .FormattedText;
@@ -222,7 +242,12 @@ public sealed class UnusedPrivateMemberCrossFileTests
     // the way Program.cs does post-await. The soundness flag is what authorises the rule to remove.
     private static void Publish(
         ParameterReorderPrePass.PrePassResult prePassResult)
-        => SemanticModelProvider.SetActiveWorkspace(hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false, isFullySound: prePassResult.WorkspaceModel?.IsFullySound ?? false, workspace: prePassResult.WorkspaceModel, workspaceFingerprint: prePassResult.WorkspaceFingerprint);
+        => SemanticModelProvider
+            .SetActiveWorkspace(
+                hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
+                isFullySound: prePassResult.WorkspaceModel?.IsFullySound ?? false,
+                workspace: prePassResult.WorkspaceModel,
+                workspaceFingerprint: prePassResult.WorkspaceFingerprint);
 
     private static async Task<ParameterReorderPrePass.PrePassResult> LoadWorkspaceAsync(
         string handWrittenPath)
@@ -235,17 +260,19 @@ public sealed class UnusedPrivateMemberCrossFileTests
         string handWrittenPath)
         => new(
             cache: cache,
-            resolver: CsfConfigResolver.ForScope(
-                [
-                    handWrittenPath
-                ]));
+            resolver: CsfConfigResolver
+                .ForScope(
+                    [
+                        handWrittenPath
+                    ]));
 
     private static void ClearWorkspace(
         DirectoryInfo directoryInfo)
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         directoryInfo
             .Delete(
@@ -255,13 +282,15 @@ public sealed class UnusedPrivateMemberCrossFileTests
     [Fact]
     public async Task A_Dead_Method_In_A_Partial_With_No_Cross_File_User_Is_Removed()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-method-remove-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-upm-method-remove-");
 
         try
         {
@@ -283,10 +312,11 @@ public sealed class UnusedPrivateMemberCrossFileTests
                 projectDirectory: directoryInfo.FullName,
                 source: "namespace N; public partial class C { public int Other() => 0; }");
 
-            Assert.DoesNotContain(
-                "Helper",
-                await FormatViaFullPipelineAsync(
-                    handWrittenPath));
+            Assert
+                .DoesNotContain(
+                    "Helper",
+                    await FormatViaFullPipelineAsync(
+                        handWrittenPath));
         }
         finally
         {
@@ -298,13 +328,15 @@ public sealed class UnusedPrivateMemberCrossFileTests
     [Fact]
     public async Task A_Degraded_Workspace_Does_Not_Remove_The_Field()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-degraded-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-upm-degraded-");
 
         try
         {
@@ -322,21 +354,24 @@ public sealed class UnusedPrivateMemberCrossFileTests
                     source: HandWrittenWithSeed);
 
             var loadResult
-                = ProjectLoader.Load(
-                    [
-                        handWrittenPath
-                    ]);
+                = ProjectLoader
+                    .Load(
+                        [
+                            handWrittenPath
+                        ]);
 
-            Assert.False(
-                loadResult.Model!.IsFullySound);
+            Assert
+                .False(
+                    loadResult.Model!.IsFullySound);
 
             var formattedText
                 = await FormatViaFullPipelineAsync(
                     handWrittenPath);
 
-            Assert.Contains(
-                "_seed",
-                formattedText);
+            Assert
+                .Contains(
+                    "_seed",
+                    formattedText);
         }
         finally
         {
@@ -348,13 +383,15 @@ public sealed class UnusedPrivateMemberCrossFileTests
     [Fact]
     public async Task A_Degraded_Workspace_Does_Not_Remove_The_Method()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-method-degraded-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-upm-method-degraded-");
 
         try
         {
@@ -372,18 +409,21 @@ public sealed class UnusedPrivateMemberCrossFileTests
                     source: HandWrittenWithHelper);
 
             var loadResult
-                = ProjectLoader.Load(
-                    [
-                        handWrittenPath
-                    ]);
+                = ProjectLoader
+                    .Load(
+                        [
+                            handWrittenPath
+                        ]);
 
-            Assert.False(
-                loadResult.Model!.IsFullySound);
+            Assert
+                .False(
+                    loadResult.Model!.IsFullySound);
 
-            Assert.Contains(
-                "Helper",
-                await FormatViaFullPipelineAsync(
-                    handWrittenPath));
+            Assert
+                .Contains(
+                    "Helper",
+                    await FormatViaFullPipelineAsync(
+                        handWrittenPath));
         }
         finally
         {
@@ -395,13 +435,15 @@ public sealed class UnusedPrivateMemberCrossFileTests
     [Fact]
     public async Task A_Field_Used_Only_By_A_Generated_Partial_Is_Kept()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-gen-keep-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-upm-gen-keep-");
 
         try
         {
@@ -425,9 +467,10 @@ public sealed class UnusedPrivateMemberCrossFileTests
             // The #150 payoff: CS0169 is computed over the whole compilation INCLUDING the
             // generated tree, so _seed is seen as used and KEPT — an actual removal-vs-keep
             // decision now that the rule is live, not just symbol resolution.
-            Assert.Contains(
-                "_seed",
-                formattedText);
+            Assert
+                .Contains(
+                    "_seed",
+                    formattedText);
         }
         finally
         {
@@ -440,32 +483,46 @@ public sealed class UnusedPrivateMemberCrossFileTests
         string projectDirectory,
         string source)
     {
-        Directory.CreateDirectory(
-            Path.GetDirectoryName(
-                GeneratedFilePath(
-                    projectDirectory))!);
+        Directory
+            .CreateDirectory(
+                Path
+                    .GetDirectoryName(
+                        GeneratedFilePath(
+                            projectDirectory))!);
 
-        File.WriteAllText(
-            GeneratedFilePath(
-                projectDirectory),
-            source);
+        File
+            .WriteAllText(
+                GeneratedFilePath(
+                    projectDirectory),
+                source);
     }
 
     // The obj path the generated partial lives at (the real SDK EmitCompilerGeneratedFiles layout).
     private static string GeneratedFilePath(
         string projectDirectory)
-        => Path.Combine(projectDirectory, "obj", "Debug", "net9.0", "generated", "App.Generators", "App.Generators", "C.g.cs");
+        => Path
+            .Combine(
+                projectDirectory,
+                "obj",
+                "Debug",
+                "net9.0",
+                "generated",
+                "App.Generators",
+                "App.Generators",
+                "C.g.cs");
 
     [Fact]
     public async Task A_Field_Used_Only_By_A_Hand_Written_Sibling_Partial_Is_Kept()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-sibling-keep-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-upm-sibling-keep-");
 
         try
         {
@@ -489,9 +546,10 @@ public sealed class UnusedPrivateMemberCrossFileTests
                 = await FormatViaFullPipelineAsync(
                     handWrittenPath);
 
-            Assert.Contains(
-                "_seed",
-                formattedText);
+            Assert
+                .Contains(
+                    "_seed",
+                    formattedText);
         }
         finally
         {
@@ -503,13 +561,15 @@ public sealed class UnusedPrivateMemberCrossFileTests
     [Fact]
     public async Task A_Field_With_No_Cross_File_User_Is_Removed()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-gen-remove-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-upm-gen-remove-");
 
         try
         {
@@ -529,9 +589,10 @@ public sealed class UnusedPrivateMemberCrossFileTests
                 = await FormatViaFullPipelineAsync(
                     handWrittenPath);
 
-            Assert.DoesNotContain(
-                "_seed",
-                formattedText);
+            Assert
+                .DoesNotContain(
+                    "_seed",
+                    formattedText);
         }
         finally
         {
@@ -543,13 +604,15 @@ public sealed class UnusedPrivateMemberCrossFileTests
     [Fact]
     public async Task A_Method_Used_Only_By_A_Generated_Partial_Is_Kept()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-method-gen-keep-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-upm-method-gen-keep-");
 
         try
         {
@@ -568,10 +631,11 @@ public sealed class UnusedPrivateMemberCrossFileTests
 
             // The #150 payoff for methods: the only caller is in the generated tree, seen by the
             // whole-compilation reachability, so Helper is anchored live and KEPT.
-            Assert.Contains(
-                "Helper",
-                await FormatViaFullPipelineAsync(
-                    handWrittenPath));
+            Assert
+                .Contains(
+                    "Helper",
+                    await FormatViaFullPipelineAsync(
+                        handWrittenPath));
         }
         finally
         {
@@ -583,13 +647,15 @@ public sealed class UnusedPrivateMemberCrossFileTests
     [Fact]
     public async Task A_Method_Used_Only_By_A_Hand_Written_Sibling_Partial_Is_Kept()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-method-sibling-keep-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-upm-method-sibling-keep-");
 
         try
         {
@@ -609,10 +675,11 @@ public sealed class UnusedPrivateMemberCrossFileTests
                 projectDirectory: directoryInfo.FullName,
                 source: GeneratedPartialCallingHelper);
 
-            Assert.Contains(
-                "Helper",
-                await FormatViaFullPipelineAsync(
-                    handWrittenPath));
+            Assert
+                .Contains(
+                    "Helper",
+                    await FormatViaFullPipelineAsync(
+                        handWrittenPath));
         }
         finally
         {
@@ -629,13 +696,15 @@ public sealed class UnusedPrivateMemberCrossFileTests
         // fingerprint -> C's cached entry is a MISS -> re-format -> _seed, now truly unused, is
         // removed. Proves the CrossFile cache fold busts the dependent file when its cross-file
         // user changes.
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null,
-            workspaceFingerprint: null);
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-cachebust-");
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-upm-cachebust-");
 
         try
         {
@@ -665,16 +734,19 @@ public sealed class UnusedPrivateMemberCrossFileTests
                 formatCache,
                 handWrittenPath);
 
-            Assert.Contains(
-                "_seed",
-                File.ReadAllText(
-                    handWrittenPath));
+            Assert
+                .Contains(
+                    "_seed",
+                    File
+                        .ReadAllText(
+                            handWrittenPath));
 
             // Edit the cross-file user: the generated partial no longer references _seed.
-            File.WriteAllText(
-                GeneratedFilePath(
-                    directoryInfo.FullName),
-                "namespace N; public partial class C { public int Read() => 0; }");
+            File
+                .WriteAllText(
+                    GeneratedFilePath(
+                        directoryInfo.FullName),
+                    "namespace N; public partial class C { public int Read() => 0; }");
 
             // Re-load + re-publish: the new fingerprint differs, so C's cached (kept) entry is a
             // MISS. The file re-formats; _seed is now CS0169 and is removed.
@@ -686,10 +758,12 @@ public sealed class UnusedPrivateMemberCrossFileTests
                 formatCache,
                 handWrittenPath);
 
-            Assert.DoesNotContain(
-                "_seed",
-                File.ReadAllText(
-                    handWrittenPath));
+            Assert
+                .DoesNotContain(
+                    "_seed",
+                    File
+                        .ReadAllText(
+                            handWrittenPath));
         }
         finally
         {

@@ -112,16 +112,18 @@ public sealed class DaemonClient
 
         await streamWriter
             .WriteLineAsync(
-                DaemonSerializer.SerializeRequest(
-                    daemonRequest));
+                DaemonSerializer
+                    .SerializeRequest(
+                        daemonRequest));
 
         var responseLine
             = await streamReader
                 .ReadLineAsync(
                     cancellationToken);
 
-        return DaemonSerializer.DeserializeResponse(
-            responseLine)
+        return DaemonSerializer
+            .DeserializeResponse(
+                responseLine)
             ?? MalformedResponseError(
                 responseLine);
     }

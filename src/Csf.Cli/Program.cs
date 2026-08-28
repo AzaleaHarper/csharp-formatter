@@ -26,8 +26,9 @@ internal static class Program
         try
         {
             commandLineOptions
-                = CommandLineOptions.Parse(
-                    args);
+                = CommandLineOptions
+                    .Parse(
+                        args);
         }
         catch (ArgumentException ex)
         {
@@ -41,16 +42,18 @@ internal static class Program
 
         if (commandLineOptions.ShowHelp)
         {
-            Console.WriteLine(
-                CommandLineOptions.HelpText);
+            Console
+                .WriteLine(
+                    CommandLineOptions.HelpText);
 
             return 0;
         }
 
         if (commandLineOptions.ShowVersion)
         {
-            Console.WriteLine(
-                Version);
+            Console
+                .WriteLine(
+                    Version);
 
             return 0;
         }
@@ -65,9 +68,10 @@ internal static class Program
             && commandLineOptions
                 .DaemonStatus)
         {
-            return await DaemonStatusCommand.RunAsync(
-                cancellationToken: CancellationToken.None,
-                emitJson: commandLineOptions.EmitJson);
+            return await DaemonStatusCommand
+                .RunAsync(
+                    cancellationToken: CancellationToken.None,
+                    emitJson: commandLineOptions.EmitJson);
         }
 
         // --stop is a daemon-mode flag (parser enforces this) and, like --status,
@@ -79,32 +83,36 @@ internal static class Program
             && commandLineOptions
                 .DaemonStop)
         {
-            return await DaemonStopCommand.RunAsync(
-                CancellationToken.None);
+            return await DaemonStopCommand
+                .RunAsync(
+                    CancellationToken.None);
         }
 
         if (commandLineOptions
                 .DaemonAddWorkspace is { } addRoot)
         {
-            return await DaemonAdminCommand.AddWorkspaceAsync(
-                commandLineOptions.EmitJson,
-                addRoot,
-                CancellationToken.None);
+            return await DaemonAdminCommand
+                .AddWorkspaceAsync(
+                    commandLineOptions.EmitJson,
+                    addRoot,
+                    CancellationToken.None);
         }
 
         if (commandLineOptions
                 .DaemonRemoveWorkspace is { } removeRoot)
         {
-            return await DaemonAdminCommand.RemoveWorkspaceAsync(
-                commandLineOptions.EmitJson,
-                removeRoot,
-                CancellationToken.None);
+            return await DaemonAdminCommand
+                .RemoveWorkspaceAsync(
+                    commandLineOptions.EmitJson,
+                    removeRoot,
+                    CancellationToken.None);
         }
 
         if (commandLineOptions.ShowTui)
         {
-            return await DaemonTuiCommand.RunAsync(
-                CancellationToken.None);
+            return await DaemonTuiCommand
+                .RunAsync(
+                    CancellationToken.None);
         }
 
         if (commandLineOptions.DaemonServer)
@@ -206,8 +214,9 @@ internal static class Program
                 .WorkspaceRoots)
         {
             var absoluteRoot
-                = Path.GetFullPath(
-                    root);
+                = Path
+                    .GetFullPath(
+                        root);
 
             using var workspaceSessionLease
                 = workspaceSessionPool
@@ -232,13 +241,15 @@ internal static class Program
 
         var formatDelegate
             = verifyEnabled
-                ? DaemonFormatter.MultiWorkspaceWarmWithVerify(
-                    pool: workspaceSessionPool,
-                    verifyLog: verifyLog,
-                    verifyRate: commandLineOptions.VerifyRate,
-                    verifyStats: verifyStats)
-                : DaemonFormatter.MultiWorkspaceWarm(
-                    workspaceSessionPool);
+                ? DaemonFormatter
+                    .MultiWorkspaceWarmWithVerify(
+                        pool: workspaceSessionPool,
+                        verifyLog: verifyLog,
+                        verifyRate: commandLineOptions.VerifyRate,
+                        verifyStats: verifyStats)
+                : DaemonFormatter
+                    .MultiWorkspaceWarm(
+                        workspaceSessionPool);
 
         using DaemonServer daemonServer
             = new(
@@ -333,8 +344,9 @@ internal static class Program
         try
         {
             daemonClient
-                = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
-                    DaemonAutoSpawn.ResolveSelfExecutablePath());
+                = await DaemonAutoSpawn
+                    .TryConnectOrSpawnAsync(
+                        DaemonAutoSpawn.ResolveSelfExecutablePath());
         }
         catch (InvalidOperationException invalidOperationException)
         {
@@ -364,66 +376,70 @@ internal static class Program
         // hundreds of sequential round-trips on many-file repos. changedCount/erroredCount
         // accumulate via Interlocked.Increment for thread safety; ApplyDaemonResultAsync
         // writes distinct files (safe), and stderr error writes may cosmetically interleave.
-        await Parallel.ForEachAsync(
-            files,
-            new ParallelOptions
-            {
-                CancellationToken = CancellationToken.None,
-                MaxDegreeOfParallelism = Environment.ProcessorCount,
-            },
-            async (file, ct) =>
+        await Parallel
+            .ForEachAsync(
+                files,
+                new ParallelOptions
                 {
-                    var absolutePath
-                        = Path.GetFullPath(
-                            file);
-
-                    DaemonRequest daemonRequest
-                        = new(
-                            Check: commandLineOptions.CheckOnly,
-                            Op: DaemonOp.Format,
-                            Path: absolutePath,
-                            Workspace: null);
-
-                    var daemonResponse
-                        = await daemonClient
-                            .SendAsync(
-                                daemonRequest,
-                                ct);
-
-                    switch (daemonResponse.Status)
+                    CancellationToken = CancellationToken.None,
+                    MaxDegreeOfParallelism = Environment.ProcessorCount,
+                },
+                async (file, ct) =>
                     {
-                        case DaemonStatus.Changed:
+                        var absolutePath
+                            = Path
+                                .GetFullPath(
+                                    file);
+
+                        DaemonRequest daemonRequest
+                            = new(
+                                Check: commandLineOptions.CheckOnly,
+                                Op: DaemonOp.Format,
+                                Path: absolutePath,
+                                Workspace: null);
+
+                        var daemonResponse
+                            = await daemonClient
+                                .SendAsync(
+                                    daemonRequest,
+                                    ct);
+
+                        switch (daemonResponse.Status)
                         {
-                            Interlocked.Increment(
-                                ref changedCount);
+                            case DaemonStatus.Changed:
+                            {
+                                Interlocked
+                                    .Increment(
+                                        ref changedCount);
 
-                            await ApplyDaemonResultAsync(
-                                absolutePath,
-                                commandLineOptions.CheckOnly,
-                                daemonResponse);
+                                await ApplyDaemonResultAsync(
+                                    absolutePath,
+                                    commandLineOptions.CheckOnly,
+                                    daemonResponse);
 
-                            break;
+                                break;
+                            }
+                            case DaemonStatus.Errored:
+                            {
+                                Interlocked
+                                    .Increment(
+                                        ref erroredCount);
+
+                                await Console
+                                    .Error
+                                    .WriteLineAsync(
+                                        $"error: {absolutePath}: {daemonResponse
+                                            .Error}");
+
+                                break;
+                            }
+                            case DaemonStatus.NoChange:
+                            {
+                                // Silent in non-verbose mode.
+                                break;
+                            }
                         }
-                        case DaemonStatus.Errored:
-                        {
-                            Interlocked.Increment(
-                                ref erroredCount);
-
-                            await Console
-                                .Error
-                                .WriteLineAsync(
-                                    $"error: {absolutePath}: {daemonResponse
-                                        .Error}");
-
-                            break;
-                        }
-                        case DaemonStatus.NoChange:
-                        {
-                            // Silent in non-verbose mode.
-                            break;
-                        }
-                    }
-                });
+                    });
 
         if (erroredCount > 0)
         {
@@ -468,8 +484,9 @@ internal static class Program
             absolutePath,
             daemonResponse);
 
-        Console.WriteLine(
-            $"formatted: {absolutePath}");
+        Console
+            .WriteLine(
+                $"formatted: {absolutePath}");
     }
 
     private static async Task WriteDaemonTextAsync(
@@ -478,19 +495,21 @@ internal static class Program
     {
         if (DaemonUsesDefaultSerialization(daemonResponse))
         {
-            await SourceFileWriter.WriteAsync(
-                absolutePath,
-                daemonResponse
-                    .Text!);
+            await SourceFileWriter
+                .WriteAsync(
+                    absolutePath,
+                    daemonResponse
+                        .Text!);
 
             return;
         }
 
-        await SourceFileWriter.WriteFinalizedAsync(
-            finalizedText: daemonResponse
-                .Text!,
-            path: absolutePath,
-            utf8Bom: daemonResponse.Utf8Bom == true);
+        await SourceFileWriter
+            .WriteFinalizedAsync(
+                finalizedText: daemonResponse
+                    .Text!,
+                path: absolutePath,
+                utf8Bom: daemonResponse.Utf8Bom == true);
     }
 
     // Mirrors FormatRunner.UsesDefaultSerialization + WriteFinalized but driven by the
@@ -572,8 +591,9 @@ internal static class Program
                     file =>
                         csfConfigResolver
                             .For(
-                                Path.GetFullPath(
-                                    file))
+                                Path
+                                    .GetFullPath(
+                                        file))
                             .ReorderMembers);
 
         var parameterReorderEnabled
@@ -582,8 +602,9 @@ internal static class Program
                     file =>
                         csfConfigResolver
                             .For(
-                                Path.GetFullPath(
-                                    file))
+                                Path
+                                    .GetFullPath(
+                                        file))
                             .ReorderParameters);
 
         // One FormatCache instance shared by the per-file runner and the pre-pass's
@@ -611,11 +632,13 @@ internal static class Program
         // rewritten text split into in-scope files (fed to FormatRunner below) and
         // out-of-scope caller files (written/reported here).
         var phaseTimings
-            = string.Equals(
-                Environment.GetEnvironmentVariable(
-                    "CSF_PHASE_TIMINGS"),
-                "1",
-                StringComparison.Ordinal);
+            = string
+                .Equals(
+                    Environment
+                        .GetEnvironmentVariable(
+                            "CSF_PHASE_TIMINGS"),
+                    "1",
+                    StringComparison.Ordinal);
 
         var prePassStopwatch
             = phaseTimings
@@ -628,11 +651,12 @@ internal static class Program
         var prePassResult
             = commandLineOptions
                 .UseWorkspace
-                ? await ParameterReorderPrePass.RunAsync(
-                    files,
-                    memberReorderEnabled,
-                    parameterReorderEnabled,
-                    formatCache)
+                ? await ParameterReorderPrePass
+                    .RunAsync(
+                        files,
+                        memberReorderEnabled,
+                        parameterReorderEnabled,
+                        formatCache)
                 : EmptyPrePassResult;
 
         // Publish the workspace AFTER the await — under the AsyncLocal refactor (#207 M1),
@@ -643,12 +667,13 @@ internal static class Program
         if (prePassResult
                 .WorkspaceModel is not null)
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                prePassResult.WorkspaceModel,
-                prePassResult.WorkspaceFingerprint,
-                prePassResult.DeadCandidateFiles,
-                prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
-                prePassResult.WorkspaceModel?.IsFullySound ?? false);
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    prePassResult.WorkspaceModel,
+                    prePassResult.WorkspaceFingerprint,
+                    prePassResult.DeadCandidateFiles,
+                    prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
+                    prePassResult.WorkspaceModel?.IsFullySound ?? false);
         }
 
         if (prePassStopwatch is not null)
@@ -683,66 +708,69 @@ internal static class Program
                     .StartNew()
                 : null;
 
-        await Parallel.ForEachAsync(
-            files,
-            new ParallelOptions
-            {
-                MaxDegreeOfParallelism = Environment.ProcessorCount
-            },
-            async (file, ct) =>
+        await Parallel
+            .ForEachAsync(
+                files,
+                new ParallelOptions
                 {
-                    reorderedSources
-                        .TryGetValue(
-                            file,
-                            out string? reorderedSource);
-
-                    var formatResult
-                        = await formatRunner
-                            .FormatAsync(
-                                cancellationToken: ct,
-                                checkOnly: commandLineOptions.CheckOnly,
-                                path: file,
-                                presuppliedSource: reorderedSource,
-                                useWorkspace: commandLineOptions.UseWorkspace);
-
-                    // Each switch arm is 2 statements (Interlocked.Increment + console write).
-                    // Extracting the Increment into the helper is blocked by ref-across-await
-                    // restrictions, and a lambda-based workaround hurts readability without gain.
-                    switch (formatResult.Status)
+                    MaxDegreeOfParallelism = Environment.ProcessorCount
+                },
+                async (file, ct) =>
                     {
-                        case FormatStatus.Changed:
+                        reorderedSources
+                            .TryGetValue(
+                                file,
+                                out string? reorderedSource);
+
+                        var formatResult
+                            = await formatRunner
+                                .FormatAsync(
+                                    cancellationToken: ct,
+                                    checkOnly: commandLineOptions.CheckOnly,
+                                    path: file,
+                                    presuppliedSource: reorderedSource,
+                                    useWorkspace: commandLineOptions.UseWorkspace);
+
+                        // Each switch arm is 2 statements (Interlocked.Increment + console write).
+                        // Extracting the Increment into the helper is blocked by ref-across-await
+                        // restrictions, and a lambda-based workaround hurts readability without gain.
+                        switch (formatResult.Status)
                         {
-                            Interlocked.Increment(
-                                ref changedCount);
+                            case FormatStatus.Changed:
+                            {
+                                Interlocked
+                                    .Increment(
+                                        ref changedCount);
 
-                            await ReportChangedAsync(
-                                commandLineOptions.CheckOnly,
-                                formatResult);
+                                await ReportChangedAsync(
+                                    commandLineOptions.CheckOnly,
+                                    formatResult);
 
-                            break;
+                                break;
+                            }
+                            case FormatStatus.Errored:
+                            {
+                                Interlocked
+                                    .Increment(
+                                        ref erroredCount);
+
+                                await ReportErroredAsync(
+                                    formatResult);
+
+                                break;
+                            }
+                            case FormatStatus.NoChange:
+                            {
+                                // Silent in non-verbose mode.
+                                break;
+                            }
                         }
-                        case FormatStatus.Errored:
-                        {
-                            Interlocked.Increment(
-                                ref erroredCount);
 
-                            await ReportErroredAsync(
-                                formatResult);
-
-                            break;
-                        }
-                        case FormatStatus.NoChange:
-                        {
-                            // Silent in non-verbose mode.
-                            break;
-                        }
-                    }
-
-                    // Advisory naming warnings (spec § 4.12) surface for every
-                    // non-errored file, regardless of whether it was reformatted.
-                    await ReportWarningsAsync(
-                        formatResult);
-                });
+                        // Advisory naming warnings (spec § 4.12) surface for every
+                        // non-errored file, regardless of whether it was reformatted.
+                        await ReportWarningsAsync(
+                            formatResult);
+                    });
 
         if (perFileStopwatch is not null)
         {
@@ -784,10 +812,11 @@ internal static class Program
         bool checkOnly,
         FormatResult result)
     {
-        Console.WriteLine(
-            $"{FormatActionVerb(
-                checkOnly)}: {result
-                .Path}");
+        Console
+            .WriteLine(
+                $"{FormatActionVerb(
+                    checkOnly)}: {result
+                    .Path}");
 
         return Task.CompletedTask;
     }
@@ -864,8 +893,9 @@ internal static class Program
                 path,
                 text);
 
-        Console.WriteLine(
-            $"rewrote caller: {path}");
+        Console
+            .WriteLine(
+                $"rewrote caller: {path}");
     }
 
     // The routing decision (spec § 1): the daemon is the default execution path;
