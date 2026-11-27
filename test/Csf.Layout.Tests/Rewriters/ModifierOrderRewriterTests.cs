@@ -47,6 +47,19 @@ public sealed class ModifierOrderRewriterTests
             .ToFullString();
 
     [Fact]
+    public void Reorders_Modifiers_On_Extension_Block_Member()
+    {
+        const string input
+            = "static class E { extension(string) { static public int F() => 0; } }";
+
+        Assert
+            .Equal(
+                "static class E { extension(string) { public static int F() => 0; } }",
+                Rewrite(
+                    input));
+    }
+
+    [Fact]
     public void Reorders_Modifiers_On_Type_Declaration()
     {
         const string input

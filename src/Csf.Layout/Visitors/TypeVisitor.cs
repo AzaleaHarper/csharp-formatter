@@ -123,11 +123,17 @@ internal static class TypeVisitor
                 .ValueText;
 
         // The type parameter list fits or chops (TypeParameterVisitor.Build). Base list is
-        // owned by BaseListVisitor (Task 20) so it can chop onto its own line(s).
+        // owned by BaseListVisitor (Task 20) so it can chop onto its own line(s). A C# 14
+        // extension block is nameless: `extension` hugs its `<T>(receiver)` like a call.
+        var head
+            = type is ExtensionBlockDeclarationSyntax
+                ? $"{modifiers}{keyword}"
+                : $"{modifiers}{keyword} {name}";
+
         return new DocConcat(
             [
                 new DocText(
-                    $"{modifiers}{keyword} {name}"),
+                    head),
                 TypeParameterVisitor
                     .Build(
                         type.TypeParameterList),

@@ -63,6 +63,32 @@ public class TypeVisitorTests
     }
 
     [Fact]
+    public void Extension_Block_Hugs_Its_Receiver_Parameter_List()
+    {
+        var source
+            = """public static class E { extension (string text) { public int Size() { return 0; } } }""";
+
+        Assert
+            .Equal(
+                "public static class E\n{\n    extension(\n        string text)\n    {\n        public int Size()\n        {\n            return 0;\n        }\n    }\n}\n",
+                Render(
+                    source));
+    }
+
+    [Fact]
+    public void Extension_Block_Hugs_Type_Parameters_And_Chops_Constraints()
+    {
+        var source
+            = "public static class E { extension <T> (IEnumerable<T>) where T : notnull { } }";
+
+        Assert
+            .Equal(
+                "public static class E\n{\n    extension<T>(\n        IEnumerable<T>)\n        where T : notnull { }\n}\n",
+                Render(
+                    source));
+    }
+
+    [Fact]
     public void Nested_Class_With_Field_Indents_Two_Levels()
     {
         var source

@@ -24,6 +24,8 @@ namespace Csf.Layout.Rewriters;
 /// member is left untouched — reordering could change initialiser evaluation
 /// order (static and instance field-initializer order is semantically
 /// significant). Enum members are a positional contract and are never visited.
+/// A C# 14 extension block sorts as a nameless nested type and its own members are
+/// ordered within it.
 /// </summary>
 public sealed class MemberReorderRewriter
     : CSharpSyntaxRewriter
@@ -261,6 +263,21 @@ public sealed class MemberReorderRewriter
         node
             = (ClassDeclarationSyntax)base
                 .VisitClassDeclaration(
+                    node)!;
+
+        return node
+            .WithMembers(
+                ReorderMembers(
+                    node.Members));
+    }
+
+    // Sorts within the block only: a member's receiver is its block, so it never crosses one.
+    public override SyntaxNode? VisitExtensionBlockDeclaration(
+        ExtensionBlockDeclarationSyntax node)
+    {
+        node
+            = (ExtensionBlockDeclarationSyntax)base
+                .VisitExtensionBlockDeclaration(
                     node)!;
 
         return node

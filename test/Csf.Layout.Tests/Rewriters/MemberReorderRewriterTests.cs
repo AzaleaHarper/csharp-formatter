@@ -283,6 +283,56 @@ public sealed class MemberReorderRewriterTests
     }
 
     [Fact]
+    public void Reorders_Extension_Block_Members_Within_Their_Own_Block()
+    {
+        var source
+            = """
+            static class E
+            {
+                extension(string text)
+                {
+                    public int Zed() => 1;
+                    public int Alpha => 2;
+                }
+
+                extension(int number)
+                {
+                    public int Yak() => 3;
+                    public int Beta => 4;
+                }
+
+                public static int First() => 0;
+            }
+            """;
+
+        const string expected
+            = """
+            static class E
+            {
+
+                public static int First() => 0;
+                extension(string text)
+                {
+                    public int Alpha => 2;
+                    public int Zed() => 1;
+                }
+
+                extension(int number)
+                {
+                    public int Beta => 4;
+                    public int Yak() => 3;
+                }
+            }
+            """;
+
+        Assert
+            .Equal(
+                expected,
+                Rewrite(
+                    source));
+    }
+
+    [Fact]
     public void Skips_Type_With_Cross_Referencing_Initializer()
     {
         // _b's initializer references sibling _a; reordering would change which

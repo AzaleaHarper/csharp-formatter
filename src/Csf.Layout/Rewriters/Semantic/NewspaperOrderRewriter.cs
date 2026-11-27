@@ -842,6 +842,25 @@ public sealed class NewspaperOrderRewriter
                     permutation));
     }
 
+    public override SyntaxNode? VisitExtensionBlockDeclaration(
+        ExtensionBlockDeclarationSyntax node)
+    {
+        var permutation
+            = MethodPermutationFor(
+                node.Members);
+
+        var extensionBlockDeclarationSyntax
+            = (ExtensionBlockDeclarationSyntax)base
+                .VisitExtensionBlockDeclaration(
+                    node)!;
+
+        return extensionBlockDeclarationSyntax
+            .WithMembers(
+                ApplyPermutation(
+                    extensionBlockDeclarationSyntax.Members,
+                    permutation));
+    }
+
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
     {
