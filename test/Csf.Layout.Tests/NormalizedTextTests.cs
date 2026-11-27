@@ -175,4 +175,29 @@ public class NormalizedTextTests
                         statementSyntax)
                     .Trim());
     }
+
+    [Theory]
+    [InlineData(
+        "yield return [1, 2];",
+        "yield return [1, 2];")]
+    [InlineData(
+        "return [1, 2];",
+        "return [1, 2];")]
+    [InlineData(
+        "yield return /* c */ [1, 2];",
+        "yield return /* c */ [1, 2];")]
+    [InlineData(
+        "return // c\n[1, 2];",
+        "return // c\r\n[1, 2];")]
+    public void SafeNormalizedText_Spaces_A_Collection_Expression_From_Its_Keyword(
+        string source,
+        string expected)
+        => Assert
+            .Equal(
+                expected,
+                NormalizedText
+                    .SafeNormalizedText(
+                        SyntaxFactory
+                            .ParseStatement(
+                                source)));
 }
