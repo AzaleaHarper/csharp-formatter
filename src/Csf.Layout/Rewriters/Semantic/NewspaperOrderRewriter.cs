@@ -909,4 +909,23 @@ public sealed class NewspaperOrderRewriter
                     structDeclarationSyntax.Members,
                     permutation));
     }
+
+    public override SyntaxNode? VisitUnionDeclaration(
+        UnionDeclarationSyntax node)
+    {
+        var permutation
+            = MethodPermutationFor(
+                node.Members);
+
+        var unionDeclarationSyntax
+            = (UnionDeclarationSyntax)base
+                .VisitUnionDeclaration(
+                    node)!;
+
+        return unionDeclarationSyntax
+            .WithMembers(
+                ApplyPermutation(
+                    unionDeclarationSyntax.Members,
+                    permutation));
+    }
 }

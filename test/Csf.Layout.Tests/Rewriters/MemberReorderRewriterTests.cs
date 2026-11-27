@@ -333,6 +333,19 @@ public sealed class MemberReorderRewriterTests
     }
 
     [Fact]
+    public void Reorders_Union_Members_But_Not_Its_Case_Types()
+    {
+        var source
+            = """union Pet(Dog, Cat) { public string Zed() => ""; public bool Alpha => true; }""";
+
+        Assert
+            .Equal(
+                """union Pet(Dog, Cat) { public bool Alpha => true; public string Zed() => ""; }""",
+                Rewrite(
+                    source));
+    }
+
+    [Fact]
     public void Skips_Type_With_Cross_Referencing_Initializer()
     {
         // _b's initializer references sibling _a; reordering would change which

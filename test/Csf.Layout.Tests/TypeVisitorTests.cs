@@ -198,4 +198,62 @@ public class TypeVisitorTests
                 Render(
                     source));
     }
+
+    [Fact]
+    public void Union_Chops_Case_Types_Like_A_Primary_Constructor()
+    {
+        var source
+            = "public union Pet(Cat, Dog);";
+
+        Assert
+            .Equal(
+                "public union Pet(\n    Cat,\n    Dog);\n",
+                Render(
+                    source));
+    }
+
+    [Fact]
+    public void Union_Nested_In_Class_Is_Separated_Like_Any_Nested_Type()
+    {
+        var source
+            = """public class Outer { public union First(int, long); public union Second(int, long) { } public class Third { } }""";
+
+        Assert
+            .Equal(
+                "public class Outer\n{\n    public union First(\n        int,\n        long);\n\n    public union Second(\n        int,\n        long) { }\n\n    public class Third { }\n}\n",
+                Render(
+                    source));
+    }
+
+    [Theory]
+    [InlineData(
+        "public class A { } public union U(int, long); public class B { }",
+        "public class A { }\n\npublic union U(\n    int,\n    long);\n\npublic class B { }\n")]
+    [InlineData(
+        "namespace N; public class A { } public union U(int, long); public class B { }",
+        "namespace N;\n\npublic class A { }\n\npublic union U(\n    int,\n    long);\n\npublic class B { }\n")]
+    [InlineData(
+        """namespace M { public class Z { } } namespace N { public class A { } public union U(int, long); public class B { } }""",
+        "namespace M\n{\n    public class Z { }\n}\n\nnamespace N\n{\n    public class A { }\n\n    public union U(\n        int,\n        long);\n\n    public class B { }\n}\n")]
+    public void Union_Outside_A_Type_Renders_Between_Its_Sibling_Types(
+        string source,
+        string expected)
+        => Assert
+            .Equal(
+                expected,
+                Render(
+                    source));
+
+    [Fact]
+    public void Union_With_Type_Parameters_Constraints_And_Body_Renders_Like_A_Type()
+    {
+        var source
+            = """[Serializable] public union Result<T>(T, Exception) where T : notnull { public bool Failed => this is Exception; }""";
+
+        Assert
+            .Equal(
+                "[Serializable]\npublic union Result<T>(\n    T,\n    Exception)\n    where T : notnull\n{\n    public bool Failed\n        => this is Exception;\n}\n",
+                Render(
+                    source));
+    }
 }

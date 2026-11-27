@@ -27,6 +27,16 @@ public sealed class ExplicitAccessRewriterTests
             .ToFullString();
 
     [Fact]
+    public void Adds_Internal_To_Bare_Union_And_Private_To_Its_Members()
+    {
+        Assert
+            .Equal(
+                "internal union Pet(Dog, Cat) { private bool F() => true; }",
+                Rewrite(
+                    "union Pet(Dog, Cat) { bool F() => true; }"));
+    }
+
+    [Fact]
     public void Adds_Private_Before_Existing_Non_Access_Modifier()
     {
         // A member with a non-access modifier must gain `private` without
