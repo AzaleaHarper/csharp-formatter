@@ -173,6 +173,17 @@ public sealed class ExplicitAccessRewriterTests
     }
 
     [Fact]
+    public void Extension_Block_Takes_No_Access_But_Its_Members_Do()
+    {
+        // `extension` has no modifier slot (CS0106); its members default to private like any other.
+        Assert
+            .Equal(
+                "internal static class E { extension(string text) { private int F() => 0; } }",
+                Rewrite(
+                    """static class E { extension(string text) { int F() => 0; } }"""));
+    }
+
+    [Fact]
     public void Leaves_Existing_Access_Alone()
     {
         Assert
