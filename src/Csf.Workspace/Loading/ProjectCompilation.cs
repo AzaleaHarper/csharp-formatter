@@ -30,14 +30,14 @@ public sealed record ProjectCompilation(
 
     /// <summary>
     /// Whether this TFM's BCL reference assemblies are an APPROXIMATE host-runtime fallback
-    /// (net9's fully-annotated TPA) rather than the TFM's real annotated reference facade —
+    /// (net11's fully-annotated TPA) rather than the TFM's real annotated reference facade —
     /// set at build time exactly when <see cref="FrameworkReferences.RefAssemblies(TargetFramework, out bool)"/>
     /// fell back to the host TPA (a <c>netstandard*</c>/<c>net4x</c> moniker, or a
     /// <c>net{N}.{M}</c> whose ref pack is not installed).
     /// </summary>
     /// <remarks>
     /// When <c>true</c> csf CANNOT accurately model this TFM's nullable annotations — its
-    /// "netstandard2.0" compilation carries net9's annotations, a lie. The nullable-sensitive
+    /// "netstandard2.0" compilation carries net11's annotations, a lie. The nullable-sensitive
     /// removal rules (<c>RedundantNullForgiving</c> now; <c>RedundantCast</c> later) therefore
     /// must NOT strip on the strength of a redundancy they cannot prove under the real facade
     /// (the multi-TFM removal-safety floor, spec § 6; see

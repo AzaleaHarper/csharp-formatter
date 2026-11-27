@@ -45,7 +45,7 @@ public sealed class FrameworkReferencesTests
             .RefAssemblies(
                 out var referencesAreApproximate,
                 new TargetFramework(
-                    "net9.0"));
+                    "net11.0"));
 
         Assert
             .False(
@@ -79,7 +79,7 @@ public sealed class FrameworkReferencesTests
     public void RefAssemblies_Reports_Approximate_For_A_Non_NetN_Moniker()
     {
         // netstandard2.0's true reference facade is SDK-injected and absent from disk, so csf
-        // falls back to the host runtime's TPA (net9's annotated BCL) — an APPROXIMATE stand-in.
+        // falls back to the host runtime's TPA (net11's annotated BCL) — an APPROXIMATE stand-in.
         // The signal must report that fallback so the nullable-sensitive removal rules gate
         // conservatively (spec § 6 host-fallback floor).
         var refAssemblies
