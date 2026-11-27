@@ -33,7 +33,7 @@ fi
 # this is cheap. Building only "if the assembly is missing" (the old behaviour)
 # left a STALE Release csf in place after a rule change: staged files were then
 # formatted with the OLD rules and CI's Format Check failed while tests passed.
-csf_dll="src/Csf.Cli/bin/Release/net9.0/csf.dll"
+csf_dll="src/Csf.Cli/bin/Release/net11.0/csf.dll"
 if ! dotnet build src/Csf.Cli -c Release --nologo -v quiet >/dev/null; then
   echo "pre-commit: failed to build the csf formatter — commit aborted" >&2
   exit 1

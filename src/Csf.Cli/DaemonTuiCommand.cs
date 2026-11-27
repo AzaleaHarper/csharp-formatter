@@ -33,7 +33,8 @@ public static class DaemonTuiCommand
                 .Error
                 .WriteLineAsync(
                     $"csf: daemon not running and auto-spawn failed: {exception
-                        .Message}");
+                        .Message}",
+                    cancellationToken);
 
             return 1;
         }

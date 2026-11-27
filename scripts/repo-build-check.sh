@@ -19,7 +19,7 @@ if [[ ! -d "$TARGET_REPO" ]]; then
   exit 2
 fi
 
-CSF_DLL="$REPO_ROOT/src/Csf.Cli/bin/Release/net9.0/csf.dll"
+CSF_DLL="$REPO_ROOT/src/Csf.Cli/bin/Release/net11.0/csf.dll"
 if [[ ! -f "$CSF_DLL" ]]; then
   echo "==> building csf"
   dotnet build "$REPO_ROOT/src/Csf.Cli/Csf.Cli.csproj" -c Release -v quiet

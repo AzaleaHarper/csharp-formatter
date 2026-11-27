@@ -23,7 +23,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPOS_LIST="${CSF_REPOS_LIST:-$SCRIPT_DIR/external-repos.list}"
-CSF_DLL="$REPO_ROOT/src/Csf.Cli/bin/Release/net9.0/csf.dll"
+CSF_DLL="$REPO_ROOT/src/Csf.Cli/bin/Release/net11.0/csf.dll"
 
 if [[ ! -f "$CSF_DLL" ]]; then
   echo "==> building csf (Release)"
