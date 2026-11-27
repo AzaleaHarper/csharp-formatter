@@ -34,10 +34,10 @@ public static class Gates
 
         switch (state)
         {
-            case Jammed:
+            case Shut:
             {
                 code
-                    = 2;
+                    = 0;
 
                 break;
             }
@@ -48,10 +48,10 @@ public static class Gates
 
                 break;
             }
-            case Shut:
+            case Jammed:
             {
                 code
-                    = 0;
+                    = 2;
 
                 break;
             }
