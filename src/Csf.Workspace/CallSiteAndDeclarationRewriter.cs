@@ -1169,6 +1169,35 @@ internal sealed class CallSiteAndDeclarationRewriter
                             permutation: permutation)));
     }
 
+    public override SyntaxNode? VisitWithElement(
+        WithElementSyntax node)
+    {
+        var withElementSyntax
+            = (WithElementSyntax)base
+                .VisitWithElement(
+                    node)!;
+
+        if (PermutationForConstructorCall(
+                node,
+                out IMethodSymbol? constructor) is not { } permutation)
+        {
+            return withElementSyntax;
+        }
+
+        return withElementSyntax
+            .WithArgumentList(
+                withElementSyntax
+                    .ArgumentList
+                    .WithArguments(
+                        RewriteArguments(
+                            arguments: withElementSyntax
+                                .ArgumentList
+                                .Arguments,
+                            callee: constructor!,
+                            indexShift: 0,
+                            permutation: permutation)));
+    }
+
     /// <summary>
     /// Rewrites an attribute's argument list. Constructor arguments (positional and
     /// <c>name:</c>) are reordered to match the constructor; property-initialiser

@@ -1902,6 +1902,42 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void Rewrites_A_With_Element_Constructor_Call()
+    {
+        const string source
+            = """
+            using System.Collections.Generic;
+            class Bag : List<int>
+            {
+                public Bag(int z, int a) { }
+                static Bag Make() => [with(1, 2), 5];
+            }
+            """;
+
+        const string expected
+            = """
+            using System.Collections.Generic;
+            class Bag : List<int>
+            {
+                public Bag(int a, int z) { }
+                static Bag Make() => [with(2, 1), 5];
+            }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert
+            .Equal(
+                expected,
+                output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
     public void Rewrites_An_Abstract_Indexer_And_Its_Override_Together()
     {
         // The override branch of the same family-root walk: an abstract indexer and its
@@ -2212,6 +2248,39 @@ public sealed class WholeSetParameterReorderTests
             .Contains(
                 "Lib.M(2, 1)",
                 rewrites[callerPath]);
+    }
+
+    [Fact]
+    public void Skips_A_Collection_Builder_Method_Called_Through_A_With_Element()
+    {
+        // The caller never names Create, and the builder's span parameter must stay last.
+        const string declaring
+            = """
+            using System;
+            using System.Collections.Generic;
+            using System.Runtime.CompilerServices;
+            [CollectionBuilder(typeof(Pile), "Create")]
+            public class Pile : List<int>
+            {
+                public static Pile Create(int z, int a, ReadOnlySpan<int> items) => new();
+            }
+            """;
+
+        const string calling
+            = "class D { static Pile Make() => [with(1, 2), 5]; }";
+
+        AssertCompiles(
+            declaring,
+            calling);
+
+        Assert
+            .Equal(
+                (
+                    declaring,
+                    calling),
+                RunTwo(
+                    declaring,
+                    calling));
     }
 
     [Fact]
