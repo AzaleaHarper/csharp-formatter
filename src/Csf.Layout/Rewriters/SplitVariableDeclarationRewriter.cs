@@ -346,4 +346,18 @@ public sealed class SplitVariableDeclarationRewriter
                 SplitStatements(
                     node.Statements));
     }
+
+    public override SyntaxNode? VisitUnionDeclaration(
+        UnionDeclarationSyntax node)
+    {
+        node
+            = (UnionDeclarationSyntax)base
+                .VisitUnionDeclaration(
+                    node)!;
+
+        return node
+            .WithMembers(
+                SplitMembers(
+                    node.Members));
+    }
 }

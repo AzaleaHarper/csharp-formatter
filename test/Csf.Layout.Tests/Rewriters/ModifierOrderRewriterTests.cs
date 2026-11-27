@@ -71,4 +71,17 @@ public sealed class ModifierOrderRewriterTests
                 Rewrite(
                     input));
     }
+
+    [Fact]
+    public void Reorders_Modifiers_On_Union_Declaration()
+    {
+        const string input
+            = "partial public union Pet(Dog, Cat);";
+
+        Assert
+            .Equal(
+                "public partial union Pet(Dog, Cat);",
+                Rewrite(
+                    input));
+    }
 }

@@ -1,4 +1,6 @@
 ﻿using Csf.Render;
+using Csf.Workspace;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -191,6 +193,57 @@ public class CSharpDocBuilderTests
             .Contains(
                 "$\"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!\"",
                 output);
+    }
+
+    [Fact]
+    public void Semantic_Rewrite_Leaves_An_Exhaustive_Union_Switch_Alone()
+    {
+        const string source
+            = """
+            public record Dog(string Name);
+            public record Cat(string Name);
+            public union Pet(Dog, Cat);
+            public static class Shelter
+            {
+                public static string Describe(Pet pet) => pet switch { Dog dog => dog.Name, Cat cat => cat.Name };
+            }
+            """;
+
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var rewritten
+            = CSharpDocBuilder
+                .Rewrite(
+                    (CompilationUnitSyntax)syntaxTree
+                        .GetRoot(),
+                    model: SemanticModelProvider
+                        .ForSingleTree(
+                            syntaxTree));
+
+        Assert
+            .Equal(
+                [
+                    "Dog dog => dog.Name",
+                    "Cat cat => cat.Name"
+                ],
+                rewritten
+                    .DescendantNodes()
+                    .OfType<SwitchExpressionArmSyntax>()
+                    .Select(arm => arm.ToString()));
+
+        Assert
+            .Empty(
+                SemanticModelProvider
+                    .ForSingleTree(
+                        rewritten.SyntaxTree)
+                    .Compilation
+                    .GetDiagnostics()
+                    .Where(
+                        diagnostic =>
+                            diagnostic.Severity == DiagnosticSeverity.Error));
     }
 
     [Fact]

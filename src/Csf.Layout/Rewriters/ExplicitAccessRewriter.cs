@@ -215,6 +215,14 @@ public sealed class ExplicitAccessRewriter
                     SyntaxKind.InternalKeyword,
                     node));
 
+    public override SyntaxNode? VisitUnionDeclaration(
+        UnionDeclarationSyntax node)
+        => base
+            .VisitUnionDeclaration(
+                WithExplicitAccess(
+                    SyntaxKind.InternalKeyword,
+                    node));
+
     private static T WithExplicitAccess<T>(
         SyntaxKind accessKind,
         T node)

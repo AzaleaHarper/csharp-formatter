@@ -152,6 +152,15 @@ public sealed class ModifierOrderRewriter
                         Sort(
                             node.Modifiers)));
 
+    public override SyntaxNode? VisitUnionDeclaration(
+        UnionDeclarationSyntax node)
+        => base
+            .VisitUnionDeclaration(
+                node
+                    .WithModifiers(
+                        Sort(
+                            node.Modifiers)));
+
     private static Dictionary<SyntaxKind, int> BuildRank()
     {
         SyntaxKind[] order =

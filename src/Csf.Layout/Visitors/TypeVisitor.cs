@@ -176,7 +176,7 @@ internal static class TypeVisitor
         TypeDeclarationSyntax type)
         // Records carry a positional parameter list; C# 12 added the same shape to
         // class / struct for primary constructors. `TypeDeclarationSyntax.ParameterList`
-        // covers all of them — null when absent.
+        // covers all of them, and a C# 15 union's case types — null when absent.
         => type
             .ParameterList is null
             ? DocEmpty.Instance

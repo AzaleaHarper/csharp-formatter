@@ -1462,6 +1462,19 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Removes_A_Dead_Private_Method_Of_A_Union()
+    {
+        const string source
+            = """union Pet(int, string) { private int Dead() => 1; private int Live() => 2; public int Use() => Live(); }""";
+
+        Assert
+            .Equal(
+                """union Pet(int, string) { private int Live() => 2; public int Use() => Live(); }""",
+                RewriteInSoundWorkspace(
+                    source));
+    }
+
+    [Fact]
     public void Removes_A_Whole_Dead_Cluster_In_One_Pass()
     {
         // A() calls B(); neither is reachable from any live anchor. The reachability closure marks
