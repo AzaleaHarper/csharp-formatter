@@ -85,6 +85,23 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
     }
 
     [Fact]
+    public void Closed_Hierarchy_Switch_Expression_Gains_No_Discard_Arm()
+    {
+        // Sibling leaf types are mutually exclusive, so sorting them keeps the switch exhaustive.
+        const string input
+            = """class C { string F(GateState state) => state switch { Shut => "shut", Open => "open", Jammed => "jammed" }; }""";
+
+        var output
+            = Rewrite(
+                input);
+
+        Assert
+            .Matches(
+                @"\{\s*Jammed => ""jammed""\s*,\s*Open => ""open""\s*,\s*Shut => ""shut""\s*\}",
+                output);
+    }
+
+    [Fact]
     public void Does_Not_Reorder_Arms_Spanning_Conditional_Directive()
     {
         // Arms split across #if/#else (Polly RetryHelper): csf sees one branch's arms

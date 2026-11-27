@@ -91,6 +91,36 @@ public sealed class SwitchToExpressionRewriterTests
     }
 
     [Fact]
+    public void Leaves_Closed_Hierarchy_Switch_Without_Default_Alone()
+    {
+        // A null state falls through the statement but would throw from a switch expression.
+        const string source
+            = """
+            closed record class GateState;
+            sealed record Open : GateState;
+            sealed record Shut : GateState;
+            class C
+            {
+                string F(GateState state)
+                {
+                    switch (state)
+                    {
+                        case Open: return "open";
+                        case Shut: return "shut";
+                    }
+                    return "none";
+                }
+            }
+            """;
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
+    [Fact]
     public void Leaves_Non_Exhaustive_Switch_Without_Default_Alone()
     {
         const string source
