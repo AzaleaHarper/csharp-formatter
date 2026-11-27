@@ -128,4 +128,40 @@ public class CollectionExpressionVisitorTests
                             .Build(
                                 collectionExpressionSyntax)));
     }
+
+    [Fact]
+    public void With_Element_Chops_Its_Arguments_Like_An_Invocation()
+    {
+        var collectionExpressionSyntax
+            = (CollectionExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """[with (comparer, 4), "a", ..rest]""");
+
+        Assert
+            .Equal(
+                "[\n    with(\n        comparer,\n        4),\n    \"a\",\n    ..rest\n]",
+                _renderer
+                    .Render(
+                        CollectionExpressionVisitor
+                            .Build(
+                                collectionExpressionSyntax)));
+    }
+
+    [Fact]
+    public void With_Element_Without_Arguments_Stays_Inline()
+    {
+        var collectionExpressionSyntax
+            = (CollectionExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """[with(), 1]""");
+
+        Assert
+            .Equal(
+                "[\n    with(),\n    1\n]",
+                _renderer
+                    .Render(
+                        CollectionExpressionVisitor
+                            .Build(
+                                collectionExpressionSyntax)));
+    }
 }

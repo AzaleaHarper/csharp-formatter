@@ -15,6 +15,29 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class NormalizedTextTests
 {
+    // Roslyn alone renders `with (comparer)`; a with element reads as a call, but a comment stays.
+    [Theory]
+    [InlineData(
+        """Use([with(comparer),"a"]);""",
+        """Use([with(comparer), "a"]);""")]
+    [InlineData(
+        """Use([with /* c */ (comparer),"a"]);""",
+        """Use([with /* c */ (comparer), "a"]);""")]
+    [InlineData(
+        "Use([with // c\n(comparer),\"a\"]);",
+        "Use([with // c\r\n (comparer), \"a\"]);")]
+    public void SafeNormalizedText_Hugs_Collection_Argument_With_Keyword(
+        string source,
+        string expected)
+        => Assert
+            .Equal(
+                expected,
+                NormalizedText
+                    .SafeNormalizedText(
+                        SyntaxFactory
+                            .ParseStatement(
+                                source)));
+
     [Fact]
     public void SafeNormalizedText_Identical_To_Plain_For_Node_With_No_Interpolation()
     {
