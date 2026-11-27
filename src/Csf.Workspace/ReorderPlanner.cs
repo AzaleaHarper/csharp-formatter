@@ -2082,13 +2082,17 @@ internal sealed class ReorderPlanner
 
     // The reorder plan is keyed on a method's own original definition; an indexer's
     // accessor is keyed on the owning indexer property. ReducedFrom unwraps a reduced
-    // extension method back to its declared form.
+    // extension method back to its declared form, and an extension-block implementation
+    // maps back to the member it implements.
     private static ISymbol ReorderTargetOf(
         IMethodSymbol method)
     {
         var iMethodSymbol
             = method
                 .ReducedFrom
+                ?? ExtensionImplementation
+                    .DeclaredMemberOf(
+                        method)
                 ?? method;
 
         if (iMethodSymbol

@@ -670,6 +670,139 @@ internal sealed class CallSiteAndDeclarationRewriter
             : null;
     }
 
+    /// <summary>
+    /// Rewrites an attribute's argument list. Constructor arguments (positional and
+    /// <c>name:</c>) are reordered to match the constructor; property-initialiser
+    /// arguments (<c>Name = value</c>) keep their place after the constructor run.
+    /// </summary>
+    private SeparatedSyntaxList<AttributeArgumentSyntax> RewriteAttributeArguments(
+        SeparatedSyntaxList<AttributeArgumentSyntax> arguments,
+        IMethodSymbol constructor,
+        int[] permutation)
+    {
+        var constructorCount
+            = 0;
+
+        while (constructorCount < arguments.Count
+            && arguments[constructorCount].NameEquals is null)
+        {
+            constructorCount++;
+        }
+
+        // A single constructor argument is NOT a no-op: if the parameter it binds to
+        // was moved, a positional re-emit would silently rebind it — IsContiguous-
+        // Permutation below rejects that single-slot case and forces named form.
+        if (constructorCount < 1)
+        {
+            return arguments;
+        }
+
+        List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)>
+            reorderable
+                = new(
+                    constructorCount);
+
+        for (
+            int argIndex = 0;
+            argIndex < constructorCount;
+            argIndex++)
+        {
+            var attributeArgumentSyntax
+                = arguments[argIndex];
+
+            var parameterIndex
+                = attributeArgumentSyntax
+                    .NameColon is { } nameColon
+                    ? ParameterIndexOfName(
+                        constructor,
+                        nameColon
+                            .Name
+                            .Identifier
+                            .ValueText)
+                    : argIndex;
+
+            if (parameterIndex < 0)
+            {
+                return arguments;
+            }
+
+            var newIndex
+                = parameterIndex < permutation.Length
+                    ? permutation[parameterIndex]
+                    : parameterIndex;
+
+            reorderable
+                .Add(
+                    (
+                        attributeArgumentSyntax,
+                        parameterIndex,
+                        newIndex));
+        }
+
+        var anyNamed
+            = reorderable
+                .Exists(entry => entry.Argument.NameColon is not null);
+
+        if (!anyNamed
+            && IsContiguousPermutation(reorderable))
+        {
+            var attributePermutation
+                = new int[arguments.Count];
+
+            for (
+                int index = 0;
+                index < arguments.Count;
+                index++)
+            {
+                attributePermutation[index]
+                    = index < constructorCount
+                        ? reorderable[index]
+                            .NewIndex
+                        : index;
+            }
+
+            return ParameterReorder
+                .Apply(
+                    arguments,
+                    attributePermutation);
+        }
+
+        reorderable
+            .Sort(
+                (left, right) =>
+                    left
+                        .NewIndex
+                        .CompareTo(
+                            right.NewIndex));
+
+        List<AttributeArgumentSyntax> rebuilt
+            = new(
+                arguments.Count);
+
+        foreach ((AttributeArgumentSyntax argument, int parameterIndex, int _) in reorderable)
+        {
+            rebuilt
+                .Add(
+                    WithAttributeNameColon(
+                        argument,
+                        constructor.Parameters[parameterIndex].Name));
+        }
+
+        for (
+            int argIndex = constructorCount;
+            argIndex < arguments.Count;
+            argIndex++)
+        {
+            rebuilt
+                .Add(
+                    arguments[argIndex]);
+        }
+
+        return RebuildPreservingTrivia(
+            arguments,
+            rebuilt);
+    }
+
     public override SyntaxNode? VisitAttribute(
         AttributeSyntax node)
     {
@@ -986,6 +1119,16 @@ internal sealed class CallSiteAndDeclarationRewriter
             return invocationExpressionSyntax;
         }
 
+        if (ExtensionImplementation
+                .DeclaredMemberOf(
+                    method) is { } extensionMember)
+        {
+            return RewriteStaticFormExtensionCall(
+                extensionMember,
+                method,
+                invocationExpressionSyntax);
+        }
+
         if (PermutationForMethod(
                 out IMethodSymbol declared,
                 method) is not { } permutation)
@@ -1198,139 +1341,6 @@ internal sealed class CallSiteAndDeclarationRewriter
                             permutation: permutation)));
     }
 
-    /// <summary>
-    /// Rewrites an attribute's argument list. Constructor arguments (positional and
-    /// <c>name:</c>) are reordered to match the constructor; property-initialiser
-    /// arguments (<c>Name = value</c>) keep their place after the constructor run.
-    /// </summary>
-    private SeparatedSyntaxList<AttributeArgumentSyntax> RewriteAttributeArguments(
-        SeparatedSyntaxList<AttributeArgumentSyntax> arguments,
-        IMethodSymbol constructor,
-        int[] permutation)
-    {
-        var constructorCount
-            = 0;
-
-        while (constructorCount < arguments.Count
-            && arguments[constructorCount].NameEquals is null)
-        {
-            constructorCount++;
-        }
-
-        // A single constructor argument is NOT a no-op: if the parameter it binds to
-        // was moved, a positional re-emit would silently rebind it — IsContiguous-
-        // Permutation below rejects that single-slot case and forces named form.
-        if (constructorCount < 1)
-        {
-            return arguments;
-        }
-
-        List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)>
-            reorderable
-                = new(
-                    constructorCount);
-
-        for (
-            int argIndex = 0;
-            argIndex < constructorCount;
-            argIndex++)
-        {
-            var attributeArgumentSyntax
-                = arguments[argIndex];
-
-            var parameterIndex
-                = attributeArgumentSyntax
-                    .NameColon is { } nameColon
-                    ? ParameterIndexOfName(
-                        constructor,
-                        nameColon
-                            .Name
-                            .Identifier
-                            .ValueText)
-                    : argIndex;
-
-            if (parameterIndex < 0)
-            {
-                return arguments;
-            }
-
-            var newIndex
-                = parameterIndex < permutation.Length
-                    ? permutation[parameterIndex]
-                    : parameterIndex;
-
-            reorderable
-                .Add(
-                    (
-                        attributeArgumentSyntax,
-                        parameterIndex,
-                        newIndex));
-        }
-
-        var anyNamed
-            = reorderable
-                .Exists(entry => entry.Argument.NameColon is not null);
-
-        if (!anyNamed
-            && IsContiguousPermutation(reorderable))
-        {
-            var attributePermutation
-                = new int[arguments.Count];
-
-            for (
-                int index = 0;
-                index < arguments.Count;
-                index++)
-            {
-                attributePermutation[index]
-                    = index < constructorCount
-                        ? reorderable[index]
-                            .NewIndex
-                        : index;
-            }
-
-            return ParameterReorder
-                .Apply(
-                    arguments,
-                    attributePermutation);
-        }
-
-        reorderable
-            .Sort(
-                (left, right) =>
-                    left
-                        .NewIndex
-                        .CompareTo(
-                            right.NewIndex));
-
-        List<AttributeArgumentSyntax> rebuilt
-            = new(
-                arguments.Count);
-
-        foreach ((AttributeArgumentSyntax argument, int parameterIndex, int _) in reorderable)
-        {
-            rebuilt
-                .Add(
-                    WithAttributeNameColon(
-                        argument,
-                        constructor.Parameters[parameterIndex].Name));
-        }
-
-        for (
-            int argIndex = constructorCount;
-            argIndex < arguments.Count;
-            argIndex++)
-        {
-            rebuilt
-                .Add(
-                    arguments[argIndex]);
-        }
-
-        return RebuildPreservingTrivia(
-            arguments,
-            rebuilt);
-    }
-
     private static AttributeArgumentSyntax WithAttributeNameColon(
         AttributeArgumentSyntax argument,
         string parameterName)
@@ -1362,6 +1372,35 @@ internal sealed class CallSiteAndDeclarationRewriter
                 nameColonSyntax)
             .WithLeadingTrivia(
                 syntaxTriviaList);
+    }
+
+    // `Exts.Pick(receiver, …)` passes the receiver ahead of the declared member's parameters.
+    private InvocationExpressionSyntax RewriteStaticFormExtensionCall(
+        IMethodSymbol extensionMember,
+        IMethodSymbol implementation,
+        InvocationExpressionSyntax invocation)
+    {
+        if (PermutationForMethod(
+                out _,
+                extensionMember) is not { } permutation)
+        {
+            return invocation;
+        }
+
+        return invocation
+            .WithArgumentList(
+                invocation
+                    .ArgumentList
+                    .WithArguments(
+                        RewriteArguments(
+                            invocation
+                                .ArgumentList
+                                .Arguments,
+                            implementation,
+                            0,
+                            ExtensionImplementation
+                                .ReceiverFirst(
+                                    permutation))));
     }
 
     // One written argument paired with the parameter index it binds to.
