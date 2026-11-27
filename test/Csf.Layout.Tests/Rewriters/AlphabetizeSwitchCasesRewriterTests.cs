@@ -50,6 +50,19 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
             .ToFullString();
 
     [Fact]
+    public void Alphabetizes_Member_Access_Arms()
+    {
+        const string source
+            = """class C { int F(Color color) => color switch { Color.Red => 1, Color.Blue => 2, _ => 0 }; }""";
+
+        Assert
+            .Equal(
+                """class C { int F(Color color) => color switch { Color.Blue => 2, Color.Red => 1, _ => 0 }; }""",
+                Rewrite(
+                    source));
+    }
+
+    [Fact]
     public void Alphabetizes_Statement_Switch_Cases()
     {
         var source
@@ -82,23 +95,6 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
                         .IndexOf(
                             """case 3""",
                             StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void Closed_Hierarchy_Switch_Expression_Gains_No_Discard_Arm()
-    {
-        // Sibling leaf types are mutually exclusive, so sorting them keeps the switch exhaustive.
-        const string input
-            = """class C { string F(GateState state) => state switch { Shut => "shut", Open => "open", Jammed => "jammed" }; }""";
-
-        var output
-            = Rewrite(
-                input);
-
-        Assert
-            .Matches(
-                @"\{\s*Jammed => ""jammed""\s*,\s*Open => ""open""\s*,\s*Shut => ""shut""\s*\}",
-                output);
     }
 
     [Fact]
@@ -142,6 +138,30 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
                         .IndexOf(
                             "2 => 22",
                             StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("""class C { int F(Shape s) => s switch { Square => 1, Polygon => 2, Circle => 3 }; }""")]
+    [InlineData("""class C { int F(Pet p) => p switch { Zebra => 1, Animal => 2 }; }""")]
+    public void Leaves_Bare_Name_Arms_In_Source_Order(
+        string source)
+        => Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+
+    [Fact]
+    public void Leaves_Bare_Name_Cases_In_Source_Order()
+    {
+        const string source
+            = """class C { int F(Shape s) { switch (s) { case Square: return 1; case Polygon: return 2; case Circle: return 3; } return 0; } }""";
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
     }
 
     [Fact]
