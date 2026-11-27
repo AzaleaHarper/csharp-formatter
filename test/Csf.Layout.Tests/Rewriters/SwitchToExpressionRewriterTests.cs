@@ -121,6 +121,64 @@ public sealed class SwitchToExpressionRewriterTests
     }
 
     [Fact]
+    public void Leaves_Labeled_Break_Of_The_Switch_Itself_Alone()
+    {
+        const string source
+            = """
+            class C
+            {
+                string F(int n)
+                {
+                    string r;
+                    s: switch (n)
+                    {
+                        case 1: r = "a"; break s;
+                        default: r = "c"; break;
+                    }
+                    return r;
+                }
+            }
+            """;
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
+    [Fact]
+    public void Leaves_Labeled_Break_Out_Of_A_Loop_Alone()
+    {
+        const string source
+            = """
+            class C
+            {
+                void F(int[] xs)
+                {
+                    outer: foreach (var x in xs)
+                    {
+                        string r;
+                        switch (x)
+                        {
+                            case 1: r = "a"; break;
+                            case 2: r = "b"; break outer;
+                            default: r = "c"; break;
+                        }
+                        System.Console.WriteLine(r);
+                    }
+                }
+            }
+            """;
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
+    [Fact]
     public void Leaves_Non_Exhaustive_Switch_Without_Default_Alone()
     {
         const string source
