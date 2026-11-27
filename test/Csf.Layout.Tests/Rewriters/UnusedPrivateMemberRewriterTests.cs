@@ -1037,6 +1037,40 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Keeps_Every_Private_Member_Of_An_Extension_Block()
+    {
+        const string source
+            = """
+            static class Ext
+            {
+                extension(int[] sequence)
+                {
+                    public int Total() => Hidden(sequence) + sequence.Inner();
+                    private static int Hidden(int[] source) => source.Length;
+                    private int Inner() => sequence.Length * 2;
+                    private int NeverCalled() => 1;
+                }
+            }
+            """;
+
+        Assert
+            .Empty(
+                ModelFor(
+                    source)
+                    .Compilation
+                    .GetDiagnostics()
+                    .Where(
+                        diagnostic =>
+                            diagnostic.Severity == DiagnosticSeverity.Error));
+
+        Assert
+            .Equal(
+                source,
+                RewriteInSoundWorkspace(
+                    source));
+    }
+
+    [Fact]
     public void Keeps_Everything_When_The_Workspace_Is_Not_Sound()
     {
         // Same dead field, but the workspace is NOT sound — the rule no-ops entirely.
