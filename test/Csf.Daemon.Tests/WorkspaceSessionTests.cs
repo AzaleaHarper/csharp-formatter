@@ -418,13 +418,15 @@ public class WorkspaceSessionTests
     }
 
     /// <summary>
-    /// Perf assertion: the second format request on the same workspace is
-    /// measurably faster than the first (workspace load is amortized).
-    /// Asserts that the first request is at least 2× slower than the mean
-    /// of subsequent warm requests — the whole point of Phase 2.
+    /// The workspace load is amortized: the first format request loads the
+    /// session and every later request reuses that load — the whole point of
+    /// Phase 2. Asserted on the session's load count rather than wall clock:
+    /// the earlier timing ratio (cold >= 2× warm mean) failed on a busy CI box
+    /// (2026-08-28, cold 143 ms vs warm mean 99 ms) although nothing reloaded,
+    /// while a session reloaded on every request shows here as 1 + WarmRuns loads.
     /// </summary>
     [Fact]
-    public async Task WarmSession_SecondRequest_FasterThanFirst()
+    public async Task WarmSession_LaterRequests_ReuseTheFirstLoad()
     {
         var filePath
             = WriteFile(
@@ -440,78 +442,51 @@ public class WorkspaceSessionTests
                 .FromExplicitPath(
                     _socketPath);
 
-        // First request — includes workspace load cost.
-        var sw1
-            = System
-                .Diagnostics
-                .Stopwatch
-                .StartNew();
-
+        // First request — loads the workspace.
         var firstResponse
             = await daemonClient
                 .SendAsync(
                     FormatRequest(
                         filePath));
 
-        sw1
-            .Stop();
-
         Assert
             .NotEqual(
                 DaemonStatus.Errored,
                 firstResponse.Status);
 
+        Assert
+            .NotNull(
+                _session);
+
+        Assert
+            .Equal(
+                1,
+                _session.LoadCountForTesting);
+
         // Warm requests (2nd–6th) — workspace already loaded.
         const int WarmRuns
             = 5;
-
-        var warmTotalMs
-            = 0L;
 
         for (
             var i = 0;
             i < WarmRuns;
             i++)
         {
-            var sw
-                = System
-                    .Diagnostics
-                    .Stopwatch
-                    .StartNew();
-
             var response
                 = await daemonClient
                     .SendAsync(
                         FormatRequest(
                             filePath));
 
-            sw
-                .Stop();
-
             Assert
                 .NotEqual(
                     DaemonStatus.Errored,
                     response.Status);
-
-            warmTotalMs
-                += sw
-                    .ElapsedMilliseconds;
         }
 
-        var coldMs
-            = sw1
-                .ElapsedMilliseconds;
-
-        var warmMeanMs
-            = warmTotalMs / WarmRuns;
-
-        // The cold request must be at least 2× the warm mean.
-        // In practice it's typically 10–100× on a real workspace; 2× is a
-        // conservative floor that avoids flakiness on low-file-count temp dirs
-        // while still catching a regression where the session is reloaded every request.
         Assert
-            .True(
-                coldMs >= warmMeanMs * 2,
-                $"Expected cold ({coldMs}ms) >= 2× warm mean ({warmMeanMs}ms). " + "Warm session perf win not observed — session may be reloading every request.");
+            .Equal(
+                1,
+                _session.LoadCountForTesting);
     }
 }
