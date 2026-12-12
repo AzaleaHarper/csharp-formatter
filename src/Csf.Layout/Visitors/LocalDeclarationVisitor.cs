@@ -118,7 +118,7 @@ internal static class LocalDeclarationVisitor
         var withoutInitializer
             = localDeclarationStatementSyntax
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim();
 

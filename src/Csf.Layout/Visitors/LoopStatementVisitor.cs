@@ -126,7 +126,7 @@ internal static class LoopStatementVisitor
             = @foreach
                 .Type
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString();
 
         return $"{await}foreach ({type} {@foreach
@@ -156,7 +156,7 @@ internal static class LoopStatementVisitor
             = @foreach
                 .Type
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString();
 
         var identifier

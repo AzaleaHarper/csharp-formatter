@@ -44,7 +44,7 @@ internal static class TypeReferenceVisitor
             _ =>
                 type
                     .WithoutTrivia()
-                    .NormalizeWhitespace()
+                    .NormalizeSpacing()
                     .ToFullString()
                     .Trim(),
         };

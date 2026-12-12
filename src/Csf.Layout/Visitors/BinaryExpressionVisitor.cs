@@ -374,7 +374,7 @@ internal static class BinaryExpressionVisitor
         return new DocText(
             binary
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim());
     }

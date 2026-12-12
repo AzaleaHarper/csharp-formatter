@@ -77,7 +77,7 @@ internal static class EnumVisitor
             = @enum
                 .BaseList is null
                 ? ""
-                : " " + @enum.BaseList.WithoutTrivia().NormalizeWhitespace().ToFullString().Trim();
+                : " " + @enum.BaseList.WithoutTrivia().NormalizeSpacing().ToFullString().Trim();
 
         return $"{modifiers}enum {identifier}{baseList}";
     }

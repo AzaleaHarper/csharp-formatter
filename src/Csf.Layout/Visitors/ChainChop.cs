@@ -497,7 +497,7 @@ internal static class ChainChop
         var receiverText
             = $"new {nameSyntax
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim()}";
 

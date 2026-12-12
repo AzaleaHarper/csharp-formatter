@@ -139,7 +139,7 @@ internal static class AttributeVisitor
             = attribute
                 .Name
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim();
 

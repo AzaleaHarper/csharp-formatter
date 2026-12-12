@@ -59,7 +59,7 @@ internal static class ObjectCreationVisitor
             ObjectCreationExpressionSyntax explicitCreation => $"new {explicitCreation
                 .Type
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim()}",
             _ => throw new NotImplementedException($"object creation kind {creation.GetType().Name} is not supported"),

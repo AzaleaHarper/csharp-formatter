@@ -62,7 +62,7 @@ internal static class JumpStatementVisitor
         return new DocText(
             statement
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim());
     }
