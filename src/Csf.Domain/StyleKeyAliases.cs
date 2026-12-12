@@ -25,7 +25,7 @@
 /// <c>null_check_to_pattern</c>); <c>dotnet_diagnostic.ide0074.severity</c> (→
 /// <c>compound_assignment</c> ??= variant, gap-fill alongside ide0054).
 /// Batch 5 (D4–D5) adds: <c>csharp_preferred_modifier_order</c> (→ <c>modifier_order</c>, disables
-/// when order differs from csf default or severity none/silent); <c>dotnet_style_require_accessibility_modifiers</c>
+/// when csf's order breaks the configured one or severity none/silent); <c>dotnet_style_require_accessibility_modifiers</c>
 /// (→ <c>explicit_access</c>, disables on never/omit_if_default; neutral on none/silent).
 /// </remarks>
 public static class StyleKeyAliases
@@ -81,9 +81,9 @@ public static class StyleKeyAliases
             TransformValue: true),
     ];
 
-    // csf's canonical modifier order (mirrors ModifierOrderRewriter.BuildRank). The comparison is
-    // normalized: tokens trimmed + lowercased, joined by ", ". If the user specifies a different
-    // order (or severity none/silent), modifier_order is disabled.
+    // csf's canonical modifier order (mirrors ModifierOrderRewriter.BuildRank). A configured
+    // csharp_preferred_modifier_order this order breaks (or severity none/silent) disables
+    // modifier_order; see ModifierOrderKeyDisablesRule.
     internal static readonly string CsfDefaultModifierOrder
         = """public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed, unsafe, volatile, readonly, file, required""";
 
@@ -454,8 +454,13 @@ public static class StyleKeyAliases
     }
 
     // D4: csharp_preferred_modifier_order = <comma-list>[:severity] → modifier_order.
-    // Disabled when: severity is none/silent, OR the normalized token list differs from csf's
-    // default order. Absent key is neutral. Partial-order following is out of scope.
+    // Disabled when: severity is none/silent, OR csf's own order breaks the configured one.
+    // The configured list ranks the modifiers it names; one it leaves out ranks after every
+    // listed one (as Roslyn's IDE0036 reads it: `readonly static` is flagged under a list that
+    // names `static` but not `readonly`). So a list csf's order already satisfies keeps the
+    // rule on (csf's first twelve modifiers, say, a list real repositories use) and only a
+    // conflicting order turns it off. Absent key is neutral. Following a conflicting
+    // order instead of csf's own is out of scope.
     private static bool ModifierOrderKeyDisablesRule(
         IReadOnlyDictionary<string, string> resolvedKeys)
     {
@@ -478,27 +483,66 @@ public static class StyleKeyAliases
             return true;
         }
 
-        return !NormalizedModifierOrder(
-            value)
-            .Equals(
-                CsfDefaultModifierOrder,
-                StringComparison.OrdinalIgnoreCase);
+        return !CsfOrderSatisfies(
+            value);
     }
 
-    // Normalize a comma-separated modifier order string: trim each token + lowercase, join by ", ".
-    private static string NormalizedModifierOrder(
+    // True when csf's own order, ranked by the configured list, never steps back: each csf
+    // modifier ranks at or after the one before it. Duplicates keep their first rank; empty
+    // tokens are ignored, so an empty list names nothing and leaves csf's order satisfied.
+    private static bool CsfOrderSatisfies(
+        string configuredOrder)
+    {
+        Dictionary<string, int> rankByModifier
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var modifier in ModifierTokens(configuredOrder))
+        {
+            rankByModifier
+                .TryAdd(
+                    modifier,
+                    rankByModifier.Count);
+        }
+
+        var previousRank
+            = -1;
+
+        foreach (var modifier in ModifierTokens(CsfDefaultModifierOrder))
+        {
+            var rank
+                = rankByModifier
+                    .TryGetValue(
+                        modifier,
+                        out var listedRank)
+                    ? listedRank
+                    : int.MaxValue;
+
+            if (rank < previousRank)
+            {
+                return false;
+            }
+
+            previousRank
+                = rank;
+        }
+
+        return true;
+    }
+
+    // A comma-separated modifier order string as its tokens: each trimmed + lowercased,
+    // empty ones dropped.
+    private static IEnumerable<string> ModifierTokens(
         string value)
-        => string
-            .Join(
-                ", ",
-                value
-                    .Split(
-                        ',')
-                    .Select(
-                        token =>
-                            token
-                                .Trim()
-                                .ToLowerInvariant()));
+        => value
+            .Split(
+                ',')
+            .Select(
+                token =>
+                    token
+                        .Trim()
+                        .ToLowerInvariant())
+            .Where(token => token.Length > 0);
 
     // dotnet_diagnostic.<id>.severity carries a bare severity (no `value:` prefix); the rule is
     // disabled when that severity is none/silent.
