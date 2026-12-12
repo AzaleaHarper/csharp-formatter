@@ -5,43 +5,34 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// A generic type argument list, <c>&lt;A, B&gt;</c>, fits-or-chop (spec § 4.3): on one line
-/// while that fits, otherwise one argument per line one level in, the closing <c>&gt;</c>
-/// on the last one's line, as an argument or parameter list chops
-/// (<see cref="ArgumentListVisitor.BuildChopped"/>). Wrap to 80, plan family 2.
+/// A generic type argument list in a type, <c>&lt;A, B&gt;</c>, fits-or-chop (spec § 4.3): on
+/// one line while that fits, otherwise one argument per line one level in, the closing
+/// <c>&gt;</c> on the last one's line, as an argument or parameter list chops
+/// (<see cref="ArgumentListVisitor.BuildChopped"/>). Wrap to 80, plan family 2. Only a type
+/// builds it (a declaration's, a base list's, a constraint's): a generic method call's list
+/// stays on its line however long (her ruling, 2026-12-12: "Every generic call").
 /// </summary>
 internal static class TypeArgumentListDoc
 {
     /// <summary>
-    /// The list as a group, each line of the chopped form after the first starting with
-    /// <paramref name="linePrefix"/>: a chain link passes its literal indent, as it does
-    /// for its argument list. A list of one stays on its line: <c>&lt;</c>, its argument,
+    /// The list as a group. A list of one stays on its line: <c>&lt;</c>, its argument,
     /// <c>&gt;</c>, the argument built in turn so a list nested in it may chop
-    /// (<c>.AddSingleton&lt;ILogger&lt;</c> above <c>    A,</c> and <c>    B&gt;&gt;()</c>), its
-    /// lines one level past a chain link as a chopped item's are. Call only when
-    /// <see cref="HoldsAChop"/> holds.
+    /// (<c>Task&lt;IReadOnlyDictionary&lt;</c> above <c>    A,</c> and <c>    B&gt;&gt;</c>).
+    /// Call only when <see cref="HoldsAChop"/> holds.
     /// </summary>
     public static Doc Build(
-        string linePrefix,
         TypeArgumentListSyntax typeArguments)
     {
         if (typeArguments.Arguments.Count == 1)
         {
-            var argumentDoc
-                = TypeReferenceVisitor
-                    .Build(
-                        typeArguments
-                            .Arguments[0]);
-
             return new DocConcat(
                 [
                     new DocText(
                         "<"),
-                    linePrefix.Length > 0
-                        ? new DocIndent(
-                            1,
-                            argumentDoc)
-                        : argumentDoc,
+                    TypeReferenceVisitor
+                        .Build(
+                            typeArguments
+                                .Arguments[0]),
                     new DocText(
                         ">"),
                 ]);
@@ -66,7 +57,7 @@ internal static class TypeArgumentListDoc
                             "<",
                             ">"),
                         closeLeading: DocEmpty.Instance,
-                        linePrefix: linePrefix,
+                        linePrefix: "",
                         openParenTrailing: DocEmpty.Instance,
                         separatorComments: argumentDocs
                             .Select(_ => (Doc)DocEmpty.Instance)

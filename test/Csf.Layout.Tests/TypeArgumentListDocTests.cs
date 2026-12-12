@@ -8,14 +8,33 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="TypeArgumentListDoc"/>: a generic type argument list fits or
-/// chops (spec § 4.3), one argument per line one level in, the closing <c>&gt;</c> on the
-/// last argument's line; a list nested in an argument chops in its turn.
+/// Tests for <see cref="TypeArgumentListDoc"/>: a generic type argument list in a type fits
+/// or chops (spec § 4.3), one argument per line one level in, the closing <c>&gt;</c> on the
+/// last argument's line; a list nested in an argument chops in its turn. Each case builds
+/// <c>Name&lt;...&gt;</c> as a type (<see cref="TypeReferenceVisitor.Build"/>) and renders it
+/// before <c>()</c>, which stands for what follows it on its line. A generic method call's
+/// list never chops.
 /// </summary>
 public class TypeArgumentListDocTests
 {
     private readonly DocRenderer _renderer
         = new();
+
+    [Fact]
+    public void A_Generic_Calls_List_Stays_On_Its_Line_However_Long()
+    {
+        // Her ruling, 2026-12-12: "Every generic call".
+        Assert
+            .Equal(
+                """Resolve<IAccessGroupAssociationRepository, AccessGroupAssociationRowWithALongName>()""",
+                _renderer
+                    .Render(
+                        ExpressionVisitor
+                            .Build(
+                                SyntaxFactory
+                                    .ParseExpression(
+                                        """Resolve<IAccessGroupAssociationRepository, AccessGroupAssociationRowWithALongName>()"""))));
+    }
 
     [Fact]
     public void A_List_Of_One_Keeps_Its_Line_And_A_List_Nested_In_It_Chops()
@@ -39,9 +58,9 @@ public class TypeArgumentListDocTests
             .Render(
                 new DocConcat(
                     [
-                        ExpressionVisitor
-                            .BuildSimpleName(
-                                (SimpleNameSyntax)syntax
+                        TypeReferenceVisitor
+                            .Build(
+                                (TypeSyntax)syntax
                                     .Expression),
                         new DocText(
                             "()"),
@@ -51,7 +70,7 @@ public class TypeArgumentListDocTests
     [Fact]
     public void A_List_Of_One_Type_Stays_On_Its_Line_However_Long()
     {
-        // Her rulings, 2026-12-12: "Chop 2+ items only"; for calls "Hmm no one line".
+        // Her rulings, 2026-12-12: "Chop 2+ items only", and "Hmm no one line".
         Assert
             .Equal(
                 """Resolve<IAccessGroupAssociationRepositoryWithAVeryLongNameThatRunsPastEightyColumns>()""",
