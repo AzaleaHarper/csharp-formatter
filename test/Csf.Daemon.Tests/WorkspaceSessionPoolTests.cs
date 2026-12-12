@@ -758,12 +758,16 @@ public class WorkspaceSessionPoolTests
         List<EvictionEvent> capturedEvents
             = new();
 
+        ManualClock clock
+            = new();
+
         using WorkspaceSessionPool workspaceSessionPool
             = new(
                 onEvict: evictionEvent => capturedEvents.Add(evictionEvent),
                 sessionIdle: TimeSpan
                     .FromMilliseconds(
-                        100));
+                        100),
+                timeProvider: clock);
 
         workspaceSessionPool
             .Acquire(
@@ -771,9 +775,11 @@ public class WorkspaceSessionPoolTests
                     "ws-a"))
             .Dispose();
 
-        Thread
-            .Sleep(
-                300);
+        clock
+            .Advance(
+                TimeSpan
+                    .FromMilliseconds(
+                        300));
 
         workspaceSessionPool
             .Acquire(
@@ -847,11 +853,15 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void SessionIdle_Does_Not_Evict_Pinned_Idle_Session()
     {
+        ManualClock clock
+            = new();
+
         using WorkspaceSessionPool workspaceSessionPool
             = new(
                 sessionIdle: TimeSpan
                     .FromMilliseconds(
-                        100));
+                        100),
+                timeProvider: clock);
 
         var firstRoot
             = MakeDir(
@@ -866,9 +876,11 @@ public class WorkspaceSessionPoolTests
                 .Acquire(
                     firstRoot);
 
-        Thread
-            .Sleep(
-                300);
+        clock
+            .Advance(
+                TimeSpan
+                    .FromMilliseconds(
+                        300));
 
         workspaceSessionPool
             .Acquire(
@@ -893,11 +905,15 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void SessionIdle_Evicts_Unpinned_Idle_Session()
     {
+        ManualClock clock
+            = new();
+
         using WorkspaceSessionPool workspaceSessionPool
             = new(
                 sessionIdle: TimeSpan
                     .FromMilliseconds(
-                        100));
+                        100),
+                timeProvider: clock);
 
         var firstRoot
             = MakeDir(
@@ -912,9 +928,11 @@ public class WorkspaceSessionPoolTests
                 firstRoot)
             .Dispose();
 
-        Thread
-            .Sleep(
-                300);
+        clock
+            .Advance(
+                TimeSpan
+                    .FromMilliseconds(
+                        300));
 
         workspaceSessionPool
             .Acquire(
@@ -939,11 +957,15 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void SessionIdle_Updates_LastAcquiredAt_On_ReAcquire()
     {
+        ManualClock clock
+            = new();
+
         using WorkspaceSessionPool workspaceSessionPool
             = new(
                 sessionIdle: TimeSpan
                     .FromMilliseconds(
-                        200));
+                        200),
+                timeProvider: clock);
 
         var firstRoot
             = MakeDir(
@@ -958,41 +980,77 @@ public class WorkspaceSessionPoolTests
                 firstRoot)
             .Dispose();
 
-        Thread
-            .Sleep(
-                150);
+        clock
+            .Advance(
+                TimeSpan
+                    .FromMilliseconds(
+                        150));
 
         workspaceSessionPool
             .Acquire(
                 firstRoot)
             .Dispose(); // Re-touch resets LastAcquiredAt
 
-        Thread
-            .Sleep(
-                150);
+        clock
+            .Advance(
+                TimeSpan
+                    .FromMilliseconds(
+                        150));
 
         workspaceSessionPool
             .Acquire(
                 secondRoot)
             .Dispose();
 
-        // A's last touch was ~150ms ago, well under 200ms threshold → NOT evicted
-        var poolSnapshot
-            = workspaceSessionPool
-                .Snapshot();
+        // A's last touch was 150 ms ago, under the 200 ms limit → NOT evicted
+        Assert
+            .Equal(
+                2,
+                workspaceSessionPool
+                    .Snapshot()
+                    .SessionCount);
+
+        // 51 ms on, A has been idle 201 ms since its re-acquire (B 51 ms): the next new
+        // session's sweep (the sweep runs when a session is created) evicts A alone. This
+        // also shows the pool reads the given clock: on real time nothing here would ever
+        // be idle long enough.
+        clock
+            .Advance(
+                TimeSpan
+                    .FromMilliseconds(
+                        51));
+
+        workspaceSessionPool
+            .Acquire(
+                MakeDir(
+                    "ws-c"))
+            .Dispose();
 
         Assert
             .Equal(
                 2,
-                poolSnapshot.SessionCount);
+                workspaceSessionPool
+                    .Snapshot()
+                    .SessionCount);
+
+        Assert
+            .Equal(
+                1L,
+                workspaceSessionPool
+                    .Snapshot()
+                    .Evictions);
     }
 
     [Fact]
     public void SessionIdle_Zero_Disables_Sweep()
     {
+        ManualClock clock
+            = new();
+
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                sessionIdle: TimeSpan.Zero);
+                sessionIdle: TimeSpan.Zero,
+                timeProvider: clock);
 
         var firstRoot
             = MakeDir(
@@ -1007,9 +1065,11 @@ public class WorkspaceSessionPoolTests
                 firstRoot)
             .Dispose();
 
-        Thread
-            .Sleep(
-                200);
+        clock
+            .Advance(
+                TimeSpan
+                    .FromDays(
+                        1));
 
         workspaceSessionPool
             .Acquire(
@@ -1411,5 +1471,30 @@ public class WorkspaceSessionPoolTests
         Assert
             .Null(
                 workspaceSession.LastLoadedAtOrNull);
+    }
+
+    // The pool's clock in the idle tests: time moves only when a test moves it, so a busy
+    // machine cannot push a session past its idle limit. On real time,
+    // SessionIdle_Updates_LastAcquiredAt_On_ReAcquire (150 ms sleeps against a 200 ms
+    // limit) failed main's CI run on 2026-12-12.
+    private sealed class ManualClock
+        : TimeProvider
+    {
+        private DateTimeOffset _now
+            = new(
+                2026,
+                1,
+                1,
+                0,
+                0,
+                0,
+                TimeSpan.Zero);
+
+        public void Advance(
+            TimeSpan by)
+            => _now += by;
+
+        public override DateTimeOffset GetUtcNow()
+            => _now;
     }
 }
