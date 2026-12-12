@@ -175,7 +175,7 @@ public class DaemonWarmInvariantTests
                 .FromExplicitPath(
                     _socketPath);
 
-        foreach (var(name, source) in Fixtures)
+        foreach (var (name, source) in Fixtures)
         {
             var filePath
                 = WriteFile(

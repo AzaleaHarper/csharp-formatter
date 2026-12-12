@@ -293,7 +293,7 @@ public sealed class NamedPipeTransportE2ETests
                 "namespace Foo;\n\npublic class Bar\n{\n    public void Baz()\n    {\n    }\n}\n"),
         ];
 
-        foreach (var(name, source) in fixtures)
+        foreach (var (name, source) in fixtures)
         {
             var filePath
                 = WriteFile(

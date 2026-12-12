@@ -235,7 +235,7 @@ internal static class ExpressionWrapping
     /// </summary>
     private static bool ChainWraps(
         ExpressionSyntax expression)
-        => ChainChop.TryBuild(expression)is not null;
+        => ChainChop.TryBuild(expression) is not null;
 
     /// <summary>
     /// True when any argument's expression is structurally complex — an invocation

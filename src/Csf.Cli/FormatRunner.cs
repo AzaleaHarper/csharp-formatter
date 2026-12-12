@@ -292,7 +292,7 @@ public sealed class FormatRunner
                     : null;
 
             if (cacheKey is not null
-                && _cache!.TryGet(path, cacheKey)is { } cachedOutput)
+                && _cache!.TryGet(path, cacheKey) is { } cachedOutput)
             {
                 // The cache stores the FINALIZED text (line ending / final newline / BOM
                 // already applied), so Finish writes it verbatim via the same whitespace
