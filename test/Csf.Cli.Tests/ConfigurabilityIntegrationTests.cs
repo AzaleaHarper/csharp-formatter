@@ -49,6 +49,16 @@ public sealed class ConfigurabilityIntegrationTests
     private const string IndentFixtureSource
         = "namespace Demo;\n\npublic class Baz\n{\n    public int Twice(int n)\n    {\n        return n * 2;\n    }\n}\n";
 
+    // csf keeps each file's own line endings (ruling 2026-12-12, see LineEndings): a CRLF
+    // file stays CRLF and an LF file stays LF whatever end_of_line says, which decides only
+    // for a file with no line break yet; a file mixing the two is left alone. A Windows
+    // (CRLF) checkout must format exactly like a Linux (LF) one, multi-line doc comments
+    // and multi-line strings included (before, a CRLF file with a multi-line doc comment
+    // failed the round-trip check, and end_of_line = crlf on an LF file changed the
+    // newlines inside its verbatim strings).
+    private const string LineBreakSensitiveSource
+        = "namespace Demo;\n\n/// <summary>\n/// Two lines\n/// of doc.\n/// </summary>\npublic class Docs\n{\n    public string Text = @\"line one\nline two\";\n\n    public string Raw = \"\"\"\n        raw one\n        raw two\n        \"\"\";\n}\n";
+
     // A type whose members are in an order MemberReorderRewriter changes: a method
     // (newspaper group 7) declared before an instance field (group 3). By default csf
     // reorders the field ahead of the method; with csf_reorder_members = false both
@@ -300,21 +310,6 @@ public sealed class ConfigurabilityIntegrationTests
         string path)
         => await File.WriteAllTextAsync(path, await File.ReadAllTextAsync(path), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_tempDir))
-        {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
-        }
-
-        GC
-            .SuppressFinalize(
-                this);
-    }
-
     [Fact]
     public async Task Charset_Utf8_Bom_Writes_Bom()
     {
@@ -341,6 +336,178 @@ public sealed class ConfigurabilityIntegrationTests
                     0xBF,
                 },
                 bytes[..3]);
+    }
+
+    [Fact]
+    public async Task Crlf_Checkout_Formats_Exactly_Like_Lf_Checkout()
+    {
+        var lfPath
+            = WriteFixture(
+                "Lf.cs",
+                LineBreakSensitiveSource);
+
+        var crlfPath
+            = WriteFixture(
+                "Crlf.cs",
+                Crlf(
+                    LineBreakSensitiveSource));
+
+        await FormatWhitespaceFixtureAsync(
+            lfPath);
+
+        await FormatWhitespaceFixtureAsync(
+            crlfPath);
+
+        Assert
+            .Equal(
+                await File
+                    .ReadAllTextAsync(
+                        lfPath),
+                (await File
+                    .ReadAllTextAsync(
+                        crlfPath))
+                    .Replace(
+                        "\r\n",
+                        "\n"));
+    }
+
+    private string WriteFixture(
+        string name,
+        string text)
+    {
+        var path
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
+
+        File
+            .WriteAllText(
+                path,
+                text);
+
+        return path;
+    }
+
+    private static string Crlf(
+        string lfText)
+        => lfText
+            .Replace(
+                "\n",
+                "\r\n");
+
+    [Fact]
+    public async Task Crlf_File_Is_Formatted_And_Keeps_Crlf()
+    {
+        var path
+            = WriteFixture(
+                "Docs.cs",
+                Crlf(
+                    LineBreakSensitiveSource));
+
+        var formatResult
+            = await FormatWhitespaceFixtureAsync(
+                path);
+
+        Assert
+            .Equal(
+                FormatStatus.Changed,
+                formatResult.Status);
+
+        var text
+            = await File
+                .ReadAllTextAsync(
+                    path);
+
+        AssertAllCrlf(
+            text);
+
+        // The strings' newlines are part of their values: back byte for byte.
+        Assert
+            .Contains(
+                "@\"line one\r\nline two\"",
+                text);
+
+        Assert
+            .Contains(
+                "raw one\r\n",
+                text);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_tempDir))
+        {
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
+        }
+
+        GC
+            .SuppressFinalize(
+                this);
+    }
+
+    private static void AssertAllCrlf(
+        string text)
+    {
+        Assert
+            .Contains(
+                "\r\n",
+                text);
+
+        // Stripping every \r\n leaves no lone \n (and no lone \r).
+        Assert
+            .DoesNotContain(
+                '\n',
+                text
+                    .Replace(
+                        "\r\n",
+                        ""));
+
+        Assert
+            .DoesNotContain(
+                '\r',
+                text
+                    .Replace(
+                        "\r\n",
+                        ""));
+    }
+
+    [Fact]
+    public async Task Crlf_File_Is_Idempotent()
+    {
+        var path
+            = WriteFixture(
+                "Docs.cs",
+                Crlf(
+                    LineBreakSensitiveSource));
+
+        await FormatWhitespaceFixtureAsync(
+            path);
+
+        var afterFirstFormat
+            = await File
+                .ReadAllBytesAsync(
+                    path);
+
+        var formatResult
+            = await FormatWhitespaceFixtureAsync(
+                path);
+
+        // The second pass is a no-op: no phantom re-write, no round-trip break.
+        Assert
+            .Equal(
+                FormatStatus.NoChange,
+                formatResult.Status);
+
+        Assert
+            .Equal(
+                afterFirstFormat,
+                await File
+                    .ReadAllBytesAsync(
+                        path));
     }
 
     [Fact]
@@ -551,72 +718,66 @@ public sealed class ConfigurabilityIntegrationTests
     }
 
     [Fact]
-    public async Task End_Of_Line_Crlf_Is_Idempotent()
+    public async Task End_Of_Line_Crlf_Does_Not_Convert_An_Lf_File()
     {
         WriteEditorConfig(
             "root = true\n[*.cs]\nend_of_line = crlf\n");
 
         var path
-            = WriteWhitespaceFixture();
+            = WriteFixture(
+                "Docs.cs",
+                LineBreakSensitiveSource);
 
         await FormatWhitespaceFixtureAsync(
             path);
 
-        var afterFirstFormat
-            = await File
-                .ReadAllBytesAsync(
-                    path);
-
-        var formatResult
-            = await FormatWhitespaceFixtureAsync(
-                path);
-
-        // The CRLF-finalized text now equals the on-disk text, so the second pass
-        // is a no-op — proving `finalized == originalText` consistency (no phantom
-        // re-write, no round-trip break from the \r\n trivia).
         Assert
-            .Equal(
-                FormatStatus.NoChange,
-                formatResult.Status);
-
-        Assert
-            .Equal(
-                afterFirstFormat,
+            .DoesNotContain(
+                '\r',
                 await File
-                    .ReadAllBytesAsync(
+                    .ReadAllTextAsync(
                         path));
     }
 
     [Fact]
-    public async Task End_Of_Line_Crlf_Writes_Crlf()
+    public async Task End_Of_Line_Decides_For_A_File_Without_Line_Breaks()
     {
         WriteEditorConfig(
             "root = true\n[*.cs]\nend_of_line = crlf\n");
 
         var path
-            = WriteWhitespaceFixture();
+            = WriteFixture(
+                "OneLine.cs",
+                "namespace Demo; public class OneLine { }");
 
         await FormatWhitespaceFixtureAsync(
             path);
 
-        var text
-            = await File
+        AssertAllCrlf(
+            await File
                 .ReadAllTextAsync(
-                    path);
+                    path));
+    }
 
-        // Every newline is a CRLF: stripping the \r from each \r\n leaves no lone \n.
-        Assert
-            .Contains(
-                "\r\n",
-                text);
+    [Fact]
+    public async Task End_Of_Line_Lf_Does_Not_Convert_A_Crlf_File()
+    {
+        WriteEditorConfig(
+            "root = true\n[*.cs]\nend_of_line = lf\n");
 
-        Assert
-            .DoesNotContain(
-                '\n',
-                text
-                    .Replace(
-                        "\r\n",
-                        ""));
+        var path
+            = WriteFixture(
+                "Docs.cs",
+                Crlf(
+                    LineBreakSensitiveSource));
+
+        await FormatWhitespaceFixtureAsync(
+            path);
+
+        AssertAllCrlf(
+            await File
+                .ReadAllTextAsync(
+                    path));
     }
 
     [Fact]
@@ -725,6 +886,41 @@ public sealed class ConfigurabilityIntegrationTests
                     .EndsWith(
                         '\n'),
                 "insert_final_newline = false must strip the trailing newline");
+    }
+
+    [Fact]
+    public async Task Mixed_Line_Endings_Leave_The_File_Unchanged()
+    {
+        var path
+            = WriteFixture(
+                "Mixed.cs",
+                "namespace Demo;\r\n\r\npublic class Mixed\n{\r\n    public string Text = @\"a\r\nb\";\r\n}\r\n");
+
+        var before
+            = await File
+                .ReadAllBytesAsync(
+                    path);
+
+        var formatResult
+            = await FormatWhitespaceFixtureAsync(
+                path);
+
+        Assert
+            .Equal(
+                FormatStatus.NoChange,
+                formatResult.Status);
+
+        Assert
+            .Contains(
+                formatResult.Warnings,
+                warning => warning.Contains("mixes line endings", StringComparison.Ordinal));
+
+        Assert
+            .Equal(
+                before,
+                await File
+                    .ReadAllBytesAsync(
+                        path));
     }
 
     [Fact]

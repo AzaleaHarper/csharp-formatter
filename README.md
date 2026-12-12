@@ -193,6 +193,16 @@ Both forms work; `csf_rule_unused_private_member` takes precedence over the
 > member therefore correctly busts the cache. In single-file mode no fingerprint
 > is folded (the rule cannot run), so single-file cache keys are unchanged.
 
+### Line endings
+
+`csf` keeps each file's own line endings. A file whose line breaks are all CRLF
+(a Windows checkout with `core.autocrlf`, say) stays CRLF, and an LF file stays
+LF, so the same commit formats identically on Windows and on Linux; the
+newlines inside a multi-line verbatim or raw string, which are part of its
+value, come back byte for byte. A file that mixes CRLF and LF is left unchanged
+with a warning, since `csf` cannot tell which kind it means. `end_of_line` in
+`.editorconfig` decides only for a file with no line break yet.
+
 ## Pre-commit hook
 
 The repo is formatted by its own formatter and kept that way. A tracked
