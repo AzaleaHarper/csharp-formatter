@@ -1,5 +1,4 @@
 ﻿using Csf.Domain;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -32,9 +31,8 @@ internal static class EventVisitor
                 AttributeVisitor
                     .Build(
                         eventDecl.AttributeLists),
-                new DocText(
-                    HeaderText(
-                        eventDecl)),
+                HeadDoc(
+                    eventDecl),
                 AccessorListVisitor
                     .Build(
                         eventDecl
@@ -45,26 +43,12 @@ internal static class EventVisitor
             ]);
     }
 
-    private static string HeaderText(
+    /// <summary>
+    /// The header: the name moves below a long type (<see cref="DeclarationHeadDoc"/>).
+    /// </summary>
+    private static Doc HeadDoc(
         EventDeclarationSyntax eventDecl)
     {
-        // Modifiers preserved in author order; Plan 3 normalizes.
-        var modifiers
-            = eventDecl.Modifiers.Count == 0
-                ? ""
-                : string
-                    .Join(
-                        " ",
-                        eventDecl
-                            .Modifiers
-                            .Select(m => m.ValueText))
-                    + """ """;
-
-        var type
-            = TypeReferenceVisitor
-                .Render(
-                    eventDecl.Type);
-
         // An explicitly-implemented interface event qualifies the name with the
         // interface: `event Action ISink.Done`. Dropping it silently changes the
         // member from an interface implementation to an ordinary event.
@@ -78,6 +62,14 @@ internal static class EventVisitor
                 .Identifier
                 .ValueText;
 
-        return $"{modifiers}event {type} {explicitInterface}{identifier}";
+        // Modifiers preserved in author order; Plan 3 normalizes.
+        return DeclarationHeadDoc
+            .Build(
+                afterName: DocEmpty.Instance,
+                name: $"{explicitInterface}{identifier}",
+                prefix: $"{DeclarationHeadDoc
+                    .ModifiersText(
+                        eventDecl.Modifiers)}event ",
+                type: eventDecl.Type);
     }
 }

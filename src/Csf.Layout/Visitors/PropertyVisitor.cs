@@ -1,5 +1,4 @@
 ﻿using Csf.Domain;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -37,9 +36,8 @@ internal static class PropertyVisitor
                 AttributeVisitor
                     .Build(
                         property.AttributeLists),
-                new DocText(
-                    HeaderText(
-                        property)),
+                HeadDoc(
+                    property),
                 BuildBody(
                     property),
                 CommentVisitor
@@ -48,26 +46,13 @@ internal static class PropertyVisitor
             ]);
     }
 
-    private static string HeaderText(
+    /// <summary>
+    /// The header: the name moves below a long type (<see cref="DeclarationHeadDoc"/>), the
+    /// accessors or <c>=&gt;</c> after it as before.
+    /// </summary>
+    private static Doc HeadDoc(
         PropertyDeclarationSyntax property)
     {
-        // Modifiers preserved in author order; Plan 3 normalizes.
-        var modifiers
-            = property.Modifiers.Count == 0
-                ? ""
-                : string
-                    .Join(
-                        " ",
-                        property
-                            .Modifiers
-                            .Select(m => m.ValueText))
-                    + """ """;
-
-        var type
-            = TypeReferenceVisitor
-                .Render(
-                    property.Type);
-
         // An explicitly-implemented interface member qualifies the name with the
         // interface: `string IPolicy.Name`. Dropping it silently changes the member
         // from an interface implementation to an ordinary property.
@@ -81,7 +66,15 @@ internal static class PropertyVisitor
                 .Identifier
                 .ValueText;
 
-        return $"{modifiers}{type} {explicitInterface}{identifier}";
+        // Modifiers preserved in author order; Plan 3 normalizes.
+        return DeclarationHeadDoc
+            .Build(
+                afterName: DocEmpty.Instance,
+                name: $"{explicitInterface}{identifier}",
+                prefix: DeclarationHeadDoc
+                    .ModifiersText(
+                        property.Modifiers),
+                type: property.Type);
     }
 
     private static DocConcat BuildBody(

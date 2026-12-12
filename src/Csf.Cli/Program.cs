@@ -10,7 +10,8 @@ internal static class Program
     private const string Version
         = "0.0.1";
 
-    private static readonly ParameterReorderPrePass.PrePassResult EmptyPrePassResult
+    private static readonly ParameterReorderPrePass.PrePassResult
+        EmptyPrePassResult
         = new(
             InScope: new Dictionary<string, string>(),
             OutOfScope: new Dictionary<string, string>(),

@@ -27,7 +27,8 @@ public static class SemanticModelProvider
     // A NULL set means "unknown" → the rule runs its full per-file path, so no regression. Same
     // AsyncLocal scoping as ActiveWorkspace — set + cleared together via SetActiveWorkspace; defaults
     // null so the clear call and any non-workspace caller leave the rule on its full path.
-    private static readonly AsyncLocal<IReadOnlySet<string>?> ActiveWorkspaceDeadCandidateFiles
+    private static readonly AsyncLocal<IReadOnlySet<string>?>
+        ActiveWorkspaceDeadCandidateFiles
         = new();
 
     // The fingerprint of the workspace's input file set, captured at the same moment

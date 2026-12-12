@@ -11,7 +11,8 @@ namespace Csf.Workspace.Loading;
 /// </summary>
 public static class MetadataReferenceCache
 {
-    private static readonly ConcurrentDictionary<string, MetadataReference> Cache
+    private static readonly ConcurrentDictionary<string, MetadataReference>
+        Cache
         = new(
             StringComparer.Ordinal);
 

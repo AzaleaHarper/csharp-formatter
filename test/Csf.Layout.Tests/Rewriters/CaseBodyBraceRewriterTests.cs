@@ -8,7 +8,8 @@ namespace Csf.Layout.Tests.Rewriters;
 
 public sealed class CaseBodyBraceRewriterTests
 {
-    private static System.Collections.Generic.IReadOnlyList<MetadataReference> PlatformReferences
+    private static System.Collections.Generic.IReadOnlyList<MetadataReference>
+        PlatformReferences
     {
         get
         {

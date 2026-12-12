@@ -34,7 +34,8 @@ internal static class SemanticModelRebind
 {
     // Keyed on the BASE compilation so the derivative (and its warm caches) outlives no
     // longer than the workspace's compilation itself.
-    private static readonly ConditionalWeakTable<Compilation, CSharpCompilation> NullableDisabledDerivatives
+    private static readonly ConditionalWeakTable<Compilation, CSharpCompilation>
+        NullableDisabledDerivatives
         = new();
 
     public static SemanticModel OntoNodeTree(

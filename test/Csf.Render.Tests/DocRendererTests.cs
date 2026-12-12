@@ -11,6 +11,204 @@ public class DocRendererTests
             maxLineLength: 80);
 
     [Fact]
+    public void A_Break_Before_Tail_Breaks_The_Head_Too_When_It_Is_Too_Long_Alone_And_Puts_The_Tail_Below_Its_Items()
+    {
+        // 78 + "<arg>" does not fit alone: the head's group breaks as well, the name still
+        // on a line of its own, one level deeper than the head's items.
+        Assert
+            .Equal(
+                $"{new string('h', 78)}<\n    arg>\n        name;",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                BreakBeforeTail(
+                                    new DocConcat(
+                                        [
+                                            Text(
+                                                'h',
+                                                78),
+                                            new DocGroup(
+                                                new DocConcat(
+                                                    [
+                                                        new DocText(
+                                                            "<"),
+                                                        new DocIndent(
+                                                            1,
+                                                            new DocConcat(
+                                                                [
+                                                                    new DocLine(
+                                                                        LineMode.SoftLine),
+                                                                    new DocText(
+                                                                        "arg>"),
+                                                                ])),
+                                                    ])),
+                                        ]),
+                                    new DocText(
+                                        "name")),
+                                new DocText(
+                                    ";"),
+                            ])));
+    }
+
+    private static DocBreakBeforeTail BreakBeforeTail(
+        Doc head,
+        Doc tail)
+        => new(
+            Head: head,
+            Tail: tail);
+
+    private static DocText Text(
+        char character,
+        int count)
+        => new(
+            new string(
+                character,
+                count));
+
+    [Fact]
+    public void A_Break_Before_Tail_Breaks_When_What_Follows_Runs_The_Line_Long()
+    {
+        // One column more after it, and the tail goes to the next line, one level in.
+        Assert
+            .Equal(
+                $"{new string('h', 30)}\n    {new string('t', 30)}{new string('r', 20)}",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                BreakBeforeTail(
+                                    Text(
+                                        'h',
+                                        30),
+                                    Text(
+                                        't',
+                                        30)),
+                                Text(
+                                    'r',
+                                    20),
+                            ])));
+    }
+
+    [Fact]
+    public void A_Break_Before_Tail_In_A_Flat_Group_Is_One_Line_And_Counts_Its_Space()
+    {
+        // Measured flat inside a group: 39 + space + 40 = 80 fits. One more column and the
+        // group cannot stay flat, so the break before the tail is judged as in any breaking
+        // line: the tail moves down.
+        Assert
+            .Equal(
+                $"{new string('h', 39)} {new string('t', 40)}",
+                _renderer
+                    .Render(
+                        new DocGroup(
+                            BreakBeforeTail(
+                                Text(
+                                    'h',
+                                    39),
+                                Text(
+                                    't',
+                                    40)))));
+
+        Assert
+            .Equal(
+                $"{new string('h', 40)}\n    {new string('t', 40)}",
+                _renderer
+                    .Render(
+                        new DocGroup(
+                            BreakBeforeTail(
+                                Text(
+                                    'h',
+                                    40),
+                                Text(
+                                    't',
+                                    40)))));
+    }
+
+    [Fact]
+    public void A_Break_Before_Tail_Keeps_The_Head_Whole_When_It_Fits_Alone()
+    {
+        // The head's group is judged with the line ending after the head: 75 columns fit,
+        // so the type stays whole above the name.
+        Assert
+            .Equal(
+                $"{new string('h', 70)}<arg>\n    name;",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                BreakBeforeTail(
+                                    new DocConcat(
+                                        [
+                                            Text(
+                                                'h',
+                                                70),
+                                            new DocGroup(
+                                                new DocConcat(
+                                                    [
+                                                        new DocText(
+                                                            "<"),
+                                                        new DocIndent(
+                                                            1,
+                                                            new DocConcat(
+                                                                [
+                                                                    new DocLine(
+                                                                        LineMode.SoftLine),
+                                                                    new DocText(
+                                                                        "arg>"),
+                                                                ])),
+                                                    ])),
+                                        ]),
+                                    new DocText(
+                                        "name")),
+                                new DocText(
+                                    ";"),
+                            ])));
+    }
+
+    [Fact]
+    public void A_Break_Before_Tail_Stays_On_One_Line_When_The_Tail_Would_Not_Fit_On_Its_Own()
+    {
+        // A 77-column name does not fit after a 4-column indent either: breaking gains
+        // nothing, so the line stays whole (a test method's long name).
+        Assert
+            .Equal(
+                $"void {new string('t', 77)}",
+                _renderer
+                    .Render(
+                        BreakBeforeTail(
+                            new DocText(
+                                "void"),
+                            Text(
+                                't',
+                                77))));
+    }
+
+    [Fact]
+    public void A_Break_Before_Tail_Stays_On_One_Line_While_It_Fits()
+    {
+        // 30 + space + 30 + the 19 after it on the line: 80 columns.
+        Assert
+            .Equal(
+                $"{new string('h', 30)} {new string('t', 30)}{new string('r', 19)}",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                BreakBeforeTail(
+                                    Text(
+                                        'h',
+                                        30),
+                                    Text(
+                                        't',
+                                        30)),
+                                Text(
+                                    'r',
+                                    19),
+                            ])));
+    }
+
+    [Fact]
     public void A_Directive_First_In_The_File_Leaves_No_Empty_First_Line()
     {
         // With no line before it, the column-zero line's newline would be the whole
@@ -141,6 +339,38 @@ public class DocRendererTests
                                     new DocText(
                                         "y"),
                                 ]))));
+    }
+
+    [Fact]
+    public void A_Group_Before_A_Break_Before_Tail_Reads_The_Line_As_Ending_After_The_Head()
+    {
+        // In a breaking line the group ahead of it measures its head, then the line's end,
+        // as the break will be taken: 40 + 30 fit, so the group stays flat and the tail
+        // moves down. Counting the tail as well (101 columns) would have broken the group.
+        Assert
+            .Equal(
+                $"{new string('g', 40)}{new string('h', 30)}\n    {new string('t', 30)}",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                new DocGroup(
+                                    new DocConcat(
+                                        [
+                                            Text(
+                                                'g',
+                                                40),
+                                            new DocLine(
+                                                LineMode.SoftLine),
+                                        ])),
+                                BreakBeforeTail(
+                                    Text(
+                                        'h',
+                                        30),
+                                    Text(
+                                        't',
+                                        30)),
+                            ])));
     }
 
     [Fact]
