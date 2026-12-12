@@ -35,6 +35,7 @@
             .Throws<ValidationException>(() => sut.Act(id));
     }
 }
+
 public class LambdaBinaryBody
 {
     public void PredicateChainChopsUnderTheArrow()
