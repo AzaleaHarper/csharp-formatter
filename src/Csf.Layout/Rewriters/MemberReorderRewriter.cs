@@ -171,23 +171,21 @@ public sealed class MemberReorderRewriter
         => member switch
         {
             FieldDeclarationSyntax f =>
-
-                    f
-                        .Declaration
-                        .Variables
-                        .FirstOrDefault()
-                        ?.Identifier
-                        .ValueText
-                    ?? "",
+                f
+                    .Declaration
+                    .Variables
+                    .FirstOrDefault()
+                    ?.Identifier
+                    .ValueText
+                ?? "",
             EventFieldDeclarationSyntax e =>
-
-                    e
-                        .Declaration
-                        .Variables
-                        .FirstOrDefault()
-                        ?.Identifier
-                        .ValueText
-                    ?? "",
+                e
+                    .Declaration
+                    .Variables
+                    .FirstOrDefault()
+                    ?.Identifier
+                    .ValueText
+                ?? "",
             EventDeclarationSyntax e =>
                 e
                     .Identifier

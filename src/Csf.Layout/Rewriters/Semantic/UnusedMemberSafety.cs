@@ -388,20 +388,18 @@ internal static class UnusedMemberSafety
                 model),
             // Compositions: pure iff EVERY operand is pure (recurse).
             BinaryExpressionSyntax binary =>
-
-                    IsSideEffectFree(
-                        binary.Left,
-                        model)
-                    && IsSideEffectFree(
-                        binary.Right,
-                        model),
+                IsSideEffectFree(
+                    binary.Left,
+                    model)
+                && IsSideEffectFree(
+                    binary.Right,
+                    model),
             PrefixUnaryExpressionSyntax prefixUnary =>
-
-                    IsPureUnaryOperator(
-                        prefixUnary)
-                    && IsSideEffectFree(
-                        prefixUnary.Operand,
-                        model),
+                IsPureUnaryOperator(
+                    prefixUnary)
+                && IsSideEffectFree(
+                    prefixUnary.Operand,
+                    model),
             ParenthesizedExpressionSyntax parenthesized => IsSideEffectFree(
                 parenthesized.Expression,
                 model),
@@ -409,16 +407,15 @@ internal static class UnusedMemberSafety
                 cast.Expression,
                 model),
             ConditionalExpressionSyntax conditional =>
-
-                    IsSideEffectFree(
-                        conditional.Condition,
-                        model)
-                    && IsSideEffectFree(
-                        conditional.WhenTrue,
-                        model)
-                    && IsSideEffectFree(
-                        conditional.WhenFalse,
-                        model),
+                IsSideEffectFree(
+                    conditional.Condition,
+                    model)
+                && IsSideEffectFree(
+                    conditional.WhenTrue,
+                    model)
+                && IsSideEffectFree(
+                    conditional.WhenFalse,
+                    model),
             IsPatternExpressionSyntax isPattern => IsSideEffectFree(
                 isPattern.Expression,
                 model),
