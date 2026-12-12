@@ -729,10 +729,10 @@ public sealed partial record ProjectFile(
         XElement defineConstantsElement)
     {
         foreach (var candidate in new[]
-{
-    defineConstantsElement,
-    defineConstantsElement.Parent,
-})
+        {
+            defineConstantsElement,
+            defineConstantsElement.Parent,
+        })
         {
             var condition
                 = candidate
