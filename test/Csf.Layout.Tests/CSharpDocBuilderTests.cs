@@ -96,6 +96,69 @@ public class CSharpDocBuilderTests
                         doc));
     }
 
+    // A hole the author wrote across lines (C# 11+) is laid out as code: its chain chops
+    // as it would anywhere else.
+    [Fact]
+    public void Interpolation_Hole_Written_Across_Lines_Is_Laid_Out_When_Newlines_Allowed()
+    {
+        var source
+            = "class C { void M() { var s = $\"result is {someObject\n    .First().Second()}!\"; } }";
+
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        var output
+            = _renderer
+                .Render(
+                    CSharpDocBuilder
+                        .Build(
+                            CSharpDocBuilder
+                                .Rewrite(
+                                    compilationUnitSyntax),
+                            model: null,
+                            newlinesInInterpolationsAllowed: true));
+
+        Assert
+            .Contains(
+                "{someObject\n",
+                output);
+    }
+
+    // With newlines allowed (the default: file-only mode, a C# 11+ project) a hole
+    // written on one line still stays on one line: a break inside a hole splits the
+    // string it sits in.
+    [Fact]
+    public void Long_Interpolation_Hole_Stays_Flat_When_Newlines_Allowed()
+    {
+        var source
+            = """class C { void M() { var s = $"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!"; } }""";
+
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        var output
+            = _renderer
+                .Render(
+                    CSharpDocBuilder
+                        .Build(
+                            CSharpDocBuilder
+                                .Rewrite(
+                                    compilationUnitSyntax),
+                            model: null,
+                            newlinesInInterpolationsAllowed: true));
+
+        Assert
+            .Contains(
+                "$\"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!\"",
+                output);
+    }
+
     // A non-verbatim interpolation hole that is wide enough to overflow the line
     // budget would normally chop its chain across lines. Under a project below
     // C# 11 that is CS8967 — newlines inside a non-verbatim interpolated string
@@ -127,37 +190,6 @@ public class CSharpDocBuilderTests
         Assert
             .Contains(
                 "$\"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!\"",
-                output);
-    }
-
-    // The gate is opt-in: with newlines allowed (the default, e.g. file-only mode or a
-    // C# 11+ project) a wide hole keeps csf's normal chain-chop behaviour and breaks.
-    [Fact]
-    public void Long_Interpolation_Hole_Still_Chops_When_Newlines_Allowed()
-    {
-        var source
-            = """class C { void M() { var s = $"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!"; } }""";
-
-        var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot();
-
-        var output
-            = _renderer
-                .Render(
-                    CSharpDocBuilder
-                        .Build(
-                            CSharpDocBuilder
-                                .Rewrite(
-                                    compilationUnitSyntax),
-                            model: null,
-                            newlinesInInterpolationsAllowed: true));
-
-        Assert
-            .Contains(
-                "{someObject\n",
                 output);
     }
 
