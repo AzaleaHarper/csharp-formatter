@@ -31,14 +31,13 @@ internal static class UsingStatementVisitor
         UsingStatementSyntax @using)
         => new DocConcat(
             [
-                new DocText(
-                    BuildHeader(
-                        @using)),
+                BuildHeader(
+                    @using),
                 BuildBracedBody(
                     @using.Statement)
             ]);
 
-    private static string BuildHeader(
+    private static Doc BuildHeader(
         UsingStatementSyntax @using)
     {
         // Built from its parts, as the foreach header is (LoopStatementVisitor). Rendering
@@ -67,7 +66,63 @@ internal static class UsingStatementVisitor
                         resource)
                     .Trim();
 
-        return $"{keyword} ({resourceText})";
+        DocText flat
+            = new(
+                $"{keyword} ({resourceText})");
+
+        // The resource stays on the header's line while the line fits, and otherwise its
+        // value breaks as a foreach collection does (wrap to 80): the expression, or the
+        // initializer of a declaration of one variable.
+        var (
+            head,
+            value)
+            = @using switch
+            {
+
+                {
+                    Declaration:
+                    {
+                        Variables.Count: 1
+                    } declaration
+                } when declaration
+                    .Variables[0]
+                    .Initializer is { } initializer =>
+                    (
+                        $"{keyword} ({declaration.Type.WithoutTrivia().NormalizeSpacing().ToFullString()} {declaration.Variables[0].Identifier.Text} = ",
+                        initializer
+                            .Value),
+
+                {
+                    Expression: { } expression
+                } => (
+                    $"{keyword} (",
+                    expression),
+                _ => (
+                    (string?)null,
+                    (ExpressionSyntax?)null),
+            };
+
+        return resource is null
+            || head is null
+            || value is null
+            ? flat
+            : FlatWhileItFits
+                .Build(
+                    resource,
+                    flat,
+                    () =>
+                        new DocConcat(
+                            [
+                                new DocText(
+                                    head),
+                                new DocIndent(
+                                    1,
+                                    ExpressionVisitor
+                                        .BuildBodyLevelInline(
+                                            value)),
+                                new DocText(
+                                    ")")
+                            ]));
     }
 
     private static Doc BuildBracedBody(

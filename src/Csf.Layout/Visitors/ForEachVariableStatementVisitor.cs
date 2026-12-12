@@ -41,8 +41,26 @@ internal static class ForEachVariableStatementVisitor
 
         return new DocConcat(
             [
-                new DocText(
-                    $"{await}foreach ({variable} in {collection})"),
+                // The collection stays on the header's line while the line fits, and otherwise
+                // breaks as a foreach collection does (wrap to 80).
+                FlatWhileItFits
+                    .Build(
+                        statement.Expression,
+                        new DocText(
+                            $"{await}foreach ({variable} in {collection})"),
+                        () =>
+                            new DocConcat(
+                                [
+                                    new DocText(
+                                        $"{await}foreach ({variable} in "),
+                                    new DocIndent(
+                                        1,
+                                        ExpressionVisitor
+                                            .BuildBodyLevelInline(
+                                                statement.Expression)),
+                                    new DocText(
+                                        ")")
+                                ])),
                 LoopStatementVisitor
                     .BuildBracedBody(
                         statement.Statement),

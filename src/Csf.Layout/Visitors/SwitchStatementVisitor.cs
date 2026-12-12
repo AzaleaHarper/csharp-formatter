@@ -141,9 +141,8 @@ internal static class SwitchStatementVisitor
 
             docList
                 .Add(
-                    new DocText(
-                        LabelText(
-                            label)));
+                    LabelDoc(
+                        label));
         }
 
         docList
@@ -154,6 +153,37 @@ internal static class SwitchStatementVisitor
         return new DocConcat(
             docList);
     }
+
+    /// <summary>
+    /// A label: a <c>case pattern when condition:</c> label stays on one line while the line
+    /// fits, and otherwise its condition breaks where the visitors break it (wrap to 80).
+    /// </summary>
+    private static Doc LabelDoc(
+        SwitchLabelSyntax label)
+        => label is CasePatternSwitchLabelSyntax
+        {
+            WhenClause: { } whenClause
+        } casePattern
+            ? FlatWhileItFits
+                .Build(
+                    label,
+                    new DocText(
+                        LabelText(
+                            label)),
+                    () =>
+                        new DocConcat(
+                            [
+                                new DocText(
+                                    $"case {NormalizedText.SafeNormalizedText(casePattern.Pattern).Trim()} when "),
+                                ExpressionVisitor
+                                    .BuildBodyLevelInline(
+                                        whenClause.Condition),
+                                new DocText(
+                                    ":")
+                            ]))
+            : new DocText(
+                LabelText(
+                    label));
 
     private static string LabelText(
         SwitchLabelSyntax label)

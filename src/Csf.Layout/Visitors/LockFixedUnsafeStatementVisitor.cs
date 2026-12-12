@@ -41,7 +41,9 @@ internal static class LockFixedUnsafeStatementVisitor
             UnsafeStatementSyntax @unsafe => BuildUnsafe(
                 @unsafe),
             _ =>
-                throw new ArgumentException($"LockFixedUnsafeStatementVisitor does not handle {statement.GetType().Name}", nameof(statement)),
+                throw new ArgumentException(
+                    $"LockFixedUnsafeStatementVisitor does not handle {statement.GetType().Name}",
+                    nameof(statement)),
         };
 
     private static DocConcat BuildHeaderedBody(
@@ -51,12 +53,41 @@ internal static class LockFixedUnsafeStatementVisitor
         // braced body. HeaderText builds each kind's header from its own parts.
         => new DocConcat(
             [
-                new DocText(
-                    HeaderText(
-                        statement)),
+                HeaderDoc(
+                    statement),
                 BuildBracedBody(
                     body)
             ]);
+
+    /// <summary>
+    /// The header: a lock's expression stays on its line while the line fits, and otherwise
+    /// breaks as a foreach collection does (wrap to 80).
+    /// </summary>
+    private static Doc HeaderDoc(
+        StatementSyntax statement)
+        => statement is LockStatementSyntax @lock
+            ? FlatWhileItFits
+                .Build(
+                    @lock.Expression,
+                    new DocText(
+                        HeaderText(
+                            statement)),
+                    () =>
+                        new DocConcat(
+                            [
+                                new DocText(
+                                    "lock ("),
+                                new DocIndent(
+                                    1,
+                                    ExpressionVisitor
+                                        .BuildBodyLevelInline(
+                                            @lock.Expression)),
+                                new DocText(
+                                    ")")
+                            ]))
+            : new DocText(
+                HeaderText(
+                    statement));
 
     private static string HeaderText(
         StatementSyntax statement)
@@ -70,7 +101,9 @@ internal static class LockFixedUnsafeStatementVisitor
             LockStatementSyntax @lock =>
                 $"lock ({NormalizedText.SafeNormalizedText(@lock.Expression).Trim()})",
             _ =>
-                throw new ArgumentException($"HeaderText does not handle {statement.GetType().Name}", nameof(statement)),
+                throw new ArgumentException(
+                    $"HeaderText does not handle {statement.GetType().Name}",
+                    nameof(statement)),
         };
 
     private static Doc BuildBracedBody(
@@ -103,5 +136,7 @@ internal static class LockFixedUnsafeStatementVisitor
     /// </summary>
     public static bool IsLockFixedUnsafe(
         StatementSyntax statement)
-        => statement is FixedStatementSyntax or LockStatementSyntax or UnsafeStatementSyntax;
+        => statement is FixedStatementSyntax
+            or LockStatementSyntax
+            or UnsafeStatementSyntax;
 }
