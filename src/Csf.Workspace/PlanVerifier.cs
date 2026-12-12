@@ -122,7 +122,7 @@ internal static class PlanVerifier
         }
 
         var chained
-            = new CSharpCompilation? [compilations.Count];
+            = new CSharpCompilation?[compilations.Count];
 
         CSharpCompilation Chained(
             int index)
