@@ -389,8 +389,10 @@ internal static class SwitchExpressionVisitor
     /// A result that does not wrap by its shape stays on the arm's line when the line
     /// fits in the width, and otherwise goes on the next line one level in, the place
     /// a wrapping result takes (spec 4.2, 4.3: <c>pattern =></c> then the result). A
-    /// result that renders on more than one line keeps the arm's line as before: the
-    /// fit test cannot pass over its line break, so a group would always move it.
+    /// result that renders on more than one line (a call whose arguments chop, an
+    /// initializer) is judged by its first line, <c>pattern => Head(</c>
+    /// (<see cref="DocFirstLineChoice"/>). Until 2026-12-12 such a result kept the arm's
+    /// line however long that line ran.
     /// </summary>
     private static Doc BuildFittingArmResult(
         ExpressionSyntax expression)
@@ -408,30 +410,30 @@ internal static class SwitchExpressionVisitor
                     resultDoc,
                 ]);
 
-        if (SemanticContext.InFlatInterpolationHole
-            || DocShape
-                .IsMultiLine(
-                    resultDoc))
+        if (SemanticContext.InFlatInterpolationHole)
         {
             return sameLine;
         }
 
-        return new DocGroup(
-            new DocIfBreak(
-                WhenBroken: new DocConcat(
-                    [
-                        new DocText(
-                            " =>"),
-                        new DocIndent(
-                            1,
-                            new DocConcat(
-                                [
-                                    new DocLine(
-                                        LineMode.Hard),
-                                    resultDoc,
-                                ])),
-                    ]),
-                WhenFlat: sameLine));
+        // The same-line option is a group of its own, so a one-line result stays flat when
+        // the arm's line fits, as before; a result that breaks renders as it did on the
+        // arm's line.
+        return new DocFirstLineChoice(
+            Otherwise: new DocConcat(
+                [
+                    new DocText(
+                        " =>"),
+                    new DocIndent(
+                        1,
+                        new DocConcat(
+                            [
+                                new DocLine(
+                                    LineMode.Hard),
+                                resultDoc,
+                            ])),
+                ]),
+            WhenFirstLineFits: new DocGroup(
+                sameLine));
     }
 
     private static Doc BuildArmTrailingComment(
