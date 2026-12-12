@@ -56,12 +56,17 @@ public static partial class RoundTripCheck
     public static bool IsSafe(
         out string? failureReason,
         string formattedSource,
-        SyntaxTree originalTree)
+        SyntaxTree originalTree,
+        CSharpParseOptions? parseOptions = null)
     {
+        // The output is parsed in the configuration the original was: a pass formatting an
+        // #if branch (spec § 4.14) defines symbols, and the rewritten tree it is compared
+        // with no longer carries its parse options.
         var syntaxTree
             = CSharpSyntaxTree
                 .ParseText(
-                    formattedSource);
+                    formattedSource,
+                    parseOptions);
 
         if (HasParseErrors(out failureReason, syntaxTree))
         {
