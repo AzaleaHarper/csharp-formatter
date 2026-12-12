@@ -93,6 +93,23 @@ public sealed class WhitespaceNormalizerTests
         return directory;
     }
 
+    [Fact]
+    public void Keeps_A_Comment_Before_An_Omitted_Size()
+    {
+        // The omitted-size rule removes only whitespace after the comma.
+        var normalized
+            = SyntaxFactory
+                .ParseStatement(
+                    "int[, /* rank */] a = null;")
+                .NormalizeSpacing()
+                .ToFullString();
+
+        Assert
+            .Matches(
+                @"\[,\s*/\* rank \*/\s*\]",
+                normalized);
+    }
+
     [Theory]
     [InlineData("foreach (var (a, b) in xs) { }")]
     [InlineData("foreach ((int a, int b) in xs) { }")]
@@ -159,11 +176,19 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("int[] a = [..xs, 1];")]
     [InlineData("var a = $\"{x}text\";")]
     [InlineData("var a = ((a, b), c);")]
+    [InlineData("int[,] a = null;")]
+    [InlineData("int[,,] a = null;")]
+    [InlineData("var a = typeof(Dictionary<,>);")]
+    [InlineData("var a = typeof(Func<,,>);")]
+    [InlineData(
+        "int[, ] a = null;",
+        "int[,] a = null;")]
     public void Leaves_Correct_Spacing_Alone(
-        string statement)
+        string statement,
+        string? expected = null)
         => Assert
             .Equal(
-                statement,
+                expected ?? statement,
                 NormalizeStatement(
                     statement));
 }
