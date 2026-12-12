@@ -40,6 +40,14 @@ public sealed class RedundantEmptyStatementRewriterTests
     }
 
     [Fact]
+    public void Keeps_A_Commented_Semicolon_After_A_Body()
+        => Assert
+            .Contains(
+                "}; // end of K",
+                Rewrite(
+                    "class K { }; // end of K"));
+
+    [Fact]
     public void Keeps_A_For_Loop_Empty_Body()
     {
         // The `;` after `for (;;)` IS the loop body (its parent is the for statement, not a
@@ -93,6 +101,17 @@ public sealed class RedundantEmptyStatementRewriterTests
                 output);
     }
 
+    [Theory]
+    [InlineData("record R(int X);")]
+    [InlineData("class C;")]
+    public void Keeps_The_Semicolon_Of_A_Bodyless_Declaration(
+        string declaration)
+        => Assert
+            .Equal(
+                declaration,
+                Rewrite(
+                    declaration));
+
     [Fact]
     public void Removes_A_Free_Standing_Empty_Statement_In_A_Block()
     {
@@ -109,4 +128,19 @@ public sealed class RedundantEmptyStatementRewriterTests
                 """class C { void M() { DoThing(); MoreThing(); } }""",
                 output);
     }
+
+    [Theory]
+    [InlineData("class K { int a; };")]
+    [InlineData("struct S { };")]
+    [InlineData("interface I { };")]
+    [InlineData("record R { };")]
+    [InlineData("enum E { A };")]
+    [InlineData("namespace N { class K { } };")]
+    public void Removes_The_Semicolon_After_A_Body(
+        string declaration)
+        => Assert
+            .DoesNotContain(
+                "};",
+                Rewrite(
+                    declaration));
 }
