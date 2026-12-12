@@ -27,7 +27,10 @@ namespace Csf.Cli;
 ///     <c>/* */</c>, <c>#region</c>, <c>#if</c>, etc. trivia must appear in the
 ///     output with the same body text (whitespace-collapsed). Whitespace-only
 ///     differences (per-line indent, trailing space) are tolerated because the
-///     spec § 4.1 mandates them. A dropped comment fails here.
+///     spec § 4.1 mandates them. A dropped comment fails here. Disabled text
+///     (the code of an inactive <c>#if</c> branch) must match byte for byte:
+///     csf never reformats it (spec § 4.14), and it may hold a string literal
+///     whose value would change in the build where the branch is active.
 ///   </item>
 /// </list>
 /// <para>
@@ -223,7 +226,9 @@ public static partial class RoundTripCheck
             if (originalBodies[index] != formattedBodies[index])
             {
                 failureReason
-                    = $"trivia body changed: '{originalBodies[index]}' → '{formattedBodies[index]}'";
+                    = $"trivia body changed: '{Shown(
+                        originalBodies[index])}' → '{Shown(
+                        formattedBodies[index])}'";
 
                 return false;
             }
@@ -243,7 +248,15 @@ public static partial class RoundTripCheck
                 descendIntoTrivia: true)
             .Where(
                 IsSignificant)
-            .Select(trivia => CollapseWhitespace(trivia.ToFullString()))
+            .Select(
+                static trivia =>
+                    trivia
+                        .IsKind(
+                            SyntaxKind.DisabledTextTrivia)
+                        ? trivia
+                            .ToFullString()
+                        : CollapseWhitespace(
+                            trivia.ToFullString()))
             .ToList();
 
     // Collapses every whitespace run to a single space and trims. This lets
@@ -260,6 +273,14 @@ public static partial class RoundTripCheck
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex AllWhitespace();
+
+    // A disabled text's line breaks, written out so a failure reason stays on one line.
+    private static string Shown(
+        string body)
+        => body
+            .Replace(
+                "\n",
+                "\\n");
 
     /// <summary>
     /// Convenience overload for callers that only have source text. Parses

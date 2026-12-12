@@ -277,34 +277,29 @@ internal static class CommentVisitor
         // Roslyn moves code between `#if NOT_DEFINED` and `#endif` out of the syntax tree
         // and into DisabledTextTrivia. Per the Plan 2 "active-branch-only" strategy
         // (spec § 4.14), we preserve disabled text verbatim at the author's original
-        // indent. The literal leading whitespace is baked into the trivia text, so
-        // emitting each line at column zero (DocColumnZeroLine) reproduces it byte-for-byte.
-        var disabledText
-            = trivia
-                .ToFullString();
-
+        // indent: the literal leading whitespace is baked into the trivia text.
+        //
+        // The text goes out as ONE DocText after a column-zero line, its line breaks bare
+        // `\n`: the renderer writes a bare `\n` as it is and its final text passes leave it
+        // alone. Until 2026-12-12 each line was its own DocText after its own column-zero
+        // line, and the text passes collapsed a run of blank lines in it, dropped a blank
+        // line next to the directives and stripped trailing spaces, silently: disabled code
+        // may hold a string literal, whose value then changed in the build where the branch
+        // is active. The line break that ends the text is the next directive's to write.
         var lines
-            = disabledText
+            = trivia
+                .ToFullString()
                 .Split(
                     '\n');
 
-        for (
-            var lineIndex = 0;
-            lineIndex < lines.Length;
-            lineIndex++)
+        var lineCount
+            = lines[^1].Length == 0
+                ? lines.Length - 1
+                : lines
+                    .Length;
+
+        if (lineCount > 0)
         {
-            var line
-                = lines[lineIndex]
-                    .TrimEnd(
-                        '\r');
-
-            if (line.Length == 0
-                && lineIndex
-                    == lines.Length - 1)
-            {
-                continue;
-            }
-
             items
                 .Add(
                     DocColumnZeroLine.Instance);
@@ -312,7 +307,13 @@ internal static class CommentVisitor
             items
                 .Add(
                     new DocText(
-                        line));
+                        string
+                            .Join(
+                                '\n',
+                                lines
+                                    .Take(
+                                        lineCount)
+                                    .Select(static line => line.TrimEnd('\r')))));
         }
 
         items

@@ -19,8 +19,8 @@ internal sealed class RenderState
 
     /// <summary>
     /// The <see cref="Output"/> positions of the newlines inside a text of its own: a
-    /// verbatim, raw or multi-line interpolated string's content, which no text pass may
-    /// touch.
+    /// verbatim, raw or multi-line interpolated string's content, or disabled text, which no
+    /// text pass may touch.
     /// </summary>
     public List<int> VerbatimNewlines { get; }
         = new();
