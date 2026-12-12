@@ -1,4 +1,3 @@
-
 #if !LEGACY
 using BravoCorp.Two;
 using AlphaCorp.One;
