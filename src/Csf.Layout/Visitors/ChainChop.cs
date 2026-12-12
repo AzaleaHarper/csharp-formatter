@@ -170,8 +170,9 @@ internal static class ChainChop
         // A `//` comment stranded before this segment's dot (`.Foo() // note\n.Bar()`)
         // is parked in the dot token's leading trivia — emit it on its own line(s)
         // above the segment so it survives the round-trip. A same-line trailing
-        // comment after this segment (`.Select(...) // note`) is parked on its
-        // terminal token's trailing trivia — emit it glued to the segment's line.
+        // comment after an inner segment (`.Select(...) // note` with `.ToList()` on
+        // the next line) is parked on its terminal token's trailing trivia — emit it
+        // glued to the segment's line. The last segment's belongs to the caller.
         => new DocConcat(
             [
                 new DocLine(
@@ -262,6 +263,17 @@ internal static class ChainChop
         {
             return null;
         }
+
+        // The chain's own last token (the outermost link's `)` or name, collected first)
+        // is the caller's to comment on: a binary operand, argument, switch arm or
+        // initializer element splices that token's trailing comment after its own
+        // separator, as it does for every other expression. Emitting it here as well
+        // printed it twice (`F(x) // note // note`) or put the caller's comma after it.
+        segments[0]
+            = segments[0] with
+            {
+                TrailingComment = DocEmpty.Instance,
+            };
 
         // A chain of 2+ links chops every link — the per-link static/instance test
         // (and the 1-link static-stays-inline exception) applies ONLY to a chain with
