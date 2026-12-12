@@ -42,7 +42,11 @@ public sealed class SelfLoadIntegrationTests
                 loadResult
                     .Model
                     .Outcomes,
-                outcome => Assert.Equal(ProjectSoundness.Sound, outcome.Soundness));
+                outcome =>
+                    Assert
+                        .Equal(
+                            ProjectSoundness.Sound,
+                            outcome.Soundness));
 
         // csf is a multi-project solution: every src/ and test/ project compiles
         // independently after the per-(project, TFM) refactor. The file we asked

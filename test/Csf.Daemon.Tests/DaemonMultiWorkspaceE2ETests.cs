@@ -106,7 +106,11 @@ public class DaemonMultiWorkspaceE2ETests
             Assert
                 .All(
                     responses,
-                    response => Assert.NotEqual(DaemonStatus.Errored, response.Status));
+                    response =>
+                        Assert
+                            .NotEqual(
+                                DaemonStatus.Errored,
+                                response.Status));
 
             var poolSnapshot
                 = pool

@@ -661,7 +661,13 @@ public static class ProjectLoader
             Parallel
                 .ForEach(
                     level,
-                    loadedProject => BuildLevelEntry(alreadyBuilt, inSetByPath, loadedProject, builtOutcomes, projectCompilations));
+                    loadedProject =>
+                        BuildLevelEntry(
+                            alreadyBuilt,
+                            inSetByPath,
+                            loadedProject,
+                            builtOutcomes,
+                            projectCompilations));
         }
 
         // Sort the output grouped by project path, and within a project NEWEST

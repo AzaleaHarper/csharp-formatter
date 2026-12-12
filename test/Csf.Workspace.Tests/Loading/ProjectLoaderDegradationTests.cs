@@ -217,7 +217,11 @@ public sealed class ProjectLoaderDegradationTests
                     .Where(
                         outcome =>
                             outcome.Project.ProjectFilePath != degradationFixture.CoreProjectPath),
-                outcome => Assert.Equal(ProjectSoundness.Degraded, outcome.Soundness));
+                outcome =>
+                    Assert
+                        .Equal(
+                            ProjectSoundness.Degraded,
+                            outcome.Soundness));
     }
 
     [Fact]

@@ -19,6 +19,55 @@ public class LambdaVisitorTests
         = new();
 
     [Fact]
+    public void An_Inline_Lambda_Holding_A_Comment_Keeps_Its_One_Line_Form()
+    {
+        // The wrapped form would not place the comment, so the lambda is the plain inline
+        // text however long: no group to break.
+        var lambda
+            = (LambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """value => Compute(value, /* note */ "a literal that is long enough to run this lambda well past eighty")""");
+
+        Assert
+            .IsType<Csf.Domain.DocText>(
+                LambdaVisitor
+                    .Build(
+                        lambda));
+    }
+
+    [Fact]
+    public void An_Inline_Lambda_That_Fits_Stays_On_One_Line()
+    {
+        Assert
+            .Equal(
+                "value => Compute(value, \"a literal that fits\")",
+                Render(
+                    "value => Compute(value, \"a literal that fits\")"));
+    }
+
+    private string Render(
+        string lambda)
+        => _renderer
+            .Render(
+                LambdaVisitor
+                    .Build(
+                        (LambdaExpressionSyntax)SyntaxFactory
+                            .ParseExpression(
+                                lambda)));
+
+    [Fact]
+    public void An_Inline_Lambda_Too_Long_For_Its_Line_Puts_Its_Body_Below_The_Arrow()
+    {
+        // 92 columns flat: the body goes on the next line one level in, its call chopped
+        // as a body below an arrow is.
+        Assert
+            .Equal(
+                "value =>\n    Compute(\n        value,\n        \"a literal that is long enough to run this lambda well past eighty\")",
+                Render(
+                    """value => Compute(value, "a literal that is long enough to run this lambda well past eighty")"""));
+    }
+
+    [Fact]
     public void Async_Lambda_Preserves_Modifier_And_Stays_Inline()
     {
         var simpleLambdaExpressionSyntax

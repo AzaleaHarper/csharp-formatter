@@ -286,8 +286,9 @@ internal static class PatternVisitor
                     Subpatterns.Count: >= 2
                 } positional
                 && !SemanticContext.InFlatInterpolationHole
-                && HasNothingButWhitespaceInside(
-                    recursive)
+                && CommentVisitor
+                    .HasNothingButWhitespaceInside(
+                        recursive)
                 ? new DocGroup(
                     new DocIfBreak(
                         WhenBroken: BuildChoppedPositional(
@@ -330,54 +331,6 @@ internal static class PatternVisitor
 
         return $"{typeText}{positionalText}";
     }
-
-    /// <summary>
-    /// True when no comment, directive or disabled text sits inside
-    /// <paramref name="pattern"/> (its first token's leading trivia and last token's
-    /// trailing trivia belong to what holds it): the chopped form places only the
-    /// pattern's own tokens.
-    /// </summary>
-    private static bool HasNothingButWhitespaceInside(
-        SyntaxNode pattern)
-    {
-        var first
-            = pattern
-                .GetFirstToken();
-
-        var last
-            = pattern
-                .GetLastToken();
-
-        foreach (var token in pattern
-                .DescendantTokens())
-        {
-            if (token != first
-                && !OnlyWhitespace(token.LeadingTrivia))
-            {
-                return false;
-            }
-
-            if (token != last
-                && !OnlyWhitespace(token.TrailingTrivia))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool OnlyWhitespace(
-        SyntaxTriviaList triviaList)
-        => triviaList
-            .All(
-                trivia =>
-                    trivia
-                        .IsKind(
-                            SyntaxKind.WhitespaceTrivia)
-                    || trivia
-                        .IsKind(
-                            SyntaxKind.EndOfLineTrivia));
 
     /// <summary>
     /// A positional pattern too long for its line (<c>(Kind.A, Reason.B, false)</c>, a

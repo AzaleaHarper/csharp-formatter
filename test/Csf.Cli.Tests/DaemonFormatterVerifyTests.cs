@@ -172,7 +172,8 @@ public class DaemonFormatterVerifyTests
         var wrappedDelegate
             = DaemonFormatter
                 .WarmWithVerifyCore(
-                    freshDelegate: (path, check, workspaceHint, token) => throw new InvalidOperationException("fresh boom"),
+                    freshDelegate: (path, check, workspaceHint, token) =>
+                        throw new InvalidOperationException("fresh boom"),
                     invalidate: () => invalidateInvocationCount++,
                     verifyLog: _verifyLog,
                     verifyRate: 1.0,
@@ -293,7 +294,8 @@ public class DaemonFormatterVerifyTests
         var wrappedDelegate
             = DaemonFormatter
                 .WarmWithVerifyCore(
-                    freshDelegate: (path, check, workspaceHint, token) => throw new OperationCanceledException(token),
+                    freshDelegate: (path, check, workspaceHint, token) =>
+                        throw new OperationCanceledException(token),
                     invalidate: () => invalidateInvocationCount++,
                     verifyLog: _verifyLog,
                     verifyRate: 1.0,
@@ -532,7 +534,8 @@ public class DaemonFormatterVerifyTests
                     verifyLog: _verifyLog,
                     verifyRate: 1.0,
                     verifyStats: verifyStats,
-                    warmDelegate: (path, check, workspaceHint, token) => throw new InvalidOperationException("warm boom"));
+                    warmDelegate: (path, check, workspaceHint, token) =>
+                        throw new InvalidOperationException("warm boom"));
 
         await Assert
             .ThrowsAsync<InvalidOperationException>(

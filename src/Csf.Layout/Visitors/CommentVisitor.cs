@@ -772,6 +772,56 @@ internal static class CommentVisitor
                         .IsKind(
                             SyntaxKind.MultiLineCommentTrivia));
 
+    /// <summary>A line, block or documentation comment.</summary>
+    /// <summary>
+    /// True when no comment, directive or disabled text sits inside
+    /// <paramref name="pattern"/> (its first token's leading trivia and last token's
+    /// trailing trivia belong to what holds it). A width-aware form built from the node's
+    /// own tokens (a chopped positional pattern, a lambda's body below its arrow) places
+    /// nothing else, so a node holding more keeps its one-line form.
+    /// </summary>
+    internal static bool HasNothingButWhitespaceInside(
+        SyntaxNode pattern)
+    {
+        var first
+            = pattern
+                .GetFirstToken();
+
+        var last
+            = pattern
+                .GetLastToken();
+
+        foreach (var token in pattern
+                .DescendantTokens())
+        {
+            if (token != first
+                && !OnlyWhitespace(token.LeadingTrivia))
+            {
+                return false;
+            }
+
+            if (token != last
+                && !OnlyWhitespace(token.TrailingTrivia))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool OnlyWhitespace(
+        SyntaxTriviaList triviaList)
+        => triviaList
+            .All(
+                trivia =>
+                    trivia
+                        .IsKind(
+                            SyntaxKind.WhitespaceTrivia)
+                    || trivia
+                        .IsKind(
+                            SyntaxKind.EndOfLineTrivia));
+
     public static bool HasSameLineTrailingComment(
         SyntaxToken token)
         => SameLineLeadingTrivia(
@@ -795,7 +845,6 @@ internal static class CommentVisitor
                         .IsKind(
                             SyntaxKind.SingleLineCommentTrivia));
 
-    /// <summary>A line, block or documentation comment.</summary>
     internal static bool IsComment(
         SyntaxTrivia trivia)
         => trivia
