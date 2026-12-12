@@ -52,7 +52,13 @@ internal static class EventVisitor
         var modifiers
             = eventDecl.Modifiers.Count == 0
                 ? ""
-                : string.Join(" ", eventDecl.Modifiers.Select(m => m.ValueText)) + """ """;
+                : string
+                    .Join(
+                        " ",
+                        eventDecl
+                            .Modifiers
+                            .Select(m => m.ValueText))
+                    + """ """;
 
         var type
             = TypeReferenceVisitor

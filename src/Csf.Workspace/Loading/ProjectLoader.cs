@@ -1196,7 +1196,14 @@ public static class ProjectLoader
         var cSharpCompilation
             = CSharpCompilation
                 .Create(
-                    assemblyName: loadedProject.Assets.AssemblyName ?? Path.GetFileNameWithoutExtension(loadedProject.Project.ProjectFilePath),
+                    assemblyName: loadedProject
+                        .Assets
+                        .AssemblyName
+                        ?? Path
+                            .GetFileNameWithoutExtension(
+                                loadedProject
+                                    .Project
+                                    .ProjectFilePath),
                     options: new CSharpCompilationOptions(
                         OutputKind.DynamicallyLinkedLibrary,
                         nullableContextOptions: loadedProject

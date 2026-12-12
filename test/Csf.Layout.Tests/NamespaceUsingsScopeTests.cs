@@ -126,7 +126,12 @@ public sealed class NamespaceUsingsScopeTests
         // namespace (and therefore not above the global using).
         Assert
             .True(
-                NamespaceIndex(formatted) < formatted.IndexOf("using System;", StringComparison.Ordinal),
+                NamespaceIndex(
+                    formatted)
+                    < formatted
+                        .IndexOf(
+                            "using System;",
+                            StringComparison.Ordinal),
                 $"ordinary using hoisted above the namespace:\n{formatted}");
     }
 

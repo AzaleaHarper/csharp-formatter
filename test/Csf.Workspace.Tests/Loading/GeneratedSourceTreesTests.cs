@@ -554,7 +554,10 @@ public sealed class GeneratedSourceTreesTests
                 .Compilations
                 .Single(
                     projectCompilation =>
-                        projectCompilation.TargetFramework.Moniker == expectedTfmSegment)
+                        projectCompilation
+                            .TargetFramework
+                            .Moniker
+                            == expectedTfmSegment)
                 .Compilation;
 
         Assert

@@ -49,7 +49,13 @@ internal static class DestructorVisitor
         var modifiers
             = destructor.Modifiers.Count == 0
                 ? ""
-                : string.Join(" ", destructor.Modifiers.Select(m => m.ValueText)) + """ """;
+                : string
+                    .Join(
+                        " ",
+                        destructor
+                            .Modifiers
+                            .Select(m => m.ValueText))
+                    + """ """;
 
         var identifier
             = destructor

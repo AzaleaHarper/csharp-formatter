@@ -62,7 +62,10 @@ internal static class IsPatternExpressionVisitor
                 PatternVisitor
                     .Build(
                         isPattern.Pattern,
-                        DocShape.LastLineIndent(expressionDoc) ?? firstLineIndent),
+                        DocShape
+                            .LastLineIndent(
+                                expressionDoc)
+                            ?? firstLineIndent),
             ]);
     }
 

@@ -1119,7 +1119,9 @@ public class WorkspaceSessionPoolTests
 
         Assert
             .True(
-                workspaceSessionSnapshot.LastAcquiredAt <= DateTimeOffset.UtcNow);
+                workspaceSessionSnapshot
+                    .LastAcquiredAt
+                    <= DateTimeOffset.UtcNow);
     }
 
     [Fact]
@@ -1407,7 +1409,10 @@ public class WorkspaceSessionPoolTests
 
         Assert
             .Equal(
-                firstSnapshot.TrackedFileCount + secondSnapshot.TrackedFileCount,
+                firstSnapshot
+                    .TrackedFileCount
+                    + secondSnapshot
+                        .TrackedFileCount,
                 populatedSnapshot.TotalTrackedFiles);
 
         Assert

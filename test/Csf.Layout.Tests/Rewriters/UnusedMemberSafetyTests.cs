@@ -221,7 +221,9 @@ public sealed class UnusedMemberSafetyTests
                 .OfType<IMethodSymbol>()
                 .Single(
                     method =>
-                        method.MethodKind == MethodKind.ExplicitInterfaceImplementation);
+                        method
+                            .MethodKind
+                            == MethodKind.ExplicitInterfaceImplementation);
 
         Assert
             .False(

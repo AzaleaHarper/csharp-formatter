@@ -154,7 +154,14 @@ public sealed class FileSetCompilationTests
         Assert
             .Equal(
                 "System.String",
-                typeInfo.Type?.ContainingNamespace?.Name + "." + typeInfo.Type?.Name);
+                typeInfo
+                    .Type
+                    ?.ContainingNamespace
+                    ?.Name
+                    + "."
+                    + typeInfo
+                        .Type
+                        ?.Name);
 
         Assert
             .Equal(

@@ -56,7 +56,13 @@ internal static class MethodVisitor
         var modifiers
             = method.Modifiers.Count == 0
                 ? ""
-                : string.Join(" ", method.Modifiers.Select(m => m.ValueText)) + """ """;
+                : string
+                    .Join(
+                        " ",
+                        method
+                            .Modifiers
+                            .Select(m => m.ValueText))
+                    + """ """;
 
         // Return type + type parameter list go through the central renderers (Task 20)
         // so canonicalization (e.g. `int[,]` not `int[, ]`) stays consistent across visitors.

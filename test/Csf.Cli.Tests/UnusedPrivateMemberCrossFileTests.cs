@@ -244,8 +244,14 @@ public sealed class UnusedPrivateMemberCrossFileTests
         ParameterReorderPrePass.PrePassResult prePassResult)
         => SemanticModelProvider
             .SetActiveWorkspace(
-                hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
-                isFullySound: prePassResult.WorkspaceModel?.IsFullySound ?? false,
+                hasGeneratedTrees: prePassResult
+                    .WorkspaceModel
+                    ?.HasGeneratedTrees
+                    ?? false,
+                isFullySound: prePassResult
+                    .WorkspaceModel
+                    ?.IsFullySound
+                    ?? false,
                 workspace: prePassResult.WorkspaceModel,
                 workspaceFingerprint: prePassResult.WorkspaceFingerprint);
 

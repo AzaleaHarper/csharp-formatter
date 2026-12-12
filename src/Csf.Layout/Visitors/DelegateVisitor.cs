@@ -63,7 +63,13 @@ internal static class DelegateVisitor
         var modifiers
             = @delegate.Modifiers.Count == 0
                 ? ""
-                : string.Join(" ", @delegate.Modifiers.Select(m => m.ValueText)) + """ """;
+                : string
+                    .Join(
+                        " ",
+                        @delegate
+                            .Modifiers
+                            .Select(m => m.ValueText))
+                    + """ """;
 
         var returnType
             = TypeReferenceVisitor
