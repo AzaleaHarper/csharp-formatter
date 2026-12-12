@@ -187,6 +187,17 @@ internal static class DocShape
 
                     return;
                 }
+                case DocFirstLineChoice firstLineChoice:
+                {
+                    // Read as its first option, the layout it prefers, as a group is read
+                    // as its flat form.
+                    Visit(
+                        assumeFlat,
+                        firstLineChoice.WhenFirstLineFits,
+                        indent);
+
+                    return;
+                }
                 case DocIfBreak ifBreak:
                 {
                     // A named group is read as any group is: flat unless forced.

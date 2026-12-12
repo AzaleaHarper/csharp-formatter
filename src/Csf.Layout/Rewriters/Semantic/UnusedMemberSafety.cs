@@ -383,9 +383,10 @@ internal static class UnusedMemberSafety
                 identifierName),
             // A member access (`a.b`) is pure only when its bound member is a storage read; a
             // property or event (or unresolved) is impure. The receiver must also be pure.
-            MemberAccessExpressionSyntax memberAccess => MemberAccessIsSideEffectFree(
-                memberAccess,
-                model),
+            MemberAccessExpressionSyntax memberAccess =>
+                MemberAccessIsSideEffectFree(
+                    memberAccess,
+                    model),
             // Compositions: pure iff EVERY operand is pure (recurse).
             BinaryExpressionSyntax binary =>
                 IsSideEffectFree(

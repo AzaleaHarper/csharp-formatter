@@ -2135,8 +2135,9 @@ internal sealed class ReorderPlanner
             {
                 ExpressionSyntax expression when CalleeSimpleName(expression) is { } calleeName =>
                     calleeName,
-                ObjectCreationExpressionSyntax explicitCreation => TypeSimpleName(
-                    explicitCreation.Type),
+                ObjectCreationExpressionSyntax explicitCreation =>
+                    TypeSimpleName(
+                        explicitCreation.Type),
                 _ => null,
             };
 
@@ -2621,8 +2622,9 @@ internal sealed class ReorderPlanner
                 .Parameters is not null,
             OperatorMemberCrefSyntax operatorMemberCref => operatorMemberCref
                 .Parameters is not null,
-            ConversionOperatorMemberCrefSyntax conversionOperatorMemberCref => conversionOperatorMemberCref
-                .Parameters is not null,
+            ConversionOperatorMemberCrefSyntax conversionOperatorMemberCref =>
+                conversionOperatorMemberCref
+                    .Parameters is not null,
             _ => true,
         };
 
@@ -2791,12 +2793,14 @@ internal sealed class ReorderPlanner
         {
             SimpleLambdaExpressionSyntax simpleLambda =>
                 simpleLambda.Parameter.Identifier.ValueText == name,
-            ParenthesizedLambdaExpressionSyntax parenthesizedLambda => DeclaresParameterNamed(
-                name,
-                parenthesizedLambda.ParameterList),
-            AnonymousMethodExpressionSyntax anonymousMethod => DeclaresParameterNamed(
-                name,
-                anonymousMethod.ParameterList),
+            ParenthesizedLambdaExpressionSyntax parenthesizedLambda =>
+                DeclaresParameterNamed(
+                    name,
+                    parenthesizedLambda.ParameterList),
+            AnonymousMethodExpressionSyntax anonymousMethod =>
+                DeclaresParameterNamed(
+                    name,
+                    anonymousMethod.ParameterList),
             _ => false,
         };
 
@@ -2818,15 +2822,18 @@ internal sealed class ReorderPlanner
         SyntaxNode node)
         => node switch
         {
-            AnonymousFunctionExpressionSyntax anonymousFunction => DeclaresParameterNamed(
-                anonymousFunction,
-                name),
-            BaseMethodDeclarationSyntax baseMethodDeclaration => DeclaresParameterNamed(
-                name,
-                baseMethodDeclaration.ParameterList),
-            LocalFunctionStatementSyntax localFunction => DeclaresParameterNamed(
-                name,
-                localFunction.ParameterList),
+            AnonymousFunctionExpressionSyntax anonymousFunction =>
+                DeclaresParameterNamed(
+                    anonymousFunction,
+                    name),
+            BaseMethodDeclarationSyntax baseMethodDeclaration =>
+                DeclaresParameterNamed(
+                    name,
+                    baseMethodDeclaration.ParameterList),
+            LocalFunctionStatementSyntax localFunction =>
+                DeclaresParameterNamed(
+                    name,
+                    localFunction.ParameterList),
             _ => false,
         };
 
@@ -2895,10 +2902,12 @@ internal sealed class ReorderPlanner
         SyntaxNode node)
         => node switch
         {
-            InvocationExpressionSyntax invocation => IsPositionalAccessorInvocation(
-                invocation),
-            ElementAccessExpressionSyntax elementAccess => IsPositionalElementAccess(
-                elementAccess),
+            InvocationExpressionSyntax invocation =>
+                IsPositionalAccessorInvocation(
+                    invocation),
+            ElementAccessExpressionSyntax elementAccess =>
+                IsPositionalElementAccess(
+                    elementAccess),
             _ => false,
         };
 
@@ -2938,8 +2947,9 @@ internal sealed class ReorderPlanner
         ExpressionSyntax receiver)
         => receiver switch
         {
-            ParenthesizedExpressionSyntax parenthesized => PositionalAccessorReceiver(
-                parenthesized.Expression),
+            ParenthesizedExpressionSyntax parenthesized =>
+                PositionalAccessorReceiver(
+                    parenthesized.Expression),
             CastExpressionSyntax cast => PositionalAccessorReceiver(
                 cast.Expression),
             _ => receiver,
@@ -2952,8 +2962,9 @@ internal sealed class ReorderPlanner
         ExpressionSyntax expression)
         => expression switch
         {
-            MemberAccessExpressionSyntax memberAccess => PositionalAccessorReceiver(
-                memberAccess.Expression),
+            MemberAccessExpressionSyntax memberAccess =>
+                PositionalAccessorReceiver(
+                    memberAccess.Expression),
             InvocationExpressionSyntax
             {
                 Expression: MemberAccessExpressionSyntax memberAccess
