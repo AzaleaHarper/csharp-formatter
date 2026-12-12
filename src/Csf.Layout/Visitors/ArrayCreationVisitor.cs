@@ -32,8 +32,9 @@ internal static class ArrayCreationVisitor
         {
             ArrayCreationExpressionSyntax explicitCreation => BuildExplicit(
                 explicitCreation),
-            ImplicitArrayCreationExpressionSyntax implicitCreation => BuildImplicit(
-                implicitCreation),
+            ImplicitArrayCreationExpressionSyntax implicitCreation =>
+                BuildImplicit(
+                    implicitCreation),
             _ =>
                 throw new NotImplementedException($"array creation kind {arrayCreation.GetType().Name} is not supported"),
         };
