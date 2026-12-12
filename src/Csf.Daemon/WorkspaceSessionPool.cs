@@ -37,10 +37,15 @@ public sealed class WorkspaceSessionPool
         = new(
             StringComparer.Ordinal);
 
+    // The clock behind every idle decision: a test drives it by hand (a real-time test
+    // flaked on a busy CI machine, 2026-12-12).
+    private readonly TimeProvider _timeProvider;
+
     public WorkspaceSessionPool(
         int maxSessions = 16,
         Action<EvictionEvent>? onEvict = null,
-        TimeSpan? sessionIdle = null)
+        TimeSpan? sessionIdle = null,
+        TimeProvider? timeProvider = null)
     {
         _maxSessions
             = maxSessions;
@@ -51,6 +56,10 @@ public sealed class WorkspaceSessionPool
         _sessionIdle
             = sessionIdle
                 ?? TimeSpan.Zero;
+
+        _timeProvider
+            = timeProvider
+                ?? TimeProvider.System;
     }
 
     public WorkspaceSessionLease Acquire(
@@ -96,7 +105,8 @@ public sealed class WorkspaceSessionPool
 
                 existingEntry
                     .LastAcquiredAt
-                    = DateTimeOffset.UtcNow;
+                    = _timeProvider
+                        .GetUtcNow();
 
                 existingEntry
                     .LeaseCount++;
@@ -135,7 +145,8 @@ public sealed class WorkspaceSessionPool
 
             entry
                 .LastAcquiredAt
-                = DateTimeOffset.UtcNow;
+                = _timeProvider
+                    .GetUtcNow();
 
             entry
                 .LeaseCount++;
@@ -163,7 +174,7 @@ public sealed class WorkspaceSessionPool
         }
 
         var dateTimeOffset
-            = DateTimeOffset.UtcNow - _sessionIdle;
+            = _timeProvider.GetUtcNow() - _sessionIdle;
 
         List<EvictionEvent> pendingEvents
             = new();
