@@ -1,5 +1,8 @@
 namespace N;
 
+// A generic method call's type argument list stays on its line however long, in a chain
+// link, after `this.` and on its own (her ruling, 2026-12-12: "Every generic call"); its
+// argument list still chops. An omitted list and a short one are unchanged.
 public static class Registrations
 {
     public static void Add(IServiceCollection services)
