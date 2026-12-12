@@ -10,6 +10,7 @@ public class Animal
         return "hi";
     }
 }
+
 public class Dog
     : Animal
 {
