@@ -275,7 +275,10 @@ public sealed class DocRenderer
             case DocIfBreak docIfBreak:
             {
                 Walk(
-                    isFlat
+                    BranchIsFlat(
+                        docIfBreak,
+                        renderState.GroupIsFlat,
+                        isFlat)
                         ? docIfBreak
                             .WhenFlat
                         : docIfBreak
@@ -445,36 +448,42 @@ public sealed class DocRenderer
                 .Length;
     }
 
+    /// <summary>
+    /// Whether <paramref name="docIfBreak"/> takes its flat branch: by its named group's
+    /// choice when it has one (flat while that group is not yet rendered, as Prettier's
+    /// fit test reads one), else by the mode it is walked or measured in.
+    /// </summary>
+    private static bool BranchIsFlat(
+        DocIfBreak docIfBreak,
+        IReadOnlyDictionary<DocGroupId, bool> groupIsFlat,
+        bool isFlat)
+        => docIfBreak
+            .GroupId is { } id
+            ? !groupIsFlat.TryGetValue(id, out var groupFlat) || groupFlat
+            : isFlat;
+
     private void EmitGroup(
         DocGroup docGroup,
         bool parentIsFlat,
         RenderState renderState)
     {
-        if (docGroup.ShouldBreak)
-        {
-            Walk(
-                doc: docGroup.Inner,
-                isFlat: false,
-                renderState: renderState);
+        var isFlat
+            = !docGroup
+                .ShouldBreak
+                && (parentIsFlat || FitsFlat(docGroup.Inner, renderState));
 
-            return;
+        if (docGroup
+                .Id is { } id)
+        {
+            renderState
+                .GroupIsFlat[id]
+                = isFlat;
         }
 
-        if (parentIsFlat
-            || FitsFlat(docGroup.Inner, renderState))
-        {
-            Walk(
-                doc: docGroup.Inner,
-                isFlat: true,
-                renderState: renderState);
-        }
-        else
-        {
-            Walk(
-                doc: docGroup.Inner,
-                isFlat: false,
-                renderState: renderState);
-        }
+        Walk(
+            doc: docGroup.Inner,
+            isFlat: isFlat,
+            renderState: renderState);
     }
 
     /// <summary>
@@ -494,7 +503,8 @@ public sealed class DocRenderer
 
         if (!MeasureFlat(
             ref budget,
-            doc))
+            doc,
+            renderState.GroupIsFlat))
         {
             return false;
         }
@@ -502,6 +512,9 @@ public sealed class DocRenderer
         var rest
             = renderState
                 .Rest;
+
+        var pendingSpaces
+            = 0;
 
         for (
             var frame
@@ -519,7 +532,7 @@ public sealed class DocRenderer
                 index < restFrame.Items.Count;
                 index++)
             {
-                switch (MeasureRest(ref budget, restFrame.Items[index], restFrame.IsFlat))
+                switch (MeasureRest(ref budget, restFrame.Items[index], renderState.GroupIsFlat, restFrame.IsFlat, ref pendingSpaces))
                 {
                     case RestMeasure.LineEnds:
                     {
@@ -538,7 +551,8 @@ public sealed class DocRenderer
 
     private static bool MeasureFlat(
         ref int budget,
-        Doc doc)
+        Doc doc,
+        IReadOnlyDictionary<DocGroupId, bool> groupIsFlat)
     {
         if (budget < 0)
         {
@@ -592,7 +606,8 @@ public sealed class DocRenderer
                 {
                     if (!MeasureFlat(
                         ref budget,
-                        item))
+                        item,
+                        groupIsFlat))
                     {
                         return false;
                     }
@@ -604,19 +619,29 @@ public sealed class DocRenderer
             {
                 return MeasureFlat(
                     ref budget,
-                    docIndent.Inner);
+                    docIndent.Inner,
+                    groupIsFlat);
             }
             case DocOutdent docOutdent:
             {
                 return MeasureFlat(
                     ref budget,
-                    docOutdent.Inner);
+                    docOutdent.Inner,
+                    groupIsFlat);
             }
             case DocIfBreak docIfBreak:
             {
                 return MeasureFlat(
                     ref budget,
-                    docIfBreak.WhenFlat);
+                    BranchIsFlat(
+                        docIfBreak: docIfBreak,
+                        groupIsFlat: groupIsFlat,
+                        isFlat: true)
+                        ? docIfBreak
+                            .WhenFlat
+                        : docIfBreak
+                            .WhenBroken,
+                    groupIsFlat);
             }
             case DocGroup docGroup:
             {
@@ -624,7 +649,8 @@ public sealed class DocRenderer
                     .ShouldBreak
                     && MeasureFlat(
                         ref budget,
-                        docGroup.Inner);
+                        docGroup.Inner,
+                        groupIsFlat);
             }
             default:
             {
@@ -642,11 +668,21 @@ public sealed class DocRenderer
     /// line where its group breaks, a newline inside a text). A group in the rest is read
     /// in its enclosing mode unless forced to break, so its first soft line ends the line
     /// when that mode breaks (Prettier's reading).
+    /// <para>
+    /// Only code counts. A <c>//</c> comment ends the line's code: a comment stays as
+    /// written, so a long one after code that fits makes nothing wrap (as in Prettier,
+    /// whose trailing comments are line suffixes its fit test does not measure). Spaces
+    /// count only once text follows them on the line, since a line's trailing spaces are
+    /// stripped (<c>StripTrailingSpacesPerLine</c>); <paramref name="pendingSpaces"/>
+    /// holds the spaces not yet followed by text.
+    /// </para>
     /// </summary>
     private static RestMeasure MeasureRest(
         ref int budget,
         Doc doc,
-        bool isFlat)
+        IReadOnlyDictionary<DocGroupId, bool> groupIsFlat,
+        bool isFlat,
+        ref int pendingSpaces)
     {
         switch (doc)
         {
@@ -664,13 +700,18 @@ public sealed class DocRenderer
                     = docText
                         .Value;
 
+                if (text.StartsWith("//", StringComparison.Ordinal))
+                {
+                    return RestMeasure.LineEnds;
+                }
+
                 var newline
                     = text
                         .IndexOf(
                             '\n');
 
-                budget
-                    -= newline < 0
+                var lineLength
+                    = newline < 0
                         ? text
                             .Length
                         : newline > 0
@@ -678,9 +719,29 @@ public sealed class DocRenderer
                             ? newline - 1
                             : newline;
 
-                if (budget < 0)
+                var lineText
+                    = text
+                        .AsSpan(
+                            0,
+                            lineLength);
+
+                if (lineText.TrimStart(' ').IsEmpty)
                 {
-                    return RestMeasure.Overflows;
+                    pendingSpaces
+                        += lineLength;
+                }
+                else
+                {
+                    budget
+                        -= pendingSpaces + lineLength;
+
+                    pendingSpaces
+                        = 0;
+
+                    if (budget < 0)
+                    {
+                        return RestMeasure.Overflows;
+                    }
                 }
 
                 return newline < 0
@@ -697,13 +758,11 @@ public sealed class DocRenderer
 
                 if (docLine.Mode == LineMode.Soft)
                 {
-                    budget
-                        -= 1;
+                    pendingSpaces
+                        += 1;
                 }
 
-                return budget < 0
-                    ? RestMeasure.Overflows
-                    : RestMeasure.Continues;
+                return RestMeasure.Continues;
             }
             case DocConcat docConcat:
             {
@@ -714,7 +773,9 @@ public sealed class DocRenderer
                         = MeasureRest(
                             ref budget,
                             item,
-                            isFlat);
+                            groupIsFlat,
+                            isFlat,
+                            ref pendingSpaces);
 
                     if (measure != RestMeasure.Continues)
                     {
@@ -729,32 +790,43 @@ public sealed class DocRenderer
                 return MeasureRest(
                     ref budget,
                     docIndent.Inner,
-                    isFlat);
+                    groupIsFlat,
+                    isFlat,
+                    ref pendingSpaces);
             }
             case DocOutdent docOutdent:
             {
                 return MeasureRest(
                     ref budget,
                     docOutdent.Inner,
-                    isFlat);
+                    groupIsFlat,
+                    isFlat,
+                    ref pendingSpaces);
             }
             case DocIfBreak docIfBreak:
             {
                 return MeasureRest(
                     ref budget,
-                    isFlat
+                    BranchIsFlat(
+                        docIfBreak,
+                        groupIsFlat,
+                        isFlat)
                         ? docIfBreak
                             .WhenFlat
                         : docIfBreak
                             .WhenBroken,
-                    isFlat);
+                    groupIsFlat,
+                    isFlat,
+                    ref pendingSpaces);
             }
             case DocGroup docGroup:
             {
                 return MeasureRest(
                     ref budget,
                     docGroup.Inner,
-                    isFlat && !docGroup.ShouldBreak);
+                    groupIsFlat,
+                    isFlat && !docGroup.ShouldBreak,
+                    ref pendingSpaces);
             }
             default:
             {

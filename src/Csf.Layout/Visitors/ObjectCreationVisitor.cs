@@ -62,7 +62,8 @@ internal static class ObjectCreationVisitor
                 .NormalizeSpacing()
                 .ToFullString()
                 .Trim()}",
-            _ => throw new NotImplementedException($"object creation kind {creation.GetType().Name} is not supported"),
+            _ =>
+                throw new NotImplementedException($"object creation kind {creation.GetType().Name} is not supported"),
         };
 
     private static void AppendArgumentList(

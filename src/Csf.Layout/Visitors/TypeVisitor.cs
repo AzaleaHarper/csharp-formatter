@@ -414,7 +414,8 @@ internal static class TypeVisitor
                         property),
             TypeDeclarationSyntax nestedType => BuildAsMember(
                 nestedType),
-            _ => throw new NotImplementedException($"member kind {member.GetType().Name} is Plan 3+ scope"),
+            _ =>
+                throw new NotImplementedException($"member kind {member.GetType().Name} is Plan 3+ scope"),
         };
 
     /// <summary>

@@ -2103,7 +2103,8 @@ internal sealed class ReorderPlanner
         var simpleName
             = reference switch
             {
-                ExpressionSyntax expression when CalleeSimpleName(expression) is { } calleeName => calleeName,
+                ExpressionSyntax expression when CalleeSimpleName(expression) is { } calleeName =>
+                    calleeName,
                 ObjectCreationExpressionSyntax explicitCreation => TypeSimpleName(
                     explicitCreation.Type),
                 _ => null,
@@ -2565,7 +2566,8 @@ internal sealed class ReorderPlanner
         string name)
         => anonymousFunction switch
         {
-            SimpleLambdaExpressionSyntax simpleLambda => simpleLambda.Parameter.Identifier.ValueText == name,
+            SimpleLambdaExpressionSyntax simpleLambda =>
+                simpleLambda.Parameter.Identifier.ValueText == name,
             ParenthesizedLambdaExpressionSyntax parenthesizedLambda => DeclaresParameterNamed(
                 name,
                 parenthesizedLambda.ParameterList),

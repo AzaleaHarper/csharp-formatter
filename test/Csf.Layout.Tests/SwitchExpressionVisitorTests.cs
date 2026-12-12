@@ -19,6 +19,60 @@ public class SwitchExpressionVisitorTests
         = new();
 
     [Fact]
+    public void A_Positional_Pattern_Too_Long_For_Its_Line_Chops_And_Keeps_The_Result()
+    {
+        Assert
+            .Equal(
+                "x switch\n{\n    (\n        Kind.StandardValidationKind,\n" + "        Reason.DeclinedForSomeReason,\n        Flag.SomeOtherFlag) => Result.Declined\n}",
+                Render(
+                    """x switch { (Kind.StandardValidationKind, Reason.DeclinedForSomeReason, Flag.SomeOtherFlag)""" + " => Result.Declined }"));
+    }
+
+    private string Render(
+        string switchExpression)
+        => _renderer
+            .Render(
+                SwitchExpressionVisitor
+                    .Build(
+                        (SwitchExpressionSyntax)SyntaxFactory
+                            .ParseExpression(
+                                switchExpression)));
+
+    [Fact]
+    public void A_Result_After_A_Chopped_Positional_Pattern_Goes_Below_Its_Last_Line()
+    {
+        // The result does not fit after `Flag.SomeOtherFlag) =>` either: it goes one level below
+        // that line, not level with the subpatterns.
+        Assert
+            .Equal(
+                "x switch\n{\n    (\n        Kind.StandardValidationKind,\n" + "        Reason.DeclinedForSomeReason,\n        Flag.SomeOtherFlag) =>\n" + "            Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow\n}",
+                Render(
+                    """x switch { (Kind.StandardValidationKind, Reason.DeclinedForSomeReason, Flag.SomeOtherFlag)""" + " => Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow }"));
+    }
+
+    [Fact]
+    public void A_Result_That_Fits_Stays_On_The_Arm_Line_Even_With_A_Long_Comment_After_It()
+    {
+        Assert
+            .Equal(
+                "x switch\n{\n    1 => 2, // a note that runs this line well past the width of eighty\n" + "    _ => 0\n}",
+                Render(
+                    "x switch { 1 => 2, // a note that runs this line well past the width of eighty\n" + "_ => 0 }"));
+    }
+
+    [Fact]
+    public void A_Result_Too_Long_For_The_Arm_Line_Goes_Below_The_Arrow()
+    {
+        // Flat, the arm line is 4 + 18 + 70 = 92 columns; below the arrow, one level in,
+        // the result fits.
+        Assert
+            .Equal(
+                "x switch\n{\n    SomeLongPatternValue =>\n        " + "AnotherQuiteLongResultValue + \" with text that runs the line long\"\n}",
+                Render(
+                    "x switch { SomeLongPatternValue => " + "AnotherQuiteLongResultValue + \" with text that runs the line long\" }"));
+    }
+
+    [Fact]
     public void Authored_Trailing_Comma_Is_Preserved()
     {
         // When the author wrote `..., _ => 0,}` we keep the comma after the

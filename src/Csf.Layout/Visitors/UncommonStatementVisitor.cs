@@ -33,7 +33,8 @@ internal static class UncommonStatementVisitor
                 @goto),
             LabeledStatementSyntax labeled => BuildLabeled(
                 labeled),
-            _ => throw new ArgumentException($"UncommonStatementVisitor does not handle {statement.GetType().Name}", nameof(statement)),
+            _ =>
+                throw new ArgumentException($"UncommonStatementVisitor does not handle {statement.GetType().Name}", nameof(statement)),
         };
 
     private static DocConcat BuildChecked(
