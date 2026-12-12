@@ -9,7 +9,8 @@ namespace Csf.Layout.Visitors;
 /// separator rules glue a word to some tokens before it (<c>B()is null</c>,
 /// <c>x!with { }</c>, <c>n++is 1</c>, <c>{ }when</c>, <c>catch (E)when</c>,
 /// <c>(a, b)in xs</c>, <c>F(v)select v</c>) and a bracket to some words
-/// (<c>var(a, b)</c>, <c>return[1, 2]</c>). csf renders many nodes as normalized text,
+/// (<c>var(a, b)</c>, <c>return[1, 2]</c>), and it spaces a comma before an omitted
+/// array size or type argument (<c>int[, ]</c>, <c>Dictionary&lt;, &gt;</c>). csf renders many nodes as normalized text,
 /// so these reached its output (<c>B()is null</c> 55 times in three real-world repos,
 /// 2026-12-12). Every visitor normalizes through <see cref="NormalizeSpacing{TNode}"/>;
 /// a test keeps <c>NormalizeWhitespace</c> out of the rest of Csf.Layout.
@@ -28,7 +29,7 @@ internal static class WhitespaceNormalizer
             = node
                 .NormalizeWhitespace();
 
-        List<SyntaxToken>? glued
+        Dictionary<SyntaxToken, SyntaxTriviaList>? respaced
             = null;
 
         var previous
@@ -38,26 +39,35 @@ internal static class WhitespaceNormalizer
                 .DescendantTokens())
         {
             if (previous.RawKind != 0
-                && previous.TrailingTrivia.Count == 0
-                && token.LeadingTrivia.Count == 0
-                && NeedsSpaceBetween(previous, token))
+                && token.LeadingTrivia.Count == 0)
             {
-                (glued
-                    ??= [])
-                    .Add(
-                        previous);
+                if (previous.TrailingTrivia.Count == 0
+                    && NeedsSpaceBetween(previous, token))
+                {
+                    (respaced
+                        ??= [])[previous]
+                        = SyntaxFactory
+                            .TriviaList(
+                                SyntaxFactory.Space);
+                }
+                else if (IsSpaceBeforeAnOmittedSize(previous, token))
+                {
+                    (respaced
+                        ??= [])[previous]
+                        = SyntaxTriviaList.Empty;
+                }
             }
 
             previous
                 = token;
         }
 
-        return glued is null
+        return respaced is null
             ? normalized
             : normalized
                 .ReplaceTokens(
-                    glued,
-                    static (_, token) => token.WithTrailingTrivia(SyntaxFactory.Space));
+                    respaced.Keys,
+                    (original, token) => token.WithTrailingTrivia(respaced[original]));
     }
 
     private static bool NeedsSpaceBetween(
@@ -119,4 +129,20 @@ internal static class WhitespaceNormalizer
         SyntaxToken openBracket)
         => openBracket.Parent is CollectionExpressionSyntax
             || openBracket.Parent is ListPatternSyntax;
+
+    /// <summary>
+    /// Roslyn spaces every comma, even before an omitted array size or type argument,
+    /// which reads as <c>int[, ]</c> and <c>Dictionary&lt;, &gt;</c>.
+    /// </summary>
+    private static bool IsSpaceBeforeAnOmittedSize(
+        SyntaxToken left,
+        SyntaxToken right)
+        => left
+            .IsKind(
+                SyntaxKind.CommaToken)
+            && (right.IsKind(SyntaxKind.OmittedArraySizeExpressionToken) || right.IsKind(SyntaxKind.OmittedTypeArgumentToken))
+            && left
+                .TrailingTrivia
+                .All(
+                    static trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia));
 }

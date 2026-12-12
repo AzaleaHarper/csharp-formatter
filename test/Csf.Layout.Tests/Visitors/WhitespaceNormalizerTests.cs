@@ -159,11 +159,19 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("int[] a = [..xs, 1];")]
     [InlineData("var a = $\"{x}text\";")]
     [InlineData("var a = ((a, b), c);")]
+    [InlineData("int[,] a = null;")]
+    [InlineData("int[,,] a = null;")]
+    [InlineData("var a = typeof(Dictionary<,>);")]
+    [InlineData("var a = typeof(Func<,,>);")]
+    [InlineData(
+        "int[, ] a = null;",
+        "int[,] a = null;")]
     public void Leaves_Correct_Spacing_Alone(
-        string statement)
+        string statement,
+        string? expected = null)
         => Assert
             .Equal(
-                statement,
+                expected ?? statement,
                 NormalizeStatement(
                     statement));
 }

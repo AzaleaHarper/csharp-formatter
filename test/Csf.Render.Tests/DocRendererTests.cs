@@ -273,6 +273,35 @@ public class DocRendererTests
     }
 
     [Fact]
+    public void Normalizer_Line_Break_In_A_Text_Continues_At_The_Current_Indent()
+    {
+        // Roslyn-normalized text ends its own lines with \r\n; each continues on a new
+        // line at the surrounding indent, keeping the text's relative indentation.
+        DocConcat docConcat
+            = new(
+                [
+                    new DocText(
+                        "a"),
+                    new DocIndent(
+                        2,
+                        new DocConcat(
+                            [
+                                new DocLine(
+                                    LineMode.Hard),
+                                new DocText(
+                                    "x => new[]\r\n{\r\n    x,\r\n}"),
+                            ])),
+                ]);
+
+        Assert
+            .Equal(
+                "a\n        x => new[]\n        {\n            x,\n        }",
+                _renderer
+                    .Render(
+                        docConcat));
+    }
+
+    [Fact]
     public void Outdent_Subtracts_From_Indent()
     {
         DocConcat docConcat
@@ -343,5 +372,31 @@ public class DocRendererTests
                     .Render(
                         new DocText(
                             "hello")));
+    }
+
+    [Fact]
+    public void Token_Line_Break_In_A_Text_Stays_Verbatim()
+    {
+        // A bare \n is a token's own line (a verbatim string's) and must not move.
+        DocConcat docConcat
+            = new(
+                [
+                    new DocIndent(
+                        1,
+                        new DocConcat(
+                            [
+                                new DocLine(
+                                    LineMode.Hard),
+                                new DocText(
+                                    "@\"one\ntwo\""),
+                            ])),
+                ]);
+
+        Assert
+            .Equal(
+                "\n    @\"one\ntwo\"",
+                _renderer
+                    .Render(
+                        docConcat));
     }
 }
