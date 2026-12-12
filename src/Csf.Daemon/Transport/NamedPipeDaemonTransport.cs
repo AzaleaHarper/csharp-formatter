@@ -135,7 +135,6 @@ public sealed class NamedPipeDaemonListener
         // Named pipes have no separate bind/listen step — each instance is created
         // lazily per AcceptAsync. Nothing to do here; the method exists to satisfy
         // the listener contract and mirror the Unix transport's eager bind.
-
     }
 }
 

@@ -91,12 +91,10 @@ public class WorkspaceSessionTests
             catch (OperationCanceledException)
             {
                 // Expected.
-
             }
             catch (Exception)
             {
                 // Best-effort cleanup.
-
             }
         }
 

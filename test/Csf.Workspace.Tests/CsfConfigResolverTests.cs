@@ -784,7 +784,6 @@ public sealed class CsfConfigResolverTests
             catch (IOException)
             {
                 // Best-effort cleanup; a leaked temp dir must not fail the test.
-
             }
         }
 

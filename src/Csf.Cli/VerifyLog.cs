@@ -122,7 +122,6 @@ public sealed class VerifyLog
         {
             // Best-effort: a failed write just loses one log line.
             // stderr is the loud channel.
-
         }
     }
 }

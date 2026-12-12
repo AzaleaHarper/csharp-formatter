@@ -284,7 +284,6 @@ public class DaemonVerifyEndToEndTests
             catch
             {
                 // Best-effort cleanup.
-
             }
         }
     }
@@ -431,7 +430,6 @@ public class DaemonVerifyEndToEndTests
             catch
             {
                 // Best-effort cleanup.
-
             }
         }
     }

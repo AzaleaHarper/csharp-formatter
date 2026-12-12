@@ -136,7 +136,6 @@ public class WorkspaceSessionPoolConcurrencyTests
         catch
         {
             // Best-effort.
-
         }
     }
 
@@ -210,7 +209,6 @@ public class WorkspaceSessionPoolConcurrencyTests
         catch (OperationCanceledException)
         {
             // Expected.
-
         }
 
         foreach (var concurrentResult in concurrentResults)

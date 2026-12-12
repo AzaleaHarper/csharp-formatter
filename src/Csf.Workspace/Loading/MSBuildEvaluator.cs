@@ -339,7 +339,6 @@ public static class MSBuildEvaluator
         when (exception is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
         {
             // The process exited between the timeout and the kill, or could not be killed.
-
         }
     }
 

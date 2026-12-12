@@ -1158,7 +1158,6 @@ public sealed class DaemonTuiAutoSpawnPtyTests
             {
                 // Best-effort cleanup — orphans here cost a few KB of /tmp,
                 // not a test failure.
-
             }
         }
     }
@@ -1226,7 +1225,6 @@ internal static class PtyTuiTestHelpers
         catch
         {
             // Best-effort cleanup.
-
         }
     }
 
@@ -1286,7 +1284,6 @@ internal static class PtyTuiTestHelpers
         catch
         {
             // Best-effort.
-
         }
     }
 
@@ -1366,7 +1363,6 @@ internal static class PtyTuiTestHelpers
         catch
         {
             // Best-effort.
-
         }
     }
 
@@ -1417,7 +1413,6 @@ internal static class PtyTuiTestHelpers
         catch
         {
             // Best-effort.
-
         }
     }
 

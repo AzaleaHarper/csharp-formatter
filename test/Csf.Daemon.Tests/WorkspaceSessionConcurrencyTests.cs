@@ -41,7 +41,6 @@ public class WorkspaceSessionConcurrencyTests
         catch
         {
             // Best-effort cleanup; per-test tempdir leaks are tolerable.
-
         }
     }
 
