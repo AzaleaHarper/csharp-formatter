@@ -95,8 +95,34 @@ internal static class LambdaVisitor
                 headerText);
         }
 
-        return BuildInline(
-            lambda);
+        // An inline lambda stays on one line when the line fits in the width; when it
+        // does not, its body goes on the next line one level in, the shape a lambda whose
+        // body wraps takes (spec 4.2, 4.10). A comment or directive inside keeps the
+        // inline form, which the wrapped form would not place, and so does an inline
+        // form that already spans lines (a verbatim string's own line break): the fit
+        // test cannot pass over it, so a group would always break.
+        var inline
+            = BuildInline(
+                lambda);
+
+        if (SemanticContext.InFlatInterpolationHole
+            || inline
+                .Value
+                .Contains(
+                    '\n')
+            || !CommentVisitor
+                .HasNothingButWhitespaceInside(
+                    lambda))
+        {
+            return inline;
+        }
+
+        return new DocGroup(
+            new DocIfBreak(
+                WhenBroken: BuildExpressionBodied(
+                    expression,
+                    headerText),
+                WhenFlat: inline));
     }
 
     private static DocConcat BuildBlockBodied(
