@@ -85,7 +85,12 @@ internal static class DeadCandidateFiles
         return Cache
             .GetValue(
                 workspaceModel,
-                model => LoadOrCompute(diskCache, diskCacheAnchorPath, workspaceFingerprint, model));
+                model =>
+                    LoadOrCompute(
+                        diskCache,
+                        diskCacheAnchorPath,
+                        workspaceFingerprint,
+                        model));
     }
 
     private static HashSet<string> LoadOrCompute(
@@ -156,7 +161,11 @@ internal static class DeadCandidateFiles
                 workspaceModel
                     .Compilations
                     .Count,
-                index => perCompilation[index] = ProjectDeadCandidateAnalysis.FilesWithDeadCandidates(workspaceModel.Compilations[index].Compilation));
+                index =>
+                    perCompilation[index]
+                        = ProjectDeadCandidateAnalysis
+                            .FilesWithDeadCandidates(
+                                workspaceModel.Compilations[index].Compilation));
 
         HashSet<string> deadCandidateFiles
             = new(

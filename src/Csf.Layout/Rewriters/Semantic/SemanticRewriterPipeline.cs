@@ -127,7 +127,9 @@ public sealed class SemanticRewriterPipeline
             = targetTypedDefaultAllowed
                 ? [
                     new RuleFactory(
-                        Create: semanticModel => new TargetTypedDefaultRewriter(semanticModel),
+                        Create: semanticModel =>
+                            new TargetTypedDefaultRewriter(
+                                semanticModel),
                         Id: "target_typed_default",
                         Scope: RuleScope.IntraFile)
                 ]
@@ -142,7 +144,9 @@ public sealed class SemanticRewriterPipeline
             = switchExpressionAllowed
                 ? [
                     new RuleFactory(
-                        Create: semanticModel => new SwitchToExpressionRewriter(semanticModel),
+                        Create: semanticModel =>
+                            new SwitchToExpressionRewriter(
+                                semanticModel),
                         Id: "switch_to_expression",
                         PrefilterKind: SyntaxKind.SwitchStatement,
                         Scope: RuleScope.IntraFile)
@@ -157,7 +161,9 @@ public sealed class SemanticRewriterPipeline
             = targetTypedNewAllowed
                 ? [
                     new RuleFactory(
-                        Create: semanticModel => new TargetTypedNewRewriter(semanticModel),
+                        Create: semanticModel =>
+                            new TargetTypedNewRewriter(
+                                semanticModel),
                         Id: "target_typed_new",
                         Scope: RuleScope.IntraFile)
                 ]
@@ -165,11 +171,15 @@ public sealed class SemanticRewriterPipeline
 
         return [
             new RuleFactory(
-                Create: semanticModel => new CompoundAssignmentRewriter(semanticModel),
+                Create: semanticModel =>
+                    new CompoundAssignmentRewriter(
+                        semanticModel),
                 Id: "compound_assignment",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
-                Create: semanticModel => new ConcatToInterpolationRewriter(semanticModel),
+                Create: semanticModel =>
+                    new ConcatToInterpolationRewriter(
+                        semanticModel),
                 Id: "concat_to_interpolation",
                 PrefilterKind: SyntaxKind.AddExpression,
                 Scope: RuleScope.IntraFile),
@@ -178,17 +188,24 @@ public sealed class SemanticRewriterPipeline
                 Id: "invert_if",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
-                Create: semanticModel => new LinqQueryToMethodRewriter(semanticModel),
+                Create: semanticModel =>
+                    new LinqQueryToMethodRewriter(
+                        semanticModel),
                 Id: "linq_query_to_method",
                 PrefilterKind: SyntaxKind.QueryExpression,
                 Scope: RuleScope.IntraFile),
             ..longStringToRaw,
             new RuleFactory(
-                Create: semanticModel => new NullCheckToPatternRewriter(semanticModel, notPatternAllowed),
+                Create: semanticModel =>
+                    new NullCheckToPatternRewriter(
+                        semanticModel,
+                        notPatternAllowed),
                 Id: "null_check_to_pattern",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
-                Create: semanticModel => new RedundantBaseQualifierRewriter(semanticModel),
+                Create: semanticModel =>
+                    new RedundantBaseQualifierRewriter(
+                        semanticModel),
                 Id: "redundant_base_qualifier",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
@@ -210,7 +227,9 @@ public sealed class SemanticRewriterPipeline
                 Id: "redundant_cast",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
-                Create: semanticModel => new RedundantElseRewriter(semanticModel),
+                Create: semanticModel =>
+                    new RedundantElseRewriter(
+                        semanticModel),
                 Id: "redundant_else",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
@@ -232,14 +251,18 @@ public sealed class SemanticRewriterPipeline
                 PrefilterKind: SyntaxKind.SuppressNullableWarningExpression,
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
-                Create: semanticModel => new StripRedundantParensRewriter(semanticModel),
+                Create: semanticModel =>
+                    new StripRedundantParensRewriter(
+                        semanticModel),
                 Id: "strip_redundant_parens",
                 Scope: RuleScope.IntraFile),
             ..switchToExpression,
             ..targetTypedDefault,
             ..targetTypedNew,
             new RuleFactory(
-                Create: semanticModel => new ThisQualifierStripRewriter(semanticModel),
+                Create: semanticModel =>
+                    new ThisQualifierStripRewriter(
+                        semanticModel),
                 Id: "this_qualifier_strip",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
@@ -280,7 +303,9 @@ public sealed class SemanticRewriterPipeline
                 Id: "unused_using",
                 Scope: RuleScope.IntraFile),
             new RuleFactory(
-                Create: semanticModel => new VarVsExplicitRewriter(semanticModel),
+                Create: semanticModel =>
+                    new VarVsExplicitRewriter(
+                        semanticModel),
                 Id: VarVsExplicitRuleId,
                 Scope: RuleScope.IntraFile),
         ];

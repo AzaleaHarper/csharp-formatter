@@ -69,7 +69,10 @@ internal static class WholeSetReorderPlanBuilder
                 0,
                 compilations.Count,
                 collectOptions,
-                index => planners[index] = CollectCandidatesFor(compilations[index]));
+                index =>
+                    planners[index]
+                        = CollectCandidatesFor(
+                            compilations[index]));
 
         WorkspacePhaseTimers
             .Add(
@@ -108,7 +111,12 @@ internal static class WholeSetReorderPlanBuilder
                 0,
                 compilations.Count,
                 gateOptions,
-                index => perCompilationPlans[index] = planners[index].CompletePlan(candidateNames, anyCandidate));
+                index =>
+                    perCompilationPlans[index]
+                        = planners[index]
+                            .CompletePlan(
+                                candidateNames,
+                                anyCandidate));
 
         WorkspacePhaseTimers
             .Add(

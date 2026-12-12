@@ -1008,7 +1008,10 @@ public sealed class ProjectFileTests
             Assert
                 .DoesNotContain(
                     projectFile.CompileFiles,
-                    file => file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
+                    file =>
+                        file
+                            .Contains(
+                                $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
         }
         finally
         {

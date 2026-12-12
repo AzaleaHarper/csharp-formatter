@@ -42,7 +42,12 @@ internal static class ReorderEditExtractor
             Parallel
                 .ForEach(
                     workspaceModel.Universe,
-                    filePath => TryAddRewrite(filePath, rewrites, wholeSetReorderPlan, workspaceModel));
+                    filePath =>
+                        TryAddRewrite(
+                            filePath,
+                            rewrites,
+                            wholeSetReorderPlan,
+                            workspaceModel));
         }
         catch (AggregateException aggregateException)
         when (aggregateException.InnerException is ReorderConflictException reorderConflict)
