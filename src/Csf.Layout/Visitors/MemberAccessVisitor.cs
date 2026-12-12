@@ -46,10 +46,9 @@ internal static class MemberAccessVisitor
                     memberAccess
                         .OperatorToken
                         .Text),
-                new DocText(
-                    SimpleNameRendering
-                        .TextWithoutTrivia(
-                            memberAccess.Name)),
+                ExpressionVisitor
+                    .BuildSimpleName(
+                        memberAccess.Name),
             ]);
 
     /// <summary>
