@@ -297,6 +297,15 @@ public sealed class DocRenderer
 
                 return;
             }
+            case DocBreakBeforeTail docBreakBeforeTail:
+            {
+                WalkBreakBeforeTail(
+                    docBreakBeforeTail,
+                    isFlat,
+                    renderState);
+
+                return;
+            }
             case DocFirstLineChoice docFirstLineChoice:
             {
                 // In a flat line the first option is the line's flat form, as a group's is.
@@ -642,6 +651,24 @@ public sealed class DocRenderer
                     docFirstLineChoice.WhenFirstLineFits,
                     groupIsFlat);
             }
+            case DocBreakBeforeTail docBreakBeforeTail:
+            {
+                if (!MeasureFlat(
+                    ref budget,
+                    docBreakBeforeTail.Head,
+                    groupIsFlat))
+                {
+                    return false;
+                }
+
+                budget
+                    -= 1;
+
+                return MeasureFlat(
+                    ref budget,
+                    docBreakBeforeTail.Tail,
+                    groupIsFlat);
+            }
             case DocGroup docGroup:
             {
                 return !docGroup
@@ -862,6 +889,38 @@ public sealed class DocRenderer
                     isFlat,
                     ref pendingSpaces);
             }
+            case DocBreakBeforeTail docBreakBeforeTail:
+            {
+                // In a line that breaks, read as its broken form, the line ending after the
+                // head, as a group in the rest is read in a breaking mode.
+                var headMeasure
+                    = MeasureRest(
+                        ref budget,
+                        docBreakBeforeTail.Head,
+                        groupIsFlat,
+                        isFlat,
+                        ref pendingSpaces);
+
+                if (headMeasure != RestMeasure.Continues)
+                {
+                    return headMeasure;
+                }
+
+                if (!isFlat)
+                {
+                    return RestMeasure.LineEnds;
+                }
+
+                pendingSpaces
+                    += 1;
+
+                return MeasureRest(
+                    ref budget,
+                    docBreakBeforeTail.Tail,
+                    groupIsFlat,
+                    isFlat,
+                    ref pendingSpaces);
+            }
             case DocFirstLineChoice docFirstLineChoice:
             {
                 // In a line that breaks, the option still to be judged is read as its
@@ -898,6 +957,120 @@ public sealed class DocRenderer
     }
 
     /// <summary>
+    /// A <see cref="DocBreakBeforeTail"/>: the head, a space and the tail on one line while it
+    /// fits (in a flat line, always); else the tail on the next line when its first line fits
+    /// there, the head walked with that line break after it, so its groups see the line end
+    /// at the head, and the tail one level deeper still when the head broke; else one line,
+    /// the head flat.
+    /// </summary>
+    private void WalkBreakBeforeTail(
+        DocBreakBeforeTail docBreakBeforeTail,
+        bool isFlat,
+        RenderState renderState)
+    {
+        DocConcat oneLine
+            = new(
+                [
+                    docBreakBeforeTail
+                        .Head,
+                    new DocText(
+                        " "),
+                    docBreakBeforeTail
+                        .Tail,
+                ]);
+
+        if (isFlat
+            || FitsFirstLine(oneLine, renderState))
+        {
+            Walk(
+                oneLine,
+                isFlat,
+                renderState);
+
+            return;
+        }
+
+        var tailColumn
+            = IndentStringFor(
+                renderState.CurrentIndentLevel + docBreakBeforeTail.Levels)
+                .Length;
+
+        if (FitsFirstLineFrom(tailColumn, docBreakBeforeTail.Tail, renderState))
+        {
+            // The head first, its groups seeing the line end after it: the break before the
+            // tail is what follows it.
+            var headStart
+                = renderState
+                    .Output
+                    .Length;
+
+            renderState
+                .Rest
+                .Add(
+                    new RestFrame(
+                        isFlat: false,
+                        items: [
+                            new DocLine(
+                                LineMode.Hard),
+                        ]));
+
+            Walk(
+                docBreakBeforeTail.Head,
+                isFlat,
+                renderState);
+
+            renderState
+                .Rest
+                .RemoveAt(
+                    renderState.Rest.Count - 1);
+
+            // A head that broke (a type chopped inside its <...>) has its items one level
+            // in: the tail goes one level deeper still, so it does not read as one more item.
+            var levels
+                = docBreakBeforeTail
+                    .Levels
+                    + (HasLineBreakFrom(
+                        renderState,
+                        headStart)
+                        ? 1
+                        : 0);
+
+            Walk(
+                new DocIndent(
+                    levels,
+                    new DocConcat(
+                        [
+                            new DocLine(
+                                LineMode.Hard),
+                            docBreakBeforeTail
+                                .Tail,
+                        ])),
+                isFlat,
+                renderState);
+
+            return;
+        }
+
+        // The tail's line would be too long even on a line of its own (a test method's long
+        // name): breaking gains nothing, so the line stays whole, its head flat.
+        Walk(
+            docBreakBeforeTail.Head,
+            isFlat: true,
+            renderState);
+
+        Walk(
+            new DocText(
+                " "),
+            isFlat,
+            renderState);
+
+        Walk(
+            docBreakBeforeTail.Tail,
+            isFlat,
+            renderState);
+    }
+
+    /// <summary>
     /// True when the first line of <paramref name="doc"/>, read as a flat group reads it,
     /// and what follows it on that line fit in the width from the current column. A line
     /// break in the doc, a hard line or the soft line of a group forced to break, ends the
@@ -928,6 +1101,57 @@ public sealed class DocRenderer
                 ref pendingSpaces,
                 renderState),
         };
+    }
+
+    /// <summary>
+    /// <see cref="FitsFirstLine"/> measured from <paramref name="column"/>, the column a line
+    /// starting at that indent would put <paramref name="doc"/> at, rather than the current
+    /// one.
+    /// </summary>
+    private bool FitsFirstLineFrom(
+        int column,
+        Doc doc,
+        RenderState renderState)
+    {
+        var budget
+            = _maxLineLength - column;
+
+        var pendingSpaces
+            = 0;
+
+        return MeasureRest(
+            ref budget,
+            doc,
+            renderState.GroupIsFlat,
+            isFlat: true,
+            ref pendingSpaces) switch
+        {
+            RestMeasure.LineEnds => true,
+            RestMeasure.Overflows => false,
+            _ => RestFits(
+                ref budget,
+                ref pendingSpaces,
+                renderState),
+        };
+    }
+
+    /// <summary>True when the output from <paramref name="start"/> on holds a line break.</summary>
+    private static bool HasLineBreakFrom(
+        RenderState renderState,
+        int start)
+    {
+        for (
+            var index = start;
+            index < renderState.Output.Length;
+            index++)
+        {
+            if (renderState.Output[index] == '\n')
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

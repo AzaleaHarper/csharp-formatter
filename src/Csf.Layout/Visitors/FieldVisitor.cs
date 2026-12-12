@@ -57,9 +57,38 @@ internal static class FieldVisitor
             return initializedDoc;
         }
 
+        var bodyText
+            = BodyText(
+                field);
+
+        // One declarator, no initializer: `Type name;`, the name below a long type
+        // (DeclarationHeadDoc) when its pieces give back exactly the text it had.
+        if (field.Declaration.Variables.Count == 1
+            && field
+                .Declaration
+                .Variables[0] is
+            {
+                Initializer: null,
+                ArgumentList: null,
+            } variable
+            && bodyText
+                .EndsWith(
+                    ';')
+            && HeadDoc(
+                variable,
+                field,
+                bodyText[..^1]) is DocBreakBeforeTail headDoc)
+        {
+            return new DocConcat(
+                [
+                    headDoc,
+                    new DocText(
+                        ";"),
+                ]);
+        }
+
         return new DocText(
-            BodyText(
-                field));
+            bodyText);
     }
 
     private static DocConcat? TryBuildInitializedDoc(
@@ -89,7 +118,9 @@ internal static class FieldVisitor
                 .BuildClause(
                     variableDeclaratorSyntax.Initializer,
                     "=",
-                    new DocText(
+                    HeadDoc(
+                        variableDeclaratorSyntax,
+                        field,
                         HeaderText(
                             variableDeclaratorSyntax,
                             field)));
@@ -100,6 +131,48 @@ internal static class FieldVisitor
                 new DocText(
                     ";"),
             ]);
+    }
+
+    /// <summary>
+    /// <paramref name="headerText"/>, the declaration's <c>modifiers Type name</c>, as
+    /// <see cref="DeclarationHeadDoc"/> builds it (the name below a long type) when its
+    /// pieces give back exactly that text; otherwise the text as it is (a comment between
+    /// the pieces, say).
+    /// </summary>
+    private static Doc HeadDoc(
+        VariableDeclaratorSyntax declarator,
+        BaseFieldDeclarationSyntax field,
+        string headerText)
+    {
+        var prefix
+            = DeclarationHeadDoc
+                .ModifiersText(
+                    field.Modifiers)
+                + (field is EventFieldDeclarationSyntax
+                    ? "event "
+                    : "");
+
+        var name
+            = declarator
+                .Identifier
+                .ValueText;
+
+        return headerText
+            == $"{prefix}{TypeReferenceVisitor
+                .Render(
+                    field
+                        .Declaration
+                        .Type)} {name}"
+            ? DeclarationHeadDoc
+                .Build(
+                    afterName: DocEmpty.Instance,
+                    name: name,
+                    prefix: prefix,
+                    type: field
+                        .Declaration
+                        .Type)
+            : new DocText(
+                headerText);
     }
 
     private static string HeaderText(
