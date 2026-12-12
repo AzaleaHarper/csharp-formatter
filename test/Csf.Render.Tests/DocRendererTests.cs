@@ -10,6 +10,35 @@ public class DocRendererTests
             indentWidth: 4,
             maxLineLength: 80);
 
+    [Theory]
+    [InlineData("\"\"\"\n# Title\n\nSome text.\n\n## Section\n\"\"\"")]
+    [InlineData("\"\"\"\nfirst\n\n\n\nsecond\n\"\"\"")]
+    [InlineData("@\"trailing   \nspaces   \nkept\"")]
+    [InlineData("\"\"\"\n    #region kept\n\n    text\n    \"\"\"")]
+    public void A_Literals_Own_Lines_Pass_Through_The_Text_Passes_Unchanged(
+        string literal)
+    {
+        // A blank line next to a `#` line, a run of blank lines, trailing spaces: inside a
+        // literal each is content, and the text passes changed it (2026-12-12).
+        DocConcat docConcat
+            = new(
+                [
+                    new DocText(
+                        "var s = "),
+                    new DocText(
+                        literal),
+                    new DocText(
+                        ";"),
+                ]);
+
+        Assert
+            .Equal(
+                $"var s = {literal};",
+                _renderer
+                    .Render(
+                        docConcat));
+    }
+
     [Fact]
     public void ColumnZeroLine_Drops_To_Column_Zero_Ignoring_Indent()
     {
@@ -388,6 +417,40 @@ public class DocRendererTests
                 _renderer
                     .Render(
                         docGroup));
+    }
+
+    [Fact]
+    public void Text_Passes_Still_Apply_Around_A_Literal()
+    {
+        // Outside the literal: trailing spaces go, a run of blank lines collapses to one, and
+        // no blank line stays next to a directive.
+        DocConcat docConcat
+            = new(
+                [
+                    new DocText(
+                        "a   "),
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocBlankLine(),
+                    new DocBlankLine(),
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocText(
+                        "var s = \"\"\"\n# kept\n\nkept\n\"\"\";"),
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocBlankLine(),
+                    DocColumnZeroLine.Instance,
+                    new DocText(
+                        "#pragma warning restore CS0618"),
+                ]);
+
+        Assert
+            .Equal(
+                "a\n\nvar s = \"\"\"\n# kept\n\nkept\n\"\"\";\n#pragma warning restore CS0618",
+                _renderer
+                    .Render(
+                        docConcat));
     }
 
     [Fact]
