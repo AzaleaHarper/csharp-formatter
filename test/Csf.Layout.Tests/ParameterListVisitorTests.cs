@@ -42,6 +42,56 @@ public class ParameterListVisitorTests
                         source));
 
     [Fact]
+    public void Comment_Before_The_Arrow_Is_Rendered_Once()
+        => Assert
+            .Equal(
+                "public class C\n{\n    public int Foo(\n        int x)\n        // note\n        => x;\n}\n",
+                Render(
+                    "public class C { public int Foo(int x) // note\n=> x; }"));
+
+    [Fact]
+    public void Comment_In_A_Record_Primary_Constructor_Stays_Above_Its_Parameter()
+        => Assert
+            .Equal(
+                "public record struct R(\n    // note\n    string A,\n    int B);\n",
+                Render(
+                    "public record struct R(\n\n    // note\n    string A,\n    int B);"));
+
+    [Theory]
+    [InlineData(
+        "public class C { public void Foo(\n// note\nint x, int y) { } }",
+        "public class C\n{\n    public void Foo(\n        // note\n        int x,\n        int y) { }\n}\n")]
+    [InlineData(
+        "public class C { public void Foo(int x, // note\nint y) { } }",
+        "public class C\n{\n    public void Foo(\n        int x, // note\n        int y) { }\n}\n")]
+    [InlineData(
+        "public class C { public void Foo(int x, int y // note\n) { } }",
+        "public class C\n{\n    public void Foo(\n        int x,\n        int y // note\n        ) { }\n}\n")]
+    [InlineData(
+        "public class C { public void Foo( // note\nint x, int y) { } }",
+        "public class C\n{\n    public void Foo( // note\n        int x,\n        int y) { }\n}\n")]
+    [InlineData(
+        "public class C { public void Foo(int x, int y\n// note\n) { } }",
+        "public class C\n{\n    public void Foo(\n        int x,\n        int y\n        // note\n        ) { }\n}\n")]
+    [InlineData(
+        "public class C { public void Foo(int x, /* y: */ int y) { } }",
+        "public class C\n{\n    public void Foo(\n        int x,\n        /* y: */ int y) { }\n}\n")]
+    [InlineData(
+        "public class C { public void Foo(int x /* x */, int y) { } }",
+        "public class C\n{\n    public void Foo(\n        int x, /* x */\n        int y) { }\n}\n")]
+    [InlineData(
+        "public class C { public void Foo([A] // note\nint x, int y) { } }",
+        "public class C\n{\n    public void Foo(\n        [A] // note\n        int x,\n        int y) { }\n}\n")]
+    public void Comment_Stays_In_Place(
+        string source,
+        string expected)
+        => Assert
+            .Equal(
+                expected,
+                Render(
+                    source));
+
+    [Fact]
     public void Directive_In_Parameter_List_Is_Preserved_Verbatim()
     {
         // Issue #238: a parameter parked inside an `#if`/`#endif` in the list — common in
@@ -83,6 +133,14 @@ public class ParameterListVisitorTests
                 Render(
                     source));
     }
+
+    [Fact]
+    public void Line_Comment_After_Close_Paren_Puts_An_Empty_Body_On_Its_Own_Lines()
+        => Assert
+            .Equal(
+                "public class C\n{\n    public void Foo() // note\n    {\n    }\n}\n",
+                Render(
+                    "public class C { public void Foo() // note\n{ } }"));
 
     [Fact]
     public void Multiple_Parameters_Each_On_Own_Line_Closing_Paren_With_Last()

@@ -208,8 +208,14 @@ internal static class TypeVisitor
     {
         // A member-less body that contains only comments parks them in the
         // CloseBraceToken's leading trivia. Render the Allman `{ … }` form so the
-        // comments survive; a truly empty body keeps the inline `{ }`.
-        if (BodyHasComments(type))
+        // comments survive; a truly empty body keeps the inline `{ }` — unless the
+        // header ends with a line comment (`: IBase // note`), which would swallow it.
+        if (BodyHasComments(type)
+            || CommentVisitor
+                .EndsWithLineComment(
+                    type
+                        .OpenBraceToken
+                        .GetPreviousToken()))
         {
             return BuildEmptyTypeWithComments(
                 type);

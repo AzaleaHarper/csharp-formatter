@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using Csf.Domain;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -49,6 +50,95 @@ internal static class NormalizedText
                 .OfType<InterpolatedStringTextSyntax>()
                 .Any(
                     HasEscapedQuote);
+
+    /// <summary>
+    /// <see cref="SafeNormalizedText"/> as a <see cref="Doc"/> that keeps a line comment
+    /// inside the node from pulling the next line out of place. A node with a
+    /// <c>// comment</c> between its tokens (<c>[Obsolete] // note</c>, then <c>int x</c>)
+    /// normalizes to text with a line break after the comment; spliced into one
+    /// <see cref="DocText"/>, the next line would start at column zero instead of the
+    /// node's indent. Here each line becomes its own <see cref="DocText"/>, joined by hard
+    /// lines, so the renderer indents every line. Only when every line break is layout: a
+    /// node holding a multi-line token (a verbatim or raw string) or a multi-line block
+    /// comment keeps the one-text form, since re-indenting would change it.
+    /// </summary>
+    public static Doc SafeNormalizedDoc(
+        SyntaxNode node)
+    {
+        var text
+            = SafeNormalizedText(
+                node)
+                .Trim();
+
+        if (!text
+                .Contains(
+                    '\n')
+            || HasMultiLineTokenOrBlockComment(node))
+        {
+            return new DocText(
+                text);
+        }
+
+        var lines
+            = text
+                .Split(
+                    '\n');
+
+        List<Doc> docList
+            = new(
+                lines.Length * 2);
+
+        for (
+            var index = 0;
+            index < lines.Length;
+            index++)
+        {
+            if (index > 0)
+            {
+                docList
+                    .Add(
+                        new DocLine(
+                            LineMode.Hard));
+            }
+
+            docList
+                .Add(
+                    new DocText(
+                        lines[index].Trim()));
+        }
+
+        return new DocConcat(
+            docList);
+    }
+
+    private static bool HasMultiLineTokenOrBlockComment(
+        SyntaxNode node)
+        => node
+            .DescendantTokens()
+            .Any(
+                static token =>
+                    token
+                        .Text
+                        .Contains(
+                            '\n'))
+            || node
+                .DescendantTrivia(
+                    descendIntoTrivia: true)
+                .Any(
+                    static trivia =>
+                        !trivia
+                            .IsKind(
+                                SyntaxKind.SingleLineCommentTrivia)
+                        && !trivia
+                            .IsKind(
+                                SyntaxKind.EndOfLineTrivia)
+                        && !trivia
+                            .IsKind(
+                                SyntaxKind.WhitespaceTrivia)
+                        && trivia
+                            .ToFullString()
+                            .Contains(
+                                '\n'));
 
     public static string SafeNormalizedText(
         SyntaxNode node)
