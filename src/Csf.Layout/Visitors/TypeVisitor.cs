@@ -84,9 +84,8 @@ internal static class TypeVisitor
                 AttributeVisitor
                     .Build(
                         type.AttributeLists),
-                new DocText(
-                    HeaderText(
-                        type)),
+                HeaderDoc(
+                    type),
                 BuildPositionalParameters(
                     type),
                 BaseListVisitor
@@ -99,7 +98,7 @@ internal static class TypeVisitor
                     ";"),
             ]);
 
-    private static string HeaderText(
+    private static DocConcat HeaderDoc(
         TypeDeclarationSyntax type)
     {
         // Modifiers: preserved in author order (Plan 3 normalizes).
@@ -123,15 +122,16 @@ internal static class TypeVisitor
                 .Identifier
                 .ValueText;
 
-        // TypeParameterList renders inline via the central renderer — typically fits.
-        // Base list is owned by BaseListVisitor (Task 20) so it can chop onto its own
-        // line(s).
-        var typeParameters
-            = TypeParameterVisitor
-                .Render(
-                    type.TypeParameterList);
-
-        return $"{modifiers}{keyword} {name}{typeParameters}";
+        // The type parameter list fits or chops (TypeParameterVisitor.Build). Base list is
+        // owned by BaseListVisitor (Task 20) so it can chop onto its own line(s).
+        return new DocConcat(
+            [
+                new DocText(
+                    $"{modifiers}{keyword} {name}"),
+                TypeParameterVisitor
+                    .Build(
+                        type.TypeParameterList),
+            ]);
     }
 
     private static string KeywordText(
@@ -204,9 +204,8 @@ internal static class TypeVisitor
                 AttributeVisitor
                     .Build(
                         type.AttributeLists),
-                new DocText(
-                    HeaderText(
-                        type)),
+                HeaderDoc(
+                    type),
                 BuildPositionalParameters(
                     type),
                 BaseListVisitor
@@ -241,9 +240,8 @@ internal static class TypeVisitor
                 AttributeVisitor
                     .Build(
                         type.AttributeLists),
-                new DocText(
-                    HeaderText(
-                        type)),
+                HeaderDoc(
+                    type),
                 BuildPositionalParameters(
                     type),
                 BaseListVisitor
@@ -287,9 +285,8 @@ internal static class TypeVisitor
                 AttributeVisitor
                     .Build(
                         type.AttributeLists),
-                new DocText(
-                    HeaderText(
-                        type)),
+                HeaderDoc(
+                    type),
                 BuildPositionalParameters(
                     type),
                 BaseListVisitor

@@ -21,15 +21,14 @@ internal static class TypeArgumentListDoc
         string linePrefix,
         TypeArgumentListSyntax typeArguments)
     {
+        // Each argument is itself built by TypeReferenceVisitor.Build, so a list nested in
+        // one (`Outer<Inner<A, B>, C>`) chops in its turn, only if its line still does
+        // not fit once the outer list has.
         var argumentDocs
             = typeArguments
                 .Arguments
                 .Select(
-                    argument =>
-                        (Doc)new DocText(
-                            TypeReferenceVisitor
-                                .Render(
-                                    argument)))
+                    TypeReferenceVisitor.Build)
                 .ToList();
 
         return new DocGroup(
@@ -55,14 +54,17 @@ internal static class TypeArgumentListDoc
     }
 
     /// <summary>
-    /// True when <paramref name="typeArguments"/> can chop: two or more arguments, none
-    /// omitted (<c>typeof(Dictionary&lt;,&gt;)</c>), nothing but whitespace between its
-    /// tokens (a comment would have no place in the chopped form), not in an
-    /// interpolation hole. Any other list stays the one-line text it always was.
+    /// True when <paramref name="typeArguments"/> can chop: none of its arguments omitted
+    /// (<c>typeof(Dictionary&lt;,&gt;)</c>), nothing but whitespace between its tokens (a
+    /// comment would have no place in the chopped form), not in an interpolation hole.
+    /// One argument chops too (spec § 4.3: <c>&lt;T&gt;</c> is fits-or-chop), as an
+    /// argument list of one does: <c>.AddSingleton&lt;</c> above
+    /// <c>ILogger&lt;Service&gt;&gt;()</c>. Any other list stays the one-line text it
+    /// always was.
     /// </summary>
     public static bool CanChop(
         TypeArgumentListSyntax typeArguments)
-        => typeArguments.Arguments.Count >= 2
+        => typeArguments.Arguments.Count >= 1
             && !typeArguments
                 .Arguments
                 .Any(argument => argument is OmittedTypeArgumentSyntax)

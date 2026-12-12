@@ -13,10 +13,10 @@ namespace Csf.Layout.Visitors;
 /// <remarks>
 /// Plan 2 / Task 20. The continuation indent is one whole column unit (+4), the same
 /// indent as the <c>:</c> line — multiple inheritance needs no extra level past the
-/// single indent that already marks the inheritance list. Base type bodies render via
-/// <see cref="Microsoft.CodeAnalysis.SyntaxNodeExtensions.NormalizeWhitespace"/>
-/// since most identifiers/generics fit inline; Task 20's deferred type-reference
-/// helper handles the cases where a base spans multiple lines.
+/// single indent that already marks the inheritance list. Each base type renders through
+/// <see cref="TypeReferenceVisitor.Build"/>: its canonical text, a generic argument list
+/// in it chopping one type per line one level past the base when the line does not fit
+/// (wrap to 80, plan family 2).
 /// </remarks>
 internal static class BaseListVisitor
 {
@@ -117,34 +117,30 @@ internal static class BaseListVisitor
         BaseTypeSyntax baseType)
         // A base-type call that passes arguments (a record or primary-constructor class
         // forwarding to its base) chops the argument list like every other argument list —
-        // chop_always, even for a single argument. A plain base type renders its
-        // canonicalized name inline.
-        => baseType is PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType
-            ? new DocConcat(
-                [
-                    new DocText(
+        // chop_always, even for a single argument. A plain base type renders through the
+        // central type builder: its canonical text, a generic list in it fitting or
+        // chopping (spec § 4.3).
+        => baseType switch
+        {
+            PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType =>
+                new DocConcat(
+                    [
                         TypeReferenceVisitor
-                            .Render(
-                                primaryConstructorBaseType.Type)),
-                    ArgumentListVisitor
-                        .Build(
-                            primaryConstructorBaseType.ArgumentList),
-                ])
-            : new DocText(
-                TypeText(
-                    baseType));
-
-    private static string TypeText(
-        BaseTypeSyntax baseType)
-        // BaseTypeSyntax wraps a TypeSyntax; strip the wrapper so the central type
-        // renderer canonicalizes the inner type uniformly.
-        => baseType is SimpleBaseTypeSyntax simple
-            ? TypeReferenceVisitor
-                .Render(
-                    simple.Type)
-            : baseType
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim();
+                            .Build(
+                                primaryConstructorBaseType.Type),
+                        ArgumentListVisitor
+                            .Build(
+                                primaryConstructorBaseType.ArgumentList),
+                    ]),
+            SimpleBaseTypeSyntax simple =>
+                TypeReferenceVisitor
+                    .Build(
+                        simple.Type),
+            _ => new DocText(
+                baseType
+                    .WithoutTrivia()
+                    .NormalizeSpacing()
+                    .ToFullString()
+                    .Trim()),
+        };
 }
