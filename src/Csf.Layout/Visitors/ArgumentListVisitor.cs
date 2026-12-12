@@ -103,7 +103,10 @@ internal static class ArgumentListVisitor
                 .IsInlineLambda(
                     lambda)
             && CloseLeading(argumentList.CloseParenToken) is DocEmpty
-            && CommentVisitor.BuildTrailing(argumentList.Arguments[0]) is DocEmpty;
+            && CommentVisitor
+                .BuildTrailing(
+                    argumentList
+                        .Arguments[0]) is DocEmpty;
 
     /// <summary>
     /// Renders the single-inline-lambda list width-aware (issue #297). The group's flat
