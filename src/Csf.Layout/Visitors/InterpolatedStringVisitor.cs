@@ -93,7 +93,7 @@ internal static class InterpolatedStringVisitor
                         '{',
                         braceCount)),
                 HoleExpression(
-                    interpolation.Expression),
+                    interpolation),
                 Clause(
                     interpolation.AlignmentClause),
                 Clause(
@@ -105,28 +105,36 @@ internal static class InterpolatedStringVisitor
             ]);
 
     private static Doc HoleExpression(
-        ExpressionSyntax expression)
+        InterpolationSyntax interpolation)
     {
-        // A newline inside a non-verbatim interpolation hole is a C# 11 feature
-        // (CS8967 below it). When the file's project is allowed newlines, build normally.
-        if (SemanticContext.NewlinesInInterpolationsAllowed)
+        // A hole the author wrote across lines (a C# 11 feature, CS8967 below it) is laid
+        // out as code. Every other hole stays on one line, as the string it sits in does:
+        // csf never breaks a line inside a string, and a break inside a hole splits the
+        // string all the same (`$"rate {row` ⏎ `.Rate:P1}"`, 125 times in three larger
+        // codebases, 2026-12-12). A long hole is then a long string, which has no break
+        // point (spec § 4.2 wrap to 80 leaves it).
+        if (SemanticContext.NewlinesInInterpolationsAllowed
+            && interpolation
+                .ToString()
+                .Contains(
+                    '\n'))
         {
             return ExpressionVisitor
                 .Build(
-                    expression);
+                    interpolation.Expression);
         }
 
-        // Below C# 11 the hole must stay on one physical line. The flat-hole scope makes
-        // build-time breakers (the chain chopper) emit their inline form, then Flatten
-        // collapses any remaining width-driven group breaks. The source hole was
-        // single-line (it compiled), so the flattened result is always valid.
+        // The flat-hole scope makes build-time breakers (the chain chopper, argument
+        // lists) emit their inline form, then Flatten collapses any width-driven group
+        // break that is left. The source hole was on one line, so the result is valid at
+        // any language version.
         using var flatHoleScope
             = SemanticContext.EnterFlatInterpolationHole();
 
         return Flatten(
             ExpressionVisitor
                 .Build(
-                    expression));
+                    interpolation.Expression));
     }
 
     /// <summary>
