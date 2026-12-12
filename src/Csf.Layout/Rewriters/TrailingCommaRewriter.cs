@@ -14,10 +14,11 @@ public sealed class TrailingCommaRewriter
     : CSharpSyntaxRewriter
 {
     private static SeparatedSyntaxList<T> EnsureTrailingComma<T>(
-        SeparatedSyntaxList<T> list)
+        SeparatedSyntaxList<T> list,
+        int minimumCount = 2)
         where T : SyntaxNode
     {
-        if (list.Count < 2)
+        if (list.Count < minimumCount)
         {
             return list;
         }
@@ -76,10 +77,15 @@ public sealed class TrailingCommaRewriter
                 .VisitEnumDeclaration(
                     node)!;
 
+        // An enum chops one member per line with a comma after each, the last
+        // included (spec § 4.6), however many members it has, and EnumVisitor writes
+        // that comma; so a one-member enum needs the token too, or the output has one
+        // more token than the tree and the round-trip check refuses the whole file.
         return node
             .WithMembers(
                 EnsureTrailingComma(
-                    node.Members));
+                    node.Members,
+                    minimumCount: 1));
     }
 
     public override SyntaxNode? VisitInitializerExpression(

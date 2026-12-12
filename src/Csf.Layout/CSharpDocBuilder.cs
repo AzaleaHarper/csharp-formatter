@@ -110,7 +110,7 @@ public static class CSharpDocBuilder
         foreach (var member in compilationUnit
                 .Members)
         {
-            if (TopLevelStatementBoundaryRequiresBlankLine(member, memberDeclarationSyntax))
+            if (TopLevelBoundaryRequiresBlankLine(member, memberDeclarationSyntax))
             {
                 sections
                     .Add(
@@ -144,19 +144,26 @@ public static class CSharpDocBuilder
     }
 
     /// <summary>
-    /// True when a blank line must separate two consecutive compilation-unit members
-    /// that are both top-level statements — the spec § 4.8 statement-separation rule a
-    /// block applies, lifted to column 0. Also fires before the first type declaration
-    /// that follows a run of top-level statements, so the entry-point statements are
-    /// visually divided from the program's type definitions.
+    /// True when a blank line must separate two consecutive compilation-unit members.
+    /// Two top-level statements follow the spec § 4.8 statement-separation rule a block
+    /// applies, lifted to column 0. The first declaration after a run of top-level
+    /// statements gets one, so the entry-point statements are visually divided from the
+    /// program's type definitions. A declaration after a declaration (a type, an enum, a
+    /// delegate, a block-scoped namespace) gets one, as sibling types inside a namespace
+    /// do: without it, a file with no namespace lost the blank line between its types.
     /// </summary>
-    private static bool TopLevelStatementBoundaryRequiresBlankLine(
+    private static bool TopLevelBoundaryRequiresBlankLine(
         MemberDeclarationSyntax currentMember,
         MemberDeclarationSyntax? previousMember)
     {
-        if (previousMember is not GlobalStatementSyntax previousGlobalStatement)
+        if (previousMember is null)
         {
             return false;
+        }
+
+        if (previousMember is not GlobalStatementSyntax previousGlobalStatement)
+        {
+            return true;
         }
 
         if (currentMember is GlobalStatementSyntax currentGlobalStatement)
