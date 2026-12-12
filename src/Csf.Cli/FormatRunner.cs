@@ -33,7 +33,8 @@ public sealed record FormatResult(
     FormatStatus Status,
     string? ErrorMessage = null,
     string? FormattedText = null,
-    IReadOnlyList<string>? Warnings = null)
+    IReadOnlyList<string>? Warnings = null,
+    WhitespaceOptions? Whitespace = null)
 {
     public IReadOnlyList<string> Warnings { get; init; }
         = Warnings
@@ -166,6 +167,45 @@ public sealed class FormatRunner
                     ?.For(path)
                     ?? CsfOptions.Default;
 
+            // csf keeps the file's own line endings (see LineEndings): the pipeline runs on
+            // LF text and the file's kind is restored when the output is finalized, so a
+            // Windows (CRLF) checkout formats exactly like a Linux (LF) one. `end_of_line`
+            // only decides for a file with no line break yet. A file mixing kinds is left
+            // alone.
+            var lineEndingStyle
+                = LineEndings
+                    .Detect(
+                        inputText);
+
+            if (lineEndingStyle == LineEndingStyle.Mixed)
+            {
+                return new FormatResult(
+                    path,
+                    FormatStatus.NoChange,
+                    Warnings: [
+                        """left unchanged: the file mixes line endings (CRLF and LF, or a lone CR); csf keeps each file's own line endings and cannot tell which this file means""",
+                    ]);
+            }
+
+            var whitespace
+                = csfOptions
+                    .Whitespace with
+                {
+                    LineEnding
+                        = LineEndings
+                            .Effective(
+                                csfOptions
+                                    .Whitespace
+                                    .LineEnding,
+                                lineEndingStyle),
+                };
+
+            var pipelineText
+                = LineEndings
+                    .ForPipeline(
+                        lineEndingStyle,
+                        inputText);
+
             // Incremental cache. A marker-bearing file's output depends on git
             // blame (TODO author tagging), which the key does not capture, so
             // such files are never cached. The key folds in the resolved config
@@ -265,7 +305,7 @@ public sealed class FormatRunner
                     originalText,
                     path,
                     [],
-                    csfOptions.Whitespace,
+                    whitespace,
                     cancellationToken);
             }
 
@@ -307,7 +347,7 @@ public sealed class FormatRunner
             var syntaxTree
                 = CSharpSyntaxTree
                     .ParseText(
-                        inputText,
+                        pipelineText,
                         cancellationToken: cancellationToken,
                         path: path);
 
@@ -485,7 +525,7 @@ public sealed class FormatRunner
             // newline-INSENSITIVELY for convergence (see the loop); FinalizeWhitespace still
             // restores the file's resolved line ending on write.
             var text
-                = inputText;
+                = pipelineText;
 
             CompilationUnitSyntax compilationUnitSyntax
                 = null!;
@@ -820,8 +860,8 @@ public sealed class FormatRunner
                         captureText,
                         checkOnly,
                         FinalizeWhitespace(
-                            presuppliedSource,
-                            csfOptions.Whitespace),
+                            pipelineText,
+                            whitespace),
                         sourceFile.InputEncoding,
                         originalText,
                         path,
@@ -829,7 +869,7 @@ public sealed class FormatRunner
                             ..warnings,
                             $"round-trip check failed; wrote parameter-reorder output only, skipped reformat ({reason})"
                         ],
-                        csfOptions.Whitespace,
+                        whitespace,
                         cancellationToken);
                 }
 
@@ -860,7 +900,7 @@ public sealed class FormatRunner
             var finalized
                 = FinalizeWhitespace(
                     formatted,
-                    csfOptions.Whitespace);
+                    whitespace);
 
             // Store only zero-warning files: a cache hit returns no warnings,
             // so an entry must come from a run that itself produced none. The cache
@@ -885,7 +925,7 @@ public sealed class FormatRunner
                 originalText,
                 path,
                 warnings,
-                csfOptions.Whitespace,
+                whitespace,
                 cancellationToken);
         }
         catch (NotImplementedException ex)
@@ -931,7 +971,8 @@ public sealed class FormatRunner
                 FormattedText: captureText
                     ? formatted
                     : null,
-                Warnings: warnings);
+                Warnings: warnings,
+                Whitespace: whitespace);
         }
 
         if (!checkOnly
@@ -950,7 +991,8 @@ public sealed class FormatRunner
             FormattedText: captureText
                 ? formatted
                 : null,
-            Warnings: warnings);
+            Warnings: warnings,
+            Whitespace: whitespace);
     }
 
     // The file is already in its final form when its text equals the finalized text AND a

@@ -105,9 +105,11 @@ public static class DaemonFormatter
                         path: absolutePath,
                         useWorkspace: true);
 
+            // The runner's whitespace carries the line ending it actually wrote (the
+            // file's own, see LineEndings), which can differ from the configured one.
             return ToFormatResult(
                 formatResult,
-                csfOptions.Whitespace);
+                formatResult.Whitespace ?? csfOptions.Whitespace);
         }
         finally
         {
@@ -478,6 +480,6 @@ public static class DaemonFormatter
 
         return ToFormatResult(
             formatResult,
-            csfOptions.Whitespace);
+            formatResult.Whitespace ?? csfOptions.Whitespace);
     }
 }
