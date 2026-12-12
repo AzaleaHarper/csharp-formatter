@@ -159,6 +159,46 @@ public class DocRendererTests
     }
 
     [Fact]
+    public void Group_Breaks_When_The_Text_After_It_Runs_Past_The_Width()
+    {
+        // The group alone is 75 columns and fits; with the 10 columns written straight
+        // after it on the same line, the line would be 85, so the group breaks.
+        Assert
+            .Equal(
+                $"{new string(
+                    'x',
+                    70)}\nabcd) is Foo;",
+                _renderer
+                    .Render(
+                        GroupThen(
+                            ") is Foo;")));
+    }
+
+    /// <summary>
+    /// A 75-column group (70 x's, a soft line, "abcd") followed in the same concat by
+    /// <paramref name="after"/>.
+    /// </summary>
+    private static DocConcat GroupThen(
+        string after)
+        => new(
+            [
+                new DocGroup(
+                    new DocConcat(
+                        [
+                            new DocText(
+                                new string(
+                                    'x',
+                                    70)),
+                            new DocLine(
+                                LineMode.Soft),
+                            new DocText(
+                                "abcd"),
+                        ])),
+                new DocText(
+                    after),
+            ]);
+
+    [Fact]
     public void Group_Stays_Flat_When_It_Fits()
     {
         // 2 chars; far under 80
@@ -180,6 +220,20 @@ public class DocRendererTests
                 _renderer
                     .Render(
                         docGroup));
+    }
+
+    [Fact]
+    public void Group_Stays_Flat_When_The_Text_After_It_Fits()
+    {
+        Assert
+            .Equal(
+                $"{new string(
+                    'x',
+                    70)} abcd);",
+                _renderer
+                    .Render(
+                        GroupThen(
+                            ");")));
     }
 
     [Fact]
@@ -443,6 +497,33 @@ public class DocRendererTests
                 _renderer
                     .Render(
                         docGroup));
+    }
+
+    [Fact]
+    public void Text_After_The_Next_Line_Break_Does_Not_Count()
+    {
+        // Only the rest of the group's own line is measured: the 90 columns after the
+        // hard line are on the next line.
+        Assert
+            .Equal(
+                $"{new string(
+                    'x',
+                    70)} abcd\n{new string(
+                    'y',
+                    90)}",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                GroupThen(
+                                    ""),
+                                new DocLine(
+                                    LineMode.Hard),
+                                new DocText(
+                                    new string(
+                                        'y',
+                                        90)),
+                            ])));
     }
 
     [Fact]
