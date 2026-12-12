@@ -7,6 +7,89 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class SplitVariableDeclarationRewriterTests
 {
     [Fact]
+    public void Keeps_Doc_Comment_And_Attribute_Comment_On_The_First_Field_Only()
+    {
+        var output
+            = Rewrite(
+                "class C {\n/// <summary>Sizes.</summary>\n[A] // old\nprivate int /* t */ _w = 1, // in pixels\n_h = 2;\n}");
+
+        foreach (var comment in new[]
+{
+    "/// <summary>Sizes.</summary>",
+    "// old",
+    "/* t */",
+    "// in pixels",
+})
+        {
+            Assert
+                .Equal(
+                    1,
+                    Occurrences(
+                        output,
+                        comment));
+        }
+
+        Assert
+            .Equal(
+                2,
+                Occurrences(
+                    output,
+                    "[A]"));
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxNode
+            = CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        return new SplitVariableDeclarationRewriter()
+            .Visit(
+                syntaxNode)
+            .ToFullString();
+    }
+
+    private static int Occurrences(
+        string text,
+        string value)
+        => (text.Length - text.Replace(value, "").Length) / value.Length;
+
+    [Fact]
+    public void Keeps_Every_Comment_Once_When_Splitting_A_Local()
+    {
+        var output
+            = Rewrite(
+                "class C { void F() {\n// above\nint a = 1, /* mid */ b = 2; // after\nint c = 3, // c note\n    // about d\n    d = 4; // d note\n} }");
+
+        foreach (var comment in new[]
+{
+    "// above",
+    "/* mid */",
+    "// after",
+    "// c note",
+    "// about d",
+    "// d note",
+})
+        {
+            Assert
+                .Equal(
+                    1,
+                    Occurrences(
+                        output,
+                        comment));
+        }
+
+        // Each comment stays with its own variable, in order.
+        Assert
+            .Matches(
+                @"// above\s+int a = 1;\s+/\* mid \*/ int b = 2; // after\s+int c = 3; // c note\s+// about d\s+int d = 4; // d note",
+                output);
+    }
+
+    [Fact]
     public void Keeps_Initializers_With_Their_Own_Variable()
     {
         const string input
@@ -30,21 +113,6 @@ public sealed class SplitVariableDeclarationRewriterTests
             .Contains(
                 "int z = 30;",
                 output);
-    }
-
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxNode
-            = CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot();
-
-        return new SplitVariableDeclarationRewriter()
-            .Visit(
-                syntaxNode)
-            .ToFullString();
     }
 
     [Fact]
