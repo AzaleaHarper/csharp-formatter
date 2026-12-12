@@ -151,7 +151,6 @@ public class WorkspaceSessionPoolAddRemoveTests
         catch
         {
             // Best-effort cleanup.
-
         }
     }
 

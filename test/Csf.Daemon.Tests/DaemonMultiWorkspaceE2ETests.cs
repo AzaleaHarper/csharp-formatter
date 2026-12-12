@@ -293,7 +293,6 @@ public class DaemonMultiWorkspaceE2ETests
         catch
         {
             // Best-effort cleanup — server may have already cancelled.
-
         }
     }
 

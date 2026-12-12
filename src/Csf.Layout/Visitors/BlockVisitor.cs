@@ -67,10 +67,11 @@ internal static class BlockVisitor
         // `{\n}` — Allman empty body. The leading newline is the caller's job.
         // When the close-brace's leading trivia carries comments authored inside
         // the empty braces (e.g. `{ // No rules }`), route them through
-        // CommentVisitor at +1 indent so they survive round-trip.
+        // CommentVisitor at +1 indent so they survive round-trip, the `}` on the line
+        // after the last one (the preceding shape: no blank line before the `}`).
         var doc
             = CommentVisitor
-                .BuildLeading(
+                .BuildLeadingAsPreceding(
                     block.CloseBraceToken);
 
         if (doc is DocEmpty)
@@ -92,12 +93,7 @@ internal static class BlockVisitor
                     "{"),
                 new DocIndent(
                     1,
-                    new DocConcat(
-                        [
-                            new DocLine(
-                                LineMode.Hard),
-                            doc,
-                        ])),
+                    doc),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
@@ -124,6 +120,8 @@ internal static class BlockVisitor
     // Statements followed by any comments stranded immediately before the close brace.
     // Without these comments the renderer drops trailing-of-method "// note" lines,
     // breaking round-trip on any body that ends with a comment instead of a statement.
+    // The preceding shape leaves out the last comment's own line break: the `}` line's
+    // break follows it, and both together printed a blank line before the `}`.
     private static DocConcat BuildInnerBody(
         BlockSyntax block)
     {
@@ -133,7 +131,7 @@ internal static class BlockVisitor
 
         var doc
             = CommentVisitor
-                .BuildLeading(
+                .BuildLeadingAsPreceding(
                     block.CloseBraceToken);
 
         if (doc is DocEmpty)
@@ -144,8 +142,6 @@ internal static class BlockVisitor
         return new DocConcat(
             [
                 docConcat,
-                new DocLine(
-                    LineMode.Hard),
                 doc,
             ]);
     }

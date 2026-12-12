@@ -124,7 +124,6 @@ public static class DaemonTuiCommand
                         catch
                         {
                             // Best-effort shutdown.
-
                         }
 
                         return inputResult;
