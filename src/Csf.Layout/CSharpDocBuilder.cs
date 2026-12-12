@@ -273,6 +273,7 @@ public static class CSharpDocBuilder
         out SemanticModel? finalModel,
         SemanticModel? model,
         out IReadOnlyList<string> warnings,
+        bool codeMovesAllowed = true,
         IReadOnlyList<SemanticModel>? extraTfmModels = null,
         bool fileHasDeadMemberCandidates = true,
         bool fileScopedNamespacesAllowed = true,
@@ -290,6 +291,7 @@ public static class CSharpDocBuilder
             = RewriterPipeline
                 .For(
                     fileScopedNamespacesAllowed,
+                    codeMovesAllowed: codeMovesAllowed,
                     disabledRuleIds: disabledRuleIds,
                     memberReorderAllowed: memberReorderAllowed,
                     sortSystemDirectivesFirst: sortSystemDirectivesFirst);
