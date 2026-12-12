@@ -50,8 +50,9 @@ internal static class OperatorVisitor
         BaseMethodDeclarationSyntax @operator)
         => @operator switch
         {
-            ConversionOperatorDeclarationSyntax conversionOperator => ConversionOperatorHeaderText(
-                conversionOperator),
+            ConversionOperatorDeclarationSyntax conversionOperator =>
+                ConversionOperatorHeaderText(
+                    conversionOperator),
             OperatorDeclarationSyntax operatorDecl => OperatorHeaderText(
                 operatorDecl),
             _ =>

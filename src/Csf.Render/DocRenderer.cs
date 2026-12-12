@@ -297,6 +297,23 @@ public sealed class DocRenderer
 
                 return;
             }
+            case DocFirstLineChoice docFirstLineChoice:
+            {
+                // In a flat line the first option is the line's flat form, as a group's is.
+                Walk(
+                    isFlat
+                        || FitsFirstLine(
+                            docFirstLineChoice.WhenFirstLineFits,
+                            renderState)
+                        ? docFirstLineChoice
+                            .WhenFirstLineFits
+                        : docFirstLineChoice
+                            .Otherwise,
+                    isFlat,
+                    renderState);
+
+                return;
+            }
             default:
             {
                 throw new InvalidOperationException(
@@ -509,44 +526,13 @@ public sealed class DocRenderer
             return false;
         }
 
-        var rest
-            = renderState
-                .Rest;
-
         var pendingSpaces
             = 0;
 
-        for (
-            var frame
-                = rest.Count - 1;
-            frame >= 0;
-            frame--)
-        {
-            var restFrame
-                = rest[frame];
-
-            for (
-                var index
-                    = restFrame
-                        .Next;
-                index < restFrame.Items.Count;
-                index++)
-            {
-                switch (MeasureRest(ref budget, restFrame.Items[index], renderState.GroupIsFlat, restFrame.IsFlat, ref pendingSpaces))
-                {
-                    case RestMeasure.LineEnds:
-                    {
-                        return true;
-                    }
-                    case RestMeasure.Overflows:
-                    {
-                        return false;
-                    }
-                }
-            }
-        }
-
-        return true;
+        return RestFits(
+            ref budget,
+            ref pendingSpaces,
+            renderState);
     }
 
     private static bool MeasureFlat(
@@ -643,6 +629,13 @@ public sealed class DocRenderer
                             .WhenBroken,
                     groupIsFlat);
             }
+            case DocFirstLineChoice docFirstLineChoice:
+            {
+                return MeasureFlat(
+                    ref budget,
+                    docFirstLineChoice.WhenFirstLineFits,
+                    groupIsFlat);
+            }
             case DocGroup docGroup:
             {
                 return !docGroup
@@ -660,6 +653,50 @@ public sealed class DocRenderer
                         .Name}");
             }
         }
+    }
+
+    // True when what follows the measured doc on its line, up to the next line break,
+    // fits in what is left of the budget.
+    private static bool RestFits(
+        ref int budget,
+        ref int pendingSpaces,
+        RenderState renderState)
+    {
+        var rest
+            = renderState
+                .Rest;
+
+        for (
+            var frame
+                = rest.Count - 1;
+            frame >= 0;
+            frame--)
+        {
+            var restFrame
+                = rest[frame];
+
+            for (
+                var index
+                    = restFrame
+                        .Next;
+                index < restFrame.Items.Count;
+                index++)
+            {
+                switch (MeasureRest(ref budget, restFrame.Items[index], renderState.GroupIsFlat, restFrame.IsFlat, ref pendingSpaces))
+                {
+                    case RestMeasure.LineEnds:
+                    {
+                        return true;
+                    }
+                    case RestMeasure.Overflows:
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -819,6 +856,22 @@ public sealed class DocRenderer
                     isFlat,
                     ref pendingSpaces);
             }
+            case DocFirstLineChoice docFirstLineChoice:
+            {
+                // In a line that breaks, the option still to be judged is read as its
+                // broken one, as Prettier reads a conditional group's last state: the
+                // choice itself checks that its first option fits when it is reached.
+                return MeasureRest(
+                    ref budget,
+                    isFlat
+                        ? docFirstLineChoice
+                            .WhenFirstLineFits
+                        : docFirstLineChoice
+                            .Otherwise,
+                    groupIsFlat,
+                    isFlat,
+                    ref pendingSpaces);
+            }
             case DocGroup docGroup:
             {
                 return MeasureRest(
@@ -836,6 +889,39 @@ public sealed class DocRenderer
                         .Name}");
             }
         }
+    }
+
+    /// <summary>
+    /// True when the first line of <paramref name="doc"/>, read as a flat group reads it,
+    /// and what follows it on that line fit in the width from the current column. A line
+    /// break in the doc, a hard line or the soft line of a group forced to break, ends the
+    /// measure as it ends the line; a group not forced is read flat, as in
+    /// <see cref="FitsFlat"/>. How a <see cref="DocFirstLineChoice"/> is judged.
+    /// </summary>
+    private bool FitsFirstLine(
+        Doc doc,
+        RenderState renderState)
+    {
+        var budget
+            = _maxLineLength - renderState.CurrentColumn;
+
+        var pendingSpaces
+            = 0;
+
+        return MeasureRest(
+            ref budget,
+            doc,
+            renderState.GroupIsFlat,
+            isFlat: true,
+            ref pendingSpaces) switch
+        {
+            RestMeasure.LineEnds => true,
+            RestMeasure.Overflows => false,
+            _ => RestFits(
+                ref budget,
+                ref pendingSpaces,
+                renderState),
+        };
     }
 
     /// <summary>

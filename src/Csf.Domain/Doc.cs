@@ -38,6 +38,22 @@ public sealed record DocGroup(
     : Doc;
 
 /// <summary>
+/// A choice between two layouts made by the first line of the first. The renderer takes
+/// <paramref name="WhenFirstLineFits"/> when its first line, read as a flat group reads it
+/// (a group not forced to break read flat, a hard line or a forced group's line break
+/// ending the line), and what follows it on that line fit in the width; otherwise
+/// <paramref name="Otherwise"/>. The one taken renders in the enclosing mode, so a group
+/// inside it decides for itself. For an option that holds a line break by its shape, such
+/// as a switch arm's result kept on the arm's line (<c>pattern => Head(</c> then chopped
+/// arguments), which a <see cref="DocGroup"/> would never find to fit flat; Prettier's
+/// conditional group measures its states the same way.
+/// </summary>
+public sealed record DocFirstLineChoice(
+    Doc WhenFirstLineFits,
+    Doc Otherwise)
+    : Doc;
+
+/// <summary>
 /// Names a <see cref="DocGroup"/> so that a <see cref="DocIfBreak"/> after it can follow
 /// that group's choice rather than its own enclosing group's (Prettier's group id, as
 /// in its <c>indentIfBreak</c>): what continues a line a group may break onto is
