@@ -153,6 +153,23 @@ internal static class ExpressionVisitor
                 RangeExpressionVisitor
                     .Build(
                         range),
+            // A `ref` or `throw` expression stays on one line while the line fits, as every
+            // expression this switch does not route does at any width, and otherwise breaks
+            // where the visitors break its operand (wrap to 80).
+            RefExpressionSyntax @ref =>
+                FlatWhileItFits
+                    .Build(
+                        @ref,
+                        FlatText(
+                            @ref),
+                        () =>
+                            new DocConcat(
+                                [
+                                    new DocText(
+                                        "ref "),
+                                    Build(
+                                        @ref.Expression)
+                                ])),
             SwitchExpressionSyntax @switch =>
                 SwitchExpressionVisitor
                     .Build(
@@ -161,6 +178,20 @@ internal static class ExpressionVisitor
                 ThisExpressionVisitor
                     .Build(
                         @this),
+            ThrowExpressionSyntax @throw =>
+                FlatWhileItFits
+                    .Build(
+                        @throw,
+                        FlatText(
+                            @throw),
+                        () =>
+                            new DocConcat(
+                                [
+                                    new DocText(
+                                        "throw "),
+                                    BuildBodyLevelInline(
+                                        @throw.Expression)
+                                ])),
             TupleExpressionSyntax tuple =>
                 TupleExpressionVisitor
                     .Build(
@@ -169,13 +200,18 @@ internal static class ExpressionVisitor
                 WithExpressionVisitor
                     .Build(
                         with),
-            _ => new DocText(
-                expression
-                    .WithoutTrivia()
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim()),
+            _ => FlatText(
+                expression),
         };
+
+    private static DocText FlatText(
+        ExpressionSyntax expression)
+        => new(
+            expression
+                .WithoutTrivia()
+                .NormalizeSpacing()
+                .ToFullString()
+                .Trim());
 
     /// <summary>
     /// Builds Doc IR for an expression that is the WHOLE expression of a statement or

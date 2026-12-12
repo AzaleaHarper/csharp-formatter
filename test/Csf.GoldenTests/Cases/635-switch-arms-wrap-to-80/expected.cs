@@ -29,7 +29,10 @@ public class C
         {
             1 => "one",
             2 =>
-                throw new System.ArgumentOutOfRangeException(nameof(value), value, "out of range"),
+                throw new System.ArgumentOutOfRangeException(
+                    nameof(value),
+                    value,
+                    "out of range"),
             int n when n > 100 =>
                 n.ToString() + " is a value well past a hundred",
             _ => "many",
