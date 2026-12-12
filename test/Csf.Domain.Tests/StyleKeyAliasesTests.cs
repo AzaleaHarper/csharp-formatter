@@ -308,6 +308,16 @@ public sealed class StyleKeyAliasesTests
                         "public, private:silent")));
 
     [Fact]
+    public void Modifier_Order_Csf_Order_Plus_A_Modifier_Csf_Does_Not_Sort_Keeps_Rule_Enabled()
+        => Assert
+            .DoesNotContain(
+                "modifier_order",
+                DisabledFrom(
+                    (
+                        "csharp_preferred_modifier_order",
+                        """public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed, unsafe, volatile, readonly, file, required, partial""")));
+
+    [Fact]
     public void Modifier_Order_Default_Order_Case_Insensitive_Keeps_Rule_Enabled()
         => Assert
             .DoesNotContain(
@@ -347,6 +357,50 @@ public sealed class StyleKeyAliasesTests
                     (
                         "csharp_preferred_modifier_order",
                         """static, public, private, protected, internal, virtual, extern, override, abstract, new, async, sealed, unsafe, volatile, readonly, file, required:warning""")));
+
+    [Fact]
+    public void Modifier_Order_Empty_List_Is_Neutral()
+        => Assert
+            .DoesNotContain(
+                "modifier_order",
+                DisabledFrom(
+                    (
+                        "csharp_preferred_modifier_order",
+                        "")));
+
+    // A modifier the list leaves out ranks after every listed one (as Roslyn's IDE0036 reads it), so
+    // csf's first twelve modifiers are a list csf's own order already satisfies.
+    [Fact]
+    public void Modifier_Order_Prefix_Of_Csf_Order_Keeps_Rule_Enabled()
+        => Assert
+            .DoesNotContain(
+                "modifier_order",
+                DisabledFrom(
+                    (
+                        "csharp_preferred_modifier_order",
+                        """public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed:warning""")));
+
+    // `internal` and `protected` are left out, so they rank after `private`: csf's order puts them
+    // before it.
+    [Fact]
+    public void Modifier_Order_Skipping_A_Modifier_Disables_Rule()
+        => Assert
+            .Contains(
+                "modifier_order",
+                DisabledFrom(
+                    (
+                        "csharp_preferred_modifier_order",
+                        """public, private, static""")));
+
+    [Fact]
+    public void Modifier_Order_Two_Modifiers_Swapped_Disables_Rule()
+        => Assert
+            .Contains(
+                "modifier_order",
+                DisabledFrom(
+                    (
+                        "csharp_preferred_modifier_order",
+                        """public, internal, protected, private, virtual, extern, override, abstract, new, async, static, sealed""")));
 
     [Theory]
     [InlineData("dotnet_style_parentheses_in_arithmetic_binary_operators")]
