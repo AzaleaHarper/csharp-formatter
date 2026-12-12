@@ -70,7 +70,6 @@ public sealed class DaemonAutoSpawnTests
             {
                 // Best-effort cleanup — leftover socket files in the runtime dir
                 // are harmless and another test run will overwrite them.
-
             }
         }
     }
@@ -160,7 +159,6 @@ public sealed class DaemonAutoSpawnTests
             catch (OperationCanceledException)
             {
                 // Expected.
-
             }
         }
     }
@@ -269,7 +267,6 @@ public sealed class DaemonAutoSpawnTests
             catch (OperationCanceledException)
             {
                 // Expected if the daemon had not already stopped.
-
             }
         }
     }

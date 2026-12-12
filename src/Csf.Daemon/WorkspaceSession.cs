@@ -232,7 +232,6 @@ public sealed class WorkspaceSession
             // Race with Dispose — the lock was torn down between our outer
             // _disposed check and EnterWriteLock. Treat as a benign no-op; the
             // next session lifecycle owns this.
-
         }
     }
 
@@ -327,7 +326,6 @@ public sealed class WorkspaceSession
         catch (ObjectDisposedException)
         {
             // Defensive — already racing with another Dispose.
-
         }
 
         // Catch any watcher installed by the in-flight writer the drain waited on.
@@ -491,7 +489,6 @@ public sealed class WorkspaceSession
         {
             // Best-effort: a scan failure means we won't track those files,
             // but won't crash the daemon either.
-
         }
     }
 

@@ -171,12 +171,10 @@ public sealed class NamedPipeTransportE2ETests
         catch (OperationCanceledException)
         {
             // Expected.
-
         }
         catch (Exception)
         {
             // Best-effort cleanup.
-
         }
 
         _cts

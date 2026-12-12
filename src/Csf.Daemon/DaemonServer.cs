@@ -371,7 +371,6 @@ public sealed class DaemonServer
         {
             // Normal shutdown — either external cancellation, a shutdown op, or
             // an idle timeout firing through the watchdog.
-
         }
         finally
         {
@@ -384,7 +383,6 @@ public sealed class DaemonServer
             catch (OperationCanceledException)
             {
                 // Expected when watchdog is racing the shutdown.
-
             }
         }
     }
@@ -489,7 +487,6 @@ public sealed class DaemonServer
         catch (OperationCanceledException)
         {
             // Connection cancelled — nothing to do.
-
         }
         catch (Exception ex)
         {
@@ -508,7 +505,6 @@ public sealed class DaemonServer
             catch
             {
                 // Best-effort: if we can't write the error, silently drop it.
-
             }
         }
     }

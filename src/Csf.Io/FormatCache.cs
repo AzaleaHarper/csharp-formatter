@@ -257,7 +257,6 @@ public sealed class FormatCache
         catch
         {
             // Best-effort — a failed Store just means a future miss.
-
         }
     }
 
@@ -352,7 +351,6 @@ public sealed class FormatCache
         catch
         {
             // Best-effort — a failed Store just means a future miss.
-
         }
     }
 
@@ -430,7 +428,6 @@ public sealed class FormatCache
         catch
         {
             // Best-effort.
-
         }
     }
 

@@ -170,7 +170,6 @@ public class DaemonAddRemoveOpsTests
             {
                 // OCE on cancellation, TimeoutException on a stuck server —
                 // teardown is best-effort either way.
-
             }
         }
 
@@ -190,7 +189,6 @@ public class DaemonAddRemoveOpsTests
         catch
         {
             // Best-effort.
-
         }
     }
 
