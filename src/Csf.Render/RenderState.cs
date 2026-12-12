@@ -16,4 +16,12 @@ internal sealed class RenderState
 
     public StringBuilder Output { get; }
         = new();
+
+    /// <summary>
+    /// The <see cref="Output"/> positions of the newlines inside a text of its own: a
+    /// verbatim, raw or multi-line interpolated string's content, or disabled text, which no
+    /// text pass may touch.
+    /// </summary>
+    public List<int> VerbatimNewlines { get; }
+        = new();
 }

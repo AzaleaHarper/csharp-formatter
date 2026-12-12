@@ -1,5 +1,6 @@
 ﻿using Csf.Layout.Visitors;
 using Csf.Render;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -87,6 +88,54 @@ public class LiteralVisitorTests
                             .Build(
                                 literalExpressionSyntax)));
     }
+
+    [Fact]
+    public void Raw_String_With_Markdown_Headings_Keeps_Its_Blank_Lines()
+    {
+        // A line starting with `#` inside a raw string is not a directive: the renderer's
+        // text pass dropped the blank lines around it, changing the string (2026-12-12).
+        const string source
+            = """"
+            class C
+            {
+                const string Doc = """
+                    # Title
+
+                    Some text.
+
+                    ## Section
+                    """;
+            }
+            """";
+
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder
+                        .BuildFromSource(
+                            source));
+
+        Assert
+            .Equal(
+                RawStringValue(
+                    source),
+                RawStringValue(
+                    formatted));
+    }
+
+    private static string RawStringValue(
+        string source)
+        => CSharpSyntaxTree
+            .ParseText(
+                source)
+            .GetRoot()
+            .DescendantTokens()
+            .Single(
+                static token =>
+                    token
+                        .IsKind(
+                            SyntaxKind.MultiLineRawStringLiteralToken))
+            .ValueText;
 
     [Fact]
     public void Utf8_String_Suffix_Preserved()
