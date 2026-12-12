@@ -759,7 +759,11 @@ public sealed class WholeSetReorderPlanBuilderTests
         Assert
             .Contains(
                 wholeSetReorderPlan.FamilyKeys,
-                familyKey => familyKey.Contains("Mixer.Mix", StringComparison.Ordinal));
+                familyKey =>
+                    familyKey
+                        .Contains(
+                            "Mixer.Mix",
+                            StringComparison.Ordinal));
     }
 
     private static WholeSetReorderPlan BuildPlanFor(
@@ -1043,7 +1047,11 @@ public sealed class WholeSetReorderPlanBuilderTests
         Assert
             .DoesNotContain(
                 wholeSetReorderPlan.FamilyKeys,
-                familyKey => familyKey.Contains("Buffer.Fill", StringComparison.Ordinal));
+                familyKey =>
+                    familyKey
+                        .Contains(
+                            "Buffer.Fill",
+                            StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1076,7 +1084,11 @@ public sealed class WholeSetReorderPlanBuilderTests
         Assert
             .DoesNotContain(
                 wholeSetReorderPlan.FamilyKeys,
-                familyKey => familyKey.Contains("Buffer.Fill", StringComparison.Ordinal));
+                familyKey =>
+                    familyKey
+                        .Contains(
+                            "Buffer.Fill",
+                            StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1110,7 +1122,11 @@ public sealed class WholeSetReorderPlanBuilderTests
         Assert
             .DoesNotContain(
                 wholeSetReorderPlan.FamilyKeys,
-                familyKey => familyKey.Contains("Sender.Send", StringComparison.Ordinal));
+                familyKey =>
+                    familyKey
+                        .Contains(
+                            "Sender.Send",
+                            StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1128,12 +1144,20 @@ public sealed class WholeSetReorderPlanBuilderTests
         Assert
             .DoesNotContain(
                 wholeSetReorderPlan.FamilyKeys,
-                familyKey => familyKey.Contains("Server.#ctor", StringComparison.Ordinal));
+                familyKey =>
+                    familyKey
+                        .Contains(
+                            "Server.#ctor",
+                            StringComparison.Ordinal));
 
         Assert
             .Contains(
                 wholeSetReorderPlan.FamilyKeys,
-                familyKey => familyKey.Contains("Caller.Solo", StringComparison.Ordinal));
+                familyKey =>
+                    familyKey
+                        .Contains(
+                            "Caller.Solo",
+                            StringComparison.Ordinal));
     }
 
     [Fact]

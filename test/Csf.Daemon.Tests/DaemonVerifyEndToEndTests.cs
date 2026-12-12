@@ -106,7 +106,10 @@ public class DaemonVerifyEndToEndTests
                     verifyLog: verifyLog,
                     verifyRate: 1.0,
                     verifyStats: verifyStats,
-                    warmDelegate: (path, check, workspaceHint, token) => Task.FromResult(staleResult));
+                    warmDelegate: (path, check, workspaceHint, token) =>
+                        Task
+                            .FromResult(
+                                staleResult));
 
         var result
             = await wrappedDelegate(

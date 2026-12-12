@@ -72,7 +72,12 @@ internal static class PlanVerifier
             .For(
                 0,
                 compilations.Count,
-                index => CollectIntroducedFailures(blockedFamilyKeys, plan, compilations[index], shadowCompilations[index]));
+                index =>
+                    CollectIntroducedFailures(
+                        blockedFamilyKeys,
+                        plan,
+                        compilations[index],
+                        shadowCompilations[index]));
 
         return blockedFamilyKeys
             .ToHashSet(
@@ -102,7 +107,11 @@ internal static class PlanVerifier
             .For(
                 0,
                 compilations.Count,
-                index => treeShadows[index] = WithReorderedTrees(plan, compilations[index]));
+                index =>
+                    treeShadows[index]
+                        = WithReorderedTrees(
+                            plan,
+                            compilations[index]));
 
         // Phase 2 — memoised bottom-up re-pointing over the acyclic in-set
         // reference graph, mirroring WorkspaceModel's ReverseConeFold: in-set
