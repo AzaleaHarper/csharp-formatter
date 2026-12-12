@@ -10,7 +10,8 @@ namespace Csf.Layout.Visitors;
 /// <c>x!with { }</c>, <c>n++is 1</c>, <c>{ }when</c>, <c>catch (E)when</c>,
 /// <c>(a, b)in xs</c>, <c>F(v)select v</c>) and a bracket to some words
 /// (<c>var(a, b)</c>, <c>return[1, 2]</c>), and it spaces a comma before an omitted
-/// array size or type argument (<c>int[, ]</c>, <c>Dictionary&lt;, &gt;</c>). csf renders many nodes as normalized text,
+/// array size or type argument (<c>int[, ]</c>, <c>Dictionary&lt;, &gt;</c>) and a nullable
+/// element type from its rank (<c>object? []</c>). csf renders many nodes as normalized text,
 /// so these reached its output (<c>B()is null</c> 55 times in three real-world repos,
 /// 2026-12-12). Every visitor normalizes through <see cref="NormalizeSpacing{TNode}"/>;
 /// a test keeps <c>NormalizeWhitespace</c> out of the rest of Csf.Layout.
@@ -50,7 +51,8 @@ internal static class WhitespaceNormalizer
                             .TriviaList(
                                 SyntaxFactory.Space);
                 }
-                else if (IsSpaceBeforeAnOmittedSize(previous, token))
+                else if (IsSpaceBeforeAnOmittedSize(previous, token)
+                    || IsSpaceBeforeANullableElementsRank(previous, token))
                 {
                     // Empty: the comma's trailing whitespace goes. Only all-whitespace
                     // trivia gets here, so a comment after the comma is never touched.
@@ -132,10 +134,6 @@ internal static class WhitespaceNormalizer
         => openBracket.Parent is CollectionExpressionSyntax
             || openBracket.Parent is ListPatternSyntax;
 
-    /// <summary>
-    /// Roslyn spaces every comma, even before an omitted array size or type argument,
-    /// which reads as <c>int[, ]</c> and <c>Dictionary&lt;, &gt;</c>.
-    /// </summary>
     private static bool IsSpaceBeforeAnOmittedSize(
         SyntaxToken left,
         SyntaxToken right)
@@ -143,6 +141,32 @@ internal static class WhitespaceNormalizer
             .IsKind(
                 SyntaxKind.CommaToken)
             && (right.IsKind(SyntaxKind.OmittedArraySizeExpressionToken) || right.IsKind(SyntaxKind.OmittedTypeArgumentToken))
+            && left
+                .TrailingTrivia
+                .All(
+                    static trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia));
+
+    /// <summary>
+    /// Roslyn spaces every comma, even before an omitted array size or type argument,
+    /// which reads as <c>int[, ]</c> and <c>Dictionary&lt;, &gt;</c>.
+    /// </summary>
+    /// <summary>
+    /// Roslyn spaces the <c>?</c> of a nullable element type from the array's rank, which
+    /// reads as <c>object? []</c> for <c>object?[]</c> (1,100 lines in one real-world repo,
+    /// 2026-12-12). A null-conditional <c>x?[0]</c> is an expression, not a type: its
+    /// <c>?</c> is not a <see cref="NullableTypeSyntax"/> token and is left alone.
+    /// </summary>
+    private static bool IsSpaceBeforeANullableElementsRank(
+        SyntaxToken left,
+        SyntaxToken right)
+        => left
+            .IsKind(
+                SyntaxKind.QuestionToken)
+            && left.Parent is NullableTypeSyntax
+            && right
+                .IsKind(
+                    SyntaxKind.OpenBracketToken)
+            && right.Parent is ArrayRankSpecifierSyntax
             && left
                 .TrailingTrivia
                 .All(
