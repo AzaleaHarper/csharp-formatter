@@ -23,6 +23,19 @@ internal static class IsPatternExpressionVisitor
 {
     public static Doc Build(
         IsPatternExpressionSyntax isPattern)
+        => Build(firstLineIndent: 0, isPattern: isPattern);
+
+    /// <summary>
+    /// <paramref name="firstLineIndent"/>: the indent, in levels relative to this
+    /// expression's base, of the line it starts on — 0 normally; -1 inside an
+    /// <c>if</c>/<c>while</c> condition, whose parentheses indent everything after the
+    /// keyword's line. The pattern starts on that line, or on the line the tested
+    /// expression ends on when that one chops; an <c>and</c>/<c>or</c> continuation
+    /// goes one level deeper than it (see <see cref="PatternVisitor.Build(PatternSyntax, int)"/>).
+    /// </summary>
+    public static Doc Build(
+        int firstLineIndent,
+        IsPatternExpressionSyntax isPattern)
     {
         // When the pattern chops (recursive pattern with sub-properties), it
         // leads with a hard line — so a trailing space after `is` would dangle
@@ -36,16 +49,20 @@ internal static class IsPatternExpressionVisitor
                 ? " is"
                 : " is ";
 
+        var expressionDoc
+            = ExpressionVisitor
+                .Build(
+                    isPattern.Expression);
+
         return new DocConcat(
             [
-                ExpressionVisitor
-                    .Build(
-                        isPattern.Expression),
+                expressionDoc,
                 new DocText(
                     separator),
                 PatternVisitor
                     .Build(
-                        isPattern.Pattern),
+                        isPattern.Pattern,
+                        DocShape.LastLineIndent(expressionDoc) ?? firstLineIndent),
             ]);
     }
 

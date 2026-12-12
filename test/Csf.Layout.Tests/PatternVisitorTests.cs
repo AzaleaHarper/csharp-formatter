@@ -21,14 +21,16 @@ public class PatternVisitorTests
     public void Binary_And_Pattern_Wraps_Combinator_To_Continuation_Line()
     {
         // Plan 4 Task 24f gap 7: an `and` / `or` combinator wraps like a binary
-        // operator — the combinator leads a continuation line.
+        // operator — the combinator leads a continuation line, one level deeper
+        // than the line the pattern starts on (ruling 2026-12-12: at the same
+        // indent it read like a new statement).
         var patternSyntax
             = ParsePattern(
                 "> 0 and < 10");
 
         Assert
             .Equal(
-                "> 0\nand < 10",
+                "> 0\n    and < 10",
                 _renderer
                     .Render(
                         PatternVisitor
@@ -61,12 +63,84 @@ public class PatternVisitorTests
 
         Assert
             .Equal(
-                "1\nor 2",
+                "1\n    or 2",
                 _renderer
                     .Render(
                         PatternVisitor
                             .Build(
                                 patternSyntax)));
+    }
+
+    [Fact]
+    public void Combinator_Chain_Shares_One_Level()
+    {
+        // `1 or 2 or 3` parses as `(1 or 2) or 3`: the left operand belongs to the
+        // same chain, so every combinator line sits at the same one level.
+        var patternSyntax
+            = ParsePattern(
+                "1 or 2 or 3");
+
+        Assert
+            .Equal(
+                "1\n    or 2\n    or 3",
+                _renderer
+                    .Render(
+                        PatternVisitor
+                            .Build(
+                                patternSyntax)));
+    }
+
+    [Fact]
+    public void Combinators_Indent_From_The_Line_The_Pattern_Starts_On()
+    {
+        // Inside an `if`/`while` condition the pattern starts on the keyword's line,
+        // one level out from its base (-1): its combinators sit at the base, like a
+        // chopped condition's `&&`, and a tighter combinator on the right still
+        // indents from its own line. A pattern after a chopped receiver starts one
+        // level in (1): its combinators go one deeper again.
+        Assert
+            .Equal(
+                "1\nor 2\nor 3",
+                _renderer
+                    .Render(
+                        PatternVisitor
+                            .Build(
+                                ParsePattern(
+                                    "1 or 2 or 3"),
+                                startLineIndent: -1)));
+
+        Assert
+            .Equal(
+                "1\nor > 5\n    and < 10",
+                _renderer
+                    .Render(
+                        PatternVisitor
+                            .Build(
+                                ParsePattern(
+                                    "1 or > 5 and < 10"),
+                                startLineIndent: -1)));
+
+        Assert
+            .Equal(
+                "not (1\nor 2)",
+                _renderer
+                    .Render(
+                        PatternVisitor
+                            .Build(
+                                ParsePattern(
+                                    "not (1 or 2)"),
+                                startLineIndent: -1)));
+
+        Assert
+            .Equal(
+                "1\n        or 2",
+                _renderer
+                    .Render(
+                        PatternVisitor
+                            .Build(
+                                ParsePattern(
+                                    "1 or 2"),
+                                startLineIndent: 1)));
     }
 
     [Fact]
@@ -293,6 +367,25 @@ public class PatternVisitorTests
         Assert
             .Equal(
                 "> 0",
+                _renderer
+                    .Render(
+                        PatternVisitor
+                            .Build(
+                                patternSyntax)));
+    }
+
+    [Fact]
+    public void Tighter_Combinator_On_The_Right_Indents_From_Its_Own_Line()
+    {
+        // `and` binds tighter than `or`: `1 or > 5 and < 10` is `1 or (> 5 and < 10)`,
+        // so the `and` line is one level deeper than the `or` line it continues.
+        var patternSyntax
+            = ParsePattern(
+                "1 or > 5 and < 10");
+
+        Assert
+            .Equal(
+                "1\n    or > 5\n        and < 10",
                 _renderer
                     .Render(
                         PatternVisitor
