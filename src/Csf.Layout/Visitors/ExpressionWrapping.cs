@@ -91,34 +91,31 @@ internal static class ExpressionWrapping
             AwaitExpressionSyntax @await => HasInlineCommentLabeledArguments(
                 @await),
             BinaryExpressionSyntax binary =>
-
-                    IsAlwaysChoppedOperator(
-                        binary.Kind())
-                    || CountBinaryOperators(binary) >= 2
-                    || AnyOperandCarriesSameLineTrailingComment(
-                        binary),
+                IsAlwaysChoppedOperator(
+                    binary.Kind())
+                || CountBinaryOperators(binary) >= 2
+                || AnyOperandCarriesSameLineTrailingComment(
+                    binary),
             ConditionalAccessExpressionSyntax conditionalAccess =>
                 ConditionalAccessVisitor
                     .WouldChop(
                         conditionalAccess),
             ConditionalExpressionSyntax => true,
             InvocationExpressionSyntax invocation =>
-
-                    ChainWraps(
-                        invocation)
-                    || HasInlineCommentLabeledArguments(
-                        invocation)
-                    || HasComplexArgument(
-                        invocation.ArgumentList),
+                ChainWraps(
+                    invocation)
+                || HasInlineCommentLabeledArguments(
+                    invocation)
+                || HasComplexArgument(
+                    invocation.ArgumentList),
             BaseObjectCreationExpressionSyntax creation =>
-
-                    HasComplexArgument(
-                        creation.ArgumentList)
-                    || creation
-                        .Initializer is
-                    {
-                        Expressions.Count: > 0
-                    },
+                HasComplexArgument(
+                    creation.ArgumentList)
+                || creation
+                    .Initializer is
+                {
+                    Expressions.Count: > 0
+                },
             ParenthesizedExpressionSyntax parenthesized => Wraps(
                 parenthesized.Expression),
             PrefixUnaryExpressionSyntax
@@ -303,10 +300,9 @@ internal static class ExpressionWrapping
         => body switch
         {
             InvocationExpressionSyntax invocation =>
-
-                    ChainChop.LinkCount(invocation) >= 2
-                    || HasComplexArgument(
-                        invocation.ArgumentList),
+                ChainChop.LinkCount(invocation) >= 2
+                || HasComplexArgument(
+                    invocation.ArgumentList),
             MemberAccessExpressionSyntax => ChainChop.LinkCount(body) >= 2,
             BinaryExpressionSyntax binary => !IsSmallLambdaBinary(
                 binary),
