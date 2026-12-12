@@ -66,24 +66,32 @@ public sealed class RewriterPipeline
     /// hoisting System.* usings first only when
     /// <paramref name="sortSystemDirectivesFirst"/> is true, and skipping any
     /// syntactic rule whose id appears in <paramref name="disabledRuleIds"/>
-    /// (<c>explicit_access</c>, <c>modifier_order</c>). The cached singletons
-    /// assume all defaults (no rules disabled); any non-default build goes
-    /// through the fresh path.
+    /// (<c>explicit_access</c>, <c>modifier_order</c>). With
+    /// <paramref name="codeMovesAllowed"/> false (the passes that format an <c>#if</c>
+    /// branch the default configuration leaves off) no rewriter that moves code runs: the
+    /// namespace upgrade, the using, named-argument and switch-case sorts, the member
+    /// reorder and the local-function placement; where code goes is the default
+    /// configuration's to decide, and the in-place rules still apply. The cached singletons
+    /// assume all defaults (no rules disabled); any non-default build goes through the
+    /// fresh path.
     /// </summary>
     public static RewriterPipeline For(
         bool fileScopedNamespacesAllowed,
+        bool codeMovesAllowed = true,
         IReadOnlySet<string>? disabledRuleIds = null,
         bool memberReorderAllowed = true,
         bool sortSystemDirectivesFirst = true)
     {
         // The cached singletons assume the default (sort System first, all rules
-        // enabled); any non-default build goes through the fresh path.
-        if (!memberReorderAllowed
+        // enabled, code moves allowed); any non-default build goes through the fresh path.
+        if (!codeMovesAllowed
+            || !memberReorderAllowed
             || !sortSystemDirectivesFirst
             || AnySyntacticRuleDisabled(disabledRuleIds))
         {
             return Build(
                 fileScopedNamespacesAllowed,
+                codeMovesAllowed: codeMovesAllowed,
                 disabledRuleIds: disabledRuleIds,
                 memberReorderAllowed: memberReorderAllowed,
                 sortSystemDirectivesFirst: sortSystemDirectivesFirst);
@@ -109,6 +117,7 @@ public sealed class RewriterPipeline
     // its fixed slot when allowed.
     private static RewriterPipeline Build(
         bool fileScopedNamespacesAllowed,
+        bool codeMovesAllowed = true,
         IReadOnlySet<string>? disabledRuleIds = null,
         bool memberReorderAllowed = true,
         bool sortSystemDirectivesFirst = true)
@@ -120,7 +129,8 @@ public sealed class RewriterPipeline
                 new SplitVariableDeclarationRewriter(),
             };
 
-        if (fileScopedNamespacesAllowed)
+        if (fileScopedNamespacesAllowed
+            && codeMovesAllowed)
         {
             rewriters
                 .Add(
@@ -147,16 +157,20 @@ public sealed class RewriterPipeline
                     new ModifierOrderRewriter());
         }
 
-        rewriters
-            .AddRange(
-                [
-                    new AlphabetizeUsingsRewriter(
-                        sortSystemDirectivesFirst),
-                    new AlphabetizeCallSiteRewriter(),
-                    new AlphabetizeSwitchCasesRewriter(),
-                ]);
+        if (codeMovesAllowed)
+        {
+            rewriters
+                .AddRange(
+                    [
+                        new AlphabetizeUsingsRewriter(
+                            sortSystemDirectivesFirst),
+                        new AlphabetizeCallSiteRewriter(),
+                        new AlphabetizeSwitchCasesRewriter(),
+                    ]);
+        }
 
-        if (memberReorderAllowed)
+        if (memberReorderAllowed
+            && codeMovesAllowed)
         {
             rewriters
                 .Add(
@@ -168,7 +182,18 @@ public sealed class RewriterPipeline
                 [
                     new BareEmbeddedStatementBraceRewriter(),
                     new CaseBodyBraceRewriter(),
-                    new LocalFunctionPlacementRewriter(),
+                ]);
+
+        if (codeMovesAllowed)
+        {
+            rewriters
+                .Add(
+                    new LocalFunctionPlacementRewriter());
+        }
+
+        rewriters
+            .AddRange(
+                [
                     new CanonicalTodoRewriter(),
                     new EmptyObjectInitializerRewriter(),
                     new RedundantEmptyStatementRewriter(),

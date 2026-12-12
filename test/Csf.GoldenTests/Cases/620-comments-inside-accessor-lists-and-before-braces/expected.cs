@@ -26,7 +26,8 @@ public class Settings
         get
             => _count;
 #if DEBUG
-        set => _count = value;
+        set
+            => _count = value;
 #endif
     }
 
