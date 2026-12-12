@@ -1,5 +1,6 @@
 ﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -39,7 +40,8 @@ internal static class AccessorListVisitor
         AccessorListSyntax accessorList)
         // An auto-property `{ get; set; }` stays inline ONLY when no accessor carries
         // an attribute — an accessor attribute renders on its own line above the
-        // keyword (rule 5), which the inline form cannot express.
+        // keyword (rule 5), which the inline form cannot express — and no comment or
+        // directive sits between the braces, which the inline form would drop.
         => accessorList
             .Accessors
             .All(
@@ -48,7 +50,32 @@ internal static class AccessorListVisitor
                 .Accessors
                 .All(
                     a =>
-                        a.AttributeLists.Count == 0);
+                        a.AttributeLists.Count == 0)
+            && !HasCommentOrDirectiveInside(
+                accessorList);
+
+    // A comment or directive between the braces: after `{`, anywhere in an accessor, or
+    // before `}`. The braces' outer trivia is the property's.
+    private static bool HasCommentOrDirectiveInside(
+        AccessorListSyntax accessorList)
+        => accessorList
+            .OpenBraceToken
+            .TrailingTrivia
+            .Any(
+                IsCommentOrDirective)
+            || accessorList
+                .Accessors
+                .Any(
+                    accessor =>
+                        accessor
+                            .DescendantTrivia()
+                            .Any(
+                                IsCommentOrDirective))
+            || accessorList
+                .CloseBraceToken
+                .LeadingTrivia
+                .Any(
+                    IsCommentOrDirective);
 
     private static DocText BuildAutoInline(
         AccessorListSyntax accessorList)
@@ -85,17 +112,22 @@ internal static class AccessorListVisitor
     private static DocConcat BuildMultiLine(
         AccessorListSyntax accessorList)
         // Allman braces around the accessor list, each accessor indented +1 from the
-        // property header's indent.
+        // property header's indent. Comments and directives between the braces keep
+        // their places as in a block: a comment after `{` on its line, the lines above
+        // an accessor, a comment after an accessor on its line, the lines above `}`.
         => new DocConcat(
             [
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
                     "{"),
+                CommentVisitor
+                    .BuildTrailing(
+                        accessorList.OpenBraceToken),
                 new DocIndent(
                     1,
                     BuildAccessorList(
-                        accessorList.Accessors)),
+                        accessorList)),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
@@ -103,18 +135,27 @@ internal static class AccessorListVisitor
             ]);
 
     private static DocConcat BuildAccessorList(
-        SyntaxList<AccessorDeclarationSyntax> accessors)
+        AccessorListSyntax accessorList)
     {
         List<Doc> docList
             = new(
-                accessors.Count * 3);
+                accessorList.Accessors.Count * 5 + 2);
 
-        foreach (var accessor in accessors)
+        foreach (var accessor in accessorList
+                .Accessors)
         {
             docList
                 .Add(
                     new DocLine(
                         LineMode.Hard));
+
+            // The comment and directive lines above the accessor (above its attributes,
+            // when it has any: AttributeVisitor leaves the first list's to the caller).
+            docList
+                .Add(
+                    CommentVisitor
+                        .BuildLeading(
+                            accessor));
 
             // Plan 4 Task 24e rule 5: an accessor-level attribute renders on the
             // line ABOVE the keyword. AttributeVisitor.Build emits each attribute
@@ -129,7 +170,21 @@ internal static class AccessorListVisitor
                 .Add(
                     BuildAccessor(
                         accessor));
+
+            docList
+                .Add(
+                    CommentVisitor
+                        .BuildTrailing(
+                            accessor));
         }
+
+        // Comment and directive lines after the last accessor, with the `}` on the line
+        // after the last one (as a block's).
+        docList
+            .Add(
+                CommentVisitor
+                    .BuildLeadingAsPreceding(
+                        accessorList.CloseBraceToken));
 
         return new DocConcat(
             docList);
@@ -212,4 +267,15 @@ internal static class AccessorListVisitor
                         accessor
                             .Body!),
             ]);
+
+    private static bool IsCommentOrDirective(
+        SyntaxTrivia trivia)
+        => CommentVisitor
+            .IsComment(
+                trivia)
+            || trivia
+                .IsDirective
+            || trivia
+                .IsKind(
+                    SyntaxKind.DisabledTextTrivia);
 }
