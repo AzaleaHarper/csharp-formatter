@@ -53,6 +53,11 @@ public sealed class FormatRunner
     // flatten-else). 5 leaves generous slack for chained interactions while bounding a file
     // that oscillates (a separate latent bug) — which then keeps its last output plus a
     // non-fatal advisory rather than looping forever.
+    // Rounds of branch passes (spec § 4.14) before csf gives up on a file's #if branches
+    // settling and keeps the default configuration's output.
+    private const int MaxBranchRounds
+        = 3;
+
     private const int MaxFixpointPasses
         = 5;
 
@@ -383,21 +388,30 @@ public sealed class FormatRunner
                     syntaxTree);
             }
 
-            if (IsEntirelyInactiveFile(syntaxTree))
+            // A whole-file `#if SYMBOL` wrap parses CLEANLY as an empty compilation unit +
+            // disabled trivia: the default configuration (no symbols defined) has nothing to
+            // format in it. Until 2026-12-12 such a file was left unformatted (#306: 23 id files,
+            // `#if QA_TOOLS`); now the branch passes below format its body under a symbol set
+            // that turns it on, and only a body no set can turn on is left as written.
+            var entirelyInactive
+                = IsEntirelyInactiveFile(
+                    syntaxTree);
+
+            var branchConfigurations
+                = BranchConfigurations
+                    .For(
+                        syntaxTree
+                            .GetRoot(
+                                cancellationToken));
+
+            if (entirelyInactive
+                && branchConfigurations.Count == 0)
             {
-                // A whole-file `#if SYMBOL` wrap parses CLEANLY as an empty
-                // compilation unit + disabled trivia, so the file silently
-                // no-opped forever — 23 id files (`#if QA_TOOLS`) never met a
-                // single formatting rule and nothing said so (found via the
-                // ctor-wrapping report, 2026-08-28). csf parses one symbol-
-                // agnostic configuration and cannot format inactive text;
-                // until configuration-aware formatting exists (#306), the
-                // skip must at least be LOUD.
                 return new FormatResult(
                     path,
                     FormatStatus.NoChange,
                     Warnings: [
-                        """left unchanged: the file's entire body is inactive under symbol-agnostic parsing (whole-file #if wrap); csf formats one configuration and cannot reach it (#306)""",
+                        """left unchanged: the file's entire body is inactive with no symbols defined (whole-file #if wrap), and no symbol set its #if conditions use turns it on""",
                     ]);
             }
 
@@ -579,6 +593,8 @@ public sealed class FormatRunner
             // rewritten tree the round-trip check runs against, and that pass's warnings.
             // The fixpoint loop below calls it until the output is byte-stable (#251).
             (string Formatted, CompilationUnitSyntax RewrittenRoot, IReadOnlyList<string> Warnings) FormatOnce(
+                bool branchPass,
+                CSharpParseOptions? parseOptions,
                 bool runTodoAuthor,
                 string text)
             {
@@ -590,6 +606,7 @@ public sealed class FormatRunner
                         .ParseText(
                             text,
                             cancellationToken: cancellationToken,
+                            options: parseOptions,
                             path: path);
 
                 PerfTimers
@@ -641,8 +658,11 @@ public sealed class FormatRunner
                 var tsBindPrimary
                     = PerfTimers.Now();
 
+                // A branch pass binds nothing: the semantic rules follow the default
+                // configuration alone (spec § 4.14).
                 var passModel
                     = semanticModelNeeded
+                        && !branchPass
                         ? SemanticModelProvider
                             .ForSingleTree(
                                 passTree)
@@ -659,6 +679,7 @@ public sealed class FormatRunner
                 var passRewrittenRoot
                     = CSharpDocBuilder
                         .Rewrite(
+                            codeMovesAllowed: !branchPass,
                             compilationUnit: passRoot,
                             disabledRuleIds: csfOptions.DisabledRuleIds,
                             extraTfmModels: extraTfmModels,
@@ -766,81 +787,281 @@ public sealed class FormatRunner
                     passWarnings);
             }
 
-            for (
-                var pass = 1;
-                pass <= MaxFixpointPasses;
-                pass++)
+            // Formats `startText` in ONE preprocessor configuration until the output is
+            // byte-stable (#251). Each pass is gated against ITS OWN rewritten tree before its
+            // output is adopted: the first failure stops the loop and hands the failing pass's
+            // output/tree back (iterating further is what would launder the failure). The
+            // default configuration (`parseOptions` null: no symbols defined) runs every rule;
+            // a branch pass (spec § 4.14) lays out and applies the in-place rules only.
+            FixedPoint RunToFixedPoint(
+                bool branchPass,
+                CSharpParseOptions? parseOptions,
+                bool runTodoAuthor,
+                string startText)
             {
-                var (
-                    passFormatted,
-                    passRewrittenRoot,
-                    passWarnings)
-                    = FormatOnce(
-                        runTodoAuthor: pass == 1,
-                        text: text);
+                var passText
+                    = startText;
 
-                // Gate THIS pass against its own rewritten tree before adopting its output.
-                // A failure here means the per-file pipeline produced unsafe output on this
-                // pass — stop and hand the failing pass's output/tree to the fallback below
-                // (do NOT iterate further, which is what would launder the failure).
-                var tsRoundTrip
-                    = PerfTimers.Now();
+                FixedPoint lastPass
+                    = new(
+                        Formatted: startText,
+                        ReachedFixedPoint: false,
+                        Reason: null,
+                        RewrittenRoot: null!,
+                        RoundTripFailed: false,
+                        Warnings: []);
 
-                var roundTripSafe
-                    = RoundTripCheck
-                        .IsSafe(
-                            out reason,
-                            passFormatted,
-                            passRewrittenRoot.SyntaxTree);
-
-                PerfTimers
-                    .Add(
-                        PerfPhase.RoundTrip,
-                        tsRoundTrip);
-
-                if (!roundTripSafe)
+                for (
+                    var pass = 1;
+                    pass <= MaxFixpointPasses;
+                    pass++)
                 {
-                    roundTripFailed
-                        = true;
+                    var (
+                        passFormatted,
+                        passRewrittenRoot,
+                        passWarnings)
+                        = FormatOnce(
+                            branchPass: branchPass,
+                            parseOptions: parseOptions,
+                            runTodoAuthor: runTodoAuthor && pass == 1,
+                            text: passText);
 
-                    compilationUnitSyntax
-                        = passRewrittenRoot;
+                    var tsRoundTrip
+                        = PerfTimers.Now();
 
-                    formatted
+                    var roundTripSafe
+                        = RoundTripCheck
+                            .IsSafe(
+                                out var passReason,
+                                passFormatted,
+                                passRewrittenRoot.SyntaxTree,
+                                parseOptions);
+
+                    PerfTimers
+                        .Add(
+                            PerfPhase.RoundTrip,
+                            tsRoundTrip);
+
+                    if (!roundTripSafe)
+                    {
+                        return new FixedPoint(
+                            Formatted: passFormatted,
+                            ReachedFixedPoint: false,
+                            Reason: passReason,
+                            RewrittenRoot: passRewrittenRoot,
+                            RoundTripFailed: true,
+                            Warnings: passWarnings);
+                    }
+
+                    // Convergence is newline-INSENSITIVE: `passFormatted` is always LF (the
+                    // renderer's output, normalized in FormatOnce) while `passText` may still
+                    // be the raw CRLF seed on pass 1. An already-conformant CRLF file thus
+                    // reaches its fixed point in ONE pass — the early-exit / --check hot path
+                    // is unchanged — without the seed having to be pre-normalized (which would
+                    // disarm the round-trip net above). From pass 2 on, `passText` is itself
+                    // LF, so this is a plain equality.
+                    var reached
+                        = passFormatted == NormalizeNewlines(passText);
+
+                    lastPass
+                        = new FixedPoint(
+                            Formatted: passFormatted,
+                            ReachedFixedPoint: reached,
+                            Reason: null,
+                            RewrittenRoot: passRewrittenRoot,
+                            RoundTripFailed: false,
+                            Warnings: passWarnings);
+
+                    if (reached)
+                    {
+                        break;
+                    }
+
+                    passText
                         = passFormatted;
-
-                    warnings
-                        = passWarnings;
-
-                    break;
                 }
+
+                return lastPass;
+            }
+
+            if (entirelyInactive)
+            {
+                reachedFixedPoint
+                    = true;
+            }
+            else
+            {
+                var defaultConfiguration
+                    = RunToFixedPoint(
+                        branchPass: false,
+                        parseOptions: null,
+                        runTodoAuthor: true,
+                        startText: text);
 
                 compilationUnitSyntax
-                    = passRewrittenRoot;
-
-                warnings
-                    = passWarnings;
+                    = defaultConfiguration
+                        .RewrittenRoot;
 
                 formatted
-                    = passFormatted;
+                    = defaultConfiguration
+                        .Formatted;
 
-                // Convergence is newline-INSENSITIVE: `passFormatted` is always LF (the
-                // renderer's output, normalized in FormatOnce) while `text` may still be the
-                // raw CRLF seed on pass 1. An already-conformant CRLF file thus reaches its
-                // fixed point in ONE pass — the early-exit / --check hot path is unchanged —
-                // without the seed having to be pre-normalized (which would disarm the
-                // round-trip net above). From pass 2 on, `text` is itself LF, so this is a
-                // plain equality.
-                if (passFormatted == NormalizeNewlines(text))
+                warnings
+                    = defaultConfiguration
+                        .Warnings;
+
+                reachedFixedPoint
+                    = defaultConfiguration
+                        .ReachedFixedPoint;
+
+                roundTripFailed
+                    = defaultConfiguration
+                        .RoundTripFailed;
+
+                reason
+                    = defaultConfiguration
+                        .Reason;
+            }
+
+            // Spec § 4.14: every `#if` / `#elif` / `#else` branch is formatted. After the default
+            // configuration csf formats the text once per symbol set that turns on a branch still
+            // off (BranchConfigurations), then the default configuration again, and repeats until
+            // a whole round changes nothing: the output is then a fixed point of every
+            // configuration, so a second run leaves it alone. A set under which the text does not
+            // parse, or whose pass fails the round-trip check, leaves its branches as written,
+            // with a warning; a file whose rounds never settle keeps the default configuration's
+            // output.
+            (string Formatted, IReadOnlyList<string> Warnings) WithEveryBranchFormatted(
+                bool checkDefault,
+                string defaultFormatted,
+                IReadOnlyList<string> defaultWarnings)
+            {
+                if (branchConfigurations.Count == 0)
                 {
-                    reachedFixedPoint
-                        = true;
-
-                    break;
+                    return (
+                        defaultFormatted,
+                        defaultWarnings);
                 }
 
-                text
-                    = passFormatted;
+                var current
+                    = defaultFormatted;
+
+                List<string> skipped
+                    = new();
+
+                for (
+                    var round = 1;
+                    round <= MaxBranchRounds;
+                    round++)
+                {
+                    var roundStart
+                        = NormalizeNewlines(
+                            current);
+
+                    skipped
+                        .Clear();
+
+                    foreach (var symbols in branchConfigurations)
+                    {
+                        var parseOptions
+                            = CSharpParseOptions
+                                .Default
+                                .WithPreprocessorSymbols(
+                                    symbols);
+
+                        var shown
+                            = string
+                                .Join(
+                                    ", ",
+                                    symbols);
+
+                        if (CSharpSyntaxTree.ParseText(current, cancellationToken: cancellationToken, options: parseOptions).GetDiagnostics(cancellationToken).Any(diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error))
+                        {
+                            skipped
+                                .Add(
+                                    $"left the #if branches on under {shown} as written: the file does not parse with those symbols defined");
+
+                            continue;
+                        }
+
+                        var branchPass
+                            = RunToFixedPoint(
+                                branchPass: true,
+                                parseOptions: parseOptions,
+                                runTodoAuthor: false,
+                                startText: current);
+
+                        if (branchPass
+                                .RoundTripFailed
+                            || !branchPass
+                                .ReachedFixedPoint)
+                        {
+                            skipped
+                                .Add(
+                                    branchPass
+                                        .RoundTripFailed
+                                        ? $"left the #if branches on under {shown} as written: round-trip check failed ({branchPass.Reason})"
+                                        : $"left the #if branches on under {shown} as written: formatting them did not reach a fixed point");
+
+                            continue;
+                        }
+
+                        current
+                            = branchPass
+                                .Formatted;
+                    }
+
+                    if (checkDefault)
+                    {
+                        var check
+                            = RunToFixedPoint(
+                                branchPass: false,
+                                parseOptions: null,
+                                runTodoAuthor: false,
+                                startText: current);
+
+                        if (check
+                                .RoundTripFailed
+                            || !check
+                                .ReachedFixedPoint)
+                        {
+                            break;
+                        }
+
+                        current
+                            = check
+                                .Formatted;
+                    }
+
+                    if (NormalizeNewlines(current) == roundStart)
+                    {
+                        return (
+                            current,
+                            [
+                                ..defaultWarnings,
+                                ..skipped
+                            ]);
+                    }
+                }
+
+                return (
+                    defaultFormatted,
+                    [
+                        ..defaultWarnings,
+                        """left the #if branches that are off with no symbols defined as written: formatting them did not settle"""
+                    ]);
+            }
+
+            if (!roundTripFailed
+                && reachedFixedPoint)
+            {
+                (
+                    formatted,
+                    warnings)
+                    = WithEveryBranchFormatted(
+                        checkDefault: !entirelyInactive,
+                        defaultFormatted: formatted,
+                        defaultWarnings: warnings);
             }
 
             // Round-trip failed on some pass: fall back to the parameter-reorder-only path
@@ -960,13 +1181,6 @@ public sealed class FormatRunner
         }
     }
 
-    /// <summary>
-    /// Shared tail for both the cache-hit and freshly-formatted paths: reports
-    /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
-    /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
-    /// When <paramref name="captureText"/> is true the finalized text is stored in
-    /// <see cref="FormatResult.FormattedText"/> (the daemon path) instead of being written.
-    /// </summary>
     private static async Task<FormatResult> FinishAsync(
         bool captureText,
         bool checkOnly,
@@ -1407,4 +1621,25 @@ public sealed class FormatRunner
             .Exchange(
                 ref _refuseToCacheAdvisoryFired,
                 0);
+
+    /// <summary>
+    /// Shared tail for both the cache-hit and freshly-formatted paths: reports
+    /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
+    /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
+    /// When <paramref name="captureText"/> is true the finalized text is stored in
+    /// <see cref="FormatResult.FormattedText"/> (the daemon path) instead of being written.
+    /// </summary>
+    /// <summary>
+    /// What formatting a text to its fixed point in one preprocessor configuration gave:
+    /// the last pass's output, rewritten tree and warnings; whether the output stopped
+    /// changing; and, when a pass failed the round-trip check, that the loop stopped there
+    /// and why.
+    /// </summary>
+    private readonly record struct FixedPoint(
+        string Formatted,
+        string? Reason,
+        bool ReachedFixedPoint,
+        CompilationUnitSyntax RewrittenRoot,
+        bool RoundTripFailed,
+        IReadOnlyList<string> Warnings);
 }

@@ -1,7 +1,7 @@
 namespace Foo;
 
-// The code of an inactive #if branch is kept exactly as written: its blank lines, the
-// blank lines next to its directives and its layout, since it may hold a string literal.
+// The code of an inactive #if branch is formatted too (spec § 4.14), each branch under
+// a symbol set that turns it on; a string literal in it is kept as written.
 public class Settings
 {
 #if LEGACY
