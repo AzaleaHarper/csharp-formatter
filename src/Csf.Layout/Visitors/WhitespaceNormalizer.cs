@@ -144,7 +144,10 @@ internal static class WhitespaceNormalizer
             && left
                 .TrailingTrivia
                 .All(
-                    static trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia));
+                    static trivia =>
+                        trivia
+                            .IsKind(
+                                SyntaxKind.WhitespaceTrivia));
 
     /// <summary>
     /// Roslyn spaces every comma, even before an omitted array size or type argument,
@@ -170,5 +173,8 @@ internal static class WhitespaceNormalizer
             && left
                 .TrailingTrivia
                 .All(
-                    static trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia));
+                    static trivia =>
+                        trivia
+                            .IsKind(
+                                SyntaxKind.WhitespaceTrivia));
 }

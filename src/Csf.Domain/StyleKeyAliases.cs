@@ -302,7 +302,11 @@ public static class StyleKeyAliases
         => alias
             .Keys
             .Any(
-                key => KeyTurnsRuleOff(key, resolvedKeys, alias.TransformValue));
+                key =>
+                    KeyTurnsRuleOff(
+                        key,
+                        resolvedKeys,
+                        alias.TransformValue));
 
     // A present key turns its rule off when severity is none/silent OR its boolean value differs
     // from the rule's transform value. Absent or malformed-bool keys are neutral (return false).

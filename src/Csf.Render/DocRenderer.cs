@@ -1,4 +1,5 @@
-﻿using Csf.Domain;
+﻿using System.Runtime.InteropServices;
+using Csf.Domain;
 
 namespace Csf.Render;
 
@@ -192,14 +193,44 @@ public sealed class DocRenderer
             }
             case DocConcat docConcat:
             {
-                foreach (var item in docConcat
-                        .Items)
+                // Keep the items still to come visible to a group's fit test.
+                var items
+                    = docConcat
+                        .Items;
+
+                var frame
+                    = renderState
+                        .Rest
+                        .Count;
+
+                renderState
+                    .Rest
+                    .Add(
+                        new RestFrame(
+                            isFlat,
+                            items));
+
+                for (
+                    var index = 0;
+                    index < items.Count;
+                    index++)
                 {
+                    CollectionsMarshal
+                        .AsSpan(
+                            renderState.Rest)[frame]
+                        .Next
+                        = index + 1;
+
                     Walk(
-                        item,
+                        items[index],
                         isFlat,
                         renderState);
                 }
+
+                renderState
+                    .Rest
+                    .RemoveAt(
+                        frame);
 
                 return;
             }
@@ -430,7 +461,7 @@ public sealed class DocRenderer
         }
 
         if (parentIsFlat
-            || FitsFlat(docGroup.Inner, renderState.CurrentColumn))
+            || FitsFlat(docGroup.Inner, renderState))
         {
             Walk(
                 doc: docGroup.Inner,
@@ -446,16 +477,63 @@ public sealed class DocRenderer
         }
     }
 
+    /// <summary>
+    /// True when <paramref name="doc"/> rendered flat, and what follows it on the same
+    /// line, fit in the width from the current column. What follows is measured from
+    /// <see cref="RenderState.Rest"/> up to the next line break, as a Wadler printer's
+    /// fit test does: until 2026-12-12 only the group itself was measured, so a group
+    /// that fit with nothing after it stayed flat even when the <c>)</c>, <c>;</c> or
+    /// <c> is X</c> written after it ran the line past the width.
+    /// </summary>
     private bool FitsFlat(
         Doc doc,
-        int startColumn)
+        RenderState renderState)
     {
         var budget
-            = _maxLineLength - startColumn;
+            = _maxLineLength - renderState.CurrentColumn;
 
-        return MeasureFlat(
+        if (!MeasureFlat(
             ref budget,
-            doc);
+            doc))
+        {
+            return false;
+        }
+
+        var rest
+            = renderState
+                .Rest;
+
+        for (
+            var frame
+                = rest.Count - 1;
+            frame >= 0;
+            frame--)
+        {
+            var restFrame
+                = rest[frame];
+
+            for (
+                var index
+                    = restFrame
+                        .Next;
+                index < restFrame.Items.Count;
+                index++)
+            {
+                switch (MeasureRest(ref budget, restFrame.Items[index], restFrame.IsFlat))
+                {
+                    case RestMeasure.LineEnds:
+                    {
+                        return true;
+                    }
+                    case RestMeasure.Overflows:
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
     }
 
     private static bool MeasureFlat(
@@ -547,6 +625,136 @@ public sealed class DocRenderer
                     && MeasureFlat(
                         ref budget,
                         docGroup.Inner);
+            }
+            default:
+            {
+                throw new InvalidOperationException(
+                    $"Unknown Doc node: {doc
+                        .GetType()
+                        .Name}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Measures a doc that follows a group on its line, in the mode it will render in:
+    /// stops at the first line break (a hard line, a blank or column-zero line, a soft
+    /// line where its group breaks, a newline inside a text). A group in the rest is read
+    /// in its enclosing mode unless forced to break, so its first soft line ends the line
+    /// when that mode breaks (Prettier's reading).
+    /// </summary>
+    private static RestMeasure MeasureRest(
+        ref int budget,
+        Doc doc,
+        bool isFlat)
+    {
+        switch (doc)
+        {
+            case DocEmpty:
+            {
+                return RestMeasure.Continues;
+            }
+            case DocBlankLine or DocColumnZeroLine:
+            {
+                return RestMeasure.LineEnds;
+            }
+            case DocText docText:
+            {
+                var text
+                    = docText
+                        .Value;
+
+                var newline
+                    = text
+                        .IndexOf(
+                            '\n');
+
+                budget
+                    -= newline < 0
+                        ? text
+                            .Length
+                        : newline > 0
+                            && text[newline - 1] == '\r'
+                            ? newline - 1
+                            : newline;
+
+                if (budget < 0)
+                {
+                    return RestMeasure.Overflows;
+                }
+
+                return newline < 0
+                    ? RestMeasure.Continues
+                    : RestMeasure.LineEnds;
+            }
+            case DocLine docLine:
+            {
+                if (docLine.Mode == LineMode.Hard
+                    || !isFlat)
+                {
+                    return RestMeasure.LineEnds;
+                }
+
+                if (docLine.Mode == LineMode.Soft)
+                {
+                    budget
+                        -= 1;
+                }
+
+                return budget < 0
+                    ? RestMeasure.Overflows
+                    : RestMeasure.Continues;
+            }
+            case DocConcat docConcat:
+            {
+                foreach (var item in docConcat
+                        .Items)
+                {
+                    var measure
+                        = MeasureRest(
+                            ref budget,
+                            item,
+                            isFlat);
+
+                    if (measure != RestMeasure.Continues)
+                    {
+                        return measure;
+                    }
+                }
+
+                return RestMeasure.Continues;
+            }
+            case DocIndent docIndent:
+            {
+                return MeasureRest(
+                    ref budget,
+                    docIndent.Inner,
+                    isFlat);
+            }
+            case DocOutdent docOutdent:
+            {
+                return MeasureRest(
+                    ref budget,
+                    docOutdent.Inner,
+                    isFlat);
+            }
+            case DocIfBreak docIfBreak:
+            {
+                return MeasureRest(
+                    ref budget,
+                    isFlat
+                        ? docIfBreak
+                            .WhenFlat
+                        : docIfBreak
+                            .WhenBroken,
+                    isFlat);
+            }
+            case DocGroup docGroup:
+            {
+                return MeasureRest(
+                    ref budget,
+                    docGroup.Inner,
+                    isFlat && !docGroup.ShouldBreak);
             }
             default:
             {
@@ -888,5 +1096,12 @@ public sealed class DocRenderer
         }
 
         return indentCache;
+    }
+
+    private enum RestMeasure
+    {
+        Continues,
+        LineEnds,
+        Overflows,
     }
 }

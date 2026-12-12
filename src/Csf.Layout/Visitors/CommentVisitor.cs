@@ -313,7 +313,8 @@ internal static class CommentVisitor
                                 lines
                                     .Take(
                                         lineCount)
-                                    .Select(static line => line.TrimEnd('\r')))));
+                                    .Select(
+                                        static line => line.TrimEnd('\r')))));
         }
 
         items
