@@ -448,10 +448,10 @@ internal static class BlockVisitor
     private static bool IsBlockStatement(
         StatementSyntax statement)
         => statement is IfStatementSyntax
-        or SwitchStatementSyntax
-        or TryStatementSyntax
-        or UsingStatementSyntax
-        or CheckedStatementSyntax
+            or SwitchStatementSyntax
+            or TryStatementSyntax
+            or UsingStatementSyntax
+            or CheckedStatementSyntax
             || LockFixedUnsafeStatementVisitor
                 .IsLockFixedUnsafe(
                     statement)
@@ -463,7 +463,7 @@ internal static class BlockVisitor
         StatementSyntax statement,
         Doc statementDoc)
         => statement is LocalDeclarationStatementSyntax
-        or LocalFunctionStatementSyntax
+            or LocalFunctionStatementSyntax
             && DocShape
                 .IsMultiLine(
                     statementDoc);

@@ -100,7 +100,7 @@ public sealed class AlphabetizeUsingsRewriter(
             = sortSystemDirectivesFirst
                 && block
                     .Key is 0
-                or 1;
+                        or 1;
 
         return block
             .OrderByDescending(

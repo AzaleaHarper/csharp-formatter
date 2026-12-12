@@ -452,9 +452,9 @@ internal sealed class ReorderPlanner
         IMethodSymbol method)
         => method
             .MethodKind is MethodKind.UserDefinedOperator
-        or MethodKind.Conversion
-        or MethodKind.BuiltinOperator
-        or MethodKind.DelegateInvoke
+                or MethodKind.Conversion
+                or MethodKind.BuiltinOperator
+                or MethodKind.DelegateInvoke
             || method.Name == "Deconstruct"
             || method.Name == "Main" && method.IsStatic
             || IsNativeInteropContract(
@@ -612,7 +612,7 @@ internal sealed class ReorderPlanner
         IMethodSymbol method)
         => method
             .MethodKind is MethodKind.Ordinary
-        or MethodKind.ExplicitInterfaceImplementation
+                or MethodKind.ExplicitInterfaceImplementation
             && !ParameterReorder
                 .InheritanceIsResolved(
                     method.ContainingType);

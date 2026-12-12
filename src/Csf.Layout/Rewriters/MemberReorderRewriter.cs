@@ -49,15 +49,15 @@ public sealed class MemberReorderRewriter
             FieldDeclarationSyntax => 3,
             ConstructorDeclarationSyntax => 4,
             PropertyDeclarationSyntax
-            or IndexerDeclarationSyntax => 5,
+                or IndexerDeclarationSyntax => 5,
             EventDeclarationSyntax
-            or EventFieldDeclarationSyntax => 6,
+                or EventFieldDeclarationSyntax => 6,
             MethodDeclarationSyntax
-            or DestructorDeclarationSyntax
-            or OperatorDeclarationSyntax
-            or ConversionOperatorDeclarationSyntax => 7,
+                or DestructorDeclarationSyntax
+                or OperatorDeclarationSyntax
+                or ConversionOperatorDeclarationSyntax => 7,
             BaseTypeDeclarationSyntax
-            or DelegateDeclarationSyntax => 8,
+                or DelegateDeclarationSyntax => 8,
             _ => 9,
         };
 

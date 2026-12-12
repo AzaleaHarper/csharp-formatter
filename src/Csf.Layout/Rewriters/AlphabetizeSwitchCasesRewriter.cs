@@ -24,7 +24,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
                             .WhenClause is null
                         && arm
                             .Pattern is ConstantPatternSyntax
-                        or DiscardPatternSyntax);
+                                or DiscardPatternSyntax);
 
     private static bool CanReorderSections(
         SyntaxList<SwitchSectionSyntax> sections)
