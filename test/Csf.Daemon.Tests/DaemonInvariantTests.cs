@@ -92,7 +92,9 @@ public class DaemonInvariantTests
 
     /// <summary>
     /// Whitespace invariant: all three non-default whitespace settings combined.
-    /// <c>end_of_line = crlf</c> + <c>charset = utf-8-bom</c> + <c>insert_final_newline = false</c>.
+    /// <c>end_of_line = crlf</c> + <c>charset = utf-8-bom</c> + <c>insert_final_newline = false</c>,
+    /// on a CRLF file (csf keeps a file's own line endings; end_of_line alone does not
+    /// convert an LF file, see LineEndings).
     /// </summary>
     [Fact]
     public async Task Daemon_Output_Is_Byte_Identical_For_AllThree_Whitespace_Overrides()
@@ -103,7 +105,7 @@ public class DaemonInvariantTests
             = await AssertWhitespaceInvariantAsync(
                 editorconfig: "[*.cs]\nend_of_line = crlf\ncharset = utf-8-bom\ninsert_final_newline = false\n",
                 fixtureName: "all-three-fixture",
-                source: "namespace Foo;\n\npublic class Bar { }\n");
+                source: "namespace Foo;\r\n\r\npublic class Bar { }\r\n");
 
         Assert
             .Equal(
@@ -258,18 +260,46 @@ public class DaemonInvariantTests
     }
 
     /// <summary>
-    /// Whitespace invariant: <c>end_of_line = crlf</c>.
-    /// Daemon and direct FormatRunner must produce identical CRLF text.
+    /// Whitespace invariant: <c>end_of_line = crlf</c> on an LF file. csf keeps the
+    /// file's LF (the setting decides only for a file with no line break yet), in the
+    /// daemon exactly as in the one-shot CLI.
     /// </summary>
     [Fact]
-    public async Task Daemon_Output_Is_Byte_Identical_For_Crlf_Editorconfig()
+    public async Task Daemon_Output_Is_Byte_Identical_For_Crlf_Editorconfig_On_Lf_File()
     {
         await WaitForSocketAsync();
 
-        await AssertWhitespaceInvariantAsync(
-            editorconfig: "[*.cs]\nend_of_line = crlf\n",
-            fixtureName: "crlf-fixture",
-            source: "namespace Foo;\n\npublic class Bar  \n{\n}\n");
+        var daemonResponse
+            = await AssertWhitespaceInvariantAsync(
+                editorconfig: "[*.cs]\nend_of_line = crlf\n",
+                fixtureName: "crlf-setting-lf-fixture",
+                source: "namespace Foo;\n\npublic class Bar  \n{\n}\n");
+
+        Assert
+            .Null(
+                daemonResponse.EndOfLine);
+    }
+
+    /// <summary>
+    /// Whitespace invariant: a CRLF file (a Windows checkout), no setting.
+    /// Daemon and direct FormatRunner must produce identical CRLF text, and the daemon
+    /// must report the CRLF it kept so the client writes the text verbatim.
+    /// </summary>
+    [Fact]
+    public async Task Daemon_Output_Is_Byte_Identical_For_Crlf_File()
+    {
+        await WaitForSocketAsync();
+
+        var daemonResponse
+            = await AssertWhitespaceInvariantAsync(
+                editorconfig: "[*.cs]\nindent_size = 4\n",
+                fixtureName: "crlf-fixture",
+                source: "namespace Foo;\r\n\r\n/// <summary>\r\n/// Two\r\n/// lines.\r\n/// </summary>\r\npublic class Bar  \r\n{\r\n}\r\n");
+
+        Assert
+            .Equal(
+                "crlf",
+                daemonResponse.EndOfLine);
     }
 
     /// <summary>
@@ -533,11 +563,11 @@ public class DaemonInvariantTests
             FormatStatus.Changed => FormatSuccess(
                 DaemonFormatStatus.Changed,
                 formatResult.FormattedText,
-                csfOptions.Whitespace),
+                formatResult.Whitespace ?? csfOptions.Whitespace),
             FormatStatus.NoChange => FormatSuccess(
                 DaemonFormatStatus.NoChange,
                 formatResult.FormattedText,
-                csfOptions.Whitespace),
+                formatResult.Whitespace ?? csfOptions.Whitespace),
             _ => new DaemonFormatResult(
                 EndOfLine: null,
                 ErrorMessage: formatResult.ErrorMessage,

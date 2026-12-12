@@ -483,11 +483,11 @@ public sealed class NamedPipeTransportE2ETests
             FormatStatus.Changed => FormatSuccess(
                 DaemonFormatStatus.Changed,
                 formatResult.FormattedText,
-                csfOptions.Whitespace),
+                formatResult.Whitespace ?? csfOptions.Whitespace),
             FormatStatus.NoChange => FormatSuccess(
                 DaemonFormatStatus.NoChange,
                 formatResult.FormattedText,
-                csfOptions.Whitespace),
+                formatResult.Whitespace ?? csfOptions.Whitespace),
             _ => new DaemonFormatResult(
                 EndOfLine: null,
                 ErrorMessage: formatResult.ErrorMessage,
