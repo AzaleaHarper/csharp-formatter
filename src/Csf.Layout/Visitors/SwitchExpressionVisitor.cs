@@ -146,6 +146,7 @@ internal static class SwitchExpressionVisitor
 
     private static DocConcat BuildArm(
         SwitchExpressionArmSyntax arm)
+    {
         // Plan 4 Task 24h: `=>` wraps iff the arm's result expression wraps under the
         // unified rule. A non-chaining result renders inline (`0 => 100`); a wrapping
         // result keeps `=>` at line end with the result on the next line at +1 indent.
@@ -155,23 +156,47 @@ internal static class SwitchExpressionVisitor
         // leading trivia of the arm's first token — the pattern's first token. Emit it
         // before the pattern so the comment survives the round-trip; BuildLeading
         // appends its own trailing hard line, so the pattern lands on the next line.
-        => new DocConcat(
+        //
+        // A pattern that chops onto a deeper line (`A` / `    or B`) leaves the when
+        // clause and the result on that line, so whatever of them wraps is indented
+        // from it, not from the arm's first line.
+        var patternDoc
+            = PatternVisitor
+                .Build(
+                    arm.Pattern);
+
+        DocConcat tail
+            = new(
+                [
+                    BuildWhenClause(
+                        arm.WhenClause),
+                    HasCommentAroundArrow(
+                        arm)
+                        ? BuildArmResultWithComments(
+                            arm)
+                        : BuildArmResult(
+                            arm.Expression),
+                ]);
+
+        var patternEndIndent
+            = DocShape
+                .LastLineIndent(
+                    patternDoc)
+                ?? 0;
+
+        return new DocConcat(
             [
                 CommentVisitor
                     .BuildLeading(
                         arm.Pattern),
-                PatternVisitor
-                    .Build(
-                        arm.Pattern),
-                BuildWhenClause(
-                    arm.WhenClause),
-                HasCommentAroundArrow(
-                    arm)
-                    ? BuildArmResultWithComments(
-                        arm)
-                    : BuildArmResult(
-                        arm.Expression),
+                patternDoc,
+                patternEndIndent > 0
+                    ? new DocIndent(
+                        patternEndIndent,
+                        tail)
+                    : tail,
             ]);
+    }
 
     private static Doc BuildWhenClause(
         WhenClauseSyntax? whenClause)

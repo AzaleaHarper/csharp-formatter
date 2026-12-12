@@ -305,11 +305,11 @@ internal static class LoopStatementVisitor
             };
 
         return value is LiteralExpressionSyntax
-        or IdentifierNameSyntax
-        or PrefixUnaryExpressionSyntax
-        {
-            Operand: LiteralExpressionSyntax
-        };
+            or IdentifierNameSyntax
+            or PrefixUnaryExpressionSyntax
+            {
+                Operand: LiteralExpressionSyntax
+            };
     }
 
     private static string ForInitializerText(

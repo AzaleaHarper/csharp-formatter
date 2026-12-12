@@ -292,15 +292,15 @@ internal static class UnusedMemberSafety
     {
         if (methodSymbol
                 .MethodKind is MethodKind.Constructor
-            or MethodKind.StaticConstructor
-            or MethodKind.Destructor)
+                    or MethodKind.StaticConstructor
+                    or MethodKind.Destructor)
         {
             return false;
         }
 
         if (methodSymbol
                 .MethodKind is MethodKind.UserDefinedOperator
-            or MethodKind.Conversion)
+                    or MethodKind.Conversion)
         {
             return false;
         }

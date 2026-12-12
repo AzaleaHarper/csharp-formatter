@@ -57,12 +57,12 @@ internal static class WholeSetReorderPlanBuilder
         var collectOptions
             = PhaseOptions(
                 sequentialMode is not ("0"
-                or "gate"));
+                    or "gate"));
 
         var gateOptions
             = PhaseOptions(
                 sequentialMode is "1"
-                or "gate");
+                    or "gate");
 
         Parallel
             .For(

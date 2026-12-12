@@ -521,10 +521,10 @@ internal static class Program
             .EndOfLine is null
             && daemonResponse
                 .InsertFinalNewline is null
-            or true
+                    or true
             && daemonResponse
                 .Utf8Bom is null
-            or false;
+                    or false;
 
     // 1c: extracted exit-code condition per rule 2.
     private static bool CheckModeFoundChanges(
