@@ -1,6 +1,6 @@
 public class LambdaBinaryCommentGuard
 {
-    public void TwoCommentRunInsideChainKeepsFlatBody()
+    public void TwoCommentRunStaysAboveItsOperator()
     {
         mediator.Send(
             Arg.Is<ResetAuthenticationAttemptsCommand>(

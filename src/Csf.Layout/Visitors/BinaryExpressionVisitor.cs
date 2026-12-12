@@ -49,71 +49,107 @@ internal static class BinaryExpressionVisitor
     }
 
     /// <summary>
-    /// Walks the spine of <paramref name="binary"/> collecting operands joined by
-    /// the SAME operator kind. <c>a + b + c</c> (parsed as <c>(a + b) + c</c>) flattens
-    /// to <c>[a, +b, +c]</c>; <c>a + b - c</c> stops at the differing operator and
-    /// returns <c>[(a + b), -c]</c>. The chain hangs off the LEFT spine for every
-    /// operator except right-associative <c>??</c>, whose chain hangs off the RIGHT
-    /// spine (see <see cref="FlattenRightAssociative"/>).
+    /// The operands of <paramref name="binary"/>'s same-operator chain, in source order
+    /// (see <see cref="Joints"/>), each built for the wrapped form.
     /// </summary>
     private static List<Operand> FlattenSameOperator(
+        BinaryExpressionSyntax binary)
+        => Joints(
+            binary)
+            .Select(joint => BuildOperand(joint.Operand, joint.Operator))
+            .ToList();
+
+    /// <summary>
+    /// The chain's operands in source order, each with the operator token before it
+    /// (<see langword="null"/> for the first). <c>a + b + c</c> (parsed as
+    /// <c>(a + b) + c</c>) gives <c>[a, +b, +c]</c>; <c>a + b - c</c> stops at the
+    /// differing operator and gives <c>[(a + b), -c]</c>. The chain hangs off the LEFT
+    /// spine for every operator except right-associative <c>??</c>, whose chain hangs
+    /// off the RIGHT spine: <c>a ?? b ?? c</c> (parsed as <c>a ?? (b ?? c)</c>) gives
+    /// <c>[a, ??b, ??c]</c>, and an explicitly parenthesized operand stops the descent,
+    /// keeping the author's grouping.
+    /// </summary>
+    private static List<(SyntaxToken? Operator, ExpressionSyntax Operand)> Joints(
         BinaryExpressionSyntax binary)
     {
         var syntaxKind
             = binary
                 .Kind();
 
-        var operatorText
-            = binary
-                .OperatorToken
-                .Text;
+        List<(SyntaxToken? Operator, ExpressionSyntax Operand)> joints
+            = new();
 
         if (IsRightAssociative(syntaxKind))
         {
-            return FlattenRightAssociative(
-                binary,
-                operatorText,
-                syntaxKind);
+            joints
+                .Add(
+                    (
+                        null,
+                        binary
+                            .Left));
+
+            var current
+                = binary;
+
+            while (current.Right is BinaryExpressionSyntax inner
+                && inner
+                    .IsKind(
+                        syntaxKind))
+            {
+                joints
+                    .Add(
+                        (
+                            current
+                                .OperatorToken,
+                            inner
+                                .Left));
+
+                current
+                    = inner;
+            }
+
+            joints
+                .Add(
+                    (
+                        current
+                            .OperatorToken,
+                        current
+                            .Right));
+
+            return joints;
         }
 
-        List<Operand> operands
-            = new()
-            {
-                BuildOperand(
-                    binary.Right,
-                    operatorText),
-            };
+        ExpressionSyntax expressionSyntax
+            = binary;
 
-        var expressionSyntax
-            = binary
-                .Left;
-
-        while (expressionSyntax is BinaryExpressionSyntax inner
-            && inner
+        while (expressionSyntax is BinaryExpressionSyntax spine
+            && spine
                 .IsKind(
                     syntaxKind))
         {
-            operands
+            joints
                 .Add(
-                    BuildOperand(
-                        inner.Right,
-                        operatorText));
+                    (
+                        spine
+                            .OperatorToken,
+                        spine
+                            .Right));
 
             expressionSyntax
-                = inner
+                = spine
                     .Left;
         }
 
-        operands
+        joints
             .Add(
-                BuildOperand(
-                    expressionSyntax,
-                    operatorText: ""));
+                (
+                    null,
+                    expressionSyntax));
 
-        operands
+        joints
             .Reverse();
 
-        return operands;
+        return joints;
     }
 
     // `??` is the one right-associative operator among the binary kinds this visitor
@@ -124,63 +160,16 @@ internal static class BinaryExpressionVisitor
         SyntaxKind syntaxKind)
         => syntaxKind == SyntaxKind.CoalesceExpression;
 
-    /// <summary>
-    /// Right-associative counterpart of the left-spine walk: <c>a ?? b ?? c</c> (parsed
-    /// as <c>a ?? (b ?? c)</c>) flattens to <c>[a, ??b, ??c]</c>. The first operand is
-    /// the top <c>Left</c>; each deeper same-kind level contributes its <c>Left</c>; the
-    /// deepest <c>Right</c> closes the chain. Operands emerge in source order, so no
-    /// reverse is needed. An explicitly parenthesized operand is a
-    /// <see cref="ParenthesizedExpressionSyntax"/>, which stops the descent and keeps
-    /// the author's grouping.
-    /// </summary>
-    private static List<Operand> FlattenRightAssociative(
-        BinaryExpressionSyntax binary,
-        string operatorText,
-        SyntaxKind syntaxKind)
-    {
-        List<Operand> operands
-            = new()
-            {
-                BuildOperand(
-                    binary.Left,
-                    operatorText: ""),
-            };
-
-        var current
-            = binary;
-
-        while (current.Right is BinaryExpressionSyntax inner
-            && inner
-                .IsKind(
-                    syntaxKind))
-        {
-            operands
-                .Add(
-                    BuildOperand(
-                        inner.Left,
-                        operatorText));
-
-            current
-                = inner;
-        }
-
-        operands
-            .Add(
-                BuildOperand(
-                    current.Right,
-                    operatorText));
-
-        return operands;
-    }
-
     private static Operand BuildOperand(
         ExpressionSyntax expression,
-        string operatorText)
+        SyntaxToken? operatorToken)
         // A same-line comment in the operand's trailing trivia (`a /* x */ + b`,
         // `a + b // c`) is spliced inline after the operand so it survives a
         // round-trip; CommentVisitor.BuildSameLineTrailing returns DocEmpty when
         // there is none. A `//` comment terminates its line, so EndsLine lets the
-        // chain force a break before any caller-appended same-line text.
+        // chain force a break before any caller-appended same-line text. A comment
+        // before the operator — on the operator token, or at the start of the operand
+        // after it — goes on its own line(s) above the operator's line.
         => new(
             Doc: ExpressionVisitor
                 .Build(
@@ -188,7 +177,18 @@ internal static class BinaryExpressionVisitor
             EndsLine: CommentVisitor
                 .HasSameLineTrailingLineComment(
                     expression.GetLastToken()),
-            OperatorText: operatorText,
+            LeadingComment: operatorToken is { } token
+                ? new DocConcat(
+                    [
+                        CommentVisitor
+                            .BuildLeading(
+                                token),
+                        CommentVisitor
+                            .BuildLeading(
+                                expression.GetFirstToken()),
+                    ])
+                : DocEmpty.Instance,
+            OperatorText: operatorToken?.Text ?? "",
             TrailingComment: CommentVisitor
                 .BuildSameLineTrailing(
                     expression.GetLastToken()));
@@ -239,6 +239,8 @@ internal static class BinaryExpressionVisitor
             [
                 new DocLine(
                     LineMode.Hard),
+                operand
+                    .LeadingComment,
                 new DocText(
                     $"{operand
                         .OperatorText} "),
@@ -319,6 +321,8 @@ internal static class BinaryExpressionVisitor
             [
                 new DocLine(
                     LineMode.Hard),
+                operand
+                    .LeadingComment,
                 new DocText(
                     $"{operand
                         .OperatorText} "),
@@ -437,9 +441,71 @@ internal static class BinaryExpressionVisitor
             docList);
     }
 
+    /// <summary>
+    /// True when a comment sits before an operator of the chain, on the operator token or
+    /// at the start of the operand after it (<c>a</c> ⏎ <c>// why</c> ⏎ <c>&amp;&amp; b</c>).
+    /// The wrapped form keeps such a comment on its own line(s) above that operator's
+    /// line; the flat form cannot, so a chain carrying one wraps.
+    /// </summary>
+    public static bool HasCommentBeforeAnOperator(
+        BinaryExpressionSyntax binary)
+        => Joints(
+            binary)
+            .Skip(
+                1)
+            .Any(
+                static joint =>
+                    CarriesComment(
+                        joint.Operator!.Value)
+                    || CarriesComment(
+                        joint
+                            .Operand
+                            .GetFirstToken()));
+
+    private static bool CarriesComment(
+        SyntaxToken token)
+        => token
+            .LeadingTrivia
+            .Any(
+                CommentVisitor.IsComment);
+
+    /// <summary>
+    /// True when a token inside <paramref name="binary"/> carries a leading comment that
+    /// the wrapped form does not place: anywhere but on an operator token of the chain or
+    /// at the start of the operand after one (<see cref="HasCommentBeforeAnOperator"/>).
+    /// </summary>
+    public static bool HasCommentTheWrappedFormCannotPlace(
+        BinaryExpressionSyntax binary)
+    {
+        HashSet<SyntaxToken> placed
+            = new();
+
+        foreach (var (operatorToken, operand) in Joints(binary).Skip(1))
+        {
+            placed
+                .Add(
+                    operatorToken!.Value);
+
+            placed
+                .Add(
+                    operand.GetFirstToken());
+        }
+
+        return binary
+            .DescendantTokens()
+            .Any(
+                token =>
+                    !placed
+                        .Contains(
+                            token)
+                    && CarriesComment(
+                        token));
+    }
+
     private readonly record struct Operand(
         Doc Doc,
         bool EndsLine,
+        Doc LeadingComment,
         string OperatorText,
         Doc TrailingComment);
 }
