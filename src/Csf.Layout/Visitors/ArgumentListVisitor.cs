@@ -265,7 +265,7 @@ internal static class ArgumentListVisitor
     private static bool IsArgumentAtom(
         ExpressionSyntax expression)
         => expression is MemberAccessExpressionSyntax
-        or InvocationExpressionSyntax
+            or InvocationExpressionSyntax
             && ExpressionWrapping
                 .IsValueAtom(
                     expression);

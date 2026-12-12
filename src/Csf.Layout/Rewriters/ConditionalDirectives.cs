@@ -22,7 +22,7 @@ internal static class ConditionalDirectives
                 trivia =>
                     trivia
                         .Kind() is SyntaxKind.IfDirectiveTrivia
-                    or SyntaxKind.ElifDirectiveTrivia
-                    or SyntaxKind.ElseDirectiveTrivia
-                    or SyntaxKind.EndIfDirectiveTrivia);
+                            or SyntaxKind.ElifDirectiveTrivia
+                            or SyntaxKind.ElseDirectiveTrivia
+                            or SyntaxKind.EndIfDirectiveTrivia);
 }

@@ -159,8 +159,8 @@ internal static class InterpolatedStringVisitor
                     // space so adjacent tokens stay separated on the one-line result.
                     LineMode.SoftLine => DocEmpty.Instance,
                     LineMode.Hard
-                    or LineMode.Soft => new DocText(
-                        " "),
+                        or LineMode.Soft => new DocText(
+                            " "),
                     _ => throw new NotSupportedException($"Unknown line mode: {docLine.Mode}"),
                 },
             DocOutdent docOutdent => Flatten(

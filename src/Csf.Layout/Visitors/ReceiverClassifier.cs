@@ -116,7 +116,7 @@ internal static class ReceiverClassifier
         }
 
         return iSymbol is ITypeSymbol
-        or INamespaceSymbol;
+            or INamespaceSymbol;
     }
 
     /// <summary>
