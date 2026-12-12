@@ -14,6 +14,14 @@ internal sealed class RenderState
 
     public int CurrentIndentLevel { get; set; }
 
+    /// <summary>
+    /// The choice of each named <see cref="Csf.Domain.DocGroup"/> rendered so far: true
+    /// when it rendered flat. A <see cref="Csf.Domain.DocIfBreak"/> with a
+    /// <see cref="Csf.Domain.DocIfBreak.GroupId"/> follows it.
+    /// </summary>
+    public Dictionary<Csf.Domain.DocGroupId, bool> GroupIsFlat { get; }
+        = new();
+
     public StringBuilder Output { get; }
         = new();
 

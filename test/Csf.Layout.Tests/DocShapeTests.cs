@@ -90,6 +90,55 @@ public class DocShapeTests
     }
 
     [Fact]
+    public void An_If_Break_Tied_To_A_Group_Reads_That_Group_As_A_Group_Is_Read()
+    {
+        // A named group not forced to break is read flat, so the if-break tied to it
+        // takes its flat branch (no line break: null); a forced one, its broken branch.
+        Assert
+            .Null(
+                DocShape
+                    .LastLineIndent(
+                        TiedToGroup(
+                            shouldBreak: false)));
+
+        Assert
+            .Equal(
+                1,
+                DocShape
+                    .LastLineIndent(
+                        TiedToGroup(
+                            shouldBreak: true)));
+    }
+
+    private static DocConcat TiedToGroup(
+        bool shouldBreak)
+    {
+        DocGroupId id
+            = new();
+
+        return new DocConcat(
+            [
+                new DocGroup(
+                    new DocText(
+                        "a"),
+                    Id: id,
+                    ShouldBreak: shouldBreak),
+                new DocIfBreak(
+                    GroupId: id,
+                    WhenBroken: new DocIndent(
+                        1,
+                        new DocConcat(
+                            [
+                                HardLine,
+                                new DocText(
+                                    "b"),
+                            ])),
+                    WhenFlat: new DocText(
+                        " b")),
+            ]);
+    }
+
+    [Fact]
     public void The_Last_Break_Decides()
     {
         // An indented block followed by a break back at the base ends at the base;

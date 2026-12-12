@@ -108,6 +108,9 @@ internal static class DocShape
     {
         private bool _atLineStart;
 
+        private readonly Dictionary<DocGroupId, bool> _groupIsFlat
+            = new();
+
         public int LeadingSpaces { get; private set; }
 
         public int? LineIndent { get; private set; }
@@ -162,6 +165,14 @@ internal static class DocShape
                 }
                 case DocGroup group:
                 {
+                    if (group
+                            .Id is { } id)
+                    {
+                        _groupIsFlat[id]
+                            = !group
+                                .ShouldBreak;
+                    }
+
                     Visit(
                         assumeFlat: !group
                             .ShouldBreak,
@@ -172,9 +183,16 @@ internal static class DocShape
                 }
                 case DocIfBreak ifBreak:
                 {
+                    // A named group is read as any group is: flat unless forced.
+                    var takesFlat
+                        = ifBreak
+                            .GroupId is { } groupId
+                            ? !_groupIsFlat.TryGetValue(groupId, out var groupFlat) || groupFlat
+                            : assumeFlat;
+
                     Visit(
                         assumeFlat,
-                        assumeFlat
+                        takesFlat
                             ? ifBreak
                                 .WhenFlat
                             : ifBreak

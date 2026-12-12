@@ -36,6 +36,53 @@ public class DocRendererTests
                         docConcat));
     }
 
+    [Fact]
+    public void A_Line_Comment_After_The_Group_Does_Not_Count()
+    {
+        // A comment stays as written: the 75-column group and its ");" fit, so the
+        // comment that runs the line long makes nothing wrap.
+        Assert
+            .Equal(
+                $"{new string(
+                    'x',
+                    70)} abcd); // a note that runs well past the width",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                GroupThen(
+                                    ");"),
+                                new DocText(
+                                    " "),
+                                new DocText(
+                                    "// a note that runs well past the width"),
+                            ])));
+    }
+
+    /// <summary>
+    /// A 75-column group (70 x's, a soft line, "abcd") followed in the same concat by
+    /// <paramref name="after"/>.
+    /// </summary>
+    private static DocConcat GroupThen(
+        string after)
+        => new(
+            [
+                new DocGroup(
+                    new DocConcat(
+                        [
+                            new DocText(
+                                new string(
+                                    'x',
+                                    70)),
+                            new DocLine(
+                                LineMode.Soft),
+                            new DocText(
+                                "abcd"),
+                        ])),
+                new DocText(
+                    after),
+            ]);
+
     [Theory]
     [InlineData("\"\"\"\n# Title\n\nSome text.\n\n## Section\n\"\"\"")]
     [InlineData("\"\"\"\nfirst\n\n\n\nsecond\n\"\"\"")]
@@ -63,6 +110,90 @@ public class DocRendererTests
                 _renderer
                     .Render(
                         docConcat));
+    }
+
+    [Fact]
+    public void An_If_Break_With_A_Group_Id_Follows_A_Group_That_Stayed_Flat()
+    {
+        DocGroupId id
+            = new();
+
+        DocConcat doc
+            = new(
+                [
+                    new DocGroup(
+                        new DocConcat(
+                            [
+                                new DocText(
+                                    "a"),
+                                new DocLine(
+                                    LineMode.Soft),
+                                new DocText(
+                                    "b"),
+                            ]),
+                        Id: id),
+                    new DocIfBreak(
+                        GroupId: id,
+                        WhenBroken: new DocText(
+                            " broke"),
+                        WhenFlat: new DocText(
+                            " flat")),
+                    new DocLine(
+                        LineMode.Hard),
+                ]);
+
+        Assert
+            .Equal(
+                "a b flat\n",
+                _renderer
+                    .Render(
+                        doc));
+    }
+
+    [Fact]
+    public void An_If_Break_With_A_Group_Id_Follows_That_Group()
+    {
+        // The named group breaks (90 columns); the if-break after it, outside the group,
+        // takes its broken branch though its own enclosing mode is the top level's.
+        DocGroupId id
+            = new();
+
+        DocConcat doc
+            = new(
+                [
+                    new DocGroup(
+                        new DocConcat(
+                            [
+                                new DocText(
+                                    new string(
+                                        'x',
+                                        70)),
+                                new DocLine(
+                                    LineMode.Soft),
+                                new DocText(
+                                    new string(
+                                        'y',
+                                        19)),
+                            ]),
+                        Id: id),
+                    new DocIfBreak(
+                        GroupId: id,
+                        WhenBroken: new DocText(
+                            " broke"),
+                        WhenFlat: new DocText(
+                            " flat")),
+                ]);
+
+        Assert
+            .Equal(
+                $"{new string(
+                    'x',
+                    70)}\n{new string(
+                    'y',
+                    19)} broke",
+                _renderer
+                    .Render(
+                        doc));
     }
 
     [Fact]
@@ -173,30 +304,6 @@ public class DocRendererTests
                         GroupThen(
                             ") is Foo;")));
     }
-
-    /// <summary>
-    /// A 75-column group (70 x's, a soft line, "abcd") followed in the same concat by
-    /// <paramref name="after"/>.
-    /// </summary>
-    private static DocConcat GroupThen(
-        string after)
-        => new(
-            [
-                new DocGroup(
-                    new DocConcat(
-                        [
-                            new DocText(
-                                new string(
-                                    'x',
-                                    70)),
-                            new DocLine(
-                                LineMode.Soft),
-                            new DocText(
-                                "abcd"),
-                        ])),
-                new DocText(
-                    after),
-            ]);
 
     [Fact]
     public void Group_Stays_Flat_When_It_Fits()
@@ -497,6 +604,53 @@ public class DocRendererTests
                 _renderer
                     .Render(
                         docGroup));
+    }
+
+    [Fact]
+    public void Spaces_Before_More_Code_Count()
+    {
+        // The same spaces followed by code on the line do count: 77 + 4 + 1 = 82.
+        Assert
+            .Equal(
+                $"{new string(
+                    'x',
+                    70)}\nabcd);    y",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                GroupThen(
+                                    ");"),
+                                new DocText(
+                                    "    "),
+                                new DocText(
+                                    "y"),
+                            ])));
+    }
+
+    [Fact]
+    public void Spaces_Before_The_Line_Break_Do_Not_Count()
+    {
+        // 75 + ");" + "   " is 80 columns, but the three trailing spaces are stripped:
+        // the line is 77 and the group stays flat.
+        Assert
+            .Equal(
+                $"{new string(
+                    'x',
+                    70)} abcd);\nnext",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                GroupThen(
+                                    ");"),
+                                new DocText(
+                                    "    "),
+                                new DocLine(
+                                    LineMode.Hard),
+                                new DocText(
+                                    "next"),
+                            ])));
     }
 
     [Fact]
