@@ -191,7 +191,8 @@ public static class MSBuildEvaluator
                 processStartInfo);
         }
         catch (Exception exception)
-        when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
+        when (exception is System.ComponentModel.Win32Exception
+            or InvalidOperationException)
         {
             // `dotnet` is not on PATH, or the process could not be started.
             return (
@@ -336,7 +337,9 @@ public static class MSBuildEvaluator
                     entireProcessTree: true);
         }
         catch (Exception exception)
-        when (exception is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        when (exception is InvalidOperationException
+            or System.ComponentModel.Win32Exception
+            or NotSupportedException)
         {
             // The process exited between the timeout and the kill, or could not be killed.
         }

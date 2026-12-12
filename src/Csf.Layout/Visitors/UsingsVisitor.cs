@@ -38,7 +38,10 @@ internal static class UsingsVisitor
                 = GroupKeyOf(
                     usingDirective);
 
-            if (GroupBoundaryRequiresBlankLine(groupKey, previousGroupKey, separateGroups))
+            if (GroupBoundaryRequiresBlankLine(
+                groupKey,
+                previousGroupKey,
+                separateGroups))
             {
                 items
                     .Add(

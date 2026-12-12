@@ -9,7 +9,11 @@ public class VerifyLogTests
     private readonly string _tempStateDirectory;
 
     public VerifyLogTests()
-        => _tempStateDirectory = Path.Combine(Path.GetTempPath(), $"csf-verifylog-test-{Guid.NewGuid():N}");
+        => _tempStateDirectory
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-verifylog-test-{Guid.NewGuid():N}");
 
     public void Dispose()
     {

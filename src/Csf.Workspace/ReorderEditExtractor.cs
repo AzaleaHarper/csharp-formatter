@@ -50,7 +50,8 @@ internal static class ReorderEditExtractor
                             workspaceModel));
         }
         catch (AggregateException aggregateException)
-        when (aggregateException.InnerException is ReorderConflictException reorderConflict)
+        when (aggregateException
+                .InnerException is ReorderConflictException reorderConflict)
         {
             throw reorderConflict;
         }

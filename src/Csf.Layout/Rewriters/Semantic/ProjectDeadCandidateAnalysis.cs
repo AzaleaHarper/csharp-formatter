@@ -118,7 +118,10 @@ public static class ProjectDeadCandidateAnalysis
                 continue;
             }
 
-            if (TreeHasDeadRemovableMethod(compilation, compilationUsageIndex, syntaxTree))
+            if (TreeHasDeadRemovableMethod(
+                compilation,
+                compilationUsageIndex,
+                syntaxTree))
             {
                 filesWithDeadCandidates
                     .Add(

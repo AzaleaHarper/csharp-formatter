@@ -173,7 +173,17 @@ public sealed class StripRedundantParensRewriter
     /// </summary>
     private static bool IsPrimaryExpression(
         ExpressionSyntax expression)
-        => expression is IdentifierNameSyntax or LiteralExpressionSyntax or ParenthesizedExpressionSyntax or InvocationExpressionSyntax or ElementAccessExpressionSyntax or MemberAccessExpressionSyntax or ConditionalAccessExpressionSyntax or ThisExpressionSyntax or BaseExpressionSyntax or PredefinedTypeSyntax or TupleExpressionSyntax;
+        => expression is IdentifierNameSyntax
+            or LiteralExpressionSyntax
+            or ParenthesizedExpressionSyntax
+            or InvocationExpressionSyntax
+            or ElementAccessExpressionSyntax
+            or MemberAccessExpressionSyntax
+            or ConditionalAccessExpressionSyntax
+            or ThisExpressionSyntax
+            or BaseExpressionSyntax
+            or PredefinedTypeSyntax
+            or TupleExpressionSyntax;
 
     /// <param name="original">
     /// The pre-rewrite node; only its <see cref="SyntaxNode.Parent"/> is read. A node
@@ -223,7 +233,17 @@ public sealed class StripRedundantParensRewriter
     /// </summary>
     private static bool ParentIsNoOperatorContext(
         ParenthesizedExpressionSyntax parenthesizedExpression)
-        => parenthesizedExpression.Parent is ParenthesizedExpressionSyntax or ExpressionStatementSyntax or ReturnStatementSyntax or ThrowStatementSyntax or ThrowExpressionSyntax or YieldStatementSyntax or ArgumentSyntax or AttributeArgumentSyntax or EqualsValueClauseSyntax or ArrowExpressionClauseSyntax;
+        => parenthesizedExpression
+            .Parent is ParenthesizedExpressionSyntax
+                or ExpressionStatementSyntax
+                or ReturnStatementSyntax
+                or ThrowStatementSyntax
+                or ThrowExpressionSyntax
+                or YieldStatementSyntax
+                or ArgumentSyntax
+                or AttributeArgumentSyntax
+                or EqualsValueClauseSyntax
+                or ArrowExpressionClauseSyntax;
 
     /// <summary>
     /// Replaces the parenthesized node with its inner expression, preserving the outer

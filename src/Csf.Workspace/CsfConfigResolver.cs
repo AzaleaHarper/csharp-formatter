@@ -154,7 +154,9 @@ public sealed class CsfConfigResolver
                 editorConfigText);
         }
         catch (Exception exception)
-        when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        when (exception is IOException
+            or UnauthorizedAccessException
+            or ArgumentException)
         {
             return false;
         }
@@ -440,7 +442,8 @@ public sealed class CsfConfigResolver
     // other ReportDiagnostic (Warn/Info/Error/Default) leaves it enforced.
     private static bool SeveritySuppresses(
         ReportDiagnostic reportDiagnostic)
-        => reportDiagnostic is ReportDiagnostic.Suppress or ReportDiagnostic.Hidden;
+        => reportDiagnostic is ReportDiagnostic.Suppress
+            or ReportDiagnostic.Hidden;
 
     private static bool ResolvedBool(
         bool fallback,

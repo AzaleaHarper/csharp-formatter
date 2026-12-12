@@ -69,7 +69,10 @@ public static class DaemonStopCommand
         // The daemon releases its endpoint as it exits, so an endpoint that stops listening
         // is the robust proof the stop landed. A stale endpoint (no listener) never goes
         // away; treat that timeout as "there was no live daemon" rather than a hard error.
-        if (await EndpointDisappearedAsync(effectiveEndpoint, timeSpan, cancellationToken))
+        if (await EndpointDisappearedAsync(
+            effectiveEndpoint,
+            timeSpan,
+            cancellationToken))
         {
             Console
                 .Out
@@ -89,7 +92,11 @@ public static class DaemonStopCommand
     private static async Task<bool> NoDaemonListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)
-        => !await DaemonTransport.Default.IsListeningAsync(endpoint, cancellationToken);
+        => !await DaemonTransport
+            .Default
+            .IsListeningAsync(
+                endpoint,
+                cancellationToken);
 
     private static Task WriteNoDaemonRunningAsync()
         => Console
@@ -135,7 +142,11 @@ public static class DaemonStopCommand
         var stopwatch
             = Stopwatch.StartNew();
 
-        while (await DaemonTransport.Default.IsListeningAsync(endpoint, cancellationToken))
+        while (await DaemonTransport
+            .Default
+            .IsListeningAsync(
+                endpoint,
+                cancellationToken))
         {
             if (stopwatch.Elapsed >= endpointGoneTimeout)
             {

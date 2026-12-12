@@ -258,7 +258,11 @@ public static class ProjectLoader
                 formattingScope);
         }
         catch (Exception exception)
-        when (exception is IOException or NotSupportedException or System.Xml.XmlException or System.Text.Json.JsonException or UnauthorizedAccessException)
+        when (exception is IOException
+            or NotSupportedException
+            or System.Xml.XmlException
+            or System.Text.Json.JsonException
+            or UnauthorizedAccessException)
         {
             return LoadResult.FileOnly;
         }
@@ -474,7 +478,10 @@ public static class ProjectLoader
                         projectPath);
         }
         catch (Exception exception)
-        when (exception is IOException or System.Xml.XmlException or UnauthorizedAccessException or NotSupportedException)
+        when (exception is IOException
+            or System.Xml.XmlException
+            or UnauthorizedAccessException
+            or NotSupportedException)
         {
             // No ProjectFile to attach to an outcome — the project drops out of the
             // workspace entirely (the most graceful degradation possible without a
@@ -532,7 +539,9 @@ public static class ProjectLoader
                     timestamp);
         }
         catch (Exception exception)
-        when (exception is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+        when (exception is IOException
+            or System.Text.Json.JsonException
+            or UnauthorizedAccessException)
         {
             failures
                 .Add(
@@ -1033,7 +1042,8 @@ public static class ProjectLoader
         var everyTfmResolved
             = true;
 
-        foreach (var targetFramework in OrderedTargetFrameworks(loadedProject.Project))
+        foreach (var targetFramework in OrderedTargetFrameworks(
+                loadedProject.Project))
         {
             var (
                 cSharpCompilation,
@@ -1407,7 +1417,9 @@ public static class ProjectLoader
         // them returns null SymbolInfo and the pre-pass leaves call sites
         // unrewritten while still reordering the declarations (whose own
         // compilations also need these ref packs).
-        foreach (var frameworkReferenceUse in AdditionalFrameworkReferences(loadedProject, targetFramework))
+        foreach (var frameworkReferenceUse in AdditionalFrameworkReferences(
+                loadedProject,
+                targetFramework))
         {
             foreach (var refAssembly in FrameworkReferences
                     .RefAssembliesFor(
@@ -1480,7 +1492,9 @@ public static class ProjectLoader
                     MetadataReferenceCache.Get)
                 .ToList();
 
-        foreach (var referencedProjectPath in TransitiveProjectReferences(inSetByPath, loadedProject))
+        foreach (var referencedProjectPath in TransitiveProjectReferences(
+                inSetByPath,
+                loadedProject))
         {
             var projectRefResolved
                 = AddProjectReference(
@@ -1728,7 +1742,10 @@ public static class ProjectLoader
         List<MetadataReference> references,
         TargetFramework targetFramework)
     {
-        if (inSetByPath.TryGetValue(referencedProjectPath, out var referencedProject))
+        if (inSetByPath
+            .TryGetValue(
+                referencedProjectPath,
+                out var referencedProject))
         {
             var matched
                 = MatchedTargetFramework(

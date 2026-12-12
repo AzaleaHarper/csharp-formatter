@@ -365,7 +365,10 @@ internal static class ArgumentListVisitor
 
     private static List<Doc> RenderArguments(
         ArgumentListSyntax argumentList)
-        => RenderArguments(argumentList.Arguments, argumentList.OpenParenToken, RenderArgument);
+        => RenderArguments(
+            argumentList.Arguments,
+            argumentList.OpenParenToken,
+            RenderArgument);
 
     public static Doc Build(
         AttributeArgumentListSyntax argumentList)

@@ -167,7 +167,13 @@ public sealed class LinqQueryToMethodRewriter
 
     private static bool BindsTighterThanMemberAccess(
         ExpressionSyntax expression)
-        => expression is IdentifierNameSyntax or MemberAccessExpressionSyntax or InvocationExpressionSyntax or ElementAccessExpressionSyntax or ParenthesizedExpressionSyntax or ThisExpressionSyntax or BaseExpressionSyntax;
+        => expression is IdentifierNameSyntax
+            or MemberAccessExpressionSyntax
+            or InvocationExpressionSyntax
+            or ElementAccessExpressionSyntax
+            or ParenthesizedExpressionSyntax
+            or ThisExpressionSyntax
+            or BaseExpressionSyntax;
 
     /// <summary>
     /// Confirms the <c>from</c> source and every body clause bind to a query operator

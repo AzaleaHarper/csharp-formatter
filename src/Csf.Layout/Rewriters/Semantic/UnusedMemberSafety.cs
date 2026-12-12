@@ -339,7 +339,9 @@ internal static class UnusedMemberSafety
     // ExplicitAccessRewriter / NewspaperOrderRewriter / ReorderPlanner.
     private static bool IsExplicitInterfaceImplementation(
         IMethodSymbol methodSymbol)
-        => methodSymbol.MethodKind == MethodKind.ExplicitInterfaceImplementation;
+        => methodSymbol
+            .MethodKind
+            == MethodKind.ExplicitInterfaceImplementation;
 
     /// <summary>
     /// CONSERVATIVE purity classifier for a <c>CS0414</c> assignment's right-hand side. When a
@@ -430,7 +432,11 @@ internal static class UnusedMemberSafety
     // IdentifierName, never a bound method, so a real call is distinguished from it here.
     private static bool IsNameOf(
         InvocationExpressionSyntax invocation)
-        => invocation.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" };
+        => invocation
+            .Expression is IdentifierNameSyntax
+        {
+            Identifier.ValueText: "nameof"
+        };
 
     // True when the simple name resolves (via the model) to a side-effect-free READ: a field, a
     // local, a parameter, a constant, OR a non-invoked method group (referencing a method runs
@@ -449,7 +455,14 @@ internal static class UnusedMemberSafety
 
     private static bool SymbolReferenceIsSideEffectFree(
         ISymbol symbol)
-        => symbol.Kind is SymbolKind.Field or SymbolKind.Local or SymbolKind.Parameter or SymbolKind.Method or SymbolKind.NamedType or SymbolKind.Namespace or SymbolKind.TypeParameter;
+        => symbol
+            .Kind is SymbolKind.Field
+                or SymbolKind.Local
+                or SymbolKind.Parameter
+                or SymbolKind.Method
+                or SymbolKind.NamedType
+                or SymbolKind.Namespace
+                or SymbolKind.TypeParameter;
 
     // A member access `receiver.Name` is pure only when the receiver is itself pure AND the bound
     // member is a side-effect-free read (field / const / method-group / type) — never a property
@@ -470,5 +483,9 @@ internal static class UnusedMemberSafety
     // NOT in this set — so a pre-increment RHS falls through to the impure default.)
     private static bool IsPureUnaryOperator(
         PrefixUnaryExpressionSyntax prefixUnary)
-        => prefixUnary.Kind() is SyntaxKind.LogicalNotExpression or SyntaxKind.UnaryMinusExpression or SyntaxKind.UnaryPlusExpression or SyntaxKind.BitwiseNotExpression;
+        => prefixUnary
+            .Kind() is SyntaxKind.LogicalNotExpression
+                or SyntaxKind.UnaryMinusExpression
+                or SyntaxKind.UnaryPlusExpression
+                or SyntaxKind.BitwiseNotExpression;
 }

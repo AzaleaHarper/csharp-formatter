@@ -164,7 +164,9 @@ internal static class PlanVerifier
                     = Chained(
                         peerIndex);
 
-                if (ReferenceEquals(chainedPeer, compilations[peerIndex].Compilation))
+                if (ReferenceEquals(
+                    chainedPeer,
+                    compilations[peerIndex].Compilation))
                 {
                     continue;
                 }
@@ -297,7 +299,10 @@ internal static class PlanVerifier
 
         foreach (var diagnostic in introducedErrors)
         {
-            foreach (var familyKey in CulpritFamilyKeys(diagnostic, planKeysByInsensitiveKey, shadowCompilation))
+            foreach (var familyKey in CulpritFamilyKeys(
+                    diagnostic,
+                    planKeysByInsensitiveKey,
+                    shadowCompilation))
             {
                 blockedFamilyKeys
                     .Add(
@@ -381,7 +386,11 @@ internal static class PlanVerifier
             // base signature; a CS0109 names a `new` member whose hidden BASE
             // member the reorder changed — reachable only through the containing
             // type's inherited-members walk.
-            foreach (var familyKey in DeclarationCulpritFamilyKeys(planKeysByInsensitiveKey, shadowCompilation, syntaxNode, tree))
+            foreach (var familyKey in DeclarationCulpritFamilyKeys(
+                    planKeysByInsensitiveKey,
+                    shadowCompilation,
+                    syntaxNode,
+                    tree))
             {
                 yield return familyKey;
             }
@@ -396,7 +405,9 @@ internal static class PlanVerifier
                 .GetSymbolInfo(
                     bindingNode);
 
-        foreach (var familyKey in FamilyKeysIn(planKeysByInsensitiveKey, symbolInfo))
+        foreach (var familyKey in FamilyKeysIn(
+                planKeysByInsensitiveKey,
+                symbolInfo))
         {
             yield return familyKey;
         }
@@ -436,7 +447,14 @@ internal static class PlanVerifier
 
     private static bool IsBindable(
         SyntaxNode node)
-        => node is InvocationExpressionSyntax or ObjectCreationExpressionSyntax or ImplicitObjectCreationExpressionSyntax or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax or MemberAccessExpressionSyntax or IdentifierNameSyntax or ElementAccessExpressionSyntax;
+        => node is InvocationExpressionSyntax
+            or ObjectCreationExpressionSyntax
+            or ImplicitObjectCreationExpressionSyntax
+            or ConstructorInitializerSyntax
+            or PrimaryConstructorBaseTypeSyntax
+            or MemberAccessExpressionSyntax
+            or IdentifierNameSyntax
+            or ElementAccessExpressionSyntax;
 
     // Attribution for a declaration-located diagnostic: the declared member's
     // own family, plus every plan family reachable through its containing
@@ -464,7 +482,9 @@ internal static class PlanVerifier
             yield break;
         }
 
-        foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, declaredSymbol))
+        foreach (var familyKey in FamilyKeysOf(
+                planKeysByInsensitiveKey,
+                declaredSymbol))
         {
             yield return familyKey;
         }
@@ -475,7 +495,9 @@ internal static class PlanVerifier
             yield break;
         }
 
-        foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, containingType))
+        foreach (var familyKey in FamilyKeysOf(
+                planKeysByInsensitiveKey,
+                containingType))
         {
             yield return familyKey;
         }
@@ -660,7 +682,9 @@ internal static class PlanVerifier
         if (symbolInfo
                 .Symbol is { } resolvedSymbol)
         {
-            foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, resolvedSymbol))
+            foreach (var familyKey in FamilyKeysOf(
+                    planKeysByInsensitiveKey,
+                    resolvedSymbol))
             {
                 yield return familyKey;
             }
@@ -669,7 +693,9 @@ internal static class PlanVerifier
         foreach (var candidate in symbolInfo
                 .CandidateSymbols)
         {
-            foreach (var familyKey in FamilyKeysOf(planKeysByInsensitiveKey, candidate))
+            foreach (var familyKey in FamilyKeysOf(
+                    planKeysByInsensitiveKey,
+                    candidate))
             {
                 yield return familyKey;
             }

@@ -34,5 +34,16 @@ public static class FormatBuildIdentity
     // call sites (cache seeding + daemon handshake) can never compute the identity over
     // a divergent set — DRY: one list, one identity.
     private static Assembly[] FormattingAssemblies
-        => [typeof(Csf.Domain.Doc).Assembly, typeof(Csf.Layout.CSharpDocBuilder).Assembly, typeof(Csf.Render.DocRenderer).Assembly, typeof(Csf.Workspace.Loading.WorkspaceModel).Assembly, typeof(FormatRunner).Assembly, ];
+        => [
+            typeof(Csf.Domain.Doc)
+                .Assembly,
+            typeof(Csf.Layout.CSharpDocBuilder)
+                .Assembly,
+            typeof(Csf.Render.DocRenderer)
+                .Assembly,
+            typeof(Csf.Workspace.Loading.WorkspaceModel)
+                .Assembly,
+            typeof(FormatRunner)
+                .Assembly,
+        ];
 }
