@@ -26,19 +26,36 @@ internal static class TernaryVisitor
                 ExpressionVisitor
                     .BuildBodyLevelInline(
                         ternary.Condition),
+                ConditionComment(
+                    ternary.Condition),
                 new DocIndent(
                     1,
                     new DocConcat(
                         [
                             new DocLine(
                                 LineMode.Hard),
+                            // A comment on its own line above `?` or `:` stays above it.
+                            CommentVisitor
+                                .BuildLeading(
+                                    ternary.QuestionToken),
                             new DocText(
                                 "? "),
                             ExpressionVisitor
                                 .Build(
                                     ternary.WhenTrue),
+                            // The true branch's same-line comment ends its line, ahead
+                            // of the `:` line. The false branch's is the caller's, as
+                            // for any expression's last token.
+                            CommentVisitor
+                                .BuildSameLineTrailing(
+                                    ternary
+                                        .WhenTrue
+                                        .GetLastToken()),
                             new DocLine(
                                 LineMode.Hard),
+                            CommentVisitor
+                                .BuildLeading(
+                                    ternary.ColonToken),
                             new DocText(
                                 ": "),
                             ExpressionVisitor
@@ -46,4 +63,18 @@ internal static class TernaryVisitor
                                     ternary.WhenFalse),
                         ])),
             ]);
+
+    // A same-line comment after the condition (`c // why`), ahead of the `?` line. A
+    // wrapping binary condition already ends with its last operand's comment (and the
+    // break after it), so it gets nothing more here.
+    private static Doc ConditionComment(
+        ExpressionSyntax condition)
+        => condition is BinaryExpressionSyntax binary
+            && ExpressionWrapping
+                .Wraps(
+                    binary)
+            ? DocEmpty.Instance
+            : CommentVisitor
+                .BuildSameLineTrailing(
+                    condition.GetLastToken());
 }

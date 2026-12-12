@@ -95,7 +95,10 @@ internal static class ExpressionWrapping
                     binary.Kind())
                 || CountBinaryOperators(binary) >= 2
                 || AnyOperandCarriesSameLineTrailingComment(
-                    binary),
+                    binary)
+                || BinaryExpressionVisitor
+                    .HasCommentBeforeAnOperator(
+                        binary),
             ConditionalAccessExpressionSyntax conditionalAccess =>
                 ConditionalAccessVisitor
                     .WouldChop(
