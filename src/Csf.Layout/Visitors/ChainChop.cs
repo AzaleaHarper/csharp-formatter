@@ -185,6 +185,13 @@ internal static class ChainChop
                         .OperatorText}{chainSegment
                         .NameText}"),
                 chainSegment
+                    .TypeArguments is { } typeArguments
+                    ? TypeArgumentListDoc
+                        .Build(
+                            ChainDotIndentText,
+                            typeArguments)
+                    : DocEmpty.Instance,
+                chainSegment
                     .ArgumentList is null
                     ? DocEmpty.Instance
                     : ArgumentListVisitor
@@ -208,6 +215,13 @@ internal static class ChainChop
                     $"{chainSegment
                         .OperatorText}{chainSegment
                         .NameText}"),
+                chainSegment
+                    .TypeArguments is { } typeArguments
+                    ? TypeArgumentListDoc
+                        .Build(
+                            linePrefix: "",
+                            typeArguments: typeArguments)
+                    : DocEmpty.Instance,
                 chainSegment
                     .ArgumentList is null
                     ? DocEmpty.Instance
@@ -423,9 +437,15 @@ internal static class ChainChop
             LeadingComment: CommentVisitor
                 .BuildLeading(
                     memberAccess.OperatorToken),
-            NameText: SimpleNameRendering
-                .TextWithoutTrivia(
-                    memberAccess.Name),
+            NameText: ChoppableTypeArguments(
+                memberAccess.Name) is null
+                ? SimpleNameRendering
+                    .TextWithoutTrivia(
+                        memberAccess.Name)
+                : ((GenericNameSyntax)memberAccess
+                    .Name)
+                    .Identifier
+                    .Text,
             OperatorText: memberAccess
                 .OperatorToken
                 .Text,
@@ -439,7 +459,9 @@ internal static class ChainChop
                             .Name
                             .GetLastToken()
                         : argumentList
-                            .CloseParenToken));
+                            .CloseParenToken),
+            TypeArguments: ChoppableTypeArguments(
+                memberAccess.Name));
 
     /// <summary>
     /// When <paramref name="current"/> is <c>new Qualified.Type(args)</c>, splits the
@@ -527,11 +549,30 @@ internal static class ChainChop
         Doc Receiver,
         IReadOnlyList<ChainSegment> Segments);
 
+    /// <summary>
+    /// The type argument list of a generic method link that can chop, or null.
+    /// </summary>
+    private static TypeArgumentListSyntax? ChoppableTypeArguments(
+        SimpleNameSyntax name)
+        => name is GenericNameSyntax generic
+            && TypeArgumentListDoc
+                .CanChop(
+                    generic.TypeArgumentList)
+            ? generic
+                .TypeArgumentList
+            : null;
+
+    /// <summary>
+    /// One link. <see cref="TypeArguments"/> is set only for a generic method whose type
+    /// argument list can chop (<see cref="TypeArgumentListDoc.CanChop"/>); then
+    /// <see cref="NameText"/> is the bare name and the list is built after it.
+    /// </summary>
     private readonly record struct ChainSegment(
         ArgumentListSyntax? ArgumentList,
         bool Chops,
         Doc LeadingComment,
         string NameText,
         string OperatorText,
-        Doc TrailingComment);
+        Doc TrailingComment,
+        TypeArgumentListSyntax? TypeArguments = null);
 }
