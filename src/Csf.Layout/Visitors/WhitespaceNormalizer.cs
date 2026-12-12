@@ -52,6 +52,8 @@ internal static class WhitespaceNormalizer
                 }
                 else if (IsSpaceBeforeAnOmittedSize(previous, token))
                 {
+                    // Empty: the comma's trailing whitespace goes. Only all-whitespace
+                    // trivia gets here, so a comment after the comma is never touched.
                     (respaced
                         ??= [])[previous]
                         = SyntaxTriviaList.Empty;

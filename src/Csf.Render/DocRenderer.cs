@@ -292,7 +292,8 @@ public sealed class DocRenderer
     /// <c>\n</c> belongs to a token (a verbatim or raw string's own line) and is written as
     /// it is. Until 2026-12-12 every such break was written verbatim, so an initializer in a
     /// lambda argument (<c>x => new[] { x, }</c>) or a line comment inside a normalized
-    /// node left the lines after it at column 0.
+    /// node left the lines after it at column 0. Two breaks in a row leave a blank line,
+    /// whose indent <see cref="StripTrailingSpacesPerLine"/> removes.
     /// </summary>
     private void EmitText(
         RenderState renderState,
