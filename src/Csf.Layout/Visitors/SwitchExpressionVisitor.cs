@@ -208,6 +208,26 @@ internal static class SwitchExpressionVisitor
     private static DocConcat BuildArmResult(
         ExpressionSyntax expression)
     {
+        // A wrapping binary result (`a && b && c`) brings its own +1 indent AND leading
+        // hard line (BinaryExpressionVisitor.Build), so it glues directly onto ` =>`, as a
+        // lambda's binary body does (#297): `x =>` ⏎ `    a` ⏎ `    && b`. Adding the usual
+        // hard line and indent as well rendered a blank line after `=>` and indented the
+        // chain twice (found 2026-12-12: 14 arms in one real-world repo).
+        if (expression is BinaryExpressionSyntax binary
+            && ExpressionWrapping
+                .Wraps(
+                    binary))
+        {
+            return new DocConcat(
+                [
+                    new DocText(
+                        " =>"),
+                    BinaryExpressionVisitor
+                        .Build(
+                            binary),
+                ]);
+        }
+
         if (!ExpressionWrapping
             .Wraps(
                 expression))
