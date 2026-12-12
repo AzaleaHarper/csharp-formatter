@@ -1,6 +1,6 @@
 # csf — opinionated C# / Razor formatter
 
-`csf` is a high-performance, near-zero-config formatter for C# (and Razor) source code. It applies a single, opinionated style to every file — no flags change formatting behavior. The one thing you may want to switch off is the only rule that *removes* code rather than reformatting it: `unused_private_member` (see [Rules and configuration](#rules-and-configuration)). Everything else needs no `.editorconfig` at all.
+`csf` is a high-performance, near-zero-config formatter for C# (and Razor) source code. It applies a single, opinionated layout to every file — no flags change it. What a team may choose is which of csf's *rewrites* run — the changes to code rather than to its layout, such as `var`, guard clauses, member order or the removal of unused private members: each can be switched off in `.editorconfig` (see [Choosing rewrites per repository](#choosing-rewrites-per-repository)). With no `.editorconfig` at all, every rewrite is on.
 
 > **Status: C# formatting complete; corpus-hardening in progress.** `csf`
 > formats `.cs` / `.csx` files end-to-end — every rule in § 4 of the spec, the
@@ -131,10 +131,11 @@ server).
 
 ## Rules and configuration
 
-`csf` is opinionated: its reformatting rules are not configurable and need no
-`.editorconfig`. The one exception is the single rule that **removes** code —
-`unused_private_member` — which you can turn off per directory if you prefer
-`csf` never delete anything.
+`csf` is opinionated: its layout is not configurable and needs no
+`.editorconfig`. Its rewrites — the rules that change code rather than its
+layout — are on by default, and each can be switched off per repository or per
+directory ([below](#choosing-rewrites-per-repository)). One of them,
+`unused_private_member`, **removes** code, so it is described in full first.
 
 ### `unused_private_member`
 
@@ -192,6 +193,62 @@ Both forms work; `csf_rule_unused_private_member` takes precedence over the
 > mode. A change anywhere in the compilation that could revive or kill a private
 > member therefore correctly busts the cache. In single-file mode no fingerprint
 > is folded (the rule cannot run), so single-file cache keys are unchanged.
+
+### Choosing rewrites per repository
+
+A repository picks its rewrites in `.editorconfig`, so a team adopting `csf`
+decides which of them it wants:
+
+```ini
+# .editorconfig at the repository root
+[*.cs]
+# keep members in the order they were written
+csf_reorder_members = false
+# keep parameters, and the arguments of every call to them, in the order written
+csf_reorder_parameters = false
+# switch off one rewrite by its id
+csf_rule_invert_if = false
+```
+
+- `csf_reorder_members` and `csf_reorder_parameters` apply to the whole run: if
+  any file in scope turns one off, `csf` skips it everywhere in that run
+  (reordering parameters rewrites the call sites in other files too). Put them in
+  the root `.editorconfig`.
+- `csf_rule_<id> = false` turns one rewrite off for the files its section
+  matches; `true` turns it back on, for a subdirectory say. It wins over the
+  standard keys below when both are set.
+
+| id | what it does | standard keys that also turn it off |
+|---|---|---|
+| `compound_assignment` | `x = x + y` → `x += y` | `dotnet_style_prefer_compound_assignment = false`; IDE0054, IDE0074 |
+| `concat_to_interpolation` | `"a" + x + "b"` → `$"a{x}b"` | |
+| `explicit_access` | writes the implicit `private` / `internal` | `dotnet_style_require_accessibility_modifiers = never` or `omit_if_default` |
+| `invert_if` | an `if` around the rest of a `void` method becomes a guard clause | |
+| `linq_query_to_method` | `from x in xs where p select f` → `xs.Where(…).Select(…)` | |
+| `long_string_to_raw` | a string literal longer than 80 columns → a raw string literal | |
+| `modifier_order` | sorts modifiers: `public internal protected private virtual extern override abstract new static async sealed unsafe volatile readonly file required` | `csharp_preferred_modifier_order` set to an order this one breaks |
+| `null_check_to_pattern` | `x == null` → `x is null`, `x != null` → `x is not null` | `csharp_style_prefer_pattern_matching = false` |
+| `redundant_base_qualifier` | drops a `base.` the member binds the same without | |
+| `redundant_cast` | drops a cast to the type the value already has | IDE0004 |
+| `redundant_else` | drops the `else` after a branch that always exits | |
+| `redundant_null_forgiving` | drops a `!` that changes nothing | |
+| `strip_redundant_parens` | drops parentheses that cannot change the meaning | `dotnet_style_parentheses_in_* = always_for_clarity` |
+| `switch_to_expression` | a `switch` statement of returns or assignments → a switch expression | `csharp_style_prefer_switch_expression = false`; IDE0066 |
+| `target_typed_default` | `default(T)` → `default` | `csharp_prefer_simple_default_expression = false`; IDE0034 |
+| `target_typed_new` | `List<int> x = new List<int>()` → `List<int> x = new()` | `csharp_style_implicit_object_creation_when_type_is_apparent = false`; IDE0090 |
+| `this_qualifier_strip` | drops a `this.` the member binds the same without | `dotnet_style_qualification_for_* = true`; IDE0003 |
+| `unused_private_member` | removes private members the compiler proves unused ([above](#unused_private_member)) | IDE0051 |
+| `unused_using` | removes `using` directives the compiler proves unnecessary | IDE0005 |
+| `var_vs_explicit` | `var` wherever the inferred type is the declared type | `csharp_style_var_* = false`; IDE0007 |
+
+An IDE id stands for `dotnet_diagnostic.<id>.severity = none` (or `silent`).
+A boolean style key with that severity (`csharp_style_var_elsewhere = true:none`)
+turns its rule off too. A `csharp_preferred_modifier_order` that lists only some
+modifiers ranks the ones it leaves out after all the listed ones, as the
+compiler's IDE0036 does, so a list made of `csf`'s first modifiers in its order
+keeps `modifier_order` on. Whatever is configured, `csf` never writes syntax the
+project's language version lacks: raw strings need C# 11, `new()` C# 9, switch
+expressions and `default` C# 8.
 
 ### Line endings
 
