@@ -7,18 +7,21 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class TrailingCommaRewriterTests
 {
     [Fact]
-    public void Adds_Comma_To_Enum_Members()
+    public void Adds_Comma_To_A_One_Member_Enum()
     {
+        // EnumVisitor writes a comma after every member, the last included, so a
+        // one-member enum needs the token as much as a longer one: without it the
+        // output had one more token than the tree and the file was refused.
         const string input
-            = "enum E { A, B, C }";
+            = "enum E { A }";
 
         var output
             = Rewrite(
                 input);
 
         Assert
-            .Contains(
-                "C,",
+            .Equal(
+                "enum E { A, }",
                 output);
     }
 
@@ -35,6 +38,22 @@ public sealed class TrailingCommaRewriterTests
             .Visit(
                 syntaxNode)
             .ToFullString();
+    }
+
+    [Fact]
+    public void Adds_Comma_To_Enum_Members()
+    {
+        const string input
+            = "enum E { A, B, C }";
+
+        var output
+            = Rewrite(
+                input);
+
+        Assert
+            .Contains(
+                "C,",
+                output);
     }
 
     [Fact]
