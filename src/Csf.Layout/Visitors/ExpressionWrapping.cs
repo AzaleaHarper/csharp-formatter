@@ -53,16 +53,16 @@ internal static class ExpressionWrapping
         => expression switch
         {
             IdentifierNameSyntax
-            or LiteralExpressionSyntax
-            or DefaultExpressionSyntax
-            or TypeOfExpressionSyntax
-            or SizeOfExpressionSyntax
-            or ThisExpressionSyntax => true,
+                or LiteralExpressionSyntax
+                or DefaultExpressionSyntax
+                or TypeOfExpressionSyntax
+                or SizeOfExpressionSyntax
+                or ThisExpressionSyntax => true,
             MemberAccessExpressionSyntax
             {
                 Expression: not (MemberAccessExpressionSyntax
-                or InvocationExpressionSyntax
-                or ConditionalAccessExpressionSyntax)
+                    or InvocationExpressionSyntax
+                    or ConditionalAccessExpressionSyntax)
             } => true,
             InvocationExpressionSyntax invocation when InvocationVisitor
                 .IsCompileTimeOperator(
@@ -72,8 +72,8 @@ internal static class ExpressionWrapping
                 Expression: MemberAccessExpressionSyntax
                 {
                     Expression: not (MemberAccessExpressionSyntax
-                    or InvocationExpressionSyntax
-                    or ConditionalAccessExpressionSyntax)
+                        or InvocationExpressionSyntax
+                        or ConditionalAccessExpressionSyntax)
                 },
                 ArgumentList.Arguments.Count: 0
             } => true,
@@ -334,12 +334,12 @@ internal static class ExpressionWrapping
         => expression switch
         {
             IdentifierNameSyntax
-            or LiteralExpressionSyntax
-            or DefaultExpressionSyntax => true,
+                or LiteralExpressionSyntax
+                or DefaultExpressionSyntax => true,
             MemberAccessExpressionSyntax
             {
                 Expression: IdentifierNameSyntax
-                or ThisExpressionSyntax
+                    or ThisExpressionSyntax
             } => true,
             _ => false,
         };

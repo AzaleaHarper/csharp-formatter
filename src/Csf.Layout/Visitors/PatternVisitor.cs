@@ -30,10 +30,24 @@ internal static class PatternVisitor
 {
     public static Doc Build(
         PatternSyntax pattern)
+        => Build(pattern, startLineIndent: 0);
+
+    /// <summary>
+    /// <paramref name="startLineIndent"/>: the indent, in levels relative to the
+    /// pattern's base, of the line the pattern starts on — 0 when it starts on a line at
+    /// its base; -1 inside an <c>if</c>/<c>while</c> condition, whose parentheses indent
+    /// everything after the keyword's line; one level in when what is tested ends on a
+    /// chopped line (<c>node</c> / <c>    .Kind is A</c>). An <c>and</c>/<c>or</c>
+    /// continuation goes one level deeper than that line.
+    /// </summary>
+    public static Doc Build(
+        PatternSyntax pattern,
+        int startLineIndent)
         => pattern switch
         {
             BinaryPatternSyntax binary => BuildBinary(
-                binary),
+                binary,
+                startLineIndent),
             ConstantPatternSyntax constant => BuildInline(
                 constant),
             DeclarationPatternSyntax declaration => BuildInline(
@@ -45,7 +59,8 @@ internal static class PatternVisitor
             SlicePatternSyntax slice => BuildSlice(
                 slice),
             ParenthesizedPatternSyntax parenthesized => BuildParenthesized(
-                parenthesized),
+                parenthesized,
+                startLineIndent),
             RecursivePatternSyntax recursive => BuildRecursive(
                 recursive),
             RelationalPatternSyntax relational => BuildInline(
@@ -53,6 +68,7 @@ internal static class PatternVisitor
             TypePatternSyntax type => BuildInline(
                 type),
             UnaryPatternSyntax unary => BuildUnary(
+                startLineIndent,
                 unary),
             VarPatternSyntax @var => BuildInline(
                 @var),
@@ -61,24 +77,56 @@ internal static class PatternVisitor
         };
 
     private static DocConcat BuildBinary(
-        BinaryPatternSyntax binary)
+        BinaryPatternSyntax binary,
+        int startLineIndent)
+    {
         // Plan 4 Task 24f gap 7: a pattern combinator (`and` / `or`) wraps like a
         // binary operator — the left pattern stays on the line, the combinator leads
-        // a continuation line at the surrounding indent. Recurse into each side so
-        // nested combinators chop independently.
-        => new DocConcat(
+        // a continuation line. That line sits one level deeper than the line the
+        // pattern starts on (ruling 2026-12-12: at the line's own indent it read like
+        // a new statement or a peer of the line), as csf indents `&&`/`||` chains. A
+        // left operand that is itself a combinator belongs to the same chain and
+        // shares its level; a combinator on the right binds tighter (`a or b and c`)
+        // and starts on the continuation line, so it is indented again from there and
+        // precedence shows.
+        DocConcat continuation
+            = new(
+                [
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocText(
+                        $"{binary
+                            .OperatorToken
+                            .Text} "),
+                    Build(
+                        binary.Right),
+                ]);
+
+        var continuationIndent
+            = startLineIndent + 1;
+
+        return new DocConcat(
             [
-                Build(
-                    binary.Left),
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    $"{binary
-                        .OperatorToken
-                        .Text} "),
-                Build(
-                    binary.Right),
+                binary
+                    .Left is BinaryPatternSyntax leftChain
+                    ? BuildBinary(
+                        leftChain,
+                        startLineIndent)
+                    : Build(
+                        binary.Left,
+                        startLineIndent),
+                continuationIndent switch
+                {
+                    > 0 => new DocIndent(
+                        continuationIndent,
+                        continuation),
+                    < 0 => new DocOutdent(
+                        -continuationIndent,
+                        continuation),
+                    _ => continuation,
+                },
             ]);
+    }
 
     private static DocText BuildInline(
         SyntaxNode pattern)
@@ -191,15 +239,18 @@ internal static class PatternVisitor
                 ]);
 
     private static DocConcat BuildParenthesized(
-        ParenthesizedPatternSyntax parenthesized)
+        ParenthesizedPatternSyntax parenthesized,
+        int startLineIndent)
         // `(inner-pattern)` — preserve the explicit grouping, but recurse so a
-        // recursive pattern inside still chops.
+        // recursive pattern inside still chops. The inner pattern starts on this
+        // pattern's line.
         => new DocConcat(
             [
                 new DocText(
                     "("),
                 Build(
-                    parenthesized.Pattern),
+                    parenthesized.Pattern,
+                    startLineIndent),
                 new DocText(
                     ")"),
             ]);
@@ -369,9 +420,11 @@ internal static class PatternVisitor
     }
 
     private static DocConcat BuildUnary(
+        int startLineIndent,
         UnaryPatternSyntax unary)
         // `not Y` — single space between operator and operand, recurse so a
-        // `not { X: 1 }` chops the inner recursive pattern.
+        // `not { X: 1 }` chops the inner recursive pattern. The operand starts on this
+        // pattern's line.
         => new DocConcat(
             [
                 new DocText(
@@ -379,7 +432,8 @@ internal static class PatternVisitor
                         .OperatorToken
                         .Text} "),
                 Build(
-                    unary.Pattern),
+                    unary.Pattern,
+                    startLineIndent),
             ]);
 
     private static Doc BuildSubpattern(

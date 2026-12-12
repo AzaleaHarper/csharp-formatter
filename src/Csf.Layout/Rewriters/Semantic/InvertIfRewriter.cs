@@ -374,9 +374,9 @@ public sealed class InvertIfRewriter
     private static bool IsSideEffectingNode(
         SyntaxNode node)
         => node is InvocationExpressionSyntax
-        or ObjectCreationExpressionSyntax
-        or AssignmentExpressionSyntax
-        or AwaitExpressionSyntax
-        or PostfixUnaryExpressionSyntax
+            or ObjectCreationExpressionSyntax
+            or AssignmentExpressionSyntax
+            or AwaitExpressionSyntax
+            or PostfixUnaryExpressionSyntax
             || node is PrefixUnaryExpressionSyntax prefixUnary && IsMutatingPrefix(prefixUnary);
 }

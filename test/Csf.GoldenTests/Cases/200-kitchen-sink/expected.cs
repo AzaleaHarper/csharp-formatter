@@ -108,7 +108,7 @@ public sealed class KitchenSink<TValue, TError>
 
         var matched
             = sum is > 0
-            and < 100;
+                and < 100;
 
         foreach (var label in labels)
         {

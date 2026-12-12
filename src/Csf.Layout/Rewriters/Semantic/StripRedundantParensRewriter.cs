@@ -75,19 +75,19 @@ public sealed class StripRedundantParensRewriter
         => syntaxKind switch
         {
             SyntaxKind.MultiplyExpression
-            or SyntaxKind.DivideExpression
-            or SyntaxKind.ModuloExpression => 10,
+                or SyntaxKind.DivideExpression
+                or SyntaxKind.ModuloExpression => 10,
             SyntaxKind.AddExpression
-            or SyntaxKind.SubtractExpression => 9,
+                or SyntaxKind.SubtractExpression => 9,
             SyntaxKind.LeftShiftExpression
-            or SyntaxKind.RightShiftExpression
-            or SyntaxKind.UnsignedRightShiftExpression => 8,
+                or SyntaxKind.RightShiftExpression
+                or SyntaxKind.UnsignedRightShiftExpression => 8,
             SyntaxKind.LessThanExpression
-            or SyntaxKind.LessThanOrEqualExpression
-            or SyntaxKind.GreaterThanExpression
-            or SyntaxKind.GreaterThanOrEqualExpression => 7,
+                or SyntaxKind.LessThanOrEqualExpression
+                or SyntaxKind.GreaterThanExpression
+                or SyntaxKind.GreaterThanOrEqualExpression => 7,
             SyntaxKind.EqualsExpression
-            or SyntaxKind.NotEqualsExpression => 6,
+                or SyntaxKind.NotEqualsExpression => 6,
             SyntaxKind.BitwiseAndExpression => 5,
             SyntaxKind.ExclusiveOrExpression => 4,
             SyntaxKind.BitwiseOrExpression => 3,
