@@ -10,6 +10,32 @@ public class DocRendererTests
             indentWidth: 4,
             maxLineLength: 80);
 
+    [Fact]
+    public void A_Directive_First_In_The_File_Leaves_No_Empty_First_Line()
+    {
+        // With no line before it, the column-zero line's newline would be the whole
+        // first line of the file: `#nullable enable` at the top of a file came out
+        // below an empty line.
+        DocConcat docConcat
+            = new(
+                [
+                    DocColumnZeroLine.Instance,
+                    new DocText(
+                        "#nullable enable"),
+                    new DocLine(
+                        LineMode.Hard),
+                    new DocText(
+                        "class C { }"),
+                ]);
+
+        Assert
+            .Equal(
+                "#nullable enable\nclass C { }",
+                _renderer
+                    .Render(
+                        docConcat));
+    }
+
     [Theory]
     [InlineData("\"\"\"\n# Title\n\nSome text.\n\n## Section\n\"\"\"")]
     [InlineData("\"\"\"\nfirst\n\n\n\nsecond\n\"\"\"")]

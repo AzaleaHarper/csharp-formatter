@@ -621,9 +621,17 @@ public sealed class DocRenderer
         // (start, length, isDirective); pass 2 emits with the suppression rule. Replaces
         // the prior Split('\n')/Join pair, which allocated one `string` per source line
         // (700–1400 per typical file, ~200–400 KB of GC pressure per file).
+        //
+        // A file that starts with a directive (`#nullable enable`, `#pragma …`, `#if …`)
+        // has no previous line: the column-zero line's newline is the whole first line,
+        // so the output started with an empty line. Line 0 counts as a stray blank when
+        // a directive follows it.
         if (!source
-            .Contains(
-                "\n\n"))
+                .Contains(
+                    "\n\n")
+            && !source
+                .StartsWith(
+                    '\n'))
         {
             return source;
         }
@@ -729,11 +737,15 @@ public sealed class DocRenderer
             return false;
         }
 
-        if (lineIndex == 0
-            || lineIndex
-                == lines.Count - 1)
+        if (lineIndex == lines.Count - 1)
         {
             return false;
+        }
+
+        if (lineIndex == 0)
+        {
+            return lines[1]
+                .IsDirective;
         }
 
         return lines[lineIndex - 1]
