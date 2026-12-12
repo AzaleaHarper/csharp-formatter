@@ -16,6 +16,40 @@ public class BaseListVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
+    [Theory]
+    [InlineData(
+        "public class C : IA, // note\n    IB { }",
+        "public class C\n    : IA, // note\n    IB { }\n")]
+    [InlineData(
+        "public class C : IA,\n    // note\n    IB { }",
+        "public class C\n    : IA,\n    // note\n    IB { }\n")]
+    [InlineData(
+        "public class C : IA, IB // note\n{ }",
+        "public class C\n    : IA,\n    IB // note\n{\n}\n")]
+    [InlineData(
+        "public class C\n    // note\n    : IA { }",
+        "public class C\n    // note\n    : IA { }\n")]
+    [InlineData(
+        "public class G<T, U>\n    where T : class // note\n    where U : struct { }",
+        "public class G<T, U>\n    where T : class // note\n    where U : struct { }\n")]
+    [InlineData(
+        "public class G<T, U>\n    where T : class\n    // note\n    where U : struct { }",
+        "public class G<T, U>\n    where T : class\n    // note\n    where U : struct { }\n")]
+    [InlineData(
+        "public class G<T>\n    where T : class // note\n{ }",
+        "public class G<T>\n    where T : class // note\n{\n}\n")]
+    public void Comment_In_Base_List_Or_Constraints_Stays_In_Place(
+        string source,
+        string expected)
+        => Assert
+            .Equal(
+                expected,
+                _renderer
+                    .Render(
+                        CSharpDocBuilder
+                            .BuildFromSource(
+                                source)));
+
     [Fact]
     public void Empty_Or_Missing_Renders_Nothing()
     {

@@ -41,18 +41,29 @@ internal static class BaseListVisitor
         // The `: First` part sits on the line opened by the leading hard break;
         // every continuation base hard-breaks at the same +4 indent as the `:` line
         // (supplied by the enclosing DocIndent in Build), aligned with the colon.
+        //
+        // Comments stay where they were: a `// note` after a base's comma (parked on the
+        // comma's trailing trivia) ends that line, a comment on its own line above a base
+        // (the base's leading trivia) goes on its own line above it, and a `// note` after
+        // the last base (its trailing trivia) ends the last line.
         var types
             = baseList
                 .Types;
 
         List<Doc> items
             = new(
-                2 + (types.Count - 1) * 3)
+                4 + (types.Count - 1) * 5)
             {
                 new DocLine(
                     LineMode.Hard),
+                CommentVisitor
+                    .BuildLeading(
+                        baseList.ColonToken),
                 new DocText(
                     ": "),
+                CommentVisitor
+                    .BuildArgumentLeading(
+                        types[0]),
                 BaseTypeDoc(
                     types[0]),
             };
@@ -69,14 +80,34 @@ internal static class BaseListVisitor
 
             items
                 .Add(
+                    CommentVisitor
+                        .BuildTrailing(
+                            types
+                                .GetSeparator(
+                                    typeIndex - 1)));
+
+            items
+                .Add(
                     new DocLine(
                         LineMode.Hard));
+
+            items
+                .Add(
+                    CommentVisitor
+                        .BuildArgumentLeading(
+                            types[typeIndex]));
 
             items
                 .Add(
                     BaseTypeDoc(
                         types[typeIndex]));
         }
+
+        items
+            .Add(
+                CommentVisitor
+                    .BuildTrailing(
+                        types[^1]));
 
         return new DocConcat(
             items);

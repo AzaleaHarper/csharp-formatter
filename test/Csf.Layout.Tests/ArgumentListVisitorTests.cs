@@ -96,6 +96,28 @@ public class ArgumentListVisitorTests
                                 attributeArgumentListSyntax)));
     }
 
+    [Theory]
+    [InlineData(
+        "public class C { private void M() { M(\n1,\n2\n// note\n); } }",
+        "public class C\n{\n    private void M()\n    {\n        M(\n            1,\n            2\n            // note\n            );\n    }\n}\n")]
+    [InlineData(
+        "public class C { private void M() { M(1 /* one */, 2); } }",
+        "public class C\n{\n    private void M()\n    {\n        M(\n            1, /* one */\n            2);\n    }\n}\n")]
+    [InlineData(
+        "public class C { private void M() { M(x => x // note\n); } }",
+        "public class C\n{\n    private void M()\n    {\n        M(\n            x => x // note\n            );\n    }\n}\n")]
+    public void Comment_Stays_In_Place(
+        string source,
+        string expected)
+        => Assert
+            .Equal(
+                expected,
+                new DocRenderer()
+                    .Render(
+                        CSharpDocBuilder
+                            .BuildFromSource(
+                                source)));
+
     [Fact]
     public void Empty_Argument_List_Renders_Inline()
     {
