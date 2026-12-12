@@ -21,6 +21,16 @@ public sealed class AttributeListSplitterRewriter
         where T : SyntaxNode
         => (T)new AttributeListSplitterRewriter().Visit(node)!;
 
+    /// <summary>
+    /// Splits <c>[A, B, C]</c> into <c>[A]</c>, <c>[B]</c>, <c>[C]</c> keeping every comment
+    /// once, in order (none dropped, none copied): the first list keeps the original
+    /// <c>[</c> with everything above it (a doc comment, a <c>// note</c>), the last keeps
+    /// the original <c>]</c> with everything after it, a comment ending the line after a
+    /// comma (<c>[A, // note</c>) follows that attribute's <c>]</c>, and a comment before an
+    /// attribute (an inline <c>/* label */</c> after the comma, or one on its own line)
+    /// goes before that attribute's <c>[</c>. The target specifier is repeated on every
+    /// list without its comments, which stay on the first.
+    /// </summary>
     private static void AppendSplitList(
         AttributeListSyntax attributeList,
         List<AttributeListSyntax> attributeListSyntaxList)
@@ -34,17 +44,69 @@ public sealed class AttributeListSplitterRewriter
             return;
         }
 
-        foreach (var attribute in attributeList
-                .Attributes)
+        var attributes
+            = attributeList
+                .Attributes;
+
+        var lastIndex
+            = attributes.Count - 1;
+
+        for (
+            var index = 0;
+            index <= lastIndex;
+            index++)
         {
+            var attribute
+                = attributes[index];
+
+            var openBracket
+                = index == 0
+                    ? attributeList
+                        .OpenBracketToken
+                    : SyntaxFactory
+                        .Token(
+                            SyntaxKind.OpenBracketToken)
+                        .WithLeadingTrivia(
+                            SplitTrivia
+                                .Before(
+                                    attribute,
+                                    attributes
+                                        .GetSeparator(
+                                            index - 1)));
+
+            var closeBracket
+                = index == lastIndex
+                    ? attributeList
+                        .CloseBracketToken
+                    : SyntaxFactory
+                        .Token(
+                            SyntaxKind.CloseBracketToken)
+                        .WithTrailingTrivia(
+                            SplitTrivia
+                                .After(
+                                    attributes
+                                        .GetSeparator(
+                                            index)));
+
             attributeListSyntaxList
                 .Add(
                     SyntaxFactory
                         .AttributeList(
-                            attributeList.Target,
+                            openBracket,
+                            index == 0
+                                ? attributeList
+                                    .Target
+                                : SplitTrivia
+                                    .WithoutComments(
+                                        attributeList.Target),
                             SyntaxFactory
                                 .SingletonSeparatedList(
-                                    attribute)));
+                                    index == 0
+                                        ? attribute
+                                        : attribute
+                                            .WithLeadingTrivia(
+                                                SyntaxTriviaList.Empty)),
+                            closeBracket));
         }
     }
 

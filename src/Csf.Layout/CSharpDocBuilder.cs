@@ -312,10 +312,22 @@ public static class CSharpDocBuilder
         var tsSplit
             = PerfTimers.Now();
 
+        SplitVariableDeclarationRewriter splitter
+            = new();
+
         var normalizedForSemantics
-            = (CompilationUnitSyntax)new SplitVariableDeclarationRewriter()
+            = (CompilationUnitSyntax)splitter
                 .Visit(
                     compilationUnit);
+
+        // Same comment check as the syntactic pipeline's: no comment dropped or copied.
+        CommentConservation
+            .Verify(
+                compilationUnit,
+                normalizedForSemantics,
+                [
+                    splitter,
+                ]);
 
         PerfTimers
             .Add(

@@ -145,21 +145,6 @@ internal static class CommentVisitor
                 items);
     }
 
-    private static bool IsComment(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.SingleLineDocumentationCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineDocumentationCommentTrivia);
-
     private static void AppendCommentLines(
         List<Doc> items,
         SyntaxTrivia trivia)
@@ -807,4 +792,20 @@ internal static class CommentVisitor
                     trivia
                         .IsKind(
                             SyntaxKind.SingleLineCommentTrivia));
+
+    /// <summary>A line, block or documentation comment.</summary>
+    internal static bool IsComment(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsKind(
+                SyntaxKind.SingleLineCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.SingleLineDocumentationCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.MultiLineDocumentationCommentTrivia);
 }
