@@ -51,16 +51,10 @@ public sealed class NamedPipeDaemonListener
             await namedPipeServerStream
                 .WaitForConnectionAsync(
                     cancellationToken);
-
-            // The next instance exists before this one reaches its handler, which may
-            // finish the request and dispose it before the loop calls AcceptAsync again.
-            _pendingInstance
-                = CreateInstance();
         }
         catch
         {
-            // A cancellation or bind failure must not leak the half-open instance, nor a
-            // failure to create the next instance the connected one.
+            // A cancellation or bind failure must not leak the half-open instance.
             await namedPipeServerStream
                 .DisposeAsync();
 
@@ -68,6 +62,21 @@ public sealed class NamedPipeDaemonListener
                 = null;
 
             throw;
+        }
+
+        // The next instance exists before this one reaches its handler, which may finish
+        // the request and dispose it before the loop calls AcceptAsync again.
+        try
+        {
+            _pendingInstance
+                = CreateInstance();
+        }
+        catch
+        {
+            // The client that just connected is still served; the next AcceptAsync
+            // creates the instance again and reports a lasting failure there.
+            _pendingInstance
+                = null;
         }
 
         // Ownership transfers to the caller (the connection-handling loop), which
