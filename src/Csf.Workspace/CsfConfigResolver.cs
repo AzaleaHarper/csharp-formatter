@@ -27,12 +27,34 @@ public sealed class CsfConfigResolver
         = new(
             StringComparer.Ordinal);
 
+    // Every key some discovered .editorconfig sets, in any section (case ignored).
+    private readonly IReadOnlySet<string> _keysSet;
+
     // Null when no .editorconfig was discovered for the scope; For then returns Default.
     private readonly AnalyzerConfigSet? _set;
 
     private CsfConfigResolver(
+        IReadOnlySet<string> keysSet,
         AnalyzerConfigSet? set)
-        => _set = set;
+    {
+        _set
+            = set;
+
+        _keysSet
+            = keysSet;
+    }
+
+    /// <summary>
+    /// True when some <c>.editorconfig</c> discovered for the scope sets
+    /// <paramref name="key"/>, in any section (case ignored, as for every editorconfig
+    /// key). A caller that asks about one key for many files can skip resolving them when
+    /// no config sets it.
+    /// </summary>
+    public bool AnyConfigSets(
+        string key)
+        => _keysSet
+            .Contains(
+                key);
 
     /// <summary>
     /// Resolves <paramref name="filePath"/>'s effective <see cref="CsfOptions"/>. Returns
@@ -69,15 +91,29 @@ public sealed class CsfConfigResolver
             = new(
                 StringComparer.Ordinal);
 
+        HashSet<string> keysSet
+            = new(
+                StringComparer.OrdinalIgnoreCase);
+
+        // Each directory is looked at once: a chain that reaches a directory an earlier
+        // chain walked has nothing left to collect, since the earlier one went on from there
+        // to its root config.
+        HashSet<string> walkedDirectories
+            = new(
+                StringComparer.Ordinal);
+
         foreach (var scopePath in scopePaths)
         {
             CollectChain(
                 configsByPath,
+                keysSet,
                 StartingDirectory(
-                    scopePath));
+                    scopePath),
+                walkedDirectories);
         }
 
         return new CsfConfigResolver(
+            keysSet,
             configsByPath.Count == 0
                 ? null
                 : AnalyzerConfigSet
@@ -89,7 +125,9 @@ public sealed class CsfConfigResolver
     // IO failures degrade that one config (skipped) so discovery never throws.
     private static void CollectChain(
         Dictionary<string, AnalyzerConfig> configsByPath,
-        string? startingDirectory)
+        HashSet<string> keysSet,
+        string? startingDirectory,
+        HashSet<string> walkedDirectories)
     {
         for (
             var directory = startingDirectory;
@@ -99,13 +137,20 @@ public sealed class CsfConfigResolver
                     .GetDirectoryName(
                         directory))
         {
+            if (!walkedDirectories
+                .Add(
+                    directory))
+            {
+                return;
+            }
+
             var editorConfigPath
                 = Path
                     .Combine(
                         directory,
                         ".editorconfig");
 
-            if (StopsChain(configsByPath, editorConfigPath))
+            if (StopsChain(configsByPath, editorConfigPath, keysSet))
             {
                 return;
             }
@@ -116,7 +161,8 @@ public sealed class CsfConfigResolver
     // config and let the chain continue.
     private static bool StopsChain(
         Dictionary<string, AnalyzerConfig> configsByPath,
-        string editorConfigPath)
+        string editorConfigPath,
+        HashSet<string> keysSet)
     {
         if (!File
             .Exists(
@@ -150,6 +196,10 @@ public sealed class CsfConfigResolver
                         editorConfigText,
                         fullPath);
 
+            RecordKeys(
+                editorConfigText,
+                keysSet);
+
             return DeclaresRoot(
                 editorConfigText);
         }
@@ -166,6 +216,44 @@ public sealed class CsfConfigResolver
     // case-insensitive. AnalyzerConfig.IsRoot is internal to Roslyn, so discovery bounds itself
     // off the file text; resolution still defers wholly to AnalyzerConfigSet, which independently
     // honors root.
+    // Every key the config sets, in any section, for AnyConfigSets. Blank, comment and
+    // section lines are skipped; a key is what comes before the first '=' or ':' on its
+    // line, as in Roslyn's parser.
+    private static void RecordKeys(
+        string editorConfigText,
+        HashSet<string> keysSet)
+    {
+        foreach (var rawLine in editorConfigText
+                .Split(
+                    '\n'))
+        {
+            var line
+                = rawLine
+                    .Trim();
+
+            if (line.Length == 0
+                || line[0] is '#' or ';' or '[')
+            {
+                continue;
+            }
+
+            var separator
+                = line
+                    .IndexOfAny(
+                        [
+                            '=',
+                            ':',
+                        ]);
+
+            if (separator > 0)
+            {
+                keysSet
+                    .Add(
+                        line[..separator].Trim());
+            }
+        }
+    }
+
     private static bool DeclaresRoot(
         string editorConfigText)
     {

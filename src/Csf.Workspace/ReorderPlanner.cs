@@ -154,6 +154,10 @@ internal sealed class ReorderPlanner
         = new(
             SymbolEqualityComparer.Default);
 
+    // Which trees come from generated files (spec § 4.15); null tests by name and header
+    // alone (GeneratedCode), with no .editorconfig.
+    private readonly Func<SyntaxTree, bool>? _isGenerated;
+
     // Family keys of every method reached at an UNREWRITABLE reference position
     // during the safety gate walk — a method group, `nameof`, dynamic dispatch,
     // an unresolved invocation / object-creation, a collection-initializer Add.
@@ -166,8 +170,15 @@ internal sealed class ReorderPlanner
             StringComparer.Ordinal);
 
     public ReorderPlanner(
-        CSharpCompilation compilation)
-        => _compilation = compilation;
+        CSharpCompilation compilation,
+        Func<SyntaxTree, bool>? isGenerated = null)
+    {
+        _compilation
+            = compilation;
+
+        _isGenerated
+            = isGenerated;
+    }
 
     /// <summary>True when this compilation declared at least one reorder candidate.</summary>
     public bool HasCandidates
@@ -1748,11 +1759,15 @@ internal sealed class ReorderPlanner
                 node);
         }
 
-        // A file csf is switched off for (`// @csformat-skip`, spec § 4.15) is never
-        // rewritten, so a reference in it that the rewriter would fix anywhere else blocks
-        // too: nothing it declares or reaches may be reordered, or its declarations would be
-        // left behind and its calls would bind to the wrong parameters.
-        if (FormatSkipMarker.IsPresent(tree))
+        // A file csf is switched off for (`// @csformat-skip`) or that is generated (spec
+        // § 4.15) is never rewritten, so a reference in it that the rewriter would fix
+        // anywhere else blocks too: nothing it declares or reaches may be reordered, or its
+        // declarations would be left behind and its calls would bind to the wrong
+        // parameters.
+        if (FormatSkipMarker
+                .IsPresent(
+                    tree)
+            || IsGenerated(tree))
         {
             BlockEverythingIn(
                 semanticModel,
@@ -2461,6 +2476,16 @@ internal sealed class ReorderPlanner
     // list in any other file). A collection-initializer Add needs nothing here: the gate
     // blocks it in every file. The gate's own name filters keep the walk to the nodes that
     // could name a candidate, and every bind is confirmed as the gate's are (#300).
+    private bool IsGenerated(
+        SyntaxTree tree)
+        => _isGenerated is { } isGenerated
+            ? isGenerated(
+                tree)
+            : GeneratedCode
+                .IsGenerated(
+                    editorConfig: null,
+                    tree: tree);
+
     private void BlockEverythingIn(
         SemanticModel model,
         SyntaxTree tree)
