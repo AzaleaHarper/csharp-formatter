@@ -158,7 +158,9 @@ public sealed class ProjectLoaderEvaluationTests
                 workspaceModel
                     .Compilations
                     .Select(
-                        projectCompilation => projectCompilation.TargetFramework));
+                        projectCompilation =>
+                            projectCompilation
+                                .TargetFramework));
 
         Assert
             .Contains(
