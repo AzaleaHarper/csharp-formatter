@@ -107,6 +107,9 @@ internal static class EnumVisitor
                     LineMode.Hard),
                 new DocText(
                     "}"),
+                TypeVisitor
+                    .StraySemicolon(
+                        @enum.SemicolonToken),
             ]);
 
     private static DocConcat BuildMemberList(

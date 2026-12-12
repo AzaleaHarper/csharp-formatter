@@ -165,8 +165,12 @@ internal static class SwitchExpressionVisitor
                         arm.Pattern),
                 BuildWhenClause(
                     arm.WhenClause),
-                BuildArmResult(
-                    arm.Expression),
+                HasCommentAroundArrow(
+                    arm)
+                    ? BuildArmResultWithComments(
+                        arm)
+                    : BuildArmResult(
+                        arm.Expression),
             ]);
 
     private static Doc BuildWhenClause(
@@ -203,6 +207,88 @@ internal static class SwitchExpressionVisitor
 
         return new DocText(
             $" when {conditionText}");
+    }
+
+    // A comment between the pattern (or when clause) and the result: before `=>`, after
+    // it on its line, or on its own lines above the result. Dropped, it failed the
+    // round-trip check and the whole file went unformatted.
+    private static bool HasCommentAroundArrow(
+        SwitchExpressionArmSyntax arm)
+        => CommentVisitor
+            .BuildLeading(
+                arm.EqualsGreaterThanToken) is not DocEmpty
+            || CommentVisitor
+                .BuildTrailing(
+                    arm.EqualsGreaterThanToken) is not DocEmpty
+            || CommentVisitor
+                .BuildLeading(
+                    arm.Expression) is not DocEmpty;
+
+    // `=>` ends the line (a same-line comment stays on it); every own-line comment takes a
+    // line of its own at +1 indent, then the result, which always wraps here: an inline
+    // result after the comments would join the last one.
+    private static DocConcat BuildArmResultWithComments(
+        SwitchExpressionArmSyntax arm)
+    {
+        var expression
+            = arm
+                .Expression;
+
+        DocConcat comments
+            = new(
+                [
+                    CommentVisitor
+                        .BuildLeadingAsPreceding(
+                            arm.EqualsGreaterThanToken),
+                    CommentVisitor
+                        .BuildLeadingAsPreceding(
+                            expression.GetFirstToken()),
+                ]);
+
+        DocConcat arrow
+            = new(
+                [
+                    new DocText(
+                        " =>"),
+                    CommentVisitor
+                        .BuildTrailing(
+                            arm.EqualsGreaterThanToken),
+                ]);
+
+        // A wrapping binary result brings its own leading hard line and +1 indent
+        // (see BuildArmResult), so it follows the last comment directly.
+        if (expression is BinaryExpressionSyntax binary
+            && ExpressionWrapping
+                .Wraps(
+                    binary))
+        {
+            return new DocConcat(
+                [
+                    arrow,
+                    new DocIndent(
+                        1,
+                        comments),
+                    BinaryExpressionVisitor
+                        .Build(
+                            binary),
+                ]);
+        }
+
+        return new DocConcat(
+            [
+                arrow,
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            comments,
+                            new DocLine(
+                                LineMode.Hard),
+                            ExpressionVisitor
+                                .BuildBodyLevel(
+                                    expression),
+                        ])),
+            ]);
     }
 
     private static DocConcat BuildArmResult(

@@ -138,6 +138,20 @@ public sealed class WhitespaceNormalizerTests
                 " ")
             .Trim();
 
+    [Theory]
+    [InlineData("object?[] items = null;")]
+    [InlineData("int?[]? counts = null;")]
+    [InlineData("var grid = new string?[2][];")]
+    [InlineData("List<int?[]> rows = null;")]
+    public void Keeps_A_Nullable_Element_Type_Glued_To_Its_Rank(
+        string statement)
+        // Roslyn writes `object? []`; csf rendered it so 1,100 times in one repo.
+        => Assert
+            .Equal(
+                statement,
+                NormalizeStatement(
+                    statement));
+
     // Roslyn's NormalizeWhitespace glues each of these (`B()is null`, `var(a, b)`, ...).
     [Theory]
     [InlineData("var a = B() is null;")]
@@ -158,6 +172,19 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("var q = from v in xs join w in xs on F(v) equals F(w) into g select g;")]
     public void Keeps_A_Word_Apart_From_The_Token_Before_It(
         string statement)
+        => Assert
+            .Equal(
+                statement,
+                NormalizeStatement(
+                    statement));
+
+    [Theory]
+    [InlineData("var first = xs?[0];")]
+    [InlineData("int[] picked = flag ? [1, 2] : [];")]
+    public void Leaves_A_Question_Mark_Before_A_Bracket_Alone_Outside_A_Type(
+        string statement)
+        // A null-conditional element access stays glued; a conditional's collection
+        // keeps its space.
         => Assert
             .Equal(
                 statement,

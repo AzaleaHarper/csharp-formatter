@@ -146,6 +146,9 @@ internal static class NamespaceVisitor
                         ns.CloseBraceToken),
                 new DocText(
                     "}"),
+                TypeVisitor
+                    .StraySemicolon(
+                        ns.SemicolonToken),
                 new DocLine(
                     LineMode.Hard),
             };
