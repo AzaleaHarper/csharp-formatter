@@ -913,7 +913,11 @@ public sealed class ConfigurabilityIntegrationTests
         Assert
             .Contains(
                 formatResult.Warnings,
-                warning => warning.Contains("mixes line endings", StringComparison.Ordinal));
+                warning =>
+                    warning
+                        .Contains(
+                            "mixes line endings",
+                            StringComparison.Ordinal));
 
         Assert
             .Equal(

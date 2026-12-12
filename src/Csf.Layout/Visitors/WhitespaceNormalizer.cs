@@ -71,7 +71,10 @@ internal static class WhitespaceNormalizer
             : normalized
                 .ReplaceTokens(
                     respaced.Keys,
-                    (original, token) => token.WithTrailingTrivia(respaced[original]));
+                    (original, token) =>
+                        token
+                            .WithTrailingTrivia(
+                                respaced[original]));
     }
 
     private static bool NeedsSpaceBetween(

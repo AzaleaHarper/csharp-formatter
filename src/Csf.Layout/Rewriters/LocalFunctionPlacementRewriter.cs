@@ -51,7 +51,12 @@ public sealed class LocalFunctionPlacementRewriter
                         localFunction
                             .Identifier
                             .ValueText,
-                    localFunction => FirstUseSlot(localFunction.Identifier.ValueText, otherStatements),
+                    localFunction =>
+                        FirstUseSlot(
+                            localFunction
+                                .Identifier
+                                .ValueText,
+                            otherStatements),
                     StringComparer.Ordinal);
 
         // A callee must appear no later than its caller's first use — propagate
