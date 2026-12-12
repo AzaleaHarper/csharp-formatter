@@ -16,6 +16,12 @@ public sealed class DocRenderer
     private const int InitialIndentCacheCount
         = 16;
 
+    /// <summary>
+    /// A private-use character standing in for a text's own newline while the text passes run.
+    /// </summary>
+    private const char VerbatimNewlineMask
+        = '\uE000';
+
     // Indent strings for this renderer's resolved (style, width), cached so each hard
     // line break costs an array index instead of a fresh `new string` allocation. Sized
     // to InitialIndentCacheCount at construction; grows on first request beyond bounds.
@@ -138,7 +144,8 @@ public sealed class DocRenderer
         return PostProcess(
             renderState
                 .Output
-                .ToString());
+                .ToString(),
+            renderState.VerbatimNewlines);
     }
 
     private void Walk(
@@ -289,8 +296,9 @@ public sealed class DocRenderer
     /// endings by then (a CRLF file is turned to LF first; a mixed file is not formatted).
     /// So a <c>\r\n</c> inside a text is a layout line break: the next piece continues on a
     /// new line at the current indent, keeping the normalizer's relative indentation. A bare
-    /// <c>\n</c> belongs to a token (a verbatim or raw string's own line) and is written as
-    /// it is. Until 2026-12-12 every such break was written verbatim, so an initializer in a
+    /// <c>\n</c> belongs to a token (a verbatim or raw string's own line) or to disabled
+    /// text, and is written as it is; the final text passes leave it alone too. Until
+    /// 2026-12-12 every <c>\r\n</c> break was written verbatim, so an initializer in a
     /// lambda argument (<c>x => new[] { x, }</c>) or a line comment inside a normalized
     /// node left the lines after it at column 0. Two breaks in a row leave a blank line,
     /// whose indent <see cref="StripTrailingSpacesPerLine"/> removes.
@@ -328,6 +336,24 @@ public sealed class DocRenderer
         string text,
         RenderState renderState)
     {
+        for (
+            var index
+                = text
+                    .IndexOf(
+                        '\n');
+            index >= 0;
+            index
+                = text
+                    .IndexOf(
+                        '\n',
+                        index + 1))
+        {
+            renderState
+                .VerbatimNewlines
+                .Add(
+                    renderState.Output.Length + index);
+        }
+
         renderState
             .Output
             .Append(
@@ -530,6 +556,48 @@ public sealed class DocRenderer
                         .Name}");
             }
         }
+    }
+
+    /// <summary>
+    /// The text passes work line by line and know nothing of literals. Inside a verbatim, raw
+    /// or multi-line interpolated string they stripped trailing spaces, collapsed blank lines,
+    /// and took a line starting with <c>#</c> (a markdown heading in a raw string) for a
+    /// directive and dropped the blank lines around it. Each changed the string, and the
+    /// round-trip check refused the file (2026-12-12). Disabled text met the same passes,
+    /// silently. A text's own newlines (a literal's, disabled text's) are masked while the
+    /// passes run, so its content is one unbroken run of text to them. Everything else is
+    /// processed exactly as before. A source that already holds the mask character keeps
+    /// the old path; the round-trip check still guards it.
+    /// </summary>
+    private static string PostProcess(
+        string source,
+        List<int> verbatimNewlines)
+    {
+        if (verbatimNewlines.Count == 0
+            || source
+                .Contains(
+                    VerbatimNewlineMask))
+        {
+            return PostProcess(
+                source);
+        }
+
+        var characters
+            = source
+                .ToCharArray();
+
+        foreach (var position in verbatimNewlines)
+        {
+            characters[position]
+                = VerbatimNewlineMask;
+        }
+
+        return PostProcess(
+            new string(
+                characters))
+            .Replace(
+                VerbatimNewlineMask,
+                '\n');
     }
 
     private static string PostProcess(
