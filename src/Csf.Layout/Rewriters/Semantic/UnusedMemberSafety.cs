@@ -472,5 +472,5 @@ internal static class UnusedMemberSafety
     // NOT in this set — so a pre-increment RHS falls through to the impure default.)
     private static bool IsPureUnaryOperator(
         PrefixUnaryExpressionSyntax prefixUnary)
-        => prefixUnary.Kind()is SyntaxKind.LogicalNotExpression or SyntaxKind.UnaryMinusExpression or SyntaxKind.UnaryPlusExpression or SyntaxKind.BitwiseNotExpression;
+        => prefixUnary.Kind() is SyntaxKind.LogicalNotExpression or SyntaxKind.UnaryMinusExpression or SyntaxKind.UnaryPlusExpression or SyntaxKind.BitwiseNotExpression;
 }

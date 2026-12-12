@@ -54,7 +54,7 @@ internal static class DeclarationExpressionVisitor
             = declaration
                 .Type
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim();
 
@@ -122,7 +122,7 @@ internal static class DeclarationExpressionVisitor
         => new DocText(
             declaration
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim());
 
@@ -131,7 +131,7 @@ internal static class DeclarationExpressionVisitor
         => new DocText(
             designator
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim());
 }

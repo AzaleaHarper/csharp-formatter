@@ -859,7 +859,7 @@ internal static class Program
         bool checkOnly,
         IReadOnlyDictionary<string, string> outOfScope)
     {
-        foreach (var(path, text) in outOfScope)
+        foreach (var (path, text) in outOfScope)
         {
             await ApplyOutOfScopeRewriteAsync(
                 checkOnly,

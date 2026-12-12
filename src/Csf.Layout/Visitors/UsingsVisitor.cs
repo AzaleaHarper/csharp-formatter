@@ -62,7 +62,7 @@ internal static class UsingsVisitor
                     new DocText(
                         usingDirective
                             .WithoutTrivia()
-                            .NormalizeWhitespace()
+                            .NormalizeSpacing()
                             .ToFullString()
                             .TrimEnd()));
 

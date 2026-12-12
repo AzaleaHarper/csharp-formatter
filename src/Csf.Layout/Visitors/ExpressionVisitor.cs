@@ -168,7 +168,7 @@ internal static class ExpressionVisitor
             _ => new DocText(
                 expression
                     .WithoutTrivia()
-                    .NormalizeWhitespace()
+                    .NormalizeSpacing()
                     .ToFullString()
                     .Trim()),
         };

@@ -344,7 +344,7 @@ public sealed class WorkspaceSession
         // `snapshotMtime` is the file's mtime AT LOAD TIME (recorded in
         // TrackedFileMtimes). Distinguished from SessionState.LoadedAt (the wall-clock
         // load instant), which has different semantics — never use one for the other.
-        foreach (var(path, snapshotMtime) in state.TrackedFileMtimes)
+        foreach (var (path, snapshotMtime) in state.TrackedFileMtimes)
         {
             if (!File
                 .Exists(

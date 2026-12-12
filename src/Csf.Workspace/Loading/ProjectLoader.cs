@@ -329,7 +329,7 @@ public static class ProjectLoader
         List<ProjectLoadOutcome> failures
             = new();
 
-        foreach (var(localLoaded, localFailures) in perProjectResults)
+        foreach (var (localLoaded, localFailures) in perProjectResults)
         {
             loadedProjects
                 .AddRange(
@@ -917,7 +917,7 @@ public static class ProjectLoader
         HashSet<(int From, int To)> seenEdges
             = new();
 
-        foreach (var(dependentPath, referencedPaths) in dependencyEdges)
+        foreach (var (dependentPath, referencedPaths) in dependencyEdges)
         {
             foreach (var referencedPath in referencedPaths)
             {

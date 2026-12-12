@@ -771,7 +771,7 @@ public sealed partial record ProjectFile(
         => ElementsNamed(
             "DefineConstants",
             xDocument)
-            .Where(element => ConditionTargetFramework(element)is null)
+            .Where(element => ConditionTargetFramework(element) is null)
             .SelectMany(element => SplitList(element.Value))
             .Where(
                 constant =>

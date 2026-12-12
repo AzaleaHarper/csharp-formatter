@@ -109,7 +109,7 @@ internal static class PatternVisitor
                 : $" {list
                     .Designation
                     .WithoutTrivia()
-                    .NormalizeWhitespace()
+                    .NormalizeSpacing()
                     .ToFullString()
                     .Trim()}";
 
@@ -243,7 +243,7 @@ internal static class PatternVisitor
             = recursive
                 .Type
                 ?.WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim()
                 ?? "";
@@ -293,7 +293,7 @@ internal static class PatternVisitor
                 ? ""
                 : $" {designation
                     .WithoutTrivia()
-                    .NormalizeWhitespace()
+                    .NormalizeSpacing()
                     .ToFullString()
                     .Trim()}";
 
@@ -423,7 +423,7 @@ internal static class PatternVisitor
                 = expressionColon
                     .Expression
                     .WithoutTrivia()
-                    .NormalizeWhitespace()
+                    .NormalizeSpacing()
                     .ToFullString()
                     .Trim();
 

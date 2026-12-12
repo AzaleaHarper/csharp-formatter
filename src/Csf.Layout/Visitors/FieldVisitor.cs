@@ -135,7 +135,7 @@ internal static class FieldVisitor
         var withoutInitializer
             = baseFieldDeclarationSyntax
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim();
 

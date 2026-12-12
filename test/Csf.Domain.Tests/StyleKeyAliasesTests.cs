@@ -17,7 +17,7 @@ public sealed class StyleKeyAliasesTests
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var(key, value) in keys)
+        foreach (var (key, value) in keys)
         {
             resolvedKeys[key]
                 = value;
