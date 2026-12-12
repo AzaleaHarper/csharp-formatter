@@ -56,12 +56,13 @@ internal static class ObjectCreationVisitor
             // `new Type` for explicit, `new` for implicit (the `(args)` is the
             // argument list, never glued to the keyword).
             ImplicitObjectCreationExpressionSyntax => "new",
-            ObjectCreationExpressionSyntax explicitCreation => $"new {explicitCreation
-                .Type
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim()}",
+            ObjectCreationExpressionSyntax explicitCreation =>
+                $"new {explicitCreation
+                    .Type
+                    .WithoutTrivia()
+                    .NormalizeSpacing()
+                    .ToFullString()
+                    .Trim()}",
             _ =>
                 throw new NotImplementedException($"object creation kind {creation.GetType().Name} is not supported"),
         };

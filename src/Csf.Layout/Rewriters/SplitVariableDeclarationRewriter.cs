@@ -157,26 +157,28 @@ public sealed class SplitVariableDeclarationRewriter
         MemberDeclarationSyntax member)
         => member switch
         {
-            FieldDeclarationSyntax field when IsMultiVariable(field.Declaration) => SplitKeepingComments(
-                static field => field.Declaration,
-                field,
-                static (field, declaration, semicolon) =>
-                    field
-                        .WithDeclaration(
-                            declaration)
-                        .WithSemicolonToken(
-                            semicolon),
-                static field => field.SemicolonToken),
-            EventFieldDeclarationSyntax eventField when IsMultiVariable(eventField.Declaration) => SplitKeepingComments(
-                static eventField => eventField.Declaration,
-                eventField,
-                static (eventField, declaration, semicolon) =>
-                    eventField
-                        .WithDeclaration(
-                            declaration)
-                        .WithSemicolonToken(
-                            semicolon),
-                static eventField => eventField.SemicolonToken),
+            FieldDeclarationSyntax field when IsMultiVariable(field.Declaration) =>
+                SplitKeepingComments(
+                    static field => field.Declaration,
+                    field,
+                    static (field, declaration, semicolon) =>
+                        field
+                            .WithDeclaration(
+                                declaration)
+                            .WithSemicolonToken(
+                                semicolon),
+                    static field => field.SemicolonToken),
+            EventFieldDeclarationSyntax eventField when IsMultiVariable(eventField.Declaration) =>
+                SplitKeepingComments(
+                    static eventField => eventField.Declaration,
+                    eventField,
+                    static (eventField, declaration, semicolon) =>
+                        eventField
+                            .WithDeclaration(
+                                declaration)
+                            .WithSemicolonToken(
+                                semicolon),
+                    static eventField => eventField.SemicolonToken),
             _ => [
                 member
             ],

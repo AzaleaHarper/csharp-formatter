@@ -237,8 +237,9 @@ internal static class BlockVisitor
         {
             BlockSyntax block => BuildBraced(
                 block),
-            ExpressionStatementSyntax expressionStatement => BuildExpressionStatement(
-                expressionStatement),
+            ExpressionStatementSyntax expressionStatement =>
+                BuildExpressionStatement(
+                    expressionStatement),
             IfStatementSyntax @if =>
                 IfStatementVisitor
                     .Build(
