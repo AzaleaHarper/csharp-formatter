@@ -456,14 +456,14 @@ public sealed class CsfConfigResolver
     private static WhitespaceOptions Whitespace(
         ImmutableDictionary<string, string> options)
         => WhitespaceOptions.Default with
-{
-    IndentSize = ResolvedIndentSize(options),
-    IndentStyle = ResolvedIndentStyle(options),
-    InsertFinalNewline = ResolvedBool(WhitespaceOptions.Default.InsertFinalNewline, "insert_final_newline", options),
-    LineEnding = ResolvedLineEnding(options),
-    TrimTrailingWhitespace = ResolvedBool(WhitespaceOptions.Default.TrimTrailingWhitespace, "trim_trailing_whitespace", options),
-    Utf8Bom = ResolvedUtf8Bom(options),
-};
+        {
+            IndentSize = ResolvedIndentSize(options),
+            IndentStyle = ResolvedIndentStyle(options),
+            InsertFinalNewline = ResolvedBool(WhitespaceOptions.Default.InsertFinalNewline, "insert_final_newline", options),
+            LineEnding = ResolvedLineEnding(options),
+            TrimTrailingWhitespace = ResolvedBool(WhitespaceOptions.Default.TrimTrailingWhitespace, "trim_trailing_whitespace", options),
+            Utf8Bom = ResolvedUtf8Bom(options),
+        };
 
     private static int ResolvedIndentSize(
         ImmutableDictionary<string, string> options)
