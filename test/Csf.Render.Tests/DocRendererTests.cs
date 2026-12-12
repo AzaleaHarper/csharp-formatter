@@ -37,6 +37,147 @@ public class DocRendererTests
     }
 
     [Fact]
+    public void A_First_Line_Choice_Counts_What_Follows_On_Its_Line()
+    {
+        // 76 columns fit alone; with the five after them on the line they do not.
+        Assert
+            .Equal(
+                "otherabcde",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                new DocFirstLineChoice(
+                                    Otherwise: new DocText(
+                                        "other"),
+                                    WhenFirstLineFits: new DocText(
+                                        new string(
+                                            'x',
+                                            76))),
+                                new DocText(
+                                    "abcde"),
+                            ])));
+    }
+
+    [Fact]
+    public void A_First_Line_Choice_Reads_A_Group_Not_Forced_To_Break_Flat()
+    {
+        // As a flat group reads it: the group after "head(" is measured flat, 86 columns,
+        // so the first line does not fit, though the group could break.
+        Assert
+            .Equal(
+                "other",
+                _renderer
+                    .Render(
+                        new DocFirstLineChoice(
+                            Otherwise: new DocText(
+                                "other"),
+                            WhenFirstLineFits: new DocConcat(
+                                [
+                                    new DocText(
+                                        "head("),
+                                    new DocGroup(
+                                        new DocConcat(
+                                            [
+                                                new DocLine(
+                                                    LineMode.Soft),
+                                                new DocText(
+                                                    new string(
+                                                        'x',
+                                                        80)),
+                                            ])),
+                                ]))));
+    }
+
+    [Fact]
+    public void A_First_Line_Choice_Takes_Its_First_Option_When_Only_A_Later_Line_Runs_Long()
+    {
+        // The first line, 76 columns up to its hard line, fits; the 100-column line after
+        // it does not count.
+        Assert
+            .Equal(
+                $"{new string('x', 70)} Head(\n{new string('y', 100)}",
+                _renderer
+                    .Render(
+                        new DocFirstLineChoice(
+                            Otherwise: new DocText(
+                                "other"),
+                            WhenFirstLineFits: new DocConcat(
+                                [
+                                    new DocText(
+                                        new string(
+                                            'x',
+                                            70)),
+                                    new DocText(
+                                        " Head("),
+                                    new DocLine(
+                                        LineMode.Hard),
+                                    new DocText(
+                                        new string(
+                                            'y',
+                                            100)),
+                                ]))));
+    }
+
+    [Fact]
+    public void A_First_Line_Choice_Takes_The_Other_Option_When_Its_First_Line_Runs_Long()
+    {
+        Assert
+            .Equal(
+                "other",
+                _renderer
+                    .Render(
+                        new DocFirstLineChoice(
+                            Otherwise: new DocText(
+                                "other"),
+                            WhenFirstLineFits: new DocConcat(
+                                [
+                                    new DocText(
+                                        new string(
+                                            'x',
+                                            81)),
+                                    new DocLine(
+                                        LineMode.Hard),
+                                    new DocText(
+                                        "y"),
+                                ]))));
+    }
+
+    [Fact]
+    public void A_Group_In_The_Option_A_First_Line_Choice_Takes_Decides_For_Itself()
+    {
+        // The option taken renders in the enclosing mode, not flat: the group on its second
+        // line, 82 columns flat, still breaks.
+        Assert
+            .Equal(
+                $"head(\n{new string('x', 70)}\nabcdefghijk",
+                _renderer
+                    .Render(
+                        new DocFirstLineChoice(
+                            Otherwise: new DocText(
+                                "other"),
+                            WhenFirstLineFits: new DocConcat(
+                                [
+                                    new DocText(
+                                        "head("),
+                                    new DocLine(
+                                        LineMode.Hard),
+                                    new DocGroup(
+                                        new DocConcat(
+                                            [
+                                                new DocText(
+                                                    new string(
+                                                        'x',
+                                                        70)),
+                                                new DocLine(
+                                                    LineMode.Soft),
+                                                new DocText(
+                                                    "abcdefghijk"),
+                                            ])),
+                                ]))));
+    }
+
+    [Fact]
     public void A_Line_Comment_After_The_Group_Does_Not_Count()
     {
         // A comment stays as written: the 75-column group and its ");" fit, so the
