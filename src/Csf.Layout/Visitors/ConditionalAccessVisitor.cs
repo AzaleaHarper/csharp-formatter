@@ -244,7 +244,9 @@ internal static class ConditionalAccessVisitor
                             .Trim());
             }
             // `inner!` — a null-suppression postfix on the current link.
-            case PostfixUnaryExpressionSyntax postfixUnary when postfixUnary.IsKind(SyntaxKind.SuppressNullableWarningExpression):
+            case PostfixUnaryExpressionSyntax postfixUnary when postfixUnary
+                .IsKind(
+                    SyntaxKind.SuppressNullableWarningExpression):
             {
                 return AppendLinks(
                     postfixUnary.Operand,

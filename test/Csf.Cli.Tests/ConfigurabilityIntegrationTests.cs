@@ -308,7 +308,14 @@ public sealed class ConfigurabilityIntegrationTests
     // with a BOM-less UTF-8 encoding writes the bytes back without one.
     private static async Task StripBomAsync(
         string path)
-        => await File.WriteAllTextAsync(path, await File.ReadAllTextAsync(path), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        => await File
+            .WriteAllTextAsync(
+                path,
+                await File
+                    .ReadAllTextAsync(
+                        path),
+                new UTF8Encoding(
+                    encoderShouldEmitUTF8Identifier: false));
 
     [Fact]
     public async Task Charset_Utf8_Bom_Writes_Bom()
@@ -649,7 +656,14 @@ public sealed class ConfigurabilityIntegrationTests
     // True when the source order survived (no reorder).
     private static bool MembersStayInSourceOrder(
         string formatted)
-        => formatted.IndexOf("Method", StringComparison.Ordinal) < formatted.IndexOf("Field", StringComparison.Ordinal);
+        => formatted
+            .IndexOf(
+                "Method",
+                StringComparison.Ordinal)
+            < formatted
+                .IndexOf(
+                    "Field",
+                    StringComparison.Ordinal);
 
     [Fact]
     public async Task Disabling_Modifier_Order_Rule_Keeps_Disordered_Modifiers()

@@ -363,7 +363,13 @@ public sealed class DocRenderer
 
         int lineBreak;
 
-        while ((lineBreak = text.IndexOf("\r\n", start, StringComparison.Ordinal)) >= 0)
+        while ((lineBreak
+            = text
+                .IndexOf(
+                    "\r\n",
+                    start,
+                    StringComparison.Ordinal))
+            >= 0)
         {
             AppendVerbatim(
                 text[start..lineBreak],

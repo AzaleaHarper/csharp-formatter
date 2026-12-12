@@ -218,7 +218,10 @@ public sealed class RedundantCastRewriter
     // or a pointer (unsafe-context semantics).
     private static bool IsUnprovable(
         ITypeSymbol type)
-        => type.TypeKind is TypeKind.Error or TypeKind.Dynamic or TypeKind.Pointer;
+        => type
+            .TypeKind is TypeKind.Error
+                or TypeKind.Dynamic
+                or TypeKind.Pointer;
 
     // The cast's type under the PRIMARY (bound) model is a reference type. Cast-identity for a
     // reference type hinges on the nullable annotation — which the host-fallback floor cannot

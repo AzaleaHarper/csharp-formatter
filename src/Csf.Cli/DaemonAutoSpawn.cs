@@ -36,7 +36,8 @@ public static class DaemonAutoSpawn
     /// <exception cref="InvalidOperationException"><see cref="Environment.ProcessPath"/> is null.</exception>
     public static string ResolveSelfExecutablePath()
         => Environment.ProcessPath
-            ?? throw new InvalidOperationException("""Could not resolve the running csf executable path (Environment.ProcessPath is null).""");
+            ?? throw new InvalidOperationException(
+                """Could not resolve the running csf executable path (Environment.ProcessPath is null).""");
 
     /// <summary>
     /// Returns a <see cref="DaemonClient"/> targeting the shared multi-workspace

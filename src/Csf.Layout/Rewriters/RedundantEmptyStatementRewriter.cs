@@ -91,7 +91,10 @@ public sealed class RedundantEmptyStatementRewriter
 
     public override SyntaxNode? VisitClassDeclaration(
         ClassDeclarationSyntax node)
-        => WithoutStraySemicolon((ClassDeclarationSyntax)base.VisitClassDeclaration(node)!);
+        => WithoutStraySemicolon(
+            (ClassDeclarationSyntax)base
+                .VisitClassDeclaration(
+                    node)!);
 
     public override SyntaxNode? VisitEmptyStatement(
         EmptyStatementSyntax node)
@@ -106,11 +109,17 @@ public sealed class RedundantEmptyStatementRewriter
 
     public override SyntaxNode? VisitEnumDeclaration(
         EnumDeclarationSyntax node)
-        => WithoutStraySemicolon((EnumDeclarationSyntax)base.VisitEnumDeclaration(node)!);
+        => WithoutStraySemicolon(
+            (EnumDeclarationSyntax)base
+                .VisitEnumDeclaration(
+                    node)!);
 
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
-        => WithoutStraySemicolon((InterfaceDeclarationSyntax)base.VisitInterfaceDeclaration(node)!);
+        => WithoutStraySemicolon(
+            (InterfaceDeclarationSyntax)base
+                .VisitInterfaceDeclaration(
+                    node)!);
 
     public override SyntaxNode? VisitNamespaceDeclaration(
         NamespaceDeclarationSyntax node)
@@ -131,11 +140,17 @@ public sealed class RedundantEmptyStatementRewriter
 
     public override SyntaxNode? VisitRecordDeclaration(
         RecordDeclarationSyntax node)
-        => WithoutStraySemicolon((RecordDeclarationSyntax)base.VisitRecordDeclaration(node)!);
+        => WithoutStraySemicolon(
+            (RecordDeclarationSyntax)base
+                .VisitRecordDeclaration(
+                    node)!);
 
     public override SyntaxNode? VisitStructDeclaration(
         StructDeclarationSyntax node)
-        => WithoutStraySemicolon((StructDeclarationSyntax)base.VisitStructDeclaration(node)!);
+        => WithoutStraySemicolon(
+            (StructDeclarationSyntax)base
+                .VisitStructDeclaration(
+                    node)!);
 
     private static TNode WithoutStraySemicolon<TNode>(
         TNode node)

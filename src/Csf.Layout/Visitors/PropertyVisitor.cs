@@ -128,7 +128,8 @@ internal static class PropertyVisitor
         // list with a structurally complex argument, a chopping chain, a
         // compound binary) routes through the expression visitors so it chops
         // — the flat text path rendered `{ get; } = Factory.Make(new X(...))`
-        // to any width. A non-wrapping value keeps the flat text render.
+        // to any width. A non-wrapping value keeps the flat text render while its
+        // line fits.
         if (ExpressionWrapping.Wraps(property.Initializer!.Value))
         {
             return new DocIndent(
@@ -157,14 +158,31 @@ internal static class PropertyVisitor
 
         // A property initializer's `=` breaks onto its own continuation line, like a
         // field or local declaration's `=`:  `public int X { get; }` ⏎ `    = value;`.
+        // The value stays on that line while the line fits (FlatWhileItFits).
         return new DocIndent(
             1,
             new DocConcat(
                 [
                     new DocLine(
                         LineMode.Hard),
+                    FlatWhileItFits
+                        .Build(
+                            property.Initializer,
+                            new DocText(
+                                initializerText),
+                            () =>
+                                new DocConcat(
+                                    [
+                                        new DocText(
+                                            "= "),
+                                        ExpressionVisitor
+                                            .BuildBodyLevelInline(
+                                                property
+                                                    .Initializer
+                                                    .Value)
+                                    ])),
                     new DocText(
-                        $"{initializerText};"),
+                        ";"),
                 ]));
     }
 

@@ -799,7 +799,9 @@ internal static class Program
                 commandLineOptions.CheckOnly,
                 prePassResult.OutOfScope);
 
-        if (CheckModeFoundChanges(changedCount + outOfScopeCount, commandLineOptions.CheckOnly))
+        if (CheckModeFoundChanges(
+            changedCount + outOfScopeCount,
+            commandLineOptions.CheckOnly))
         {
             return 1;
         }

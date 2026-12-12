@@ -48,7 +48,7 @@ internal static class ExpressionBodyDoc
         // member-access chain of 2+ links chops; a single link stays inline. An object
         // creation (`=> new X(args)`) chops its argument list and a conditional chops to
         // three lines. Anything that does not wrap under the unified rule keeps the flat
-        // NormalizeWhitespace rendering.
+        // NormalizeWhitespace rendering while its line fits (FlatWhileItFits).
         if (expression is SwitchExpressionSyntax)
         {
             return ExpressionVisitor
@@ -66,10 +66,14 @@ internal static class ExpressionBodyDoc
                     expression);
         }
 
-        return new DocText(
-            NormalizedText
-                .SafeNormalizedText(
-                    expression)
-                .Trim());
+        return FlatWhileItFits
+            .Build(
+                expression,
+                new DocText(
+                    NormalizedText
+                        .SafeNormalizedText(
+                            expression)
+                        .Trim()),
+                () => ExpressionVisitor.BuildBodyLevelInline(expression));
     }
 }

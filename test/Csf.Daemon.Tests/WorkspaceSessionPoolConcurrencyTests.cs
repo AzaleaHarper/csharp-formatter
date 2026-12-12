@@ -118,7 +118,11 @@ public class WorkspaceSessionPoolConcurrencyTests
     private static async Task<DaemonFormatResult> FormatOnceAsync(
         string absolutePath,
         Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate)
-        => await formatDelegate(absolutePath, false, null, CancellationToken.None);
+        => await formatDelegate(
+            absolutePath,
+            false,
+            null,
+            CancellationToken.None);
 
     public void Dispose()
     {

@@ -264,7 +264,10 @@ public static class StyleKeyAliases
         HashSet<string> disabledRuleIds,
         string suppressedDiagnosticId)
     {
-        if (RuleIdByDiagnosticId.TryGetValue(suppressedDiagnosticId.ToLowerInvariant(), out var ruleId))
+        if (RuleIdByDiagnosticId
+            .TryGetValue(
+                suppressedDiagnosticId.ToLowerInvariant(),
+                out var ruleId))
         {
             disabledRuleIds
                 .Add(

@@ -1505,7 +1505,8 @@ internal static class PtyTuiTestHelpers
         return Process
             .Start(
                 processStartInfo)
-            ?? throw new InvalidOperationException("Failed to start TUI process via script(1)");
+            ?? throw new InvalidOperationException(
+                "Failed to start TUI process via script(1)");
     }
 
     /// <summary>

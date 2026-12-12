@@ -22,7 +22,13 @@ public sealed record WhitespaceOptions(
     bool Utf8Bom)
 {
     public static WhitespaceOptions Default { get; }
-        = new(IndentSize: 4, IndentStyle: IndentStyle.Space, InsertFinalNewline: true, LineEnding: LineEnding.Lf, TrimTrailingWhitespace: true, Utf8Bom: false);
+        = new(
+            IndentSize: 4,
+            IndentStyle: IndentStyle.Space,
+            InsertFinalNewline: true,
+            LineEnding: LineEnding.Lf,
+            TrimTrailingWhitespace: true,
+            Utf8Bom: false);
 }
 
 /// <summary>

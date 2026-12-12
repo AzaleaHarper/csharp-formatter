@@ -80,7 +80,8 @@ internal static class InterpolatedStringVisitor
                 braceCount,
                 interpolation),
             _ =>
-                throw new NotSupportedException($"Unknown interpolated content kind: {content.Kind()}"),
+                throw new NotSupportedException(
+                    $"Unknown interpolated content kind: {content.Kind()}"),
         };
 
     private static DocConcat Hole(
@@ -171,7 +172,8 @@ internal static class InterpolatedStringVisitor
                         or LineMode.Soft => new DocText(
                             " "),
                     _ =>
-                        throw new NotSupportedException($"Unknown line mode: {docLine.Mode}"),
+                        throw new NotSupportedException(
+                            $"Unknown line mode: {docLine.Mode}"),
                 },
             DocOutdent docOutdent => Flatten(
                 docOutdent.Inner),

@@ -104,7 +104,14 @@ public sealed class WholeSetMemberReorderTests
         string first,
         string second,
         string text)
-        => text.IndexOf(first, StringComparison.Ordinal) < text.IndexOf(second, StringComparison.Ordinal);
+        => text
+            .IndexOf(
+                first,
+                StringComparison.Ordinal)
+            < text
+                .IndexOf(
+                    second,
+                    StringComparison.Ordinal);
 
     [Fact]
     public void Leaves_A_Cross_Referencing_Initializer_Type_Untouched()

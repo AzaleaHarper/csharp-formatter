@@ -144,13 +144,27 @@ internal static class TryStatementVisitor
                 new DocLine(
                     LineMode.Hard));
 
+        // The filter stays on its line while the line fits, and otherwise its condition
+        // breaks as an if condition does (wrap to 80).
         docList
             .Add(
-                new DocText(
-                    NormalizedText
-                        .SafeNormalizedText(
-                            filter)
-                        .Trim()));
+                FlatWhileItFits
+                    .Build(
+                        filter,
+                        new DocText(
+                            NormalizedText
+                                .SafeNormalizedText(
+                                    filter)
+                                .Trim()),
+                        () =>
+                            new DocConcat(
+                                [
+                                    new DocText(
+                                        "when "),
+                                    ConditionDoc
+                                        .Build(
+                                            filter.FilterExpression)
+                                ])));
     }
 
     private static void AppendFinally(

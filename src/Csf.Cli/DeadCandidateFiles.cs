@@ -58,7 +58,11 @@ internal static class DeadCandidateFiles
     /// </summary>
     public static IReadOnlySet<string>? For(
         WorkspaceModel? workspaceModel)
-        => For(diskCache: null, diskCacheAnchorPath: null, workspaceFingerprint: null, workspaceModel: workspaceModel);
+        => For(
+            diskCache: null,
+            diskCacheAnchorPath: null,
+            workspaceFingerprint: null,
+            workspaceModel: workspaceModel);
 
     /// <summary>
     /// Disk-backed lookup (the one-shot CLI path): consults the repo's
@@ -315,7 +319,10 @@ internal static class DeadCandidateFiles
                 .Length}";
         }
         catch (Exception exception)
-        when (exception is System.IO.IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException)
+        when (exception is System.IO.IOException
+            or UnauthorizedAccessException
+            or NotSupportedException
+            or System.Security.SecurityException)
         {
             return "unreadable";
         }

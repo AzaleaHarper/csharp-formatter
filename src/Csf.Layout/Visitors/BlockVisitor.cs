@@ -289,7 +289,8 @@ internal static class BlockVisitor
                     .Build(
                         statement),
             _ =>
-                throw new NotImplementedException($"statement kind {statement.GetType().Name} has no dispatch arm"),
+                throw new NotImplementedException(
+                    $"statement kind {statement.GetType().Name} has no dispatch arm"),
         };
 
     private static DocConcat BuildExpressionStatement(

@@ -73,7 +73,11 @@ public sealed class BareEmbeddedStatementBraceRewriter
 
     private static bool IsConditionalDirective(
         SyntaxTrivia trivia)
-        => trivia.Kind() is SyntaxKind.IfDirectiveTrivia or SyntaxKind.ElifDirectiveTrivia or SyntaxKind.ElseDirectiveTrivia or SyntaxKind.EndIfDirectiveTrivia;
+        => trivia
+            .Kind() is SyntaxKind.IfDirectiveTrivia
+                or SyntaxKind.ElifDirectiveTrivia
+                or SyntaxKind.ElseDirectiveTrivia
+                or SyntaxKind.EndIfDirectiveTrivia;
 
     public override SyntaxNode? VisitDoStatement(
         DoStatementSyntax node)

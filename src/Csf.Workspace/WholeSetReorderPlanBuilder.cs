@@ -514,7 +514,10 @@ internal static class WholeSetReorderPlanBuilder
                 continue; // can't attribute families to a nameless assembly; skip gracefully
             }
 
-            if (projectPathByAssemblyName.TryGetValue(assemblyName, out var existingPath))
+            if (projectPathByAssemblyName
+                .TryGetValue(
+                    assemblyName,
+                    out var existingPath))
             {
                 if (!string
                     .Equals(

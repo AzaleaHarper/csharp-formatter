@@ -569,7 +569,9 @@ public sealed class WorkspaceSession
                 = true;
         }
         catch (Exception exception)
-        when (exception is IOException or System.PlatformNotSupportedException or UnauthorizedAccessException)
+        when (exception is IOException
+            or System.PlatformNotSupportedException
+            or UnauthorizedAccessException)
         {
             // Watcher startup failed — most likely an inotify exhaustion on Linux,
             // an unsupported filesystem, or insufficient permissions on the workspace

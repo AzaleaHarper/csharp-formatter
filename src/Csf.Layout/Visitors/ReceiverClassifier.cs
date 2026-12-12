@@ -81,7 +81,20 @@ internal static class ReceiverClassifier
     /// </summary>
     private static bool ReceiverFormIsAlwaysValue(
         ExpressionSyntax receiver)
-        => receiver is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax or LiteralExpressionSyntax or InterpolatedStringExpressionSyntax or ElementAccessExpressionSyntax or ConditionalAccessExpressionSyntax or ThisExpressionSyntax or AwaitExpressionSyntax or TypeOfExpressionSyntax or TupleExpressionSyntax or ArrayCreationExpressionSyntax or ImplicitArrayCreationExpressionSyntax or CollectionExpressionSyntax or AnonymousObjectCreationExpressionSyntax;
+        => receiver is InvocationExpressionSyntax
+            or BaseObjectCreationExpressionSyntax
+            or LiteralExpressionSyntax
+            or InterpolatedStringExpressionSyntax
+            or ElementAccessExpressionSyntax
+            or ConditionalAccessExpressionSyntax
+            or ThisExpressionSyntax
+            or AwaitExpressionSyntax
+            or TypeOfExpressionSyntax
+            or TupleExpressionSyntax
+            or ArrayCreationExpressionSyntax
+            or ImplicitArrayCreationExpressionSyntax
+            or CollectionExpressionSyntax
+            or AnonymousObjectCreationExpressionSyntax;
 
     /// <summary>
     /// Asks the ambient semantic model whether <paramref name="receiver"/> binds to a

@@ -1,5 +1,6 @@
 ﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -16,6 +17,16 @@ internal static class ForEachVariableStatementVisitor
     public static Doc Build(
         ForEachVariableStatementSyntax statement)
     {
+        // `await foreach` keeps its `await`: the header used to drop it, and the round-trip
+        // check refused the file.
+        var await
+            = statement
+                .AwaitKeyword
+                .IsKind(
+                    SyntaxKind.AwaitKeyword)
+                ? "await "
+                : "";
+
         var variable
             = statement
                 .Variable
@@ -30,8 +41,26 @@ internal static class ForEachVariableStatementVisitor
 
         return new DocConcat(
             [
-                new DocText(
-                    $"foreach ({variable} in {collection})"),
+                // The collection stays on the header's line while the line fits, and otherwise
+                // breaks as a foreach collection does (wrap to 80).
+                FlatWhileItFits
+                    .Build(
+                        statement.Expression,
+                        new DocText(
+                            $"{await}foreach ({variable} in {collection})"),
+                        () =>
+                            new DocConcat(
+                                [
+                                    new DocText(
+                                        $"{await}foreach ({variable} in "),
+                                    new DocIndent(
+                                        1,
+                                        ExpressionVisitor
+                                            .BuildBodyLevelInline(
+                                                statement.Expression)),
+                                    new DocText(
+                                        ")")
+                                ])),
                 LoopStatementVisitor
                     .BuildBracedBody(
                         statement.Statement),

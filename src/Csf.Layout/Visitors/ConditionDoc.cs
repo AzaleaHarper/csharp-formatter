@@ -93,7 +93,11 @@ internal static class ConditionDoc
                 ]);
         }
 
-        if (condition is PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.LogicalNotExpression, Operand: ParenthesizedExpressionSyntax negatedParenthesized }
+        if (condition is PrefixUnaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.LogicalNotExpression,
+                Operand: ParenthesizedExpressionSyntax negatedParenthesized
+            }
             && IsCompoundLogical(negatedParenthesized.Expression))
         {
             // `if (!(a && b))` — chop-always sees through the negation and its
@@ -143,9 +147,24 @@ internal static class ConditionDoc
                 ]);
         }
 
-        return new DocText(
-            $"({OperandText(
-                condition)})");
+        // Any other condition stays on the keyword's line while the line fits, and otherwise
+        // breaks where the visitors break it, as a negated one does (wrap to 80).
+        return FlatWhileItFits
+            .Build(
+                condition,
+                new DocText(
+                    $"({OperandText(condition)})"),
+                () =>
+                    new DocConcat(
+                        [
+                            new DocText(
+                                "("),
+                            ExpressionVisitor
+                                .Build(
+                                    condition),
+                            new DocText(
+                                ")")
+                        ]));
     }
 
     private static bool IsCompoundLogical(
@@ -271,7 +290,8 @@ internal static class ConditionDoc
     /// expression visitors — flat-island parity, ruled 2026-08-28: the
     /// operand slots of an already-chopped condition were flat text, so
     /// `&& Foo(a, b, c, d)` never chopped its arguments. A simple operand
-    /// keeps the flat text render.
+    /// keeps the flat text render while its line fits
+    /// (<see cref="FlatWhileItFits"/>).
     /// </summary>
     private static Doc BuildOperand(
         ExpressionSyntax operand)
@@ -296,9 +316,13 @@ internal static class ConditionDoc
             ? BinaryExpressionVisitor
                 .BuildInline(
                     binary)
-            : new DocText(
-                OperandText(
-                    operand));
+            : FlatWhileItFits
+                .Build(
+                    operand,
+                    new DocText(
+                        OperandText(
+                            operand)),
+                    () => ExpressionVisitor.BuildBodyLevelInline(operand));
     }
 
     /// <summary>

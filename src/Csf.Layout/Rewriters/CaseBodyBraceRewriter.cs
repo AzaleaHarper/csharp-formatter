@@ -151,7 +151,10 @@ public sealed class CaseBodyBraceRewriter
         {
             foreach (string name in sectionLocals[declaringIndex])
             {
-                if (NameIsReferencedFromAnotherSection(declaringIndex, name, @switch))
+                if (NameIsReferencedFromAnotherSection(
+                    declaringIndex,
+                    name,
+                    @switch))
                 {
                     shared
                         .Add(
@@ -178,7 +181,12 @@ public sealed class CaseBodyBraceRewriter
                 continue;
             }
 
-            if (SectionReferencesAnyName([name], @switch.Sections[referencingIndex]))
+            if (SectionReferencesAnyName(
+                [
+                    name
+                ],
+                @switch
+                    .Sections[referencingIndex]))
             {
                 return true;
             }

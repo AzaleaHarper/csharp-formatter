@@ -64,7 +64,8 @@ internal static class ObjectCreationVisitor
                     .ToFullString()
                     .Trim()}",
             _ =>
-                throw new NotImplementedException($"object creation kind {creation.GetType().Name} is not supported"),
+                throw new NotImplementedException(
+                    $"object creation kind {creation.GetType().Name} is not supported"),
         };
 
     private static void AppendArgumentList(

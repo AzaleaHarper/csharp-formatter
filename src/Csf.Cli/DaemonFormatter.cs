@@ -23,7 +23,13 @@ public static class DaemonFormatter
     /// </summary>
     public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> MultiWorkspaceWarm(
         Csf.Daemon.WorkspaceSessionPool pool)
-        => (absolutePath, checkOnly, workspaceHint, cancellationToken) => MultiWorkspaceFormatAsync(absolutePath, checkOnly, pool, workspaceHint, cancellationToken);
+        => (absolutePath, checkOnly, workspaceHint, cancellationToken) =>
+            MultiWorkspaceFormatAsync(
+                absolutePath,
+                checkOnly,
+                pool,
+                workspaceHint,
+                cancellationToken);
 
     private static async Task<DaemonFormatResult> MultiWorkspaceFormatAsync(
         string absolutePath,
@@ -240,7 +246,12 @@ public static class DaemonFormatter
     /// </summary>
     public static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> Warm(
         WorkspaceSession workspaceSession)
-        => (absolutePath, checkOnly, workspaceHint, cancellationToken) => FormatFileWarmAsync(absolutePath, checkOnly, workspaceSession, cancellationToken);
+        => (absolutePath, checkOnly, workspaceHint, cancellationToken) =>
+            FormatFileWarmAsync(
+                absolutePath,
+                checkOnly,
+                workspaceSession,
+                cancellationToken);
 
     /// <summary>
     /// Returns a verify-mode wrapped format delegate. On each request, runs

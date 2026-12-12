@@ -117,7 +117,13 @@ public sealed class FormatRunner
     /// </summary>
     internal static void FireRefuseToCacheAdvisoryOnce()
     {
-        if (System.Threading.Interlocked.Exchange(ref _refuseToCacheAdvisoryFired, 1) != 0)
+        if (System
+            .Threading
+            .Interlocked
+            .Exchange(
+                ref _refuseToCacheAdvisoryFired,
+                1)
+            != 0)
         {
             return;
         }
@@ -986,7 +992,21 @@ public sealed class FormatRunner
                                     ", ",
                                     symbols);
 
-                        if (CSharpSyntaxTree.ParseText(current, cancellationToken: cancellationToken, options: parseOptions).GetDiagnostics(cancellationToken).Any(diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error))
+                        if (CSharpSyntaxTree
+                            .ParseText(
+                                current,
+                                cancellationToken: cancellationToken,
+                                options: parseOptions)
+                            .GetDiagnostics(
+                                cancellationToken)
+                            .Any(
+                                diagnostic =>
+                                    diagnostic
+                                        .Severity
+                                        == Microsoft
+                                            .CodeAnalysis
+                                            .DiagnosticSeverity
+                                            .Error))
                         {
                             skipped
                                 .Add(
@@ -1509,7 +1529,9 @@ public sealed class FormatRunner
         // Always returning the best model we can produce is sound and consistent
         // with the rewrite phase (#205 design § 2.2).
         if (rewriteFinalModel is not null
-            && ReferenceEquals(rewriteFinalModel.SyntaxTree, rewrittenRoot.SyntaxTree))
+            && ReferenceEquals(
+                rewriteFinalModel.SyntaxTree,
+                rewrittenRoot.SyntaxTree))
         {
             return rewriteFinalModel;
         }

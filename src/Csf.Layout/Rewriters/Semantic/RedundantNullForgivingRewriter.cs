@@ -307,7 +307,10 @@ public sealed class RedundantNullForgivingRewriter
 
     private static bool IsNullableValueType(
         ITypeSymbol type)
-        => type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
+        => type is INamedTypeSymbol
+        {
+            OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
+        };
 
     private static bool IsNullableWarning(
         Diagnostic diagnostic)

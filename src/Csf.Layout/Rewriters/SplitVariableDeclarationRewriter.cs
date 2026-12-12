@@ -157,7 +157,8 @@ public sealed class SplitVariableDeclarationRewriter
         MemberDeclarationSyntax member)
         => member switch
         {
-            FieldDeclarationSyntax field when IsMultiVariable(field.Declaration) =>
+            FieldDeclarationSyntax field when IsMultiVariable(
+                field.Declaration) =>
                 SplitKeepingComments(
                     static field => field.Declaration,
                     field,
@@ -168,7 +169,8 @@ public sealed class SplitVariableDeclarationRewriter
                             .WithSemicolonToken(
                                 semicolon),
                     static field => field.SemicolonToken),
-            EventFieldDeclarationSyntax eventField when IsMultiVariable(eventField.Declaration) =>
+            EventFieldDeclarationSyntax eventField when IsMultiVariable(
+                eventField.Declaration) =>
                 SplitKeepingComments(
                     static eventField => eventField.Declaration,
                     eventField,

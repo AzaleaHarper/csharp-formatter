@@ -34,7 +34,9 @@ internal static class UncommonStatementVisitor
             LabeledStatementSyntax labeled => BuildLabeled(
                 labeled),
             _ =>
-                throw new ArgumentException($"UncommonStatementVisitor does not handle {statement.GetType().Name}", nameof(statement)),
+                throw new ArgumentException(
+                    $"UncommonStatementVisitor does not handle {statement.GetType().Name}",
+                    nameof(statement)),
         };
 
     private static DocConcat BuildChecked(
@@ -90,5 +92,8 @@ internal static class UncommonStatementVisitor
     /// </summary>
     public static bool IsUncommon(
         StatementSyntax statement)
-        => statement is CheckedStatementSyntax or EmptyStatementSyntax or GotoStatementSyntax or LabeledStatementSyntax;
+        => statement is CheckedStatementSyntax
+            or EmptyStatementSyntax
+            or GotoStatementSyntax
+            or LabeledStatementSyntax;
 }
