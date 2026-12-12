@@ -50,7 +50,13 @@ public sealed class DaemonServer
     /// delegate must be thread-safe (Phase 1: one connection at a time via the
     /// stateless path; Phase 4 adds concurrency).
     /// </summary>
-    private readonly Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> _formatDelegate;
+    private readonly Func<
+        string,
+        bool,
+        string?,
+        CancellationToken,
+        Task<DaemonFormatResult>>
+            _formatDelegate;
 
     /// <summary>
     /// The opaque build-identity string this daemon advertises on its <c>op:ping</c>
@@ -165,7 +171,8 @@ public sealed class DaemonServer
     /// ctor (below) is for production composition.
     /// </summary>
     internal DaemonServer(
-        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>>
+            formatDelegate,
         string socketPath,
         string workspaceRoot,
         string identity = "",
@@ -235,7 +242,8 @@ public sealed class DaemonServer
     // the TimeSpan? breaks the string-string collision. Per the alphabetize rule's own
     // exception, ordering yields to "would break callers".
     public DaemonServer(
-        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>>
+            formatDelegate,
         string globalSocketPath,
         TimeSpan? idleTimeout = null,
         Func<string, WorkspaceSessionInfo>? sessionAddEager = null,

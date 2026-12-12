@@ -193,6 +193,63 @@ internal static class ParameterListVisitor
     }
 
     /// <summary>
+    /// A parameter's canonical text, its name (and default value) below a long type
+    /// (<see cref="DeclarationHeadDoc"/>) when the text is one line that its pieces give back
+    /// exactly: attributes and modifiers, the type, a space, the name and default value.
+    /// Anything else (no type, a comment inside, a verbatim default) stays as it was.
+    /// </summary>
+    private static Doc ParameterDoc(
+        ParameterSyntax parameter)
+    {
+        var doc
+            = NormalizedText
+                .SafeNormalizedDoc(
+                    parameter);
+
+        if (parameter.Type is null
+            || doc is not DocText { Value: var text, })
+        {
+            return doc;
+        }
+
+        var tail
+            = parameter
+                .Default is null
+                ? parameter
+                    .Identifier
+                    .ValueText
+                : $"{parameter
+                    .Identifier
+                    .ValueText} {parameter
+                    .Default
+                    .WithoutTrivia()
+                    .NormalizeSpacing()
+                    .ToFullString()
+                    .Trim()}";
+
+        var typeAndTail
+            = $"{TypeReferenceVisitor
+                .Render(
+                    parameter.Type)} {tail}";
+
+        if (!text
+                .EndsWith(
+                    typeAndTail,
+                    StringComparison.Ordinal)
+            || text.Length > typeAndTail.Length && text[text.Length - typeAndTail.Length - 1] != ' ')
+        {
+            return doc;
+        }
+
+        return DeclarationHeadDoc
+            .Build(
+                afterName: DocEmpty.Instance,
+                name: tail,
+                prefix: text[..^typeAndTail.Length],
+                type: parameter.Type);
+    }
+
+    /// <summary>
     /// One parameter: its own-line comments above it and an inline <c>/* label */</c>
     /// before it (<see cref="CommentVisitor.BuildArgumentLeading"/>), then its canonical
     /// text. NormalizeWhitespace gives canonical spacing inside attributes, modifiers,
@@ -208,8 +265,7 @@ internal static class ParameterListVisitor
                 CommentVisitor
                     .BuildArgumentLeading(
                         parameter),
-                NormalizedText
-                    .SafeNormalizedDoc(
-                        parameter),
+                ParameterDoc(
+                    parameter),
             ]);
 }

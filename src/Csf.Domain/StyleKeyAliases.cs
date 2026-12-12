@@ -92,7 +92,8 @@ public static class StyleKeyAliases
     // editorconfig keys, so these are the lowercased resolved keys. ide0004/ide0005 are NEW coverage
     // (no boolean style key reaches redundant_cast / unused_using). ide0074 (??= coalesce-assignment)
     // is the compound_assignment ??= variant — gap-filled alongside ide0054 to complete D3 coverage.
-    private static readonly (string RuleId, string SeverityKey)[] DiagnosticSeverityAliases =
+    private static readonly (string RuleId, string SeverityKey)[]
+        DiagnosticSeverityAliases =
     [
         (
             "compound_assignment",

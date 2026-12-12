@@ -1033,7 +1033,10 @@ public static class ProjectLoader
     // compilations had an unresolved reference (soundness is per-project, the
     // conservative choice for the reorder gate), else Sound.
     private static void BuildLevelEntry(
-        ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
+        ConcurrentDictionary<
+            (string ProjectFilePath, string Moniker),
+            CSharpCompilation>
+                alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
         ConcurrentBag<ProjectLoadOutcome> outcomes,
@@ -1092,7 +1095,10 @@ public static class ProjectLoader
     // the project is Degraded for this TFM (any-TFM shortfall degrades the whole
     // project — soundness is per-project, see BuildLevelEntry).
     private static (CSharpCompilation Compilation, bool AllResolved, bool ReferencesAreApproximate) BuildCompilation(
-        ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
+        ConcurrentDictionary<
+            (string ProjectFilePath, string Moniker),
+            CSharpCompilation>
+                alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
         TargetFramework targetFramework)
@@ -1369,7 +1375,10 @@ public static class ProjectLoader
     // nothing — leaves AllResolved false, which the caller turns into a Degraded
     // classification (positive proof of completeness only; absence ⇒ not Sound).
     private static (List<MetadataReference> References, bool AllResolved, bool ReferencesAreApproximate) ReferencesFor(
-        ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
+        ConcurrentDictionary<
+            (string ProjectFilePath, string Moniker),
+            CSharpCompilation>
+                alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
         TargetFramework targetFramework)
@@ -1736,7 +1745,10 @@ public static class ProjectLoader
     // anything unresolved alone, preferable to failing the whole load on a
     // single weakly-coupled project reference.
     private static bool AddProjectReference(
-        ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt,
+        ConcurrentDictionary<
+            (string ProjectFilePath, string Moniker),
+            CSharpCompilation>
+                alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         string referencedProjectPath,
         List<MetadataReference> references,

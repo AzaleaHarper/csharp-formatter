@@ -31,7 +31,8 @@ internal sealed class CallSiteAndDeclarationRewriter
     // every named-argument binding on that callee. A reordered method is typically
     // called from many call sites in one file; without the cache each named arg
     // re-scans the parameter list linearly.
-    private readonly Dictionary<IMethodSymbol, Dictionary<string, int>> _paramIndexByName
+    private readonly Dictionary<IMethodSymbol, Dictionary<string, int>>
+        _paramIndexByName
         = new(
             SymbolEqualityComparer.Default);
 
@@ -347,7 +348,8 @@ internal sealed class CallSiteAndDeclarationRewriter
     }
 
     private static bool IsContiguousPermutation(
-        List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)> entries)
+        List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)>
+            entries)
     {
         var slots
             = new int[entries.Count];

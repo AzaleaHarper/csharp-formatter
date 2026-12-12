@@ -187,6 +187,27 @@ internal static class DocShape
 
                     return;
                 }
+                case DocBreakBeforeTail breakBeforeTail:
+                {
+                    // Read as its one-line form, the layout it prefers.
+                    Visit(
+                        assumeFlat,
+                        breakBeforeTail.Head,
+                        indent);
+
+                    Visit(
+                        assumeFlat,
+                        new DocText(
+                            " "),
+                        indent);
+
+                    Visit(
+                        assumeFlat,
+                        breakBeforeTail.Tail,
+                        indent);
+
+                    return;
+                }
                 case DocFirstLineChoice firstLineChoice:
                 {
                     // Read as its first option, the layout it prefers, as a group is read

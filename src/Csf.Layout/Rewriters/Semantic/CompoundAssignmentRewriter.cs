@@ -40,7 +40,10 @@ public sealed class CompoundAssignmentRewriter
     // Maps a foldable binary operator kind to its compound-assignment expression kind and
     // the corresponding `OP=` operator-token kind, e.g. AddExpression → (AddAssignment,
     // PlusEqualsToken). The presence of a key is the "is this operator foldable" test.
-    private static readonly Dictionary<SyntaxKind, (SyntaxKind Expression, SyntaxKind OperatorToken)> CompoundByBinary
+    private static readonly Dictionary<
+        SyntaxKind,
+        (SyntaxKind Expression, SyntaxKind OperatorToken)>
+            CompoundByBinary
         = new()
         {
             [SyntaxKind.AddExpression]

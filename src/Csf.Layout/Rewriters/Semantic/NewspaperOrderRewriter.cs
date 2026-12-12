@@ -61,10 +61,12 @@ public sealed class NewspaperOrderRewriter
     /// each still trailed by its own not-yet-emitted private callees.
     /// </summary>
     private void AppendOrphans(
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
+            calleesOf,
         HashSet<IMethodSymbol> emitted,
         List<MethodDeclarationSyntax> ordered,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol,
         List<MethodDeclarationSyntax> privates)
     {
         IEnumerable<MethodDeclarationSyntax> orphanRoots
@@ -118,11 +120,13 @@ public sealed class NewspaperOrderRewriter
     /// body, so a helper's own helpers trail it.
     /// </summary>
     private void EmitHelperSubtree(
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
+            calleesOf,
         MethodDeclarationSyntax caller,
         HashSet<IMethodSymbol> emitted,
         List<MethodDeclarationSyntax> ordered,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol)
     {
         if (SymbolOf(
                 caller) is not { } callerSymbol)
@@ -163,7 +167,8 @@ public sealed class NewspaperOrderRewriter
     }
 
     private static IEnumerable<IMethodSymbol> CalleesOrEmpty(
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
+            calleesOf,
         IMethodSymbol caller)
         => calleesOf
             .TryGetValue(
@@ -254,7 +259,8 @@ public sealed class NewspaperOrderRewriter
     /// </summary>
     private Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> BuildCallGraph(
         List<MethodDeclarationSyntax> methods,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol)
     {
         Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf
             = new(
@@ -301,7 +307,8 @@ public sealed class NewspaperOrderRewriter
     /// </summary>
     private List<IMethodSymbol> DirectPrivateCallees(
         MethodDeclarationSyntax method,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol,
         HashSet<string> privateNames)
     {
         List<IMethodSymbol> callees
