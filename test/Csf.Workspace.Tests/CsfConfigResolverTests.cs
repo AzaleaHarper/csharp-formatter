@@ -42,6 +42,55 @@ public sealed class CsfConfigResolverTests
     }
 
     [Fact]
+    public void Any_Config_Sets_A_Key_In_Any_Section()
+    {
+        using TempTree tempTree
+            = new();
+
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n# commented_key = true\n[*.cs]\nindent_size = 4\n[Generated/**.cs]\nGenerated_Code = true\n");
+
+        var file
+            = tempTree
+                .Write(
+                    "Foo.cs",
+                    "class C { }");
+
+        var resolver
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        file
+                    ]);
+
+        Assert
+            .True(
+                resolver
+                    .AnyConfigSets(
+                        "generated_code"));
+
+        Assert
+            .True(
+                resolver
+                    .AnyConfigSets(
+                        "indent_size"));
+
+        Assert
+            .False(
+                resolver
+                    .AnyConfigSets(
+                        "commented_key"));
+
+        Assert
+            .False(
+                resolver
+                    .AnyConfigSets(
+                        "end_of_line"));
+    }
+
+    [Fact]
     public void Csf_Rule_False_Disables_Unused_Private_Member()
     {
         using TempTree tempTree
@@ -465,6 +514,69 @@ public sealed class CsfConfigResolverTests
                 csfOptions
                     .Whitespace
                     .IndentSize); // inherited from the parent (ascent continued past root=false)
+    }
+
+    [Theory]
+    [InlineData("sub/A.cs,other/B.cs,sub/deep/C.cs")]
+    [InlineData("other/B.cs,sub/deep/C.cs,sub/A.cs")]
+    public void Scope_Paths_That_Share_Directories_Still_Collect_Every_Config(
+        string scopeOrder)
+    {
+        // Discovery looks at each directory once; a later path that reaches a directory an
+        // earlier one walked must still see every config between it and the root.
+        using TempTree tempTree
+            = new();
+
+        tempTree
+            .Write(
+                ".editorconfig",
+                "root = true\n[*.cs]\nindent_size = 8\n");
+
+        tempTree
+            .Write(
+                "sub/.editorconfig",
+                "[*.cs]\nindent_size = 2\n");
+
+        var scopeFiles
+            = scopeOrder
+                .Split(
+                    ',');
+
+        var paths
+            = scopeFiles
+                .Select(relative => tempTree.Write(relative, "class C { }"))
+                .ToList();
+
+        var resolver
+            = CsfConfigResolver
+                .ForScope(
+                    paths);
+
+        int IndentOf(
+            string relative)
+            => resolver
+                .For(
+                    paths[Array.IndexOf(scopeFiles, relative)])
+                .Whitespace
+                .IndentSize;
+
+        Assert
+            .Equal(
+                2,
+                IndentOf(
+                    "sub/A.cs"));
+
+        Assert
+            .Equal(
+                2,
+                IndentOf(
+                    "sub/deep/C.cs"));
+
+        Assert
+            .Equal(
+                8,
+                IndentOf(
+                    "other/B.cs"));
     }
 
     [Fact]
