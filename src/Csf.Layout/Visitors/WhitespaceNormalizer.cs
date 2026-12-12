@@ -66,6 +66,11 @@ internal static class WhitespaceNormalizer
                 = token;
         }
 
+        RespaceInlineBlockComments(
+            node,
+            normalized,
+            ref respaced);
+
         return respaced is null
             ? normalized
             : normalized
@@ -180,4 +185,130 @@ internal static class WhitespaceNormalizer
                         trivia
                             .IsKind(
                                 SyntaxKind.WhitespaceTrivia));
+
+    /// <summary>
+    /// Puts back the spacing an inline block comment was written with. Roslyn spaces a
+    /// comment that follows a bracket on the wrong side: <c>F(/* a */ 1)</c> normalized to
+    /// <c>F( /* a */1)</c> (2026-12-12). A token whose trailing trivia holds block comments
+    /// on its own line keeps that trivia as written, each run of spaces as one, and no space
+    /// before a closing <c>,</c> <c>;</c> <c>)</c> <c>]</c> <c>}</c> (as Roslyn writes
+    /// <c>F(1 /* b */, 2)</c>). Only where Roslyn kept the same comments on the same token;
+    /// anything else it moved is left as it normalized it.
+    /// </summary>
+    private static void RespaceInlineBlockComments(
+        SyntaxNode node,
+        SyntaxNode normalized,
+        ref Dictionary<SyntaxToken, SyntaxTriviaList>? respaced)
+    {
+        using var sourceTokens
+            = node
+                .DescendantTokens()
+                .GetEnumerator();
+
+        using var normalizedTokens
+            = normalized
+                .DescendantTokens()
+                .GetEnumerator();
+
+        while (sourceTokens
+                .MoveNext()
+            && normalizedTokens
+                .MoveNext())
+        {
+            var source
+                = sourceTokens
+                    .Current;
+
+            var target
+                = normalizedTokens
+                    .Current;
+
+            if (!IsInlineBlockCommentTrivia(source.TrailingTrivia)
+                || !SameComments(target.TrailingTrivia, source.TrailingTrivia))
+            {
+                continue;
+            }
+
+            var next
+                = target
+                    .GetNextToken();
+
+            (respaced
+                ??= [])[target]
+                = AsWritten(
+                    closesAfter: next.IsKind(SyntaxKind.CommaToken) || next.IsKind(SyntaxKind.SemicolonToken) || next.IsKind(SyntaxKind.CloseParenToken) || next.IsKind(SyntaxKind.CloseBracketToken) || next.IsKind(SyntaxKind.CloseBraceToken),
+                    source: source.TrailingTrivia);
+        }
+    }
+
+    private static bool IsInlineBlockCommentTrivia(
+        SyntaxTriviaList triviaList)
+        => triviaList
+            .Any(trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+            && triviaList
+                .All(
+                    trivia =>
+                        trivia
+                            .IsKind(
+                                SyntaxKind.WhitespaceTrivia)
+                        || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) && !trivia.ToFullString().Contains('\n'));
+
+    private static bool SameComments(
+        SyntaxTriviaList normalized,
+        SyntaxTriviaList source)
+        => source
+            .Where(trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+            .Select(trivia => trivia.ToFullString())
+            .SequenceEqual(
+                normalized
+                    .Where(
+                        trivia =>
+                            !trivia
+                                .IsKind(
+                                    SyntaxKind.WhitespaceTrivia))
+                    .Select(trivia => trivia.ToFullString()));
+
+    private static SyntaxTriviaList AsWritten(
+        bool closesAfter,
+        SyntaxTriviaList source)
+    {
+        List<SyntaxTrivia> trivia
+            = [];
+
+        foreach (var item in source)
+        {
+            if (!item
+                .IsKind(
+                    SyntaxKind.WhitespaceTrivia))
+            {
+                trivia
+                    .Add(
+                        item);
+            }
+            else if (trivia.Count == 0
+                || !trivia[^1]
+                    .IsKind(
+                        SyntaxKind.WhitespaceTrivia))
+            {
+                trivia
+                    .Add(
+                        SyntaxFactory.Space);
+            }
+        }
+
+        if (closesAfter
+            && trivia.Count > 0
+            && trivia[^1]
+                .IsKind(
+                    SyntaxKind.WhitespaceTrivia))
+        {
+            trivia
+                .RemoveAt(
+                    trivia.Count - 1);
+        }
+
+        return SyntaxFactory
+            .TriviaList(
+                trivia);
+    }
 }
