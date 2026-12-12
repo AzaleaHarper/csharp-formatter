@@ -48,19 +48,37 @@ internal static class AssignmentVisitor
                 .IsValueAtom(
                     assignment.Right))
         {
-            return new DocConcat(
-                [
-                    target,
-                    new DocText(
-                        $" {assignment
-                            .OperatorToken
-                            .Text} "),
-                    new DocText(
-                        NormalizedText
-                            .SafeNormalizedText(
-                                assignment.Right)
-                            .Trim()),
-                ]);
+            // The atom keeps `Member = value` on one line while the line fits, and otherwise
+            // splits at the operator as a deeper value does, the atom kept whole (wrap to 80).
+            var operatorText
+                = assignment
+                    .OperatorToken
+                    .Text;
+
+            DocText atom
+                = new(
+                    NormalizedText
+                        .SafeNormalizedText(
+                            assignment.Right)
+                        .Trim());
+
+            return FlatWhileItFits
+                .Build(
+                    assignment,
+                    new DocConcat(
+                        [
+                            target,
+                            new DocText(
+                                $" {operatorText} "),
+                            atom
+                        ]),
+                    () =>
+                        EqualsClauseDoc
+                            .BuildWrapped(
+                                DocEmpty.Instance,
+                                operatorText,
+                                target,
+                                atom));
         }
 
         if (assignment

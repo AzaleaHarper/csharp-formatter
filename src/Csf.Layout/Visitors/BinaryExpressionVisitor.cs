@@ -451,34 +451,59 @@ internal static class BinaryExpressionVisitor
     /// Wrap to 80 (spec § 4.2, plan family 3): a binary csf renders on one line stays
     /// there while the line fits, and otherwise wraps as a chain of two operators always
     /// does (<see cref="BuildBodyLevelInline"/>): the first operand where it is, each
-    /// operator leading a continuation line one level in. Kept on one line at any width: a
-    /// type test (<c>is</c>, <c>as</c>), a binary holding a comment or directive, which the
-    /// wrapped form would not place, one whose text spans lines (a verbatim string's line
-    /// break, which no fit test passes), and one in an interpolation hole.
+    /// operator leading a continuation line one level in. A type test (<c>is</c>, <c>as</c>)
+    /// breaks inside its left operand instead (family 5; until 2026-12-12 it kept its line
+    /// at any width). Kept on one line at any width: a binary holding a comment or
+    /// directive, which the wrapped form would not place, one whose text spans lines (a
+    /// verbatim string's line break, which no fit test passes), and one in an interpolation
+    /// hole.
     /// </summary>
     private static Doc FitsOrWraps(
         BinaryExpressionSyntax binary,
         DocText flat)
-        => binary
-            .IsKind(
-                SyntaxKind.IsExpression)
-            || binary
-                .IsKind(
-                    SyntaxKind.AsExpression)
-            || SemanticContext.InFlatInterpolationHole
+    {
+        if (SemanticContext.InFlatInterpolationHole
             || flat
                 .Value
                 .Contains(
                     '\n')
             || !CommentVisitor
                 .HasNothingButWhitespaceInside(
-                    binary)
-            ? flat
-            : new DocGroup(
-                new DocIfBreak(
-                    WhenBroken: BuildBodyLevelInline(
-                        binary),
-                    WhenFlat: flat));
+                    binary))
+        {
+            return flat;
+        }
+
+        // A type test breaks inside its left operand, the type staying after the operator on
+        // that operand's last line: `Find(` / `    key) as Node`.
+        if (binary
+                .IsKind(
+                    SyntaxKind.IsExpression)
+            || binary
+                .IsKind(
+                    SyntaxKind.AsExpression))
+        {
+            return FlatWhileItFits
+                .Build(
+                    binary,
+                    flat,
+                    () =>
+                        new DocConcat(
+                            [
+                                ExpressionVisitor
+                                    .Build(
+                                        binary.Left),
+                                new DocText(
+                                    $" {binary.OperatorToken.Text} {NormalizedText.SafeNormalizedText(binary.Right).Trim()}")
+                            ]));
+        }
+
+        return new DocGroup(
+            new DocIfBreak(
+                WhenBroken: BuildBodyLevelInline(
+                    binary),
+                WhenFlat: flat));
+    }
 
     /// <summary>
     /// True when a comment sits before an operator of the chain, on the operator token or

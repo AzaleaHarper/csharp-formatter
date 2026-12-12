@@ -130,17 +130,26 @@ internal static class AnonymousObjectVisitor
 
         if (ExpressionWrapping.IsValueAtom(member.Expression))
         {
-            return new DocConcat(
-                [
-                    name,
-                    new DocText(
-                        " = "),
-                    new DocText(
-                        NormalizedText
-                            .SafeNormalizedText(
-                                member.Expression)
-                            .Trim()),
-                ]);
+            // The atom keeps `Name = value` on one line while the line fits, and otherwise
+            // splits at `=` as a deeper value does, the atom kept whole (wrap to 80).
+            DocText atom
+                = new(
+                    NormalizedText
+                        .SafeNormalizedText(
+                            member.Expression)
+                        .Trim());
+
+            return FlatWhileItFits
+                .Build(
+                    member,
+                    new DocConcat(
+                        [
+                            name,
+                            new DocText(
+                                " = "),
+                            atom
+                        ]),
+                    () => EqualsClauseDoc.BuildWrapped("=", name, atom));
         }
 
         if (member
