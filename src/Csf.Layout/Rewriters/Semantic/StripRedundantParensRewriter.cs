@@ -97,16 +97,29 @@ public sealed class StripRedundantParensRewriter
         };
 
     /// <summary>
-    /// A comment between the parens (e.g. <c>(/* note */ x)</c>) would be lost if the
-    /// parens were dropped; keep the parens so no trivia disappears.
+    /// A comment just inside the parens would be lost if the parens were dropped: one on
+    /// a paren itself (<c>(/* note */ x)</c>), and one on the inner expression's first or
+    /// last token (<c>(Name(x) // note</c> with the <c>)</c> on the next line, or a
+    /// comment line above the expression), whose trivia <see cref="Unwrap"/> replaces
+    /// with the parens' own. Keep the parens so no comment disappears.
     /// </summary>
-    private static bool HasTriviaOnTheParens(
+    private static bool HasCommentInsideTheParens(
         ParenthesizedExpressionSyntax parenthesizedExpression)
         => parenthesizedExpression
             .OpenParenToken
             .TrailingTrivia
             .Any(
                 IsComment)
+            || parenthesizedExpression
+                .Expression
+                .GetLeadingTrivia()
+                .Any(
+                    IsComment)
+            || parenthesizedExpression
+                .Expression
+                .GetTrailingTrivia()
+                .Any(
+                    IsComment)
             || parenthesizedExpression
                 .CloseParenToken
                 .LeadingTrivia
@@ -176,7 +189,7 @@ public sealed class StripRedundantParensRewriter
         ParenthesizedExpressionSyntax original,
         ParenthesizedExpressionSyntax rewritten)
     {
-        if (HasTriviaOnTheParens(rewritten))
+        if (HasCommentInsideTheParens(rewritten))
         {
             return false;
         }
