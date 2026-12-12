@@ -74,6 +74,24 @@ internal static class AttributeVisitor
                     .BuildBetween(
                         attributeLists[^1].CloseBracketToken));
 
+        // A comment or directive between the last list and the decorated member
+        // (`[Obsolete]` / `#pragma warning restore CS0618` / `public int F;`) is parked in
+        // the leading trivia of the member's first token after the lists. Emitted here for
+        // every member kind; only types and methods routed it before, and a field, property,
+        // constructor or accessor dropped it, failing the round-trip check. The
+        // compilation-unit caller has no member to decorate: the next member's own visitor
+        // emits that token's trivia there.
+        if (!includeFirstListLeadingComment)
+        {
+            docList
+                .Add(
+                    CommentVisitor
+                        .BuildLeading(
+                            attributeLists[^1]
+                                .GetLastToken()
+                                .GetNextToken()));
+        }
+
         return new DocConcat(
             docList);
     }
@@ -101,6 +119,19 @@ internal static class AttributeVisitor
                         attributes[index],
                         target));
 
+            // A same-line comment after the arguments' `)` (`Location.Source) // note`)
+            // is parked in the CloseParenToken's trailing trivia. The `]` glues to the `)`,
+            // so the comment follows the `]`, on the same line.
+            if (attributes[index]
+                    .ArgumentList is { } argumentList)
+            {
+                docList
+                    .Add(
+                        CommentVisitor
+                            .BuildSameLineTrailing(
+                                argumentList.CloseParenToken));
+            }
+
             // A same-line comment after the list's `]` (`[InlineData("42")] // note`)
             // is parked in the CloseBracketToken's trailing trivia; route it through
             // CommentVisitor so it survives on the same line as the last attribute of
@@ -119,6 +150,16 @@ internal static class AttributeVisitor
                     new DocLine(
                         LineMode.Hard));
         }
+
+        // An own-line comment before the list's `]` (the arguments' `)` on one line, the
+        // comment on the next, the `]` below it) is parked in the CloseBracketToken's
+        // leading trivia. The `]` glues to the `)`, so the comment takes its own line
+        // after the list, keeping its order. Dropped, it failed the round-trip check.
+        docList
+            .Add(
+                CommentVisitor
+                    .BuildLeading(
+                        attributeList.CloseBracketToken));
     }
 
     private static string TargetPrefix(

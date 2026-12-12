@@ -35,10 +35,18 @@ internal static class BlockVisitor
     /// </summary>
     public static Doc Build(
         BlockSyntax block)
+        // Leading trivia of OpenBraceToken holds a comment or directive written between
+        // the header and its `{` (`if (ready)` / `// why` / `{`, or Visual Studio's
+        // suppression shape `void M()` / `#pragma warning restore CA1822` / `{`). It keeps
+        // its place above the brace, as TypeVisitor does for a type's `{`; dropped, it
+        // failed the round-trip check and the whole file went unformatted.
         => new DocConcat(
             [
                 new DocLine(
                     LineMode.Hard),
+                CommentVisitor
+                    .BuildLeading(
+                        block.OpenBraceToken),
                 BuildBraced(
                     block)
             ]);
@@ -360,6 +368,7 @@ internal static class BlockVisitor
         BlockSyntax block)
         => block.Statements.Count == 0
             && CommentVisitor.BuildLeading(block.CloseBraceToken) is DocEmpty
+            && CommentVisitor.BuildLeading(block.OpenBraceToken) is DocEmpty
             && !CommentVisitor
                 .EndsWithLineComment(
                     block
