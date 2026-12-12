@@ -43,7 +43,11 @@ internal static class ConditionalAccessVisitor
                 conditionalAccess,
                 out var tailAssignment);
 
+        // In an interpolation hole the chain stays on one line (InterpolatedStringVisitor),
+        // as ChainChop's does: its links carry their indent as text, which flattening the
+        // hole would leave behind (`{result.Error     ?.Trim()}`).
         if (links is null
+            || SemanticContext.InFlatInterpolationHole
             || !ReceiverClassifier
                 .ReceiverChops(
                     conditionalAccess.Expression))
