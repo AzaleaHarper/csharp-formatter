@@ -168,16 +168,9 @@ public sealed class DocRenderer
             }
             case DocText docText:
             {
-                renderState
-                    .Output
-                    .Append(
-                        docText.Value);
-
-                renderState
-                    .CurrentColumn
-                    += docText
-                        .Value
-                        .Length;
+                EmitText(
+                    renderState,
+                    docText.Value);
 
                 return;
             }
@@ -288,6 +281,68 @@ public sealed class DocRenderer
         renderState
             .CurrentColumn
             = 0;
+    }
+
+    /// <summary>
+    /// Writes a text. Many visitors splice in Roslyn-normalized text, whose own line breaks
+    /// are <c>\r\n</c>, while the source text the pipeline formats has <c>\n</c> line
+    /// endings by then (a CRLF file is turned to LF first; a mixed file is not formatted).
+    /// So a <c>\r\n</c> inside a text is a layout line break: the next piece continues on a
+    /// new line at the current indent, keeping the normalizer's relative indentation. A bare
+    /// <c>\n</c> belongs to a token (a verbatim or raw string's own line) and is written as
+    /// it is. Until 2026-12-12 every such break was written verbatim, so an initializer in a
+    /// lambda argument (<c>x => new[] { x, }</c>) or a line comment inside a normalized
+    /// node left the lines after it at column 0.
+    /// </summary>
+    private void EmitText(
+        RenderState renderState,
+        string text)
+    {
+        var start
+            = 0;
+
+        int lineBreak;
+
+        while ((lineBreak = text.IndexOf("\r\n", start, StringComparison.Ordinal)) >= 0)
+        {
+            AppendVerbatim(
+                text[start..lineBreak],
+                renderState);
+
+            EmitLine(
+                isFlat: false,
+                lineMode: LineMode.Hard,
+                renderState: renderState);
+
+            start
+                = lineBreak + 2;
+        }
+
+        AppendVerbatim(
+            text[start..],
+            renderState);
+    }
+
+    private static void AppendVerbatim(
+        string text,
+        RenderState renderState)
+    {
+        renderState
+            .Output
+            .Append(
+                text);
+
+        // A token's own line break (a verbatim string's) moves the cursor to that line.
+        var lastNewline
+            = text
+                .LastIndexOf(
+                    '\n');
+
+        renderState
+            .CurrentColumn
+            = lastNewline < 0
+                ? renderState.CurrentColumn + text.Length
+                : text.Length - lastNewline - 1;
     }
 
     private void EmitLine(
