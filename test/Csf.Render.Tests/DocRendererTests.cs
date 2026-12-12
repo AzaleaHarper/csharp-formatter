@@ -273,6 +273,34 @@ public class DocRendererTests
     }
 
     [Fact]
+    public void Normalizer_Blank_Line_In_A_Text_Stays_Blank()
+    {
+        // Two normalizer line breaks in a row leave an empty line: no indent left on it.
+        DocConcat docConcat
+            = new(
+                [
+                    new DocText(
+                        "x"),
+                    new DocIndent(
+                        1,
+                        new DocConcat(
+                            [
+                                new DocLine(
+                                    LineMode.Hard),
+                                new DocText(
+                                    "a\r\n\r\nb"),
+                            ])),
+                ]);
+
+        Assert
+            .Equal(
+                "x\n    a\n\n    b",
+                _renderer
+                    .Render(
+                        docConcat));
+    }
+
+    [Fact]
     public void Normalizer_Line_Break_In_A_Text_Continues_At_The_Current_Indent()
     {
         // Roslyn-normalized text ends its own lines with \r\n; each continues on a new
