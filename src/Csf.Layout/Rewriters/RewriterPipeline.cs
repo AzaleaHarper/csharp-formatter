@@ -179,6 +179,11 @@ public sealed class RewriterPipeline
             rewriters);
     }
 
+    /// <summary>
+    /// Runs every rewriter in order, then checks that the comments came through: none
+    /// dropped, none duplicated (<see cref="CommentConservation"/>). The round-trip check
+    /// compares the output with the rewritten tree, so it cannot see a rewriter's loss.
+    /// </summary>
     public CompilationUnitSyntax Run(
         CompilationUnitSyntax compilationUnit)
     {
@@ -193,6 +198,15 @@ public sealed class RewriterPipeline
                         syntaxNode);
         }
 
-        return (CompilationUnitSyntax)syntaxNode;
+        var rewritten
+            = (CompilationUnitSyntax)syntaxNode;
+
+        CommentConservation
+            .Verify(
+                compilationUnit,
+                rewritten,
+                _rewriters);
+
+        return rewritten;
     }
 }
