@@ -98,7 +98,7 @@ internal static class ExpressionVisitor
                     .Build(
                         elementAccess),
             GenericNameSyntax generic when TypeArgumentListDoc
-                .CanChop(
+                .HoldsAChop(
                     generic.TypeArgumentList) => BuildSimpleName(
                 generic),
             IdentifierNameSyntax identifier =>
@@ -294,7 +294,7 @@ internal static class ExpressionVisitor
         SimpleNameSyntax name)
         => name is GenericNameSyntax generic
             && TypeArgumentListDoc
-                .CanChop(
+                .HoldsAChop(
                     generic.TypeArgumentList)
             ? new DocConcat(
                 [

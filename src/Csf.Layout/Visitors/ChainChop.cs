@@ -559,7 +559,7 @@ internal static class ChainChop
         SimpleNameSyntax name)
         => name is GenericNameSyntax generic
             && TypeArgumentListDoc
-                .CanChop(
+                .HoldsAChop(
                     generic.TypeArgumentList)
             ? generic
                 .TypeArgumentList
