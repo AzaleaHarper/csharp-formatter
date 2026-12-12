@@ -97,34 +97,6 @@ internal static class EqualsClauseDoc
     }
 
     /// <summary>
-    /// Broken form with an own-line <paramref name="leadingComment"/> rendered on its own
-    /// line between <paramref name="target"/> and the <c>= value</c> continuation — the
-    /// comment Roslyn parks in the <c>=</c> token's leading trivia. <paramref name="leadingComment"/>
-    /// is <see cref="DocEmpty"/> when there is no such comment, leaving the shape identical
-    /// to the plain wrapped form.
-    /// </summary>
-    private static DocConcat BuildWrapped(
-        Doc leadingComment,
-        string operatorText,
-        Doc target,
-        Doc value)
-        => new DocConcat(
-            [
-                target,
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        [
-                            new DocLine(
-                                LineMode.Hard),
-                            leadingComment,
-                            new DocText(
-                                $"{operatorText} "),
-                            value,
-                        ])),
-            ]);
-
-    /// <summary>
     /// Broken form for an initialized declaration. Plan 4 Task 24f gap 1: a binary
     /// right-hand side keeps its first operand on the <c>= </c> line and wraps only the
     /// later operators below; every other expression renders below <c>= </c> as before.
@@ -153,6 +125,34 @@ internal static class EqualsClauseDoc
                 new DocText(
                     $" {operatorText} "),
                 value,
+            ]);
+
+    /// <summary>
+    /// Broken form with an own-line <paramref name="leadingComment"/> rendered on its own
+    /// line between <paramref name="target"/> and the <c>= value</c> continuation — the
+    /// comment Roslyn parks in the <c>=</c> token's leading trivia. <paramref name="leadingComment"/>
+    /// is <see cref="DocEmpty"/> when there is no such comment, leaving the shape identical
+    /// to the plain wrapped form.
+    /// </summary>
+    public static DocConcat BuildWrapped(
+        Doc leadingComment,
+        string operatorText,
+        Doc target,
+        Doc value)
+        => new DocConcat(
+            [
+                target,
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            new DocLine(
+                                LineMode.Hard),
+                            leadingComment,
+                            new DocText(
+                                $"{operatorText} "),
+                            value,
+                        ])),
             ]);
 
     /// <summary>

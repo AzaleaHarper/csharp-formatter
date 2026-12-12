@@ -39,7 +39,14 @@ internal static class AssignmentVisitor
                 .Build(
                     assignment.Left);
 
-        if (ExpressionWrapping.IsValueAtom(assignment.Right))
+        var operatorComment
+            = OperatorComment(
+                assignment);
+
+        if (operatorComment is DocEmpty
+            && ExpressionWrapping
+                .IsValueAtom(
+                    assignment.Right))
         {
             return new DocConcat(
                 [
@@ -62,19 +69,18 @@ internal static class AssignmentVisitor
                 Elements.Count: > 0
             } collectionExpression)
         {
-            return EqualsClauseDoc
-                .BuildInline(
-                    assignment
-                        .OperatorToken
-                        .Text,
-                    target,
-                    CollectionExpressionVisitor
-                        .BuildBlock(
-                            collectionExpression));
+            return BuildCollectionValue(
+                collectionExpression,
+                operatorComment,
+                assignment
+                    .OperatorToken
+                    .Text,
+                target);
         }
 
         return EqualsClauseDoc
             .BuildWrapped(
+                operatorComment,
                 assignment
                     .OperatorToken
                     .Text,
@@ -82,6 +88,44 @@ internal static class AssignmentVisitor
                 ExpressionVisitor
                     .BuildBodyLevelInline(
                         assignment.Right));
+    }
+
+    // An own-line comment parked in the operator token's LEADING trivia
+    // (`node.Children[i]` / `// why` / `??= new Node()`) keeps its own line above the
+    // operator, as the `=` of a declaration does (#238). Dropped, it failed the round-trip
+    // check and the whole file went unformatted.
+    private static Doc OperatorComment(
+        AssignmentExpressionSyntax assignment)
+        => CommentVisitor
+            .BuildLeading(
+                assignment.OperatorToken);
+
+    // A collection value keeps `target = [` inline with the block below, unless a comment
+    // must keep its own line above the operator: then the wrapped shape, as
+    // EqualsClauseDoc.BuildClause does for a declaration.
+    private static Doc BuildCollectionValue(
+        CollectionExpressionSyntax collectionExpression,
+        Doc operatorComment,
+        string operatorText,
+        Doc target)
+    {
+        var collectionBlock
+            = CollectionExpressionVisitor
+                .BuildBlock(
+                    collectionExpression);
+
+        return operatorComment is DocEmpty
+            ? EqualsClauseDoc
+                .BuildInline(
+                    operatorText,
+                    target,
+                    collectionBlock)
+            : EqualsClauseDoc
+                .BuildWrapped(
+                    operatorComment,
+                    operatorText,
+                    target,
+                    collectionBlock);
     }
 
     /// <summary>
@@ -102,6 +146,10 @@ internal static class AssignmentVisitor
             = OperatorText(
                 assignment);
 
+        var operatorComment
+            = OperatorComment(
+                assignment);
+
         // A list/collection initializer keeps `=` inline and opens `[ … ]` as a block
         // below; every other assignment statement (including compound operators) puts the
         // operator on its own continuation line.
@@ -111,13 +159,11 @@ internal static class AssignmentVisitor
                 Elements.Count: > 0
             } collectionExpression)
         {
-            return EqualsClauseDoc
-                .BuildInline(
-                    operatorText,
-                    target,
-                    CollectionExpressionVisitor
-                        .BuildBlock(
-                            collectionExpression));
+            return BuildCollectionValue(
+                collectionExpression,
+                operatorComment,
+                operatorText,
+                target);
         }
 
         // BuildBodyLevelInline so a binary right-hand side keeps its first operand on the
@@ -129,6 +175,7 @@ internal static class AssignmentVisitor
 
         return EqualsClauseDoc
             .BuildWrapped(
+                operatorComment,
                 operatorText,
                 target,
                 wrappedValue);

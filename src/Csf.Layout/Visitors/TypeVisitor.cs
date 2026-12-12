@@ -84,8 +84,6 @@ internal static class TypeVisitor
                 AttributeVisitor
                     .Build(
                         type.AttributeLists),
-                BuildBetweenAttributesAndKeyword(
-                    type),
                 new DocText(
                     HeaderText(
                         type)),
@@ -100,35 +98,6 @@ internal static class TypeVisitor
                 new DocText(
                     ";"),
             ]);
-
-    /// <summary>
-    /// A comment stranded between a type's attribute lists and its keyword
-    /// (<c>[Obsolete]\n// note\npublic class C</c>) is parked in the leading trivia
-    /// of the type's first modifier/keyword token — <see cref="CommentVisitor.BuildLeading(SyntaxNode)"/>
-    /// reads the first token of the WHOLE node (the attribute's <c>[</c>), so it
-    /// never sees this comment. Route it here, after the attribute lists are emitted.
-    /// </summary>
-    private static Doc BuildBetweenAttributesAndKeyword(
-        TypeDeclarationSyntax type)
-    {
-        if (type.AttributeLists.Count == 0)
-        {
-            return DocEmpty.Instance;
-        }
-
-        return CommentVisitor
-            .BuildLeading(
-                FirstKeywordOrModifierToken(
-                    type));
-    }
-
-    private static SyntaxToken FirstKeywordOrModifierToken(
-        TypeDeclarationSyntax type)
-        => type.Modifiers.Count > 0
-            ? type
-                .Modifiers[0]
-            : type
-                .Keyword;
 
     private static string HeaderText(
         TypeDeclarationSyntax type)
@@ -229,8 +198,6 @@ internal static class TypeVisitor
                 AttributeVisitor
                     .Build(
                         type.AttributeLists),
-                BuildBetweenAttributesAndKeyword(
-                    type),
                 new DocText(
                     HeaderText(
                         type)),
@@ -244,6 +211,8 @@ internal static class TypeVisitor
                         type.ConstraintClauses),
                 new DocText(
                     " { }"),
+                StraySemicolon(
+                    type.SemicolonToken),
             ]);
     }
 
@@ -266,8 +235,6 @@ internal static class TypeVisitor
                 AttributeVisitor
                     .Build(
                         type.AttributeLists),
-                BuildBetweenAttributesAndKeyword(
-                    type),
                 new DocText(
                     HeaderText(
                         type)),
@@ -295,6 +262,8 @@ internal static class TypeVisitor
                     LineMode.Hard),
                 new DocText(
                     "}"),
+                StraySemicolon(
+                    type.SemicolonToken),
             ]);
 
     private static DocConcat BuildTypeWithMembers(
@@ -312,8 +281,6 @@ internal static class TypeVisitor
                 AttributeVisitor
                     .Build(
                         type.AttributeLists),
-                BuildBetweenAttributesAndKeyword(
-                    type),
                 new DocText(
                     HeaderText(
                         type)),
@@ -343,6 +310,8 @@ internal static class TypeVisitor
                         type.CloseBraceToken),
                 new DocText(
                     "}"),
+                StraySemicolon(
+                    type.SemicolonToken),
             ]);
 
     private static DocConcat BuildMemberList(
@@ -447,4 +416,22 @@ internal static class TypeVisitor
                 nestedType),
             _ => throw new NotImplementedException($"member kind {member.GetType().Name} is Plan 3+ scope"),
         };
+
+    /// <summary>
+    /// The <c>;</c> after a body's <c>}</c> (<c>record R { … };</c>): legal, meaningless,
+    /// and dropped by the renderer until 2026-12-12, failing the round-trip check.
+    /// <see cref="Rewriters.RedundantEmptyStatementRewriter"/> removes it; one that carries
+    /// a comment or directive stays, and renders here. Also used for an enum's and a
+    /// block namespace's <c>}</c>.
+    /// </summary>
+    internal static Doc StraySemicolon(
+        SyntaxToken semicolon)
+        => semicolon
+            .IsKind(
+                SyntaxKind.SemicolonToken)
+            && !semicolon
+                .IsMissing
+            ? new DocText(
+                ";")
+            : DocEmpty.Instance;
 }

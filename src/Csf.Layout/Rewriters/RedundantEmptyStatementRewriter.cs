@@ -41,6 +41,13 @@ public sealed class RedundantEmptyStatementRewriter
                 .IsKind(
                     SyntaxKind.MultiLineCommentTrivia);
 
+    private static bool IsCommentOrDirective(
+        SyntaxTrivia syntaxTrivia)
+        => IsComment(
+            syntaxTrivia)
+            || syntaxTrivia
+                .IsDirective;
+
     /// <summary>
     /// True when the empty statement is a free-standing entry in a block and carries no
     /// comment trivia — the only shape from which it can be dropped without changing
@@ -54,6 +61,38 @@ public sealed class RedundantEmptyStatementRewriter
             && !HasComment(
                 node.GetTrailingTrivia());
 
+    /// <summary>
+    /// The <c>;</c> after a type's, enum's or block namespace's <c>}</c>
+    /// (<c>record R { … };</c>) is as redundant as an empty statement. Removed unless it
+    /// carries a comment or directive; a bodyless declaration (<c>record R(int X);</c>,
+    /// <c>class C;</c>) has no braces, and its semicolon is the terminator, so it stays.
+    /// </summary>
+    private static bool IsStrayBodySemicolon(
+        SyntaxToken openBrace,
+        SyntaxToken semicolon)
+        => openBrace
+            .IsKind(
+                SyntaxKind.OpenBraceToken)
+            && !openBrace
+                .IsMissing
+            && semicolon
+                .IsKind(
+                    SyntaxKind.SemicolonToken)
+            && !semicolon
+                .IsMissing
+            && !semicolon
+                .LeadingTrivia
+                .Any(
+                    IsCommentOrDirective)
+            && !semicolon
+                .TrailingTrivia
+                .Any(
+                    IsCommentOrDirective);
+
+    public override SyntaxNode? VisitClassDeclaration(
+        ClassDeclarationSyntax node)
+        => WithoutStraySemicolon((ClassDeclarationSyntax)base.VisitClassDeclaration(node)!);
+
     public override SyntaxNode? VisitEmptyStatement(
         EmptyStatementSyntax node)
     {
@@ -64,4 +103,48 @@ public sealed class RedundantEmptyStatementRewriter
 
         return node;
     }
+
+    public override SyntaxNode? VisitEnumDeclaration(
+        EnumDeclarationSyntax node)
+        => WithoutStraySemicolon((EnumDeclarationSyntax)base.VisitEnumDeclaration(node)!);
+
+    public override SyntaxNode? VisitInterfaceDeclaration(
+        InterfaceDeclarationSyntax node)
+        => WithoutStraySemicolon((InterfaceDeclarationSyntax)base.VisitInterfaceDeclaration(node)!);
+
+    public override SyntaxNode? VisitNamespaceDeclaration(
+        NamespaceDeclarationSyntax node)
+    {
+        var namespaceDeclarationSyntax
+            = (NamespaceDeclarationSyntax)base
+                .VisitNamespaceDeclaration(
+                    node)!;
+
+        return IsStrayBodySemicolon(
+            namespaceDeclarationSyntax.OpenBraceToken,
+            namespaceDeclarationSyntax.SemicolonToken)
+            ? namespaceDeclarationSyntax
+                .WithSemicolonToken(
+                    default)
+            : namespaceDeclarationSyntax;
+    }
+
+    public override SyntaxNode? VisitRecordDeclaration(
+        RecordDeclarationSyntax node)
+        => WithoutStraySemicolon((RecordDeclarationSyntax)base.VisitRecordDeclaration(node)!);
+
+    public override SyntaxNode? VisitStructDeclaration(
+        StructDeclarationSyntax node)
+        => WithoutStraySemicolon((StructDeclarationSyntax)base.VisitStructDeclaration(node)!);
+
+    private static TNode WithoutStraySemicolon<TNode>(
+        TNode node)
+        where TNode : BaseTypeDeclarationSyntax
+        => IsStrayBodySemicolon(
+            node.OpenBraceToken,
+            node.SemicolonToken)
+            ? (TNode)node
+                .WithSemicolonToken(
+                    default)
+            : node;
 }

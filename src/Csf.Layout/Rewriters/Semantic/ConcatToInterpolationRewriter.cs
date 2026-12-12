@@ -201,6 +201,14 @@ public sealed class ConcatToInterpolationRewriter
         List<InterpolatedStringContentSyntax> contents,
         LiteralExpressionSyntax stringLiteral)
     {
+        // An empty literal adds no text (`prefix + ""` is `$"{prefix}"`). Emitted, its empty
+        // text token was not in the output's reparse, so the round-trip check refused the
+        // file (2026-12-12).
+        if (stringLiteral.Token.ValueText.Length == 0)
+        {
+            return;
+        }
+
         var text
             = EscapeForInterpolatedText(
                 stringLiteral
