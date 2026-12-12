@@ -201,7 +201,8 @@ public static class CSharpDocBuilder
                 TypeVisitor
                     .Build(
                         type),
-            _ => throw new NotImplementedException($"Top-level member kind {member.GetType().Name} is Plan 3+ scope."),
+            _ =>
+                throw new NotImplementedException($"Top-level member kind {member.GetType().Name} is Plan 3+ scope."),
         };
 
     /// <summary>Convenience: parse C# source text and build the Doc directly.</summary>

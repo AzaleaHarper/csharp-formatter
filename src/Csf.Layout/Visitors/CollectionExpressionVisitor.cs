@@ -179,7 +179,8 @@ internal static class CollectionExpressionVisitor
                             .Build(
                                 spread.Expression)
                     ]),
-            _ => throw new NotImplementedException($"collection element kind {element.GetType().Name} is not supported"),
+            _ =>
+                throw new NotImplementedException($"collection element kind {element.GetType().Name} is not supported"),
         };
 
     private static Doc TrailingComment(

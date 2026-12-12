@@ -48,7 +48,8 @@ internal static class LoopStatementVisitor
                 @for),
             WhileStatementSyntax @while => BuildWhile(
                 @while),
-            _ => throw new ArgumentException($"LoopStatementVisitor does not handle {loop.GetType().Name}", nameof(loop)),
+            _ =>
+                throw new ArgumentException($"LoopStatementVisitor does not handle {loop.GetType().Name}", nameof(loop)),
         };
 
     private static DocConcat BuildDo(

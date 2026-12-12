@@ -1,5 +1,6 @@
 ﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -274,8 +275,27 @@ internal static class PatternVisitor
         {
             // No property clause, or empty `{ }` — render fully inline via
             // NormalizeWhitespace (which preserves `Type { } v` etc.).
-            return BuildInline(
-                recursive);
+            var inline
+                = BuildInline(
+                    recursive);
+
+            return propertyPatternClauseSyntax is null
+                && recursive
+                    .PositionalPatternClause is
+                {
+                    Subpatterns.Count: >= 2
+                } positional
+                && !SemanticContext.InFlatInterpolationHole
+                && HasNothingButWhitespaceInside(
+                    recursive)
+                ? new DocGroup(
+                    new DocIfBreak(
+                        WhenBroken: BuildChoppedPositional(
+                            positional,
+                            recursive),
+                        WhenFlat: inline),
+                    Id: new DocGroupId())
+                : inline;
         }
 
         return BuildRecursiveWithProperties(
@@ -309,6 +329,188 @@ internal static class PatternVisitor
                 : "";
 
         return $"{typeText}{positionalText}";
+    }
+
+    /// <summary>
+    /// True when no comment, directive or disabled text sits inside
+    /// <paramref name="pattern"/> (its first token's leading trivia and last token's
+    /// trailing trivia belong to what holds it): the chopped form places only the
+    /// pattern's own tokens.
+    /// </summary>
+    private static bool HasNothingButWhitespaceInside(
+        SyntaxNode pattern)
+    {
+        var first
+            = pattern
+                .GetFirstToken();
+
+        var last
+            = pattern
+                .GetLastToken();
+
+        foreach (var token in pattern
+                .DescendantTokens())
+        {
+            if (token != first
+                && !OnlyWhitespace(token.LeadingTrivia))
+            {
+                return false;
+            }
+
+            if (token != last
+                && !OnlyWhitespace(token.TrailingTrivia))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool OnlyWhitespace(
+        SyntaxTriviaList triviaList)
+        => triviaList
+            .All(
+                trivia =>
+                    trivia
+                        .IsKind(
+                            SyntaxKind.WhitespaceTrivia)
+                    || trivia
+                        .IsKind(
+                            SyntaxKind.EndOfLineTrivia));
+
+    /// <summary>
+    /// A positional pattern too long for its line (<c>(Kind.A, Reason.B, false)</c>, a
+    /// switch arm's tuple) chops as a tuple expression or an argument list does: the
+    /// type and <c>(</c>, then one subpattern per line one level in, <c>)</c> and any
+    /// designation on the last. Spec 4.2: wrap to the width.
+    /// </summary>
+    private static DocConcat BuildChoppedPositional(
+        PositionalPatternClauseSyntax positional,
+        RecursivePatternSyntax recursive)
+    {
+        var typeText
+            = recursive
+                .Type
+                ?.WithoutTrivia()
+                .NormalizeSpacing()
+                .ToFullString()
+                .Trim()
+                ?? "";
+
+        var subpatterns
+            = positional
+                .Subpatterns;
+
+        List<Doc> items
+            = new(
+                subpatterns.Count * 3);
+
+        for (
+            var index = 0;
+            index < subpatterns.Count;
+            index++)
+        {
+            items
+                .Add(
+                    new DocLine(
+                        LineMode.Hard));
+
+            items
+                .Add(
+                    BuildSubpattern(
+                        subpatterns[index]));
+
+            items
+                .Add(
+                    new DocText(
+                        index
+                            == subpatterns.Count - 1
+                            ? ")"
+                            : ","));
+        }
+
+        if (recursive
+                .Designation is { } designation)
+        {
+            items
+                .Add(
+                    new DocText(
+                        $" {NormalizedText
+                            .SafeNormalizedText(
+                                designation)
+                            .Trim()}"));
+        }
+
+        return new DocConcat(
+            [
+                new DocText(
+                    $"{typeText}("),
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        items)),
+            ]);
+    }
+
+    private static Doc BuildSubpattern(
+        SubpatternSyntax subpattern)
+    {
+        // `name: pattern` (most common) or just `pattern` (rare positional sub-form).
+        // The expression-colon form `Body.IsValid: true` uses ExpressionColon, the
+        // identifier form `X: true` uses NameColon. Both render the same: text
+        // before `:` from NormalizeWhitespace, then space, then recursive pattern.
+        var labelText
+            = SubpatternLabelText(
+                subpattern);
+
+        var doc
+            = Build(
+                subpattern.Pattern);
+
+        if (labelText.Length == 0)
+        {
+            return doc;
+        }
+
+        return new DocConcat(
+            [
+                new DocText(
+                    labelText),
+                doc
+            ]);
+    }
+
+    private static string SubpatternLabelText(
+        SubpatternSyntax subpattern)
+    {
+        // `name:` for the identifier label form; `expr:` for the dotted-expression
+        // form (C# 10+ extended property pattern: `Body.IsValid: true`). When the
+        // sub-pattern has no label (positional pattern element), return empty.
+        if (subpattern
+                .ExpressionColon is { } expressionColon)
+        {
+            var expressionText
+                = expressionColon
+                    .Expression
+                    .WithoutTrivia()
+                    .NormalizeSpacing()
+                    .ToFullString()
+                    .Trim();
+
+            return $"{expressionText}: ";
+        }
+
+        if (subpattern
+                .NameColon is { } nameColon)
+        {
+            return $"{nameColon
+                .Name
+                .Identifier
+                .ValueText}: ";
+        }
+
+        return "";
     }
 
     private static DocConcat BuildRecursiveWithProperties(
@@ -435,64 +637,4 @@ internal static class PatternVisitor
                     unary.Pattern,
                     startLineIndent),
             ]);
-
-    private static Doc BuildSubpattern(
-        SubpatternSyntax subpattern)
-    {
-        // `name: pattern` (most common) or just `pattern` (rare positional sub-form).
-        // The expression-colon form `Body.IsValid: true` uses ExpressionColon, the
-        // identifier form `X: true` uses NameColon. Both render the same: text
-        // before `:` from NormalizeWhitespace, then space, then recursive pattern.
-        var labelText
-            = SubpatternLabelText(
-                subpattern);
-
-        var doc
-            = Build(
-                subpattern.Pattern);
-
-        if (labelText.Length == 0)
-        {
-            return doc;
-        }
-
-        return new DocConcat(
-            [
-                new DocText(
-                    labelText),
-                doc
-            ]);
-    }
-
-    private static string SubpatternLabelText(
-        SubpatternSyntax subpattern)
-    {
-        // `name:` for the identifier label form; `expr:` for the dotted-expression
-        // form (C# 10+ extended property pattern: `Body.IsValid: true`). When the
-        // sub-pattern has no label (positional pattern element), return empty.
-        if (subpattern
-                .ExpressionColon is { } expressionColon)
-        {
-            var expressionText
-                = expressionColon
-                    .Expression
-                    .WithoutTrivia()
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim();
-
-            return $"{expressionText}: ";
-        }
-
-        if (subpattern
-                .NameColon is { } nameColon)
-        {
-            return $"{nameColon
-                .Name
-                .Identifier
-                .ValueText}: ";
-        }
-
-        return "";
-    }
 }

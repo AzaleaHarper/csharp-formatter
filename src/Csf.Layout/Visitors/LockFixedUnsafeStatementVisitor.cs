@@ -40,7 +40,8 @@ internal static class LockFixedUnsafeStatementVisitor
                 @lock),
             UnsafeStatementSyntax @unsafe => BuildUnsafe(
                 @unsafe),
-            _ => throw new ArgumentException($"LockFixedUnsafeStatementVisitor does not handle {statement.GetType().Name}", nameof(statement)),
+            _ =>
+                throw new ArgumentException($"LockFixedUnsafeStatementVisitor does not handle {statement.GetType().Name}", nameof(statement)),
         };
 
     private static DocConcat BuildHeaderedBody(
@@ -79,7 +80,8 @@ internal static class LockFixedUnsafeStatementVisitor
                     @lock
                         .WithStatement(
                             blockSyntax),
-                _ => throw new ArgumentException($"HeaderText does not handle {statement.GetType().Name}", nameof(statement)),
+                _ =>
+                    throw new ArgumentException($"HeaderText does not handle {statement.GetType().Name}", nameof(statement)),
             };
 
         var fullText
