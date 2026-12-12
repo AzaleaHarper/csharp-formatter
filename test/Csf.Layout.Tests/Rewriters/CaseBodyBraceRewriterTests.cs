@@ -199,7 +199,12 @@ public sealed class CaseBodyBraceRewriterTests
         Assert
             .True(
                 errors.Count == 0,
-                "rewritten code must compile; errors: " + string.Join("; ", errors.Select(d => d.ToString())));
+                "rewritten code must compile; errors: "
+                    + string
+                        .Join(
+                            "; ",
+                            errors
+                                .Select(d => d.ToString())));
     }
 
     [Fact]

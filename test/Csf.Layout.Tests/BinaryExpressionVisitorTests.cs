@@ -62,6 +62,46 @@ public class BinaryExpressionVisitorTests
     }
 
     [Fact]
+    public void BuildInline_Keeps_A_Line_Of_Exactly_Eighty_Columns()
+    {
+        var expression
+            = "firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndIts";
+
+        var padded
+            = expression + new string ('x', 80 - expression.Length);
+
+        Assert
+            .Equal(
+                padded,
+                RenderInline(
+                    padded));
+    }
+
+    private string RenderInline(
+        string expression)
+        => _renderer
+            .Render(
+                BinaryExpressionVisitor
+                    .BuildInline(
+                        (BinaryExpressionSyntax)SyntaxFactory
+                            .ParseExpression(
+                                expression)));
+
+    [Theory]
+    [InlineData("someLongValueFromTheRequestBody is SomeVeryLongTypeNameThatGoesPastEighty")]
+    [InlineData("someLongValueFromTheRequestBody as SomeVeryLongTypeNameThatGoesPastEighty")]
+    [InlineData("""firstQuantityValueFromTheOrder /* why */ * secondQuantityValueFromTheOrderAndIts""")]
+    public void BuildInline_Keeps_A_Type_Test_Or_A_Binary_Holding_A_Comment_On_One_Line(
+        string expression)
+    {
+        Assert
+            .Equal(
+                expression,
+                RenderInline(
+                    expression));
+    }
+
+    [Fact]
     public void BuildInline_Preserves_Verbatim_Interpolated_String_With_Leading_Escaped_Quote()
     {
         // Issue #238: NormalizeWhitespace() injects a space inside a verbatim interpolated
@@ -102,6 +142,17 @@ public class BinaryExpressionVisitorTests
                         BinaryExpressionVisitor
                             .BuildInline(
                                 binaryExpressionSyntax)));
+    }
+
+    [Fact]
+    public void BuildInline_Wraps_At_Its_Operator_When_The_Line_Does_Not_Fit()
+    {
+        // 84 columns on one line: the operator leads a continuation line one level in.
+        Assert
+            .Equal(
+                "firstQuantityValueFromTheOrder\n    * secondQuantityValueFromTheOrderAndItsMuchLongerName",
+                RenderInline(
+                    """firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndItsMuchLongerName"""));
     }
 
     [Fact]

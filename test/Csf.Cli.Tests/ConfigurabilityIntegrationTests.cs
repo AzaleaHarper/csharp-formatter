@@ -1078,7 +1078,14 @@ public sealed class ConfigurabilityIntegrationTests
 
         Assert
             .True(
-                text.IndexOf("using Microsoft.X;", StringComparison.Ordinal) < text.IndexOf("using System;", StringComparison.Ordinal),
+                text
+                    .IndexOf(
+                        "using Microsoft.X;",
+                        StringComparison.Ordinal)
+                    < text
+                        .IndexOf(
+                            "using System;",
+                            StringComparison.Ordinal),
                 "with sort_system_first = false, Microsoft sorts before System");
     }
 

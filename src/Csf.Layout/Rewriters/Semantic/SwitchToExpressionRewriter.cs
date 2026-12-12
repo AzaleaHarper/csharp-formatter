@@ -396,7 +396,12 @@ public sealed class SwitchToExpressionRewriter
     private static bool IsGotoCaseOrDefault(
         SyntaxNode node)
         => node is GotoStatementSyntax
-            && (node.IsKind(SyntaxKind.GotoCaseStatement) || node.IsKind(SyntaxKind.GotoDefaultStatement));
+            && (node
+                .IsKind(
+                    SyntaxKind.GotoCaseStatement)
+                || node
+                    .IsKind(
+                        SyntaxKind.GotoDefaultStatement));
 
     public override SyntaxNode? VisitSwitchStatement(
         SwitchStatementSyntax node)

@@ -130,7 +130,8 @@ public class CorpusTests
         Assert
             .True(
                 passRate >= MinimumPassRate,
-                $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; " + $"first failure: {(corpusResult.Failed.Count > 0 ? corpusResult.Failed[0].Reason : """none""")}");
+                $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; "
+                    + $"first failure: {(corpusResult.Failed.Count > 0 ? corpusResult.Failed[0].Reason : """none""")}");
 
         // Plan 4 exit gate — zero tolerance. Phase A closed every fixable corpus
         // failure and the Roslyn 4.14 bump (#92) fixed the last invalid-input
@@ -144,7 +145,8 @@ public class CorpusTests
         Assert
             .True(
                 stopwatch.Elapsed.TotalSeconds < PerformanceBudgetSeconds,
-                $"corpus took {stopwatch.Elapsed.TotalSeconds:F1} s; budget is " + $"{PerformanceBudgetSeconds} s");
+                $"corpus took {stopwatch.Elapsed.TotalSeconds:F1} s; budget is "
+                    + $"{PerformanceBudgetSeconds} s");
     }
 
     private static bool IsOptedIn()
@@ -253,7 +255,9 @@ public class CorpusTests
                                     .Add(
                                         new CorpusFailure(
                                             path,
-                                            formatResult.ErrorMessage ?? """unknown"""));
+                                            formatResult
+                                                .ErrorMessage
+                                                ?? """unknown"""));
 
                                 return;
                             }
@@ -423,7 +427,8 @@ public class CorpusTests
             Assert
                 .True(
                     residualDiff.Length == 0,
-                    "the second format pass changed files — the formatter is not " + $"idempotent over the corpus:\n{residualDiff}");
+                    "the second format pass changed files — the formatter is not "
+                        + $"idempotent over the corpus:\n{residualDiff}");
         }
         finally
         {

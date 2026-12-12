@@ -275,17 +275,31 @@ internal static class ConditionDoc
     /// </summary>
     private static Doc BuildOperand(
         ExpressionSyntax operand)
-        => !IsLogicalSubGroup(
-            operand)
-            && ExpressionWrapping
-                .Wraps(
-                    operand)
-            ? ExpressionVisitor
+    {
+        if (IsLogicalSubGroup(operand))
+        {
+            return new DocText(
+                OperandText(
+                    operand));
+        }
+
+        if (ExpressionWrapping.Wraps(operand))
+        {
+            return ExpressionVisitor
                 .BuildBodyLevelInline(
-                    operand)
+                    operand);
+        }
+
+        // A one-operator comparison or sum (`x.Kind == Kind.Value`) stays on the operand's
+        // line while it fits and otherwise wraps at its operator (plan family 3).
+        return operand is BinaryExpressionSyntax binary
+            ? BinaryExpressionVisitor
+                .BuildInline(
+                    binary)
             : new DocText(
                 OperandText(
                     operand));
+    }
 
     /// <summary>
     /// True when the operand is itself a logical group (possibly

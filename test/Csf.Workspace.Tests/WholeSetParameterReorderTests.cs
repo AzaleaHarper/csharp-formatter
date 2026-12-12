@@ -109,7 +109,12 @@ public sealed class WholeSetParameterReorderTests
         Assert
             .True(
                 errors.Count == 0,
-                "rewritten code must compile; errors: " + string.Join("; ", errors.Select(diagnostic => diagnostic.ToString())));
+                "rewritten code must compile; errors: "
+                    + string
+                        .Join(
+                            "; ",
+                            errors
+                                .Select(diagnostic => diagnostic.ToString())));
     }
 
     [Fact]

@@ -413,7 +413,13 @@ internal static class ChainChop
             // (`Locale.EnGb`) are value atoms and ride inline; 1-link
             // static calls in ARGUMENT position stay inline via
             // ArgumentListVisitor's atom rule.
-            Chops: ReceiverClassifier.ReceiverChops(receiver) || argumentList is { Arguments.Count: > 0 },
+            Chops: ReceiverClassifier
+                .ReceiverChops(
+                    receiver)
+                || argumentList is
+                {
+                    Arguments.Count: > 0
+                },
             LeadingComment: CommentVisitor
                 .BuildLeading(
                     memberAccess.OperatorToken),

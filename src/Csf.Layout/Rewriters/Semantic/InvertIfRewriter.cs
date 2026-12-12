@@ -261,7 +261,12 @@ public sealed class InvertIfRewriter
             && logicalNot
                 .IsKind(
                     SyntaxKind.LogicalNotExpression)
-            && _model.GetTypeInfo(logicalNot.Operand).Type?.SpecialType == SpecialType.System_Boolean;
+            && _model
+                .GetTypeInfo(
+                    logicalNot.Operand)
+                .Type
+                ?.SpecialType
+                == SpecialType.System_Boolean;
 
     private static bool IsCommentOrDirective(
         SyntaxTrivia syntaxTrivia)
@@ -378,5 +383,7 @@ public sealed class InvertIfRewriter
             or AssignmentExpressionSyntax
             or AwaitExpressionSyntax
             or PostfixUnaryExpressionSyntax
-            || node is PrefixUnaryExpressionSyntax prefixUnary && IsMutatingPrefix(prefixUnary);
+            || node is PrefixUnaryExpressionSyntax prefixUnary
+                && IsMutatingPrefix(
+                    prefixUnary);
 }

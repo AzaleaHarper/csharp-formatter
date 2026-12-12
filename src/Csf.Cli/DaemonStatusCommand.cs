@@ -70,7 +70,9 @@ public static class DaemonStatusCommand
         {
             DaemonSessionTablePrinter
                 .PrintTable(
-                    daemonResponse.Sessions ?? Array.Empty<WorkspaceSessionInfo>(),
+                    daemonResponse
+                        .Sessions
+                        ?? Array.Empty<WorkspaceSessionInfo>(),
                     Console.Out);
         }
 

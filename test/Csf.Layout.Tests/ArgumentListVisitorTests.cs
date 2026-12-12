@@ -265,7 +265,11 @@ public class ArgumentListVisitorTests
 
         Assert
             .Equal(
-                "(\n" + "    () =>\n" + "        InvokeSomethingWithAnExtremelyLongMethodNameHere(\n" + "            firstArgumentValue,\n" + "            secondArgumentValue))",
+                "(\n"
+                    + "    () =>\n"
+                    + "        InvokeSomethingWithAnExtremelyLongMethodNameHere(\n"
+                    + "            firstArgumentValue,\n"
+                    + "            secondArgumentValue))",
                 _renderer
                     .Render(
                         ArgumentListVisitor

@@ -1543,7 +1543,10 @@ public sealed class ProjectLoaderTests
                     .Compilations
                     .Single(
                         compilation =>
-                            compilation.TargetFramework.Moniker == "netstandard2.0");
+                            compilation
+                                .TargetFramework
+                                .Moniker
+                                == "netstandard2.0");
 
             Assert
                 .False(

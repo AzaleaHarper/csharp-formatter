@@ -18,7 +18,14 @@ public sealed class MemberReorderRewriterTests
 
         Assert
             .True(
-                output.IndexOf("Alpha", StringComparison.Ordinal) < output.IndexOf("""Zed""", StringComparison.Ordinal));
+                output
+                    .IndexOf(
+                        "Alpha",
+                        StringComparison.Ordinal)
+                    < output
+                        .IndexOf(
+                            """Zed""",
+                            StringComparison.Ordinal));
     }
 
     private static string Rewrite(
@@ -51,7 +58,14 @@ public sealed class MemberReorderRewriterTests
 
         Assert
             .True(
-                output.IndexOf("_mutableStatic", StringComparison.Ordinal) < output.IndexOf("""_instance""", StringComparison.Ordinal));
+                output
+                    .IndexOf(
+                        "_mutableStatic",
+                        StringComparison.Ordinal)
+                    < output
+                        .IndexOf(
+                            """_instance""",
+                            StringComparison.Ordinal));
     }
 
     [Fact]
@@ -282,6 +296,13 @@ public sealed class MemberReorderRewriterTests
 
         Assert
             .True(
-                output.IndexOf("_b", StringComparison.Ordinal) < output.IndexOf("_a", StringComparison.Ordinal));
+                output
+                    .IndexOf(
+                        "_b",
+                        StringComparison.Ordinal)
+                    < output
+                        .IndexOf(
+                            "_a",
+                            StringComparison.Ordinal));
     }
 }

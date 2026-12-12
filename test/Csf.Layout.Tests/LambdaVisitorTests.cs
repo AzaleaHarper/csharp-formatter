@@ -240,7 +240,11 @@ public class LambdaVisitorTests
 
         Assert
             .Equal(
-                "x =>\n" + "    x.Count > 0\n" + "    && x\n" + "        .IsActive\n" + "    && x.Name != null",
+                "x =>\n"
+                    + "    x.Count > 0\n"
+                    + "    && x\n"
+                    + "        .IsActive\n"
+                    + "    && x.Name != null",
                 _renderer
                     .Render(
                         LambdaVisitor

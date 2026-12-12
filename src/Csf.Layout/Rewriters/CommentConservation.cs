@@ -223,7 +223,16 @@ internal static class CommentConservation
         => from
             .Where(
                 pair =>
-                    pair.Value.Count > (to.TryGetValue(pair.Key, out var other) ? other.Count : 0))
+                    pair
+                        .Value
+                        .Count
+                        > (to
+                            .TryGetValue(
+                                pair.Key,
+                                out var other)
+                            ? other
+                                .Count
+                            : 0))
             .Select(
                 static pair =>
                     pair

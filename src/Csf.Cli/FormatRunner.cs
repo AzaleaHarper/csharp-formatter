@@ -118,7 +118,9 @@ public sealed class FormatRunner
         }
 
         RefuseToCacheAdvisorySink(
-            "csf: a cross-file rule is enabled but no workspace fingerprint is available " + "(--no-workspace mode, or workspace failed to load fully Sound). " + "Cache is disabled for this run; format output is still correct.");
+            "csf: a cross-file rule is enabled but no workspace fingerprint is available "
+                + "(--no-workspace mode, or workspace failed to load fully Sound). "
+                + "Cache is disabled for this run; format output is still correct.");
     }
 
     /// <summary>
@@ -235,7 +237,11 @@ public sealed class FormatRunner
             // every `csf <file.cs>` once a default-on rule trips one of these.
             var workspaceMayAffectOutput
                 = useWorkspace
-                    && (hasCrossFileRules || SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees || SemanticModelProvider.FileOutputDependsOnTfmRemovalSafety(path));
+                    && (hasCrossFileRules
+                        || SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees
+                        || SemanticModelProvider
+                            .FileOutputDependsOnTfmRemovalSafety(
+                                path));
 
             // Fold the workspace fingerprint into the key whenever the file's output is workspace-
             // dependent (workspaceMayAffectOutput) — a CrossFile rule, SDK-pre-emitted generated
@@ -335,7 +341,11 @@ public sealed class FormatRunner
             // Render re-run per pass (see FormatOnce).
             var semanticModelNeeded
                 = _isMemberReorderEnabled
-                    || SemanticRewriterPipeline.RuleIds(csfOptions.DisabledRuleIds).Count > 0;
+                    || SemanticRewriterPipeline
+                        .RuleIds(
+                            csfOptions.DisabledRuleIds)
+                        .Count
+                        > 0;
 
             // Pass the file path so SemanticModelProvider.ForSingleTree can match this
             // tree to the workspace's per-file compilation (full project graph) instead
@@ -357,7 +367,12 @@ public sealed class FormatRunner
                         cancellationToken)
                     .Where(
                         d =>
-                            d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
+                            d
+                                .Severity
+                                == Microsoft
+                                    .CodeAnalysis
+                                    .DiagnosticSeverity
+                                    .Error)
                     .ToList();
 
             if (parseErrors.Count > 0)
