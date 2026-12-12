@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using Csf.Domain;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -17,6 +18,59 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class TypeParameterVisitor
 {
+    /// <summary>
+    /// The list as a Doc: the text <see cref="Render"/> gives while it fits, otherwise one
+    /// type parameter per line one level in, the closing <c>&gt;</c> on the last one's
+    /// line (spec § 4.3 fits-or-chop; wrap to 80, plan family 2). A list holding a
+    /// comment stays the text it always was.
+    /// </summary>
+    public static Doc Build(
+        TypeParameterListSyntax? list)
+    {
+        if (list is null
+            || list.Parameters.Count == 0
+            || SemanticContext.InFlatInterpolationHole
+            || !CommentVisitor
+                .HasNothingButWhitespaceInside(
+                    list))
+        {
+            return new DocText(
+                Render(
+                    list));
+        }
+
+        var parameterDocs
+            = list
+                .Parameters
+                .Select(
+                    parameter =>
+                        (Doc)new DocText(
+                            parameter
+                                .WithoutTrivia()
+                                .NormalizeSpacing()
+                                .ToFullString()
+                                .Trim()))
+                .ToList();
+
+        return new DocGroup(
+            new DocIfBreak(
+                WhenBroken: ArgumentListVisitor
+                    .BuildChopped(
+                        argumentDocs: parameterDocs,
+                        brackets: (
+                            "<",
+                            ">"),
+                        closeLeading: DocEmpty.Instance,
+                        linePrefix: "",
+                        openParenTrailing: DocEmpty.Instance,
+                        separatorComments: parameterDocs
+                            .Select(_ => (Doc)DocEmpty.Instance)
+                            .ToList()),
+                WhenFlat: new DocText(
+                    Render(
+                        list))));
+    }
+
     public static string Render(
         TypeParameterListSyntax? list)
         => list is null

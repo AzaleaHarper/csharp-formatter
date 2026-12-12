@@ -15,17 +15,120 @@ namespace Csf.Layout.Visitors;
 /// <remarks>
 /// Plan 2 / Task 20. Most type forms are single-token in practice
 /// (<c>int</c>, <c>List&lt;int&gt;</c>, <c>int?</c>, <c>int[]</c>, <c>int*</c>,
-/// <c>(int X, string Y)</c>) and stay inline. The <see cref="Build"/> entry point
-/// exists so future work can chop overflowing generic arg lists; callsites that
-/// only need text continue to use <see cref="Render"/>.
+/// <c>(int X, string Y)</c>) and stay inline. <see cref="Build"/> chops an overflowing
+/// generic argument list (wrap to 80, plan family 2) wherever a caller places a Doc;
+/// callsites that only need text use <see cref="Render"/>.
 /// </remarks>
 internal static class TypeReferenceVisitor
 {
+    /// <summary>
+    /// The type as a Doc: the text <see cref="Render"/> gives, except that each generic
+    /// argument list in it that can chop (<see cref="TypeArgumentListDoc.CanChop"/>) is a
+    /// fits-or-chop group, nested lists included: <c>Base&lt;Inner&lt;A, B&gt;, C&gt;</c>
+    /// first chops its outer list, then an inner one only if its line still does not fit.
+    /// </summary>
     public static Doc Build(
         TypeSyntax type)
-        => new DocText(
-            Render(
-                type));
+        => type
+            .DescendantNodesAndSelf()
+            .OfType<TypeArgumentListSyntax>()
+            .Any(
+                TypeArgumentListDoc.CanChop)
+            ? BuildWithLists(
+                type)
+            : new DocText(
+                Render(
+                    type));
+
+    private static Doc BuildWithLists(
+        TypeSyntax type)
+        => type switch
+        {
+            GenericNameSyntax generic when TypeArgumentListDoc
+                .CanChop(
+                    generic.TypeArgumentList) =>
+                new DocConcat(
+                    [
+                        new DocText(
+                            generic
+                                .Identifier
+                                .Text),
+                        TypeArgumentListDoc
+                            .Build(
+                                linePrefix: "",
+                                typeArguments: generic.TypeArgumentList),
+                    ]),
+            QualifiedNameSyntax qualified =>
+                new DocConcat(
+                    [
+                        Build(
+                            qualified.Left),
+                        new DocText(
+                            "."),
+                        Build(
+                            qualified.Right),
+                    ]),
+            AliasQualifiedNameSyntax aliasQualified =>
+                new DocConcat(
+                    [
+                        new DocText(
+                            $"{aliasQualified.Alias.Identifier.Text}::"),
+                        Build(
+                            aliasQualified.Name),
+                    ]),
+            NullableTypeSyntax nullable =>
+                new DocConcat(
+                    [
+                        Build(
+                            nullable.ElementType),
+                        new DocText(
+                            "?"),
+                    ]),
+            ArrayTypeSyntax array =>
+                new DocConcat(
+                    [
+                        Build(
+                            array.ElementType),
+                        new DocText(
+                            RankText(
+                                array)),
+                    ]),
+            PointerTypeSyntax pointer =>
+                new DocConcat(
+                    [
+                        Build(
+                            pointer.ElementType),
+                        new DocText(
+                            "*"),
+                    ]),
+            _ =>
+                new DocText(
+                    Render(
+                        type)),
+        };
+
+    private static string RankText(
+        ArrayTypeSyntax array)
+    {
+        System.Text.StringBuilder stringBuilder
+            = new();
+
+        foreach (var rankSpecifier in array
+                .RankSpecifiers)
+        {
+            stringBuilder
+                .Append(
+                    '[')
+                .Append(
+                    ',',
+                    rankSpecifier.Sizes.Count - 1)
+                .Append(
+                    ']');
+        }
+
+        return stringBuilder
+            .ToString();
+    }
 
     public static string Render(
         TypeSyntax type)
@@ -51,26 +154,5 @@ internal static class TypeReferenceVisitor
 
     private static string RenderArray(
         ArrayTypeSyntax array)
-    {
-        System.Text.StringBuilder stringBuilder
-            = new(
-                Render(
-                    array.ElementType));
-
-        foreach (var rankSpecifier in array
-                .RankSpecifiers)
-        {
-            stringBuilder
-                .Append(
-                    '[')
-                .Append(
-                    ',',
-                    rankSpecifier.Sizes.Count - 1)
-                .Append(
-                    ']');
-        }
-
-        return stringBuilder
-            .ToString();
-    }
+        => Render(array.ElementType) + RankText(array);
 }
