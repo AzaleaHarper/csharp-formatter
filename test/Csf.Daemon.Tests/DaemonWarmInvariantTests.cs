@@ -34,7 +34,8 @@ public class DaemonWarmInvariantTests
     /// duplicated by design: each suite is the byte-identical guard for its own daemon
     /// code path; touching one set must not silently re-shape the other's expectations.
     /// </summary>
-    private static readonly IReadOnlyList<(string Name, string Source)> Fixtures =
+    private static readonly IReadOnlyList<(string Name, string Source)>
+        Fixtures =
     [
         (
             "trailing-whitespace",

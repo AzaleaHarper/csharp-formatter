@@ -48,7 +48,10 @@ internal static class DeadCandidateFiles
     private const string AuxEntryName
         = "dead-candidates";
 
-    private static readonly ConditionalWeakTable<WorkspaceModel, IReadOnlySet<string>> Cache
+    private static readonly ConditionalWeakTable<
+        WorkspaceModel,
+        IReadOnlySet<string>>
+            Cache
         = new();
 
     /// <summary>

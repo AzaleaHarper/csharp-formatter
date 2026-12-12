@@ -461,11 +461,14 @@ public sealed record WorkspaceModel(
     // object, so multi-TFM peers pair up automatically.
     private sealed class ReverseConeFold
     {
-        private readonly Dictionary<ProjectCompilation, ProjectCompilation> _finalByOriginal;
+        private readonly Dictionary<ProjectCompilation, ProjectCompilation>
+            _finalByOriginal;
 
-        private readonly Dictionary<Compilation, ProjectCompilation> _inSetByCompilation;
+        private readonly Dictionary<Compilation, ProjectCompilation>
+            _inSetByCompilation;
 
-        private readonly IReadOnlyDictionary<string, string> _rewrittenTextByPath;
+        private readonly IReadOnlyDictionary<string, string>
+            _rewrittenTextByPath;
 
         public ReverseConeFold(
             IReadOnlyList<ProjectCompilation> compilations,

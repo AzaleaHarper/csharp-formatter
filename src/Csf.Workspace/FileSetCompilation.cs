@@ -32,7 +32,8 @@ public static class FileSetCompilation
     /// The trusted-platform-assemblies reference set. It never changes within a process
     /// run, so it is built once and reused.
     /// </summary>
-    private static readonly Lazy<ImmutableArray<MetadataReference>> PlatformReferences
+    private static readonly Lazy<ImmutableArray<MetadataReference>>
+        PlatformReferences
         = new(
             LoadPlatformReferences);
 
