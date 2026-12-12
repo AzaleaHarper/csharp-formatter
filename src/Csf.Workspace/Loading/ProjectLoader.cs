@@ -196,7 +196,10 @@ public static class ProjectLoader
                 .Where(
                     IsUnderGeneratedDirectory)
                 .Where(
-                    file => GeneratedSourceFileMatchesTfm(file, targetFramework))
+                    file =>
+                        GeneratedSourceFileMatchesTfm(
+                            file,
+                            targetFramework))
                 .ToList();
 
         var debugGeneratedFiles
