@@ -20,7 +20,7 @@ internal static class ForEachVariableStatementVisitor
             = statement
                 .Variable
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString();
 
         var collection

@@ -30,7 +30,7 @@ internal static class ExplicitInterfaceVisitor
 
         return specifier
             .WithoutTrivia()
-            .NormalizeWhitespace()
+            .NormalizeSpacing()
             .ToFullString();
     }
 }

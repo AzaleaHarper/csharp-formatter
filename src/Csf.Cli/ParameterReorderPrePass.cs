@@ -464,7 +464,7 @@ internal static class ParameterReorderPrePass
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var(path, text) in paramRewrites)
+        foreach (var (path, text) in paramRewrites)
         {
             if (!scopeSet
                 .Contains(

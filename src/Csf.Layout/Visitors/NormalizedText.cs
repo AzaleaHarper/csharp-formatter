@@ -166,7 +166,7 @@ internal static class NormalizedText
         SyntaxNode node)
         => node
             .WithoutTrivia()
-            .NormalizeWhitespace()
+            .NormalizeSpacing()
             .ToFullString();
 
     private static string RestoredNormalizedText(

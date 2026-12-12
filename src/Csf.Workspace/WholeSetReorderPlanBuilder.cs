@@ -540,7 +540,7 @@ internal static class WholeSetReorderPlanBuilder
 
         foreach (var plan in perCompilationPlans)
         {
-            foreach (var(familyKey, member) in plan.MemberByFamilyKey)
+            foreach (var (familyKey, member) in plan.MemberByFamilyKey)
             {
                 if (declaringProjectPathByFamilyKey.ContainsKey(familyKey))
                 {

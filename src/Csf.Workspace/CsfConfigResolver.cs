@@ -305,7 +305,7 @@ public sealed class CsfConfigResolver
             .UnionWith(
                 DefaultDisabledRules.Ids);
 
-        foreach (var(key, value) in options)
+        foreach (var (key, value) in options)
         {
             if (!key
                 .StartsWith(
@@ -423,7 +423,7 @@ public sealed class CsfConfigResolver
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var(diagnosticId, reportDiagnostic) in treeOptions)
+        foreach (var (diagnosticId, reportDiagnostic) in treeOptions)
         {
             if (SeveritySuppresses(reportDiagnostic))
             {

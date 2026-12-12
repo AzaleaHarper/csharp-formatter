@@ -47,7 +47,7 @@ internal static class LambdaVisitor
         var fullText
             = lambda
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim();
 

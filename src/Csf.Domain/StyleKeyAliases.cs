@@ -207,7 +207,7 @@ public static class StyleKeyAliases
                     "modifier_order");
         }
 
-        foreach (var(ruleId, severityKey) in DiagnosticSeverityAliases)
+        foreach (var (ruleId, severityKey) in DiagnosticSeverityAliases)
         {
             if (DiagnosticSeverityDisablesRule(resolvedKeys, severityKey))
             {
@@ -282,7 +282,7 @@ public static class StyleKeyAliases
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var(ruleId, severityKey) in DiagnosticSeverityAliases)
+        foreach (var (ruleId, severityKey) in DiagnosticSeverityAliases)
         {
             ruleIdByDiagnosticId[DiagnosticIdFromSeverityKey(severityKey)]
                 = ruleId;

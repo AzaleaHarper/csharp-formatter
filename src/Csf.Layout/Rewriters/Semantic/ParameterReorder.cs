@@ -412,7 +412,7 @@ public static class ParameterReorder
                             .GetMembers()
                             .OfType<IMethodSymbol>()))
         {
-            if (containingType.FindImplementationForInterfaceMember(interfaceMethod)is IMethodSymbol implementation
+            if (containingType.FindImplementationForInterfaceMember(interfaceMethod) is IMethodSymbol implementation
                 && overrideChain
                     .Contains(
                         implementation.OriginalDefinition))

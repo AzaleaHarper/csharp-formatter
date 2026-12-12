@@ -334,7 +334,7 @@ public sealed record WorkspaceModel(
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var(filePath, list) in lists)
+        foreach (var (filePath, list) in lists)
         {
             byFilePath[filePath]
                 = list;
@@ -417,7 +417,7 @@ public sealed record WorkspaceModel(
             = projectCompilation
                 .Compilation;
 
-        foreach (var(path, text) in rewrittenTextByPath)
+        foreach (var (path, text) in rewrittenTextByPath)
         {
             var syntaxTree
                 = projectCompilation
