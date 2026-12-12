@@ -41,9 +41,17 @@ namespace Csf.Layout.Rewriters.Semantic;
 public static class ParameterReorder
 {
     /// <summary>
-    /// Applies <paramref name="permutation"/> to a separated list, keeping every
-    /// separator token (and its trivia) in its original slot. <c>permutation[oldIndex]</c>
-    /// is the slot the element at <paramref name="oldIndex"/> moves to.
+    /// Applies <paramref name="permutation"/> to a separated list.
+    /// <c>permutation[oldIndex]</c> is the slot the element at <paramref name="oldIndex"/>
+    /// moves to. Whitespace belongs to the slots and comments to the elements. Each slot
+    /// keeps its indentation and line breaks, so the list keeps its layout (a caller file
+    /// outside the formatting scope is written exactly as the reorder leaves it). Each
+    /// element takes along the comment lines above it, a comment ending its line after it
+    /// (<c>a, // about a</c>, wherever Roslyn parked it: the element's trailing trivia or
+    /// the comma's) and an inline label before it (<c>, /* b: */ b</c>). A moved line
+    /// comment follows the comma after its element's new slot, or the element itself in
+    /// the last slot. Until 2026-12-12 elements moved with their whitespace while the
+    /// commas kept their comments, so a comment landed on another parameter.
     /// </summary>
     public static SeparatedSyntaxList<T> Apply<T>(
         SeparatedSyntaxList<T> elements,
@@ -56,43 +64,520 @@ public static class ParameterReorder
             return elements;
         }
 
-        var reordered
-            = new T[elements.Count];
+        var count
+            = elements
+                .Count;
+
+        var endOfLine
+            = EndOfLineIn(
+                elements);
+
+        // Element-owned: the bare node, the comment lines above it, comments after it
+        // on its line, comments ending its line, and an inline label before it.
+        var cores
+            = new T[count];
+
+        var commentLines
+            = new List<SyntaxTrivia>[count];
+
+        var inlineComments
+            = new List<SyntaxTrivia>[count];
+
+        var lineComments
+            = new List<SyntaxTrivia>[count];
+
+        var labels
+            = new List<SyntaxTrivia>[count];
+
+        // Slot-owned: the indentation before an element and the whitespace or line
+        // break after it.
+        var indents
+            = new List<SyntaxTrivia>[count];
+
+        var slotEnds
+            = new List<SyntaxTrivia>[count];
 
         for (
-            int oldIndex = 0;
-            oldIndex < elements.Count;
-            oldIndex++)
+            var index = 0;
+            index < count;
+            index++)
         {
-            reordered[permutation[oldIndex]]
-                = elements[oldIndex];
+            lineComments[index]
+                = [];
+
+            labels[index]
+                = [];
         }
 
-        var syntaxNodeOrTokenList
+        for (
+            var index = 0;
+            index < count;
+            index++)
+        {
+            var element
+                = elements[index];
+
+            var leading
+                = element
+                    .GetLeadingTrivia();
+
+            var indentStart
+                = leading
+                    .Count;
+
+            while (indentStart > 0
+                && leading[indentStart - 1]
+                    .IsKind(
+                        SyntaxKind.WhitespaceTrivia))
+            {
+                indentStart--;
+            }
+
+            commentLines[index] =
+            [
+                ..leading
+                    .Take(
+                        indentStart)
+            ];
+
+            indents[index] =
+            [
+                ..leading
+                    .Skip(
+                        indentStart)
+            ];
+
+            var trailing
+                = element
+                    .GetTrailingTrivia();
+
+            List<SyntaxTrivia> comments =
+            [
+                ..trailing
+                    .Where(
+                        IsComment)
+            ];
+
+            if (EndsLine(trailing))
+            {
+                lineComments[index]
+                    .AddRange(
+                        comments);
+
+                inlineComments[index]
+                    = [];
+
+                slotEnds[index]
+                    = comments.Count == 0
+                        ? [
+                            ..trailing
+                        ]
+                        : [
+                            ..trailing
+                                .Where(
+                                    IsEndOfLine)
+                        ];
+            }
+            else
+            {
+                inlineComments[index]
+                    = SpacedComments(
+                        comments);
+
+                slotEnds[index]
+                    = comments.Count == 0
+                        ? [
+                            ..trailing
+                        ]
+                        : [];
+            }
+
+            cores[index]
+                = element
+                    .WithLeadingTrivia(
+                        SyntaxTriviaList.Empty)
+                    .WithTrailingTrivia(
+                        SyntaxTriviaList.Empty);
+        }
+
+        var separatorCount
             = elements
-                .GetWithSeparators();
+                .SeparatorCount;
+
+        var separators
+            = new SyntaxToken[separatorCount];
+
+        var separatorEndsLine
+            = new bool[separatorCount];
+
+        for (
+            var index = 0;
+            index < separatorCount;
+            index++)
+        {
+            var separator
+                = elements
+                    .GetSeparator(
+                        index);
+
+            var trailing
+                = separator
+                    .TrailingTrivia;
+
+            List<SyntaxTrivia> comments =
+            [
+                ..trailing
+                    .Where(
+                        IsComment)
+            ];
+
+            SyntaxTriviaList bareTrailing;
+
+            lineComments[index]
+                .AddRange(
+                    separator
+                        .LeadingTrivia
+                        .Where(
+                            IsComment));
+
+            separatorEndsLine[index]
+                = EndsLine(
+                    trailing);
+
+            if (separatorEndsLine[index])
+            {
+                lineComments[index]
+                    .AddRange(
+                        comments);
+
+                bareTrailing
+                    = comments.Count == 0
+                        ? trailing
+                        : SyntaxFactory
+                            .TriviaList(
+                                trailing
+                                    .Where(
+                                        IsEndOfLine));
+            }
+            else if (index + 1 < count)
+            {
+                labels[index + 1]
+                    .AddRange(
+                        comments);
+
+                bareTrailing
+                    = WithoutInlineComments(
+                        trailing);
+            }
+            else
+            {
+                // After a trailing comma: no element follows to take a label.
+                bareTrailing
+                    = trailing;
+            }
+
+            separators[index]
+                = separator
+                    .WithLeadingTrivia(
+                        WithoutCommentLines(
+                            separator.LeadingTrivia))
+                    .WithTrailingTrivia(
+                        bareTrailing);
+        }
+
+        var oldIndexAt
+            = new int[count];
+
+        for (
+            var oldIndex = 0;
+            oldIndex < count;
+            oldIndex++)
+        {
+            oldIndexAt[permutation[oldIndex]]
+                = oldIndex;
+        }
 
         List<SyntaxNodeOrToken> rebuilt
             = new(
-                syntaxNodeOrTokenList.Count);
+                count + separatorCount);
 
         for (
-            int slot = 0;
-            slot < syntaxNodeOrTokenList.Count;
+            var slot = 0;
+            slot < count;
             slot++)
         {
-            // Even slots are element nodes, odd slots are separators.
+            var oldIndex
+                = oldIndexAt[slot];
+
+            var moved
+                = lineComments[oldIndex];
+
+            var hasSeparator
+                = slot < separatorCount;
+
+            List<SyntaxTrivia> leading =
+            [
+                ..commentLines[oldIndex],
+                ..indents[slot]
+            ];
+
+            List<SyntaxTrivia> trailing =
+            [
+                ..inlineComments[oldIndex]
+            ];
+
+            foreach (var label in labels[oldIndex])
+            {
+                leading
+                    .Add(
+                        label);
+
+                leading
+                    .Add(
+                        SyntaxFactory.Space);
+            }
+
+            if (hasSeparator
+                || moved.Count == 0)
+            {
+                trailing
+                    .AddRange(
+                        slotEnds[slot]);
+            }
+            else
+            {
+                // The last slot has no comma to carry the comment: it ends the element's
+                // line, and what closes the list goes to the next line, indented like
+                // the element's.
+                trailing
+                    .AddRange(
+                        SpacedComments(
+                            moved));
+
+                List<SyntaxTrivia> lineBreaks =
+                [
+                    ..slotEnds[slot]
+                        .Where(
+                            IsEndOfLine)
+                ];
+
+                if (lineBreaks.Count > 0)
+                {
+                    trailing
+                        .AddRange(
+                            lineBreaks);
+                }
+                else
+                {
+                    trailing
+                        .Add(
+                            endOfLine);
+
+                    if (slot > 0
+                        && separatorEndsLine[slot - 1])
+                    {
+                        trailing
+                            .AddRange(
+                                indents[slot]);
+                    }
+                }
+            }
+
             rebuilt
                 .Add(
-                    slot % 2
-                        == 0
-                        ? reordered[slot / 2]
-                        : syntaxNodeOrTokenList[slot]);
+                    cores[oldIndex]
+                        .WithLeadingTrivia(
+                            leading)
+                        .WithTrailingTrivia(
+                            trailing));
+
+            if (hasSeparator)
+            {
+                rebuilt
+                    .Add(
+                        moved.Count == 0
+                            || slot == count - 1
+                            ? separators[slot]
+                            : WithLineComments(
+                                endOfLine,
+                                moved,
+                                separators[slot]));
+            }
         }
 
         return SyntaxFactory
             .SeparatedList<T>(
                 rebuilt);
+    }
+
+    // The list's own line break (LF in the pipeline), or LF if it has none.
+    private static SyntaxTrivia EndOfLineIn<T>(
+        SeparatedSyntaxList<T> elements)
+        where T : SyntaxNode
+    {
+        foreach (var item in elements
+                .GetWithSeparators())
+        {
+            foreach (var trivia in item
+                    .GetLeadingTrivia()
+                    .Concat(
+                        item.GetTrailingTrivia()))
+            {
+                if (IsEndOfLine(trivia))
+                {
+                    return trivia;
+                }
+            }
+        }
+
+        return SyntaxFactory.LineFeed;
+    }
+
+    private static bool IsEndOfLine(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsKind(
+                SyntaxKind.EndOfLineTrivia);
+
+    private static bool EndsLine(
+        SyntaxTriviaList trivia)
+        => trivia
+            .Any(
+                IsEndOfLine);
+
+    private static List<SyntaxTrivia> SpacedComments(
+        IEnumerable<SyntaxTrivia> comments)
+    {
+        List<SyntaxTrivia> spaced
+            = [];
+
+        foreach (var comment in comments)
+        {
+            spaced
+                .Add(
+                    SyntaxFactory.Space);
+
+            spaced
+                .Add(
+                    comment);
+        }
+
+        return spaced;
+    }
+
+    // Drops the comments from trivia within a line, keeping one space where a removed
+    // comment leaves two side by side.
+    private static SyntaxTriviaList WithoutInlineComments(
+        SyntaxTriviaList trivia)
+    {
+        List<SyntaxTrivia> kept
+            = [];
+
+        foreach (var item in trivia)
+        {
+            if (IsComment(item)
+                || item.IsKind(SyntaxKind.WhitespaceTrivia) && kept.Count > 0 && kept[^1].IsKind(SyntaxKind.WhitespaceTrivia))
+            {
+                continue;
+            }
+
+            kept
+                .Add(
+                    item);
+        }
+
+        return SyntaxFactory
+            .TriviaList(
+                kept);
+    }
+
+    private static bool IsComment(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsKind(
+                SyntaxKind.SingleLineCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia);
+
+    // Drops each comment with the whitespace before it, and with its line break when it
+    // stands on a line of its own (leading trivia always starts a line).
+    private static SyntaxTriviaList WithoutCommentLines(
+        SyntaxTriviaList trivia)
+    {
+        List<SyntaxTrivia> kept
+            = [];
+
+        for (
+            var index = 0;
+            index < trivia.Count;
+            index++)
+        {
+            if (!IsComment(
+                trivia[index]))
+            {
+                kept
+                    .Add(
+                        trivia[index]);
+
+                continue;
+            }
+
+            if (kept.Count > 0
+                && kept[^1]
+                    .IsKind(
+                        SyntaxKind.WhitespaceTrivia))
+            {
+                kept
+                    .RemoveAt(
+                        kept.Count - 1);
+            }
+
+            if ((kept.Count == 0 || IsEndOfLine(kept[^1]))
+                && index + 1
+                    < trivia
+                        .Count
+                && IsEndOfLine(trivia[index + 1]))
+            {
+                index++;
+            }
+        }
+
+        return SyntaxFactory
+            .TriviaList(
+                kept);
+    }
+
+    // The comma's line comments, then its line break: the list's own when the comma
+    // ended a line before, else a new one.
+    private static SyntaxToken WithLineComments(
+        SyntaxTrivia endOfLine,
+        List<SyntaxTrivia> lineComments,
+        SyntaxToken separator)
+    {
+        var trailing
+            = SpacedComments(
+                lineComments);
+
+        List<SyntaxTrivia> lineBreaks =
+        [
+            ..separator
+                .TrailingTrivia
+                .Where(
+                    IsEndOfLine)
+        ];
+
+        trailing
+            .AddRange(
+                lineBreaks.Count > 0
+                    ? lineBreaks
+                    : [
+                        endOfLine
+                    ]);
+
+        return separator
+            .WithTrailingTrivia(
+                trailing);
     }
 
     /// <summary>
