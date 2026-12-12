@@ -185,7 +185,8 @@ internal static class CollectionExpressionVisitor
         };
 
     private static Doc TrailingComment(
-        Microsoft.CodeAnalysis.SeparatedSyntaxList<CollectionElementSyntax> elements,
+        Microsoft.CodeAnalysis.SeparatedSyntaxList<CollectionElementSyntax>
+            elements,
         int index)
     {
         if (index < elements.SeparatorCount)

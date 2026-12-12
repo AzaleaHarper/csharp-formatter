@@ -51,7 +51,10 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </remarks>
 internal sealed class CompilationUsageIndex
 {
-    private static readonly ConditionalWeakTable<Compilation, CompilationUsageIndex> Cache
+    private static readonly ConditionalWeakTable<
+        Compilation,
+        CompilationUsageIndex>
+            Cache
         = new();
 
     // The transitive closure of the anchors over the encloser → referenced edges: every private

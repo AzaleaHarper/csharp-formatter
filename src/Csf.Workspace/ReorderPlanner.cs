@@ -2797,7 +2797,8 @@ internal sealed class ReorderPlanner
     }
 
     private static void PrewarmParameters(
-        System.Collections.Immutable.ImmutableArray<IParameterSymbol> parameters)
+        System.Collections.Immutable.ImmutableArray<IParameterSymbol>
+            parameters)
     {
         foreach (var parameter in parameters)
         {

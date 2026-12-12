@@ -19,7 +19,8 @@ public class DaemonInvariantTests
     /// that are already in canonical csf form (no-workspace mode). Tests both paths
     /// through the daemon — changed and nochange — in the invariant harness.
     /// </summary>
-    private static readonly IReadOnlyList<(string Name, string Source)> Fixtures =
+    private static readonly IReadOnlyList<(string Name, string Source)>
+        Fixtures =
     [
         // Inputs that need formatting (will be changed).
         (
