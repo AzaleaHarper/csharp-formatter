@@ -163,6 +163,17 @@ public sealed class FormatRunner
                 = presuppliedSource
                     ?? originalText;
 
+            // csf's own off-switch (spec § 4.15): `// @csformat-skip` before the file's first
+            // token leaves the whole file untouched. The parameter reorder already left it
+            // alone (ReorderPlanner blocks whatever a skipped file declares or calls), so any
+            // text the pre-pass supplied for it is the member reorder's and is dropped too.
+            if (FormatSkipMarker.IsPresent(originalText))
+            {
+                return new FormatResult(
+                    path,
+                    FormatStatus.NoChange);
+            }
+
             // Per-file .editorconfig config. A null resolver (the common path:
             // `new FormatRunner()` / `new FormatRunner(cache)`) yields CsfOptions.Default
             // — an empty DisabledRuleIds and default whitespace (Space/4) — so the rewrite
