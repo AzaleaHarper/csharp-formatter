@@ -7,15 +7,29 @@ namespace Csf.Layout.Tests.Rewriters;
 
 public sealed class StripRedundantParensRewriterTests
 {
-    [Fact]
-    public void Keeps_Parens_Around_An_Assignment_Used_As_A_Value()
+    [Theory]
+    [InlineData("return (Name(a) // note\n);")]
+    [InlineData("return (\n// note\nName(a));")]
+    [InlineData("return (Name(a) /* note */);")]
+    [InlineData("return (/* note */ Name(a));")]
+    public void Keeps_Parens_Around_A_Comment_Just_Inside_Them(
+        string statement)
     {
-        // `x + (y = 1)` — the assignment must stay parenthesised.
+        // Unwrap gives the inner expression the parens' own leading and trailing trivia,
+        // so stripping these parens would drop the comment on its first or last token.
+        var rewritten
+            = Rewrite(
+                $"class C {{ string Name(int a) => \"\"; string F(int a) {{ {statement} }} }}");
+
         Assert
             .Contains(
-                "(y = 1)",
-                Rewrite(
-                    "class C { int F(int x, int y) { return x + (y = 1); } }"));
+                "note",
+                rewritten);
+
+        Assert
+            .Contains(
+                "return (",
+                rewritten);
     }
 
     private static string Rewrite(
@@ -36,6 +50,17 @@ public sealed class StripRedundantParensRewriterTests
             .Visit(
                 syntaxTree.GetRoot())
             .ToFullString();
+    }
+
+    [Fact]
+    public void Keeps_Parens_Around_An_Assignment_Used_As_A_Value()
+    {
+        // `x + (y = 1)` — the assignment must stay parenthesised.
+        Assert
+            .Contains(
+                "(y = 1)",
+                Rewrite(
+                    "class C { int F(int x, int y) { return x + (y = 1); } }"));
     }
 
     [Fact]
@@ -67,6 +92,16 @@ public sealed class StripRedundantParensRewriterTests
                 "return a + b;",
                 Rewrite(
                     "class C { int F(int a, int b) { return ((a + b)); } }"));
+    }
+
+    [Fact]
+    public void Strips_Parens_And_Keeps_A_Comment_After_Them()
+    {
+        Assert
+            .Contains(
+                "G(a + b /* note */, a)",
+                Rewrite(
+                    """class C { void G(int v, int w) {} void F(int a, int b) { G((a + b) /* note */, a); } }"""));
     }
 
     [Fact]

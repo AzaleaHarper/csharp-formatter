@@ -1,4 +1,5 @@
-﻿using Csf.Domain;
+﻿using System.Collections.Frozen;
+using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -35,6 +36,18 @@ public sealed class SemanticRewriterPipeline
     /// </summary>
     public const string VarVsExplicitRuleId
         = "var_vs_explicit";
+
+    // The rules that delete code together with the comments on it: an unused private
+    // member's doc comment, a removed using's trailing note. The comment check lets
+    // these drop comments; every other rewrite must keep each one exactly once.
+    private static readonly FrozenSet<string> CommentDroppingRuleIds
+        = new[]
+        {
+            "unused_private_member",
+            "unused_using",
+        }
+            .ToFrozenSet(
+                StringComparer.Ordinal);
 
     private readonly SemanticModel _initialModel;
 
@@ -439,6 +452,9 @@ public sealed class SemanticRewriterPipeline
             = CollectSyntaxKinds(
                 syntaxNode);
 
+        List<CommentConservation.RewriteStep> steps
+            = [];
+
         foreach (RuleFactory ruleFactory in _ruleFactories)
         {
             if (RuleSkippedByPrefilter(kindsPresent, ruleFactory))
@@ -459,10 +475,28 @@ public sealed class SemanticRewriterPipeline
                     .Create(
                         semanticModel);
 
-            syntaxNode
+            var rewritten
                 = cSharpSyntaxRewriter
                     .Visit(
                         syntaxNode);
+
+            if (!ReferenceEquals(
+                rewritten,
+                syntaxNode))
+            {
+                steps
+                    .Add(
+                        new CommentConservation.RewriteStep(
+                            MayDropComments: CommentDroppingRuleIds
+                                .Contains(
+                                    ruleFactory.Id),
+                            Name: $"the {ruleFactory
+                                .Id} rewrite",
+                            Output: rewritten));
+            }
+
+            syntaxNode
+                = rewritten;
 
             PerfTimers
                 .AddRule(
@@ -472,6 +506,15 @@ public sealed class SemanticRewriterPipeline
             CollectWarnings(
                 cSharpSyntaxRewriter);
         }
+
+        // The round-trip check compares the output with this rewritten tree, so a rewrite
+        // that lost or copied a comment would pass it (2026-12-12: strip_redundant_parens
+        // dropped `(Name(x) // note` ⏎ `)`'s comment with the parentheses). Hold the
+        // semantic rewrites to the comment count, as the syntactic pipeline is.
+        CommentConservation
+            .Verify(
+                compilationUnit,
+                steps);
 
         finalModel
             = semanticModel;
