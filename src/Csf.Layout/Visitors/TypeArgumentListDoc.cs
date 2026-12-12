@@ -15,11 +15,14 @@ internal static class TypeArgumentListDoc
     /// <summary>
     /// The list as a group, each line of the chopped form after the first starting with
     /// <paramref name="linePrefix"/>: a chain link passes its literal indent, as it does
-    /// for its argument list. Call only when <see cref="CanChop"/> holds.
+    /// for its argument list. Call only when <see cref="CanChop"/> holds. A list nested in
+    /// it chops only with at least <paramref name="minimumItems"/> arguments
+    /// (<see cref="TypeReferenceVisitor.Build(int, TypeSyntax)"/>).
     /// </summary>
     public static Doc Build(
         string linePrefix,
-        TypeArgumentListSyntax typeArguments)
+        TypeArgumentListSyntax typeArguments,
+        int minimumItems = 1)
     {
         // Each argument is itself built by TypeReferenceVisitor.Build, so a list nested in
         // one (`Outer<Inner<A, B>, C>`) chops in its turn, only if its line still does
@@ -28,7 +31,11 @@ internal static class TypeArgumentListDoc
             = typeArguments
                 .Arguments
                 .Select(
-                    TypeReferenceVisitor.Build)
+                    argument =>
+                        TypeReferenceVisitor
+                            .Build(
+                                minimumItems,
+                                argument))
                 .ToList();
 
         return new DocGroup(

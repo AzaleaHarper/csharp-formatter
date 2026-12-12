@@ -54,6 +54,24 @@ public sealed record DocFirstLineChoice(
     : Doc;
 
 /// <summary>
+/// <paramref name="Head"/>, a space, then <paramref name="Tail"/> on one line while that line
+/// fits; otherwise the tail on the next line, <paramref name="Levels"/> deeper, when its first
+/// line (and what follows it on that line) fits there, the head's groups then judged with the
+/// line ending after the head; otherwise one line still, the head read flat, since the break
+/// would leave the tail's line too long and gain nothing. The choice is made before the head
+/// renders, so the break comes first and a group in the head breaks only if the head alone
+/// does not fit: a declaration's type kept whole above its name, broken inside its
+/// <c>&lt;...&gt;</c> only when it is too long by itself (her rulings, 2026-12-12:
+/// <c>private readonly Mapping&lt;CustomerState&gt;</c> above <c>    _customerStateMapping;</c>).
+/// A head that broke puts the tail one level deeper still, below the head's own items.
+/// </summary>
+public sealed record DocBreakBeforeTail(
+    Doc Head,
+    Doc Tail,
+    int Levels = 1)
+    : Doc;
+
+/// <summary>
 /// Names a <see cref="DocGroup"/> so that a <see cref="DocIfBreak"/> after it can follow
 /// that group's choice rather than its own enclosing group's (Prettier's group id, as
 /// in its <c>indentIfBreak</c>): what continues a line a group may break onto is
