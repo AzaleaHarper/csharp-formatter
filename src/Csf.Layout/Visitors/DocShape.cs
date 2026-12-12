@@ -58,7 +58,12 @@ internal static class DocShape
                     ? IsMultiLine(
                         assumeFlat: true,
                         doc: ifBreak.WhenFlat)
-                    : IsMultiLine(assumeFlat: false, doc: ifBreak.WhenBroken) || IsMultiLine(assumeFlat: false, doc: ifBreak.WhenFlat),
+                    : IsMultiLine(
+                        assumeFlat: false,
+                        doc: ifBreak.WhenBroken)
+                        || IsMultiLine(
+                            assumeFlat: false,
+                            doc: ifBreak.WhenFlat),
             DocIndent indent => IsMultiLine(
                 assumeFlat,
                 indent.Inner),
@@ -100,7 +105,8 @@ internal static class DocShape
 
         return lastLineProbe
             .LineIndent is { } lineIndent
-            ? lineIndent + lastLineProbe.LeadingSpaces / ChainChop.ChainDotIndent
+            ? lineIndent
+                + lastLineProbe.LeadingSpaces / ChainChop.ChainDotIndent
             : null;
     }
 
@@ -187,7 +193,11 @@ internal static class DocShape
                     var takesFlat
                         = ifBreak
                             .GroupId is { } groupId
-                            ? !_groupIsFlat.TryGetValue(groupId, out var groupFlat) || groupFlat
+                            ? !_groupIsFlat
+                                .TryGetValue(
+                                    groupId,
+                                    out var groupFlat)
+                                || groupFlat
                             : assumeFlat;
 
                     Visit(

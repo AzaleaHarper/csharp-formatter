@@ -91,7 +91,18 @@ public sealed class AlphabetizeCallSiteRewriterTests
 
         Assert
             .True(
-                result.IndexOf("C =", System.StringComparison.Ordinal) < result.IndexOf("B =", System.StringComparison.Ordinal),
+                result
+                    .IndexOf(
+                        "C =",
+                        System
+                            .StringComparison
+                            .Ordinal)
+                    < result
+                        .IndexOf(
+                            "B =",
+                            System
+                                .StringComparison
+                                .Ordinal),
                 result);
     }
 
@@ -123,7 +134,14 @@ public sealed class AlphabetizeCallSiteRewriterTests
 
         Assert
             .True(
-                output.IndexOf("A = 2", StringComparison.Ordinal) < output.IndexOf("""Z = 1""", StringComparison.Ordinal));
+                output
+                    .IndexOf(
+                        "A = 2",
+                        StringComparison.Ordinal)
+                    < output
+                        .IndexOf(
+                            """Z = 1""",
+                            StringComparison.Ordinal));
     }
 
     [Fact]
@@ -138,7 +156,14 @@ public sealed class AlphabetizeCallSiteRewriterTests
 
         Assert
             .True(
-                output.IndexOf("A = 2", StringComparison.Ordinal) < output.IndexOf("""Z = 1""", StringComparison.Ordinal));
+                output
+                    .IndexOf(
+                        "A = 2",
+                        StringComparison.Ordinal)
+                    < output
+                        .IndexOf(
+                            """Z = 1""",
+                            StringComparison.Ordinal));
     }
 
     [Fact]

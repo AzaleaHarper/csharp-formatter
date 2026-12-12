@@ -457,7 +457,8 @@ public static class MSBuildEvaluator
         => value
             .Split(
                 ';',
-                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                StringSplitOptions.RemoveEmptyEntries
+                    | StringSplitOptions.TrimEntries)
             .ToList();
 
     // The per-TFM loop: one MSBuild call per TFM (the `-p:TargetFramework=T` is mandatory —
@@ -568,7 +569,10 @@ public static class MSBuildEvaluator
             Compile: ItemFullPaths(
                 "Compile",
                 msBuildResult),
-            DefineConstants: PropertyOrNull("DefineConstants", properties) ?? string.Empty,
+            DefineConstants: PropertyOrNull(
+                "DefineConstants",
+                properties)
+                ?? string.Empty,
             ImplicitUsings: ImplicitUsingsEnabled(
                 PropertyOrNull(
                     "ImplicitUsings",
@@ -622,7 +626,14 @@ public static class MSBuildEvaluator
     private static bool ImplicitUsingsEnabled(
         string? value)
         => value is not null
-            && (value.Equals("enable", StringComparison.OrdinalIgnoreCase) || value.Equals("true", StringComparison.OrdinalIgnoreCase));
+            && (value
+                .Equals(
+                    "enable",
+                    StringComparison.OrdinalIgnoreCase)
+                || value
+                    .Equals(
+                        "true",
+                        StringComparison.OrdinalIgnoreCase));
 
     private static List<ProjectReferenceEntry> ProjectReferenceEntries(
         MSBuildResult msBuildResult)

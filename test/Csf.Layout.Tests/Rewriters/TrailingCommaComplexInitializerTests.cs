@@ -63,7 +63,12 @@ public sealed class TrailingCommaComplexInitializerTests
                 .GetDiagnostics()
                 .Count(
                     d =>
-                        d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
+                        d
+                            .Severity
+                            == Microsoft
+                                .CodeAnalysis
+                                .DiagnosticSeverity
+                                .Error);
 
         Assert
             .Equal(

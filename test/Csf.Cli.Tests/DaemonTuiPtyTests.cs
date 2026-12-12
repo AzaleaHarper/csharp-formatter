@@ -1557,7 +1557,8 @@ internal static class PtyTuiTestHelpers
                 && tuiProcess.StandardOutput.Peek() == -1)
             {
                 throw new InvalidOperationException(
-                    $"TUI exited (code {tuiProcess.ExitCode}) before '{expectedSubstring}' appeared. " + $"Captured: {stdoutBuffer}");
+                    $"TUI exited (code {tuiProcess.ExitCode}) before '{expectedSubstring}' appeared. "
+                        + $"Captured: {stdoutBuffer}");
             }
 
             if (tuiProcess.StandardOutput.Peek() > -1)
@@ -1602,7 +1603,8 @@ internal static class PtyTuiTestHelpers
         }
 
         throw new InvalidOperationException(
-            $"Did not observe '{expectedSubstring}' in TUI output within {effectiveDeadlineMs}ms. " + $"Captured: {stdoutBuffer}");
+            $"Did not observe '{expectedSubstring}' in TUI output within {effectiveDeadlineMs}ms. "
+                + $"Captured: {stdoutBuffer}");
     }
 
     public static async Task WriteKeyAsync(

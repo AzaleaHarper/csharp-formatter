@@ -428,7 +428,10 @@ public sealed class DaemonServer
                         ref _lastActivityTicksUtc);
 
             var idleFor
-                = DateTime.UtcNow - new DateTime(lastActivityTicks, DateTimeKind.Utc);
+                = DateTime.UtcNow
+                    - new DateTime(
+                        lastActivityTicks,
+                        DateTimeKind.Utc);
 
             if (idleFor >= idleTimeout)
             {

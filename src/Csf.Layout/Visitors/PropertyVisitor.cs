@@ -55,7 +55,13 @@ internal static class PropertyVisitor
         var modifiers
             = property.Modifiers.Count == 0
                 ? ""
-                : string.Join(" ", property.Modifiers.Select(m => m.ValueText)) + """ """;
+                : string
+                    .Join(
+                        " ",
+                        property
+                            .Modifiers
+                            .Select(m => m.ValueText))
+                    + """ """;
 
         var type
             = TypeReferenceVisitor

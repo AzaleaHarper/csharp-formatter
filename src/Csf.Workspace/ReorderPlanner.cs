@@ -49,7 +49,8 @@ internal sealed class ReorderPlanner
             ? filter
                 .Split(
                     ',',
-                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    StringSplitOptions.RemoveEmptyEntries
+                        | StringSplitOptions.TrimEntries)
             : null;
 
     // Method-level interop attributes (System.Runtime.InteropServices) that make
@@ -477,7 +478,11 @@ internal sealed class ReorderPlanner
                 method)
             || OtherPartialHalfHasMethodInteropAttribute(
                 method)
-            || method.ContainingType is { } containingType && HasInteropAttribute(TypeInteropAttributeNames, containingType);
+            || method
+                .ContainingType is { } containingType
+                && HasInteropAttribute(
+                    TypeInteropAttributeNames,
+                    containingType);
 
     private static bool HasInteropAttribute(
         HashSet<string> names,
@@ -622,7 +627,12 @@ internal sealed class ReorderPlanner
     private static bool DiagMatches(
         ISymbol? symbol)
         => symbol is not null
-            && (DiagMatchesText(symbol.Name) || symbol.ContainingType is { } containingType && DiagMatchesText(containingType.Name));
+            && (DiagMatchesText(
+                symbol.Name)
+                || symbol
+                    .ContainingType is { } containingType
+                    && DiagMatchesText(
+                        containingType.Name));
 
     private void Diag(
         string message)
@@ -835,7 +845,12 @@ internal sealed class ReorderPlanner
                 .Equals(
                     firstNamed.OriginalDefinition,
                     secondNamed.OriginalDefinition)
-                && firstNamed.TypeArguments.Length == secondNamed.TypeArguments.Length
+                && firstNamed
+                    .TypeArguments
+                    .Length
+                    == secondNamed
+                        .TypeArguments
+                        .Length
                 && firstNamed
                     .TypeArguments
                     .Zip(

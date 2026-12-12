@@ -116,7 +116,10 @@ public static class WorkspacePhaseTimers
 
     private static string Seconds(
         WorkspacePhase phase)
-        => (Interlocked.Read(ref PhaseTicks[(int)phase]) / (double)Stopwatch.Frequency)
+        => (Interlocked
+            .Read(
+                ref PhaseTicks[(int)phase])
+            / (double)Stopwatch.Frequency)
             .ToString(
                 "F1",
                 System

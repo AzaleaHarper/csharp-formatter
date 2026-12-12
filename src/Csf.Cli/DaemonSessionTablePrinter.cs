@@ -21,7 +21,12 @@ public static class DaemonSessionTablePrinter
         WorkspaceSessionInfo workspaceSessionInfo)
         => textWriter
             .WriteLine(
-                $"{workspaceSessionInfo.WorkspaceRoot, -38} " + $"{workspaceSessionInfo.LoadedAt ?? "", -28} " + $"{workspaceSessionInfo.TrackedFileCount, 7}  " + $"{workspaceSessionInfo.LeaseCount, 7}   " + $"{FormatIdle(workspaceSessionInfo.LastAcquiredAt), -10}  " + $"{(workspaceSessionInfo.MarkedForEviction ? "marked" : "")}");
+                $"{workspaceSessionInfo.WorkspaceRoot, -38} "
+                    + $"{workspaceSessionInfo.LoadedAt ?? "", -28} "
+                    + $"{workspaceSessionInfo.TrackedFileCount, 7}  "
+                    + $"{workspaceSessionInfo.LeaseCount, 7}   "
+                    + $"{FormatIdle(workspaceSessionInfo.LastAcquiredAt), -10}  "
+                    + $"{(workspaceSessionInfo.MarkedForEviction ? "marked" : "")}");
 
     // Renders LastAcquiredAt (ISO-8601 wire string) as elapsed "Nm Ns" since now.
     // Returns "-" when the wire field is missing or unparseable; clamps negative

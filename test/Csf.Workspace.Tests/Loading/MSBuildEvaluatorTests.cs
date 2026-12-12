@@ -136,7 +136,12 @@ public sealed class MSBuildEvaluatorTests
             .DefineConstants
             .Split(
                 ';',
-                System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries);
+                System
+                    .StringSplitOptions
+                    .RemoveEmptyEntries
+                    | System
+                        .StringSplitOptions
+                        .TrimEntries);
 
     [Fact]
     public void Evaluate_PhantomConditionTargetFrameworks_ResolvesWithoutDollarToken()
