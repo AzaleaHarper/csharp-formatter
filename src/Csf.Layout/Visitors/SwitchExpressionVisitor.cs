@@ -184,17 +184,38 @@ internal static class SwitchExpressionVisitor
                     patternDoc)
                 ?? 0;
 
+        Doc placedTail
+            = patternEndIndent > 0
+                ? new DocIndent(
+                    patternEndIndent,
+                    tail)
+                : tail;
+
+        // A pattern that chops only when too long (a positional pattern: `(` / `    A,` /
+        // `    B) =>`) ends one level in when it does, so the tail is indented one more
+        // level just then: a result that wraps goes below the pattern's last line, not
+        // level with its subpatterns.
+        if (patternDoc is DocGroup
+            {
+                Id: { } patternGroup
+            })
+        {
+            placedTail
+                = new DocIfBreak(
+                    GroupId: patternGroup,
+                    WhenBroken: new DocIndent(
+                        1,
+                        placedTail),
+                    WhenFlat: placedTail);
+        }
+
         return new DocConcat(
             [
                 CommentVisitor
                     .BuildLeading(
                         arm.Pattern),
                 patternDoc,
-                patternEndIndent > 0
-                    ? new DocIndent(
-                        patternEndIndent,
-                        tail)
-                    : tail,
+                placedTail,
             ]);
     }
 
@@ -316,7 +337,7 @@ internal static class SwitchExpressionVisitor
             ]);
     }
 
-    private static DocConcat BuildArmResult(
+    private static Doc BuildArmResult(
         ExpressionSyntax expression)
     {
         // A wrapping binary result (`a && b && c`) brings its own +1 indent AND leading
@@ -343,14 +364,8 @@ internal static class SwitchExpressionVisitor
             .Wraps(
                 expression))
         {
-            return new DocConcat(
-                [
-                    new DocText(
-                        " => "),
-                    ExpressionVisitor
-                        .Build(
-                            expression),
-                ]);
+            return BuildFittingArmResult(
+                expression);
         }
 
         return new DocConcat(
@@ -368,6 +383,55 @@ internal static class SwitchExpressionVisitor
                                     expression),
                         ])),
             ]);
+    }
+
+    /// <summary>
+    /// A result that does not wrap by its shape stays on the arm's line when the line
+    /// fits in the width, and otherwise goes on the next line one level in, the place
+    /// a wrapping result takes (spec 4.2, 4.3: <c>pattern =></c> then the result). A
+    /// result that renders on more than one line keeps the arm's line as before: the
+    /// fit test cannot pass over its line break, so a group would always move it.
+    /// </summary>
+    private static Doc BuildFittingArmResult(
+        ExpressionSyntax expression)
+    {
+        var resultDoc
+            = ExpressionVisitor
+                .Build(
+                    expression);
+
+        DocConcat sameLine
+            = new(
+                [
+                    new DocText(
+                        " => "),
+                    resultDoc,
+                ]);
+
+        if (SemanticContext.InFlatInterpolationHole
+            || DocShape
+                .IsMultiLine(
+                    resultDoc))
+        {
+            return sameLine;
+        }
+
+        return new DocGroup(
+            new DocIfBreak(
+                WhenBroken: new DocConcat(
+                    [
+                        new DocText(
+                            " =>"),
+                        new DocIndent(
+                            1,
+                            new DocConcat(
+                                [
+                                    new DocLine(
+                                        LineMode.Hard),
+                                    resultDoc,
+                                ])),
+                    ]),
+                WhenFlat: sameLine));
     }
 
     private static Doc BuildArmTrailingComment(
