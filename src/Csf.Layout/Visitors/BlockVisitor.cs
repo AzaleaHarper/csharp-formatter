@@ -358,10 +358,17 @@ internal static class BlockVisitor
             block);
     }
 
+    // A header ending in a line comment (`where T : class // note`) keeps the Allman
+    // shape too: an inline ` { }` after the comment would become part of it.
     private static bool IsCollapsibleEmptyBody(
         BlockSyntax block)
         => block.Statements.Count == 0
-            && CommentVisitor.BuildLeading(block.CloseBraceToken) is DocEmpty;
+            && CommentVisitor.BuildLeading(block.CloseBraceToken) is DocEmpty
+            && !CommentVisitor
+                .EndsWithLineComment(
+                    block
+                        .OpenBraceToken
+                        .GetPreviousToken());
 
     /// <summary>
     /// Renders a single statement (with its own leading/trailing comments) at the

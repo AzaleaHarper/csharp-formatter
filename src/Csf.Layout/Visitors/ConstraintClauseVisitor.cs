@@ -22,7 +22,7 @@ internal static class ConstraintClauseVisitor
 
         List<Doc> docList
             = new(
-                clauses.Count * 2);
+                clauses.Count * 4);
 
         foreach (var clause in clauses)
         {
@@ -33,14 +33,27 @@ internal static class ConstraintClauseVisitor
                     new DocLine(
                         LineMode.Hard));
 
+            // Comments stay where they were: own-line comments above a clause (its leading
+            // trivia) go on their own lines above it, a `// note` after it (its trailing
+            // trivia) ends its line, and a line comment inside it keeps the next line at
+            // the clause's indent.
             docList
                 .Add(
-                    new DocText(
-                        clause
-                            .WithoutTrivia()
-                            .NormalizeWhitespace()
-                            .ToFullString()
-                            .Trim()));
+                    CommentVisitor
+                        .BuildLeading(
+                            clause));
+
+            docList
+                .Add(
+                    NormalizedText
+                        .SafeNormalizedDoc(
+                            clause));
+
+            docList
+                .Add(
+                    CommentVisitor
+                        .BuildTrailing(
+                            clause));
         }
 
         return new DocIndent(
