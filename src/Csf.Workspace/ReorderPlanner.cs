@@ -1,4 +1,5 @@
-﻿using Csf.Layout.Rewriters.Semantic;
+﻿using Csf.Layout;
+using Csf.Layout.Rewriters.Semantic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -1734,6 +1735,17 @@ internal sealed class ReorderPlanner
                 semanticModel,
                 node);
         }
+
+        // A file csf is switched off for (`// @csformat-skip`, spec § 4.15) is never
+        // rewritten, so a reference in it that the rewriter would fix anywhere else blocks
+        // too: nothing it declares or reaches may be reordered, or its declarations would be
+        // left behind and its calls would bind to the wrong parameters.
+        if (FormatSkipMarker.IsPresent(tree))
+        {
+            BlockEverythingIn(
+                semanticModel,
+                tree);
+        }
     }
 
     /// <summary>
@@ -2420,6 +2432,199 @@ internal sealed class ReorderPlanner
 
         return false;
     }
+
+    // Blocks every candidate a skipped file declares or reaches: a method, constructor,
+    // indexer or local function declared there (either half of a partial one); whatever
+    // a name, object creation, constructor initializer, primary-constructor base call,
+    // attribute or element access in it binds to, or might bind to; and the member a
+    // doc-comment cref with a parameter list names (the call-site rewriter rewrites that
+    // list in any other file). A collection-initializer Add needs nothing here: the gate
+    // blocks it in every file. The gate's own name filters keep the walk to the nodes that
+    // could name a candidate, and every bind is confirmed as the gate's are (#300).
+    private void BlockEverythingIn(
+        SemanticModel model,
+        SyntaxTree tree)
+    {
+        var root
+            = tree
+                .GetRoot();
+
+        foreach (SyntaxNode node in root
+                .DescendantNodes())
+        {
+            switch (node)
+            {
+                case BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax or IndexerDeclarationSyntax:
+                {
+                    var declaredSymbol
+                        = model
+                            .GetDeclaredSymbol(
+                                node);
+
+                    for (
+                        var retry = 0;
+                        declaredSymbol is null
+                            && retry < TransientBindRetryCount;
+                        retry++)
+                    {
+                        declaredSymbol
+                            = _compilation
+                                .GetSemanticModel(
+                                    tree)
+                                .GetDeclaredSymbol(
+                                    node);
+                    }
+
+                    // One half of a partial method or indexer blocks the family both halves
+                    // share, so a half in a skipped file holds back the other half too.
+                    BlockIfCandidate(
+                        declaredSymbol);
+
+                    break;
+                }
+                case BaseObjectCreationExpressionSyntax objectCreation when CouldNameCandidateConstructor(objectCreation):
+                {
+                    BlockEach(
+                        semanticModel =>
+                            semanticModel
+                                .GetSymbolInfo(
+                                    objectCreation),
+                        model);
+
+                    break;
+                }
+                case ConstructorInitializerSyntax constructorInitializer:
+                {
+                    BlockEach(
+                        semanticModel =>
+                            semanticModel
+                                .GetSymbolInfo(
+                                    constructorInitializer),
+                        model);
+
+                    break;
+                }
+                case PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType:
+                {
+                    BlockEach(
+                        semanticModel =>
+                            semanticModel
+                                .GetSymbolInfo(
+                                    primaryConstructorBaseType),
+                        model);
+
+                    break;
+                }
+                case AttributeSyntax attribute:
+                {
+                    BlockEach(
+                        semanticModel => semanticModel.GetSymbolInfo(attribute),
+                        model);
+
+                    break;
+                }
+                case ElementAccessExpressionSyntax or ElementBindingExpressionSyntax or ImplicitElementAccessSyntax when _candidateNames.HasIndexerCandidate:
+                {
+                    BlockEach(
+                        semanticModel =>
+                            semanticModel
+                                .GetSymbolInfo(
+                                    (ExpressionSyntax)node),
+                        model);
+
+                    break;
+                }
+                case SimpleNameSyntax simpleName when _candidateNames.MatchesMethodName(simpleName.Identifier.ValueText):
+                {
+                    BlockEach(
+                        semanticModel =>
+                            semanticModel
+                                .GetSymbolInfo(
+                                    simpleName),
+                        model);
+
+                    break;
+                }
+            }
+        }
+
+        foreach (var crefAttribute in root
+                .DescendantNodes(
+                    descendIntoTrivia: true)
+                .OfType<XmlCrefAttributeSyntax>())
+        {
+            if (NamesAParameterList(crefAttribute.Cref))
+            {
+                BlockEach(
+                    semanticModel =>
+                        semanticModel
+                            .GetSymbolInfo(
+                                crefAttribute.Cref),
+                    model);
+            }
+        }
+    }
+
+    // Blocks what `bind` answers and every candidate it lists. An empty answer is
+    // confirmed on fresh models before it is believed (#300, unsafe direction: it would
+    // skip a block), as at the gate's own binds.
+    private void BlockEach(
+        Func<SemanticModel, SymbolInfo> bind,
+        SemanticModel model)
+    {
+        var symbolInfo
+            = bind(
+                model);
+
+        for (
+            var retry = 0;
+            symbolInfo
+                .Symbol is null
+                && symbolInfo
+                    .CandidateSymbols
+                    .IsEmpty
+                && retry < TransientBindRetryCount;
+            retry++)
+        {
+            symbolInfo
+                = bind(
+                    _compilation
+                        .GetSemanticModel(
+                            model.SyntaxTree));
+        }
+
+        BlockIfCandidate(
+            symbolInfo.Symbol);
+
+        foreach (var candidateSymbol in symbolInfo
+                .CandidateSymbols)
+        {
+            BlockIfCandidate(
+                candidateSymbol);
+        }
+    }
+
+    // True when a cref names its member with a parameter list (`M(string, int)`), the
+    // shape the call-site rewriter permutes; a list-less one (`M`) survives any reorder.
+    // A member shape this does not know is taken to have one.
+    private static bool NamesAParameterList(
+        CrefSyntax cref)
+        => (cref is QualifiedCrefSyntax qualifiedCref
+            ? qualifiedCref
+                .Member
+            : cref) switch
+        {
+            TypeCrefSyntax => false,
+            NameMemberCrefSyntax nameMemberCref => nameMemberCref
+                .Parameters is not null,
+            IndexerMemberCrefSyntax indexerMemberCref => indexerMemberCref
+                .Parameters is not null,
+            OperatorMemberCrefSyntax operatorMemberCref => operatorMemberCref
+                .Parameters is not null,
+            ConversionOperatorMemberCrefSyntax conversionOperatorMemberCref => conversionOperatorMemberCref
+                .Parameters is not null,
+            _ => true,
+        };
 
     // The forward (member -> family key) and reverse (family key -> one
     // representative member) maps for surviving candidates, computed in one pass
