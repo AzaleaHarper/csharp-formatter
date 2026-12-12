@@ -56,7 +56,7 @@ public class GoldenTestRunner
                     .Exists(
                         expected))
             {
-                yield return[Path.GetFileName(dir)];
+                yield return [Path.GetFileName(dir)];
             }
         }
     }

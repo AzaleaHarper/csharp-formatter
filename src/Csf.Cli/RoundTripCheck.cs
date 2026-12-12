@@ -281,5 +281,5 @@ public static partial class RoundTripCheck
     // which the renderer freely reflows.
     private static bool IsSignificant(
         SyntaxTrivia trivia)
-        => trivia.Kind()is not (SyntaxKind.WhitespaceTrivia or SyntaxKind.EndOfLineTrivia);
+        => trivia.Kind() is not (SyntaxKind.WhitespaceTrivia or SyntaxKind.EndOfLineTrivia);
 }

@@ -85,7 +85,7 @@ public sealed class NewspaperOrderRewriter
 
         foreach (MethodDeclarationSyntax orphan in orphanRoots)
         {
-            if (SymbolOf(orphan)is not { } orphanSymbol
+            if (SymbolOf(orphan) is not { } orphanSymbol
                 || !emitted
                     .Add(
                         orphanSymbol))
