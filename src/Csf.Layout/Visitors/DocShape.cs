@@ -67,4 +67,141 @@ internal static class DocShape
                 outdent.Inner),
             _ => false,
         };
+
+    /// <summary>
+    /// The indent, in levels relative to <paramref name="doc"/>'s own base, of the line
+    /// the doc ends on; <c>null</c> when it ends on the line it starts on. Something
+    /// written straight after the doc lands on that line, so a continuation of it can be
+    /// indented from there rather than from the doc's base: <c>node</c> /
+    /// <c>    .Kind is A</c> ends one level in, so the pattern after <c>is</c> starts on a
+    /// line one level in.
+    /// </summary>
+    /// <remarks>
+    /// Width-blind like <see cref="IsMultiLine(Doc)"/>, with the same reading of a group:
+    /// a non-forced <see cref="DocGroup"/> as its flat projection, a forced one as its
+    /// broken content. A chopped chain link or a chain call's argument starts its line
+    /// with a literal <see cref="ChainChop.ChainDotIndent"/>-space prefix instead of a
+    /// <see cref="DocIndent"/> (<see cref="ChainChop"/>, <see cref="ConditionalAccessVisitor"/>,
+    /// <see cref="ArgumentListVisitor"/>), so the spaces a line starts with count too, a
+    /// level per prefix. A blank line or a column-zero line counts as a break at the
+    /// indent in effect; the hard line that follows it in practice sets the real one.
+    /// </remarks>
+    public static int? LastLineIndent(
+        Doc doc)
+    {
+        LastLineProbe lastLineProbe
+            = new();
+
+        lastLineProbe
+            .Visit(
+                assumeFlat: false,
+                doc: doc,
+                indent: 0);
+
+        return lastLineProbe
+            .LineIndent is { } lineIndent
+            ? lineIndent + lastLineProbe.LeadingSpaces / ChainChop.ChainDotIndent
+            : null;
+    }
+
+    private sealed class LastLineProbe
+    {
+        private bool _atLineStart;
+
+        public int LeadingSpaces { get; private set; }
+
+        public int? LineIndent { get; private set; }
+
+        public void Visit(
+            bool assumeFlat,
+            Doc doc,
+            int indent)
+        {
+            switch (doc)
+            {
+                case DocBlankLine or DocColumnZeroLine or DocLine { Mode: LineMode.Hard, }:
+                {
+                    LineIndent
+                        = indent;
+
+                    LeadingSpaces
+                        = 0;
+
+                    _atLineStart
+                        = true;
+
+                    return;
+                }
+                case DocText text when _atLineStart:
+                {
+                    // Spaces before the line's first visible character, across as many
+                    // text nodes as they span (an argument's prefix is its own node).
+                    var spaces
+                        = text.Value.Length - text.Value.TrimStart(' ').Length;
+
+                    LeadingSpaces
+                        += spaces;
+
+                    _atLineStart
+                        = spaces == text.Value.Length;
+
+                    return;
+                }
+                case DocConcat concat:
+                {
+                    foreach (var item in concat
+                            .Items)
+                    {
+                        Visit(
+                            assumeFlat,
+                            item,
+                            indent);
+                    }
+
+                    return;
+                }
+                case DocGroup group:
+                {
+                    Visit(
+                        assumeFlat: !group
+                            .ShouldBreak,
+                        doc: group.Inner,
+                        indent: indent);
+
+                    return;
+                }
+                case DocIfBreak ifBreak:
+                {
+                    Visit(
+                        assumeFlat,
+                        assumeFlat
+                            ? ifBreak
+                                .WhenFlat
+                            : ifBreak
+                                .WhenBroken,
+                        indent);
+
+                    return;
+                }
+                case DocIndent docIndent:
+                {
+                    Visit(
+                        assumeFlat,
+                        docIndent.Inner,
+                        indent + docIndent.Levels);
+
+                    return;
+                }
+                case DocOutdent docOutdent:
+                {
+                    Visit(
+                        assumeFlat,
+                        docOutdent.Inner,
+                        indent - docOutdent.Levels);
+
+                    return;
+                }
+            }
+        }
+    }
 }

@@ -49,21 +49,25 @@ internal static class ConditionDoc
                 ]);
         }
 
-        if (condition is IsPatternExpressionSyntax)
+        if (condition is IsPatternExpressionSyntax isPattern)
         {
             // Pattern-bearing `is` conditions can chop (recursive pattern with ≥ 1
-            // sub-property per spec § 4.3); route through ExpressionVisitor so the
-            // pattern's own chop machinery fires and place the parens at +1 indent
-            // so the chopped brace block sits at +2 from the surrounding statement.
+            // sub-property per spec § 4.3); the pattern's own chop machinery fires and
+            // the parens' content sits at +1 indent so the chopped brace block lands at
+            // +2 from the surrounding statement. The expression starts on the keyword's
+            // line, one level out from that content, and an `and`/`or` continuation
+            // goes one level deeper than its pattern's line: the content's level, where
+            // a chopped condition's `&&`/`||` sits.
             return new DocConcat(
                 [
                     new DocText(
                         "("),
                     new DocIndent(
                         1,
-                        ExpressionVisitor
+                        IsPatternExpressionVisitor
                             .Build(
-                                condition)),
+                                firstLineIndent: -1,
+                                isPattern: isPattern)),
                     new DocText(
                         ")"),
                 ]);

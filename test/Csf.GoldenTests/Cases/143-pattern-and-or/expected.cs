@@ -4,7 +4,7 @@
         int x)
     {
         if (!(x is > 0
-        and < 10))
+            and < 10))
         {
             return;
         }

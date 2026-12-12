@@ -63,8 +63,9 @@ internal static class ChainChop
     // Chained dots sit a flat one level (+4) past the receiver line, so every
     // indentation column is a whole multiple of 4 (indent-guide friendly). At
     // indent level X the receiver line sits at column X*4 and each chopping chain
-    // segment's dot sits at column X*4+4.
-    private const int ChainDotIndent
+    // segment's dot sits at column X*4+4. DocShape.LastLineIndent reads that many
+    // literal spaces at the start of a line as one level.
+    internal const int ChainDotIndent
         = 4;
 
     private static readonly string ChainDotIndentText
