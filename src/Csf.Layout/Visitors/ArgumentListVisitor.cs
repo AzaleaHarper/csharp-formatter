@@ -29,6 +29,12 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ArgumentListVisitor
 {
+    /// <summary>The bracket pair of an argument list (and of a method's parameter list).</summary>
+    internal static readonly (string Open, string Close) RoundBrackets
+        = (
+            Open: "(",
+            Close: ")");
+
     public static Doc Build(
         ArgumentListSyntax argumentList)
         => Build(argumentList, linePrefix: "");
@@ -69,6 +75,9 @@ internal static class ArgumentListVisitor
         return BuildChopped(
             argumentDocs: RenderArguments(
                 argumentList),
+            brackets: RoundBrackets,
+            closeLeading: CloseLeading(
+                argumentList.CloseParenToken),
             linePrefix: linePrefix,
             openParenTrailing: OpenParenTrailing(
                 argumentList.OpenParenToken),
@@ -92,7 +101,9 @@ internal static class ArgumentListVisitor
         ]
             && LambdaVisitor
                 .IsInlineLambda(
-                    lambda);
+                    lambda)
+            && CloseLeading(argumentList.CloseParenToken) is DocEmpty
+            && CommentVisitor.BuildTrailing(argumentList.Arguments[0]) is DocEmpty;
 
     /// <summary>
     /// Renders the single-inline-lambda list width-aware (issue #297). The group's flat
@@ -146,6 +157,9 @@ internal static class ArgumentListVisitor
                                 argument)),
                         argumentList.OpenParenToken),
                 ],
+                brackets: RoundBrackets,
+                closeLeading: CloseLeading(
+                    argumentList.CloseParenToken),
                 linePrefix: linePrefix,
                 openParenTrailing: OpenParenTrailing(
                     argumentList.OpenParenToken),
@@ -289,8 +303,118 @@ internal static class ArgumentListVisitor
         return $"{nameColon}{refKind}";
     }
 
-    private static DocConcat BuildChopped(
+    private static Doc PrependPrecedingLabel(
+        Doc argumentDoc,
+        SyntaxToken precedingToken)
+    {
+        var doc
+            = CommentVisitor
+                .BuildInlineLabelFromTrailing(
+                    precedingToken);
+
+        if (doc is DocEmpty)
+        {
+            return argumentDoc;
+        }
+
+        return new DocConcat(
+            [
+                doc,
+                argumentDoc,
+            ]);
+    }
+
+    private static DocConcat BuildInlineArguments(
+        SeparatedSyntaxList<ArgumentSyntax> arguments)
+    {
+        List<Doc> docList
+            = new(
+                arguments.Count * 2 + 1)
+            {
+                new DocText(
+                    "("),
+            };
+
+        for (
+            var index = 0;
+            index < arguments.Count;
+            index++)
+        {
+            if (index > 0)
+            {
+                docList
+                    .Add(
+                        new DocText(
+                            ", "));
+            }
+
+            docList
+                .Add(
+                    RenderArgument(
+                        arguments[index]));
+        }
+
+        docList
+            .Add(
+                new DocText(
+                    ")"));
+
+        return new DocConcat(
+            docList);
+    }
+
+    private static List<Doc> RenderArguments(
+        ArgumentListSyntax argumentList)
+        => RenderArguments(argumentList.Arguments, argumentList.OpenParenToken, RenderArgument);
+
+    public static Doc Build(
+        AttributeArgumentListSyntax argumentList)
+    {
+        if (argumentList.Arguments.Count == 0)
+        {
+            return new DocText(
+                "()");
+        }
+
+        if (argumentList.Arguments.Count == 1)
+        {
+            // A single-argument attribute stays inline (#305 ruling,
+            // 2026-08-28): `[Collection("ActiveWorkspace")]` chopped to two
+            // lines carried no information — the chop_always >= 1 rule keeps
+            // to attribute lists with 2+ arguments.
+            return new DocText(
+                $"({NormalizedText
+                    .SafeNormalizedText(
+                        argumentList
+                            .Arguments[0])
+                    .Trim()})");
+        }
+
+        return BuildChopped(
+            argumentDocs: RenderArguments(
+                argumentList.Arguments,
+                argumentList.OpenParenToken,
+                RenderAttributeArgument),
+            brackets: RoundBrackets,
+            closeLeading: CloseLeading(
+                argumentList.CloseParenToken),
+            linePrefix: "",
+            openParenTrailing: OpenParenTrailing(
+                argumentList.OpenParenToken),
+            separatorComments: SeparatorComments(
+                argumentList.Arguments));
+    }
+
+    /// <summary>
+    /// Chops a bracketed, comma-separated list one item per line. Shared by argument lists
+    /// and <see cref="ParameterListVisitor"/>, so a comment sits in the same place in both:
+    /// after the open bracket, above an item, after an item's comma, after the last item,
+    /// or on its own line before the closing bracket (<paramref name="closeLeading"/>).
+    /// </summary>
+    internal static DocConcat BuildChopped(
         List<Doc> argumentDocs,
+        (string Open, string Close) brackets,
+        Doc closeLeading,
         string linePrefix,
         Doc openParenTrailing,
         IReadOnlyList<Doc> separatorComments)
@@ -309,12 +433,14 @@ internal static class ArgumentListVisitor
                 argumentDocs.Count * 3 + 2)
             {
                 new DocText(
-                    "("),
+                    brackets.Open),
                 openParenTrailing,
                 new DocIndent(
                     1,
                     BuildChoppedItems(
                         argumentDocs,
+                        brackets.Close,
+                        closeLeading,
                         linePrefix,
                         separatorComments)),
             };
@@ -325,6 +451,8 @@ internal static class ArgumentListVisitor
 
     private static DocConcat BuildChoppedItems(
         List<Doc> argumentDocs,
+        string closeBracket,
+        Doc closeLeading,
         string linePrefix,
         IReadOnlyList<Doc> separatorComments)
     {
@@ -381,7 +509,21 @@ internal static class ArgumentListVisitor
                     .Add(
                         doc);
 
-                if (doc is not DocEmpty)
+                // A comment on its own line before the closing bracket (`2\n    // note\n)`)
+                // is parked on the bracket's leading trivia: it goes below the last item,
+                // and the bracket follows on the next line (each comment ends its line).
+                if (closeLeading is not DocEmpty)
+                {
+                    docList
+                        .Add(
+                            new DocLine(
+                                LineMode.Hard));
+
+                    docList
+                        .Add(
+                            closeLeading);
+                }
+                else if (doc is not DocEmpty)
                 {
                     docList
                         .Add(
@@ -392,7 +534,7 @@ internal static class ArgumentListVisitor
                 docList
                     .Add(
                         new DocText(
-                            ")"));
+                            closeBracket));
 
                 continue;
             }
@@ -413,26 +555,41 @@ internal static class ArgumentListVisitor
             docList);
     }
 
-    private static Doc PrependPrecedingLabel(
-        Doc argumentDoc,
-        SyntaxToken precedingToken)
-    {
-        var doc
-            = CommentVisitor
-                .BuildInlineLabelFromTrailing(
-                    precedingToken);
+    /// <summary>
+    /// The comments on their own lines before a closing bracket (<c>2\n    // note\n)</c>),
+    /// parked on the bracket's leading trivia; <see cref="DocEmpty"/> when there are none.
+    /// Each comment ends its own line, so the bracket follows on the next.
+    /// </summary>
+    internal static Doc CloseLeading(
+        SyntaxToken closeBracketToken)
+        => CommentVisitor
+            .BuildLeading(
+                closeBracketToken);
 
-        if (doc is DocEmpty)
-        {
-            return argumentDoc;
-        }
-
-        return new DocConcat(
-            [
-                doc,
-                argumentDoc,
-            ]);
-    }
+    /// <summary>
+    /// True when any argument carries an inline block-comment label on the same line as
+    /// its value — the <c>/* checkOnly: */ false</c> idiom for documenting positional
+    /// arguments. The first argument's label is parked on the open-paren's trailing trivia
+    /// (<c>( /* x: */ first</c>), every later argument's on its own leading trivia, so both
+    /// are probed. Such a list must chop one argument per line (all-or-nothing) so each
+    /// label stays glued to its argument; rendering it inline forces a hard line break at
+    /// every comment (Roslyn's NormalizeWhitespace) and mangles the output. The unified
+    /// wrapping predicate (<see cref="ExpressionWrapping.Wraps"/>) consults this so a
+    /// flat-path context (an <c>=&gt;</c> body, a <c>return</c>, a lambda body) routes the
+    /// call into the chopper instead of the flat renderer.
+    /// </summary>
+    public static bool HasInlineCommentLabeledArguments(
+        ArgumentListSyntax argumentList)
+        => CommentVisitor
+            .HasInlineTrailingBlockComment(
+                argumentList.OpenParenToken)
+            || argumentList
+                .Arguments
+                .Any(
+                    static argument =>
+                        CommentVisitor
+                            .HasInlineLeadingBlockComment(
+                                argument));
 
     /// <summary>
     /// The Doc emitted immediately after the open <c>(</c>. An inline block-comment label
@@ -441,7 +598,7 @@ internal static class ArgumentListVisitor
     /// returns <see cref="DocEmpty"/> in that case. A genuine same-line <c>// note</c>
     /// trailing the open paren (<c>new T( // note</c>) stays put.
     /// </summary>
-    private static Doc OpenParenTrailing(
+    internal static Doc OpenParenTrailing(
         SyntaxToken openParenToken)
         => CommentVisitor
             .HasInlineTrailingBlockComment(
@@ -452,89 +609,6 @@ internal static class ArgumentListVisitor
                     openParenToken);
 
     /// <summary>
-    /// Builds the per-argument trailing comment Docs: a <c>// note</c> stranded
-    /// between an argument's <c>,</c> and the next argument is parked on the
-    /// separator comma's trailing trivia. The LAST argument has no following
-    /// separator, so its <c>// note</c> sits on the argument's own trailing
-    /// trivia instead — checked as a fallback. Missing/comment-less slots are
-    /// <see cref="DocEmpty"/>.
-    /// <para>
-    /// A same-line inline block comment on the comma (<c>first, /* y: */ second</c>) is
-    /// the NEXT argument's label, relocated onto it by <see cref="RenderArguments{TNode}"/>;
-    /// it is excluded here so it is not also emitted after the comma.
-    /// </para>
-    /// </summary>
-    private static Doc[] SeparatorComments<TNode>(
-        SeparatedSyntaxList<TNode> nodes)
-        where TNode : SyntaxNode
-    {
-        var comments
-            = new Doc[nodes.Count];
-
-        for (
-            var index = 0;
-            index < nodes.Count;
-            index++)
-        {
-            comments[index]
-                = index < nodes.SeparatorCount
-                    ? CommentVisitor
-                        .BuildTrailingExcludingInlineBlock(
-                            nodes
-                                .GetSeparator(
-                                    index))
-                    : CommentVisitor
-                        .BuildTrailing(
-                            nodes[index]);
-        }
-
-        return comments;
-    }
-
-    private static DocConcat BuildInlineArguments(
-        SeparatedSyntaxList<ArgumentSyntax> arguments)
-    {
-        List<Doc> docList
-            = new(
-                arguments.Count * 2 + 1)
-            {
-                new DocText(
-                    "("),
-            };
-
-        for (
-            var index = 0;
-            index < arguments.Count;
-            index++)
-        {
-            if (index > 0)
-            {
-                docList
-                    .Add(
-                        new DocText(
-                            ", "));
-            }
-
-            docList
-                .Add(
-                    RenderArgument(
-                        arguments[index]));
-        }
-
-        docList
-            .Add(
-                new DocText(
-                    ")"));
-
-        return new DocConcat(
-            docList);
-    }
-
-    private static List<Doc> RenderArguments(
-        ArgumentListSyntax argumentList)
-        => RenderArguments(argumentList.Arguments, argumentList.OpenParenToken, RenderArgument);
-
-    /// <summary>
     /// Renders each argument, prepending any inline block-comment label that Roslyn parks
     /// on the token PRECEDING it on the same line: the open-paren for the first argument
     /// (<c>( /* x: */ first</c>) and the preceding comma for every later one
@@ -543,7 +617,7 @@ internal static class ArgumentListVisitor
     /// A label that follows a newline is already on the argument's own leading trivia and
     /// is rendered by <see cref="RenderArgument"/>.
     /// </summary>
-    private static List<Doc> RenderArguments<TNode>(
+    internal static List<Doc> RenderArguments<TNode>(
         SeparatedSyntaxList<TNode> arguments,
         SyntaxToken openParenToken,
         Func<TNode, Doc> renderArgument)
@@ -585,65 +659,56 @@ internal static class ArgumentListVisitor
                 .GetSeparator(
                     index - 1);
 
-    public static Doc Build(
-        AttributeArgumentListSyntax argumentList)
-    {
-        if (argumentList.Arguments.Count == 0)
-        {
-            return new DocText(
-                "()");
-        }
-
-        if (argumentList.Arguments.Count == 1)
-        {
-            // A single-argument attribute stays inline (#305 ruling,
-            // 2026-08-28): `[Collection("ActiveWorkspace")]` chopped to two
-            // lines carried no information — the chop_always >= 1 rule keeps
-            // to attribute lists with 2+ arguments.
-            return new DocText(
-                $"({NormalizedText
-                    .SafeNormalizedText(
-                        argumentList
-                            .Arguments[0])
-                    .Trim()})");
-        }
-
-        return BuildChopped(
-            argumentDocs: RenderArguments(
-                argumentList.Arguments,
-                argumentList.OpenParenToken,
-                RenderAttributeArgument),
-            linePrefix: "",
-            openParenTrailing: OpenParenTrailing(
-                argumentList.OpenParenToken),
-            separatorComments: SeparatorComments(
-                argumentList.Arguments));
-    }
-
     /// <summary>
-    /// True when any argument carries an inline block-comment label on the same line as
-    /// its value — the <c>/* checkOnly: */ false</c> idiom for documenting positional
-    /// arguments. The first argument's label is parked on the open-paren's trailing trivia
-    /// (<c>( /* x: */ first</c>), every later argument's on its own leading trivia, so both
-    /// are probed. Such a list must chop one argument per line (all-or-nothing) so each
-    /// label stays glued to its argument; rendering it inline forces a hard line break at
-    /// every comment (Roslyn's NormalizeWhitespace) and mangles the output. The unified
-    /// wrapping predicate (<see cref="ExpressionWrapping.Wraps"/>) consults this so a
-    /// flat-path context (an <c>=&gt;</c> body, a <c>return</c>, a lambda body) routes the
-    /// call into the chopper instead of the flat renderer.
+    /// Builds the per-argument trailing comment Docs: a <c>// note</c> stranded
+    /// between an argument's <c>,</c> and the next argument is parked on the
+    /// separator comma's trailing trivia, and a comment between an argument and its
+    /// comma on the argument's own trailing trivia; both render after the comma.
+    /// The LAST argument has no following separator, so its <c>// note</c> sits on
+    /// the argument's own trailing trivia instead — checked as a fallback. Missing/comment-less slots are
+    /// <see cref="DocEmpty"/>.
+    /// <para>
+    /// A same-line inline block comment on the comma (<c>first, /* y: */ second</c>) is
+    /// the NEXT argument's label, relocated onto it by <see cref="RenderArguments{TNode}"/>;
+    /// it is excluded here so it is not also emitted after the comma.
+    /// </para>
     /// </summary>
-    public static bool HasInlineCommentLabeledArguments(
-        ArgumentListSyntax argumentList)
-        => CommentVisitor
-            .HasInlineTrailingBlockComment(
-                argumentList.OpenParenToken)
-            || argumentList
-                .Arguments
-                .Any(
-                    static argument =>
-                        CommentVisitor
-                            .HasInlineLeadingBlockComment(
-                                argument));
+    internal static Doc[] SeparatorComments<TNode>(
+        SeparatedSyntaxList<TNode> nodes)
+        where TNode : SyntaxNode
+    {
+        var comments
+            = new Doc[nodes.Count];
+
+        for (
+            var index = 0;
+            index < nodes.Count;
+            index++)
+        {
+            // A comment between an item and its comma (`a /* x */, b`, or `a // x` with the
+            // comma on the next line, the shape a parameter reorder leaves) is the item's
+            // own trailing trivia: it goes after the comma, ahead of any comment the comma
+            // itself carries. Comments keep their order, so the round-trip check holds.
+            comments[index]
+                = index < nodes.SeparatorCount
+                    ? new DocConcat(
+                        [
+                            CommentVisitor
+                                .BuildTrailing(
+                                    nodes[index]),
+                            CommentVisitor
+                                .BuildTrailingExcludingInlineBlock(
+                                    nodes
+                                        .GetSeparator(
+                                            index)),
+                        ])
+                    : CommentVisitor
+                        .BuildTrailing(
+                            nodes[index]);
+        }
+
+        return comments;
+    }
 
     private static string AttributeArgumentPrefix(
         AttributeArgumentSyntax argument)
