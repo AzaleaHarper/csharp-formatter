@@ -296,8 +296,8 @@ public sealed class DocRenderer
     /// endings by then (a CRLF file is turned to LF first; a mixed file is not formatted).
     /// So a <c>\r\n</c> inside a text is a layout line break: the next piece continues on a
     /// new line at the current indent, keeping the normalizer's relative indentation. A bare
-    /// <c>\n</c> belongs to a token (a verbatim or raw string's own line) and is written as
-    /// it is; the final text passes leave it alone too. Until
+    /// <c>\n</c> belongs to a token (a verbatim or raw string's own line) or to disabled
+    /// text, and is written as it is; the final text passes leave it alone too. Until
     /// 2026-12-12 every <c>\r\n</c> break was written verbatim, so an initializer in a
     /// lambda argument (<c>x => new[] { x, }</c>) or a line comment inside a normalized
     /// node left the lines after it at column 0. Two breaks in a row leave a blank line,
@@ -563,8 +563,9 @@ public sealed class DocRenderer
     /// or multi-line interpolated string they stripped trailing spaces, collapsed blank lines,
     /// and took a line starting with <c>#</c> (a markdown heading in a raw string) for a
     /// directive and dropped the blank lines around it. Each changed the string, and the
-    /// round-trip check refused the file (2026-12-12). A text's own newlines (a literal's)
-    /// are masked while the passes run, so its content is one unbroken run of text to them. Everything else is
+    /// round-trip check refused the file (2026-12-12). Disabled text met the same passes,
+    /// silently. A text's own newlines (a literal's, disabled text's) are masked while the
+    /// passes run, so its content is one unbroken run of text to them. Everything else is
     /// processed exactly as before. A source that already holds the mask character keeps
     /// the old path; the round-trip check still guards it.
     /// </summary>

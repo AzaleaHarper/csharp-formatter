@@ -5,6 +5,46 @@ namespace Csf.Cli.Tests;
 
 public class RoundTripCheckTests
 {
+    [Theory]
+    [InlineData(
+        "#if NEVER\n        var a = 1;\n\n\n        var b = 2;\n#endif\n",
+        "#if NEVER\n        var a = 1;\n\n        var b = 2;\n#endif\n")]
+    [InlineData(
+        "#if NEVER\n\n        var a = 1;\n#endif\n",
+        "#if NEVER\n        var a = 1;\n#endif\n")]
+    [InlineData(
+        "#if NEVER\n        var s = @\"a  \nb\";\n#endif\n",
+        "#if NEVER\n        var s = @\"a\nb\";\n#endif\n")]
+    public void A_Whitespace_Change_In_Disabled_Text_Fails_The_Check(
+        string disabled,
+        string changed)
+    {
+        // Disabled text is never reformatted (spec § 4.14) and may hold a string literal, so
+        // its blank lines and trailing spaces must survive byte for byte, unlike a comment's
+        // (2026-12-12).
+        var src
+            = $"class C\n{{\n    void M()\n    {{\n{disabled}    }}\n}}\n";
+
+        var formatted
+            = $"class C\n{{\n    void M()\n    {{\n{changed}    }}\n}}\n";
+
+        var safe
+            = RoundTripCheck
+                .IsSafe(
+                    out var reason,
+                    formatted,
+                    src);
+
+        Assert
+            .False(
+                safe);
+
+        Assert
+            .Contains(
+                "trivia body changed",
+                reason);
+    }
+
     [Fact]
     public void Identical_Sources_Are_Safe()
     {
