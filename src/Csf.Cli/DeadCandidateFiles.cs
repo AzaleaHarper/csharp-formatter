@@ -257,7 +257,10 @@ internal static class DeadCandidateFiles
         IncrementalHash incrementalHash)
     {
         var cSharpParseOptions
-            = compilation.SyntaxTrees.FirstOrDefault()?.Options as CSharpParseOptions;
+            = compilation
+                .SyntaxTrees
+                .FirstOrDefault()
+                ?.Options as CSharpParseOptions;
 
         if (cSharpParseOptions is null)
         {
