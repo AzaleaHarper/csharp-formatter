@@ -18,13 +18,13 @@ public class TypeArgumentListDocTests
         = new();
 
     [Fact]
-    public void A_List_Of_One_Type_Too_Long_For_Its_Line_Chops_Too()
+    public void A_List_Of_One_Keeps_Its_Line_And_A_List_Nested_In_It_Chops()
     {
         Assert
             .Equal(
-                "Resolve<\n    IAccessGroupAssociationRepositoryWithAVeryLongNameThatRunsPastEightyColumns>()",
+                "Resolve<Outer<\n    IAccessGroupAssociationRepository,\n    AccessGroupAssociationRowName>>()",
                 Render(
-                    """Resolve<IAccessGroupAssociationRepositoryWithAVeryLongNameThatRunsPastEightyColumns>()"""));
+                    """Resolve<Outer<IAccessGroupAssociationRepository, AccessGroupAssociationRowName>>()"""));
     }
 
     private string Render(
@@ -46,6 +46,17 @@ public class TypeArgumentListDocTests
                         new DocText(
                             "()"),
                     ]));
+    }
+
+    [Fact]
+    public void A_List_Of_One_Type_Stays_On_Its_Line_However_Long()
+    {
+        // Her rulings, 2026-12-12: "Chop 2+ items only"; for calls "Hmm no one line".
+        Assert
+            .Equal(
+                """Resolve<IAccessGroupAssociationRepositoryWithAVeryLongNameThatRunsPastEightyColumns>()""",
+                Render(
+                    """Resolve<IAccessGroupAssociationRepositoryWithAVeryLongNameThatRunsPastEightyColumns>()"""));
     }
 
     [Fact]
@@ -73,15 +84,15 @@ public class TypeArgumentListDocTests
     {
         Assert
             .Equal(
-                "Resolve<\n    Outer<IAccessGroupAssociationRepository, AccessGroupAssociationRowName>>()",
+                "Resolve<\n    Outer<IAccessGroupAssociationRepository, AccessGroupAssociationRowName>,\n    Row>()",
                 Render(
-                    """Resolve<Outer<IAccessGroupAssociationRepository, AccessGroupAssociationRowName>>()"""));
+                    """Resolve<Outer<IAccessGroupAssociationRepository, AccessGroupAssociationRowName>, Row>()"""));
 
         Assert
             .Equal(
-                "Resolve<\n    Outer<\n        IAccessGroupAssociationRepository,\n        AccessGroupAssociationRowWithALongName>>()",
+                "Resolve<\n    Outer<\n        IAccessGroupAssociationRepository,\n        AccessGroupAssociationRowWithALongName>,\n    Row>()",
                 Render(
-                    """Resolve<Outer<IAccessGroupAssociationRepository, AccessGroupAssociationRowWithALongName>>()"""));
+                    """Resolve<Outer<IAccessGroupAssociationRepository, AccessGroupAssociationRowWithALongName>, Row>()"""));
     }
 
     [Theory]
