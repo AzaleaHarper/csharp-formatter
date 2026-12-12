@@ -40,7 +40,8 @@ public sealed class FamilyKeyTests
                     syntaxTree
                         .GetRoot()
                         .DescendantNodes()
-                        .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>()
+                        .OfType<
+                            Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>()
                         .First())!;
 
         return FamilyKey
