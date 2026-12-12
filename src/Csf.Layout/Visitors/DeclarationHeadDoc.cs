@@ -9,7 +9,7 @@ namespace Csf.Layout.Visitors;
 /// on the next line one level in, the type kept whole above it. A type too long by itself
 /// breaks inside a <c>&lt;...&gt;</c> of two or more items, one item per line, and the name
 /// goes one level deeper than the items; a list of one item never breaks
-/// (<see cref="TypeReferenceVisitor.Build(int, TypeSyntax)"/>). A name whose line would still
+/// (<see cref="TypeArgumentListDoc.CanChop"/>). A name whose line would still
 /// be too long stays where it is: moving it gains nothing. See <see cref="DocBreakBeforeTail"/>.
 /// <code>
 ///     private readonly IMappingDefinition&lt;CustomerStateDefinition&gt;
@@ -46,8 +46,7 @@ internal static class DeclarationHeadDoc
                         prefix),
                     TypeReferenceVisitor
                         .Build(
-                            minimumItems: 2,
-                            type: type),
+                            type),
                 ]),
             Tail: new DocConcat(
                 [
