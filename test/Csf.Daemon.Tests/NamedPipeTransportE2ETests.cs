@@ -393,6 +393,41 @@ public sealed class NamedPipeTransportE2ETests
     }
 
     /// <summary>
+    /// Back-to-back requests, each connecting the moment the previous response
+    /// arrives, must all connect. A request the server answers synchronously used
+    /// to dispose its pipe instance before the accept loop created the next one;
+    /// on Unix that closes the shared listening socket, and a client connecting in
+    /// that instant was reset ("Connection reset by peer" / "Pipe is broken"), which
+    /// the .NET connect does not retry (2026-12-11: intermittent
+    /// Reload_Over_Pipe_Is_Acknowledged; this test failed 4 runs in 5 before the fix).
+    /// </summary>
+    [Fact]
+    public async Task Requests_Back_To_Back_Over_Pipe_All_Connect()
+    {
+        await WaitForDaemonAsync();
+
+        const int Requests
+            = 300;
+
+        for (
+            var i = 0;
+            i < Requests;
+            i++)
+        {
+            var daemonResponse
+                = await SendOverPipeAsync(
+                    PingRequest());
+
+            Assert
+                .True(
+                    daemonResponse.Status == DaemonStatus.Ok,
+                    $"request {i + 1} of {Requests}: {daemonResponse
+                        .Status} ({daemonResponse
+                        .Error})");
+        }
+    }
+
+    /// <summary>
     /// op:shutdown over the pipe stops the server: RunAsync returns shortly after.
     /// </summary>
     [Fact]
