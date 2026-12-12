@@ -9,19 +9,23 @@ namespace Csf.Daemon.Transport;
 /// Server listener over a Windows-style named pipe. The transport is cross-platform
 /// in .NET — on Linux a named pipe is implemented over a Unix domain socket — so this
 /// listener runs (and is tested) on this host while being the production transport on
-/// Windows. Each <see cref="AcceptAsync"/> creates a fresh
-/// <see cref="NamedPipeServerStream"/> instance and waits for one client on it; the
-/// next <see cref="AcceptAsync"/> creates the next instance, so concurrent clients each
-/// get their own pipe instance (matching the daemon's concurrent-request model). Named
-/// pipes are kernel objects, not files — there is nothing on disk to unlink, so
-/// <see cref="Dispose"/> only releases any unconnected pending instance.
+/// Windows. <see cref="Start"/> creates the first <see cref="NamedPipeServerStream"/>
+/// instance; each <see cref="AcceptAsync"/> waits for one client on the pending instance
+/// and creates the next one as soon as that client connects, so concurrent clients each
+/// get their own pipe instance (matching the daemon's concurrent-request model) and an
+/// instance always holds the pipe name. Named pipes are kernel objects, not files —
+/// there is nothing on disk to unlink, so <see cref="Dispose"/> only releases the
+/// unconnected pending instance.
 /// </summary>
 public sealed class NamedPipeDaemonListener
     : IDaemonListener
 {
-    // The instance currently awaiting a client in AcceptAsync. Held so Dispose can
-    // tear down a pending (never-connected) instance when the server stops while
-    // blocked in WaitForConnectionAsync.
+    // The instance the next client connects to: created by Start, then by AcceptAsync
+    // as soon as a client takes the one before, so an instance always holds the pipe
+    // name. On Unix all instances of a name share one listening socket, closed with the
+    // last of them: a handler that finished its request before the accept loop came back
+    // closed it, and a client that had just connected was reset (an errored ping right
+    // after a reload, 2026-12-12). Held so Dispose can tear it down when the server stops.
     private NamedPipeServerStream? _pendingInstance;
 
     private readonly string _pipeName;
@@ -39,20 +43,24 @@ public sealed class NamedPipeDaemonListener
         CancellationToken cancellationToken)
     {
         var namedPipeServerStream
-            = CreateInstance();
-
-        _pendingInstance
-            = namedPipeServerStream;
+            = _pendingInstance
+                ??= CreateInstance();
 
         try
         {
             await namedPipeServerStream
                 .WaitForConnectionAsync(
                     cancellationToken);
+
+            // The next instance exists before this one reaches its handler, which may
+            // finish the request and dispose it before the loop calls AcceptAsync again.
+            _pendingInstance
+                = CreateInstance();
         }
         catch
         {
-            // A cancellation or bind failure must not leak the half-open instance.
+            // A cancellation or bind failure must not leak the half-open instance, nor a
+            // failure to create the next instance the connected one.
             await namedPipeServerStream
                 .DisposeAsync();
 
@@ -63,11 +71,8 @@ public sealed class NamedPipeDaemonListener
         }
 
         // Ownership transfers to the caller (the connection-handling loop), which
-        // disposes it when the request completes. Clear the pending slot so Dispose
-        // does not double-dispose a stream the handler now owns.
-        _pendingInstance
-            = null;
-
+        // disposes it when the request completes; the pending slot already holds the
+        // next instance, so Dispose never touches a stream the handler owns.
         return namedPipeServerStream;
     }
 
@@ -130,12 +135,13 @@ public sealed class NamedPipeDaemonListener
             ?.Dispose();
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// The first instance claims the pipe name (on Unix it binds the listening socket),
+    /// so a client can connect as soon as the daemon starts, before its accept loop runs,
+    /// as with the Unix transport's eager bind.
+    /// </remarks>
     public void Start()
-    {
-        // Named pipes have no separate bind/listen step — each instance is created
-        // lazily per AcceptAsync. Nothing to do here; the method exists to satisfy
-        // the listener contract and mirror the Unix transport's eager bind.
-    }
+        => _pendingInstance ??= CreateInstance();
 }
 
 /// <summary>
