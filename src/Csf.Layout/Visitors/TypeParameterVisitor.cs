@@ -21,14 +21,15 @@ internal static class TypeParameterVisitor
     /// <summary>
     /// The list as a Doc: the text <see cref="Render"/> gives while it fits, otherwise one
     /// type parameter per line one level in, the closing <c>&gt;</c> on the last one's
-    /// line (spec § 4.3 fits-or-chop; wrap to 80, plan family 2). A list holding a
-    /// comment stays the text it always was.
+    /// line (spec § 4.3 fits-or-chop; wrap to 80, plan family 2). A list of one type
+    /// parameter, and a list holding a comment, stay the text they always were: a list of
+    /// one never chops (her rulings, 2026-12-12, as <see cref="TypeArgumentListDoc.CanChop"/>).
     /// </summary>
     public static Doc Build(
         TypeParameterListSyntax? list)
     {
         if (list is null
-            || list.Parameters.Count == 0
+            || list.Parameters.Count < 2
             || SemanticContext.InFlatInterpolationHole
             || !CommentVisitor
                 .HasNothingButWhitespaceInside(

@@ -15,15 +15,38 @@ internal static class TypeArgumentListDoc
     /// <summary>
     /// The list as a group, each line of the chopped form after the first starting with
     /// <paramref name="linePrefix"/>: a chain link passes its literal indent, as it does
-    /// for its argument list. Call only when <see cref="CanChop"/> holds. A list nested in
-    /// it chops only with at least <paramref name="minimumItems"/> arguments
-    /// (<see cref="TypeReferenceVisitor.Build(int, TypeSyntax)"/>).
+    /// for its argument list. A list of one stays on its line: <c>&lt;</c>, its argument,
+    /// <c>&gt;</c>, the argument built in turn so a list nested in it may chop
+    /// (<c>.AddSingleton&lt;ILogger&lt;</c> above <c>    A,</c> and <c>    B&gt;&gt;()</c>), its
+    /// lines one level past a chain link as a chopped item's are. Call only when
+    /// <see cref="HoldsAChop"/> holds.
     /// </summary>
     public static Doc Build(
         string linePrefix,
-        TypeArgumentListSyntax typeArguments,
-        int minimumItems = 1)
+        TypeArgumentListSyntax typeArguments)
     {
+        if (typeArguments.Arguments.Count == 1)
+        {
+            var argumentDoc
+                = TypeReferenceVisitor
+                    .Build(
+                        typeArguments
+                            .Arguments[0]);
+
+            return new DocConcat(
+                [
+                    new DocText(
+                        "<"),
+                    linePrefix.Length > 0
+                        ? new DocIndent(
+                            1,
+                            argumentDoc)
+                        : argumentDoc,
+                    new DocText(
+                        ">"),
+                ]);
+        }
+
         // Each argument is itself built by TypeReferenceVisitor.Build, so a list nested in
         // one (`Outer<Inner<A, B>, C>`) chops in its turn, only if its line still does
         // not fit once the outer list has.
@@ -31,11 +54,7 @@ internal static class TypeArgumentListDoc
             = typeArguments
                 .Arguments
                 .Select(
-                    argument =>
-                        TypeReferenceVisitor
-                            .Build(
-                                minimumItems,
-                                argument))
+                    TypeReferenceVisitor.Build)
                 .ToList();
 
         return new DocGroup(
@@ -61,22 +80,51 @@ internal static class TypeArgumentListDoc
     }
 
     /// <summary>
-    /// True when <paramref name="typeArguments"/> can chop: none of its arguments omitted
-    /// (<c>typeof(Dictionary&lt;,&gt;)</c>), nothing but whitespace between its tokens (a
-    /// comment would have no place in the chopped form), not in an interpolation hole.
-    /// One argument chops too (spec § 4.3: <c>&lt;T&gt;</c> is fits-or-chop), as an
-    /// argument list of one does: <c>.AddSingleton&lt;</c> above
-    /// <c>ILogger&lt;Service&gt;&gt;()</c>. Any other list stays the one-line text it
-    /// always was.
+    /// True when <paramref name="typeArguments"/> can chop: two or more arguments (a list of
+    /// one stays on its line, her rulings of 2026-12-12: "Chop 2+ items only", and for
+    /// calls and base lists "Hmm no one line": <c>.AddSingleton&lt;ILogger&lt;Service&gt;&gt;()</c>
+    /// is one line however long), and <see cref="CanHoldChops"/>. Any other list stays the
+    /// one-line text it always was.
     /// </summary>
     public static bool CanChop(
         TypeArgumentListSyntax typeArguments)
-        => typeArguments.Arguments.Count >= 1
-            && !typeArguments
-                .Arguments
-                .Any(argument => argument is OmittedTypeArgumentSyntax)
+        => typeArguments.Arguments.Count >= 2
+            && CanHoldChops(
+                typeArguments);
+
+    /// <summary>
+    /// True when <paramref name="typeArguments"/> may be built from its arguments' own Docs:
+    /// none of them omitted (<c>typeof(Dictionary&lt;,&gt;)</c>), nothing but whitespace
+    /// between its tokens (a comment would have no place in a rebuilt list), not in an
+    /// interpolation hole. A list of one that holds it stays on its line while a list nested
+    /// in it may chop (<see cref="HoldsAChop"/>).
+    /// </summary>
+    public static bool CanHoldChops(
+        TypeArgumentListSyntax typeArguments)
+        => !typeArguments
+            .Arguments
+            .Any(argument => argument is OmittedTypeArgumentSyntax)
             && !SemanticContext.InFlatInterpolationHole
             && CommentVisitor
                 .HasNothingButWhitespaceInside(
                     typeArguments);
+
+    /// <summary>
+    /// True when <paramref name="typeArguments"/> can chop (<see cref="CanChop"/>), or is a
+    /// list of one that may be built from its argument (<see cref="CanHoldChops"/>) holding a
+    /// list that can: what <see cref="Build"/> takes.
+    /// </summary>
+    public static bool HoldsAChop(
+        TypeArgumentListSyntax typeArguments)
+        => CanChop(
+            typeArguments)
+            || typeArguments.Arguments.Count == 1
+                && CanHoldChops(
+                    typeArguments)
+                && typeArguments
+                    .Arguments[0]
+                    .DescendantNodesAndSelf()
+                    .OfType<TypeArgumentListSyntax>()
+                    .Any(
+                        CanChop);
 }

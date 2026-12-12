@@ -1970,22 +1970,19 @@ internal sealed class ReorderPlanner
                 callSite);
 
         if (origin
-                .FirstAncestorOrSelf<
-                    StatementSyntax>() is { } enclosingStatement)
+                .FirstAncestorOrSelf<StatementSyntax>() is { } enclosingStatement)
         {
             return enclosingStatement;
         }
 
         if (origin
-                .FirstAncestorOrSelf<
-                    ArrowExpressionClauseSyntax>() is { } arrowExpressionClause)
+                .FirstAncestorOrSelf<ArrowExpressionClauseSyntax>() is { } arrowExpressionClause)
         {
             return arrowExpressionClause;
         }
 
         if (origin
-                .FirstAncestorOrSelf<
-                    EqualsValueClauseSyntax>() is { } equalsValueClause)
+                .FirstAncestorOrSelf<EqualsValueClauseSyntax>() is { } equalsValueClause)
         {
             return equalsValueClause;
         }
