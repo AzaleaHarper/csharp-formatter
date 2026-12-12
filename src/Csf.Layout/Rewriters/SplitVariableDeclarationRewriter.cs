@@ -44,45 +44,139 @@ public sealed class SplitVariableDeclarationRewriter
             _ => false,
         };
 
-    // One-variable declaration carrying a single chosen variable. The leading/
-    // trailing trivia of the original declaration is reused so the split set
-    // occupies exactly the original's vertical space; the layout engine then
-    // re-spaces each statement.
-    private static VariableDeclarationSyntax SingleVariable(
-        VariableDeclarationSyntax declaration,
-        VariableDeclaratorSyntax variable)
-        => declaration
-            .WithVariables(
-                SyntaxFactory
-                    .SingletonSeparatedList(
-                        variable));
+    /// <summary>
+    /// One declaration per variable, each comment kept once and in order (none dropped,
+    /// none copied): the first piece keeps everything above the declaration (a doc comment,
+    /// a <c>// note</c>) and the comments in its attributes, modifiers and type; the last
+    /// keeps the original <c>;</c> with the comment after it; a comment ending the line
+    /// after a comma (<c>a = 1, // note</c>) follows that piece's <c>;</c>; and a comment
+    /// before a later variable (an inline <c>/* label */</c> after the comma, or one on its
+    /// own line) goes above that piece. See <see cref="SplitTrivia"/>.
+    /// </summary>
+    private static IEnumerable<T> SplitKeepingComments<T>(
+        Func<T, VariableDeclarationSyntax> declarationOf,
+        T owner,
+        Func<T, VariableDeclarationSyntax, SyntaxToken, T> rebuild,
+        Func<T, SyntaxToken> semicolonOf)
+        where T : SyntaxNode
+    {
+        var declaration
+            = declarationOf(
+                owner);
+
+        var variables
+            = declaration
+                .Variables;
+
+        var lastIndex
+            = variables.Count - 1;
+
+        // The later pieces repeat the attributes, modifiers and type: without their
+        // comments, which stay on the first piece.
+        var prefixEnd
+            = variables[0]
+                .SpanStart;
+
+        var bareOwner
+            = owner
+                .ReplaceTokens(
+                    owner
+                        .DescendantTokens()
+                        .Where(
+                            token =>
+                                token.Span.End <= prefixEnd),
+                    static (_, token) => SplitTrivia.WithoutComments(token));
+
+        for (
+            var index = 0;
+            index <= lastIndex;
+            index++)
+        {
+            var semicolon
+                = index == lastIndex
+                    ? semicolonOf(
+                        owner)
+                    : SyntaxFactory
+                        .Token(
+                            SyntaxKind.SemicolonToken)
+                        .WithTrailingTrivia(
+                            SplitTrivia
+                                .After(
+                                    variables
+                                        .GetSeparator(
+                                            index)));
+
+            if (index == 0)
+            {
+                var first
+                    = declaration
+                        .WithVariables(
+                            SyntaxFactory
+                                .SingletonSeparatedList(
+                                    variables[0]));
+
+                yield return rebuild(owner, first, semicolon);
+
+                continue;
+            }
+
+            var variable
+                = variables[index];
+
+            var single
+                = declarationOf(
+                    bareOwner)
+                    .WithVariables(
+                        SyntaxFactory
+                            .SingletonSeparatedList(
+                                variable
+                                    .WithLeadingTrivia(
+                                        SyntaxTriviaList.Empty)));
+
+            var leading
+                = SplitTrivia
+                    .Before(
+                        variable,
+                        variables
+                            .GetSeparator(
+                                index - 1));
+
+            var piece
+                = rebuild(
+                    bareOwner,
+                    single,
+                    semicolon)
+                    .WithLeadingTrivia(
+                        leading);
+
+            yield return piece;
+        }
+    }
 
     private static IEnumerable<MemberDeclarationSyntax> SplitMember(
         MemberDeclarationSyntax member)
         => member switch
         {
-            FieldDeclarationSyntax field when IsMultiVariable(field.Declaration) =>
-                field
-                    .Declaration
-                    .Variables
-                    .Select(
-                        variable =>
-                            (MemberDeclarationSyntax)field
-                                .WithDeclaration(
-                                    SingleVariable(
-                                        field.Declaration,
-                                        variable))),
-            EventFieldDeclarationSyntax eventField when IsMultiVariable(eventField.Declaration) =>
-                eventField
-                    .Declaration
-                    .Variables
-                    .Select(
-                        variable =>
-                            (MemberDeclarationSyntax)eventField
-                                .WithDeclaration(
-                                    SingleVariable(
-                                        eventField.Declaration,
-                                        variable))),
+            FieldDeclarationSyntax field when IsMultiVariable(field.Declaration) => SplitKeepingComments(
+                static field => field.Declaration,
+                field,
+                static (field, declaration, semicolon) =>
+                    field
+                        .WithDeclaration(
+                            declaration)
+                        .WithSemicolonToken(
+                            semicolon),
+                static field => field.SemicolonToken),
+            EventFieldDeclarationSyntax eventField when IsMultiVariable(eventField.Declaration) => SplitKeepingComments(
+                static eventField => eventField.Declaration,
+                eventField,
+                static (eventField, declaration, semicolon) =>
+                    eventField
+                        .WithDeclaration(
+                            declaration)
+                        .WithSemicolonToken(
+                            semicolon),
+                static eventField => eventField.SemicolonToken),
             _ => [
                 member
             ],
@@ -126,16 +220,16 @@ public sealed class SplitVariableDeclarationRewriter
             ];
         }
 
-        return local
-            .Declaration
-            .Variables
-            .Select(
-                variable =>
-                    (StatementSyntax)local
-                        .WithDeclaration(
-                            SingleVariable(
-                                local.Declaration,
-                                variable)));
+        return SplitKeepingComments(
+            static local => local.Declaration,
+            local,
+            static (local, declaration, semicolon) =>
+                local
+                    .WithDeclaration(
+                        declaration)
+                    .WithSemicolonToken(
+                        semicolon),
+            static local => local.SemicolonToken);
     }
 
     private static SyntaxList<StatementSyntax> SplitStatements(

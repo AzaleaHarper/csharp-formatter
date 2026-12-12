@@ -1,4 +1,5 @@
 ﻿using Csf.Layout.Rewriters;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -24,6 +25,36 @@ public sealed class RewriterPipelineTests
             .Contains(
                 rewriterPipeline.Rewriters,
                 rewriter => rewriter is ModifierOrderRewriter);
+    }
+
+    [Fact]
+    public void Run_Accepts_Comments_That_Only_Move_Or_Change_Case_And_Spacing()
+    {
+        // Member reorder moves comments with their members; the TODO canonicaliser
+        // changes a marker's case and spacing. Neither drops nor copies a comment.
+        var compilationUnit
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    "class C\n{\n    // b\n    void B() { }\n    //todo: a\n    void A() { }\n}\n")
+                .GetRoot();
+
+        var rewritten
+            = RewriterPipeline
+                .For(
+                    fileScopedNamespacesAllowed: true)
+                .Run(
+                    compilationUnit)
+                .ToFullString();
+
+        Assert
+            .Contains(
+                "// b",
+                rewritten);
+
+        Assert
+            .Contains(
+                "TODO",
+                rewritten);
     }
 
     [Fact]
@@ -57,6 +88,32 @@ public sealed class RewriterPipelineTests
             .Equal(
                 firstPass.ToFullString(),
                 secondPass.ToFullString());
+    }
+
+    [Fact]
+    public void Run_Refuses_A_Rewrite_That_Drops_A_Comment()
+    {
+        var compilationUnit
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    "class C\n{\n    // keep me\n    int _x;\n}\n")
+                .GetRoot();
+
+        var exception
+            = Assert
+                .Throws<InvalidOperationException>(
+                    () =>
+                        new RewriterPipeline(
+                            [
+                                new CommentDroppingRewriter(),
+                            ])
+                            .Run(
+                                compilationUnit));
+
+        Assert
+            .Contains(
+                "CommentDroppingRewriter would drop 1 ('// keep me')",
+                exception.Message);
     }
 
     [Fact]
@@ -162,5 +219,19 @@ public sealed class RewriterPipelineTests
             .Contains(
                 rewriterPipeline.Rewriters,
                 rewriter => rewriter is ExplicitAccessRewriter);
+    }
+
+    private sealed class CommentDroppingRewriter
+        : CSharpSyntaxRewriter
+    {
+        public override SyntaxTrivia VisitTrivia(
+            SyntaxTrivia trivia)
+            => trivia
+                .IsKind(
+                    SyntaxKind.SingleLineCommentTrivia)
+                ? default
+                : base
+                    .VisitTrivia(
+                        trivia);
     }
 }
