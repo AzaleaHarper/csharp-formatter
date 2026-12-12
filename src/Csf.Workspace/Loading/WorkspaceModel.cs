@@ -531,7 +531,8 @@ public sealed record WorkspaceModel(
                 projectCompilation.Project,
                 projectCompilation.TargetFramework)
             {
-                ReferencesAreApproximate = projectCompilation.ReferencesAreApproximate,
+                ReferencesAreApproximate
+                    = projectCompilation.ReferencesAreApproximate,
             };
         }
 
