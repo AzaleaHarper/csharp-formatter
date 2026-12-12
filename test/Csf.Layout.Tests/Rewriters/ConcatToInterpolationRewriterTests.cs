@@ -1,5 +1,6 @@
 ﻿using Csf.Layout.Rewriters.Semantic;
 using Csf.Workspace;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -7,6 +8,56 @@ namespace Csf.Layout.Tests.Rewriters;
 
 public sealed class ConcatToInterpolationRewriterTests
 {
+    [Fact]
+    public void Drops_An_Empty_Literal_From_The_Interpolation()
+    {
+        // `s + ""` is `$"{s}"`: an empty text token in the rewritten tree is not in its
+        // reparse, and the round-trip check refused the file.
+        const string source
+            = """
+            class C
+            {
+                private const string Prefix = "p:";
+
+                string N(string s) => s + "";
+
+                string P() => "" + Prefix + "" + "x";
+            }
+            """;
+
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var rewritten
+            = new ConcatToInterpolationRewriter(
+                SemanticModelProvider
+                    .ForSingleTree(
+                        syntaxTree))
+                .Visit(
+                    syntaxTree.GetRoot());
+
+        Assert
+            .Contains(
+                "=> $\"{s}\";",
+                rewritten.ToFullString());
+
+        Assert
+            .Contains(
+                "=> $\"{Prefix}x\";",
+                rewritten.ToFullString());
+
+        Assert
+            .DoesNotContain(
+                rewritten.DescendantTokens(),
+                static token =>
+                    token
+                        .IsKind(
+                            SyntaxKind.InterpolatedStringTextToken)
+                    && token.Text.Length == 0);
+    }
+
     [Fact]
     public void Drops_The_Parens_Around_A_Converted_Chain()
     {
