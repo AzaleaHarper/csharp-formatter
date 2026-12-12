@@ -32,6 +32,18 @@ internal static class WholeSetReorderPlanBuilder
         var planners
             = new ReorderPlanner[compilations.Count];
 
+        // Which trees come from generated files (spec § 4.15), one test for the whole set:
+        // only the safety gate asks, and GeneratedTrees reads nothing until it does.
+        var isGenerated
+            = GeneratedTrees
+                .Test(
+                    compilations
+                        .SelectMany(
+                            projectCompilation =>
+                                projectCompilation
+                                    .Compilation
+                                    .SyntaxTrees));
+
         var collectTimestamp
             = WorkspacePhaseTimers.Now();
 
@@ -72,7 +84,8 @@ internal static class WholeSetReorderPlanBuilder
                 index =>
                     planners[index]
                         = CollectCandidatesFor(
-                            compilations[index]));
+                            compilations[index],
+                            isGenerated));
 
         WorkspacePhaseTimers
             .Add(
@@ -198,11 +211,13 @@ internal static class WholeSetReorderPlanBuilder
     // Phase 1 for one compilation: build its planner and collect candidates, leaving the
     // safety gate for CompletePlan once the whole-set candidate count is known.
     private static ReorderPlanner CollectCandidatesFor(
-        ProjectCompilation projectCompilation)
+        ProjectCompilation projectCompilation,
+        Func<SyntaxTree, bool> isGenerated)
     {
         ReorderPlanner reorderPlanner
             = new(
-                projectCompilation.Compilation);
+                projectCompilation.Compilation,
+                isGenerated);
 
         reorderPlanner
             .CollectCandidates();
@@ -591,7 +606,10 @@ internal static class WholeSetReorderPlanBuilder
         => BuildFromPerCompilationPlans(
             [
                 new ReorderPlanner(
-                    compilation)
+                    compilation,
+                    GeneratedTrees
+                        .Test(
+                            compilation.SyntaxTrees))
                     .BuildPlan()
             ]);
 }
