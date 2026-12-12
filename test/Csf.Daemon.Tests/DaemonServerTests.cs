@@ -127,12 +127,10 @@ public class DaemonServerTests
         catch (OperationCanceledException)
         {
             // Expected.
-
         }
         catch (Exception)
         {
             // Best-effort cleanup.
-
         }
 
         _cts
@@ -417,7 +415,6 @@ public class DaemonServerTests
             catch (OperationCanceledException)
             {
                 // Expected.
-
             }
         }
         finally
@@ -531,7 +528,6 @@ public class DaemonServerTests
             catch (OperationCanceledException)
             {
                 // Expected.
-
             }
         }
         finally

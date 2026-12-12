@@ -46,7 +46,6 @@ public sealed class DaemonFixture
             catch
             {
                 // best-effort cleanup
-
             }
         }
 
@@ -63,7 +62,6 @@ public sealed class DaemonFixture
         catch
         {
             // best-effort cleanup
-
         }
 
         return Task.CompletedTask;
@@ -141,7 +139,6 @@ public sealed class DaemonFixture
         {
             // best-effort — the test will fail on its own assertion if the
             // daemon refuses to die.
-
         }
     }
 

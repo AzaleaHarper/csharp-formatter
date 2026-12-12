@@ -41,7 +41,6 @@ public class DocRendererIndentCacheTests
                 firstIndent,
                 secondIndent);
         // Reference equality NOT guaranteed across instances — that's the design.
-
     }
 
     [Fact]
