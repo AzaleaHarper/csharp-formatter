@@ -49,7 +49,9 @@ internal static class LoopStatementVisitor
             WhileStatementSyntax @while => BuildWhile(
                 @while),
             _ =>
-                throw new ArgumentException($"LoopStatementVisitor does not handle {loop.GetType().Name}", nameof(loop)),
+                throw new ArgumentException(
+                    $"LoopStatementVisitor does not handle {loop.GetType().Name}",
+                    nameof(loop)),
         };
 
     private static DocConcat BuildDo(
@@ -82,7 +84,7 @@ internal static class LoopStatementVisitor
         // as a statement stayed flat inside a foreach header (129-col
         // Select/Union headers on ClientBootstrapper). The closing `)`
         // hugs the last chopped line. Simple collections keep the flat
-        // header.
+        // header while it fits.
         if (ExpressionWrapping.Wraps(@foreach.Expression))
         {
             return new DocConcat(
@@ -104,9 +106,26 @@ internal static class LoopStatementVisitor
 
         return new DocConcat(
             [
-                new DocText(
-                    ForEachHeaderText(
-                        @foreach)),
+                FlatWhileItFits
+                    .Build(
+                        @foreach.Expression,
+                        new DocText(
+                            ForEachHeaderText(
+                                @foreach)),
+                        () =>
+                            new DocConcat(
+                                [
+                                    new DocText(
+                                        ForEachHeaderPrefix(
+                                            @foreach)),
+                                    new DocIndent(
+                                        1,
+                                        ExpressionVisitor
+                                            .BuildBodyLevelInline(
+                                                @foreach.Expression)),
+                                    new DocText(
+                                        ")")
+                                ])),
                 BuildBracedBody(
                     @foreach.Statement)
             ]);
@@ -235,7 +254,16 @@ internal static class LoopStatementVisitor
 
         // `int i = Compute(n)` — a single-declarator declaration splits at `=`
         // exactly like a local declaration statement.
-        if (@for.Declaration is { Variables: [{ Initializer: { } initializer } declarator] } declaration
+        if (@for
+                .Declaration is
+            {
+                Variables: [
+
+                    {
+                        Initializer: { } initializer
+                    } declarator
+                ]
+            } declaration
             && declarator.ArgumentList is null)
         {
             var headerDeclaration
@@ -407,5 +435,9 @@ internal static class LoopStatementVisitor
     /// </summary>
     public static bool IsLoop(
         StatementSyntax statement)
-        => statement is DoStatementSyntax or ForEachStatementSyntax or ForEachVariableStatementSyntax or ForStatementSyntax or WhileStatementSyntax;
+        => statement is DoStatementSyntax
+            or ForEachStatementSyntax
+            or ForEachVariableStatementSyntax
+            or ForStatementSyntax
+            or WhileStatementSyntax;
 }

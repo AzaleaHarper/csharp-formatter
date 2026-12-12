@@ -400,7 +400,13 @@ public class DaemonMultiWorkspaceE2ETests
 
     private static async Task<DaemonResponse> SendListSessionsAsync(
         DaemonClient client)
-        => await client.SendAsync(new DaemonRequest(Check: false, Op: DaemonOp.ListSessions, Path: null, Workspace: null));
+        => await client
+            .SendAsync(
+                new DaemonRequest(
+                    Check: false,
+                    Op: DaemonOp.ListSessions,
+                    Path: null,
+                    Workspace: null));
 
     [Fact]
     public async Task ListSessions_Returns_All_Warm_Sessions()
@@ -546,7 +552,13 @@ public class DaemonMultiWorkspaceE2ETests
     private static async Task<DaemonResponse> SendFormatAsync(
         DaemonClient client,
         string filePath)
-        => await client.SendAsync(new DaemonRequest(Check: true, Op: DaemonOp.Format, Path: filePath, Workspace: null));
+        => await client
+            .SendAsync(
+                new DaemonRequest(
+                    Check: true,
+                    Op: DaemonOp.Format,
+                    Path: filePath,
+                    Workspace: null));
 
     [Fact]
     public async Task Op_Ping_Returns_Aggregate_Across_Pool()
@@ -980,7 +992,13 @@ public class DaemonMultiWorkspaceE2ETests
     private static async Task<DaemonResponse> SendReloadAsync(
         DaemonClient client,
         string? workspaceHint)
-        => await client.SendAsync(new DaemonRequest(Check: false, Op: DaemonOp.Reload, Path: null, Workspace: workspaceHint));
+        => await client
+            .SendAsync(
+                new DaemonRequest(
+                    Check: false,
+                    Op: DaemonOp.Reload,
+                    Path: null,
+                    Workspace: workspaceHint));
 
     [Fact]
     public async Task Targeted_OpReload_Invalidates_Only_Specified_Workspace()

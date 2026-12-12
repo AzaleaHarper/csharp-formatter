@@ -20,7 +20,8 @@ internal static class NamespaceVisitor
             NamespaceDeclarationSyntax blockScoped => BuildBlockScoped(
                 blockScoped),
             _ =>
-                throw new NotImplementedException($"Namespace kind {ns.GetType().Name} is unrecognized."),
+                throw new NotImplementedException(
+                    $"Namespace kind {ns.GetType().Name} is unrecognized."),
         };
 
     private static DocConcat BuildFileScoped(
@@ -111,7 +112,8 @@ internal static class NamespaceVisitor
                     .Build(
                         type),
             _ =>
-                throw new NotImplementedException($"Member kind {member.GetType().Name} is Plan 3+ scope."),
+                throw new NotImplementedException(
+                    $"Member kind {member.GetType().Name} is Plan 3+ scope."),
         };
 
     private static DocConcat BuildBlockScoped(
@@ -231,6 +233,7 @@ internal static class NamespaceVisitor
                     .BuildAsMember(
                         type),
             _ =>
-                throw new NotImplementedException($"Member kind {member.GetType().Name} is Plan 3+ scope."),
+                throw new NotImplementedException(
+                    $"Member kind {member.GetType().Name} is Plan 3+ scope."),
         };
 }

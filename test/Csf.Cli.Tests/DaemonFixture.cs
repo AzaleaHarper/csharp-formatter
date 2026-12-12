@@ -103,7 +103,8 @@ public sealed class DaemonFixture
             = Process
                 .Start(
                     processStartInfo)
-                ?? throw new InvalidOperationException("Failed to start csf daemon process");
+                ?? throw new InvalidOperationException(
+                    "Failed to start csf daemon process");
 
         await WaitForSocketAsync();
     }

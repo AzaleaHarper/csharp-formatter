@@ -289,7 +289,8 @@ public sealed class SwitchToExpressionRewriter
             = new(
                 SymbolEqualityComparer.Default);
 
-        foreach (CaseSwitchLabelSyntax label in UnguardedConstantLabels(switchStatement))
+        foreach (CaseSwitchLabelSyntax label in UnguardedConstantLabels(
+                switchStatement))
         {
             if (_model
                     .GetSymbolInfo(

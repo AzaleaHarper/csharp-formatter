@@ -165,18 +165,9 @@ internal static class SwitchExpressionVisitor
                 .Build(
                     arm.Pattern);
 
-        DocConcat tail
-            = new(
-                [
-                    BuildWhenClause(
-                        arm.WhenClause),
-                    HasCommentAroundArrow(
-                        arm)
-                        ? BuildArmResultWithComments(
-                            arm)
-                        : BuildArmResult(
-                            arm.Expression),
-                ]);
+        var tail
+            = BuildWhenClauseAndResult(
+                arm);
 
         var patternEndIndent
             = DocShape
@@ -184,7 +175,7 @@ internal static class SwitchExpressionVisitor
                     patternDoc)
                 ?? 0;
 
-        Doc placedTail
+        var placedTail
             = patternEndIndent > 0
                 ? new DocIndent(
                     patternEndIndent,
@@ -219,40 +210,68 @@ internal static class SwitchExpressionVisitor
             ]);
     }
 
-    private static Doc BuildWhenClause(
-        WhenClauseSyntax? whenClause)
+    /// <summary>
+    /// The when clause and the result. A clause that does not wrap by its shape stays on the
+    /// arm's line while that line fits with <c> =&gt;</c> after it, and otherwise breaks where
+    /// the visitors break its condition (<see cref="FlatWhileItFits"/>; wrap to 80). After a
+    /// clause that broke, the result stays after <c>=&gt;</c> on the clause's last line only
+    /// when all of it fits there, as <c>.Ready =&gt; 3,</c> does, and otherwise goes on the
+    /// next line one level in: a result that breaks by its shape (a call whose arguments
+    /// chop) starting on that line put its own lines at the clause's indent.
+    /// </summary>
+    private static Doc BuildWhenClauseAndResult(
+        SwitchExpressionArmSyntax arm)
     {
-        if (whenClause is null)
-        {
-            return DocEmpty.Instance;
-        }
+        var resultDoc
+            = HasCommentAroundArrow(
+                arm)
+                ? BuildArmResultWithComments(
+                    arm)
+                : BuildArmResult(
+                    arm.Expression);
 
-        // ` when <condition>` — single space before `when`. A wrapping
-        // condition (a compound &&/|| chain, a complex-argument call) chops
-        // through the expression visitors — flat-island parity, ruled
-        // 2026-08-28: the when filter was the ONE position a compound
-        // logical never chopped (147-col arms on UserController). A simple
-        // condition keeps the flat NormalizeWhitespace render.
-        if (ExpressionWrapping.Wraps(whenClause.Condition))
+        if (arm.WhenClause is not { } whenClause
+            || ExpressionWrapping
+                .Wraps(
+                    whenClause.Condition)
+            || SemanticContext.InFlatInterpolationHole)
         {
             return new DocConcat(
                 [
-                    new DocText(
-                        " when "),
-                    ExpressionVisitor
-                        .BuildBodyLevelInline(
-                            whenClause.Condition),
+                    BuildWhenClause(
+                        arm.WhenClause),
+                    resultDoc
                 ]);
         }
 
-        var conditionText
-            = NormalizedText
-                .SafeNormalizedText(
-                    whenClause.Condition)
-                .Trim();
-
-        return new DocText(
-            $" when {conditionText}");
+        // On the clause's flat side the result is a group forced to break, so the clause's
+        // fit is judged up to ` =>` (a result that does not fit there moves below it), and the
+        // result then places itself as it does after a clause that fits.
+        return FlatWhileItFits
+            .Build(
+                whenClause.Condition,
+                new DocConcat(
+                    [
+                        BuildWhenClause(
+                            whenClause),
+                        new DocGroup(
+                            resultDoc,
+                            ShouldBreak: true)
+                    ]),
+                () =>
+                    new DocConcat(
+                        [
+                            new DocText(
+                                " when "),
+                            ExpressionVisitor
+                                .BuildBodyLevelInline(
+                                    whenClause.Condition),
+                            HasCommentAroundArrow(
+                                arm)
+                                ? resultDoc
+                                : BuildArmResultAfterBrokenWhen(
+                                    arm.Expression),
+                        ]));
     }
 
     // A comment between the pattern (or when clause) and the result: before `=>`, after
@@ -434,6 +453,84 @@ internal static class SwitchExpressionVisitor
                 ]),
             WhenFirstLineFits: new DocGroup(
                 sameLine));
+    }
+
+    private static Doc BuildWhenClause(
+        WhenClauseSyntax? whenClause)
+    {
+        if (whenClause is null)
+        {
+            return DocEmpty.Instance;
+        }
+
+        // ` when <condition>` — single space before `when`. A wrapping
+        // condition (a compound &&/|| chain, a complex-argument call) chops
+        // through the expression visitors — flat-island parity, ruled
+        // 2026-08-28: the when filter was the ONE position a compound
+        // logical never chopped (147-col arms on UserController). A simple
+        // condition keeps the flat NormalizeWhitespace render while the line fits.
+        if (ExpressionWrapping.Wraps(whenClause.Condition))
+        {
+            return new DocConcat(
+                [
+                    new DocText(
+                        " when "),
+                    ExpressionVisitor
+                        .BuildBodyLevelInline(
+                            whenClause.Condition),
+                ]);
+        }
+
+        var conditionText
+            = NormalizedText
+                .SafeNormalizedText(
+                    whenClause.Condition)
+                .Trim();
+
+        return new DocText(
+            $" when {conditionText}");
+    }
+
+    /// <summary>
+    /// A result after a when clause that broke: after <c>=&gt;</c> on the clause's last line
+    /// when all of it fits there, and otherwise on the next line one level in. A result that
+    /// wraps by its shape goes there as it always does (<see cref="BuildArmResult"/>).
+    /// </summary>
+    private static Doc BuildArmResultAfterBrokenWhen(
+        ExpressionSyntax expression)
+    {
+        if (ExpressionWrapping.Wraps(expression))
+        {
+            return BuildArmResult(
+                expression);
+        }
+
+        var resultDoc
+            = ExpressionVisitor
+                .Build(
+                    expression);
+
+        return new DocGroup(
+            new DocIfBreak(
+                WhenBroken: new DocConcat(
+                    [
+                        new DocText(
+                            " =>"),
+                        new DocIndent(
+                            1,
+                            new DocConcat(
+                                [
+                                    new DocLine(
+                                        LineMode.Hard),
+                                    resultDoc
+                                ]))
+                    ]),
+                WhenFlat: new DocConcat(
+                    [
+                        new DocText(
+                            " => "),
+                        resultDoc
+                    ])));
     }
 
     private static Doc BuildArmTrailingComment(

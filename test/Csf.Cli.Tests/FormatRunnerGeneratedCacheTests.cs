@@ -278,7 +278,13 @@ public sealed class FormatRunnerGeneratedCacheTests
     // FormatRunner it then drives) seeing no workspace.
     private static async Task<ParameterReorderPrePass.PrePassResult> LoadWorkspaceAsync(
         string handWrittenPath)
-        => await ParameterReorderPrePass.RunAsync([handWrittenPath], memberReorderEnabled: true, parameterReorderEnabled: true);
+        => await ParameterReorderPrePass
+            .RunAsync(
+                [
+                    handWrittenPath
+                ],
+                memberReorderEnabled: true,
+                parameterReorderEnabled: true);
 
     // Pre-stores the SENTINEL under the EXACT key the next Format call computes for the
     // currently-published workspace: the resolved default config fingerprint folded with
@@ -303,7 +309,12 @@ public sealed class FormatRunnerGeneratedCacheTests
     private static async Task FormatAsync(
         FormatCache formatCache,
         string handWrittenPath)
-        => await new FormatRunner(formatCache).FormatAsync(checkOnly: false, path: handWrittenPath, useWorkspace: true);
+        => await new FormatRunner(
+            formatCache)
+            .FormatAsync(
+                checkOnly: false,
+                path: handWrittenPath,
+                useWorkspace: true);
 
     // Pins the Degraded + generated-trees cache HOLE (#150): a workspace that is NOT
     // IsFullySound (a dangling ProjectReference Degrades it) but HAS a generated tree

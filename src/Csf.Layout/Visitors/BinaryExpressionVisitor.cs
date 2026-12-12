@@ -342,7 +342,11 @@ internal static class BinaryExpressionVisitor
     public static Doc BuildInline(
         BinaryExpressionSyntax binary)
     {
-        if (binary is { RawKind: (int)SyntaxKind.IsExpression, Right: ArrayTypeSyntax arrayType }
+        if (binary is
+            {
+                RawKind: (int)SyntaxKind.IsExpression,
+                Right: ArrayTypeSyntax arrayType
+            }
             && ArrayTypeListPatternVisitor
                 .IsArrayTypeListPattern(
                     arrayType))

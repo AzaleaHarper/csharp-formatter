@@ -729,7 +729,10 @@ internal sealed class ReorderPlanner
                     return true;
                 }
 
-                if (ReorderCreatesOptionalPrefixAmbiguityWith(method, permutation, sibling))
+                if (ReorderCreatesOptionalPrefixAmbiguityWith(
+                    method,
+                    permutation,
+                    sibling))
                 {
                     return true;
                 }
@@ -832,8 +835,14 @@ internal sealed class ReorderPlanner
         ITypeSymbol first,
         ITypeSymbol second)
     {
-        if (first is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Method } firstTypeParameter
-            && second is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Method } secondTypeParameter)
+        if (first is ITypeParameterSymbol
+            {
+                TypeParameterKind: TypeParameterKind.Method
+            } firstTypeParameter
+            && second is ITypeParameterSymbol
+            {
+                TypeParameterKind: TypeParameterKind.Method
+            } secondTypeParameter)
         {
             return firstTypeParameter.Ordinal == secondTypeParameter.Ordinal;
         }
@@ -947,7 +956,9 @@ internal sealed class ReorderPlanner
                     siblingIsParams);
 
             if (iTypeSymbol is null
-                || !IsImplicitlyConvertibleOrBaseType(reorderedTypes[index], iTypeSymbol))
+                || !IsImplicitlyConvertibleOrBaseType(
+                    reorderedTypes[index],
+                    iTypeSymbol))
             {
                 return false;
             }
@@ -1573,7 +1584,8 @@ internal sealed class ReorderPlanner
             foreach (var nestedNamespace in namespaceSymbol
                     .GetNamespaceMembers())
             {
-                foreach (var nestedType in InSourceNamedTypesUnder(nestedNamespace))
+                foreach (var nestedType in InSourceNamedTypesUnder(
+                        nestedNamespace))
                 {
                     yield return nestedType;
                 }
@@ -1768,7 +1780,8 @@ internal sealed class ReorderPlanner
     {
         switch (node)
         {
-            case BaseObjectCreationExpressionSyntax objectCreation when CouldNameCandidateConstructor(objectCreation):
+            case BaseObjectCreationExpressionSyntax objectCreation when CouldNameCandidateConstructor(
+                objectCreation):
             {
                 InspectObjectCreation(
                     model,
@@ -1776,7 +1789,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case ElementAccessExpressionSyntax elementAccess when _candidateNames.HasIndexerCandidate:
+            case ElementAccessExpressionSyntax elementAccess when _candidateNames
+                .HasIndexerCandidate:
             {
                 InspectIndexerReference(
                     elementAccess,
@@ -1784,7 +1798,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case ElementBindingExpressionSyntax elementBinding when _candidateNames.HasIndexerCandidate:
+            case ElementBindingExpressionSyntax elementBinding when _candidateNames
+                .HasIndexerCandidate:
             {
                 // `g?[1, "x"]` — the element access of a conditional-access chain
                 // (#275 shape 2). Same implicit indexer reference as x[a, b].
@@ -1794,7 +1809,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case ImplicitElementAccessSyntax implicitElementAccess when _candidateNames.HasIndexerCandidate:
+            case ImplicitElementAccessSyntax implicitElementAccess when _candidateNames
+                .HasIndexerCandidate:
             {
                 // `new T { [1, "x"] = 5 }` — an object-initializer indexer
                 // assignment (#275 shape 3).
@@ -1804,7 +1820,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case InitializerExpressionSyntax initializer when _candidateNames.HasAddCandidate:
+            case InitializerExpressionSyntax initializer when _candidateNames
+                .HasAddCandidate:
             {
                 InspectCollectionInitializerElements(
                     initializer,
@@ -1812,7 +1829,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case InvocationExpressionSyntax invocation when CouldNameCandidateMethod(invocation.Expression):
+            case InvocationExpressionSyntax invocation when CouldNameCandidateMethod(
+                invocation.Expression):
             {
                 InspectInvocation(
                     invocation,
@@ -1820,7 +1838,11 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case SimpleNameSyntax simpleName when _candidateNames.MatchesMethodName(simpleName.Identifier.ValueText):
+            case SimpleNameSyntax simpleName when _candidateNames
+                .MatchesMethodName(
+                    simpleName
+                        .Identifier
+                        .ValueText):
             {
                 // SimpleNameSyntax covers both `Run` and `Run<string>` — a GENERIC
                 // method group (`H.Run<string>` used as a delegate) references a
@@ -2133,8 +2155,8 @@ internal sealed class ReorderPlanner
         var simpleName
             = reference switch
             {
-                ExpressionSyntax expression when CalleeSimpleName(expression) is { } calleeName =>
-                    calleeName,
+                ExpressionSyntax expression when CalleeSimpleName(
+                    expression) is { } calleeName => calleeName,
                 ObjectCreationExpressionSyntax explicitCreation =>
                     TypeSimpleName(
                         explicitCreation.Type),
@@ -2483,7 +2505,8 @@ internal sealed class ReorderPlanner
 
                     break;
                 }
-                case BaseObjectCreationExpressionSyntax objectCreation when CouldNameCandidateConstructor(objectCreation):
+                case BaseObjectCreationExpressionSyntax objectCreation when CouldNameCandidateConstructor(
+                    objectCreation):
                 {
                     BlockEach(
                         semanticModel =>
@@ -2524,7 +2547,8 @@ internal sealed class ReorderPlanner
 
                     break;
                 }
-                case ElementAccessExpressionSyntax or ElementBindingExpressionSyntax or ImplicitElementAccessSyntax when _candidateNames.HasIndexerCandidate:
+                case ElementAccessExpressionSyntax or ElementBindingExpressionSyntax or ImplicitElementAccessSyntax when _candidateNames
+                    .HasIndexerCandidate:
                 {
                     BlockEach(
                         semanticModel =>
@@ -2535,7 +2559,11 @@ internal sealed class ReorderPlanner
 
                     break;
                 }
-                case SimpleNameSyntax simpleName when _candidateNames.MatchesMethodName(simpleName.Identifier.ValueText):
+                case SimpleNameSyntax simpleName when _candidateNames
+                    .MatchesMethodName(
+                        simpleName
+                            .Identifier
+                            .ValueText):
                 {
                     BlockEach(
                         semanticModel =>

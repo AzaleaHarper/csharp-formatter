@@ -185,7 +185,8 @@ public static class RestoreInvoker
             return process.ExitCode == 0;
         }
         catch (Exception exception)
-        when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
+        when (exception is System.ComponentModel.Win32Exception
+            or InvalidOperationException)
         {
             // `dotnet` is not on PATH, or the process could not be started.
             return false;

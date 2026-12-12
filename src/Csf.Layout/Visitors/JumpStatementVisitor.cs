@@ -59,12 +59,36 @@ internal static class JumpStatementVisitor
                 @throw);
         }
 
-        return new DocText(
-            statement
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim());
+        DocText statementText
+            = new(
+                statement
+                    .WithoutTrivia()
+                    .NormalizeSpacing()
+                    .ToFullString()
+                    .Trim());
+
+        // `yield return expr;` stays on one line while the line fits, and otherwise breaks
+        // as `return expr;` does (wrap to 80).
+        return statement is YieldStatementSyntax
+        {
+            Expression: { } yielded
+        }
+            ? FlatWhileItFits
+                .Build(
+                    statement,
+                    statementText,
+                    () =>
+                        new DocConcat(
+                            [
+                                new DocText(
+                                    "yield return "),
+                                ExpressionVisitor
+                                    .BuildBodyLevelInline(
+                                        yielded),
+                                new DocText(
+                                    ";")
+                            ]))
+            : statementText;
     }
 
     private static void RejectUnsupported(
@@ -131,5 +155,9 @@ internal static class JumpStatementVisitor
     /// </summary>
     public static bool IsJumpStatement(
         StatementSyntax statement)
-        => statement is BreakStatementSyntax or ContinueStatementSyntax or ReturnStatementSyntax or ThrowStatementSyntax or YieldStatementSyntax;
+        => statement is BreakStatementSyntax
+            or ContinueStatementSyntax
+            or ReturnStatementSyntax
+            or ThrowStatementSyntax
+            or YieldStatementSyntax;
 }

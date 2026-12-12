@@ -230,7 +230,12 @@ public sealed class NamedPipeTransportE2ETests
 
     private async Task<DaemonResponse> FormatOverPipeAsync(
         string filePath)
-        => await SendOverPipeAsync(new DaemonRequest(Check: false, Op: DaemonOp.Format, Path: filePath, Workspace: null));
+        => await SendOverPipeAsync(
+            new DaemonRequest(
+                Check: false,
+                Op: DaemonOp.Format,
+                Path: filePath,
+                Workspace: null));
 
     /// <summary>
     /// Connecting to a pipe name no daemon is listening on must surface as an errored

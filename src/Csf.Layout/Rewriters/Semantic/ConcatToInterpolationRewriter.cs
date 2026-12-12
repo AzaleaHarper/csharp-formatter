@@ -101,7 +101,10 @@ public sealed class ConcatToInterpolationRewriter
 
     private static bool IsStringLiteral(
         ExpressionSyntax operand)
-        => operand is LiteralExpressionSyntax { RawKind: (int)SyntaxKind.StringLiteralExpression };
+        => operand is LiteralExpressionSyntax
+        {
+            RawKind: (int)SyntaxKind.StringLiteralExpression
+        };
 
     private static bool IsSimpleReference(
         ExpressionSyntax operand)
@@ -295,7 +298,12 @@ public sealed class ConcatToInterpolationRewriter
     private static SyntaxToken InterpolatedTextToken(
         string text,
         string value)
-        => Token(default, SyntaxKind.InterpolatedStringTextToken, text, value, default);
+        => Token(
+            default,
+            SyntaxKind.InterpolatedStringTextToken,
+            text,
+            value,
+            default);
 
     private static InterpolatedStringExpressionSyntax BuildInterpolatedString(
         BinaryExpressionSyntax chainRoot)
@@ -322,7 +330,13 @@ public sealed class ConcatToInterpolationRewriter
 
     private bool ChainIsStringTyped(
         BinaryExpressionSyntax chainRoot)
-        => _model.GetTypeInfo(chainRoot).Type is { SpecialType: SpecialType.System_String };
+        => _model
+            .GetTypeInfo(
+                chainRoot)
+            .Type is
+        {
+            SpecialType: SpecialType.System_String
+        };
 
     private static bool HasNonLiteralOperand(
         ExpressionSyntax expression)
@@ -427,7 +441,8 @@ public sealed class ConcatToInterpolationRewriter
                 .Expression
                 .IsKind(
                     SyntaxKind.AddExpression)
-            || visited.Expression is not InterpolatedStringExpressionSyntax interpolated)
+            || visited
+                .Expression is not InterpolatedStringExpressionSyntax interpolated)
         {
             return visited;
         }

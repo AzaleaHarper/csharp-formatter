@@ -26,7 +26,9 @@ public sealed class CommandLineNoDaemonEnvTests
     [InlineData("False")]
     public void Csf_No_Daemon_Env_Falsey_Or_Empty_Leaves_No_Daemon_Off(
         string value)
-        => WithEnv(() => Assert.False(CommandLineOptions.Parse(["x.cs"]).NoDaemon), value);
+        => WithEnv(
+            () => Assert.False(CommandLineOptions.Parse(["x.cs"]).NoDaemon),
+            value);
 
     private static void WithEnv(
         Action action,
@@ -57,11 +59,15 @@ public sealed class CommandLineNoDaemonEnvTests
 
     [Fact]
     public void Csf_No_Daemon_Env_Sets_No_Daemon()
-        => WithEnv(() => Assert.True(CommandLineOptions.Parse(["x.cs"]).NoDaemon), "1");
+        => WithEnv(
+            () => Assert.True(CommandLineOptions.Parse(["x.cs"]).NoDaemon),
+            "1");
 
     [Fact]
     public void Csf_No_Daemon_Env_Truthy_Non_Numeric_Sets_No_Daemon()
-        => WithEnv(() => Assert.True(CommandLineOptions.Parse(["x.cs"]).NoDaemon), "yes");
+        => WithEnv(
+            () => Assert.True(CommandLineOptions.Parse(["x.cs"]).NoDaemon),
+            "yes");
 
     // Default state: no flag AND no env leaves NoDaemon off, so the daemon path is
     // chosen. Asserted here (env forced null) rather than in CommandLineTests so it
@@ -69,13 +75,26 @@ public sealed class CommandLineNoDaemonEnvTests
     // CSF_NO_DAEMON from a concurrently-running sibling.
     [Fact]
     public void Default_No_Flag_No_Env_Leaves_No_Daemon_Off()
-        => WithEnv(() => Assert.False(CommandLineOptions.Parse(["x.cs"]).NoDaemon), null);
+        => WithEnv(
+            () => Assert.False(CommandLineOptions.Parse(["x.cs"]).NoDaemon),
+            null);
 
     // The flag and the env compose: the flag alone still forces in-process even
     // when the env is unset, so the env never has to be present to opt out.
     [Fact]
     public void Flag_Sets_No_Daemon_Even_When_Env_Unset()
-        => WithEnv(() => Assert.True(CommandLineOptions.Parse(["--no-daemon", "x.cs"]).NoDaemon), null);
+        => WithEnv(
+            () =>
+                Assert
+                    .True(
+                        CommandLineOptions
+                            .Parse(
+                                [
+                                    "--no-daemon",
+                                    "x.cs"
+                                ])
+                            .NoDaemon),
+            null);
 }
 
 /// <summary>

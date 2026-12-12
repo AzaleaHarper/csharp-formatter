@@ -426,7 +426,14 @@ internal sealed class UnusedPrivateMemberRewriter
                 continue;
             }
 
-            if (SymbolEqualityComparer.Default.Equals(_model.GetSymbolInfo(identifier).Symbol, parameter))
+            if (SymbolEqualityComparer
+                .Default
+                .Equals(
+                    _model
+                        .GetSymbolInfo(
+                            identifier)
+                        .Symbol,
+                    parameter))
             {
                 return true;
             }
@@ -444,7 +451,9 @@ internal sealed class UnusedPrivateMemberRewriter
         CompilationUnitSyntax compilationUnit,
         HashSet<TextSpan> cs0414CandidateSpans)
     {
-        foreach (var declarator in Cs0414Declarators(compilationUnit, cs0414CandidateSpans))
+        foreach (var declarator in Cs0414Declarators(
+                compilationUnit,
+                cs0414CandidateSpans))
         {
             TryCollectRemovableCs0414Field(
                 declarator);
@@ -1071,7 +1080,9 @@ internal sealed class UnusedPrivateMemberRewriter
 
                     break;
                 }
-                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes.Count > 0:
+                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes
+                    .Count
+                    > 0:
                 {
                     // Matched inside the removal — cancel the pair. The open
                     // region is always the newest relocatable entry (regions

@@ -876,7 +876,16 @@ public sealed partial record ProjectFile(
     // annotations (a nullable-aware model is what the semantic cleanup rewriters read).
     private static NullableContextOptions NullableContextOptionsValue(
         XDocument xDocument)
-        => ParseNullableContext(ElementsNamed("Nullable", xDocument).Select(element => element.Value.Trim()).LastOrDefault());
+        => ParseNullableContext(
+            ElementsNamed(
+                "Nullable",
+                xDocument)
+                .Select(
+                    element =>
+                        element
+                            .Value
+                            .Trim())
+                .LastOrDefault());
 
     private static List<ProjectReferenceEntry> ProjectReferenceEntries(
         string projectDirectory,

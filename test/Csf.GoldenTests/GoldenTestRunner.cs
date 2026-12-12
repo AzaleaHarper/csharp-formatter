@@ -139,7 +139,11 @@ public class GoldenTestRunner
             // workspace pipeline), so a regenerated golden can never drift from what the test
             // asserts. The CLI alone cannot reproduce it — it does not run RunReorderPrePass.
             // No-op in CI (the variable is unset there).
-            if (System.Environment.GetEnvironmentVariable("CSF_UPDATE_GOLDENS") == "1")
+            if (System
+                .Environment
+                .GetEnvironmentVariable(
+                    "CSF_UPDATE_GOLDENS")
+                == "1")
             {
                 var repoExpectedPath
                     = Path

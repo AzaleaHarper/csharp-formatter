@@ -68,7 +68,11 @@ public static class FrameworkReferences
         out bool referencesAreApproximate,
         TargetFramework targetFramework,
         string? netStandardPackageFolder = null)
-        => RefAssembliesFor(DefaultRefPackName, targetFramework, out referencesAreApproximate, netStandardPackageFolder);
+        => RefAssembliesFor(
+            DefaultRefPackName,
+            targetFramework,
+            out referencesAreApproximate,
+            netStandardPackageFolder);
 
     /// <summary>
     /// The ref-pack assemblies for a specific shared-framework name (e.g.
@@ -553,7 +557,9 @@ public static class FrameworkReferences
 
         foreach (var sharedFrameworkName in SharedFrameworkNames)
         {
-            foreach (var refAssembly in RefAssembliesFor(sharedFrameworkName, targetFramework))
+            foreach (var refAssembly in RefAssembliesFor(
+                    sharedFrameworkName,
+                    targetFramework))
             {
                 // First pack wins on a duplicate simple name (NETCore.App is first),
                 // so do not overwrite an assembly an earlier pack already supplied.

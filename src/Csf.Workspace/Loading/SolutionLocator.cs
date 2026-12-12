@@ -166,7 +166,10 @@ public static class SolutionLocator
                             projectPath);
             }
             catch (Exception exception)
-            when (exception is IOException or System.Xml.XmlException or UnauthorizedAccessException or NotSupportedException)
+            when (exception is IOException
+                or System.Xml.XmlException
+                or UnauthorizedAccessException
+                or NotSupportedException)
             {
                 continue;
             }

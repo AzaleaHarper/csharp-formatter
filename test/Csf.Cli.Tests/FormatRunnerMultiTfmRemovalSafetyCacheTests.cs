@@ -280,7 +280,13 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
         CsfConfigResolver csfConfigResolver,
         string file,
         FormatCache formatCache)
-        => await new FormatRunner(cache: formatCache, resolver: csfConfigResolver).FormatAsync(checkOnly: false, path: file, useWorkspace: true);
+        => await new FormatRunner(
+            cache: formatCache,
+            resolver: csfConfigResolver)
+            .FormatAsync(
+                checkOnly: false,
+                path: file,
+                useWorkspace: true);
 
     private static void ClearWorkspace()
         => SemanticModelProvider

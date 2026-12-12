@@ -72,7 +72,8 @@ internal static class ParameterListVisitor
                 Close: parenthesized
                     .CloseParenToken),
             _ =>
-                throw new NotImplementedException($"parameter list kind {parameterList.GetType().Name} is not supported"),
+                throw new NotImplementedException(
+                    $"parameter list kind {parameterList.GetType().Name} is not supported"),
         };
 
     private static Doc BuildList(
@@ -139,7 +140,8 @@ internal static class ParameterListVisitor
                 Open: "(",
                 Close: ")"),
             _ =>
-                throw new NotImplementedException($"parameter list kind {parameterList.GetType().Name} is not supported"),
+                throw new NotImplementedException(
+                    $"parameter list kind {parameterList.GetType().Name} is not supported"),
         };
 
     /// <summary>

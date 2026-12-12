@@ -94,7 +94,12 @@ public static class WorkspaceResolver
         {
             foreach (var pattern in searchPatterns)
             {
-                if (Directory.EnumerateFiles(directory, pattern, SearchOption.TopDirectoryOnly).Any())
+                if (Directory
+                    .EnumerateFiles(
+                        directory,
+                        pattern,
+                        SearchOption.TopDirectoryOnly)
+                    .Any())
                 {
                     return true;
                 }

@@ -141,7 +141,14 @@ public sealed class InvertIfRewriter
 
     private static bool NeedsParenthesesUnderNot(
         ExpressionSyntax condition)
-        => condition is not (IdentifierNameSyntax or MemberAccessExpressionSyntax or InvocationExpressionSyntax or ElementAccessExpressionSyntax or LiteralExpressionSyntax or ParenthesizedExpressionSyntax or ThisExpressionSyntax or PrefixUnaryExpressionSyntax);
+        => condition is not (IdentifierNameSyntax
+            or MemberAccessExpressionSyntax
+            or InvocationExpressionSyntax
+            or ElementAccessExpressionSyntax
+            or LiteralExpressionSyntax
+            or ParenthesizedExpressionSyntax
+            or ThisExpressionSyntax
+            or PrefixUnaryExpressionSyntax);
 
     private static bool ConditionHasSideEffects(
         ExpressionSyntax condition)
@@ -311,7 +318,11 @@ public sealed class InvertIfRewriter
             return false;
         }
 
-        if (LiftedLocalScope.LiftingCollides(originalBlock, trailingIf, trailingIf.Statement))
+        if (LiftedLocalScope
+            .LiftingCollides(
+                originalBlock,
+                trailingIf,
+                trailingIf.Statement))
         {
             return false;
         }
@@ -322,7 +333,9 @@ public sealed class InvertIfRewriter
 
     private static bool IsMethodOrLocalFunctionBody(
         BlockSyntax block)
-        => block.Parent is MethodDeclarationSyntax or LocalFunctionStatementSyntax;
+        => block
+            .Parent is MethodDeclarationSyntax
+                or LocalFunctionStatementSyntax;
 
     private static IfStatementSyntax? TrailingIf(
         BlockSyntax block)
