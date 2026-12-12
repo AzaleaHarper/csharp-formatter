@@ -129,4 +129,33 @@ public class SwitchExpressionVisitorTests
                             .Build(
                                 switchExpressionSyntax)));
     }
+
+    [Theory]
+    [InlineData(
+        "x switch { 1 => a && b && c, _ => false }",
+        "x switch\n{\n    1 =>\n        a\n        && b\n        && c,\n    _ => false\n}")]
+    [InlineData(
+        "x switch { 1 => a || b, _ => false }",
+        "x switch\n{\n    1 =>\n        a\n        || b,\n    _ => false\n}")]
+    public void Wrapping_Binary_Result_Starts_On_The_Next_Line_Without_A_Blank_Line(
+        string source,
+        string expected)
+    {
+        // Like a lambda's binary body (#297): the chain brings its own +1 indent and
+        // leading hard line. Before 2026-12-12 the arm added another of each, so a blank
+        // line followed `=>` and the chain sat two levels in.
+        var switchExpressionSyntax
+            = (SwitchExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    source);
+
+        Assert
+            .Equal(
+                expected,
+                _renderer
+                    .Render(
+                        SwitchExpressionVisitor
+                            .Build(
+                                switchExpressionSyntax)));
+    }
 }
