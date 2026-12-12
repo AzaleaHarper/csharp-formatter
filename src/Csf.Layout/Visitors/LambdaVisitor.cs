@@ -209,7 +209,8 @@ internal static class LambdaVisitor
             ExpressionSyntax expression => BuildExpressionBodied(
                 expression,
                 headerText),
-            _ => throw new NotImplementedException($"lambda body kind {lambda.Body.GetType().Name} is not supported"),
+            _ =>
+                throw new NotImplementedException($"lambda body kind {lambda.Body.GetType().Name} is not supported"),
         };
 
     /// <summary>
