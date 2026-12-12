@@ -144,7 +144,7 @@ internal static class BaseListVisitor
                     simple.Type)
             : baseType
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim();
 }

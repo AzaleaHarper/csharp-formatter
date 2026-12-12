@@ -23,7 +23,7 @@ internal static class TypeParameterVisitor
             ? ""
             : list
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim();
 }

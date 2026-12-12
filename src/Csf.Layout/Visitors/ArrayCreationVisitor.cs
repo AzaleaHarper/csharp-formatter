@@ -47,7 +47,7 @@ internal static class ArrayCreationVisitor
             = $"new {explicitCreation
                 .Type
                 .WithoutTrivia()
-                .NormalizeWhitespace()
+                .NormalizeSpacing()
                 .ToFullString()
                 .Trim()}";
 

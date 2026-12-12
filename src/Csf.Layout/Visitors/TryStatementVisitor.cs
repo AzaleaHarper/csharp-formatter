@@ -125,7 +125,7 @@ internal static class TryStatementVisitor
             .Add(
                 declaration
                     .WithoutTrivia()
-                    .NormalizeWhitespace()
+                    .NormalizeSpacing()
                     .ToFullString()
                     .Trim());
     }
