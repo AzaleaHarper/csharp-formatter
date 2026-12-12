@@ -14,12 +14,12 @@ public sealed class SplitVariableDeclarationRewriterTests
                 "class C {\n/// <summary>Sizes.</summary>\n[A] // old\nprivate int /* t */ _w = 1, // in pixels\n_h = 2;\n}");
 
         foreach (var comment in new[]
-{
-    "/// <summary>Sizes.</summary>",
-    "// old",
-    "/* t */",
-    "// in pixels",
-})
+        {
+            "/// <summary>Sizes.</summary>",
+            "// old",
+            "/* t */",
+            "// in pixels",
+        })
         {
             Assert
                 .Equal(
@@ -65,14 +65,14 @@ public sealed class SplitVariableDeclarationRewriterTests
                 "class C { void F() {\n// above\nint a = 1, /* mid */ b = 2; // after\nint c = 3, // c note\n    // about d\n    d = 4; // d note\n} }");
 
         foreach (var comment in new[]
-{
-    "// above",
-    "/* mid */",
-    "// after",
-    "// c note",
-    "// about d",
-    "// d note",
-})
+        {
+            "// above",
+            "/* mid */",
+            "// after",
+            "// c note",
+            "// about d",
+            "// d note",
+        })
         {
             Assert
                 .Equal(
