@@ -199,7 +199,8 @@ public class FormatPipelineBenchmarks
             InputSize.Large => BenchmarkInputs.Large,
             InputSize.Medium => BenchmarkInputs.Medium,
             InputSize.Small => BenchmarkInputs.Small,
-            _ => throw new ArgumentOutOfRangeException(nameof(inputSize), inputSize, null),
+            _ =>
+                throw new ArgumentOutOfRangeException(nameof(inputSize), inputSize, null),
         };
 
     /// <summary>

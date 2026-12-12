@@ -64,7 +64,8 @@ public static class SourceFileWriter
                     .UTF8
                     .GetBytes(
                         text),
-            _ => throw new InvalidOperationException($"Unsupported encoding: {sourceEncoding}"),
+            _ =>
+                throw new InvalidOperationException($"Unsupported encoding: {sourceEncoding}"),
         };
 
     private static string NormalizeNewlines(
