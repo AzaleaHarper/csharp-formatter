@@ -57,8 +57,7 @@ internal static class TypeReferenceVisitor
                                 .Text),
                         TypeArgumentListDoc
                             .Build(
-                                linePrefix: "",
-                                typeArguments: generic.TypeArgumentList),
+                                generic.TypeArgumentList),
                     ]),
             QualifiedNameSyntax qualified =>
                 new DocConcat(

@@ -97,10 +97,6 @@ internal static class ExpressionVisitor
                 ElementAccessVisitor
                     .Build(
                         elementAccess),
-            GenericNameSyntax generic when TypeArgumentListDoc
-                .HoldsAChop(
-                    generic.TypeArgumentList) => BuildSimpleName(
-                generic),
             IdentifierNameSyntax identifier =>
                 IdentifierVisitor
                     .Build(
@@ -284,31 +280,4 @@ internal static class ExpressionVisitor
             _ => Build(
                 expression),
         };
-
-    /// <summary>
-    /// A name after a dot or on its own: its text, and for a generic name whose type
-    /// argument list can chop, the bare name and the list fits-or-chop
-    /// (<see cref="TypeArgumentListDoc"/>).
-    /// </summary>
-    public static Doc BuildSimpleName(
-        SimpleNameSyntax name)
-        => name is GenericNameSyntax generic
-            && TypeArgumentListDoc
-                .HoldsAChop(
-                    generic.TypeArgumentList)
-            ? new DocConcat(
-                [
-                    new DocText(
-                        generic
-                            .Identifier
-                            .Text),
-                    TypeArgumentListDoc
-                        .Build(
-                            linePrefix: "",
-                            typeArguments: generic.TypeArgumentList),
-                ])
-            : new DocText(
-                SimpleNameRendering
-                    .TextWithoutTrivia(
-                        name));
 }

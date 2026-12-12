@@ -24,15 +24,10 @@ public sealed partial class TrackerEntityExportConsumerWorker<
     public void Run()
     {
         services
-            .AddSingleton<ITrackerEntityExportConsumerServiceLogger<
-                TrackerEntity,
-                TrackerEntityExport,
-                Entity>>();
+            .AddSingleton<ITrackerEntityExportConsumerServiceLogger<TrackerEntity, TrackerEntityExport, Entity>>();
 
         var options
-            = Arg.Any<Action<IMappingOperationOptions<
-                object,
-                List<VirtualCardMerchantCurrency>>>>();
+            = Arg.Any<Action<IMappingOperationOptions<object, List<VirtualCardMerchantCurrency>>>>();
 
         var shortOne
             = Substitute.For<IShort>();
