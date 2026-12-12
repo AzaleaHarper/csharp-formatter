@@ -236,7 +236,8 @@ internal static class LambdaVisitor
                 expression,
                 headerText),
             _ =>
-                throw new NotImplementedException($"lambda body kind {lambda.Body.GetType().Name} is not supported"),
+                throw new NotImplementedException(
+                    $"lambda body kind {lambda.Body.GetType().Name} is not supported"),
         };
 
     /// <summary>

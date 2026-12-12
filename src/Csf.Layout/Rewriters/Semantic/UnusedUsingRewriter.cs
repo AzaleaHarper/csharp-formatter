@@ -296,7 +296,10 @@ public sealed class UnusedUsingRewriter
                         node)
                     .GetDiagnostics();
 
-            if (diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
+            if (diagnostics
+                .Any(
+                    diagnostic =>
+                        diagnostic.Severity == DiagnosticSeverity.Error))
             {
                 return false;
             }

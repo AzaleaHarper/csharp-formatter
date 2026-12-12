@@ -257,7 +257,13 @@ public sealed class UnusedPrivateMemberCrossFileTests
 
     private static async Task<ParameterReorderPrePass.PrePassResult> LoadWorkspaceAsync(
         string handWrittenPath)
-        => await ParameterReorderPrePass.RunAsync([handWrittenPath], memberReorderEnabled: true, parameterReorderEnabled: true);
+        => await ParameterReorderPrePass
+            .RunAsync(
+                [
+                    handWrittenPath
+                ],
+                memberReorderEnabled: true,
+                parameterReorderEnabled: true);
 
     // A FormatRunner whose resolver enables unused_private_member for this scope (the .editorconfig
     // written by WriteRestoredProject sets csf_rule_unused_private_member = true).
@@ -783,5 +789,11 @@ public sealed class UnusedPrivateMemberCrossFileTests
     private static async Task FormatWithCacheAsync(
         FormatCache formatCache,
         string handWrittenPath)
-        => await RunnerFor(cache: formatCache, handWrittenPath: handWrittenPath).FormatAsync(checkOnly: false, path: handWrittenPath, useWorkspace: true);
+        => await RunnerFor(
+            cache: formatCache,
+            handWrittenPath: handWrittenPath)
+            .FormatAsync(
+                checkOnly: false,
+                path: handWrittenPath,
+                useWorkspace: true);
 }

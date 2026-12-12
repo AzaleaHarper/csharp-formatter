@@ -255,7 +255,10 @@ internal static class ChainChop
         var expressionSyntax
             = root;
 
-        while (TryExtractSegment(expressionSyntax, out var inner, out var segment))
+        while (TryExtractSegment(
+            expressionSyntax,
+            out var inner,
+            out var segment))
         {
             segments
                 .Add(

@@ -56,7 +56,8 @@ internal static class OperatorVisitor
             OperatorDeclarationSyntax operatorDecl => OperatorHeaderText(
                 operatorDecl),
             _ =>
-                throw new NotImplementedException($"operator kind {@operator.GetType().Name} is not supported"),
+                throw new NotImplementedException(
+                    $"operator kind {@operator.GetType().Name} is not supported"),
         };
 
     private static string ConversionOperatorHeaderText(

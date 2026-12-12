@@ -166,7 +166,9 @@ internal static class ExpressionWrapping
     /// </summary>
     private static bool IsAlwaysChoppedOperator(
         SyntaxKind syntaxKind)
-        => syntaxKind is SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression or SyntaxKind.CoalesceExpression;
+        => syntaxKind is SyntaxKind.LogicalAndExpression
+            or SyntaxKind.LogicalOrExpression
+            or SyntaxKind.CoalesceExpression;
 
     /// <summary>
     /// Counts the binary operators anywhere in <paramref name="expression"/>'s tree. A
@@ -212,7 +214,11 @@ internal static class ExpressionWrapping
                 .IsKind(
                     syntaxKind))
         {
-            if (CommentVisitor.HasSameLineTrailingComment(inner.Right.GetLastToken()))
+            if (CommentVisitor
+                .HasSameLineTrailingComment(
+                    inner
+                        .Right
+                        .GetLastToken()))
             {
                 return true;
             }

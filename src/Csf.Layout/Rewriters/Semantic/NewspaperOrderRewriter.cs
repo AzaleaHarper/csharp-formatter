@@ -130,7 +130,9 @@ public sealed class NewspaperOrderRewriter
             return;
         }
 
-        foreach (IMethodSymbol calleeSymbol in CalleesOrEmpty(calleesOf, callerSymbol))
+        foreach (IMethodSymbol calleeSymbol in CalleesOrEmpty(
+                calleesOf,
+                callerSymbol))
         {
             if (!privateBySymbol
                 .TryGetValue(

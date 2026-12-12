@@ -110,7 +110,9 @@ public static class CSharpDocBuilder
         foreach (var member in compilationUnit
                 .Members)
         {
-            if (TopLevelBoundaryRequiresBlankLine(member, memberDeclarationSyntax))
+            if (TopLevelBoundaryRequiresBlankLine(
+                member,
+                memberDeclarationSyntax))
             {
                 sections
                     .Add(
@@ -202,7 +204,8 @@ public static class CSharpDocBuilder
                     .Build(
                         type),
             _ =>
-                throw new NotImplementedException($"Top-level member kind {member.GetType().Name} is Plan 3+ scope."),
+                throw new NotImplementedException(
+                    $"Top-level member kind {member.GetType().Name} is Plan 3+ scope."),
         };
 
     /// <summary>Convenience: parse C# source text and build the Doc directly.</summary>
@@ -245,7 +248,20 @@ public static class CSharpDocBuilder
         bool switchExpressionAllowed = true,
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
-        => Rewrite(compilationUnit: compilationUnit, disabledRuleIds: FrozenSet<string>.Empty, fileScopedNamespacesAllowed: fileScopedNamespacesAllowed, finalModel: out _, memberReorderAllowed: true, model: model, notPatternAllowed: notPatternAllowed, rawStringLiteralsAllowed: rawStringLiteralsAllowed, sortSystemDirectivesFirst: sortSystemDirectivesFirst, switchExpressionAllowed: switchExpressionAllowed, targetTypedDefaultAllowed: targetTypedDefaultAllowed, targetTypedNewAllowed: targetTypedNewAllowed, warnings: out _);
+        => Rewrite(
+            compilationUnit: compilationUnit,
+            disabledRuleIds: FrozenSet<string>.Empty,
+            fileScopedNamespacesAllowed: fileScopedNamespacesAllowed,
+            finalModel: out _,
+            memberReorderAllowed: true,
+            model: model,
+            notPatternAllowed: notPatternAllowed,
+            rawStringLiteralsAllowed: rawStringLiteralsAllowed,
+            sortSystemDirectivesFirst: sortSystemDirectivesFirst,
+            switchExpressionAllowed: switchExpressionAllowed,
+            targetTypedDefaultAllowed: targetTypedDefaultAllowed,
+            targetTypedNewAllowed: targetTypedNewAllowed,
+            warnings: out _);
 
     /// <summary>
     /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally

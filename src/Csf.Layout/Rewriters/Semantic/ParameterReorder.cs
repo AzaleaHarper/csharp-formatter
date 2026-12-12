@@ -826,7 +826,8 @@ public static class ParameterReorder
                 methodSymbol),
             linkedRoots);
 
-        foreach (var interfaceMember in ImplementedInterfaceMembersOf(methodSymbol))
+        foreach (var interfaceMember in ImplementedInterfaceMembersOf(
+                methodSymbol))
         {
             AddDistinctRoot(
                 FamilyRootOf(
@@ -849,7 +850,14 @@ public static class ParameterReorder
         IMethodSymbol root,
         List<IMethodSymbol> roots)
     {
-        if (roots.Any(existing => SymbolEqualityComparer.Default.Equals(existing.OriginalDefinition, root.OriginalDefinition)))
+        if (roots
+            .Any(
+                existing =>
+                    SymbolEqualityComparer
+                        .Default
+                        .Equals(
+                            existing.OriginalDefinition,
+                            root.OriginalDefinition)))
         {
             return;
         }
@@ -897,7 +905,9 @@ public static class ParameterReorder
                             .GetMembers()
                             .OfType<IMethodSymbol>()))
         {
-            if (containingType.FindImplementationForInterfaceMember(interfaceMethod) is IMethodSymbol implementation
+            if (containingType
+                    .FindImplementationForInterfaceMember(
+                        interfaceMethod) is IMethodSymbol implementation
                 && overrideChain
                     .Contains(
                         implementation.OriginalDefinition))

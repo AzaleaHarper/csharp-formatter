@@ -166,7 +166,13 @@ public sealed record WorkspaceModel(
     public bool Allows(
         LanguageFeature feature,
         string filePath)
-        => EveryOwnerAllows(filePath, project => project.EffectiveCSharpVersion.Allows(feature));
+        => EveryOwnerAllows(
+            filePath,
+            project =>
+                project
+                    .EffectiveCSharpVersion
+                    .Allows(
+                        feature));
 
     private bool EveryOwnerAllows(
         string filePath,
@@ -511,7 +517,9 @@ public sealed record WorkspaceModel(
                         _rewrittenTextByPath),
                     projectCompilation);
 
-            if (ReferenceEquals(cSharpCompilation, projectCompilation.Compilation))
+            if (ReferenceEquals(
+                cSharpCompilation,
+                projectCompilation.Compilation))
             {
                 return projectCompilation;
             }

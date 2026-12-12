@@ -60,5 +60,9 @@ internal static class InvocationVisitor
     /// </summary>
     internal static bool IsCompileTimeOperator(
         InvocationExpressionSyntax invocation)
-        => invocation.Expression is IdentifierNameSyntax { Identifier.Text: "nameof" };
+        => invocation
+            .Expression is IdentifierNameSyntax
+        {
+            Identifier.Text: "nameof"
+        };
 }
