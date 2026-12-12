@@ -1121,7 +1121,14 @@ public sealed class UnusedPrivateMemberRewriterTests
 
         Assert
             .True(
-                rewritten.IndexOf("#region State", StringComparison.Ordinal) < rewritten.IndexOf("#endregion", StringComparison.Ordinal),
+                rewritten
+                    .IndexOf(
+                        "#region State",
+                        StringComparison.Ordinal)
+                    < rewritten
+                        .IndexOf(
+                            "#endregion",
+                            StringComparison.Ordinal),
                 "the relocated #region must still precede its #endregion");
     }
 
@@ -1159,7 +1166,14 @@ public sealed class UnusedPrivateMemberRewriterTests
 
         Assert
             .True(
-                rewritten.IndexOf("#region Helpers", StringComparison.Ordinal) < rewritten.IndexOf("#endregion", StringComparison.Ordinal),
+                rewritten
+                    .IndexOf(
+                        "#region Helpers",
+                        StringComparison.Ordinal)
+                    < rewritten
+                        .IndexOf(
+                            "#endregion",
+                            StringComparison.Ordinal),
                 "the relocated #region must still precede its #endregion");
     }
 
@@ -1193,7 +1207,14 @@ public sealed class UnusedPrivateMemberRewriterTests
 
         Assert
             .True(
-                rewritten.IndexOf("#region Tail", StringComparison.Ordinal) < rewritten.IndexOf("#endregion", StringComparison.Ordinal),
+                rewritten
+                    .IndexOf(
+                        "#region Tail",
+                        StringComparison.Ordinal)
+                    < rewritten
+                        .IndexOf(
+                            "#endregion",
+                            StringComparison.Ordinal),
                 "the relocated #region must still precede its #endregion");
     }
 

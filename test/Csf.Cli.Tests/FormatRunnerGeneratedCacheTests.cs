@@ -264,7 +264,10 @@ public sealed class FormatRunnerGeneratedCacheTests
         ParameterReorderPrePass.PrePassResult prePassResult)
         => SemanticModelProvider
             .SetActiveWorkspace(
-                hasGeneratedTrees: prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
+                hasGeneratedTrees: prePassResult
+                    .WorkspaceModel
+                    ?.HasGeneratedTrees
+                    ?? false,
                 workspace: prePassResult.WorkspaceModel,
                 workspaceFingerprint: prePassResult.WorkspaceFingerprint);
 

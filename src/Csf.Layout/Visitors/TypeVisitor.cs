@@ -106,7 +106,13 @@ internal static class TypeVisitor
         var modifiers
             = type.Modifiers.Count == 0
                 ? ""
-                : string.Join(" ", type.Modifiers.Select(m => m.ValueText)) + """ """;
+                : string
+                    .Join(
+                        " ",
+                        type
+                            .Modifiers
+                            .Select(m => m.ValueText))
+                    + """ """;
 
         var keyword
             = KeywordText(

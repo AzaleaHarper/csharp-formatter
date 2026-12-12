@@ -66,7 +66,13 @@ internal static class EnumVisitor
         var modifiers
             = @enum.Modifiers.Count == 0
                 ? ""
-                : string.Join(" ", @enum.Modifiers.Select(m => m.ValueText)) + """ """;
+                : string
+                    .Join(
+                        " ",
+                        @enum
+                            .Modifiers
+                            .Select(m => m.ValueText))
+                    + """ """;
 
         var identifier
             = @enum
@@ -77,7 +83,13 @@ internal static class EnumVisitor
             = @enum
                 .BaseList is null
                 ? ""
-                : " " + @enum.BaseList.WithoutTrivia().NormalizeSpacing().ToFullString().Trim();
+                : " "
+                    + @enum
+                        .BaseList
+                        .WithoutTrivia()
+                        .NormalizeSpacing()
+                        .ToFullString()
+                        .Trim();
 
         return $"{modifiers}enum {identifier}{baseList}";
     }

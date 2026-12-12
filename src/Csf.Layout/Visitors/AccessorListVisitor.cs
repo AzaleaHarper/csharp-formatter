@@ -102,7 +102,13 @@ internal static class AccessorListVisitor
         var modifiers
             = accessor.Modifiers.Count == 0
                 ? ""
-                : string.Join(" ", accessor.Modifiers.Select(m => m.ValueText)) + """ """;
+                : string
+                    .Join(
+                        " ",
+                        accessor
+                            .Modifiers
+                            .Select(m => m.ValueText))
+                    + """ """;
 
         return $"{modifiers}{accessor
             .Keyword

@@ -227,7 +227,8 @@ public sealed partial record ProjectFile(
         return value
             .Split(
                 ';',
-                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                StringSplitOptions.RemoveEmptyEntries
+                    | StringSplitOptions.TrimEntries);
     }
 
     // Maps the `<Nullable>` string to its NullableContextOptions value: enable →
@@ -800,7 +801,14 @@ public sealed partial record ProjectFile(
                 .LastOrDefault();
 
         return value is not null
-            && (value.Equals("enable", StringComparison.OrdinalIgnoreCase) || value.Equals("true", StringComparison.OrdinalIgnoreCase));
+            && (value
+                .Equals(
+                    "enable",
+                    StringComparison.OrdinalIgnoreCase)
+                || value
+                    .Equals(
+                        "true",
+                        StringComparison.OrdinalIgnoreCase));
     }
 
     // The assembly names a project grants internals access to via

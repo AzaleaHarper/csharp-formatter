@@ -773,7 +773,9 @@ public sealed class WorkspaceSessionPool
                                 ?.LoadedAt
                                 .ToString("o"),
                             MarkedForEviction: entry.MarkedForEviction,
-                            TrackedFileCount: workspaceSnapshot?.TrackedFileCount ?? 0,
+                            TrackedFileCount: workspaceSnapshot
+                                ?.TrackedFileCount
+                                ?? 0,
                             WorkspaceRoot: workspaceRoot));
             }
 

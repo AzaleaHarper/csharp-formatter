@@ -67,7 +67,11 @@ public sealed class ProjectLoaderDegradationTests
                 .Outcomes
                 .Single(
                     outcome =>
-                        outcome.Project.ProjectFilePath == degradationFixture.AppProjectPath);
+                        outcome
+                            .Project
+                            .ProjectFilePath
+                            == degradationFixture
+                                .AppProjectPath);
 
         Assert
             .Equal(
@@ -107,7 +111,11 @@ public sealed class ProjectLoaderDegradationTests
                     .Outcomes
                     .Single(
                         outcome =>
-                            outcome.Project.ProjectFilePath == degradationFixture.CProjectPath)
+                            outcome
+                                .Project
+                                .ProjectFilePath
+                                == degradationFixture
+                                    .CProjectPath)
                     .Soundness);
 
         // Every cycle member (A, B) is Degraded — and specifically with the CYCLE detail,
@@ -122,7 +130,11 @@ public sealed class ProjectLoaderDegradationTests
                     .Outcomes
                     .Where(
                         outcome =>
-                            outcome.Project.ProjectFilePath != degradationFixture.CProjectPath),
+                            outcome
+                                .Project
+                                .ProjectFilePath
+                                != degradationFixture
+                                    .CProjectPath),
                 outcome =>
                     {
                         Assert
@@ -164,7 +176,11 @@ public sealed class ProjectLoaderDegradationTests
                 .Outcomes
                 .Single(
                     outcome =>
-                        outcome.Project.ProjectFilePath == degradationFixture.SoloProjectPath);
+                        outcome
+                            .Project
+                            .ProjectFilePath
+                            == degradationFixture
+                                .SoloProjectPath);
 
         Assert
             .Equal(
@@ -206,7 +222,11 @@ public sealed class ProjectLoaderDegradationTests
                     .Outcomes
                     .Single(
                         outcome =>
-                            outcome.Project.ProjectFilePath == degradationFixture.CoreProjectPath)
+                            outcome
+                                .Project
+                                .ProjectFilePath
+                                == degradationFixture
+                                    .CoreProjectPath)
                     .Soundness);
 
         Assert
@@ -216,7 +236,11 @@ public sealed class ProjectLoaderDegradationTests
                     .Outcomes
                     .Where(
                         outcome =>
-                            outcome.Project.ProjectFilePath != degradationFixture.CoreProjectPath),
+                            outcome
+                                .Project
+                                .ProjectFilePath
+                                != degradationFixture
+                                    .CoreProjectPath),
                 outcome =>
                     Assert
                         .Equal(
@@ -252,7 +276,11 @@ public sealed class ProjectLoaderDegradationTests
                 .Outcomes
                 .Single(
                     outcome =>
-                        outcome.Project.ProjectFilePath == degradationFixture.AppProjectPath);
+                        outcome
+                            .Project
+                            .ProjectFilePath
+                            == degradationFixture
+                                .AppProjectPath);
 
         Assert
             .Equal(
@@ -1157,7 +1185,11 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
                     .Outcomes
                     .Single(
                         outcome =>
-                            outcome.Project.ProjectFilePath == degradationFixture.BrokenProjectPath)
+                            outcome
+                                .Project
+                                .ProjectFilePath
+                                == degradationFixture
+                                    .BrokenProjectPath)
                     .Soundness);
 
     private static void AssertSoundProjectSound(
@@ -1171,7 +1203,11 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
                     .Outcomes
                     .Single(
                         outcome =>
-                            outcome.Project.ProjectFilePath == degradationFixture.SoundProjectPath)
+                            outcome
+                                .Project
+                                .ProjectFilePath
+                                == degradationFixture
+                                    .SoundProjectPath)
                     .Soundness);
 
     // PROOF it is the per-project model, not the BCL-only fallback: the compilation's

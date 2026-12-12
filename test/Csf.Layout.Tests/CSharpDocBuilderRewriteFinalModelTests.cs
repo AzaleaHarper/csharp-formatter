@@ -42,7 +42,8 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
                 ReferenceEquals(
                     rewrittenRoot.SyntaxTree,
                     finalModel.SyntaxTree),
-                "When the syntactic pipeline mutated the tree, finalModel.SyntaxTree " + "must NOT reference-equal rewrittenRoot.SyntaxTree.");
+                "When the syntactic pipeline mutated the tree, finalModel.SyntaxTree "
+                    + "must NOT reference-equal rewrittenRoot.SyntaxTree.");
     }
 
     // ---------------------------------------------------------------------------
@@ -114,6 +115,7 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
                 ReferenceEquals(
                     rewrittenRoot.SyntaxTree,
                     finalModel.SyntaxTree),
-                "Fast-path reuse requires finalModel.SyntaxTree to reference-equal " + "rewrittenRoot.SyntaxTree when the syntactic pipeline was a no-op.");
+                "Fast-path reuse requires finalModel.SyntaxTree to reference-equal "
+                    + "rewrittenRoot.SyntaxTree when the syntactic pipeline was a no-op.");
     }
 }

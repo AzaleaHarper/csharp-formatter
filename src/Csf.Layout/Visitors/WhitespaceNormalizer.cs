@@ -96,7 +96,12 @@ internal static class WhitespaceNormalizer
         {
             // `var (a, b) = t;`, `foreach (var (a, b) in xs)`, `x is var (a, b)`.
             return right.Parent is ParenthesizedVariableDesignationSyntax
-                && (left.IsKind(SyntaxKind.IdentifierToken) || left.IsKind(SyntaxKind.VarKeyword));
+                && (left
+                    .IsKind(
+                        SyntaxKind.IdentifierToken)
+                    || left
+                        .IsKind(
+                            SyntaxKind.VarKeyword));
         }
 
         // `return [1, 2];`, `yield return [];`, `case [1, 2]:`.
@@ -148,7 +153,12 @@ internal static class WhitespaceNormalizer
         => left
             .IsKind(
                 SyntaxKind.CommaToken)
-            && (right.IsKind(SyntaxKind.OmittedArraySizeExpressionToken) || right.IsKind(SyntaxKind.OmittedTypeArgumentToken))
+            && (right
+                .IsKind(
+                    SyntaxKind.OmittedArraySizeExpressionToken)
+                || right
+                    .IsKind(
+                        SyntaxKind.OmittedTypeArgumentToken))
             && left
                 .TrailingTrivia
                 .All(
@@ -236,7 +246,21 @@ internal static class WhitespaceNormalizer
             (respaced
                 ??= [])[target]
                 = AsWritten(
-                    closesAfter: next.IsKind(SyntaxKind.CommaToken) || next.IsKind(SyntaxKind.SemicolonToken) || next.IsKind(SyntaxKind.CloseParenToken) || next.IsKind(SyntaxKind.CloseBracketToken) || next.IsKind(SyntaxKind.CloseBraceToken),
+                    closesAfter: next
+                        .IsKind(
+                            SyntaxKind.CommaToken)
+                        || next
+                            .IsKind(
+                                SyntaxKind.SemicolonToken)
+                        || next
+                            .IsKind(
+                                SyntaxKind.CloseParenToken)
+                        || next
+                            .IsKind(
+                                SyntaxKind.CloseBracketToken)
+                        || next
+                            .IsKind(
+                                SyntaxKind.CloseBraceToken),
                     source: source.TrailingTrivia);
         }
     }
@@ -251,7 +275,13 @@ internal static class WhitespaceNormalizer
                         trivia
                             .IsKind(
                                 SyntaxKind.WhitespaceTrivia)
-                        || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) && !trivia.ToFullString().Contains('\n'));
+                        || trivia
+                            .IsKind(
+                                SyntaxKind.MultiLineCommentTrivia)
+                            && !trivia
+                                .ToFullString()
+                                .Contains(
+                                    '\n'));
 
     private static bool SameComments(
         SyntaxTriviaList normalized,

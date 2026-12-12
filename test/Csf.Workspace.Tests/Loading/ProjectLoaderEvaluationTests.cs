@@ -74,7 +74,13 @@ public sealed class ProjectLoaderEvaluationTests
         Assert
             .NotEqual(
                 TypeKind.Error,
-                CompilationFor("net9.0", workspaceModel).GetTypeByMetadataName("App.ModernOnly")?.TypeKind ?? TypeKind.Error);
+                CompilationFor(
+                    "net9.0",
+                    workspaceModel)
+                    .GetTypeByMetadataName(
+                        "App.ModernOnly")
+                    ?.TypeKind
+                    ?? TypeKind.Error);
 
         // The netstandard2.0 compilation: NET9_0 is NOT defined, so the #if region is
         // inactive and the type is absent — proof the per-TFM DefineConstants differ.
@@ -95,7 +101,10 @@ public sealed class ProjectLoaderEvaluationTests
             .Compilations
             .Single(
                 projectCompilation =>
-                    projectCompilation.TargetFramework.Moniker == targetFrameworkMoniker)
+                    projectCompilation
+                        .TargetFramework
+                        .Moniker
+                        == targetFrameworkMoniker)
             .Compilation;
 
     [Fact]
@@ -227,7 +236,13 @@ public sealed class ProjectLoaderEvaluationTests
         Assert
             .NotEqual(
                 TypeKind.Error,
-                CompilationFor("net9.0", loadResult.Model).GetTypeByMetadataName("App.Imported")?.TypeKind ?? TypeKind.Error);
+                CompilationFor(
+                    "net9.0",
+                    loadResult.Model)
+                    .GetTypeByMetadataName(
+                        "App.Imported")
+                    ?.TypeKind
+                    ?? TypeKind.Error);
     }
 
     // A self-contained temp project directory: outside the repo tree, so no ambient

@@ -14,7 +14,9 @@ public sealed class RedundantBaseQualifierRewriterTests
         // Base.Value. Dropping base. would read a DIFFERENT member — keep the qualifier.
         var output
             = Rewrite(
-                "class Base { public int Value = 1; }" + " class Derived : Base { public new int Value = 2;" + " public int Read() { return base.Value; } }");
+                "class Base { public int Value = 1; }"
+                    + " class Derived : Base { public new int Value = 2;"
+                    + " public int Read() { return base.Value; } }");
 
         Assert
             .Contains(
@@ -49,7 +51,9 @@ public sealed class RedundantBaseQualifierRewriterTests
         // Base.M. base.M() reaches PAST the override; dropping base. changes the target.
         var output
             = Rewrite(
-                "class Base { public virtual void M() { } }" + " class Derived : Base { public override void M() { }" + " public void Call() { base.M(); } }");
+                "class Base { public virtual void M() { } }"
+                    + " class Derived : Base { public override void M() { }"
+                    + " public void Call() { base.M(); } }");
 
         Assert
             .Contains(
@@ -65,7 +69,8 @@ public sealed class RedundantBaseQualifierRewriterTests
         // M() call itself (infinite recursion). Must keep the qualifier.
         var output
             = Rewrite(
-                "class Base { public virtual void M() { } }" + " class Derived : Base { public override void M() { base.M(); } }");
+                "class Base { public virtual void M() { } }"
+                    + " class Derived : Base { public override void M() { base.M(); } }");
 
         Assert
             .Contains(
@@ -80,7 +85,8 @@ public sealed class RedundantBaseQualifierRewriterTests
         // hides, so bare `Prop` binds to the same member — base. is pure noise.
         var output
             = Rewrite(
-                "class Base { public int Prop { get { return 1; } } }" + " class Derived : Base { public int Read() { return base.Prop; } }");
+                "class Base { public int Prop { get { return 1; } } }"
+                    + " class Derived : Base { public int Read() { return base.Prop; } }");
 
         Assert
             .Contains(
@@ -100,7 +106,8 @@ public sealed class RedundantBaseQualifierRewriterTests
         // exactly Base.M — base. adds nothing.
         var output
             = Rewrite(
-                "class Base { public void M() { } }" + " class Derived : Base { public void Call() { base.M(); } }");
+                "class Base { public void M() { } }"
+                    + " class Derived : Base { public void Call() { base.M(); } }");
 
         Assert
             .Contains(

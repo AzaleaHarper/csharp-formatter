@@ -932,5 +932,8 @@ internal static class Program
         => Console
             .Error
             .WriteLine(
-                $"csf daemon: evicted " + $"workspace={evictionEvent.WorkspaceRoot} " + $"loadedAt={evictionEvent.LoadedAt} " + $"reason={evictionEvent.Reason}");
+                $"csf daemon: evicted "
+                    + $"workspace={evictionEvent.WorkspaceRoot} "
+                    + $"loadedAt={evictionEvent.LoadedAt} "
+                    + $"reason={evictionEvent.Reason}");
 }

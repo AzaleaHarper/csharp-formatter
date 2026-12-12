@@ -80,8 +80,14 @@ public static class DaemonFormatter
                 deadCandidateFiles: DeadCandidateFiles
                     .For(
                         workspaceSnapshot.WorkspaceModel),
-                hasGeneratedTrees: workspaceSnapshot.WorkspaceModel?.HasGeneratedTrees ?? false,
-                isFullySound: workspaceSnapshot.WorkspaceModel?.IsFullySound ?? false,
+                hasGeneratedTrees: workspaceSnapshot
+                    .WorkspaceModel
+                    ?.HasGeneratedTrees
+                    ?? false,
+                isFullySound: workspaceSnapshot
+                    .WorkspaceModel
+                    ?.IsFullySound
+                    ?? false,
                 workspace: workspaceSnapshot.WorkspaceModel,
                 workspaceFingerprint: workspaceSnapshot.WorkspaceFingerprint);
 
