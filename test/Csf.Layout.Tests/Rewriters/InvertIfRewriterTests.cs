@@ -71,6 +71,84 @@ public sealed class InvertIfRewriterTests
             .ToFullString();
     }
 
+    [Theory]
+    [InlineData("if (ready)\n    // why\n{\n    Run();\n}")]
+    [InlineData("if (ready) // why\n{\n    Run();\n}")]
+    [InlineData("if (ready)\n{ // why\n    Run();\n}")]
+    [InlineData("if (ready)\n{\n    Run();\n    // why\n}")]
+    [InlineData("if (ready)\n{\n    Run();\n} // why")]
+    public void Does_Not_Invert_When_The_Header_Or_Braces_Carry_A_Comment(
+        string trailingIf)
+    {
+        // The guard has no place for the comment; CommentConservation refused the whole
+        // file when the rewrite dropped it.
+        var source
+            = $$"""
+            class C
+            {
+                void M(bool ready)
+                {
+            {{trailingIf}}
+                }
+
+                void Run() { }
+            }
+            """;
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
+    [Fact]
+    public void Guards_A_Negated_Bool_Condition_Without_Double_Negation()
+    {
+        const string source
+            = """
+            class C
+            {
+                void M(bool ready, bool a, bool b)
+                {
+                    if (!ready)
+                    {
+                        Run();
+                    }
+                }
+
+                void N(bool a, bool b)
+                {
+                    if (!(a && b))
+                    {
+                        Run();
+                    }
+                }
+
+                void Run() { }
+            }
+            """;
+
+        var output
+            = Rewrite(
+                source);
+
+        Assert
+            .Contains(
+                "if (ready)",
+                output);
+
+        Assert
+            .Contains(
+                "if (a && b)",
+                output);
+
+        Assert
+            .DoesNotContain(
+                "!!",
+                output);
+    }
+
     [Fact]
     public void Inverts_If_Whose_Body_Is_The_Whole_Method_Remainder()
     {
@@ -104,6 +182,39 @@ public sealed class InvertIfRewriterTests
             .Contains(
                 "return;",
                 output);
+    }
+
+    [Fact]
+    public void Keeps_The_Not_Of_A_User_Defined_Not_Operator()
+    {
+        // `!flag` uses Flag's own operator, and Flag has no conversion to bool: the guard
+        // must negate the whole condition (`!!flag`), as `if (flag)` would not compile.
+        const string source
+            = """
+            struct Flag
+            {
+                public static bool operator !(Flag flag) => true;
+            }
+
+            class C
+            {
+                void M(Flag flag)
+                {
+                    if (!flag)
+                    {
+                        Run();
+                    }
+                }
+
+                void Run() { }
+            }
+            """;
+
+        Assert
+            .Matches(
+                @"if \(!\(?!flag\)?\)",
+                Rewrite(
+                    source));
     }
 
     [Fact]
