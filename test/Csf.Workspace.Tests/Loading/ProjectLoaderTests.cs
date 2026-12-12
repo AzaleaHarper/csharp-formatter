@@ -167,8 +167,7 @@ public sealed class ProjectLoaderTests
                 = syntaxTree
                     .GetRoot()
                     .DescendantNodes()
-                    .OfType<
-                        Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax>()
+                    .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax>()
                     .Select(
                         parameter =>
                             (IParameterSymbol)cSharpCompilation
@@ -816,8 +815,7 @@ public sealed class ProjectLoaderTests
                 = syntaxTree
                     .GetRoot()
                     .DescendantNodes()
-                    .OfType<
-                        Microsoft.CodeAnalysis.CSharp.Syntax.ObjectCreationExpressionSyntax>()
+                    .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ObjectCreationExpressionSyntax>()
                     .Single();
 
             var typeInfo
@@ -968,8 +966,7 @@ public sealed class ProjectLoaderTests
                 = syntaxTree
                     .GetRoot()
                     .DescendantNodes()
-                    .OfType<
-                        Microsoft.CodeAnalysis.CSharp.Syntax.IdentifierNameSyntax>()
+                    .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.IdentifierNameSyntax>()
                     .First(
                         identifierName =>
                             identifierName.Identifier.Text == "TraceLevel");
@@ -1335,8 +1332,7 @@ public sealed class ProjectLoaderTests
             = syntaxTree
                 .GetRoot()
                 .DescendantNodes()
-                .OfType<
-                    Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax>()
+                .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax>()
                 .Single();
 
         var iMethodSymbol
