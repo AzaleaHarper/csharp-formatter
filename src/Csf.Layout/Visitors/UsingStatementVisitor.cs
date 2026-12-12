@@ -41,32 +41,33 @@ internal static class UsingStatementVisitor
     private static string BuildHeader(
         UsingStatementSyntax @using)
     {
-        // Render the entire using-statement WITHOUT its body, then strip everything
-        // from the first `{` onward — same trick LoopStatementVisitor uses for
-        // for/foreach headers. This keeps spacing inside `(var x = expr)` canonical
-        // and naturally handles both Declaration and Expression forms without us
-        // branching on which one is set.
-        var blockSyntax
-            = SyntaxFactory.Block();
-
-        var usingStatementSyntax
+        // Built from its parts, as the foreach header is (LoopStatementVisitor). Rendering
+        // the statement with an empty body and cutting the text at its first `{` cut inside
+        // any `{` the header held, an interpolated string's, an initializer's or a block
+        // lambda's, and the round-trip check refused the file.
+        var keyword
             = @using
-                .WithStatement(
-                    blockSyntax);
+                .AwaitKeyword
+                .IsKind(
+                    SyntaxKind.AwaitKeyword)
+                ? "await using"
+                : "using";
 
-        var fullText
-            = NormalizedText
-                .SafeNormalizedText(
-                    usingStatementSyntax)
-                .Trim();
+        var resource
+            = (SyntaxNode?)@using
+                .Declaration
+                ?? @using
+                    .Expression;
 
-        var braceIndex
-            = fullText
-                .IndexOf(
-                    '{');
+        var resourceText
+            = resource is null
+                ? ""
+                : NormalizedText
+                    .SafeNormalizedText(
+                        resource)
+                    .Trim();
 
-        return fullText[..braceIndex]
-            .TrimEnd();
+        return $"{keyword} ({resourceText})";
     }
 
     private static Doc BuildBracedBody(

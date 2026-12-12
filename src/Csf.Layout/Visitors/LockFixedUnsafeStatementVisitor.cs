@@ -48,9 +48,7 @@ internal static class LockFixedUnsafeStatementVisitor
         StatementSyntax body,
         StatementSyntax statement)
         // `lock (expr)` / `fixed (T* p = ...)` — header rendered inline, then Allman
-        // braced body. Sharing the implementation is safe because the header-text
-        // helper strips the body via WithStatement(emptyBlock) — it does not care
-        // which statement kind it sees.
+        // braced body. HeaderText builds each kind's header from its own parts.
         => new DocConcat(
             [
                 new DocText(
@@ -62,42 +60,18 @@ internal static class LockFixedUnsafeStatementVisitor
 
     private static string HeaderText(
         StatementSyntax statement)
-    {
-        // Strip the body, then NormalizeWhitespace the header. Same trick as
-        // LoopStatementVisitor.HeaderText — replacing the body with an empty block
-        // isolates the header text without slicing through canonicalized body
-        // content.
-        var blockSyntax
-            = SyntaxFactory.Block();
-
-        var statementSyntax
-            = statement switch
-            {
-                FixedStatementSyntax @fixed => (StatementSyntax)@fixed
-                    .WithStatement(
-                        blockSyntax),
-                LockStatementSyntax @lock =>
-                    @lock
-                        .WithStatement(
-                            blockSyntax),
-                _ =>
-                    throw new ArgumentException($"HeaderText does not handle {statement.GetType().Name}", nameof(statement)),
-            };
-
-        var fullText
-            = NormalizedText
-                .SafeNormalizedText(
-                    statementSyntax)
-                .Trim();
-
-        var braceIndex
-            = fullText
-                .IndexOf(
-                    '{');
-
-        return fullText[..braceIndex]
-            .TrimEnd();
-    }
+        // Built from its parts. Rendering the statement with an empty body and cutting the
+        // text at its first `{` cut inside any `{` the header held (an interpolated string's,
+        // an initializer's), and the round-trip check refused the file.
+        => statement switch
+        {
+            FixedStatementSyntax @fixed =>
+                $"fixed ({NormalizedText.SafeNormalizedText(@fixed.Declaration).Trim()})",
+            LockStatementSyntax @lock =>
+                $"lock ({NormalizedText.SafeNormalizedText(@lock.Expression).Trim()})",
+            _ =>
+                throw new ArgumentException($"HeaderText does not handle {statement.GetType().Name}", nameof(statement)),
+        };
 
     private static Doc BuildBracedBody(
         StatementSyntax body)
