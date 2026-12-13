@@ -46,6 +46,23 @@ public class LambdaVisitorTests
                 Render(
                     "(string trackingNumber, // the tracking number\n string carrierCodeWithALongName, CancellationToken cancellationToken) => { return 1; }"));
 
+    // In a flat interpolation hole the header never chops, however long: a break there would
+    // split the string the hole sits in.
+    [Fact]
+    public void A_Lambda_In_A_Flat_Interpolation_Hole_Keeps_Its_Header_On_One_Line()
+    {
+        using var hole
+            = SemanticContext.EnterFlatInterpolationHole();
+
+        Assert
+            .Equal(
+                "(string trackingNumber, string carrierCodeWithALongName, CancellationToken cancellationToken) =>",
+                Render(
+                    "(string trackingNumber, string carrierCodeWithALongName, CancellationToken cancellationToken) => { return 1; }")
+                    .Split(
+                        '\n')[0]);
+    }
+
     [Fact]
     public void A_Lambdas_Attributes_Stay_On_Its_Line_And_Its_Parameters_Chop()
     {
