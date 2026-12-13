@@ -223,6 +223,35 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
+    // A generic helper is used whatever type arguments the use gives it, written or inferred.
+    [Theory]
+    [InlineData("First<int>(xs)")]
+    [InlineData("First(xs)")]
+    public void Places_A_Generic_Helper_After_The_Method_That_Uses_It(
+        string use)
+    {
+        var source
+            = $$"""
+            class C
+            {
+                public void Zed() { }
+                private T First<T>(T[] items) => items[0];
+                public int Abc(int[] xs) => {{use}};
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "First",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
     // An argument whose type does not resolve leaves the call unbound; the helper it names
     // is still used, and so is each overload it could be.
     [Theory]
