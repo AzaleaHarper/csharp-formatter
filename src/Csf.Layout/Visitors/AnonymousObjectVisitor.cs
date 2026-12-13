@@ -132,12 +132,18 @@ internal static class AnonymousObjectVisitor
         {
             // The atom keeps `Name = value` on one line while the line fits, and otherwise
             // splits at `=` as a deeper value does, the atom kept whole (wrap to 80).
-            DocText atom
+            DocConcat atom
                 = new(
-                    NormalizedText
-                        .SafeNormalizedText(
-                            member.Expression)
-                        .Trim());
+                    [
+                        new DocText(
+                            NormalizedText
+                                .SafeNormalizedText(
+                                    member.Expression)
+                                .Trim()),
+                        CommentVisitor
+                            .OwnedTrailingCommentOfText(
+                                member.Expression),
+                    ]);
 
             return FlatWhileItFits
                 .Build(

@@ -55,12 +55,20 @@ internal static class AssignmentVisitor
                     .OperatorToken
                     .Text;
 
-            DocText atom
+            // The value owns the comment after the assignment's last token
+            // (CommentVisitor.OwnsTrailingComment); as text it carries it itself.
+            DocConcat atom
                 = new(
-                    NormalizedText
-                        .SafeNormalizedText(
-                            assignment.Right)
-                        .Trim());
+                    [
+                        new DocText(
+                            NormalizedText
+                                .SafeNormalizedText(
+                                    assignment.Right)
+                                .Trim()),
+                        CommentVisitor
+                            .OwnedTrailingComment(
+                                assignment.Right),
+                    ]);
 
             return FlatWhileItFits
                 .Build(
@@ -127,10 +135,16 @@ internal static class AssignmentVisitor
         string operatorText,
         Doc target)
     {
-        var collectionBlock
-            = CollectionExpressionVisitor
-                .BuildBlock(
-                    collectionExpression);
+        DocConcat collectionBlock
+            = new(
+                [
+                    CollectionExpressionVisitor
+                        .BuildBlock(
+                            collectionExpression),
+                    CommentVisitor
+                        .OwnedTrailingComment(
+                            collectionExpression),
+                ]);
 
         return operatorComment is DocEmpty
             ? EqualsClauseDoc

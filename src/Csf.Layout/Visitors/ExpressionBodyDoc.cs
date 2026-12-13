@@ -69,11 +69,17 @@ internal static class ExpressionBodyDoc
         return FlatWhileItFits
             .Build(
                 expression,
-                new DocText(
-                    NormalizedText
-                        .SafeNormalizedText(
-                            expression)
-                        .Trim()),
+                new DocConcat(
+                    [
+                        new DocText(
+                            NormalizedText
+                                .SafeNormalizedText(
+                                    expression)
+                                .Trim()),
+                        CommentVisitor
+                            .OwnedTrailingComment(
+                                expression),
+                    ]),
                 () => ExpressionVisitor.BuildBodyLevelInline(expression));
     }
 }

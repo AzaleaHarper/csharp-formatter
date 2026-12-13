@@ -38,7 +38,7 @@ internal static class BinaryExpressionVisitor
         BinaryExpressionSyntax binary)
     {
         var operands
-            = FlattenSameOperator(
+            = WrappedOperands(
                 binary);
 
         return new DocIndent(
@@ -46,6 +46,32 @@ internal static class BinaryExpressionVisitor
             new DocConcat(
                 BuildWrappedDocs(
                     operands)));
+    }
+
+    /// <summary>
+    /// The operands of <paramref name="binary"/>'s same-operator chain for a wrapped form:
+    /// each prints the same-line comment after it but the last, whose comment is the one
+    /// after the chain's own last token. That one is printed once, by whoever owns it
+    /// (<see cref="CommentVisitor.OwnsTrailingComment"/>): a caller that splices it (an
+    /// argument list, an initializer, a switch arm, an enclosing binary, …), or else the
+    /// expression visitors, after this whole layout. Printed here too, it came out twice
+    /// whenever the chain wrapped under such a caller (its one-line form never printed it).
+    /// </summary>
+    private static List<Operand> WrappedOperands(
+        BinaryExpressionSyntax binary)
+    {
+        var operands
+            = FlattenSameOperator(
+                binary);
+
+        operands[^1]
+            = operands[^1] with
+            {
+                EndsLine = false,
+                TrailingComment = DocEmpty.Instance,
+            };
+
+        return operands;
     }
 
     /// <summary>
@@ -278,7 +304,7 @@ internal static class BinaryExpressionVisitor
         BinaryExpressionSyntax binary)
     {
         var operands
-            = FlattenSameOperator(
+            = WrappedOperands(
                 binary);
 
         List<Doc> continuationLines

@@ -1,6 +1,7 @@
 ﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
 
@@ -859,4 +860,177 @@ internal static class CommentVisitor
             || trivia
                 .IsKind(
                     SyntaxKind.MultiLineDocumentationCommentTrivia);
+
+    /// <summary>
+    /// The same-line comments after <paramref name="expression"/>'s last token when the
+    /// expression owns them (<see cref="OwnsTrailingComment"/>), for the end of its layout: a
+    /// space before each, and after a <c>//</c> comment a line break one level in, so what
+    /// follows on the line (a <c>;</c>, a <c>)</c>, a <c>:</c>) is not swallowed by it.
+    /// <see cref="DocEmpty"/> when the expression owns none. The expression visitors add it
+    /// to every layout they build (<see cref="ExpressionVisitor"/>); a layout made without
+    /// them (flat text, a condition's chopped operands) adds it itself.
+    /// </summary>
+    public static Doc OwnedTrailingComment(
+        ExpressionSyntax expression)
+    {
+        if (!OwnsTrailingComment(
+            expression))
+        {
+            return DocEmpty.Instance;
+        }
+
+        return TrailingCommentsBeforeCloser(
+            expression.GetLastToken());
+    }
+
+    /// <summary>
+    /// <see cref="OwnedTrailingComment"/> for a layout that renders
+    /// <paramref name="expression"/> as text, an assignment included, whose comment its right
+    /// side owns.
+    /// </summary>
+    public static Doc OwnedTrailingCommentOfText(
+        ExpressionSyntax expression)
+    {
+        while (expression is AssignmentExpressionSyntax assignment)
+        {
+            expression
+                = assignment
+                    .Right;
+        }
+
+        return OwnedTrailingComment(
+            expression);
+    }
+
+    /// <summary>
+    /// True when the same-line comment after <paramref name="expression"/>'s last token is
+    /// the expression's own to print. A caller owns the trailing comment of its child's last
+    /// token when it lays the child out as one of its items (an argument in parentheses, an
+    /// attribute argument, an initializer or collection element, a switch arm's result, an
+    /// operand of an enclosing binary, a ternary's condition or first branch): it splices the
+    /// comment after its own separator. An enclosing expression that ends at the same token
+    /// (a cast, a lambda, a binary or ternary whose last operand this is) owns it in its place,
+    /// except an assignment, which hands it to its right side as a declaration's <c>=</c>
+    /// clause does. Anywhere else (a statement, a condition, an expression body, an <c>=</c> clause,
+    /// a tuple element, an indexer argument, an anonymous type's member) nobody else prints
+    /// it, and the expression's layout carries it: <see cref="OwnedTrailingComment"/>.
+    /// </summary>
+    public static bool OwnsTrailingComment(
+        ExpressionSyntax expression)
+    {
+        var lastToken
+            = expression
+                .GetLastToken();
+
+        // An assignment hands the comment to its right side, as a declaration's `= value`
+        // clause does, so it is laid out with the value, one level in from the operator.
+        if (expression is AssignmentExpressionSyntax
+            || !HasSameLineTrailingComment(lastToken))
+        {
+            return false;
+        }
+
+        SyntaxNode node
+            = expression;
+
+        while (node
+                .Parent is { } parent)
+        {
+            if (PrintsTrailingCommentOf(child: node, parent: parent))
+            {
+                return false;
+            }
+
+            if (parent.GetLastToken() != lastToken)
+            {
+                return true;
+            }
+
+            if (parent is ExpressionSyntax
+                && !(parent is AssignmentExpressionSyntax assignment
+                    && assignment.Right == node))
+            {
+                return false;
+            }
+
+            node
+                = parent;
+        }
+
+        return true;
+    }
+
+    // Whether `parent` lays `child` out as one of its items, printing the comment after the
+    // child's last token after its own separator. A binary's or a ternary's last operand ends
+    // where the whole expression ends, so the answer for it changes nothing: the enclosing
+    // expression owns that comment either way.
+    private static bool PrintsTrailingCommentOf(
+        SyntaxNode child,
+        SyntaxNode parent)
+        => parent switch
+        {
+            BinaryExpressionSyntax => true,
+            ArgumentSyntax argument => argument.Parent is ArgumentListSyntax,
+            AttributeArgumentSyntax
+                or InitializerExpressionSyntax
+                or CollectionElementSyntax
+                or EnumDeclarationSyntax => true,
+            SwitchExpressionArmSyntax arm => child == arm.Expression,
+            ConditionalExpressionSyntax => true,
+            _ => false,
+        };
+
+    /// <summary>
+    /// Every same-line comment after <paramref name="token"/>, a space before each, with no
+    /// line break: for a list that puts the next item on a new line anyway.
+    /// </summary>
+    public static Doc SameLineTrailingComments(
+        SyntaxToken token)
+    {
+        List<Doc> docList
+            = new();
+
+        foreach (var trivia in SameLineLeadingTrivia(token.TrailingTrivia))
+        {
+            if (IsComment(trivia))
+            {
+                docList
+                    .Add(
+                        new DocText(
+                            $" {trivia
+                                .ToFullString()
+                                .TrimEnd(
+                                    '\r',
+                                    '\n')}"));
+            }
+        }
+
+        return docList.Count == 0
+            ? DocEmpty.Instance
+            : new DocConcat(
+                docList);
+    }
+
+    /// <summary>
+    /// Every same-line comment after <paramref name="token"/>, and after a <c>//</c> comment
+    /// a line break one level in, so the text that follows on the line (a <c>;</c>, a
+    /// <c>)</c>, a <c>:</c>) is not swallowed by the comment. <see cref="DocEmpty"/> when
+    /// there is none.
+    /// </summary>
+    public static Doc TrailingCommentsBeforeCloser(
+        SyntaxToken token)
+        => SameLineTrailingComments(
+            token) is DocConcat comments
+            ? new DocConcat(
+                [
+                    comments,
+                    HasSameLineTrailingLineComment(
+                        token)
+                        ? new DocIndent(
+                            1,
+                            new DocLine(
+                                LineMode.Hard))
+                        : DocEmpty.Instance,
+                ])
+            : DocEmpty.Instance;
 }
