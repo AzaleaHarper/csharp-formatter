@@ -348,8 +348,11 @@ internal sealed class CallSiteAndDeclarationRewriter
     }
 
     private static bool IsContiguousPermutation(
-        List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)>
-            entries)
+        List<(
+            AttributeArgumentSyntax Argument,
+            int ParameterIndex,
+            int NewIndex)>
+                entries)
     {
         var slots
             = new int[entries.Count];
@@ -697,10 +700,13 @@ internal sealed class CallSiteAndDeclarationRewriter
             return arguments;
         }
 
-        List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)>
-            reorderable
-                = new(
-                    constructorCount);
+        List<(
+            AttributeArgumentSyntax Argument,
+            int ParameterIndex,
+            int NewIndex)>
+                reorderable
+                    = new(
+                        constructorCount);
 
         for (
             int argIndex = 0;

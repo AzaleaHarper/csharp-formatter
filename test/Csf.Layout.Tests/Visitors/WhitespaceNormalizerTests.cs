@@ -138,6 +138,28 @@ public sealed class WhitespaceNormalizerTests
                 " ")
             .Trim();
 
+    // Roslyn ends the line after a lambda's attribute list as after a declaration's; a lambda
+    // is an expression, so its attributes stay on its line.
+    [Theory]
+    [InlineData("var f = [Obsolete] static async Task<int> (int x) => x;")]
+    [InlineData("var f = [A] [B] (int x) => x;")]
+    [InlineData("Run([return: NotNull] (string s) => s);")]
+    [InlineData("var f = [A] ([B] int x) => x;")]
+    [InlineData("var t = flag ? [A] () => 1 : [B] () => 2;")]
+    [InlineData("return [A] () => 1;")]
+    [InlineData("Run(a, [A] () => 1);")]
+    [InlineData("F(x => [A] () => x);")]
+    public void Keeps_A_Lambdas_Attributes_On_Its_Line(
+        string statement)
+        => Assert
+            .Equal(
+                statement,
+                SyntaxFactory
+                    .ParseStatement(
+                        statement)
+                    .NormalizeSpacing()
+                    .ToFullString());
+
     [Theory]
     [InlineData("object?[] items = null;")]
     [InlineData("int?[]? counts = null;")]
@@ -177,6 +199,40 @@ public sealed class WhitespaceNormalizerTests
                 statement,
                 NormalizeStatement(
                     statement));
+
+    // Where Roslyn starts a line with no attribute lists there (an initializer's element, after
+    // `{` and after each comma), the attributed lambda keeps that line; only the breaks the
+    // lists made go. A comment keeps the line Roslyn gave it.
+    [Theory]
+    [InlineData(
+        "var a = new Func<int>[] { [A] () => 1, [B] () => 2 };",
+        "var a = new Func<int>[]\n{\n    [A] () => 1,\n    [B] () => 2\n};")]
+    [InlineData(
+        "var o = new Holder { Run = [A] () => 1 };",
+        "var o = new Holder\n{\n    Run = [A] () => 1\n};")]
+    [InlineData(
+        "var s = x switch { 1 => [A] () => 1, _ => null };",
+        "var s = x switch\n{\n    1 => [A] () => 1,\n    _ => null\n};")]
+    [InlineData(
+        "var f = [A] () => { return 1; };",
+        "var f = [A] () =>\n{\n    return 1;\n};")]
+    [InlineData(
+        "var f = [A] // why\n () => 1;",
+        "var f = [A] // why\n() => 1;")]
+    public void Keeps_The_Lines_Roslyn_Starts_Without_A_Lambdas_Attributes(
+        string statement,
+        string expected)
+        => Assert
+            .Equal(
+                expected,
+                SyntaxFactory
+                    .ParseStatement(
+                        statement)
+                    .NormalizeSpacing()
+                    .ToFullString()
+                    .Replace(
+                        "\r\n",
+                        "\n"));
 
     [Theory]
     [InlineData("var first = xs?[0];")]

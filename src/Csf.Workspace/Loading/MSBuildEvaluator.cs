@@ -743,10 +743,10 @@ public sealed record EvaluationResult(
 /// source-generated deserializer.
 /// </summary>
 internal sealed record MSBuildResult(
-    [property: JsonPropertyName("Items")] Dictionary<string, List<MSBuildItem>>?
-        Items,
-    [property: JsonPropertyName("Properties")] Dictionary<string, string>?
-        Properties);
+    [property: JsonPropertyName("Items")]
+    Dictionary<string, List<MSBuildItem>>? Items,
+    [property: JsonPropertyName("Properties")]
+    Dictionary<string, string>? Properties);
 
 /// <summary>
 /// One MSBuild item from the <c>Items</c> map. csf reads <see cref="FullPath"/> (the
@@ -759,8 +759,8 @@ internal sealed record MSBuildResult(
 internal sealed record MSBuildItem(
     [property: JsonPropertyName("FullPath")] string? FullPath,
     [property: JsonPropertyName("PrivateAssets")] string? PrivateAssets,
-    [property: JsonPropertyName("ReferenceOutputAssembly")] string?
-        ReferenceOutputAssembly = null);
+    [property: JsonPropertyName("ReferenceOutputAssembly")]
+    string? ReferenceOutputAssembly = null);
 
 /// <summary>
 /// Source-generated JSON context for the <c>dotnet msbuild -getProperty/-getItem</c> output
