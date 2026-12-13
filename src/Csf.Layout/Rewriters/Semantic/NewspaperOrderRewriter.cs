@@ -15,16 +15,17 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <para>
 /// THE RULE. Non-<c>private</c> methods (public / protected / internal /
 /// protected internal) are the newspaper "entry points"; they are ordered
-/// <em>alphabetically</em>. Walking the entry points in that alphabetical order,
-/// each is emitted, then — depth-first, in <em>first-use order</em> (the order
-/// uses appear in the body) — every <c>private</c> method it transitively uses (calls,
-/// or passes as a method group) that has not yet been emitted. So each public method is immediately followed
-/// by the private helper(s) it uses, caller-before-callee. A private helper
-/// reachable from several entry points is emitted under the <em>last</em> of them,
-/// so every method that uses it sits above it (spec § 4.7: "after the lexically last
-/// exposed caller"; one that reaches it through other helpers counts as a caller). Private methods reachable
-/// from no entry point are emitted at the end of the methods group,
-/// alphabetically (each still trailed by its own not-yet-emitted callees).
+/// <em>alphabetically</em>. Walking the entry points in that order, each is emitted,
+/// then — depth-first, in <em>first-use order</em> (the order uses appear in the
+/// body) — the <c>private</c> methods it transitively uses (calls, or passes as a
+/// method group). So each exposed method is followed by the private helpers it uses,
+/// caller before callee. A helper several entry points reach is emitted under the
+/// <em>last</em> of them, so every method that uses it sits above it (spec § 4.7:
+/// "after the lexically last exposed caller"; one that reaches it through other
+/// helpers counts as a caller). The private methods no entry point reaches and no
+/// other of them reaches are the orphans (with the first member of a cycle nothing
+/// outside it reaches): they close the methods group alphabetically, each followed by
+/// its own helpers in the same way.
 /// </para>
 /// <para>
 /// FAMILIES DO NOT MATTER. A method that overrides or implements another (an
@@ -60,8 +61,12 @@ public sealed class NewspaperOrderRewriter
     }
 
     /// <summary>
-    /// Appends the private helpers reachable from no entry point — alphabetically,
-    /// each still trailed by its own not-yet-emitted private callees.
+    /// Appends the private helpers no entry point reaches. An orphan (spec § 4.7:
+    /// "called by no one") is one that no other of them reaches, or the first of a
+    /// cycle that nothing outside the cycle reaches: the orphans come alphabetically,
+    /// each followed, as the entry points are, by the helpers it is the last of them
+    /// to reach, a cycle's other members among them. Every unreached helper is
+    /// reached from an orphan, so none is left; one that were would still be kept.
     /// </summary>
     private void AppendOrphans(
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
@@ -72,7 +77,7 @@ public sealed class NewspaperOrderRewriter
             privateBySymbol,
         List<MethodDeclarationSyntax> privates)
     {
-        IEnumerable<MethodDeclarationSyntax> orphanRoots
+        var unreached
             = privates
                 .Where(
                     method =>
@@ -86,26 +91,119 @@ public sealed class NewspaperOrderRewriter
                         method
                             .Identifier
                             .ValueText,
-                    StringComparer.Ordinal);
+                    StringComparer.Ordinal)
+                .ToList();
 
-        foreach (MethodDeclarationSyntax orphan in orphanRoots)
+        Dictionary<IMethodSymbol, HashSet<IMethodSymbol>> reaches
+            = new(
+                SymbolEqualityComparer.Default);
+
+        Dictionary<IMethodSymbol, HashSet<IMethodSymbol>> reachedBy
+            = new(
+                SymbolEqualityComparer.Default);
+
+        foreach (MethodDeclarationSyntax method in unreached)
         {
-            if (SymbolOf(orphan) is not { } orphanSymbol
+            if (SymbolOf(
+                    method) is not { } symbol)
+            {
+                continue;
+            }
+
+            reaches[symbol]
+                = Reached(
+                    calleesOf,
+                    symbol,
+                    privateBySymbol);
+
+            foreach (IMethodSymbol helper in reaches[symbol])
+            {
+                if (!reachedBy
+                    .TryGetValue(
+                        helper,
+                        out HashSet<IMethodSymbol>? reachers))
+                {
+                    reachers
+                        = new(
+                            SymbolEqualityComparer.Default);
+
+                    reachedBy[helper]
+                        = reachers;
+                }
+
+                reachers
+                    .Add(
+                        symbol);
+            }
+        }
+
+        List<MethodDeclarationSyntax> orphans
+            = new();
+
+        HashSet<IMethodSymbol> inACycleTaken
+            = new(
+                SymbolEqualityComparer.Default);
+
+        foreach (MethodDeclarationSyntax method in unreached)
+        {
+            if (SymbolOf(method) is not { } symbol
+                || inACycleTaken
+                    .Contains(
+                        symbol))
+            {
+                continue;
+            }
+
+            var reachers
+                = reachedBy
+                    .TryGetValue(
+                        symbol,
+                        out HashSet<IMethodSymbol>? found)
+                    ? found
+                    : [];
+
+            // Reached only from inside its own cycle (each reacher it reaches back),
+            // or from nothing at all: an orphan.
+            if (!reachers
+                .All(reacher => reaches[symbol].Contains(reacher)))
+            {
+                continue;
+            }
+
+            orphans
+                .Add(
+                    method);
+
+            inACycleTaken
+                .UnionWith(
+                    reachers);
+        }
+
+        EmitEachWithItsHelpers(
+            calleesOf,
+            emitted,
+            orphans,
+            ordered,
+            privateBySymbol);
+
+        foreach (MethodDeclarationSyntax rest in unreached)
+        {
+            if (SymbolOf(rest) is not { } restSymbol
                 || !emitted
                     .Add(
-                        orphanSymbol))
+                        restSymbol))
             {
                 continue;
             }
 
             ordered
                 .Add(
-                    orphan);
+                    rest);
 
             EmitHelperSubtree(
                 _ => true,
                 calleesOf,
-                orphan,
+                rest,
                 emitted,
                 ordered,
                 privateBySymbol);
@@ -117,6 +215,56 @@ public sealed class NewspaperOrderRewriter
         => _model
             .GetDeclaredSymbol(
                 method);
+
+    /// <summary>
+    /// Emits each of <paramref name="entryPoints"/> in turn, each followed by the
+    /// private helpers it is the last of them to reach, depth-first in first-use
+    /// order. Every helper on a path from an entry point to one it owns is owned by
+    /// it too, so the walk passes by none of its own.
+    /// </summary>
+    private void EmitEachWithItsHelpers(
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
+            calleesOf,
+        HashSet<IMethodSymbol> emitted,
+        List<MethodDeclarationSyntax> entryPoints,
+        List<MethodDeclarationSyntax> ordered,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol)
+    {
+        var lastReacherOf
+            = LastReacherOf(
+                calleesOf,
+                entryPoints,
+                privateBySymbol);
+
+        foreach (MethodDeclarationSyntax entryPoint in entryPoints)
+        {
+            if (SymbolOf(
+                    entryPoint) is { } entrySymbol)
+            {
+                emitted
+                    .Add(
+                        entrySymbol);
+            }
+
+            ordered
+                .Add(
+                    entryPoint);
+
+            EmitHelperSubtree(
+                helper =>
+                    lastReacherOf
+                        .TryGetValue(
+                            helper,
+                            out MethodDeclarationSyntax? reacher)
+                    && reacher == entryPoint,
+                calleesOf,
+                entryPoint,
+                emitted,
+                ordered,
+                privateBySymbol);
+        }
+    }
 
     /// <summary>
     /// Depth-first emits the not-yet-emitted private helpers <paramref name="caller"/>
@@ -481,6 +629,49 @@ public sealed class NewspaperOrderRewriter
             .Any(modifier => modifier.IsKind(SyntaxKind.PrivateKeyword));
 
     /// <summary>
+    /// The private helpers <paramref name="method"/> reaches, directly or through other
+    /// helpers; itself among them only when a call leads back to it.
+    /// </summary>
+    private static HashSet<IMethodSymbol> Reached(
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
+            calleesOf,
+        IMethodSymbol method,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol)
+    {
+        HashSet<IMethodSymbol> reached
+            = new(
+                SymbolEqualityComparer.Default);
+
+        Stack<IMethodSymbol> pending
+            = new();
+
+        pending
+            .Push(
+                method);
+
+        while (pending.TryPop(out IMethodSymbol? caller))
+        {
+            foreach (IMethodSymbol callee in CalleesOrEmpty(calleesOf, caller))
+            {
+                if (privateBySymbol
+                        .ContainsKey(
+                            callee)
+                    && reached
+                        .Add(
+                            callee))
+                {
+                    pending
+                        .Push(
+                            callee);
+                }
+            }
+        }
+
+        return reached;
+    }
+
+    /// <summary>
     /// Maps each private helper an entry point reaches, directly or through other
     /// helpers, to the last of <paramref name="entryPoints"/> that reaches it.
     /// </summary>
@@ -503,38 +694,13 @@ public sealed class NewspaperOrderRewriter
                 continue;
             }
 
-            HashSet<IMethodSymbol> reached
-                = new(
-                    SymbolEqualityComparer.Default);
-
-            Stack<IMethodSymbol> pending
-                = new();
-
-            pending
-                .Push(
-                    entrySymbol);
-
-            while (pending.TryPop(out IMethodSymbol? method))
+            foreach (IMethodSymbol helper in Reached(
+                    calleesOf,
+                    entrySymbol,
+                    privateBySymbol))
             {
-                foreach (IMethodSymbol callee in CalleesOrEmpty(
-                        calleesOf,
-                        method))
-                {
-                    if (privateBySymbol
-                            .ContainsKey(
-                                callee)
-                        && reached
-                            .Add(
-                                callee))
-                    {
-                        lastReacherOf[callee]
-                            = entryPoint;
-
-                        pending
-                            .Push(
-                                callee);
-                    }
-                }
+                lastReacherOf[helper]
+                    = entryPoint;
             }
         }
 
@@ -752,35 +918,12 @@ public sealed class NewspaperOrderRewriter
             = new(
                 SymbolEqualityComparer.Default);
 
-        // Walk entry points alphabetically; each is emitted, then the private
-        // helpers it is the last entry point to reach, depth-first in first-use
-        // order. Every helper on a path from an entry point to one it owns is
-        // owned by it too, so the walk passes by no helper of its own.
-        var lastReacherOf
-            = LastReacherOf(
-                calleesOf,
-                exposed,
-                privateBySymbol);
-
-        foreach (MethodDeclarationSyntax entryPoint in exposed)
-        {
-            ordered
-                .Add(
-                    entryPoint);
-
-            EmitHelperSubtree(
-                helper =>
-                    lastReacherOf
-                        .TryGetValue(
-                            helper,
-                            out MethodDeclarationSyntax? reacher)
-                    && reacher == entryPoint,
-                calleesOf,
-                entryPoint,
-                emitted,
-                ordered,
-                privateBySymbol);
-        }
+        EmitEachWithItsHelpers(
+            calleesOf,
+            emitted,
+            exposed,
+            ordered,
+            privateBySymbol);
 
         AppendOrphans(
             calleesOf,

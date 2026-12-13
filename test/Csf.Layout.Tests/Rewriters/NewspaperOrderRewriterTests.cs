@@ -105,6 +105,59 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
+    // Ping and Pong use each other and nothing reaches them: no method is dropped, they
+    // close the methods alphabetically.
+    [Fact]
+    public void Keeps_A_Cycle_No_Method_Reaches_At_The_End()
+    {
+        const string source
+            = """
+            class C
+            {
+                private void Pong() { Ping(); }
+                public void Zed() { }
+                private void Ping() { Pong(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Zed",
+                    "Ping",
+                    "Pong"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Walk calls itself and Check: calling itself does not make it used by another, so it
+    // stays an orphan, emitted once, with Check after it.
+    [Fact]
+    public void Keeps_A_Recursive_Orphan_Once_With_Its_Helper_After_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public C() { Walk(3); }
+                private bool Check(int n) => n > 0;
+                private void Walk(int n) { if (Check(n)) Walk(n - 1); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Walk",
+                    "Check"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
     [Fact]
     public void Leaves_A_Cross_Referencing_Initializer_Type_Untouched()
     {
@@ -217,6 +270,65 @@ public sealed class NewspaperOrderRewriterTests
                     "ToString",
                     "Describe",
                     "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Ca and Cb form a cycle that calls into the cycle of Aping and Bpong: only the first
+    // reaches the second, so it comes first although Aping sorts before it.
+    [Fact]
+    public void Places_A_Cycle_Another_Cycle_Calls_After_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                private void Aping() { Bpong(); }
+                private void Bpong() { Aping(); }
+                private void Ca() { Cb(); Aping(); }
+                private void Cb() { Ca(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Ca",
+                    "Cb",
+                    "Aping",
+                    "Bpong"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Ping and Pong call each other and nothing else reaches them: Ping, the first, is the
+    // orphan, followed in first-use order by Aid, which it uses, and by Pong, although Aid
+    // sorts first.
+    [Fact]
+    public void Places_A_Cycles_Helper_After_The_Member_That_Uses_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Zed() { }
+                private void Pong() { Ping(); }
+                private void Ping() { Aid(); Pong(); }
+                private void Aid() { }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Zed",
+                    "Ping",
+                    "Aid",
+                    "Pong"
                 ],
                 MethodOrder(
                     Rewrite(
@@ -386,6 +498,33 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
+    // Two orphans share Shared: it goes after the last of them, as with entry points.
+    [Fact]
+    public void Places_A_Helper_Two_Orphans_Share_After_The_Last_Of_Them()
+    {
+        const string source
+            = """
+            class C
+            {
+                public C() { Build(); Apply(); }
+                private void Shared() { }
+                private void Build() { Shared(); }
+                private void Apply() { Shared(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Apply",
+                    "Build",
+                    "Shared"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
     // Helper is called by both A and B: it goes after the last of them, so both sit above it
     // (spec § 4.7: "after the lexically last exposed caller").
     [Fact]
@@ -486,6 +625,34 @@ public sealed class NewspaperOrderRewriterTests
                     "A",
                     "Helper",
                     "B"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Rules is used only by the constructor, so it is an orphan; Check, which Rules uses,
+    // follows it although it sorts first.
+    [Fact]
+    public void Places_An_Orphans_Helper_After_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public C() { Rules(); }
+                public void Zed() { }
+                private bool Check() => true;
+                private void Rules() { Check(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Zed",
+                    "Rules",
+                    "Check"
                 ],
                 MethodOrder(
                     Rewrite(

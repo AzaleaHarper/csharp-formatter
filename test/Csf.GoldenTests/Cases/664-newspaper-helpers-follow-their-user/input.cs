@@ -10,6 +10,15 @@ public sealed class Inventory : IDisposable
 
     public event Action? Emptied;
 
+    public Inventory()
+    {
+        Seed();
+    }
+
+    private static int[] Defaults() => [1, 2, 3];
+
+    private void Seed() => _counts.AddRange(Defaults());
+
     private static bool IsEmpty(int count) => count == 0;
 
     public void Dispose() => Release();

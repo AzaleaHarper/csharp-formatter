@@ -6,15 +6,6 @@ public class Bar
 
     public bool IsProd;
 
-    private bool M(
-        Bar x)
-    {
-        return !x
-            .IsProd
-            || x
-                .IsAccepting;
-    }
-
     private void N(
         bool has,
         bool required)
@@ -25,5 +16,14 @@ public class Bar
             M(
                 this);
         }
+    }
+
+    private bool M(
+        Bar x)
+    {
+        return !x
+            .IsProd
+            || x
+                .IsAccepting;
     }
 }

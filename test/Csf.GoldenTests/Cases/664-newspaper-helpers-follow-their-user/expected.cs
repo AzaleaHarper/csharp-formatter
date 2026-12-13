@@ -10,6 +10,11 @@ public sealed class Inventory
     private readonly List<int> _counts
         = new();
 
+    public Inventory()
+    {
+        Seed();
+    }
+
     public event Action? Emptied;
 
     public int CountEmpty()
@@ -54,6 +59,14 @@ public sealed class Inventory
         => _counts
             .Add(
                 0);
+
+    private void Seed()
+        => _counts
+            .AddRange(
+                Defaults());
+
+    private static int[] Defaults()
+        => [1, 2, 3];
 
     private void Unused()
         => _counts
