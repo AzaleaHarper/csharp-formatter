@@ -10,7 +10,10 @@ namespace Csf.Layout.Visitors;
 /// <c>(x, y) =&gt; body</c>, <c>(int x) =&gt; body</c>, plus the block-bodied
 /// forms. Spec § 4.10 — the <c>=&gt;</c> token always sits at the END of the
 /// parameter line; the body wraps to the next line and indents +1 (or, for
-/// block-bodied lambdas, opens an Allman brace pair on the next line).
+/// block-bodied lambdas, opens an Allman brace pair on the next line). A parameter
+/// list too long for its line chops as a method's does, one parameter per line one
+/// level in, <c>) =&gt;</c> ending the last (her ruling 2026-12-13); the body keeps
+/// its place, at the parameters' indent, as a method's <c>=&gt;</c> line is.
 /// </summary>
 /// <remarks>
 /// Plan 2 / Task 17. The parameter portion (single bare-name parameter or a
@@ -25,44 +28,13 @@ internal static class LambdaVisitor
 {
     public static Doc Build(
         LambdaExpressionSyntax lambda)
-    {
-        var headerText
-            = HeaderText(
-                lambda);
-
-        return BuildForBody(
-            headerText,
+        => BuildForBody(
+            HeaderDoc(
+                lambda),
             lambda);
-    }
-
-    private static string HeaderText(
-        LambdaExpressionSyntax lambda)
-    {
-        // NormalizeWhitespace the whole lambda then slice at the FIRST `=>`
-        // — that's always our lambda's arrow (any nested lambda's arrows are
-        // farther right inside the body). Same kitchen-sink trick the
-        // using/loop visitors use for their headers, and it sidesteps having
-        // one ad-hoc builder per lambda kind (simple / parenthesized) and
-        // every optional component (modifiers / return type / param list).
-        var fullText
-            = lambda
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim();
-
-        var arrowIndex
-            = fullText
-                .IndexOf(
-                    "=>",
-                    StringComparison.Ordinal);
-
-        return fullText[..arrowIndex]
-            .TrimEnd();
-    }
 
     private static Doc BuildForBody(
-        string headerText,
+        Doc header,
         LambdaExpressionSyntax lambda)
     {
         var cSharpSyntaxNode
@@ -73,7 +45,7 @@ internal static class LambdaVisitor
         {
             return BuildBlockBodied(
                 block,
-                headerText);
+                header);
         }
 
         if (cSharpSyntaxNode is not ExpressionSyntax expression)
@@ -92,7 +64,7 @@ internal static class LambdaVisitor
         {
             return BuildExpressionBodied(
                 expression,
-                headerText);
+                header);
         }
 
         // An inline lambda stays on one line when the line fits in the width; when it
@@ -121,13 +93,13 @@ internal static class LambdaVisitor
             new DocIfBreak(
                 WhenBroken: BuildExpressionBodied(
                     expression,
-                    headerText),
+                    header),
                 WhenFlat: inline));
     }
 
     private static DocConcat BuildBlockBodied(
         BlockSyntax block,
-        string headerText)
+        Doc header)
         // `header =>` then BlockVisitor.Build emits `\n{\n…\n}`. The block's Allman
         // brace pair aligns under the `header =>` line — one indent level (+4) past
         // the lambda's start column — with the block body a further +4 inside. So a
@@ -135,8 +107,8 @@ internal static class LambdaVisitor
         // never hanging to the left of it.
         => new DocConcat(
             [
-                new DocText(
-                    $"{headerText} =>"),
+                HeaderAndArrow(
+                    header),
                 new DocIndent(
                     1,
                     BlockVisitor
@@ -144,9 +116,19 @@ internal static class LambdaVisitor
                             block)),
             ]);
 
+    // The header, then ` =>`.
+    private static DocConcat HeaderAndArrow(
+        Doc header)
+        => new(
+            [
+                header,
+                new DocText(
+                    " =>"),
+            ]);
+
     private static DocConcat BuildExpressionBodied(
         ExpressionSyntax expression,
-        string headerText)
+        Doc header)
     {
         // A 2+-operator binary body — the very chain whose wrapping made the lambda
         // take this path (WrapsAsLambdaBody) — must not then render flat below the
@@ -170,8 +152,8 @@ internal static class LambdaVisitor
         {
             return new DocConcat(
                 [
-                    new DocText(
-                        $"{headerText} =>"),
+                    HeaderAndArrow(
+                        header),
                     BinaryExpressionVisitor
                         .Build(
                             binary),
@@ -182,8 +164,8 @@ internal static class LambdaVisitor
         // the lambda's start column. Spec § 4.10.
         return new DocConcat(
             [
-                new DocText(
-                    $"{headerText} =>"),
+                HeaderAndArrow(
+                    header),
                 new DocIndent(
                     1,
                     new DocConcat(
@@ -210,6 +192,89 @@ internal static class LambdaVisitor
                 .Trim());
 
     /// <summary>
+    /// The header, everything before <c>=&gt;</c>: the text it always was while its line fits;
+    /// a parenthesized lambda's parameter list too long for that line chops as a method's does
+    /// (<see cref="ParameterListVisitor"/>), what comes before it (attributes, modifiers, a
+    /// return type) kept on the first line. A list with comments chops as a method's does,
+    /// each comment kept where it was; one with a line comment never stays on one line. A
+    /// list with a directive in it is kept exactly as written, as a method's is, and one in an
+    /// interpolation hole stays the text.
+    /// </summary>
+    private static Doc HeaderDoc(
+        LambdaExpressionSyntax lambda)
+    {
+        var headerText
+            = HeaderText(
+                lambda);
+
+        if (lambda is not ParenthesizedLambdaExpressionSyntax
+            {
+                ParameterList:
+                {
+                    Parameters.Count: > 0
+                } parameterList
+            }
+            || SemanticContext.InFlatInterpolationHole)
+        {
+            return new DocText(
+                headerText);
+        }
+
+        var listText
+            = parameterList
+                .WithoutTrivia()
+                .NormalizeSpacing()
+                .ToFullString()
+                .Trim();
+
+        if (!headerText
+            .EndsWith(
+                listText,
+                StringComparison.Ordinal))
+        {
+            return new DocText(
+                headerText);
+        }
+
+        // A list whose text holds a line break (a line comment, a directive) cannot be one
+        // line: it takes the chopped form, which keeps each comment where it was and a list
+        // with a directive exactly as written.
+        return new DocGroup(
+            new DocIfBreak(
+                WhenBroken: new DocConcat(
+                    [
+                        new DocText(
+                            headerText[..^listText.Length]),
+                        ParameterListVisitor
+                            .Build(
+                                parameterList),
+                    ]),
+                WhenFlat: new DocText(
+                    headerText)),
+            ShouldBreak: listText
+                .Contains(
+                    '\n'));
+    }
+
+    private static string HeaderText(
+        LambdaExpressionSyntax lambda)
+    {
+        // Normalize the whole lambda, then cut at its own arrow token. Not at the first `=>` in
+        // the text: a default value or an attribute's string before the arrow may hold one
+        // (`(string separator = " => ") => ...`), and the cut there broke the lambda. One cut
+        // serves every lambda kind (simple / parenthesized) and every optional component
+        // (attributes / modifiers / return type / param list).
+        var normalized
+            = lambda
+                .WithoutTrivia()
+                .NormalizeSpacing();
+
+        return normalized
+            .ToFullString()[..(normalized.ArrowToken.SpanStart - normalized.FullSpan.Start)]
+            .Trim();
+    }
+
+    /// <summary>
     /// Builds the wrapped form — <c>header =&gt;</c> then the body on the next line at
     /// +1 — regardless of the inline rule. Issue #297: an inline-eligible lambda in
     /// argument position still needs a multi-line fallback for when the flat form
@@ -219,22 +284,22 @@ internal static class LambdaVisitor
     public static Doc BuildWrapped(
         LambdaExpressionSyntax lambda)
         => BuildForBodyWrapped(
-            HeaderText(
+            HeaderDoc(
                 lambda),
             lambda);
 
     private static DocConcat BuildForBodyWrapped(
-        string headerText,
+        Doc header,
         LambdaExpressionSyntax lambda)
         => lambda
             .Body switch
         {
             BlockSyntax block => BuildBlockBodied(
                 block,
-                headerText),
+                header),
             ExpressionSyntax expression => BuildExpressionBodied(
                 expression,
-                headerText),
+                header),
             _ =>
                 throw new NotImplementedException(
                     $"lambda body kind {lambda.Body.GetType().Name} is not supported"),

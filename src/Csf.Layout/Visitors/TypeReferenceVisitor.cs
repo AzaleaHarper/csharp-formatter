@@ -24,18 +24,16 @@ internal static class TypeReferenceVisitor
     /// <summary>
     /// The type as a Doc: the text <see cref="Render"/> gives, except that each generic
     /// argument list in it that can chop (<see cref="TypeArgumentListDoc.CanChop"/>: two or
-    /// more arguments) is a fits-or-chop group, nested lists included:
+    /// more arguments) and each tuple type (<see cref="TupleTypeDoc"/>) is a fits-or-chop
+    /// group, nested lists included:
     /// <c>Base&lt;Inner&lt;A, B&gt;, C&gt;</c> first chops its outer list, then an inner one
     /// only if its line still does not fit. A list of one stays on its line, a list nested in
     /// it still chopping: <c>Task&lt;IReadOnlyDictionary&lt;</c> above its two keys' lines.
     /// </summary>
     public static Doc Build(
         TypeSyntax type)
-        => type
-            .DescendantNodesAndSelf()
-            .OfType<TypeArgumentListSyntax>()
-            .Any(
-                TypeArgumentListDoc.CanChop)
+        => HoldsAList(
+            type)
             ? BuildWithLists(
                 type)
             : new DocText(
@@ -93,6 +91,10 @@ internal static class TypeReferenceVisitor
                             RankText(
                                 array)),
                     ]),
+            TupleTypeSyntax tuple when TupleTypeDoc.CanChop(tuple) =>
+                TupleTypeDoc
+                    .Build(
+                        tuple),
             PointerTypeSyntax pointer =>
                 new DocConcat(
                     [
@@ -129,6 +131,26 @@ internal static class TypeReferenceVisitor
         return stringBuilder
             .ToString();
     }
+
+    /// <summary>
+    /// True when <paramref name="type"/> holds a list that can chop: a generic argument list
+    /// of two or more (<see cref="TypeArgumentListDoc.CanChop"/>) or a tuple type
+    /// (<see cref="TupleTypeDoc.CanChop"/>), at any depth.
+    /// </summary>
+    public static bool HoldsAList(
+        TypeSyntax type)
+        => type
+            .DescendantNodesAndSelf()
+            .Any(
+                node =>
+                    node is TypeArgumentListSyntax typeArguments
+                        && TypeArgumentListDoc
+                            .CanChop(
+                                typeArguments)
+                    || node is TupleTypeSyntax tuple
+                        && TupleTypeDoc
+                            .CanChop(
+                                tuple));
 
     public static string Render(
         TypeSyntax type)

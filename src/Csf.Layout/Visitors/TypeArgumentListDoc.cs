@@ -103,7 +103,8 @@ internal static class TypeArgumentListDoc
     /// <summary>
     /// True when <paramref name="typeArguments"/> can chop (<see cref="CanChop"/>), or is a
     /// list of one that may be built from its argument (<see cref="CanHoldChops"/>) holding a
-    /// list that can: what <see cref="Build"/> takes.
+    /// list that can, a tuple type included (<c>Task&lt;(A First, B Second)&gt;</c>): what
+    /// <see cref="Build"/> takes.
     /// </summary>
     public static bool HoldsAChop(
         TypeArgumentListSyntax typeArguments)
@@ -112,10 +113,8 @@ internal static class TypeArgumentListDoc
             || typeArguments.Arguments.Count == 1
                 && CanHoldChops(
                     typeArguments)
-                && typeArguments
-                    .Arguments[0]
-                    .DescendantNodesAndSelf()
-                    .OfType<TypeArgumentListSyntax>()
-                    .Any(
-                        CanChop);
+                && TypeReferenceVisitor
+                    .HoldsAList(
+                        typeArguments
+                            .Arguments[0]);
 }

@@ -19,6 +19,97 @@ public class LambdaVisitorTests
         = new();
 
     [Fact]
+    public void A_Block_Bodied_Lambda_Opens_Its_Brace_At_The_Parameters_Indent()
+    {
+        Assert
+            .Equal(
+                "async (\n    string trackingNumber,\n    string carrierCode,\n    CancellationToken cancellationToken) =>\n    {\n        await Track(\n            trackingNumber);\n    }",
+                Render(
+                    """async (string trackingNumber, string carrierCode, CancellationToken cancellationToken) => { await Track(trackingNumber); }"""));
+    }
+
+    private string Render(
+        string lambda)
+        => _renderer
+            .Render(
+                LambdaVisitor
+                    .Build(
+                        (LambdaExpressionSyntax)SyntaxFactory
+                            .ParseExpression(
+                                lambda)));
+
+    [Fact]
+    public void A_Block_Bodied_Lambdas_List_Holding_A_Line_Comment_Chops_And_Keeps_The_Comment()
+        => Assert
+            .Equal(
+                "(\n    string trackingNumber, // the tracking number\n    string carrierCodeWithALongName,\n    CancellationToken cancellationToken) =>\n    {\n        return 1;\n    }",
+                Render(
+                    "(string trackingNumber, // the tracking number\n string carrierCodeWithALongName, CancellationToken cancellationToken) => { return 1; }"));
+
+    // In a flat interpolation hole the header never chops, however long: a break there would
+    // split the string the hole sits in.
+    [Fact]
+    public void A_Lambda_In_A_Flat_Interpolation_Hole_Keeps_Its_Header_On_One_Line()
+    {
+        using var hole
+            = SemanticContext.EnterFlatInterpolationHole();
+
+        Assert
+            .Equal(
+                "(string trackingNumber, string carrierCodeWithALongName, CancellationToken cancellationToken) =>",
+                Render(
+                    "(string trackingNumber, string carrierCodeWithALongName, CancellationToken cancellationToken) => { return 1; }")
+                    .Split(
+                        '\n')[0]);
+    }
+
+    [Fact]
+    public void A_Lambdas_Attributes_Stay_On_Its_Line_And_Its_Parameters_Chop()
+    {
+        Assert
+            .Equal(
+                "[Authorize(Roles = \"Administrator\")] async (\n    RateTableUpload upload,\n    IRateTableStore store) =>\n    await store\n        .Save(\n            upload)",
+                Render(
+                    """[Authorize(Roles = "Administrator")] async (RateTableUpload upload, IRateTableStore store) => await store.Save(upload)"""));
+    }
+
+    [Fact]
+    public void A_Parameter_List_That_Fits_Stays_On_Its_Line()
+    {
+        Assert
+            .Equal(
+                "(int first, int second) =>\n    Compute(\n        first,\n        second,\n        \"a literal long enough to run past eighty\")",
+                Render(
+                    """(int first, int second) => Compute(first, second, "a literal long enough to run past eighty")"""));
+    }
+
+    [Fact]
+    public void A_Parameter_List_Too_Long_For_Its_Line_Puts_Each_Parameter_On_A_Line_Of_Its_Own()
+    {
+        Assert
+            .Equal(
+                "async (\n    string trackingNumber,\n    [FromQuery(Name = \"carrier\")] string carrierCode,\n    CancellationToken cancellationToken) =>\n    await Track(\n        trackingNumber)",
+                Render(
+                    """async (string trackingNumber, [FromQuery(Name = "carrier")] string carrierCode, CancellationToken cancellationToken) => await Track(trackingNumber)"""));
+    }
+
+    [Fact]
+    public void A_Short_List_Holding_A_Block_Comment_Stays_On_Its_Line()
+        => Assert
+            .Equal(
+                "(/* first */ int a, int b) =>\n    {\n        return a + b;\n    }",
+                Render(
+                    "(/* first */ int a, int b) => { return a + b; }"));
+
+    [Fact]
+    public void A_Short_List_Holding_A_Line_Comment_Still_Chops()
+        => Assert
+            .Equal(
+                "(\n    int a, // first\n    int b) =>\n    {\n        return a + b;\n    }",
+                Render(
+                    "(int a, // first\n int b) => { return a + b; }"));
+
+    [Fact]
     public void An_Inline_Lambda_Holding_A_Comment_Keeps_Its_One_Line_Form()
     {
         // The wrapped form would not place the comment, so the lambda is the plain inline
@@ -36,6 +127,16 @@ public class LambdaVisitorTests
     }
 
     [Fact]
+    public void An_Inline_Lambda_Holding_A_Comment_Keeps_Its_Text()
+    {
+        Assert
+            .Equal(
+                "(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1",
+                Render(
+                    """(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1"""));
+    }
+
+    [Fact]
     public void An_Inline_Lambda_That_Fits_Stays_On_One_Line()
     {
         Assert
@@ -44,16 +145,6 @@ public class LambdaVisitorTests
                 Render(
                     "value => Compute(value, \"a literal that fits\")"));
     }
-
-    private string Render(
-        string lambda)
-        => _renderer
-            .Render(
-                LambdaVisitor
-                    .Build(
-                        (LambdaExpressionSyntax)SyntaxFactory
-                            .ParseExpression(
-                                lambda)));
 
     [Fact]
     public void An_Inline_Lambda_Too_Long_For_Its_Line_Puts_Its_Body_Below_The_Arrow()
@@ -167,6 +258,16 @@ public class LambdaVisitorTests
     }
 
     [Fact]
+    public void Implicitly_Typed_Parameters_Chop_As_Typed_Ones_Do()
+    {
+        Assert
+            .Equal(
+                "(\n    firstOperandWithALongName,\n    secondOperandWithALongName,\n    thirdOperandWithALongName) =>\n    firstOperandWithALongName",
+                Render(
+                    """(firstOperandWithALongName, secondOperandWithALongName, thirdOperandWithALongName) => firstOperandWithALongName"""));
+    }
+
+    [Fact]
     public void Single_Deep_Instance_Access_Body_Stays_Inline()
     {
         // `x => x.IsActive` — a 1-deep accessor reads fine on one line as a lambda body,
@@ -224,6 +325,24 @@ public class LambdaVisitorTests
                             .Build(
                                 simpleLambdaExpressionSyntax)));
     }
+
+    // The header ends at the lambda's own arrow, not at an `=>` before it in a default value
+    // or an attribute's string; the cut there broke the lambda and the file was refused.
+    [Theory]
+    [InlineData(
+        "(string separator = \" => \") => separator",
+        "(string separator = \" => \") => separator")]
+    [InlineData(
+        "[Description(\"a => b\")] (int x) => x",
+        "[Description(\"a => b\")] (int x) => x")]
+    public void The_Header_Ends_At_The_Lambdas_Own_Arrow(
+        string lambda,
+        string expected)
+        => Assert
+            .Equal(
+                expected,
+                Render(
+                    lambda));
 
     [Fact]
     public void Two_Operator_Binary_Body_Chops_Per_Operand()

@@ -14,7 +14,9 @@ namespace Csf.Layout.Visitors;
 /// element type from its rank (<c>object? []</c>). csf renders many nodes as normalized text,
 /// so these reached its output (<c>B()is null</c> 55 times in three real-world repos,
 /// 2026-12-12). It also takes out the space Roslyn puts after the <c>with</c> of a C# 15
-/// collection argument (<c>[with (capacity), x]</c>): csf hugs it like a call.
+/// collection argument (<c>[with (capacity), x]</c>): csf hugs it like a call. And it ends
+/// the line after a lambda's attribute list as after a declaration's; a lambda is an
+/// expression, so its attributes stay on its line (<c>[Pure] static (int x) =&gt; x</c>).
 /// Every visitor normalizes through <see cref="NormalizeSpacing{TNode}"/>;
 /// a test keeps <c>NormalizeWhitespace</c> out of the rest of Csf.Layout.
 /// </summary>
@@ -80,15 +82,17 @@ internal static class WhitespaceNormalizer
             normalized,
             ref respaced);
 
-        return respaced is null
-            ? normalized
-            : normalized
-                .ReplaceTokens(
-                    respaced.Keys,
-                    (original, token) =>
-                        token
-                            .WithTrailingTrivia(
-                                respaced[original]));
+        return KeepLambdaAttributesOnTheirLine(
+            node,
+            respaced is null
+                ? normalized
+                : normalized
+                    .ReplaceTokens(
+                        respaced.Keys,
+                        (original, token) =>
+                            token
+                                .WithTrailingTrivia(
+                                    respaced[original])));
     }
 
     // The `with` of a C# 15 collection argument element followed by bare spacing; trivia
@@ -367,4 +371,248 @@ internal static class WhitespaceNormalizer
             .TriviaList(
                 trivia);
     }
+
+    // Roslyn breaks the line before a lambda's attribute lists and after each of them, as it does
+    // around a declaration's. The lists stay on the lambda's line instead: after each list one
+    // space, the indentation before the next token gone; before the first list the break goes
+    // too, unless Roslyn makes it with no attribute lists there (an initializer starts each
+    // element on a line of its own): <paramref name="node"/> normalized with them left out says.
+    // Only bare line breaks and whitespace are touched; a comment keeps its line.
+    private static TNode KeepLambdaAttributesOnTheirLine<TNode>(
+        TNode node,
+        TNode normalized)
+        where TNode : SyntaxNode
+    {
+        var attributed
+            = normalized
+                .DescendantNodesAndSelf()
+                .OfType<LambdaExpressionSyntax>()
+                .Where(
+                    static lambda =>
+                        lambda.AttributeLists.Count > 0)
+                .ToList();
+
+        if (attributed.Count == 0)
+        {
+            return normalized;
+        }
+
+        var counterparts
+            = CounterpartsWithoutLambdaAttributes(
+                node,
+                normalized);
+
+        Dictionary<SyntaxToken, SyntaxTriviaList> trailing
+            = [];
+
+        HashSet<SyntaxToken> unindented
+            = [];
+
+        foreach (var lambda in attributed)
+        {
+            var first
+                = lambda
+                    .AttributeLists[0]
+                    .OpenBracketToken;
+
+            var before
+                = first
+                    .GetPreviousToken();
+
+            var after
+                = lambda
+                    .AttributeLists[^1]
+                    .CloseBracketToken
+                    .GetNextToken();
+
+            if (before.RawKind != 0
+                && IsALineBreak(before.TrailingTrivia, first.LeadingTrivia)
+                && !BreaksWithoutTheLists(after, before, counterparts))
+            {
+                trailing[before]
+                    = before
+                        .IsKind(
+                            SyntaxKind.OpenParenToken)
+                        || before
+                            .IsKind(
+                                SyntaxKind.OpenBracketToken)
+                        ? SyntaxTriviaList.Empty
+                        : SyntaxFactory
+                            .TriviaList(
+                                SyntaxFactory.Space);
+
+                unindented
+                    .Add(
+                        first);
+            }
+
+            foreach (var list in lambda
+                    .AttributeLists)
+            {
+                var closing
+                    = list
+                        .CloseBracketToken;
+
+                var next
+                    = closing
+                        .GetNextToken();
+
+                if (IsALineBreak(closing.TrailingTrivia, next.LeadingTrivia))
+                {
+                    trailing[closing]
+                        = SyntaxFactory
+                            .TriviaList(
+                                SyntaxFactory.Space);
+
+                    unindented
+                        .Add(
+                            next);
+                }
+            }
+        }
+
+        if (trailing.Count == 0)
+        {
+            return normalized;
+        }
+
+        return normalized
+            .ReplaceTokens(
+                trailing
+                    .Keys
+                    .Concat(
+                        unindented)
+                    .Distinct(),
+                (original, token) =>
+                    {
+                        if (unindented.Contains(original))
+                        {
+                            token
+                                = token
+                                    .WithLeadingTrivia();
+                        }
+
+                        return trailing
+                            .TryGetValue(
+                                original,
+                                out var replacement)
+                            ? token
+                                .WithTrailingTrivia(
+                                    replacement)
+                            : token;
+                    });
+    }
+
+    // Each token of normalized, outside a lambda's attribute lists, paired with the same token
+    // of node normalized with those lists left out: the two hold the same tokens in the same
+    // order but for the lists.
+    private static Dictionary<SyntaxToken, SyntaxToken> CounterpartsWithoutLambdaAttributes(
+        SyntaxNode node,
+        SyntaxNode normalized)
+    {
+        var without
+            = node
+                .ReplaceNodes(
+                    node
+                        .DescendantNodesAndSelf()
+                        .OfType<LambdaExpressionSyntax>()
+                        .Where(
+                            static lambda =>
+                                lambda.AttributeLists.Count > 0),
+                    static (_, rewritten) =>
+                        rewritten
+                            .WithAttributeLists(
+                                default))
+                .NormalizeWhitespace();
+
+        Dictionary<SyntaxToken, SyntaxToken> counterparts
+            = [];
+
+        using var others
+            = without
+                .DescendantTokens()
+                .GetEnumerator();
+
+        foreach (var token in normalized
+                .DescendantTokens()
+                .Where(static token => !IsInALambdasAttributeList(token)))
+        {
+            if (!others
+                .MoveNext())
+            {
+                break;
+            }
+
+            counterparts[token]
+                = others
+                    .Current;
+        }
+
+        return counterparts;
+    }
+
+    private static bool IsInALambdasAttributeList(
+        SyntaxToken token)
+        => token
+            .Parent is { } parent
+            && parent
+                .AncestorsAndSelf()
+                .Any(
+                    static ancestor =>
+                        ancestor is AttributeListSyntax
+                        {
+                            Parent: LambdaExpressionSyntax
+                        });
+
+    // A line break between two tokens: only line breaks and whitespace between them, one at
+    // least a line break.
+    private static bool IsALineBreak(
+        SyntaxTriviaList after,
+        SyntaxTriviaList before)
+        => (after
+            .Any(
+                SyntaxKind.EndOfLineTrivia)
+            || before
+                .Any(
+                    SyntaxKind.EndOfLineTrivia))
+            && IsBareSpacing(
+                after)
+            && IsBareSpacing(
+                before);
+
+    private static bool IsBareSpacing(
+        SyntaxTriviaList trivia)
+        => trivia
+            .All(
+                static item =>
+                    item
+                        .IsKind(
+                            SyntaxKind.EndOfLineTrivia)
+                    || item
+                        .IsKind(
+                            SyntaxKind.WhitespaceTrivia));
+
+    // Whether Roslyn breaks the line between the token before a lambda's attribute lists and
+    // the one after them when the lists are not there. Unknown counts as no: the break was the
+    // lists'.
+    private static bool BreaksWithoutTheLists(
+        SyntaxToken after,
+        SyntaxToken before,
+        Dictionary<SyntaxToken, SyntaxToken> counterparts)
+        => counterparts
+            .TryGetValue(
+                before,
+                out var beforeWithout)
+            && counterparts
+                .TryGetValue(
+                    after,
+                    out var afterWithout)
+            && (beforeWithout
+                .TrailingTrivia
+                .Any(
+                    SyntaxKind.EndOfLineTrivia)
+                || afterWithout
+                    .LeadingTrivia
+                    .Any(
+                        SyntaxKind.EndOfLineTrivia));
 }
