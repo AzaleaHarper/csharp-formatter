@@ -94,6 +94,28 @@ public sealed class StringPieceRecutTests
     }
 
     [Fact]
+    public void Cuts_A_Piece_On_Its_Own_When_The_Source_Cut_It_From_The_Next_Inside_A_Word()
+    {
+        // "at" runs straight into the URL: the URL keeps its piece, too long as it is.
+        var output
+            = Recut(
+                """
+                        return "Read the documentation which is hosted on our website, and find it at"
+                            + "https://example.com/a/very/long/path/that/cannot/be/cut/anywhere/at/all/x";
+                """);
+
+        Assert
+            .Equal(
+                Body(
+                    """
+                            return "Read the documentation which is "
+                                + "hosted on our website, and find it at"
+                                + "https://example.com/a/very/long/path/that/cannot/be/cut/anywhere/at/all/x";
+                    """),
+                output);
+    }
+
+    [Fact]
     public void Cuts_A_Text_Line_Too_Long_For_A_Piece_Between_Its_Words()
     {
         var output
@@ -137,6 +159,31 @@ public sealed class StringPieceRecutTests
                                 + "    public void M() { }\n"
                                 + "    private bool IsCondition() => true;\n\n"
                                 + "    private void DoWork() { }\n}\n";
+                    """),
+                output);
+    }
+
+    [Fact]
+    public void Cuts_Before_A_Line_Break_When_The_Pieces_Open_With_Them()
+    {
+        var output
+            = Recut(
+                """
+                        Log(
+                            "Report:"
+                                + "\n\tname: {name}\n\tlocation of the configuration file: {configurationPath}"
+                                + "\n\tdone");
+                """);
+
+        Assert
+            .Equal(
+                Body(
+                    """
+                            Log(
+                                "Report:"
+                                    + "\n\tname: {name}"
+                                    + "\n\tlocation of the configuration file: {configurationPath}"
+                                    + "\n\tdone");
                     """),
                 output);
     }
@@ -286,6 +333,64 @@ public sealed class StringPieceRecutTests
     }
 
     [Fact]
+    public void Keeps_A_Carriage_Return_With_Its_Line_Break()
+    {
+        var output
+            = Recut(
+                """
+                        Log(
+                            "Report:"
+                                + "\r\n\tname: {name}\r\n\tlocation of the configuration file: {path}"
+                                + "\r\n\tdone");
+                """);
+
+        Assert
+            .Equal(
+                Body(
+                    """
+                            Log(
+                                "Report:"
+                                    + "\r\n\tname: {name}"
+                                    + "\r\n\tlocation of the configuration file: {path}"
+                                    + "\r\n\tdone");
+                    """),
+                output);
+    }
+
+    [Fact]
+    public void Keeps_An_Escape_That_Ends_A_Piece_Apart_From_The_Next_Piece()
+    {
+        // `\x4` followed by `1` would read as `\x41`: the piece it ends is cut on its own.
+        var output
+            = Recut(
+                """
+                        return "one two three four five six seven eight nine ten eleven twelve \x4"
+                            + "1 more";
+                """);
+
+        Assert
+            .Equal(
+                Body(
+                    """
+                            return "one two three four five six seven "
+                                + "eight nine ten eleven twelve \x4"
+                                + "1 more";
+                    """),
+                output);
+
+        Assert
+            .Equal(
+                LiteralValues(
+                    Body(
+                        """
+                                return "one two three four five six seven eight nine ten eleven twelve \x4"
+                                    + "1 more";
+                        """)),
+                LiteralValues(
+                    output));
+    }
+
+    [Fact]
     public void Keeps_Escapes_As_Written()
     {
         var output
@@ -301,6 +406,59 @@ public sealed class StringPieceRecutTests
                     """
                             return "say \"one\" two three four \\ five six seven eight nine ten "
                                 + "eleven twelve end";
+                    """),
+                output);
+    }
+
+    [Fact]
+    public void Keeps_Line_Breaks_At_The_End_Of_Pieces_When_Some_Pieces_End_With_Them()
+    {
+        // A piece opens with a line break, but another ends with one: cuts go after breaks.
+        var output
+            = Recut(
+                """
+                        return "Title\n"
+                            + "\nfirst line of the paragraph\nsecond line of the paragraph, a longer one\n"
+                            + "end";
+                """);
+
+        Assert
+            .Equal(
+                Body(
+                    """
+                            return "Title\n"
+                                + "\nfirst line of the paragraph\n"
+                                + "second line of the paragraph, a longer one\n"
+                                + "end";
+                    """),
+                output);
+    }
+
+    [Fact]
+    public void Keeps_Line_Breaks_At_The_Start_Of_Pieces_That_Open_With_Them()
+    {
+        // The source opens each piece with its line break: the long piece is cut between
+        // words, and no piece is left holding a lone line break.
+        var output
+            = Recut(
+                """
+                        Log(
+                            "Lookup finished."
+                                + "\n\tfirst: {first}"
+                                + "\n\tdurationSinceTheRecordWasCreated: {durationSinceTheRecordWasCreated}"
+                                + "\n\tpermitted: {permitted}");
+                """);
+
+        Assert
+            .Equal(
+                Body(
+                    """
+                            Log(
+                                "Lookup finished."
+                                    + "\n\tfirst: {first}"
+                                    + "\n\tdurationSinceTheRecordWasCreated: "
+                                    + "{durationSinceTheRecordWasCreated}"
+                                    + "\n\tpermitted: {permitted}");
                     """),
                 output);
     }
@@ -354,10 +512,10 @@ public sealed class StringPieceRecutTests
                     /* why */ + name;
         """)]
     [InlineData(
-        "words handed to a piece that cannot be cut, lengthening its line",
+        "words handed on that the next piece cannot pass on, lengthening its line",
         """
-                return "Read the documentation which is hosted on our website, and find it at"
-                    + "https://example.com/a/very/long/path/that/cannot/be/cut/anywhere/at/all/x";
+                return "x https://example.com/a/very/long/path/that/cannot/be/cut/anywhere/at/al "
+                    + "one two three four five six seven eight nine ten eleven twelve thirteen";
         """)]
     [InlineData(
         "lines that fit",
@@ -408,12 +566,6 @@ public sealed class StringPieceRecutTests
                 return "one two three four five six seven eight nine ten eleven twelve thirteen " + "x";
         """)]
     [InlineData(
-        "an escape the next piece would complete",
-        """
-                return "one two three four five six seven eight nine ten eleven twelve \x4"
-                    + "1 more";
-        """)]
-    [InlineData(
         "a chain that goes on after its parenthesis",
         """
                 return ("one two three four five six seven eight nine ten eleven twelve thirteen "
@@ -455,6 +607,54 @@ public sealed class StringPieceRecutTests
                     """
                             return "one two three four five six seven eight nine ten eleven twelve "
                                 + "thirteen fourteen fifteen";
+                    """),
+                output);
+    }
+
+    [Fact]
+    public void Never_Leaves_A_Piece_Holding_Only_A_Line_Break()
+    {
+        // The text's last line is empty and a cut before it would fit: the text is cut
+        // between words instead, so no piece holds nothing but a line break.
+        var output
+            = Recut(
+                """
+                        return "alpha beta gamma delta epsilon zeta eta theta iota kappa lamb\n\n"
+                            + "next";
+                """);
+
+        Assert
+            .Equal(
+                Body(
+                    """
+                            return "alpha beta gamma delta epsilon "
+                                + "zeta eta theta iota kappa lamb\n\n"
+                                + "next";
+                    """),
+                output);
+    }
+
+    [Fact]
+    public void Never_Moves_Words_Past_The_Line_Break_That_Opens_The_Next_Piece()
+    {
+        // The source cut between words, but the next piece starts a new text line: the
+        // words that no longer fit get a piece of their own.
+        var output
+            = Recut(
+                """
+                        Log(
+                            "Summary of the run, with every value that was read from the configuration "
+                                + "\n\tfirst: {first}");
+                """);
+
+        Assert
+            .Equal(
+                Body(
+                    """
+                            Log(
+                                "Summary of the run, with every value "
+                                    + "that was read from the configuration "
+                                    + "\n\tfirst: {first}");
                     """),
                 output);
     }
@@ -540,6 +740,31 @@ public sealed class StringPieceRecutTests
                                 + "example letters between careful measure "
                                 + "balance quietly another pattern reading "
                                 + "written kitchen morning evening machine orchards";
+                    """),
+                output);
+    }
+
+    [Fact]
+    public void Words_Never_Cross_A_Cut_The_Source_Made_Inside_A_Word()
+    {
+        // A piece to an element: the long one is cut on its own, and the next element keeps
+        // its piece.
+        var output
+            = Recut(
+                """
+                        return "<details>"
+                            + "<summary class=\"dashboard-summary\">Quality assurance - wizard</summary>"
+                            + "<div class=\"body\">";
+                """);
+
+        Assert
+            .Equal(
+                Body(
+                    """
+                            return "<details>"
+                                + "<summary class=\"dashboard-summary\">Quality "
+                                + "assurance - wizard</summary>"
+                                + "<div class=\"body\">";
                     """),
                 output);
     }
