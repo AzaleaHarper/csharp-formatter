@@ -44,49 +44,49 @@ public sealed class CompoundAssignmentRewriter
         SyntaxKind,
         (SyntaxKind Expression, SyntaxKind OperatorToken)>
             CompoundByBinary
-        = new()
-        {
-            [SyntaxKind.AddExpression]
-                = (
-                    SyntaxKind.AddAssignmentExpression,
-                    SyntaxKind.PlusEqualsToken),
-            [SyntaxKind.BitwiseAndExpression]
-                = (
-                    SyntaxKind.AndAssignmentExpression,
-                    SyntaxKind.AmpersandEqualsToken),
-            [SyntaxKind.BitwiseOrExpression]
-                = (
-                    SyntaxKind.OrAssignmentExpression,
-                    SyntaxKind.BarEqualsToken),
-            [SyntaxKind.DivideExpression]
-                = (
-                    SyntaxKind.DivideAssignmentExpression,
-                    SyntaxKind.SlashEqualsToken),
-            [SyntaxKind.ExclusiveOrExpression]
-                = (
-                    SyntaxKind.ExclusiveOrAssignmentExpression,
-                    SyntaxKind.CaretEqualsToken),
-            [SyntaxKind.LeftShiftExpression]
-                = (
-                    SyntaxKind.LeftShiftAssignmentExpression,
-                    SyntaxKind.LessThanLessThanEqualsToken),
-            [SyntaxKind.ModuloExpression]
-                = (
-                    SyntaxKind.ModuloAssignmentExpression,
-                    SyntaxKind.PercentEqualsToken),
-            [SyntaxKind.MultiplyExpression]
-                = (
-                    SyntaxKind.MultiplyAssignmentExpression,
-                    SyntaxKind.AsteriskEqualsToken),
-            [SyntaxKind.RightShiftExpression]
-                = (
-                    SyntaxKind.RightShiftAssignmentExpression,
-                    SyntaxKind.GreaterThanGreaterThanEqualsToken),
-            [SyntaxKind.SubtractExpression]
-                = (
-                    SyntaxKind.SubtractAssignmentExpression,
-                    SyntaxKind.MinusEqualsToken),
-        };
+                = new()
+                {
+                    [SyntaxKind.AddExpression]
+                        = (
+                            SyntaxKind.AddAssignmentExpression,
+                            SyntaxKind.PlusEqualsToken),
+                    [SyntaxKind.BitwiseAndExpression]
+                        = (
+                            SyntaxKind.AndAssignmentExpression,
+                            SyntaxKind.AmpersandEqualsToken),
+                    [SyntaxKind.BitwiseOrExpression]
+                        = (
+                            SyntaxKind.OrAssignmentExpression,
+                            SyntaxKind.BarEqualsToken),
+                    [SyntaxKind.DivideExpression]
+                        = (
+                            SyntaxKind.DivideAssignmentExpression,
+                            SyntaxKind.SlashEqualsToken),
+                    [SyntaxKind.ExclusiveOrExpression]
+                        = (
+                            SyntaxKind.ExclusiveOrAssignmentExpression,
+                            SyntaxKind.CaretEqualsToken),
+                    [SyntaxKind.LeftShiftExpression]
+                        = (
+                            SyntaxKind.LeftShiftAssignmentExpression,
+                            SyntaxKind.LessThanLessThanEqualsToken),
+                    [SyntaxKind.ModuloExpression]
+                        = (
+                            SyntaxKind.ModuloAssignmentExpression,
+                            SyntaxKind.PercentEqualsToken),
+                    [SyntaxKind.MultiplyExpression]
+                        = (
+                            SyntaxKind.MultiplyAssignmentExpression,
+                            SyntaxKind.AsteriskEqualsToken),
+                    [SyntaxKind.RightShiftExpression]
+                        = (
+                            SyntaxKind.RightShiftAssignmentExpression,
+                            SyntaxKind.GreaterThanGreaterThanEqualsToken),
+                    [SyntaxKind.SubtractExpression]
+                        = (
+                            SyntaxKind.SubtractAssignmentExpression,
+                            SyntaxKind.MinusEqualsToken),
+                };
 
     private readonly SemanticModel _model;
 

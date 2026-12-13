@@ -36,9 +36,7 @@ internal static class PropertyVisitor
                 AttributeVisitor
                     .Build(
                         property.AttributeLists),
-                HeadDoc(
-                    property),
-                BuildBody(
+                HeadAndBody(
                     property),
                 CommentVisitor
                     .BuildTrailing(
@@ -47,34 +45,35 @@ internal static class PropertyVisitor
     }
 
     /// <summary>
-    /// The header: the name moves below a long type (<see cref="DeclarationHeadDoc"/>), the
-    /// accessors or <c>=&gt;</c> after it as before.
+    /// The header, then the body. What continues the name's line (an inline
+    /// <c>{ get; set; }</c> and its <c>= value</c>, or the <c>=&gt;</c> line) goes with the
+    /// name, so a name below a long type takes its <c>=</c> or <c>=&gt;</c> one level deeper
+    /// (her ruling 2026-12-13); an accessor block's braces stay at the declaration's indent.
     /// </summary>
-    private static Doc HeadDoc(
+    private static Doc HeadAndBody(
         PropertyDeclarationSyntax property)
     {
-        // An explicitly-implemented interface member qualifies the name with the
-        // interface: `string IPolicy.Name`. Dropping it silently changes the member
-        // from an interface implementation to an ordinary property.
-        var explicitInterface
-            = ExplicitInterfaceVisitor
-                .Render(
-                    property.ExplicitInterfaceSpecifier);
+        var body
+            = BuildBody(
+                property);
 
-        var identifier
-            = property
-                .Identifier
-                .ValueText;
-
-        // Modifiers preserved in author order; Plan 3 normalizes.
-        return DeclarationHeadDoc
-            .Build(
-                afterName: DocEmpty.Instance,
-                name: $"{explicitInterface}{identifier}",
-                prefix: DeclarationHeadDoc
-                    .ModifiersText(
-                        property.Modifiers),
-                type: property.Type);
+        return property
+            .ExpressionBody is not null
+            || property
+                .AccessorList is { } accessorList
+                && AccessorListVisitor
+                    .IsInlineableAutoPropertyList(
+                        accessorList)
+            ? HeadDoc(
+                afterName: body,
+                property: property)
+            : new DocConcat(
+                [
+                    HeadDoc(
+                        afterName: DocEmpty.Instance,
+                        property: property),
+                    body,
+                ]);
     }
 
     private static DocConcat BuildBody(
@@ -209,5 +208,37 @@ internal static class PropertyVisitor
                 BuildInitializerSuffix(
                     property)
             ]);
+    }
+
+    /// <summary>
+    /// The header: the name moves below a long type (<see cref="DeclarationHeadDoc"/>),
+    /// <paramref name="afterName"/> with it.
+    /// </summary>
+    private static Doc HeadDoc(
+        Doc afterName,
+        PropertyDeclarationSyntax property)
+    {
+        // An explicitly-implemented interface member qualifies the name with the
+        // interface: `string IPolicy.Name`. Dropping it silently changes the member
+        // from an interface implementation to an ordinary property.
+        var explicitInterface
+            = ExplicitInterfaceVisitor
+                .Render(
+                    property.ExplicitInterfaceSpecifier);
+
+        var identifier
+            = property
+                .Identifier
+                .ValueText;
+
+        // Modifiers preserved in author order; Plan 3 normalizes.
+        return DeclarationHeadDoc
+            .Build(
+                afterName: afterName,
+                name: $"{explicitInterface}{identifier}",
+                prefix: DeclarationHeadDoc
+                    .ModifiersText(
+                        property.Modifiers),
+                type: property.Type);
     }
 }

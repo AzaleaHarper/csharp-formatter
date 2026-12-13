@@ -52,7 +52,7 @@ internal static class DeadCandidateFiles
         WorkspaceModel,
         IReadOnlySet<string>>
             Cache
-        = new();
+                = new();
 
     /// <summary>
     /// Memo-only lookup (the daemon path): the warm session reuses one

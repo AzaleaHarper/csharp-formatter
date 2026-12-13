@@ -78,6 +78,19 @@ public class ParameterListVisitorTests
                     "public class C { public void Run(CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
 
     [Fact]
+    public void A_Name_Below_Its_Type_Takes_A_Default_Too_Long_For_Its_Line_One_Level_Deeper()
+    {
+        // The type and name do not fit one line, nor the name and its default the next: the
+        // name still goes below the type, its default below it, one level deeper (her ruling
+        // 2026-12-13). Until then the type and name stayed on one line past 80.
+        Assert
+            .Contains(
+                "    public void Measure(\n        OrchardHarvestPredictionCompositeKind\n            expectedOrchardHarvestPredictionKind\n                = OrchardHarvestPredictionCompositeKind.Real)",
+                Render(
+                    "public class C { public void Measure(OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real) { } }"));
+    }
+
+    [Fact]
     public void Cancellation_Token_Last_Is_Preserved()
     {
         var source
