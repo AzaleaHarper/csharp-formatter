@@ -256,27 +256,19 @@ internal static class LambdaVisitor
     private static string HeaderText(
         LambdaExpressionSyntax lambda)
     {
-        // NormalizeWhitespace the whole lambda then slice at the FIRST `=>`
-        // — that's always our lambda's arrow (any nested lambda's arrows are
-        // farther right inside the body). Same kitchen-sink trick the
-        // using/loop visitors use for their headers, and it sidesteps having
-        // one ad-hoc builder per lambda kind (simple / parenthesized) and
-        // every optional component (modifiers / return type / param list).
-        var fullText
+        // Normalize the whole lambda, then cut at its own arrow token. Not at the first `=>` in
+        // the text: a default value or an attribute's string before the arrow may hold one
+        // (`(string separator = " => ") => ...`), and the cut there broke the lambda. One cut
+        // serves every lambda kind (simple / parenthesized) and every optional component
+        // (attributes / modifiers / return type / param list).
+        var normalized
             = lambda
                 .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim();
+                .NormalizeSpacing();
 
-        var arrowIndex
-            = fullText
-                .IndexOf(
-                    "=>",
-                    StringComparison.Ordinal);
-
-        return fullText[..arrowIndex]
-            .TrimEnd();
+        return normalized
+            .ToFullString()[..(normalized.ArrowToken.SpanStart - normalized.FullSpan.Start)]
+            .Trim();
     }
 
     /// <summary>
