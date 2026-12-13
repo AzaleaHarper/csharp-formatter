@@ -129,9 +129,10 @@ public sealed class FormatRunner
         }
 
         RefuseToCacheAdvisorySink(
-            "csf: a cross-file rule is enabled but no workspace fingerprint is available "
-                + "(--no-workspace mode, or workspace failed to load fully Sound). "
-                + "Cache is disabled for this run; format output is still correct.");
+            "csf: a cross-file rule is enabled but no workspace fingerprint is "
+                + "available (--no-workspace mode, or workspace failed to load "
+                + "fully Sound). Cache is disabled for this run; format output "
+                + "is still correct.");
     }
 
     /// <summary>
@@ -627,6 +628,7 @@ public sealed class FormatRunner
             // The fixpoint loop below calls it until the output is byte-stable (#251).
             (string Formatted, CompilationUnitSyntax RewrittenRoot, IReadOnlyList<string> Warnings) FormatOnce(
                 bool branchPass,
+                ConcatMergeLedger concatMergeLedger,
                 CSharpParseOptions? parseOptions,
                 bool runTodoAuthor,
                 string text)
@@ -714,6 +716,7 @@ public sealed class FormatRunner
                         .Rewrite(
                             codeMovesAllowed: !branchPass,
                             compilationUnit: passRoot,
+                            concatMergeLedger: concatMergeLedger,
                             disabledRuleIds: csfOptions.DisabledRuleIds,
                             extraTfmModels: extraTfmModels,
                             fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
@@ -849,15 +852,43 @@ public sealed class FormatRunner
                     pass <= MaxFixpointPasses;
                     pass++)
                 {
+                    // Which concatenations the pass merged, and those it must not: exclusions
+                    // last one pass, so a pass is a function of its input text alone and a
+                    // re-format of csf's own output settles on the first pass.
+                    ConcatMergeLedger concatMergeLedger
+                        = new();
+
                     var (
                         passFormatted,
                         passRewrittenRoot,
                         passWarnings)
                         = FormatOnce(
                             branchPass: branchPass,
+                            concatMergeLedger: concatMergeLedger,
                             parseOptions: parseOptions,
                             runTodoAuthor: runTodoAuthor && pass == 1,
                             text: passText);
+
+                    // A merged string must fit on its line (spec § 4.12): a merge that came out
+                    // past the limit is excluded and the pass formatted again, so that
+                    // concatenation stays and breaks before its `+`. Each round excludes at
+                    // least one more of the input's finitely many chains, so this ends.
+                    while (concatMergeLedger
+                        .ExcludeMergesPastTheLimit(
+                            passFormatted,
+                            SpecConstants.MaxLineLength))
+                    {
+                        (
+                            passFormatted,
+                            passRewrittenRoot,
+                            passWarnings)
+                            = FormatOnce(
+                                branchPass: branchPass,
+                                concatMergeLedger: concatMergeLedger,
+                                parseOptions: parseOptions,
+                                runTodoAuthor: runTodoAuthor && pass == 1,
+                                text: passText);
+                    }
 
                     var tsRoundTrip
                         = PerfTimers.Now();
@@ -893,6 +924,20 @@ public sealed class FormatRunner
                     // is unchanged — without the seed having to be pre-normalized (which would
                     // disarm the round-trip net above). From pass 2 on, `passText` is itself
                     // LF, so this is a plain equality.
+                    // A string already in `+` pieces whose piece runs past the limit at the
+                    // indent csf gave it is re-cut to fit (spec § 4.12). It runs on the checked
+                    // render, as only rendered text tells a piece's column; the next pass lays
+                    // the new pieces out and checks them, and the run's value is kept.
+                    if (csfOptions.RuleEnabled(StringPieceRecut.RuleId))
+                    {
+                        passFormatted
+                            = StringPieceRecut
+                                .Apply(
+                                    SpecConstants.MaxLineLength,
+                                    parseOptions,
+                                    passFormatted);
+                    }
+
                     var reached
                         = passFormatted == NormalizeNewlines(passText);
 
