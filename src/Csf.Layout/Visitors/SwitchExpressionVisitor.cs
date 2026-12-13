@@ -211,13 +211,19 @@ internal static class SwitchExpressionVisitor
     }
 
     /// <summary>
-    /// The when clause and the result. A clause that does not wrap by its shape stays on the
-    /// arm's line while that line fits with <c> =&gt;</c> after it, and otherwise breaks where
-    /// the visitors break its condition (<see cref="FlatWhileItFits"/>; wrap to 80). After a
-    /// clause that broke, the result stays after <c>=&gt;</c> on the clause's last line only
-    /// when all of it fits there, as <c>.Ready =&gt; 3,</c> does, and otherwise goes on the
-    /// next line one level in: a result that breaks by its shape (a call whose arguments
-    /// chop) starting on that line put its own lines at the clause's indent.
+    /// The when clause and the result. The clause stays on the pattern's line while that line
+    /// fits through the result's first line, else starts the next line one level in while
+    /// that line fits so, else stays on the pattern's line with the result below while that
+    /// line fits up to <c> =&gt;</c>, else starts the next line with the result below, else
+    /// stays on the pattern's line with its condition broken there, since moving it would gain
+    /// nothing (<see cref="WhenClauseLayout"/>, her ruling 2026-12-13); a compound condition
+    /// stays on the pattern's line while its first operand fits there. After a condition on
+    /// one line or chopped by its shape, the result places itself as after a pattern. After a
+    /// condition that broke because it did not fit even on a line of its own, the result stays
+    /// after <c>=&gt;</c> on the condition's last line only when all of it fits there, as
+    /// <c>shipment.Depot) =&gt; 7,</c> does, and otherwise goes on the next line
+    /// one level in: a result that breaks by its shape (a call whose arguments chop) starting
+    /// on that line put its own lines at the condition's indent.
     /// </summary>
     private static Doc BuildWhenClauseAndResult(
         SwitchExpressionArmSyntax arm)
@@ -231,9 +237,6 @@ internal static class SwitchExpressionVisitor
                     arm.Expression);
 
         if (arm.WhenClause is not { } whenClause
-            || ExpressionWrapping
-                .Wraps(
-                    whenClause.Condition)
             || SemanticContext.InFlatInterpolationHole)
         {
             return new DocConcat(
@@ -244,34 +247,18 @@ internal static class SwitchExpressionVisitor
                 ]);
         }
 
-        // On the clause's flat side the result is a group forced to break, so the clause's
-        // fit is judged up to ` =>` (a result that does not fit there moves below it), and the
-        // result then places itself as it does after a clause that fits.
-        return FlatWhileItFits
+        // After a condition on one line or chopped by its shape, the result places itself as it
+        // does after a pattern.
+        return WhenClauseLayout
             .Build(
-                whenClause.Condition,
-                new DocConcat(
-                    [
-                        BuildWhenClause(
-                            whenClause),
-                        new DocGroup(
-                            resultDoc,
-                            ShouldBreak: true)
-                    ]),
+                resultDoc,
                 () =>
-                    new DocConcat(
-                        [
-                            new DocText(
-                                " when "),
-                            ExpressionVisitor
-                                .BuildBodyLevelInline(
-                                    whenClause.Condition),
-                            HasCommentAroundArrow(
-                                arm)
-                                ? resultDoc
-                                : BuildArmResultAfterBrokenWhen(
-                                    arm.Expression),
-                        ]));
+                    HasCommentAroundArrow(
+                        arm)
+                        ? resultDoc
+                        : BuildArmResultAfterBrokenWhen(
+                            arm.Expression),
+                whenClause);
     }
 
     // A comment between the pattern (or when clause) and the result: before `=>`, after
