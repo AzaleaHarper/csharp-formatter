@@ -70,7 +70,8 @@ public sealed class RedundantBaseQualifierRewriterTests
         var output
             = Rewrite(
                 "class Base { public virtual void M() { } }"
-                    + " class Derived : Base { public override void M() { base.M(); } }");
+                    + " class Derived : Base { public "
+                    + "override void M() { base.M(); } }");
 
         Assert
             .Contains(
@@ -86,7 +87,8 @@ public sealed class RedundantBaseQualifierRewriterTests
         var output
             = Rewrite(
                 "class Base { public int Prop { get { return 1; } } }"
-                    + " class Derived : Base { public int Read() { return base.Prop; } }");
+                    + " class Derived : Base { public "
+                    + "int Read() { return base.Prop; } }");
 
         Assert
             .Contains(
@@ -107,7 +109,8 @@ public sealed class RedundantBaseQualifierRewriterTests
         var output
             = Rewrite(
                 "class Base { public void M() { } }"
-                    + " class Derived : Base { public void Call() { base.M(); } }");
+                    + " class Derived : Base { public "
+                    + "void Call() { base.M(); } }");
 
         Assert
             .Contains(

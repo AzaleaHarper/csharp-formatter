@@ -435,7 +435,8 @@ public class CorpusTests
             Assert
                 .True(
                     residualDiff.Length == 0,
-                    "the second format pass changed files — the formatter is not "
+                    "the second format pass changed "
+                        + "files — the formatter is not "
                         + $"idempotent over the corpus:\n{residualDiff}");
         }
         finally
