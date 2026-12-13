@@ -135,6 +135,32 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
+    // nameof names a method without using it: the helper stays with the orphans.
+    [Fact]
+    public void Leaves_A_Helper_Named_Only_In_Nameof_With_The_Orphans()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Zed() { }
+                private void Helper() { }
+                public string Abc() => nameof(Helper);
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "Zed",
+                    "Helper"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
     // The order is the same whether the interface a method implements resolves or not:
     // it used to differ with the references at hand (the runtime csf ran on, a loaded
     // project), so one file could be ordered two ways.
@@ -197,6 +223,82 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
+    // An argument whose type does not resolve leaves the call unbound; the helper it names
+    // is still used, and so is each overload it could be.
+    [Theory]
+    [InlineData(
+        "private void Log(int x) { }",
+        "Log(u.Value)",
+        new[]
+        {
+            "Abc",
+            "Log",
+            "Zed",
+        })]
+    [InlineData(
+        "private void Log(int x) { } private void Log(string x) { }",
+        "Log(u.Value)",
+        new[]
+        {
+            "Abc",
+            "Log",
+            "Log",
+            "Zed",
+        })]
+    public void Places_A_Helper_After_A_Call_The_Compiler_Cannot_Bind(
+        string helpers,
+        string call,
+        string[] expected)
+    {
+        var source
+            = $$"""
+            class C
+            {
+                public void Zed() { }
+                {{helpers}}
+                public void Abc(Unresolvable u) { {{call}}; }
+            }
+            """;
+
+        Assert
+            .Equal(
+                expected,
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // A helper passed as a method group is used by the method that passes it, whether the
+    // call it is passed to resolves or not, and however it is named.
+    [Theory]
+    [InlineData("System.Array.Exists(xs, IsEven)")]
+    [InlineData("Unresolvable.Exists(xs, IsEven)")]
+    [InlineData("System.Array.Exists(xs, this.IsEven)")]
+    public void Places_A_Helper_Passed_As_A_Method_Group_After_The_Method_That_Passes_It(
+        string use)
+    {
+        var source
+            = $$"""
+            class C
+            {
+                public void Zed() { }
+                private bool IsEven(int x) => x % 2 == 0;
+                public bool Abc(int[] xs) => {{use}};
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "IsEven",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
     [Fact]
     public void Places_A_Union_Helper_Immediately_After_Its_Caller()
     {
@@ -216,6 +318,32 @@ public sealed class NewspaperOrderRewriterTests
                     "A",
                     "Helper",
                     "B"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    [Fact]
+    public void Places_An_Event_Handler_After_The_Method_That_Subscribes_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public event System.Action? Ticked;
+                public void Zed() { }
+                private void OnTicked() { }
+                public void Abc() { Ticked += OnTicked; }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "OnTicked",
+                    "Zed"
                 ],
                 MethodOrder(
                     Rewrite(
