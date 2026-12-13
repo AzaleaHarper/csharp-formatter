@@ -49,10 +49,15 @@ namespace Csf.Layout.Rewriters.Semantic;
 public sealed class ConcatToInterpolationRewriter
     : CSharpSyntaxRewriter
 {
+    // The merges of this file made so far and those that must not be made (a merge whose
+    // line came out past the limit); null merges every rewritable chain.
+    private readonly ConcatMergeLedger? _ledger;
+
     private readonly SemanticModel _model;
 
     public ConcatToInterpolationRewriter(
-        SemanticModel model)
+        SemanticModel model,
+        ConcatMergeLedger? ledger = null)
     {
         ArgumentNullException
             .ThrowIfNull(
@@ -60,6 +65,9 @@ public sealed class ConcatToInterpolationRewriter
 
         _model
             = model;
+
+        _ledger
+            = ledger;
     }
 
     private bool AllOperatorsAndOperandsAreSafe(
@@ -147,6 +155,22 @@ public sealed class ConcatToInterpolationRewriter
                 SpecialType: SpecialType.System_String
             };
     }
+
+    private static bool AnyLiteralHoldsABrace(
+        ExpressionSyntax expression)
+        => expression is BinaryExpressionSyntax
+        {
+            RawKind: (int)SyntaxKind.AddExpression
+        } addExpression
+            ? AnyLiteralHoldsABrace(
+                addExpression.Left)
+                || AnyLiteralHoldsABrace(
+                    addExpression.Right)
+            : expression is LiteralExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.StringLiteralExpression
+            } literal
+                && literal.Token.ValueText.AsSpan().IndexOfAny('{', '}') >= 0;
 
     /// <summary>
     /// Flattens the left-associative <c>+</c> chain in source order, appending each
@@ -389,6 +413,14 @@ public sealed class ConcatToInterpolationRewriter
             return false;
         }
 
+        // A literal holding `{` or `}` would have to double it in the interpolated string
+        // (`Count:{count}` becomes `{{count}}`), which reads worse than the concatenation,
+        // a structured-logging template above all: such a chain stays as written.
+        if (AnyLiteralHoldsABrace(chainRoot))
+        {
+            return false;
+        }
+
         // A chain of only string literals has no interpolation holes: converting it
         // to $"..." gains nothing and produces a CONSTANT interpolated string (a C# 10
         // feature) that fails in a constant context — attribute argument / const
@@ -417,8 +449,33 @@ public sealed class ConcatToInterpolationRewriter
                     node);
         }
 
-        return BuildInterpolatedString(
-            node);
+        var interpolated
+            = BuildInterpolatedString(
+                node);
+
+        // A merged string must fit on its line (spec § 4.12). FormatRunner excludes a merge
+        // whose line came out past the limit and formats the pass again, and the
+        // concatenation then stays as written.
+        var merged
+            = interpolated
+                .WithoutTrivia()
+                .ToString();
+
+        if (_ledger is not null)
+        {
+            if (_ledger.IsExcluded(merged))
+            {
+                return base
+                    .VisitBinaryExpression(
+                        node);
+            }
+
+            _ledger
+                .Record(
+                    merged);
+        }
+
+        return interpolated;
     }
 
     // Drops parens made redundant BY the conversion (#284): `("a" + b)`

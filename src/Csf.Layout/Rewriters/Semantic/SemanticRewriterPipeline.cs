@@ -99,6 +99,7 @@ public sealed class SemanticRewriterPipeline
         bool switchExpressionAllowed,
         bool targetTypedDefaultAllowed,
         bool targetTypedNewAllowed,
+        ConcatMergeLedger? concatMergeLedger = null,
         IReadOnlyList<SemanticModel>? extraTfmModels = null,
         bool fileHasDeadMemberCandidates = true,
         bool projectHasApproximateTfmReferences = false,
@@ -179,7 +180,8 @@ public sealed class SemanticRewriterPipeline
             new RuleFactory(
                 Create: semanticModel =>
                     new ConcatToInterpolationRewriter(
-                        semanticModel),
+                        semanticModel,
+                        concatMergeLedger),
                 Id: "concat_to_interpolation",
                 PrefilterKind: SyntaxKind.AddExpression,
                 Scope: RuleScope.IntraFile),
@@ -347,6 +349,7 @@ public sealed class SemanticRewriterPipeline
     public static SemanticRewriterPipeline Build(
         IReadOnlySet<string> disabledRuleIds,
         SemanticModel model,
+        ConcatMergeLedger? concatMergeLedger = null,
         IReadOnlyList<SemanticModel>? extraTfmModels = null,
         bool fileHasDeadMemberCandidates = true,
         bool notPatternAllowed = true,
@@ -372,6 +375,7 @@ public sealed class SemanticRewriterPipeline
                 switchExpressionAllowed,
                 targetTypedDefaultAllowed,
                 targetTypedNewAllowed,
+                concatMergeLedger: concatMergeLedger,
                 extraTfmModels: extraTfmModels,
                 fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
                 projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
