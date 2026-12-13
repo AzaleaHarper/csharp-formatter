@@ -842,6 +842,25 @@ public sealed class NewspaperOrderRewriter
                     permutation));
     }
 
+    public override SyntaxNode? VisitExtensionBlockDeclaration(
+        ExtensionBlockDeclarationSyntax node)
+    {
+        var permutation
+            = MethodPermutationFor(
+                node.Members);
+
+        var extensionBlockDeclarationSyntax
+            = (ExtensionBlockDeclarationSyntax)base
+                .VisitExtensionBlockDeclaration(
+                    node)!;
+
+        return extensionBlockDeclarationSyntax
+            .WithMembers(
+                ApplyPermutation(
+                    extensionBlockDeclarationSyntax.Members,
+                    permutation));
+    }
+
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
     {
@@ -888,6 +907,25 @@ public sealed class NewspaperOrderRewriter
             .WithMembers(
                 ApplyPermutation(
                     structDeclarationSyntax.Members,
+                    permutation));
+    }
+
+    public override SyntaxNode? VisitUnionDeclaration(
+        UnionDeclarationSyntax node)
+    {
+        var permutation
+            = MethodPermutationFor(
+                node.Members);
+
+        var unionDeclarationSyntax
+            = (UnionDeclarationSyntax)base
+                .VisitUnionDeclaration(
+                    node)!;
+
+        return unionDeclarationSyntax
+            .WithMembers(
+                ApplyPermutation(
+                    unionDeclarationSyntax.Members,
                     permutation));
     }
 }

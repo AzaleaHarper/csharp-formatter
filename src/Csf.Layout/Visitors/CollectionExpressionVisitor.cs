@@ -10,9 +10,10 @@ namespace Csf.Layout.Visitors;
 /// Task 17.
 /// </summary>
 /// <remarks>
-/// Each element is a <see cref="CollectionElementSyntax"/> — either a plain
-/// <see cref="ExpressionElementSyntax"/> or a <see cref="SpreadElementSyntax"/>
-/// (<c>..source</c>). The element renders via
+/// Each element is a <see cref="CollectionElementSyntax"/> — a plain
+/// <see cref="ExpressionElementSyntax"/>, a <see cref="SpreadElementSyntax"/>
+/// (<c>..source</c>) or a C# 15 <see cref="WithElementSyntax"/>
+/// (<c>with(comparer)</c>). The element renders via
 /// <see cref="Microsoft.CodeAnalysis.SyntaxNodeExtensions.NormalizeWhitespace"/>
 /// for the spread prefix and recurses through <see cref="ExpressionVisitor"/>
 /// for the underlying expression so nested invocations / nested collection
@@ -179,10 +180,24 @@ internal static class CollectionExpressionVisitor
                             .Build(
                                 spread.Expression)
                     ]),
+            WithElementSyntax withElement => BuildWithElement(
+                withElement),
             _ =>
                 throw new NotImplementedException(
                     $"collection element kind {element.GetType().Name} is not supported"),
         };
+
+    // `with(…)` is not an invocation, so it borrows the argument-list layout directly.
+    private static DocConcat BuildWithElement(
+        WithElementSyntax withElement)
+        => new DocConcat(
+            [
+                new DocText(
+                    "with"),
+                ArgumentListVisitor
+                    .Build(
+                        withElement.ArgumentList),
+            ]);
 
     private static Doc TrailingComment(
         Microsoft.CodeAnalysis.SeparatedSyntaxList<CollectionElementSyntax>

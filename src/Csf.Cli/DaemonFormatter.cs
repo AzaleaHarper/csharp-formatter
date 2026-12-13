@@ -330,7 +330,8 @@ public static class DaemonFormatter
                         .Error
                         .WriteLineAsync(
                             $"csf daemon verify-mode fresh-path failed: {exception
-                                .Message}");
+                                .Message}",
+                            cancellationToken);
 
                     return warmResult;
                 }
@@ -394,7 +395,8 @@ public static class DaemonFormatter
             .WriteLineAsync(
                 $"csf daemon verify-mismatch: path={absolutePath} warm-chars={warmTextLength} fresh-chars={freshTextLength} first-diff-offset={firstDiffOffset} warm-status={warmResult
                     .Status} fresh-status={freshResult
-                    .Status} reloading-session");
+                    .Status} reloading-session",
+                cancellationToken);
 
         VerifyMismatchEntry verifyMismatchEntry
             = new(

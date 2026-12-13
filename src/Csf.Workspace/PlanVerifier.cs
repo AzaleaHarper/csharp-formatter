@@ -454,7 +454,8 @@ internal static class PlanVerifier
             or PrimaryConstructorBaseTypeSyntax
             or MemberAccessExpressionSyntax
             or IdentifierNameSyntax
-            or ElementAccessExpressionSyntax;
+            or ElementAccessExpressionSyntax
+            or WithElementSyntax;
 
     // Attribution for a declaration-located diagnostic: the declared member's
     // own family, plus every plan family reachable through its containing

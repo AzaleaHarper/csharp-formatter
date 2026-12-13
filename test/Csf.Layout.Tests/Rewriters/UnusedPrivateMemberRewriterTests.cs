@@ -1037,6 +1037,40 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Keeps_Every_Private_Member_Of_An_Extension_Block()
+    {
+        const string source
+            = """
+            static class Ext
+            {
+                extension(int[] sequence)
+                {
+                    public int Total() => Hidden(sequence) + sequence.Inner();
+                    private static int Hidden(int[] source) => source.Length;
+                    private int Inner() => sequence.Length * 2;
+                    private int NeverCalled() => 1;
+                }
+            }
+            """;
+
+        Assert
+            .Empty(
+                ModelFor(
+                    source)
+                    .Compilation
+                    .GetDiagnostics()
+                    .Where(
+                        diagnostic =>
+                            diagnostic.Severity == DiagnosticSeverity.Error));
+
+        Assert
+            .Equal(
+                source,
+                RewriteInSoundWorkspace(
+                    source));
+    }
+
+    [Fact]
     public void Keeps_Everything_When_The_Workspace_Is_Not_Sound()
     {
         // Same dead field, but the workspace is NOT sound — the rule no-ops entirely.
@@ -1459,6 +1493,19 @@ public sealed class UnusedPrivateMemberRewriterTests
                 RewriteDeclaringFileInTwoTreeWorkspace(
                     declaringSource,
                     siblingSource));
+    }
+
+    [Fact]
+    public void Removes_A_Dead_Private_Method_Of_A_Union()
+    {
+        const string source
+            = """union Pet(int, string) { private int Dead() => 1; private int Live() => 2; public int Use() => Live(); }""";
+
+        Assert
+            .Equal(
+                """union Pet(int, string) { private int Live() => 2; public int Use() => Live(); }""",
+                RewriteInSoundWorkspace(
+                    source));
     }
 
     [Fact]

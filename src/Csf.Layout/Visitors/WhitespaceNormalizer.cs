@@ -13,7 +13,9 @@ namespace Csf.Layout.Visitors;
 /// array size or type argument (<c>int[, ]</c>, <c>Dictionary&lt;, &gt;</c>) and a nullable
 /// element type from its rank (<c>object? []</c>). csf renders many nodes as normalized text,
 /// so these reached its output (<c>B()is null</c> 55 times in three real-world repos,
-/// 2026-12-12). Every visitor normalizes through <see cref="NormalizeSpacing{TNode}"/>;
+/// 2026-12-12). It also takes out the space Roslyn puts after the <c>with</c> of a C# 15
+/// collection argument (<c>[with (capacity), x]</c>): csf hugs it like a call.
+/// Every visitor normalizes through <see cref="NormalizeSpacing{TNode}"/>;
 /// a test keeps <c>NormalizeWhitespace</c> out of the rest of Csf.Layout.
 /// </summary>
 internal static class WhitespaceNormalizer
@@ -39,6 +41,13 @@ internal static class WhitespaceNormalizer
         foreach (var token in normalized
                 .DescendantTokens())
         {
+            if (IsSpacedWithElementKeyword(token))
+            {
+                (respaced
+                    ??= [])[token]
+                    = SyntaxTriviaList.Empty;
+            }
+
             if (previous.RawKind != 0
                 && token.LeadingTrivia.Count == 0)
             {
@@ -81,6 +90,23 @@ internal static class WhitespaceNormalizer
                             .WithTrailingTrivia(
                                 respaced[original]));
     }
+
+    // The `with` of a C# 15 collection argument element followed by bare spacing; trivia
+    // holding a comment is left alone.
+    private static bool IsSpacedWithElementKeyword(
+        SyntaxToken token)
+        => token
+            .IsKind(
+                SyntaxKind.WithKeyword)
+            && token.Parent is WithElementSyntax
+            && token.TrailingTrivia.Count > 0
+            && token
+                .TrailingTrivia
+                .All(
+                    static trivia =>
+                        trivia
+                            .IsKind(
+                                SyntaxKind.WhitespaceTrivia));
 
     private static bool NeedsSpaceBetween(
         SyntaxToken left,

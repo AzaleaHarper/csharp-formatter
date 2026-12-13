@@ -14,6 +14,30 @@ public class JumpStatementVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
+    [Theory]
+    [InlineData("break")]
+    [InlineData("continue")]
+    public void Labeled_Jump_Keeps_Its_Target_Label(
+        string keyword)
+    {
+        var source
+            = $"public class C {{ public void M() {{ outer: while (true) {{ {keyword}   outer ; }} }} }}";
+
+        Assert
+            .Equal(
+                $"public class C\n{{\n    public void M()\n    {{\n    outer:\n        while (true)\n        {{\n            {keyword} outer;\n        }}\n    }}\n}}\n",
+                Render(
+                    source));
+    }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
+
     [Fact]
     public void Return_With_Expression_Is_Preserved()
     {
@@ -26,14 +50,6 @@ public class JumpStatementVisitorTests
                 Render(
                     source));
     }
-
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
 
     [Fact]
     public void Return_Without_Expression_Is_Preserved()

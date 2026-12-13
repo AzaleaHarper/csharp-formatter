@@ -123,11 +123,17 @@ internal static class TypeVisitor
                 .ValueText;
 
         // The type parameter list fits or chops (TypeParameterVisitor.Build). Base list is
-        // owned by BaseListVisitor (Task 20) so it can chop onto its own line(s).
+        // owned by BaseListVisitor (Task 20) so it can chop onto its own line(s). A C# 14
+        // extension block is nameless: `extension` hugs its `<T>(receiver)` like a call.
+        var head
+            = type is ExtensionBlockDeclarationSyntax
+                ? $"{modifiers}{keyword}"
+                : $"{modifiers}{keyword} {name}";
+
         return new DocConcat(
             [
                 new DocText(
-                    $"{modifiers}{keyword} {name}"),
+                    head),
                 TypeParameterVisitor
                     .Build(
                         type.TypeParameterList),
@@ -170,7 +176,7 @@ internal static class TypeVisitor
         TypeDeclarationSyntax type)
         // Records carry a positional parameter list; C# 12 added the same shape to
         // class / struct for primary constructors. `TypeDeclarationSyntax.ParameterList`
-        // covers all of them — null when absent.
+        // covers all of them, and a C# 15 union's case types — null when absent.
         => type
             .ParameterList is null
             ? DocEmpty.Instance

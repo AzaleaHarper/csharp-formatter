@@ -354,7 +354,7 @@ public sealed class RedundantNullForgivingRewriterTests
         // The conservative host-fallback FLOOR (spec § 6) — the REAL MoreLINQ fix. Both TFM models
         // AGREE the `!` is redundant (both reference the nullable Accept(string?)), so the slice-3a
         // fold alone would STRIP it. But here the project has a host-fallback TFM (e.g. a
-        // netstandard2.0 modelled against net9's annotated TPA, not its true unannotated facade) —
+        // netstandard2.0 modelled against net11's annotated TPA, not its true unannotated facade) —
         // so the models' agreement is built on a LIE csf cannot prove. With the floor engaged the
         // rewriter strips NOTHING and the `!` SURVIVES: a kept-but-redundant `!` is a safe
         // false-negative; the stripped-but-load-bearing `!` it prevents is the net-new CS8604 under

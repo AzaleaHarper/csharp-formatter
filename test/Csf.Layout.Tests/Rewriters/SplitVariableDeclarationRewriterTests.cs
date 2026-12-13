@@ -327,6 +327,34 @@ public sealed class SplitVariableDeclarationRewriterTests
     }
 
     [Fact]
+    public void Splits_Multi_Variable_Field_Declaration_In_Union()
+    {
+        // A union's fields split exactly as a class's do.
+        var output
+            = Rewrite(
+                "union Pet(Dog, Cat) { static int a, b; }");
+
+        Assert
+            .Contains(
+                "static int a;",
+                output);
+
+        Assert
+            .Contains(
+                "static int b;",
+                output);
+
+        Assert
+            .Equal(
+                Rewrite(
+                    "class Pet { static int a, b; }")
+                    .Replace(
+                        "class Pet",
+                        "union Pet(Dog, Cat)"),
+                output);
+    }
+
+    [Fact]
     public void Splits_Multi_Variable_Field_With_Initializers()
     {
         const string input

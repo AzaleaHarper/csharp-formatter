@@ -88,9 +88,9 @@ public sealed class RedundantNullForgivingRewriter
         = new();
 
     // The conservative host-fallback FLOOR (spec § 6). True when the file's project has ANY TFM csf
-    // compiled against APPROXIMATE host-fallback references (net9's annotated TPA standing in for a
+    // compiled against APPROXIMATE host-fallback references (net11's annotated TPA standing in for a
     // netstandard*/net4x facade — ProjectCompilation.ReferencesAreApproximate). The per-TFM models
-    // then carry net9's nullable annotations — a lie — so csf CANNOT prove a REFERENCE-type `!` is
+    // then carry net11's nullable annotations — a lie — so csf CANNOT prove a REFERENCE-type `!` is
     // redundant under the unmodelable TFM. The rewriter therefore keeps every reference-type `!`
     // (POSITIVE-PROOF floor: a kept-but-redundant `!` is a safe false-negative; a wrongly-stripped
     // load-bearing `!` is a net-new build break — the MoreLINQ CS8604 under netstandard2.0). The
@@ -464,7 +464,7 @@ public sealed class RedundantNullForgivingRewriter
         PostfixUnaryExpressionSyntax node)
     {
         // Host-fallback FLOOR (spec § 6), scoped to the reference-type strip-diff ONLY: the project
-        // has a TFM csf modelled against APPROXIMATE references (net9's annotated TPA, not the TFM's
+        // has a TFM csf modelled against APPROXIMATE references (net11's annotated TPA, not the TFM's
         // real facade), so a reference-type redundancy cannot be PROVEN under the unmodelable TFM —
         // report "not safe to strip" so the `!` is kept. The nullable-INSENSITIVE value→value case
         // never reaches here (OperandIsProvablyNonNull folds it before the strip-diff), so a value

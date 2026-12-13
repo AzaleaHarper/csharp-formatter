@@ -1403,7 +1403,7 @@ public static class ProjectLoader
 
         // Ref-pack BCL first so it wins the dedup race against any NuGet facade
         // that ships a same-name netstandard DLL. referencesAreApproximate is true when
-        // the BCL came from the host-runtime TPA fallback (net9's annotated BCL standing in
+        // the BCL came from the host-runtime TPA fallback (net11's annotated BCL standing in
         // for the TFM's real facade) — recorded on the ProjectCompilation so the nullable-
         // sensitive removal rules gate conservatively (spec § 6).
         var bclRefAssemblies

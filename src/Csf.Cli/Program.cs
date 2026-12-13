@@ -430,7 +430,8 @@ internal static class Program
                                     .Error
                                     .WriteLineAsync(
                                         $"error: {absolutePath}: {daemonResponse
-                                            .Error}");
+                                            .Error}",
+                                        ct);
 
                                 break;
                             }
