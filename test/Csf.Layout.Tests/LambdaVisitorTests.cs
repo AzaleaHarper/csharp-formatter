@@ -46,6 +46,45 @@ public class LambdaVisitorTests
                 Render(
                     "(string trackingNumber, // the tracking number\n string carrierCodeWithALongName, CancellationToken cancellationToken) => { return 1; }"));
 
+    // A comment between the list and `=>` is not placed by the chopped list, so the header
+    // keeps its text, however long.
+    [Fact]
+    public void A_Comment_Between_A_Long_List_And_The_Arrow_Keeps_The_Header_As_Written()
+        => Assert
+            .Equal(
+                "(string trackingNumber, string carrierCodeWithALongName, CancellationToken token) /* why */ =>\n    {\n        return 1;\n    }",
+                Render(
+                    "(string trackingNumber, string carrierCodeWithALongName, CancellationToken token) /* why */ => { return 1; }"));
+
+    // An empty list has nothing to lay out: a comment in it keeps the lambda's inline text,
+    // as one outside the list does.
+    [Fact]
+    public void A_Comment_In_An_Empty_List_Keeps_The_Inline_Text()
+        => Assert
+            .IsType<Csf.Domain.DocText>(
+                LambdaVisitor
+                    .Build(
+                        (LambdaExpressionSyntax)SyntaxFactory
+                            .ParseExpression(
+                                "(/* none */) => 1")));
+
+    // A comment or directive outside the parameter list is not placed by the wrapped form, so
+    // such a lambda keeps its inline text however long: no group to break.
+    [Theory]
+    [InlineData("(int a, /* b */ int b) => /* sum */ a + b")]
+    [InlineData("(int a, int b) /* why */ => a + b")]
+    [InlineData("async /* why */ (int a, int b) => a + b")]
+    [InlineData("async\n/* why */ (int a, int b) => a + b")]
+    public void A_Comment_Outside_The_List_Keeps_The_Inline_Text(
+        string lambda)
+        => Assert
+            .IsType<Csf.Domain.DocText>(
+                LambdaVisitor
+                    .Build(
+                        (LambdaExpressionSyntax)SyntaxFactory
+                            .ParseExpression(
+                                lambda)));
+
     // In a flat interpolation hole the header never chops, however long: a break there would
     // split the string the hole sits in.
     [Fact]
@@ -126,14 +165,21 @@ public class LambdaVisitorTests
                         lambda));
     }
 
+    // In a flat interpolation hole an inline lambda keeps its one-line text, however long: a
+    // break there would split the string the hole sits in.
     [Fact]
-    public void An_Inline_Lambda_Holding_A_Comment_Keeps_Its_Text()
+    public void An_Inline_Lambda_In_A_Flat_Interpolation_Hole_Keeps_Its_Text()
     {
+        using var hole
+            = SemanticContext.EnterFlatInterpolationHole();
+
         Assert
-            .Equal(
-                "(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1",
-                Render(
-                    """(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1"""));
+            .IsType<Csf.Domain.DocText>(
+                LambdaVisitor
+                    .Build(
+                        (LambdaExpressionSyntax)SyntaxFactory
+                            .ParseExpression(
+                                "(string trackingNumber, string carrierCodeWithALongName, CancellationToken cancellationToken) => trackingNumber")));
     }
 
     [Fact]
@@ -157,6 +203,30 @@ public class LambdaVisitorTests
                 Render(
                     """value => Compute(value, "a literal that is long enough to run this lambda well past eighty")"""));
     }
+
+    [Fact]
+    public void An_Inline_Lambdas_List_Holding_A_Line_Comment_Chops_And_Puts_The_Body_Below()
+        => Assert
+            .Equal(
+                "(\n    int a, // the first\n    int b) =>\n    a + b",
+                Render(
+                    "(int a, // the first\n int b) => a + b"));
+
+    [Fact]
+    public void An_Inline_Lambdas_Long_List_Holding_A_Block_Comment_Chops_And_Keeps_The_Comment()
+        => Assert
+            .Equal(
+                "(\n    string trackingNumber,\n    /* carrier */ string carrierCodeWithALongName,\n    CancellationToken token) =>\n    1",
+                Render(
+                    "(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1"));
+
+    [Fact]
+    public void An_Inline_Lambdas_Short_List_Holding_A_Block_Comment_Stays_On_Its_Line()
+        => Assert
+            .Equal(
+                "(/* first */ int a, int b) => a + b",
+                Render(
+                    "(/* first */ int a, int b) => a + b"));
 
     [Fact]
     public void Async_Lambda_Preserves_Modifier_And_Stays_Inline()

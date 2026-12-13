@@ -42,6 +42,48 @@ public class CommentVisitorTests
             .OfType<ClassDeclarationSyntax>()
             .First();
 
+    // The trivia inside the part set aside does not count; its first token's leading trivia
+    // and its last token's trailing trivia lie outside it, and do.
+    [Theory]
+    [InlineData(
+        "(int a, /* b */ int b) => a + b",
+        true)]
+    [InlineData(
+        "(int a, // the first\n int b) => a + b",
+        true)]
+    [InlineData(
+        "(int a, int b /* last */) => a + b",
+        true)]
+    [InlineData(
+        "(int a, int b) /* why */ => a + b",
+        false)]
+    [InlineData(
+        "async /* why */ (int a, int b) => a + b",
+        false)]
+    [InlineData(
+        "async\n/* why */ (int a, int b) => a + b",
+        false)]
+    [InlineData(
+        "(int a, int b) => /* sum */ a + b",
+        false)]
+    public void Has_Nothing_But_Whitespace_Inside_Sets_The_Part_It_Is_Told_Aside(
+        string lambda,
+        bool expected)
+    {
+        var parsed
+            = (ParenthesizedLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    lambda);
+
+        Assert
+            .Equal(
+                expected,
+                CommentVisitor
+                    .HasNothingButWhitespaceInside(
+                        except: parsed.ParameterList,
+                        node: parsed));
+    }
+
     [Fact]
     public void Multiple_Single_Line_Comments_Stack()
     {
