@@ -69,9 +69,16 @@ internal static class LockFixedUnsafeStatementVisitor
             ? FlatWhileItFits
                 .Build(
                     @lock.Expression,
-                    new DocText(
-                        HeaderText(
-                            statement)),
+                    new DocConcat(
+                        [
+                            new DocText(
+                                $"lock ({NormalizedText.SafeNormalizedText(@lock.Expression).Trim()}"),
+                            CommentVisitor
+                                .OwnedTrailingComment(
+                                    @lock.Expression),
+                            new DocText(
+                                ")"),
+                        ]),
                     () =>
                         new DocConcat(
                             [
@@ -85,9 +92,30 @@ internal static class LockFixedUnsafeStatementVisitor
                                 new DocText(
                                     ")")
                             ]))
-            : new DocText(
-                HeaderText(
-                    statement));
+            : statement is FixedStatementSyntax
+            {
+                Declaration.Variables: [
+                    ..,
+
+                    {
+                        Initializer.Value: var lastValue
+                    }
+                ]
+            }
+                ? new DocConcat(
+                    [
+                        new DocText(
+                            HeaderText(
+                                statement)[..^1]),
+                        CommentVisitor
+                            .OwnedTrailingComment(
+                                lastValue),
+                        new DocText(
+                            ")"),
+                    ])
+                : new DocText(
+                    HeaderText(
+                        statement));
 
     private static string HeaderText(
         StatementSyntax statement)

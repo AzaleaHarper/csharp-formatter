@@ -66,9 +66,30 @@ internal static class UsingStatementVisitor
                         resource)
                     .Trim();
 
-        DocText flat
+        // The comment after the resource's last token is its last value's to print, before `)`.
+        var lastValue
+            = @using
+                .Declaration
+                ?.Variables
+                .LastOrDefault()
+                ?.Initializer
+                ?.Value
+                ?? @using
+                    .Expression;
+
+        DocConcat flat
             = new(
-                $"{keyword} ({resourceText})");
+                [
+                    new DocText(
+                        $"{keyword} ({resourceText}"),
+                    lastValue is null
+                        ? DocEmpty.Instance
+                        : CommentVisitor
+                            .OwnedTrailingCommentOfText(
+                                lastValue),
+                    new DocText(
+                        ")"),
+                ]);
 
         // The resource stays on the header's line while the line fits, and otherwise its
         // value breaks as a foreach collection does (wrap to 80): the expression, or the

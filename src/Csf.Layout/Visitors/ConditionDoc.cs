@@ -36,6 +36,8 @@ internal static class ConditionDoc
     public static Doc Build(
         ExpressionSyntax condition)
     {
+        // The layouts made here without the expression visitors carry the comment the
+        // condition owns after its last token themselves (OwnedTrailingComment), before `)`.
         if (IsCompoundLogical(condition))
         {
             return new DocConcat(
@@ -44,6 +46,9 @@ internal static class ConditionDoc
                         "("),
                     BuildChoppedCondition(
                         condition),
+                    CommentVisitor
+                        .OwnedTrailingComment(
+                            condition),
                     new DocText(
                         ")"),
                 ]);
@@ -68,6 +73,9 @@ internal static class ConditionDoc
                             .Build(
                                 firstLineIndent: -1,
                                 isPattern: isPattern)),
+                    CommentVisitor
+                        .OwnedTrailingComment(
+                            condition),
                     new DocText(
                         ")"),
                 ]);
@@ -109,8 +117,16 @@ internal static class ConditionDoc
                         "(!("),
                     BuildChoppedCondition(
                         negatedParenthesized.Expression),
+                    CommentVisitor
+                        .OwnedTrailingComment(
+                            negatedParenthesized.Expression),
                     new DocText(
-                        "))"),
+                        ")"),
+                    CommentVisitor
+                        .OwnedTrailingComment(
+                            condition),
+                    new DocText(
+                        ")"),
                 ]);
         }
 
@@ -124,8 +140,16 @@ internal static class ConditionDoc
                         "(("),
                     BuildChoppedCondition(
                         parenthesizedCondition.Expression),
+                    CommentVisitor
+                        .OwnedTrailingComment(
+                            parenthesizedCondition.Expression),
                     new DocText(
-                        "))"),
+                        ")"),
+                    CommentVisitor
+                        .OwnedTrailingComment(
+                            condition),
+                    new DocText(
+                        ")"),
                 ]);
         }
 
@@ -152,8 +176,16 @@ internal static class ConditionDoc
         return FlatWhileItFits
             .Build(
                 condition,
-                new DocText(
-                    $"({OperandText(condition)})"),
+                new DocConcat(
+                    [
+                        new DocText(
+                            $"({OperandText(condition)}"),
+                        CommentVisitor
+                            .OwnedTrailingComment(
+                                condition),
+                        new DocText(
+                            ")"),
+                    ]),
                 () =>
                     new DocConcat(
                         [
@@ -193,9 +225,12 @@ internal static class ConditionDoc
             = FlattenCompound(
                 condition);
 
+        // The comment after an operand is printed here, at the end of its line (the next
+        // operand starts a new one); the last operand's is the condition's own, printed by
+        // the caller before `)` (CommentVisitor.OwnedTrailingComment).
         List<Doc> docList
             = new(
-                operands.Count * 3)
+                operands.Count * 4)
             {
                 BuildOperand(
                     operands[0].Operand)
@@ -206,6 +241,14 @@ internal static class ConditionDoc
             index < operands.Count;
             index++)
         {
+            docList
+                .Add(
+                    CommentVisitor
+                        .SameLineTrailingComments(
+                            operands[index - 1]
+                                .Operand
+                                .GetLastToken()));
+
             docList
                 .Add(
                     new DocLine(

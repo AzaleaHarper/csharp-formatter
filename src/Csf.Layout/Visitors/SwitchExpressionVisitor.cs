@@ -487,8 +487,14 @@ internal static class SwitchExpressionVisitor
                     whenClause.Condition)
                 .Trim();
 
-        return new DocText(
-            $" when {conditionText}");
+        return new DocConcat(
+            [
+                new DocText(
+                    $" when {conditionText}"),
+                CommentVisitor
+                    .OwnedTrailingCommentOfText(
+                        whenClause.Condition),
+            ]);
     }
 
     /// <summary>
