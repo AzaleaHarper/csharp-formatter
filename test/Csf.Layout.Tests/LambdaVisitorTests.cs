@@ -39,6 +39,14 @@ public class LambdaVisitorTests
                                 lambda)));
 
     [Fact]
+    public void A_Block_Bodied_Lambdas_List_Holding_A_Line_Comment_Chops_And_Keeps_The_Comment()
+        => Assert
+            .Equal(
+                "(\n    string trackingNumber, // the tracking number\n    string carrierCodeWithALongName,\n    CancellationToken cancellationToken) =>\n    {\n        return 1;\n    }",
+                Render(
+                    "(string trackingNumber, // the tracking number\n string carrierCodeWithALongName, CancellationToken cancellationToken) => { return 1; }"));
+
+    [Fact]
     public void A_Lambdas_Attributes_Stay_On_Its_Line_And_Its_Parameters_Chop()
     {
         Assert
@@ -46,16 +54,6 @@ public class LambdaVisitorTests
                 "[Authorize(Roles = \"Administrator\")] async (\n    RateTableUpload upload,\n    IRateTableStore store) =>\n    await store\n        .Save(\n            upload)",
                 Render(
                     """[Authorize(Roles = "Administrator")] async (RateTableUpload upload, IRateTableStore store) => await store.Save(upload)"""));
-    }
-
-    [Fact]
-    public void A_Parameter_List_Holding_A_Comment_Stays_As_Written()
-    {
-        Assert
-            .Equal(
-                "(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1",
-                Render(
-                    """(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1"""));
     }
 
     [Fact]
@@ -79,6 +77,22 @@ public class LambdaVisitorTests
     }
 
     [Fact]
+    public void A_Short_List_Holding_A_Block_Comment_Stays_On_Its_Line()
+        => Assert
+            .Equal(
+                "(/* first */ int a, int b) =>\n    {\n        return a + b;\n    }",
+                Render(
+                    "(/* first */ int a, int b) => { return a + b; }"));
+
+    [Fact]
+    public void A_Short_List_Holding_A_Line_Comment_Still_Chops()
+        => Assert
+            .Equal(
+                "(\n    int a, // first\n    int b) =>\n    {\n        return a + b;\n    }",
+                Render(
+                    "(int a, // first\n int b) => { return a + b; }"));
+
+    [Fact]
     public void An_Inline_Lambda_Holding_A_Comment_Keeps_Its_One_Line_Form()
     {
         // The wrapped form would not place the comment, so the lambda is the plain inline
@@ -93,6 +107,16 @@ public class LambdaVisitorTests
                 LambdaVisitor
                     .Build(
                         lambda));
+    }
+
+    [Fact]
+    public void An_Inline_Lambda_Holding_A_Comment_Keeps_Its_Text()
+    {
+        Assert
+            .Equal(
+                "(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1",
+                Render(
+                    """(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1"""));
     }
 
     [Fact]
